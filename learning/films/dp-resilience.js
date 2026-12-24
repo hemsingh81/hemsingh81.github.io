@@ -1,35 +1,37 @@
 LabFilm.kit("dp-resilience", `
-# dp-resilience | ☎️ | Please hold / the line
-@title ☎️ ⏳
-- "Please hold the line." You wait, and wait. Can you do anything else? {shake 1}
+# dp-resilience | ☎️ | They are fine again. / And we?
+@title ☎️ 🟢
+- The other side is back. So why is our line still busy? {shake 1}
+@scene control | Rohan, junior developer ; Kiran, on call ; Amit, lead developer
+Kiran: 10:41. ShipWise is green again! {sign 🟢 ShipWise is back}
+Rohan: So it's over. {hop rohan}
+Amit: Try the checkout.
+Kiran: Still dead. And the phone is ringing. {alarm} {shake kiran}
+Rohan: But they were the sick ones. Not we! {look rohan}
+@time 10:02 🐌 They're slow | +10:41 🟢 They're back | +11:05 🛒 We're back
+- Two minutes past ten, ShipWise gets slow. It's the delivery company. {hot 1}
+- 39 minutes later, it's healthy. {cool 1} {show 2} {hot 2}
+- The next 24 minutes were all our own. {show 3} {2>3 24 min}
+@map a 🛒 Shop > b 🚚 ShipWise ; c 📖 Old orders > a
+- For each price, one worker in the shop holds the line. {a>b price?} {hot b}
+- And each failed call was made again, at once. Two more times. {a>b again!} {a>b again!}
+- Soon every worker waits. Even old orders don't open. {no c} {num 11,000 | tasks wait in the queue}
 @stall
-r: One morning, a delivery company needed 30 seconds for each answer. {sign 🚚 30 seconds per answer}
-r: And at NexusCommerce, the whole shop stood still. {sign 🛒 Everything stops}
-j: But it was only slow! Broken is worse, no?
-p: If a man says no, he goes. If he thinks for an hour, my stall is blocked! {table 🧍⏳}
-@map a 🛒 Shop > b 🚚 Delivery ; c 📖 Old orders > a
-- For each call, one worker in the shop program waits for the answer. {a>b price?}
-- The answer doesn't come. So the worker holds the line. {hot b}
-- Soon all workers wait. {shake a} {num 11,000 | tasks wait in the queue}
-- Now even other pages stand still. {c>a show me} {no a}
-@place | ⏱️ Timeout | +🔁 Retry | +✋ Breaker | +🧱 Bulkhead
-- First, limit the waiting. That's a timeout. {hot 1}
-- Then try again, but later, and only a few times. {cool 1} {show 2}
-- If the trouble lasts, a circuit breaker stops the calls for a while. {show 3}
-- And a bulkhead gives each partner only a small share of the workers. {show 4}
-- Limit the waiting first, then try again. {rule Limit the waiting first, | then try again.}
-@decide Time is over, still no delivery price | 🚚
-- Now you. The time limit is over. There's no delivery price. What does the buyer see?
-A A price of zero = That looks nice, but it isn't true. B is better: an honest estimate.
-B* An estimate, and we say so = Good choice! The buyer can go on, and knows it's not final.
-C The waiting sign, a bit longer = Then the line stays busy. B is better: an honest estimate.
-@compare ⏱️ It helps | 🧾 It costs
-- One slow partner can't stop the whole shop now. {left Other pages still work}
-- But after a timeout, you don't know if it worked. {right No answer: we don't know}
-- And too many retries hurt a tired partner. {right Retries add load}
-@lesson ☎️ | Slow is worse than broken. | So limit the waiting first. | Hang up in time
-r: Slow can be worse than broken.
-j: So limit the waiting, and retry with care.
-p: And when nobody answers, hang up. I have customers! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: But the line was free again at 10:41!
+p: And you still call back all the people who went home? {table ☎️📋}
+@decide 10:41. They're well, we're not | ☎️
+- Now you. What do you do first?
+A Wait a little longer = The old calls keep us busy, all by themselves. C is better: stop asking.
+B Start more computers = They walk straight into the same crowd. C is better: stop asking.
+C* Stop asking for a while = Good choice! No price for the truck, but the checkout can breathe again.
+@scene office | Mary, buying manager ; Divya, head of product
+Mary: It says: freight is an estimate. Is ShipWise slow again? {sign 📱 An estimate}
+Divya: Yes. We ask for a moment, then we stop. {hop divya}
+Mary: And my 400 stores can order? Then I don't mind. {hop mary}
+- One slow partner, and the shop stays open. {rule Limit the waiting, | then limit the trying.}
+@lesson ☎️ | Slow is worse than broken. | Wait less, and try less. | Hang up in time
+r: Slow is worse than broken, because everybody waits.
+j: So wait less. And don't call again at once.
+p: Nobody answers? Hang up. I have customers! {hop thing}
+- On the page, you meet the small loop that made three calls out of one.
 `);

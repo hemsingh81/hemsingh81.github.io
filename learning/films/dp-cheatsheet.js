@@ -1,32 +1,32 @@
 LabFilm.kit("dp-cheatsheet", `
 # dp-cheatsheet | ☂️ | A good umbrella, / a bad storm
 @title ☂️ ⛈️
-- An umbrella is good in the rain. In a storm, it breaks. Is it a bad umbrella? {shake 1}
-@stall
-r: In a design meeting, somebody wants to add a clever new pattern. {sign A clever new pattern}
-j: A pattern is a known good answer, right? So more of them is better!
-p: My umbrella is good for rain. In a storm, I close the stall. {table ☂️⛈️}
-r: Exactly. Every pattern has a limit. After that, it isn't worth it. {sign Where does it stop?}
-@map a 📱 App > b 💳 Payment
-- Take the retry. It means: call again. If the trouble is short, that works. {a>b again}
-- But now the payment service stays broken. Every new call only adds load. {no b} {a>b again} {shake b}
-- So a circuit breaker stops the calls for a while. {cut a>b} {sign Circuit breaker: stop calling}
-@compare 🔁 Retry | ✋ Breaker
-- The two look alike. But their limits are different.
-- A retry is for short trouble. {left Short trouble} {left Try again, later}
-- A breaker is for long trouble. {right Long trouble} {right Stop for a while}
+- This umbrella is great in the rain. In a storm, it breaks. Is it a bad umbrella? {shake 1}
+@compare 🔁 Retry | ✋ Circuit breaker
+- People mix up these two. One calls again. The other stops the calls. {left Calls again} {right Stops the calls}
+- A retry is for short trouble. A breaker is for long trouble. {left Short trouble} {right Long trouble}
+@scene office | Rohan, junior developer ; Kiran, on call
+- The review starts in five minutes. {sign ⏰ 5 minutes left}
+Rohan: Our delivery partner ShipWise fails sometimes. So I'll add a retry? {table 📄☕}
+Kiran: Does it fail for a second, or for ten minutes? {look kiran}
+- Good question. Rohan looks at the paper. Nothing about that. {look rohan}
+@map a 🛒 Checkout > b 🚚 ShipWise
+- One call gets lost. Call again, and it works. {a>b again} {ok b}
+- But now ShipWise is down. Every new call makes it worse. {no b} {a>b again} {shake b}
+- So the breaker stops the calls for a while. {cut a>b} {sign Circuit breaker: stop calling}
 - Don't only ask what it does. Ask where it stops. {rule Don't only ask what it does. | Ask where it stops.}
-@decide A small shop wants to split its app | 🛒
-- Now you. A team wants to split one app into many services. Nobody can name the problem. What do you do?
-A Split it now, to be ready = Then you run many parts, and nobody knows why. C is better: keep it simple.
-B Split only half of it = That's still work without a reason. C is better: first a problem, then a pattern.
-C* Keep it, add one timeout = Good choice! One app is enough. Only the payment call gets a limit for waiting.
-@place | 🧩 One pattern | +🧩 Two patterns | +🥵 Tired team
-- Each pattern is one more part to run and to understand. {hot 1}
-- Two are fine. But a team can only carry so many. {show 2} {show 3}
+@decide ShipWise is down for ten minutes | 🚚
+- Now you. The buyers still want to order. What should checkout do?
+A* Stop calling, and use a plan B = Good choice! The buyer reads "delivery date to follow". The order goes through.
+B Call again, more often = Then ShipWise gets more calls exactly when it's weak. A is better: stop for a while.
+C Wait until ShipWise answers = Then every buyer waits too. A is better: stop for a while.
+@scene office | Vikram, CTO ; Rohan, junior developer
+Vikram: So, what does this breaker do for us? {table 📄☕}
+Rohan: It helps in long trouble. Without a plan B, it only fails faster. {sign Its limit: no plan B}
+Vikram: You told me the limit before I asked. I like this meeting! {hop vikram}
 @lesson ☂️ | Look for the limit first. | Similar names, different problems. | Know your storm
 r: Look for the limit first.
 j: And similar names can solve different problems.
-p: Take the umbrella for rain. For a storm, close the stall! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: Umbrella for rain. In a storm, close the stall! {hop thing}
+- On the page, every pattern has one line, and its limit.
 `);

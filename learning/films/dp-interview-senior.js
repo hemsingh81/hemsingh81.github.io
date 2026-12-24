@@ -1,33 +1,34 @@
 LabFilm.kit("dp-interview-senior", `
 # dp-interview-senior | 🍱 | Five dishes, / one empty bowl
 @title 🍛 🥗 🍚 🥣
-- You order a full lunch. One bowl is empty. Do you send everything back? {shake 4}
+- You order a full lunch. One bowl stays empty. Do you send everything back? {shake 4}
 @stall
-r: A senior interview doesn't ask what it is. It asks where it breaks. {sign Where does it break?}
-r: One screen needs five answers. Today, one doesn't come. {sign 5 questions, 4 answers}
-j: Then show an error! Half an answer is a wrong answer.
-p: No onions today? I still serve lunch, and I say so. {table 🍛🧅}
-@map a 📱 App > b 🚪 Front door > c 📦 Order ; b > d 💳 Credit ; b > e 🚚 Delivery
-- The app asks once. The front door asks the services, all at the same time. {a>b one screen} {b>c ?} {b>e ?}
-- Order and credit answer quickly. Delivery says nothing. {ok c d} {hot e}
-- If the front door waits for it, the whole screen waits. {shake b}
+r: Two people gave a good answer in our interview today. Only one got the job. {sign Two good answers, one job}
+p: Was it about food? No onions today? I still serve lunch, and I say so. {table 🍛🧅}
+@scene office | Kavita, interviewer ; Anjali, candidate
+Kavita: One screen needs five answers. One doesn't come. What do you do? {sign 5 questions, 4 answers}
+- The first person said: show an error. That's safe, and it's not wrong. {sign Answer 1: show an error}
+Anjali: First, I have a question. Which one is missing? {look anjali}
+@scene desk | Mary, buying manager
+Mary: I only want to see my order. Why do I get an error? {sign ⚠️ Error}
+- Her order was there. Only the delivery day was missing. {look mary}
+- One small gap, and the whole screen is gone. {dark}
+@map a 📱 Screen > b 🚪 Front door > c 📦 Order ; b > d 💳 Credit ; b > e 🚚 Delivery
+- The front door asks all of them at the same time. {b>c ?} {b>d ?} {b>e ?}
+- Order and credit answer. Delivery says nothing. {ok c d} {hot e}
 - So it waits only a short time. Then it goes on. {cut b>e} {no e}
-@compare 🍛 Must be there | 🧅 Nice to have
-- But which parts may be missing? Decide that before the trouble.
-- Without the order, the screen is useless. Then an error is right. {left The order} {left Missing? Show an error}
-- The delivery day may be missing. {right The delivery day} {right Missing? Say so}
+@decide Only the delivery day is missing | 🚚
+- Now you. What should Mary see on the screen?
+A An error for the whole page = Then one small gap takes everything away. B is better: show the rest, and say it.
+B* Her order, and a clear note = Good choice! She can go on, and she knows what's missing.
+C Her order, without a word = Then she may think that nothing will come. B is better: say it openly.
+@compare 🍛 Must be there | 🧅 May be missing
+- Decide it before the trouble. No order? Then an error is right. {left The order} {left Missing? An error}
+- No delivery day? Then a note is enough. {right The delivery day} {right Missing? A note}
 - Show what you have, say what is missing. {rule Show what you have, | say what is missing.}
-@decide The delivery service is silent | 🚚
-- Now you. Everything is there, only the delivery day is missing. What does the buyer see?
-A An error for the whole page = Then one small part takes everything away. B is better: show the rest.
-B* The order, and a clear note = Good choice! The buyer can go on, and knows what is missing.
-C The order, without a word = Then he thinks there is no delivery. B is better: say it openly.
-@place | 📱 One screen | +⏱️ A time limit | +📝 A clear note
-- The price? For every part, somebody must decide: needed, or not? {hot 1}
-- Each call needs its time limit, and each gap needs its note. {show 2} {show 3}
 @lesson 🍱 | Say where it breaks. | Plan for the missing part. | Serve the rest
-r: Say when it fits, and where it breaks.
-j: And plan for the missing part before it's missing.
+r: Anjali said where it breaks. That was the job.
+j: So I plan for the missing part before it's missing.
 p: One empty bowl is no reason to stay hungry! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, 22 questions ask you where it breaks.
 `);

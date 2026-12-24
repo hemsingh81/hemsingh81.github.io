@@ -1,33 +1,35 @@
 LabFilm.kit("dp-sharding-index-static", `
 # dp-sharding-index-static | 📚 | The shelf / and the card box
 @title 📚 🗂️
-- The books stand by author. But you only know the subject. What now? {hop 2}
+- The books stand by author. But you only know that yours is blue. {hop 1}
+@scene desk | Geeta, paint supplier
+Geeta: I have a simple wish. Show me all my orders. {sign 🎨 All my orders, please}
+- Her list is five minutes old. {sign ⏳ Five minutes old}
+Geeta: And a buyer is waiting for my yes! {look geeta}
+@map a 🎨 Geeta > b 🗄️ Part 1 ; a > c 🗄️ Part 2 ; a > d 🗄️ Part 46
+- The orders lie in 46 parts, sorted by buyer.
+- But Geeta sells. So her question must go to every part. {a>b mine?} {a>c mine?} {a>d mine?}
+- This morning, 1,400 suppliers asked the same, every 30 seconds. {shake b c d}
+@scene control | Kiran, on call ; Amit, lead developer ; Rahul, data engineer
+Kiran: All 46 parts are full! Nobody gets through. {alarm} {sign 🔴 46 of 46}
+Amit: Then let's sort the orders by supplier!
+Rahul: And then Mary must ask all 46. {look rahul}
+- It's quiet for a moment. A shelf has only one order. {alarm off}
 @stall
-r: NexusCommerce sorted its orders by buyer. That was a good choice. {sign 📚 Sorted by buyer}
-r: Then the suppliers asked: which orders are for me? {sign 🏭 Which are for me?}
-j: Then sort them by supplier instead!
-p: And then the buyers search everywhere. A shelf has only one order! {table 📚🔍}
-@map a 🏭 Supplier > b 🗄️ Part 1 ; a > c 🗄️ Part 2 ; a > d 🗄️ Part 46
-- The data lives in 46 parts. All orders of one buyer are in one part.
-- But a supplier's orders are everywhere. He must ask every part. {a>b mine?} {a>c mine?} {a>d mine?}
-- One morning, 1,400 suppliers did that again and again. {num 1,400 | suppliers ask every part}
-- The database began to say no. {no b c d}
-@map a 🏭 Supplier > b 🗂️ Card box > c 🗄️ Right part
-- So they made a small second copy, sorted by supplier. {hot b}
-- It only says where the order lives. That's called an index table. {a>b mine?} {b>c go here}
-- Now it's one look, and then the right part. {cool b} {ok c}
-- Your key decides which questions are cheap. {rule Your key decides | which questions are cheap.}
-@decide The card says: order still open | 🗂️
-- Now you. The card box can be a little late. It says: this order is open. You want to change it. What do you trust?
-A* The real order = Good choice! The card shows the way. The real order tells the truth.
-B The card, it's a copy = A copy can be late. A is better: open the real order.
-C The card, if it's from today = Things change in seconds. A is better: open the real order.
-@compare 🔍 It helps | 🧾 It costs
-- Suppliers find their orders quickly, and buyers stay quick too. {left Quick for suppliers} {left Quick for buyers}
-- But every change is written twice, and the card box is a little late. {right Each change: write twice} {right A little late}
-@lesson 📚 | The key shapes the questions. | A second index is a copy. | Ask the card box
-r: The key shapes your questions.
-j: And a second index is a copy. It can be late.
-p: One shelf, one card box. Nobody runs around any more! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: In our library, there's a small box with cards beside the shelf. {table 📚🗂️}
+r: That's an index table. A small second list, sorted by supplier. {sign Index table: the card box}
+@decide The card box is two seconds late | 🗂️
+- Now you. Geeta's card says: this order is open. She wants to say yes. What do you check?
+A Only the card, it's quick = Maybe the buyer has just cancelled. B is better: open the real order.
+B* The real order = Good choice! The card shows the way. The order tells the truth.
+C All 46 parts, to be sure = Then everybody waits again. B is better: the card knows where the order is.
+@bars The price of Geeta's question | Every part = 1840 = 1,840 | +Card box = 6 = about 6
+- One question used to cost 1,840 units. {hot 1}
+- And now? {show 2}
+- But somebody must write a card for every order. {rule Pay a little when you write, | not a lot when you ask.}
+@lesson 📚 | One shelf, one order. | For the other question: a card. | Ask the card box
+r: One shelf can have only one order.
+j: For the other question, you write a small card.
+p: And the blue book? Row 4. It was green! {hop thing}
+- On the page, the same Monday has a second trouble: a very expensive photocopier.
 `);

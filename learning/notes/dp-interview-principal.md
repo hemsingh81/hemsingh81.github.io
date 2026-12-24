@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Eighteen principal and architect level questions, Q41 to Q58, on combining, limiting and undoing design patterns at NexusCommerce's size. Each has a model answer, red flags and follow-ups that test pattern limits.
 ---
 
-This page is for practising principal and architect interview questions. They ask you to design whole parts of a platform and defend your choices. Say your answer aloud first, then compare.
+Your design is on the board, and the interviewer likes it. Then comes one small follow-up: "And if that part is down?" Suddenly the whole drawing looks different. These 18 questions train you for that moment. You design for a whole platform, and you can say where each choice stops working.
 
 ## Learning objectives
 
@@ -84,6 +84,8 @@ A platform is not one architecture. It is a set of business areas with different
 | Invoicing | Depends on LedgerPro | Strangler fig, ACL, branch by abstraction | Big-bang rewrite |
 | Edge | Security audit, mobile delay | Gatekeeper, offloading, BFFs, federated identity | Business logic in the gateway |
 | Platform | Regions, tenants, how far damage spreads | Deployment stamps, external configuration | Writes in many regions for money |
+
+Read the last column too. For example, Pricing gets no saga. A price is a calculation, and nobody has to undo a calculation.
 
 ```mermaid
 flowchart TB
@@ -347,6 +349,8 @@ Nobody can test a promise of "eventually consistent". A principal turns it into 
 | Catalogue search | Eventual, up to 5 minutes | Indexer schedule |
 | Available credit at checkout | **Strong** | Read from the Credit write model, never from a projection |
 
+For example, Geeta adds a new paint at 10:00. A buyer who searches for it at 10:04 may find nothing. That's not a bug, because the promise says 5 minutes.
+
 The version token method does most of the work:
 
 ```mermaid
@@ -441,6 +445,10 @@ stateDiagram-v2
 ```
 
 Reads switch first, because a wrong read can be fixed and a wrong write cannot. Writes switch group by group through a flag in App Configuration, smallest buyers first and Mary last.
+
+*"Why is Mary last?"* asks the interviewer. *"She has the problem."*
+
+*"Because we'll make mistakes,"* says the candidate. *"I want to make them while they're small."*
 
 > 🔗 **Deep dive:** Ways to reshard are already explained in detail in [System Design · Ch 4 · Replication, partitioning and sharding — Resharding without downtime](#sd-replication-sharding/h-resharding-without-downtime).
 
@@ -1347,6 +1355,10 @@ NexusCommerce moved contract price rules into Pricing and left the catalogue as 
 4. Move data under one owner. Merging services does not force you to merge data stores: Credit kept its event store and its SQL tables.
 5. Delete the internal network calls, then the old deployables, then their pipelines and alerts.
 
+*"So the first split was a mistake?"* asks the interviewer.
+
+*"It was right for the numbers of that year,"* says the candidate. *"Now we have other numbers."*
+
 This is a known move, not a failure. Segment's engineers wrote in public in 2018 about joining over a hundred services (one per destination) into one. In 2023 an Amazon Prime Video team described moving a monitoring tool from a distributed serverless design into one process to cut cost. Both moved a boundary because the evidence said so.
 
 **What great candidates add:**
@@ -1392,6 +1404,8 @@ Be firm about the design and generous to the people.
 **Full answer:**
 
 **Minutes 0–10: the problem.** You ask what hurts today. These are the answers. Status updates on fulfilment reach APAC buyers 20 minutes late. Support cannot see where a shipment is stuck. ShipWise and the warehouse system both need the same order details.
+
+*"Ten minutes,"* you say, *"and nobody needed the words 'event sourcing' yet."* The team laughs, and the next part gets easier.
 
 Those are the real requirements: fresh data for APAC, a view from start to end, and reliable hand-overs.
 

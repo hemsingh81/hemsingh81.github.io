@@ -1,33 +1,36 @@
 LabFilm.kit("dp-ops-security", `
-# dp-ops-security | 🛎️ | The front desk / without keys
+# dp-ops-security | 🛎️ | The right password, / the wrong person
 @title 🛎️ 🔑
-- The front desk checks every visitor. But it has no keys. Is that a mistake? {shake 2}
+- The front desk knows every name. But does it know who has left? {shake 2}
+@scene office night | Divya, head of product ; Amit, lead developer ; Vikram, CTO
+- It's late. The report of the security testers has six points. {sign 📄 Six findings}
+Divya: Somebody signed in. The password was right. {sign 🔑 Correct}
+Amit: So what's the problem?
+Divya: That person doesn't work there any more. {alarm} {look divya}
+Vikram: How many more of them do we have? {alarm off} {num 37 | accounts of people who left}
 @stall
-r: A customer with 640 stores wanted to join. First came a security test. {sign 🔍 A security test}
-r: The test found a side door that nobody watched. {sign 🚪 One open side door}
-j: So put one strong guard in front, and trust everybody inside!
-p: In the big office, the desk asks my name. Upstairs, they ask again. {table 🏢🛎️}
-@map a 🌍 Internet > c 📦 Orders ; a > +b 🛎️ Gatekeeper > c
-- The orders service could be reached straight from the internet. {a>c request} {shake c}
-- So they closed that way, and put a gatekeeper in front. {cut a>c} {show b}
-- It checks every request. It keeps no data and no secrets. {a>b request} {hot b}
-- And the service checks again. {b>c checked} {ok c}
-- Check at the gate, and again inside. {rule Check at the gate, | and again inside.}
-@place | 📦 New file | +🔍 Waiting room | +✅ In use
-- Uploaded files are like parcels. Here, nobody looked inside them. {hot 1}
-- Now each file waits in a separate place. That's called quarantine. {cool 1} {show 2}
-- Only after the check may people use it. {show 3}
-@decide The file check is broken today | 🔍
-- Now you. The program that checks the files is down. New files are waiting. What do you do?
-A* Keep them locked until checked = Good choice! It's slow for a day, but it stays safe.
-B Let them in, just today = Then one bad file is enough. A is better: they wait.
-C Let in only known customers = A known customer can send a bad file without knowing. A is better: they wait.
-@compare 🛎️ It gives | 🧾 It costs
-- The desk keeps strangers away from the services. {left One watched way in} {left No secrets in front}
-- But each check takes a little time. And if the desk is closed, nobody gets in. {right A little time} {right Desk closed, all closed}
-@lesson 🛎️ | Check at the gate. | Then check again inside. | No keys at the desk
-r: Check at the gate, and again inside.
-j: And never use a file before it's checked.
+j: Then everybody gets a longer password!
+p: The desk knows my name. But who tells the desk that I've left? Only my boss. {table 🏢🛎️}
+@map d 🌍 Internet > +b 🛎️ Gatekeeper > c 📦 Orders ; a 🏢 Their office > b
+- So the customer's own office says who still works there. {show b} {a>b passport}
+- The gatekeeper looks at every request. It has no keys. {d>b request} {hot b}
+- And the program inside looks again. {b>c checked} {ok c}
+@place | 📄 New file | +🔍 Waiting room | +✅ In use
+- One file said: I'm a price list. It was a test virus. {hot 1} {shake 1}
+- Now every file waits in a locked room. That's called quarantine. {cool 1} {show 2}
+- Only checked files come out. {show 3}
+@decide Today, the file check is down | 🔍
+- Now you. New files are waiting, and customers are asking. What do you do?
+A Let them in, just today = One bad file is enough. C is better: they wait.
+B Only files of known customers = They can send a bad file without knowing it. C is better: they wait.
+C* Keep them locked = Good choice! It's slow for a day. But nothing unchecked gets out.
+@scene office | Divya, head of product ; Vikram, CTO
+Vikram: And if the auditor asks again who still works there? {sign ❓ Who still works there?}
+Divya: Then I say: ask your own office. They know it first! {hop divya}
+- Nobody has to remember it here. {rule Check at the gate, | and again inside.}
+@lesson 🛎️ | Let their office say who they are. | Check at the gate, and inside. | No keys at the desk
+r: Let the customer's office say who still works there.
+j: And check at the gate, and again inside.
 p: The desk may know my name. But it doesn't get my keys! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, the new guard stops an honest timber seller. Guess why.
 `);

@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Supplier dashboards block the checkout tables, an auditor asks for the history of every credit limit, and someone suggests event sourcing for everything. NexusCommerce learns when to split reads from writes, when a materialized view is enough, and why event sourcing belongs only in the credit ledger.
 ---
 
-This chapter is about reading and writing data in different ways. You'll meet CQRS, materialized views and event sourcing. They matter when reports slow down writes, or when you must keep a full history.
+"Good morning! How did my paint sell yesterday?" At nine o'clock, hundreds of suppliers ask NexusCommerce this friendly little question, all in the same quarter of an hour. Far away, in a store, somebody presses "Place order" and waits.
+
+After this chapter, you can decide how far to separate reading from writing. You also know when to prepare an answer in advance, and when to keep every single change.
 
 ## Learning objectives
 
@@ -54,7 +56,7 @@ This chapter is about where to draw the lines:
 
 ## The architectural crisis
 
-This section shows a supplier dashboard that slows down checkout. Look for two separate causes: a bug and a design problem.
+Checkout is slow, and Kiran wants the cause. While you read, count the causes.
 
 ### 09:02, month 15: the supplier rush
 
@@ -124,7 +126,7 @@ Three problems, three different tools:
 
 ## Pattern: CQRS
 
-**CQRS** means Command Query Responsibility Segregation: you separate the code that changes data from the code that reads it. It has several levels. Start at the simplest one that solves your problem.
+You separate the code that changes data from the code that reads it. This has several levels. Start at the simplest one that solves your problem.
 
 ### The core mechanics
 
@@ -136,8 +138,6 @@ Three problems, three different tools:
 
 - The **check-in desk** is the write model. It is slow, careful and full of rules (passport, baggage limit, seat rules).
 - The **departures board** is the read model. It is shaped for thousands of quick looks a minute. Flight, gate, time and status are together in one row. It is **a few seconds behind** the truth.
-
-Nobody wants the departures board to check passports. Nobody wants the check-in worker to read flight times from the board.
 
 The most important thing to know about CQRS: it has **many levels**. It is not just on or off. Most teams that "do CQRS" need only the first two levels:
 
@@ -162,10 +162,18 @@ flowchart LR
 | **3 · Separate read store** | Events update a store shaped for the query | Seconds of projection lag | Supplier dashboard in Cosmos DB |
 | **4 · Event sourcing** | The write model *is* a list of events | Projection lag on everything except the aggregate | Credit ledger |
 
+Rohan went straight to the bottom of the table. "So we don't have CQRS yet. We have only one database."
+
+"We've had it since the first year," Amit said. "The 'My orders' list is plain SQL. It never loads the rules of an order. That's Level 1."
+
+"That's all? I thought it needs two databases and a message bus."
+
+"That's Level 3. We go there when something hurts."
+
 **The steps in plain English:**
 
 1. **Split the code first.** Commands (`PlaceOrder`, `ChangeCreditLimit`) go through the domain model and its rules. Queries (`GetSupplierDashboard`) skip it and read data shaped for the screen.
-2. **Commands return very little**: an ID, a version, and success or the reason for refusal. Never a large view.
+2. **Commands return very little**: an ID, a version, and success or the reason for refusal. Never a large view. For example, `PlaceOrder` answers "NX-38870, version 1", and not the whole order page.
 3. **Move reads away from the write path only when it hurts**: first to a replica, then to a separate store.
 4. **If reads use a separate store, feed it with events** from the write side. Deliver them reliably (outbox or change feed).
 5. **Make every projection safe to repeat and aware of versions**, because events repeat and arrive late.
@@ -202,8 +210,8 @@ flowchart LR
 | **Copied data** | The same fact is stored twice or more. This costs storage and RU/s (Cosmos DB request units per second) |
 | **Debugging** | "The dashboard is wrong" may be a write bug, a projection bug or only lag |
 
-- The **lag is not a bug**. But you must decide how much lag each screen can accept, and alert when it goes over.
-- CQRS changes **where** data is consistent. Inside the write model it is strong (always correct at once). Between write and read models it is eventual (correct after a short delay).
+- The **lag is not a bug**. But you must decide how much lag each screen can accept, and alert when it goes over. For example, Geeta can plan her paint with numbers from a minute ago. A store that has just ordered wants to see its order now.
+- CQRS changes **where** data is consistent. Inside the write model it is strong (always correct at once). Between write and read models it is eventual (correct after a short delay). For example, an order from Mary's store is saved and certain at once. Its line on Geeta's dashboard follows a few seconds later.
 
 > **Boundary check:** CQRS stops being worth it when the read model looks exactly like the write model. Then it is just a late copy.
 
@@ -217,7 +225,13 @@ flowchart LR
 | **Ways it fails** | Slow queries | Projector falls behind, events that always fail, missed events |
 | **When it is enough** | Most of the time | When the read load or shape cannot live together with the writes |
 
-NexusCommerce's modular monolith (one app with strict internal modules) from [Chapter 2](#dp-modular-monolith-ddd) already had Level 1. Commands went through aggregates, and queries through separate read classes. So moving one dashboard to Level 3 took two weeks, not two quarters.
+NexusCommerce's modular monolith (one app with strict internal modules) from [Chapter 2](#dp-modular-monolith-ddd) already had Level 1. Commands went through aggregates, and queries through separate read classes. That's why moving one dashboard to Level 3 had a surprising price.
+
+"Two weeks," Amit said.
+
+"Not two quarters?" Vikram asked. "It's a new store, new events and a new alert."
+
+"The dashboard's queries already stand alone. We only change what is behind them."
 
 ### Azure and C# implementation
 
@@ -426,7 +440,7 @@ stateDiagram-v2
 | **Correct counting** | Adding to counters is fast but easy to break. A repeated event can count twice |
 
 - A view must have a **source to rebuild from**. Service Bus does not keep delivered messages. So a view fed only by Service Bus needs one of these to rebuild. It can be the write database (query the old data). Or it can be a saved event log (Event Hubs capture, or an event store).
-- The more views read one event stream, the more carefully you must manage the **event format**.
+- The more views read one event stream, the more carefully you must manage the **event format**. For example, somebody renames the field `quantity`. The supplier view, the buyer view and the product view all stop on the same morning.
 
 > **Boundary check:** A materialized view is a cache with a rebuild plan. If you cannot rebuild it, it is not a view. It is a second source of truth that slowly goes wrong.
 
@@ -440,7 +454,11 @@ stateDiagram-v2
 | **Rebuild** | Delete and create the view or summary again | Build a new version next to the old one, then switch |
 | **Typical NexusCommerce use** | A small "orders per status" summary in the Orders module | The supplier dashboard in Cosmos DB |
 
-> **Watch out!** SQL Server updates its indexed views **inside** every write to their base tables. An indexed view over `OrderLines` grouped by supplier would have moved the 9 a.m. cost into every checkout insert, all day. Views inside the database are great for tables with few writes, and a trap for busy ones.
+The first way looks tempting, and Rohan said so. "An indexed view has no lag and no new store. The database keeps it fresh for us. Why don't we take that?"
+
+"Because of who pays," Kiran said. "Today checkout is slow for twenty minutes. With your view, every order pays a little, all day long."
+
+> **Watch out!** SQL Server updates its indexed views **inside** every write to their base tables. Views inside the database are great for tables with few writes, and a trap for busy ones.
 
 ### Azure and C# implementation
 
@@ -611,7 +629,7 @@ The autoscale limit above is only an example. Set it from measured RU/s, and che
 
 ## Pattern: Event Sourcing
 
-With event sourcing, you store every change as an event. The current state is worked out from those events. It is worth it where history is important to the business.
+Here you keep the whole story, and not only its last page. It is worth it where history is important to the business.
 
 **Think of it like this:** a bank statement lists every payment in and out. The balance comes from that list.
 
@@ -624,6 +642,14 @@ With event sourcing, you store every change as an event. The current state is wo
 **An everyday example: a chess score sheet.** Players write down every move: e4, e5, Nf3. The board in front of them is just the result of playing those moves. From the sheet you can rebuild the board at move 23, study why a game was lost, or make new statistics nobody thought of during the game.
 
 You cannot do any of that from a photo of the final board.
+
+"Then our log files are already event sourcing," Rohan said. "They have a line for everything."
+
+"Imagine that we lose the log files tonight," Amit said. "Does every buyer still have a credit limit tomorrow?"
+
+"Of course. It's in the table."
+
+"So they're only logs. In event sourcing there is no such table behind the events. Lose the events, and the limit is gone too."
 
 **The words, in plain English:**
 
@@ -742,7 +768,7 @@ quadrantChart
 
 - **CRUD domains.** Catalogue admin is a form. With event sourcing you get `ProductDescriptionChanged` events that only say "the row changed". You pay all the costs and get none of the value. People call this *CRUD sourcing*. It is the most common way event sourcing projects fail.
 - **"Everything, everywhere."** You choose event sourcing for each aggregate, not for the whole platform. An event-sourced Credit service next to Orders that stores only current state is normal and healthy.
-- **When you only need an audit trail.** If the question is "who changed what, when", Azure SQL Database may answer it with no new design. It has **temporal tables** (the database keeps old versions) and **ledger tables** (history that shows any tampering). Event sourcing is for when you make **decisions** from history, not only keep it.
+- **When you only need an audit trail.** If the question is "who changed what, when", Azure SQL Database may answer it with no new design. It has **temporal tables** (the database keeps old versions) and **ledger tables** (history that shows any tampering). For example, "who changed this store's delivery address?" needs no event store. Event sourcing is for when you make **decisions** from history, not only keep it.
 - **A team doing it for the first time with an important deadline.** The learning curve is real. Start with a small aggregate that you understand well.
 - **Data that you must truly delete.** Erasing from a log that never changes needs crypto-shredding (below). You must design that early, not at the end.
 
@@ -759,6 +785,14 @@ quadrantChart
 | **Tools and skills** | Debugging means reading streams. New people take longer to learn |
 
 > **Watch out!** Do not mix up **domain events** inside the event store with **integration events** sent to other services. Domain events are private, very detailed and shaped by your aggregate. Integration events are public contracts. If you send raw event-store events to other teams, their code depends on your internal model. See the boundary note after this pattern.
+
+Divya wasn't happy with one dot in the picture. "Contract pricing has the most complicated rules we own. Why does it get no event sourcing?"
+
+"Which question can only its history answer?" you asked.
+
+"What did Mary's contract say in March?"
+
+"A temporal table answers that. For credit, we don't only look at the old events. We decide from them, at every order."
 
 > **Boundary check:** If nobody can name a question that only the history can answer, you do not need event sourcing. You need an `UpdatedAt` column.
 
@@ -1354,7 +1388,7 @@ So for a ledger, closing periods is the better long-term answer. It is also how 
 
 ## Boundary note: event-carried state transfer vs event notification
 
-This short section compares two kinds of event message. The difference is how much data the event carries to its readers.
+Some messages only ring the doorbell. Others put the whole parcel in your hands. Which one you send decides who must call you back.
 
 People use "event-driven" to mean many different things. Martin Fowler's 2017 article split it into four. Two of them are this chapter's patterns (event sourcing and CQRS). The other two are about **what you put in the events you send to other services**. That is where event-sourced systems most often go wrong.
 
@@ -1392,9 +1426,7 @@ flowchart LR
 
 ## How these patterns combine
 
-You can use these patterns alone or together. This section shows how they connect.
-
-This is how this chapter's patterns fit inside NexusCommerce in year 2, with the earlier chapters:
+You can use these patterns alone or together. Here is NexusCommerce in year 2, with the earlier chapters. Follow the arrows from the saga: it asks the ledger, and never a view, before it lets an order through.
 
 ```mermaid
 flowchart TB
@@ -1435,7 +1467,13 @@ flowchart TB
 
 ## Production guardrails
 
-Check this list before you rely on a read model or an event store.
+Rohan had a question about the first line of this list. "The rebuild script is in the repository. Isn't that 'tested'?"
+
+"Has anybody run it?" Kiran asked.
+
+"Not yet."
+
+"Then it's a hope. Tested means that we ran it on a quiet day, and wrote down how long it took."
 
 > [!TIP]
 > Make every projection safe to repeat. Then a repeated event cannot count the same sale twice.
@@ -1458,7 +1496,7 @@ Check this list before you rely on a read model or an event store.
 
 ## War stories
 
-These stories show how views and events go wrong in real use.
+Each of these stories put a line on the list above.
 
 > **Production war story: the dashboard that doubled Geeta's sales.** The first supplier projector **added to** daily totals. In month 17, a deploy bug made the projector crash after it updated Cosmos DB but before it completed the Service Bus message. Each time the message came again, the same order was added again. Geeta emailed Divya, happy but doubtful: "Did we really sell 1,240 tins of primer yesterday?" They had not. It was 620. The fix was the contribution-and-calculate-again design in this chapter. Upserts cannot count twice, and a day that is calculated again repairs itself.
 

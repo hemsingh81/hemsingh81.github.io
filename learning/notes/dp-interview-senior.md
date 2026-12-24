@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Twenty-two senior design pattern questions on sagas, read models, partitioning, migration, the edge, sidecars, resilience pipelines, stamps and configuration. Each has follow-ups that test pattern limits and unusual cases.
 ---
 
-This page is for practising senior-level questions about design patterns. These questions ask you to choose, compare and handle failure. Try each one aloud before you read the answer.
+Two candidates explain the same pattern, and both explanations are right. Only one of them also says where it breaks, and that person gets the job. Practise the second kind of answer here: choose, compare, and plan for the failure. Say each answer aloud before you read ours.
 
 ## Learning objectives
 
@@ -56,6 +56,8 @@ flowchart LR
 | [Junior and mid-level](#dp-interview-junior) | Q1–Q18 | Each pattern, its purpose and its first limit |
 | **Senior (this page)** | Q19–Q40 | Unusual cases, limits and how patterns fail together |
 | [Principal and architect](#dp-interview-principal) | From Q41 | Choosing, combining, organisation and cost for a whole platform |
+
+For example, "What is a saga?" belongs to the junior page. "Your saga stopped after step 3, and the credit is still held. What now?" belongs here.
 
 Keep the [Pattern boundaries cheat sheet](#dp-cheatsheet) open while you practise.
 
@@ -668,7 +670,7 @@ On a small container with few physical partitions, asking all of them may be che
 
 **Full answer:**
 
-Year 2: Kiran's numbers showed that most requests to the app servers were for product images and price-list PDFs. Every image request competed with checkout for the same instances.
+Year 2: Kiran's numbers showed that most requests to the app servers were for product images and price-list PDFs. Every image request competed with checkout for the same instances. For example, one buyer looks at photos of paint tins, and another buyer's order has to wait behind them.
 
 ```mermaid
 flowchart LR
@@ -947,6 +949,10 @@ If an optional part fails, return a well-formed response that clearly marks what
 **Full answer:**
 
 The order summary BFF of the buyer app calls: order (required), lines and prices (required), credit status (optional), ShipWise delivery estimate (optional) and reorder suggestions (optional).
+
+*"ShipWise doesn't answer,"* says the interviewer. *"What does Mary see?"*
+
+*"Her order, her prices, and a note that the delivery date is missing,"* says the candidate. *"She can decide without the date. She can't decide without the order."*
 
 ```mermaid
 sequenceDiagram
@@ -1351,7 +1357,7 @@ When the job is done, the status endpoint returns the result, or a **303 See Oth
 
 **Full answer:**
 
-Year 3: making a buyer's contract price list took **4 minutes**, and waiting requests timed out at the edge.
+Year 3: making a buyer's contract price list took **4 minutes**, and waiting requests timed out at the edge. For example, a buyer sees an error, presses the button again, and now two long jobs make the same list.
 
 ```mermaid
 sequenceDiagram
@@ -1451,6 +1457,10 @@ flowchart TB
 | **Blast radius** (who is hit) | Everyone | Tenants of one stamp | Depends on replication |
 | **Hardest part** | The shared database | Moving tenants; views across stamps | Write conflicts |
 
+*"One stamp fails,"* says the interviewer. *"Who calls you?"*
+
+*"The buyers who live in that stamp, and nobody else,"* says the candidate. *"With plain scale-out, everybody calls."*
+
 > 🔗 **Deep dive:** To learn about routing across regions, see [System Design · Ch 11 · Multi-region and disaster recovery — Global traffic routing: getting users to a healthy region](#sd-multi-region/h-global-traffic-routing-getting-users-to-a-healthy-region). For residency, see [Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty). For stamps and geodes, see [Chapter 11](#dp-geode-stamps).
 
 **What great candidates add:**
@@ -1523,6 +1533,10 @@ app.UseAzureAppConfiguration();
 | A bad value takes production down | Snapshots, review, roll out per stamp or label, fast undo |
 | Old flags pile up (flag debt) | An owner and end date on every release flag |
 | Secrets pasted into values | Key Vault references only; scan the store |
+
+*"The store is down, and a new instance starts,"* says the interviewer. *"What happens?"*
+
+*"It asks a replica of the store,"* says the candidate. *"If that fails too, it starts with safe default values. I don't want a settings store that can close the shop."*
 
 > 🔗 **Deep dive:** To learn about flags as a release tool, see [Services · Ch 9 · Zero-downtime deployments — Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). For Key Vault, see [Services · Ch 10 · Security, secrets and governance — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). For the pattern, see [Chapter 12](#dp-ops-security).
 

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How NexusCommerce stops one giant tenant slowing everyone, survives the loss of a whole region and keeps EU data in the EU. It copies its stack into deployment stamps, serves the global catalogue from geodes, and runs active-active without losing writes.
 ---
 
-This chapter is about running your system in many places at once. You'll compare deployment stamps, geodes and active-active regions. It matters when one deployment reaches its limits, or when customers live far away.
+Monday, nine o'clock. The biggest customer has the best morning of the year. At the same time, a small paint supplier looks at a phone that loads one page for 14 seconds, and then gives up. After this chapter, you can decide which customers share a copy of your system. You also know which data goes into every copy, and what an extra copy really buys.
 
 ## Learning objectives
 
@@ -50,13 +50,17 @@ This chapter teaches all three and where each one stops working. It also shows h
 
 ## The architectural crisis
 
-This section shows a successful platform in one region. New customers in far-away countries then expose its limits.
+The platform has grown for years in one place. While you read, look for the things that all customers share.
 
 **Year 4.** NexusCommerce is a success, and the success has shown its limits.
 
 The platform runs as about a dozen healthy services on Container Apps, with sagas, CQRS read models and Service Bus messaging. It is all in **one Azure region in the UK**. A pilot-light copy (a small standby copy) is in the paired region.
 
 It serves **2,600 buyers** and **940 suppliers**. Every buyer shares the same Cosmos DB account, Service Bus namespace and Container Apps environment. This includes a two-store garden centre and Mary's national hardware chain.
+
+"All of them in one house," Rohan says. "Is that a problem?"
+
+"Not on a Tuesday," Kiran answers.
 
 Then three things happen in three months.
 
@@ -71,7 +75,7 @@ timeline
 
 ### Month 2, Monday, 08:58: the noisy neighbour
 
-Mary's chain starts **Spring Restock**: 1,140 stores order new garden stock at the same time. At **09:00:00** their ERP (business system) opens 600 connections at once and starts sending replenishment orders.
+Mary's chain starts **Spring Restock**: 600 stores order new garden stock at the same time. At **09:00:00** their ERP (business system) opens 600 connections at once and starts sending replenishment orders.
 
 - **09:02** The shared `orders` container uses 100% of its provisioned throughput (the capacity it has paid for). Cosmos DB starts answering `429 Too Many Requests`.
 - **09:04** The pricing service waits behind contract-price calculations for 46,000 SKUs (products). Its p95 latency (95 out of 100 requests are faster) goes from 180 ms to 6.8 s.
@@ -134,6 +138,10 @@ A **stamp** is a complete copy of the app that serves its own group of customers
 ### The core mechanics
 
 **In plain English:** a **deployment stamp** is also called a **scale unit** or a **cell**. It is a complete, independent copy of your application stack: compute, databases, queues, caches, secrets and monitoring. Each stamp serves a fixed group of **tenants**. A tenant is a customer organisation, here a buyer or supplier company. To grow, you do not make the one stack bigger. You **add another stamp**.
+
+"So we split the services into smaller ones again?" Rohan asks.
+
+"No," Kiran says. "We build the whole house a second time, with its own kitchen and its own front door."
 
 Above the stamps sits a small **control plane**: the part that *manages* stamps and does not serve business requests. Its centre is a **stamp registry**, a list of which tenant lives in which stamp. The stamps themselves are the **data plane**: they do the actual work.
 
@@ -207,7 +215,11 @@ stateDiagram-v2
 
 **Blast radius, in numbers.** With one shared deployment, a bad release or a broken setting hits **100%** of tenants. Now take eight stamps and a wave plan of *canary stamp → 1 stamp → 3 stamps → the rest*.
 
-A bad release caught in the first wave reaches only the internal canary plus about **3%** of tenants. This one number often wins the budget.
+A bad release caught in the first wave reaches only the internal canary plus about **3%** of tenants.
+
+"So 97 of 100 customers don't even phone us that day?" Seema asks.
+
+"They don't know that it's a bad day," Kiran says. That sentence wins the budget.
 
 > **Watch out!** Stamps do not make your releases safer *by themselves*. They are safer only if you really release in waves, watch the health of each wave, and stop when it is bad. A pipeline that releases to all eight stamps at once has eight stamps and a blast radius of 100%.
 
@@ -257,6 +269,8 @@ Dedicated stamps for its few very large tenants are simpler.
 - Every stamp still serves its current tenants.
 - For a while you cannot *add* or *move* tenants. You can still *take orders*.
 
+For example, the registry is down on a Monday at 09:00. Mary's stores order as usual. Only the buyer who signed yesterday has to wait.
+
 NexusCommerce does this by giving every stamp a **local copy** of its own tenant placements. The copy is kept up to date from the registry's change feed (a stream of changes).
 
 > **Watch out!** The most common stamp failure is not a stamp. It is the thing that **all** stamps silently depend on: shared identity settings, a global cache, one certificate, a shared App Configuration store. Draw every arrow that leaves a stamp. Each one can cause "everyone is down".
@@ -289,7 +303,7 @@ flowchart LR
   LP -->|"one tenant's peak exceeds<br/>what sharing can absorb"| PS
 ```
 
-> **Aha!** Suppose years 1–3 put a tenant ID on every record, every message and every log line. Then moving to stamps in year 4 is a *migration* (a move). Without it, it is a *rewrite*. Vikram's "no big-bang rewrites" rule paid off here.
+> **Aha!** Suppose years 1–3 put a tenant ID on every record, every message and every log line. Then moving to stamps in year 4 is a *migration* (a move). Without it, it is a *rewrite*. For example, you'd have to ask of every old order: whose is it? Vikram's "no big-bang rewrites" rule paid off here.
 
 ### Azure and C# implementation
 
@@ -783,7 +797,9 @@ A **geode** is one of several copies in different regions that share the same da
 
 **In plain English:** a **geode** (short for *geographical node*) is a copy of a backend in one region. **Every copy can serve any request from any user.** No user has a "home" copy. A buyer in Sydney and a buyer in Frankfurt are each served by the nearest healthy geode. This only works because the data behind the geodes is **copied to every region**. A global router (Front Door) sends each user to the closest healthy geode. If one fails, the next closest takes over, and users do not notice.
 
-The difference from stamps is the centre of this chapter:
+"A copy is a copy," Divya says. "Why do we need two words?"
+
+Because of one question: may this copy serve everybody? The first two rows are the centre of this chapter:
 
 | | Deployment stamp | Geode |
 |---|---|---|
@@ -805,7 +821,7 @@ The algorithm, one step at a time:
 6. **Handle replication lag** (copy delay). Use session consistency (you always see your own changes), even if your next request goes to a different geode.
 7. **Keep spare capacity.** Each geode must be able to take over a neighbour's traffic when the neighbour fails.
 
-For NexusCommerce, one area fits perfectly: the **catalogue**. It holds product descriptions, specifications, images, list prices and supplier catalogues. These are the same for everyone, are not personal data, and are read thousands of times for every write. But each buyer's own **contract prices** stay in the buyer's stamp.
+For NexusCommerce, one area fits perfectly: the **catalogue**. It holds product descriptions, specifications, images, list prices and supplier catalogues. These are the same for everyone, are not personal data, and are read thousands of times for every write. For example, Geeta changes the text of one paint twice a month, and buyers read it all day. But each buyer's own **contract prices** stay in the buyer's stamp.
 
 ```mermaid
 flowchart TB
@@ -894,6 +910,10 @@ flowchart LR
 | **Spare capacity** | When one geode fails, its users go to the next nearest, which must take them | Size each geode for its own peak plus part of a neighbour's. Keep `minReplicas` high enough. |
 | **Cold caches on failover** | A geode that suddenly gets a neighbour's traffic starts with empty caches | Keep caches full with real traffic (every geode serves live users) |
 | **Slow geodes that look fine** | If a geode's local data copy is down, the SDK may read from a far region. The geode is "up" but slow. | The readiness check measures local read time, so Front Door prefers healthier geodes |
+
+Amit likes the speed. "Why don't we put the orders into the geodes too?"
+
+"Then the German group's orders are in Sydney," Divya says. "Will you phone their lawyers, or shall I?"
 
 > **Boundary check:** a geode is for data that can be **everywhere**. Some data has a legal home, an owner who must approve changes, or a strict rule. That data belongs in a stamp, not a geode.
 
@@ -1208,6 +1228,8 @@ Last-writer-wins did not fail. It did exactly what it promises: keep one *whole 
 | 5 | **Leave it for a person** | Real business conflicts go to a review queue | Anything that rung 4 cannot decide |
 | 6 | **Last-writer-wins** | It does not remove the lost write. It just picks one. | Only fields where "the latest value is the truth": a display name, a logo URL |
 
+Rung 6 is fine for small things. For example, two people change a supplier's logo at the same moment. One logo wins, and no pallet is missing.
+
 > **Watch out!** Last-writer-wins (LWW) also trusts clocks. The region that accepted the write sets the `_ts` property. So two regions' clocks decide which business change survives. For anything important, do not let a clock comparison be your business rule.
 
 > 🔗 **Deep dive:** Why can't timestamps put events in order? What do Lamport and vector clocks do instead? For the answers, see [System Design · Interview bank · Tier 2 — Q36](#sd-interview-tier2/h-q36-why-can-t-we-just-use-timestamps-to-order-events-explain-lamport-clocks-and-vector-clocks).
@@ -1215,7 +1237,7 @@ Last-writer-wins did not fail. It did exactly what it promises: keep one *whole 
 **Credit limits: a rule that cannot have many writers.** "Mary's chain may not owe more than its limit" is a **global invariant** (a rule that must always be true everywhere). It depends on *every* reservation. If two regions each check it alone, both will approve, just as in month 4. NexusCommerce's answer has two parts:
 
 1. **Normal days:** credit has one writer, in the stamp's home region. Partner regions send credit checks to the home, even though that takes a trip between regions.
-2. **Outage days:** an **allocation** (also called escrow, a part set aside). Divya and Seema agree that a partner region may approve up to a fixed **outage allowance** (say 10% of the limit) while the home region cannot be reached. The partner counts what it has spent in its own single-writer counter. When the home region returns, the two are matched. The promise to the finance director holds: the chain can never go over its limit plus this agreed, limited allowance.
+2. **Outage days:** an **allocation** (also called escrow, a part set aside). Divya and Seema agree that a partner region may approve up to a fixed **outage allowance** (say 10% of the limit) while the home region cannot be reached. For example, with a limit of 200,000, the partner may approve 20,000 and not one more. The partner counts what it has spent in its own single-writer counter. When the home region returns, the two are matched. The promise to the finance director holds: the chain can never go over its limit plus this agreed, limited allowance.
 
 > **Aha!** Allocation turns one global rule into several **local** rules that each region can check alone. It is the same idea as splitting a flash sale's stock between regions. You lose some flexibility (one region can use up its part while another has plenty). You gain availability.
 
@@ -1260,7 +1282,11 @@ Last-writer-wins did not fail. It did exactly what it promises: keep one *whole 
 | Stamps + warm partners + catalogue geodes | \~1.7× | Survive a region loss in minutes, fast local catalogue reads | Writes pause for a short time during a failover |
 | Full active-active, every service, many writers | \~2.2× and up | Almost zero downtime for everything | Conflicts everywhere, and the month 4 bugs at large scale |
 
-The multipliers are Kiran's estimate for *this* platform. They are not Azure prices. Make your own with the pricing calculator. NexusCommerce chose the third row.
+The multipliers are Kiran's estimate for *this* platform. They are not Azure prices. Make your own with the pricing calculator.
+
+Amit wants the last row, because it has almost no downtime.
+
+"It also has the 360 lost pallets," Vikram says. So NexusCommerce chose the third row.
 
 > 🔗 **Deep dive:** You can turn infrastructure cost into a business number (cost per order). To learn how, see [Services · Ch 11 · Scale, reliability and cost — FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters).
 
@@ -1512,9 +1538,7 @@ journey
 
 ## How these patterns combine
 
-Stamps and geodes solve different problems, and you can use both. This section shows how they fit.
-
-The three patterns answer three different questions. NexusCommerce needs all three answers at the same time:
+"And which of the three did we choose?" Rohan asks. All of them, because each one answers a different question:
 
 - **Deployment Stamps:** *whose* data lives where, and how far can one failure spread?
 - **Geode:** how close to the user can a read be served?
@@ -1554,7 +1578,7 @@ How each pattern depends on the others, and on earlier chapters:
 
 > **Aha!** The rule for combining them is easy to say: **split what has an owner, copy what does not, and pair what must survive.** Tenant data has an owner, so it goes in a stamp. No buyer owns the catalogue, so it is copied into geodes. Some things would stop the business if you lost them. Pair these across regions.
 
-This chart shows effort against benefit for each choice. The positions are NexusCommerce's own judgement, not measurements:
+Look at the bottom right first: a lot of work, and little to show for it. The positions are NexusCommerce's own judgement, not measurements:
 
 ```mermaid
 quadrantChart
@@ -1588,7 +1612,7 @@ timeline
 
 ## Production guardrails
 
-Check this list before you add a region.
+Kiran never asks, "Are we ready for one more region?" She asks which of these boxes is still open.
 
 **Stamps**
 
@@ -1624,7 +1648,7 @@ Check this list before you add a region.
 
 ## War stories
 
-These stories show problems with moving tenants, shared parts and copied mistakes.
+Copies protect you from a lot. The first and the last story are about the rest.
 
 > **Production war story: the stamp that wasn't the problem.** Two months after the stamps went live, sign-ins started failing in every stamp at once. Nothing was wrong inside any stamp.
 >

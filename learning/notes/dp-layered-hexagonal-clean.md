@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How NexusCommerce moved its pricing rules out of stored procedures, EF entities and SDK calls. It compares layered, hexagonal and clean architecture, with strict limits on when each helps and when simple CRUD is better.
 ---
 
-This chapter is about how to arrange the code inside one application. You'll compare three styles and learn when each one is worth its cost. It matters because the right shape lets you change and test business rules safely.
+"Why does a 4% discount cost us three weeks?" the CFO asks. The room is full of good engineers, and nobody has a short answer. After this chapter, you have one. You can also choose between three ways to arrange the code inside one application, and say when the simplest one is enough.
 
 ## Learning objectives
 
@@ -19,7 +19,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-All three styles answer one question: **which way do your dependencies point?** A dependency means "this code needs that thing to work".
+All three styles answer one question: **which way do your dependencies point?** A dependency means "this code needs that thing to work". For example, a price rule in a stored procedure can't run without SQL Server.
 
 - Layered architecture points dependencies down, towards the database.
 - Hexagonal and clean architecture point them **inwards**, towards the business rules.
@@ -47,7 +47,7 @@ With the second way, you can replace the database, the web framework and the Pay
 
 ## The architectural crisis
 
-This section shows the problem before the solution. NexusCommerce is at month 2. Notice how hard it has become to change and test the pricing rules.
+One buyer wants a lower price for big orders. It sounds like a small wish. Follow it through the code.
 
 It is **month 2**. NexusCommerce has eleven paying buyers, about 300 suppliers, and one ASP.NET Core app that uses one Azure SQL database. The team built it quickly, and that was correct. Nobody is sorry about the speed. Everybody is starting to be sorry about the structure.
 
@@ -218,7 +218,17 @@ You can see every problem from the crisis in twenty lines. Pricing is in the dat
 
 ### Pattern boundaries
 
-Layered architecture is the most common structure in the world, for good reasons. It is simple, everyone knows it, and every framework template starts with it. The question is when it is no longer enough.
+Layered architecture is the most common structure in the world, for good reasons. It is simple, everyone knows it, and every framework template starts with it. But after three hard weeks, Amit wants to get rid of all of it.
+
+"So we rebuild the supplier screens too?" he asks.
+
+"Which rules are in them?"
+
+Amit looks. "A name, an address, and a file to upload."
+
+"Then leave them alone."
+
+The table asks the same question about other parts of a system:
 
 | Architectural trigger | Layered fits? | Why |
 |---|---|---|
@@ -245,7 +255,7 @@ Layered architecture is the most common structure in the world, for good reasons
 **Hard boundaries and trade-offs:**
 
 - **Everything pulls towards the database.** Because everything depends downwards, the data model becomes the domain model. People design tables first, and the rules bend to fit them.
-- **The sinkhole anti-pattern.** Mark Richards gave it this name. Requests pass through every layer with no logic at all, only forwarding calls. A little is normal. If most requests are like this, the layers are not useful. His rough rule: about 20% such requests is acceptable. Much more suggests layering is wrong for the app.
+- **The sinkhole anti-pattern.** Mark Richards gave it this name. Requests pass through every layer with no logic at all, only forwarding calls. For example, "show this supplier" goes through four layers, and each one only says "next, please". A little is normal. If most requests are like this, the layers are not useful. His rough rule: about 20% such requests is acceptable. Much more suggests layering is wrong for the app.
 - **Shotgun surgery** (one change forces edits in many places). Layers are horizontal, but features are vertical. To add a field to "volume tier", you edit a controller, a DTO, a service, a repository, an entity and a migration, in five folders.
 - **The anaemic domain model** (objects with data but no behaviour). Entities become bags of properties. "Services" become long scripts that change them. Martin Fowler calls this an anti-pattern. You pay the cost of an object model and get none of its benefits.
 - **Stored procedures as the bottom layer.** Logic in the database is the hardest code to version, review, test and deploy. It can be right for heavy work on large sets of data. It is rarely right for business rules that product managers change every month.
@@ -264,11 +274,15 @@ The **N-tier** style of the 2000s put the same layers on their own servers:
 - a group of application servers behind WCF or REST;
 - a database cluster.
 
-This "physical layering" let each part scale on its own. It also put a security wall between web and data. But it added a network step for every layer you crossed.
+This "physical layering" let each part scale on its own. It also put a security wall between web and data. But it added a network step (a "hop") for every layer you crossed.
 
-The **N-tier** style of the 2000s took the same layers and put each one on its own servers. There was a web farm, an application server farm behind WCF or REST, and a database cluster. That "physical layering" gave you independent scaling. It also gave a security boundary between web and data.
+Amit likes the idea of separate servers. Kiran, who gets the calls at night, has a question.
 
-It also added a network hop for every layer crossing.
+"How often does one page call the business layer?"
+
+Amit counts. "About 20 times."
+
+"Today that's free. With a network between them, it's 20 times 2 milliseconds, and 20 chances to fail."
 
 ```mermaid
 flowchart LR
@@ -390,7 +404,7 @@ In 2005, Alistair Cockburn described a simple idea that he called **hexagonal ar
 - A **port** is a conversation between the application and the outside world. It is written as an interface **in the application's own language**. For example, "Authorise a payment of this amount for this buyer." Not "POST to /v6/payment_intents".
 - An **adapter** is code that connects one technology to a port. Examples: a PayRail adapter, an EF Core adapter, a fake adapter for tests.
 
-The hexagon shape means nothing. Cockburn wanted a shape with enough sides to draw several ports, with no top or bottom.
+"Why six sides?" Divya asks, when she sees the drawing on your desk. There's no secret. The hexagon shape means nothing. Cockburn wanted a shape with enough sides to draw several ports, with no top or bottom.
 
 There is one important detail. There are **two kinds** of port:
 
@@ -441,7 +455,7 @@ flowchart LR
 
 Look at the arrows on the right. When the program runs, the use case "calls" the PayRail adapter. But in the **source code** it only knows the `IPaymentGateway` interface. That interface lives inside the application. The adapter refers to the application, never the other way round.
 
-This is the **dependency inversion principle** (the "D" in SOLID), used at the level of the whole design. Important business code does not depend on technical detail. Both depend on an interface that the business code owns.
+This is the **dependency inversion principle** (the "D" in SOLID), used at the level of the whole design. Important business code does not depend on technical detail. Both depend on an interface that the business code owns. For example, the pricing code says "I need this payment approved". Who does it, and how, is not its problem.
 
 Here is the same structure as a class diagram. This is how you will see it in design reviews:
 
@@ -555,7 +569,7 @@ A better port is `Task<PaymentAuthorisation> AuthoriseAsync(PaymentRequest reque
 
 This is the key point of hexagonal architecture if you are moving towards services. **A port can use an adapter in the same process today and a network adapter tomorrow. The core never notices.**
 
-In month 2, Pricing needs to know if a buyer's credit is in good order. Credit is just another folder in the monolith, so the adapter is a direct method call. In year 1, Credit becomes its own service. The port stays. Only the adapter changes.
+For example, in month 2 Pricing needs to know if a buyer's credit is in good order. Credit is just another folder in the monolith, so the adapter is a direct method call. In year 1, Credit becomes its own service. The port stays. Only the adapter changes.
 
 ```mermaid
 flowchart LR
@@ -580,9 +594,15 @@ But be honest about what changes when the adapter goes over a network:
 | Consistency | Can share a transaction | Cannot. Needs sagas or an outbox. |
 | Port contract | Can return rich objects | Should return results that can be serialised, with an "unknown" outcome |
 
-This is why NexusCommerce's `IPaymentGateway` returns three results from the first day: **Approved**, **Declined** and **Unknown**. PayRail is already across a network. A timeout does not mean "declined".
+PayRail is already across a network. So NexusCommerce's `IPaymentGateway` returns three results from the first day: **Approved**, **Declined** and **Unknown**. Amit doesn't see why he needs the last one.
 
-It means "we do not know yet", and the use case must not guess. This third result in the port is what lets it work over a network. Ports designed only for the good case inside one process break on the day they become remote.
+"PayRail doesn't answer for ten seconds," you say. "Did Mary pay, or not?"
+
+"I don't know."
+
+"That's your third result."
+
+A timeout does not mean "declined". It means "we do not know yet", and the use case must not guess. This third result in the port is what lets it work over a network. Ports designed only for the good case inside one process break on the day they become remote.
 
 > 🔗 **Deep dive:** Why does a retried payment need an idempotency key, and how does it work from start to finish? See [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). For retries, timeouts and circuit breakers around network adapters, see [Chapter 9](#dp-resilience).
 
@@ -912,7 +932,7 @@ Clean architecture is about **source code dependencies**, not about how you depl
 | **Driven adapters to other modules** | Calls in the same process through a public contract | HTTP, gRPC or Service Bus adapters behind the same ports |
 | **Biggest risk** | One giant "Domain" project that every module shares | Copying the same nine-project template into every tiny service |
 
-> **Watch out!** A `NexusCommerce.Domain` package used by every service will become a **distributed monolith**. If you change `Customer`, every service must be released again. Each module or service owns its own domain model. They exchange data through contracts. [Chapter 2](#dp-modular-monolith-ddd) explains why "Customer" should be four different classes.
+> **Watch out!** A `NexusCommerce.Domain` package used by every service will become a **distributed monolith**. If you change `Customer`, every service must be released again. For example, Vivek adds one field for LedgerPro, and nine services have to go live for it. Each module or service owns its own domain model. They exchange data through contracts. [Chapter 2](#dp-modular-monolith-ddd) explains why "Customer" should be four different classes.
 
 ### Azure and C# implementation
 
@@ -1771,9 +1791,13 @@ And Seema got her answer: "The 4% discount cost three weeks because it lived in 
 
 ## How these patterns combine
 
-You don't pick one style for the whole system. This section shows how one codebase can use several, each in its own area.
+Vikram wants to know which of the three styles NexusCommerce has now.
 
-You do not choose one of the three patterns once for everything. A healthy codebase uses **several at once**, chosen for each area. They work well together, and with the patterns in later chapters.
+"All three," you say.
+
+"Is that a plan, or an accident?"
+
+It's a plan. A healthy codebase uses **several at once**, chosen for each area. For example, a price for Mary's chain comes out of the clean core. Rahul's report about the same sale reads a SQL view. The styles also work well with the patterns in later chapters.
 
 ```mermaid
 flowchart TB
@@ -1806,7 +1830,7 @@ How they fit together:
 
 ## Production guardrails
 
-This is a checklist to use before you go live. Each item protects the structure after the first release.
+"And who checks all this when you're on holiday?" Vikram asks, when he sees your list. The best answer is: the build. Use the list before you go live, and let the build check as many points as possible.
 
 > [!IMPORTANT]
 > Make the build enforce the dependency rule with project references and architecture tests. A rule that lives only in a wiki is easy to break.
@@ -1827,7 +1851,7 @@ This is a checklist to use before you go live. Each item protects the structure 
 
 ## War stories
 
-These short stories show what went wrong in practice. Read them to learn the traps before you meet them.
+A penny, a type name and a notes field: none of them looked dangerous on the first day.
 
 > **Production war story: the penny that wasn't.** During the week of shadow mode, Amit's compare job found that **0.3% of quote lines** differed. The new engine and the stored procedure differed by exactly one penny.
 >
@@ -1846,7 +1870,7 @@ These short stories show what went wrong in practice. Read them to learn the tra
 
 ## Interview corner
 
-These are interview questions with model answers. Try to answer each one yourself before you read the answer.
+Say your own answer out loud first. Then read ours.
 
 1. **What's the difference between layered and hexagonal architecture?** In layered architecture, dependencies point down to the data layer, so business logic depends on the database. In hexagonal architecture, there is only inside and outside. The application defines ports in its own language, and adapters outside implement them. So the business logic depends on nothing outside. Practise the follow-ups in [Interview bank · Junior and mid-level](#dp-interview-junior).
 2. **What's a driving port vs a driven port? Give an example of each.** A driving (primary) port is how the outside asks the application to do something. An example is a `QuoteAsync` use case called by an HTTP endpoint or a test. A driven (secondary) port is something the application needs from outside. An example is `IPaymentGateway`, implemented by a PayRail adapter. Driving adapters call the core. The core calls driven ports.

@@ -1,33 +1,35 @@
 LabFilm.kit("dp-strangler-acl", `
 # dp-strangler-acl | 🌉 | The new bridge, / lane by lane
 @title 🌉 🚗
-- The old bridge must go. But cars cross it every day. How do you do it? {hop 2}
+- The old bridge must go. But cars cross it every day. {hop 2}
 @stall
-r: An old system, LedgerPro, wrote all our invoices. One day it sent a new code: 7Y. {sign 🧾 7Y ?}
-r: By noon, 1,140 invoices were stuck. {sign 🧾 1,140 invoices wait}
-j: Switch it off, and write a new one!
-r: One team tried. After nine months, they had to stop. {sign 9 months, then stopped}
-p: Our bridge was made new lane by lane. One lane was always open. {table 🌉🚧}
-@map a 👥 Users > b 🚦 Front door > c 🏛️ Old ; b > +d ✨ New
-- Put a front door before the old system. Users see no difference. {a>b invoice} {b>c invoice}
-- Now build one small piece new. Send only that work there. {show d} {b>d one piece}
-- Then the next piece, and the next. This is called a strangler fig. {hot d} {sign Strangler fig: piece by piece}
-@map a 🏛️ Old > b 🛂 Translator > c ✨ New
-- And the strange codes? At the border sits a translator. {a>b 7Y} {hot b}
-- It turns 7Y into clear words: waiting for the tax office. {b>c waiting}
-- A code it doesn't know goes to a person. It never decides itself. {sign New code? Ask a person}
-@decide Old and new run side by side | 🧾
-- Now you. Both systems are running. Who looks after an invoice?
-A Both, to be safe = One day they don't agree, and which one is right? B is better: one owner.
-B* Exactly one of the two = Good choice! Each invoice has one owner, and everybody can see which.
-C Whoever is quicker = Then nobody knows where to look. B is better: one owner for each invoice.
-@compare 🌉 Lane by lane | 🧾 It costs
-- Problems show early, and most cars still get across. {left Problems show early} {left Work goes on}
-- But you look after two systems for a while. So plan when to stop. {right Two systems for a while} {right A plan to stop}
-- Move one piece at a time, with one owner each. {rule Move one piece at a time, | with one owner each.}
-@lesson 🌉 | Move in small pieces. | Translate at the border. | Lane by lane
-r: Move in small pieces.
-j: One owner for each thing, and a translator at the border.
-p: And please, never close the whole bridge. My customers come over it! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: "We close the bridge for one weekend," they told us. {table 🌉🚧}
+j: And on Monday, it was new?
+p: On Monday, my customers came by boat. For a year! {sign 🛶 A year by boat}
+@scene office | Vikram, CTO ; Amit, lead developer
+Vikram: We made the same promise. One switch, and the old system is gone. {sign 🔌 One big switch}
+Amit: After nine months, 96 things were still not right. {num 96 | things still not right}
+Vikram: So we stopped. Never again. {look vikram}
+@scene desk | Vivek, integration engineer
+- So the old one still writes the bills. One Tuesday, it sends a new code. {sign 7Y}
+Vivek: Hello? Yes, I'm still here. What does 7Y mean? {table 📞🧾}
+- Forty minutes on the phone. Every program that reads the code has stopped. {num 1,140 | bills are stuck}
+@map a 🧾 Bills > b 🚦 Front door > c 🏛️ Old ; b > +d ✨ New
+- Now they go lane by lane. First, only a front door. {a>b bill} {b>c bill}
+- Then the bills of a few small buyers go to the new system. {show d} {b>d a few}
+- Then a few more. That's called a strangler fig. {hot d} {sign Strangler fig: piece by piece}
+@decide Old and new work side by side | 🧾
+- Now you. A buyer complains about an old bill. Which system takes care of it?
+A The new one, it's better = But it has never seen this bill. C is better: the one that wrote it.
+B Both, to be safe = One day they don't agree. C is better: one owner, the one that wrote it.
+C* The one that wrote it = Good choice! It stays the owner to the end. You can see it in the number.
+@scene office night | Vikram, CTO ; Vivek, integration engineer
+Vikram: There was a new code today, 8Q. What broke? {sign 8Q}
+Vivek: Nothing. We have a translator at the border now. {table 🛂🧾}
+Vivek: It didn't guess. It asked me. {rule A translator translates. | It never decides.}
+@lesson 🌉 | Move in small pieces. | One owner for each bill. | Lane by lane
+r: Move in small pieces, and keep the road open.
+j: One owner for each bill, and a translator at the border.
+p: And I sell my boat! {hop thing}
+- On the page, old and new work out the same bills, and three secrets come out.
 `);

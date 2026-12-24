@@ -1,32 +1,36 @@
 LabFilm.kit("dp-gateway-bff", `
 # dp-gateway-bff | ✉️ | The doorman / opens all the letters
 @title 💂 ✉️ ✉️
-- He should only bring the letters upstairs. But now he opens them, and answers them too. {hop 1}
+- He should only bring the letters upstairs. But he has begun to read them. {hop 1}
+@scene office | Divya, head of product ; Mary, buying manager
+Divya: Our new app opens in 1.3 seconds! {sign 📱 1.3 seconds}
+Mary: Then why do my people telephone every order? {table 📞📝}
+Divya: They telephone? {look divya}
+Mary: Try your app in my stockroom. {look mary}
+@bars Waiting for one screen | Office = 1.3 = 1.3 s | +Stockroom = 7.4 = 7.4 s
+- In the office, nobody noticed anything. {hot 1}
+- Between concrete walls, it looks like this. {show 2}
+- So the managers put the app away, and call a person who types for them. {shake 2}
+@map a 📱 App > b 🛒 Orders ; a > c 🏷️ Prices ; a > d 📦 Stock
+- For one screen, the phone asks 11 times. Every trip is long. {a>b list?} {a>c price?} {a>d there?}
+@map a 📱 App > b 🧺 Helper > c 🛒 Orders ; b > d 🏷️ Prices ; b > e 📦 Stock
+- Now it asks only once. {a>b my screen?}
+- A helper inside runs the short ways, and brings one basket back. {b>c list} {b>d price} {b>e stock}
 @stall
-r: Behind an online shop, there are many small programs. {sign Many small programs}
-r: So we put one door in front. It's called a gateway. {sign 🚪 One door: the gateway}
-j: Great! Then we put the discount rules there too. Everybody passes it!
-p: Our doorman began like that. First the letters. Then he decided who may marry. {table 💂✉️}
-@map a 📱 App > b 🚪 Gateway > c 🛒 Orders ; b > d 🏷️ Prices
-- The app knows only one address. {a>b order?}
-- The gateway reads the label outside, and sends it to the right program. {b>c order?} {hot b}
-- The programs behind can move house. The app doesn't notice. {cool b} {shake d} {ok a}
-@place 🪪 Who are you? | +✋ Not too fast | +🧺 One basket
-- A door can do more, if it's the same for everyone. It checks who you are. {hot 1}
-- It slows down somebody who asks too much. {show 2}
-- And it can collect several answers, and bring them in one trip. {show 3}
+j: So the front door can work out the discounts too. Everybody passes it!
+p: Our doorman began with letters. Now he decides who may marry! {table 💂✉️}
 @decide A new rule: big buyers pay less | 🏷️
 - Now you. Where does this rule live?
-A In the gateway = One rule today, many more next year. Then the door does everything. C is better: in the price program.
-B In the phone app = Then the website doesn't know it. C is better: in the price program.
-C* In the price program = Good choice! The people who know prices look after it. And the door stays simple.
-@compare 🚪 At the door | 🏠 Inside
-- The door knows the way, and your name. {left Shows the way} {left Checks who you are}
-- What you may see, and what you pay, is decided inside. {right What may you see?} {right What do you pay?}
-- But all go through this door, so it must never fall. {rule Read the label, | never the letter.}
-@lesson ✉️ | One door for everyone. | The same small jobs for all. | The rules live inside
-r: One door, one address. That's good.
-j: But the business rules stay inside, with the people who know them.
-p: And doorman, please: the letters stay closed! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+A* In the price program = Good choice! The people who know prices look after it. And the door stays simple.
+B At the front door = Next year, there are fifty rules, and all wait at the door. A is better: the price program.
+C In the phone app = Then the website doesn't know it. A is better: the price program.
+@scene office | Seema, CFO ; Divya, head of product
+Seema: The telephone is so quiet. Is it broken? {table 📞}
+Divya: No. They use the app again. The stockroom waits 1.1 seconds now. {num 1.1 | seconds in the stockroom}
+- Nobody types orders by hand all day any more. {rule One trip for the phone. | The rules stay inside.}
+@lesson ✉️ | One door, one short trip. | The rules live inside. | Leave the letters closed
+r: One door, and only one trip for the phone.
+j: But the business rules stay inside.
+p: And the doorman? He brings letters again. Closed ones! {hop thing}
+- On the page, a supplier in Lyon sees prices that nobody wanted to show.
 `);

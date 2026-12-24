@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Replace invoicing based on LedgerPro without another all-at-once rewrite. Route work at the edge with a strangler fig, swap implementations inside the code with branch by abstraction, and keep LedgerPro's "7Z" world out of the domain with an anti-corruption layer.
 ---
 
-This chapter shows how to replace an old system a small piece at a time. You'll also learn how to stop the old system's ideas from spreading into new code. It matters because a single big rewrite is very risky.
+"One weekend, we'll switch the old system off and the new one on." It was a good promise. Everybody at NexusCommerce liked it, and nobody could keep it.
+
+After this chapter, you can plan the other way: small pieces, both systems running, and one clear owner for every invoice. You can also keep the strange codes of the old system out of your new code.
 
 ## Learning objectives
 
@@ -50,7 +52,7 @@ The rule that links them: **route at the edge, swap in the code, translate at th
 
 ## The architectural crisis
 
-This section shows one new status code stopping many jobs. It reveals how far an old system's ideas have spread into the new code.
+Two characters arrive from an old system on a Tuesday morning. Watch how many places in the new code believed that they knew every code.
 
 ### Tuesday, 10:12, year 2
 
@@ -180,7 +182,7 @@ Invoices are those guests. An invoice lives for months: issued, part-paid, dispu
 2. **Choose a slice in two ways**: a **capability** (issuing invoices) and a **cohort** (which buyers). Cohorts let you start with friendly, low-risk customers.
 3. **Decide the system of record** (the true owner) for every item. Each invoice is owned for ever by the system that issued it. Write the owner **into the ID**: LedgerPro numbers start `LP-`, new ones start `NX-`.
 4. **Route new work by cohort, and existing work by owner.** "Create an invoice for buyer X" uses the cohort rules. "Dispute invoice `LP-…`" goes to LedgerPro, whatever the cohort rules say today.
-5. **Sync what the old system still needs**, one direction for each piece of data, through an outbox. Never write to both systems from one request.
+5. **Sync what the old system still needs**, one direction for each piece of data, through an outbox. For example, LedgerPro still gets a journal for every new invoice. Never write to both systems from one request.
 6. **Prove, then move.** First a parallel run (next pattern). Then move one cohort at a time, watching business numbers, not only error rates.
 7. **Drain, then retire.** When a cohort has no open old invoices left, its old path is dead. When every cohort is drained, the capability is retired.
 8. **Decide what never moves.** Some parts of the old system cost more to move than to keep behind the ACL. Choose them on purpose, with a cost, and set a date to review.
@@ -299,7 +301,7 @@ stateDiagram-v2
 **When NOT to use it**
 
 - **The system is small.** If a rewrite takes six weeks, a facade, cohorts and sync are more work than the rewrite. Rewrite it, with characterisation tests (tests that record what it does now).
-- **There is nothing to intercept.** The old system may be driven by database triggers, shared tables or night file drops that you cannot redirect. Then a facade has nothing to route. First create a seam (Branch by Abstraction in your code, or catching events), or think again.
+- **There is nothing to intercept.** The old system may be driven by database triggers, shared tables or night file drops that you cannot redirect. For example, a night job picks up a file from a folder, and no facade ever sees it. First create a seam (Branch by Abstraction in your code, or catching events), or think again.
 - **A product will replace the old system, not your code.** Moving to an online invoicing product is a **data migration** with a switch date, not a strangler.
 - **The company cannot pay for a long period with two systems.** Think of two systems, two sets of run guides, sync jobs and checks. Running these for a year or more is a real cost. Budget it, or do not start.
 
@@ -344,7 +346,13 @@ Counting endpoints looks better than it is (the easy ones move first), and you c
 | **Visibility** | Needs good telemetry (logs and numbers) inside the app | The gateway's own logs show every routing decision |
 | **Works when** | Callers are in the same process and there is no URL | Callers come by HTTP, messages or files |
 
-You can use both. At NexusCommerce, the **network** strangler moves invoice **reads and disputes** for buyers and suppliers. The **in-code** one moves invoice **issuing**, which checkout calls. Both read the same cohort settings.
+"So which column do we take?" Rohan asks.
+
+"Both," says Vivek. "The portal asks for an invoice over the **network**. The gateway sees that, so it can move **reads and disputes**. But checkout calls the invoice code from inside the same program. The gateway never hears about it."
+
+"So **issuing** needs the switch in the code. And if the two switches disagree about a buyer?"
+
+"They can't. Both read the same cohort settings."
 
 ### Azure and C# implementation
 
@@ -501,7 +509,7 @@ There is no URL to redirect. Branch by Abstraction **creates the seam** that the
 
 1. **Design the interface in your own language.** `IInvoiceEngine` talks about drafts, invoices, buyers and money, not about `StatCd` and `CustCode`. (If the interface copies the old API, you have built a pipe for the old model to leak through.)
 2. **Wrap the old part.** `LedgerProInvoiceEngine` implements the interface by calling the ACL. Behaviour does not change. Tests stay green.
-3. **Move callers one at a time** from the old client class to the interface. Each move is a small, safe merge to `main`.
+3. **Move callers one at a time** from the old client class to the interface. Each move is a small, safe merge to `main`. For example, the late-payer job moves this week, and the checkout saga next week.
 4. **Build the new implementation behind the interface**, one capability at a time: drafts and tax first, then issuing and numbering, then PDFs.
 5. **Add a toggle** that chooses the implementation for each call and each buyer cohort, read from settings outside the app.
 6. **Parallel run** the parts you can safely run twice. Call the old one for real, run the new one on the side, compare, and log differences.
@@ -615,6 +623,14 @@ What did the parallel run find? In the first week, **3.1%** of drafts were diffe
 - **The whole system is replaced at the edge.** If every caller is outside and uses HTTP, a strangler at the facade is simpler. You need no seam in the code.
 - **The two implementations cannot share a useful interface.** If they only share the smallest common features, the interface will leak and both will fight it. Redesign the boundary first.
 - **You will not delete the old implementation.** An interface with two permanent implementations and a permanent toggle is not a migration. It is a product variant. That may be fine, but call it that.
+
+The last point is the one that teams forget. "When we're done, we keep the old engine, just to be safe," Rohan suggests.
+
+"Who tests it every week?" Amit asks.
+
+"Nobody. We don't use it any more."
+
+"Then it doesn't make us safe. It's old code that somebody will switch on one night, and nobody knows what it does."
 
 **Hard boundaries and trade-offs**
 
@@ -1063,6 +1079,14 @@ mindmap
 6. **Translate in both directions.** Domain commands become LedgerPro requests on the way out, with the same tables.
 7. **Make sure the leak cannot come back**: an architecture test that fails if domain code uses anything shaped like LedgerPro.
 
+"The translator sees every status first," says Rohan. "It could release the credit too, when an invoice is paid. That saves us a step."
+
+Vivek shakes his head. "The interpreter at the border tells you what the visitor said. Does the interpreter also decide what you buy from them?"
+
+"No. That's my decision."
+
+"And releasing credit is Credit's decision."
+
 ```mermaid
 flowchart LR
   subgraph DOMAIN["Invoicing bounded context"]
@@ -1117,7 +1141,7 @@ With the ACL in place, the next update brought `8Q`. Nothing crashed. Twelve inv
 
 **When NOT to use it**
 
-- **The outside model is fine, or is a standard.** ISO currency codes, country codes, a well-designed payments API: following it costs less than translating it. DDD calls this being a **conformist** (you simply accept their model), and it is a fair choice.
+- **The outside model is fine, or is a standard.** ISO currency codes, country codes, a well-designed payments API: following it costs less than translating it. For example, nobody needs a private NexusCommerce word for EUR. DDD calls this being a **conformist** (you simply accept their model), and it is a fair choice.
 - **You own both sides.** If the upstream system is your own service, fix its contract (an open host service with a shared, published language). Do not build a translator around your own mistake.
 - **The integration is tiny and short-lived.** A one-time import script needs no layer. It needs a test.
 - **There is no domain to protect.** A simple screen that shows LedgerPro data as it is gains nothing from translation.
@@ -1168,7 +1192,15 @@ Instead, Invoicing publishes a domain event, `InvoicePaid`, in its own language,
 
 NexusCommerce started with the ACL **inside the monolith** (a week of work: move every `7Z` behind a translator). It moved the ACL into its **own service** when both the monolith and the new Invoicing service needed it.
 
-The order matters. First stop the damage with a module. Then pay for a service when there is a second user.
+"Why not a service from the first day?" Amit asked. "We knew that we'd need one."
+
+"Because it has one caller," Kiran said. "For one caller, I'd watch one more thing at night, and nobody would gain anything."
+
+"And now?"
+
+"Now it has two. Now it's worth it."
+
+So the order matters. First stop the damage with a module. Then pay for a service when there is a second user.
 
 ```mermaid
 flowchart TB
@@ -1602,9 +1634,11 @@ resource acl 'Microsoft.App/containerApps@2024-03-01' = {
 
 ## How these patterns combine
 
-The three patterns work at different places: the edge, the code and the border. This section shows how they fit in one migration.
+"Three patterns," says Seema. "Am I paying for three projects?"
 
-The three patterns are layers of one migration. Each answers a different question.
+"For one," says Vikram. "It's one move, with a front door, a switch and a translator. Each of them works at a place that the other two can't reach."
+
+Each of the three answers a different question:
 
 | Layer | Pattern | Question it answers | Where it lives |
 |---|---|---|---|
@@ -1612,7 +1646,9 @@ The three patterns are layers of one migration. Each answers a different questio
 | **Swap** | Branch by Abstraction | Which **implementation** handles this call? | The code: `IInvoiceEngine` plus a flag |
 | **Translate** | Anti-Corruption Layer | How do their **words** become ours? | The border: the ACL service |
 
-And they use ideas from earlier and later chapters:
+For example, Mary's team opens a dispute on invoice `LP-77031`. The facade reads the letters `LP-` and knows the owner. The code picks the LedgerPro engine, and the ACL puts the dispute into LedgerPro's words. Mary's team sees none of this.
+
+The three also use ideas from earlier and later chapters:
 
 - **Hexagonal architecture** ([Chapter 1](#dp-layered-hexagonal-clean)) makes Branch by Abstraction almost free: `IInvoiceEngine` is a port, and both engines are adapters.
 - **The context map** ([Chapter 2](#dp-modular-monolith-ddd)) names the relationship: Invoicing protects itself from LedgerPro with an ACL. Credit reads Invoicing's published events and never meets LedgerPro.
@@ -1684,7 +1720,7 @@ Use this checklist during a migration.
 
 ## War stories
 
-These stories show migrations that went wrong, and why.
+A shared table, a test that was too careful, and a famous browser. In all three, somebody had a good reason for the step that hurt.
 
 > **Production war story:** **The strangler that shared a table.** This was early in the migration. To "save a sprint", the new engine gave out invoice numbers from LedgerPro's own invoice table. It read and updated that table directly over the VPN. It worked in testing.
 >

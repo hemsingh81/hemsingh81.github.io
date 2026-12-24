@@ -1,32 +1,35 @@
 LabFilm.kit("dp-modular-monolith-ddd", `
 # dp-modular-monolith-ddd | 🚪 | Dear neighbour, / please knock!
 @title 🏠 🚪 ✊
-- You come home. The neighbour is in your kitchen, and has moved all the plates. He means well! {hop 3}
+- Your neighbour has tidied your kitchen. He means well. Now find a cup! {shake 1}
+@map a 🚚 Delivery > c 👤 Customer ; b 💳 Credit > c ; d 🧾 Invoices > c
+- All teams share one thing in the code, called customer. {num 71 | fields in one thing}
+- Rohan makes one field a must: the delivery address. {a>c a must}
+- Next day, 23 new buyers can't ask for credit. {no b} {sign 23 requests fail}
+@scene office | Rohan, junior developer ; Amit, lead developer
+- Rohan has never opened a Credit file. Now he writes a message. {look rohan}
+Rohan: I broke Credit. I'm really sorry. {dark}
+- Amit doesn't write back. He walks over to Rohan's desk. {dark off}
+Amit: Four teams share this, and nothing warned you. That's our mistake, not yours. {hop amit}
 @stall
-r: 14 developers worked on one program. There were no walls inside. {sign 14 people, no walls}
-r: One of them made the delivery address a must. A small change for orders. {sign Address: a must}
-r: Next day, 23 new buyers couldn't ask for credit. {sign 23 requests failed}
 j: Then cut it into many small programs!
-p: Because of one neighbour, you build a new town? Put in a door! {table 🏠🚪}
-@map a 🛒 Orders > c 👤 Customer ; b 💳 Credit > c ; d 🧾 Invoices > c
-- All teams shared one thing, called customer. It had 71 fields. {num 71 | fields in one thing}
-- One team changes it, and the others fall. {a>c change} {no b} {shake d}
-@map a 🛒 Orders > b 🚪 Door > c 💳 Credit
-- So keep one program, but build rooms in it. They're called modules. {hot a} {hot c}
-- Each room has its own data. Nobody opens the neighbour's cupboard. {cool a} {sign Own room, own data}
-- You need something? Knock at the door and ask. {a>b may I buy?} {b>c may I buy?} {ok c}
+p: One neighbour in your kitchen, and you build a new town? Put in a door! {table 🏠🚪}
+@map a 🛒 Orders > b 🚪 Door > c 📦 Inventory
+- So it stays one program, but with rooms. They're called modules. {hot a c} {sign Module = a room with a door}
+- Each room has its own data. You want something? Knock and ask. {cool a c} {a>b 2,400 tins?} {b>c 2,400 tins?}
+- Now Orders gets an honest answer for Mary. {c>b only 900} {b>a only 900} {sign 2,400 wanted, 900 free}
 @decide Orders needs one number from Credit | 🚪
 - Now you. How does Orders get it?
-A Read it from Credit's table = Quick today. But then Credit can't change its own table. B is better: ask at the door.
-B* Ask at Credit's door = Good choice! Behind the door, Credit can change everything. The answer stays the same.
-C Make them two programs = Then you need a network between them, for one number. B is better: ask at the door.
-@compare 🏠 Rooms in one house | 🧾 It costs
-- One program to start, and still clear walls. {left One thing to release} {left Easy to move out later}
-- But people forget walls. So a test must fail if somebody climbs over. {right A test for the walls} {right Asking takes longer}
-- And where do the walls go? Where the same word means something else. {rule Own your data, | and ask at the door.}
+A Read it in Credit's table = Quick today. Then Credit moves a table, and Orders is wrong. B is better: ask at the door.
+B* Ask at Credit's door = Good choice! Behind the door, Credit can change what it wants.
+C Make them two programs = Then you need a network for one number. B is better: ask at the door.
+@scene office | Rohan, junior developer ; Amit, lead developer
+- Some weeks later. A red light at Rohan's desk. {alarm}
+Rohan: The build stopped me. I was in Credit's room! {sign 🧱 A test for the wall}
+Amit: Good. That's its job. {alarm off} {rule Own your data, | and ask at the door.}
 @lesson 🚪 | Each room has its own data. | A test looks after the walls. | Please knock
-r: One house, with real rooms.
-j: Each has its own data, and a test looks after the walls.
-p: And the neighbour? He's welcome. But first he knocks! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+r: One house, and each room has its own data.
+j: And a test looks after the walls.
+p: My neighbour knocks now. He still moves the cups! {hop thing}
+- On the page, four teams say "customer". They mean four different things.
 `);

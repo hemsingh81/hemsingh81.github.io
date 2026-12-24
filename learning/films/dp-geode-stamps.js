@@ -1,33 +1,35 @@
 LabFilm.kit("dp-geode-stamps", `
-# dp-geode-stamps | 🏦 | Own accounts, / same leaflets
-@title 🏦 🏦 📄
-- Each bank branch has its own accounts. But the leaflets are the same everywhere. Why? {hop 3}
+# dp-geode-stamps | 🏦 | The best Monday, / the worst Monday
+@title 🏦 🌱 🏪
+- Spring is here! The biggest customer has a wonderful Monday. And that ruins everybody else's. {shake 3}
+@place | 🏬 Mary's chain | +🗄️ One database | +🏪 Small shops
+- At nine, Mary's 600 stores order plants. All at the same time. {hot 1}
+- They all use one database. Mary's stores take 70 percent of it. {show 2} {1>2 orders} {hot 2}
+- And the small shops? They stand behind her. {show 3} {shake 3}
+@scene home | Geeta, paint supplier
+Geeta: Fourteen seconds. I only want to see my orders! {sign ⏳ 14 seconds}
+Geeta: And now it says: try again. {look geeta}
+- She has done nothing wrong. {dark}
+@scene control | Kiran, on call ; Divya, head of product
+Divya: So Mary's stores take too much? Then slow them down! {sign 📈 09:20}
+Kiran: They're inside the contract. Nothing is broken. {shake divya}
 @stall
-r: One big chain ordered for 1,140 stores at the same time. {sign 1,140 stores order at 9:00}
-r: And a tiny garden shop couldn't order at all. {sign 🏪 The small shop waits}
 j: Then we build one bigger system for everybody!
-p: When the bank in the next town is full, my bank is still quiet. {table 🏦🏦}
-@map a 🏬 Big chain > b 🖥️ System 1 ; c 🏪 Small shop > b ; c > +d 🖥️ System 2
-- All customers shared one system. The big chain used 70% of the database. {a>b orders} {hot b}
-- The small shop had to wait behind it. {c>b order} {shake c}
-- So they made a full copy, for another group of customers. {cut c>b} {show d}
-- Now a rush stays in one place. Such a copy is called a stamp. {c>d order} {ok d}
-@compare 🏦 Stamp | 📄 Geode
-- There's a second kind of copy, the geode.
-- A stamp holds only the data of its own customers. {left Its own customers} {left Own accounts}
-- Every geode holds the same data, like a product list. {right Serves anybody} {right Same leaflets}
-- Split what is theirs, copy what is shared. {rule Split what is theirs, | copy what is shared.}
+p: And one bigger queue? When the bank in the next town is full, mine is quiet. {table 🏦🏦}
+@map a 🏬 Mary's chain > b 🖥️ System 1 ; c 🏪 Small shops > b ; c > +d 🖥️ System 2
+- So they make a full copy, with its own database. Such a copy is called a stamp. {show d} {cut c>b}
+- The next rush stays where it is. {a>b orders} {c>d order} {ok d}
 @decide Two regions change the same order | 📝
-- Now you. Two regions can change the same order at the same moment. What do you do?
-A Let the latest change win = Then the other change is lost, and nobody sees it. C is better: one writer.
-B Switch one region off = Then its customers have nothing near them. C is better: one writer for each order.
-C* One writer for each order = Good choice! All regions work, but each order has only one home.
-@place | 🖥️ One copy | +🖥️ More copies | +💾 A backup
-- Every copy costs money. So know what it gives you. {show 2}
-- And a mistake is copied too. So you still need a backup. {show 3} {hot 3}
-@lesson 🏦 | Stamps split data. | Geodes copy it. | One branch, one account
-r: Stamps split the data. Geodes copy it.
-j: And each record has one writer.
-p: Leaflets from any branch. But my money lives in only one! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- Now you. Two copies can change the same order at the same moment. Forty pallets, or 400? What do you do?
+A The latest change wins = Then the other change is gone, and nobody sees it. B is better: one writer.
+B* One writer for each order = Good choice! Every copy works, but each order has only one home.
+C Switch one copy off = Then its customers have nothing near them. B is better: one writer for each order.
+@scene home | Geeta, paint supplier
+Geeta: Monday, nine o'clock. My orders are here. {sign 📬 All here} {hop geeta}
+- Is Mary having a good day? Geeta doesn't even notice. {rule Split what is theirs, | copy what is shared.}
+@lesson 🏦 | A stamp for each group. | Leaflets everywhere, accounts once. | One order, one home
+r: Give each group of customers its own copy.
+j: Copy the leaflets everywhere, but each account has one home.
+p: And when the other bank is full, I drink my tea in peace. {hop thing}
+- 360 pallets disappeared, and no program reported an error. The page shows you how.
 `);

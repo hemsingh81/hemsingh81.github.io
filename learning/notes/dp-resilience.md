@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: ShipWise slows to 30 seconds and drags checkout down with it. NexusCommerce learns timeout, retry with backoff, jitter and a budget, circuit breaker and bulkhead (plus fallback and hedging). It learns where each one belongs, the order they stack in a Polly v8 pipeline, and how to prove them with Azure Load Testing and Chaos Studio.
 ---
 
-This chapter is about surviving a service that is slow or failing. You'll learn timeouts, retries, circuit breakers, bulkheads, fallbacks and hedging. Without them, one slow dependency can stop your whole system.
+The delivery company is healthy again, and its status page is green. Our checkout is still down, and nobody in the room can say why. After this chapter, you can put six small patterns around every call to another system. You decide how long you wait, when you try again, and when you stop asking.
 
 ## Learning objectives
 
@@ -46,7 +46,7 @@ This chapter turns six small patterns into one pipeline around every remote call
 
 ## The architectural crisis
 
-This section shows checkout waiting on a slow delivery company API. Watch how waiting requests use up resources.
+One delivery company gets slow. Count how many parts of our shop stop, although they never call it.
 
 ### Year 3, a Monday in the spring trade season
 
@@ -54,7 +54,7 @@ By year 3, NexusCommerce is no longer one process. Amit's Orders team runs check
 
 But one part of checkout never changed. Before a buyer confirms an order, they want to see the **delivered** cost. So the Orders service asks **ShipWise** (the delivery company's API) for a freight price, `POST /v2/rates`, for every supplier parcel group in the basket.
 
-Mary's chain of hardware stores refills 400 stores every Monday. A typical basket of hers has six suppliers. That is six price calls per checkout.
+Mary's chain of hardware stores refills 400 stores every Monday. A typical basket of hers has six suppliers. That is six price calls per checkout. Mary calls the result "the truck number", and she confirms nothing without it.
 
 On a normal day, the numbers are dull:
 
@@ -155,6 +155,10 @@ flowchart TB
     LIMIT --> RETRY
     LOAD --> SW
 ```
+
+Divya points at order history. "But this page has nothing to do with trucks."
+
+"It has the same threads," Kiran says. "That's enough."
 
 > **Aha!** Little's Law (calls in progress = calls arriving per second × time each call takes) explains the whole morning in one line.
 >
@@ -284,9 +288,15 @@ If the calling thread is **blocked** on `.GetResult()`, it stays blocked until t
 
 **Trade-offs and costs:**
 
-- Tight timeouts mean faster failure, but more false failures when the dependency is slow but healthy.
+- Tight timeouts mean faster failure, but more false failures when the dependency is slow but healthy. For example, a limit of 300 ms would lose good prices on every normal Monday.
 - Loose timeouts mean fewer false failures, but each slow call holds resources longer. Little's Law shows the cost.
 - Timeouts need **care over time**. Suppose ShipWise adds a feature and its healthy p99 moves from 450 ms to 900 ms. Then a 1.2-second attempt timeout starts to fail 1% of good calls.
+
+"A timeout means it didn't work," Rohan says. "So I send it again."
+
+"You ordered a truck and heard nothing," Amit answers. "How many trucks come tomorrow?"
+
+"One," Rohan says, and then, slowly: "Or two."
 
 > **Boundary check:** a timeout tells you "I do not know", never "it did not happen". Anything with side effects needs an idempotency key before you may retry after a timeout.
 
@@ -394,7 +404,7 @@ A retry tries a failed call again. **Backoff** means waiting longer each time. *
 
 ### The core mechanics
 
-**In plain English:** many failures are **transient** (they pass by themselves): a lost packet, a failover, a short overload. Trying again a moment later often works. Retry means trying again on purpose. Do it only for the right errors, after a growing, random delay, and only while you can afford the extra load.
+**In plain English:** many failures are **transient** (they pass by themselves): a lost packet, a failover, a short overload. Trying again a moment later often works. Do it only for the right errors, after a growing, random delay, and only while you can afford the extra load.
 
 **An everyday example:** a radio station opens its phone lines for a contest at 9:00. If everyone who hears a busy tone calls again at once, the lines stay blocked for ever. Suppose everyone waits a random few seconds, then waits longer (and random) after the next busy tone, and gives up after three tries. Then the calls spread out and the lines clear.
 
@@ -404,7 +414,7 @@ This site already covers the formula, full jitter and the basic "retry this, not
 
 > 🔗 **Deep dive:** For a detailed guide, see [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets). To see how retrying everywhere multiplies, read [Services · Ch 5 · Idempotency, retries and sagas — Retries done right](#services-resilience/h-retries-done-right).
 
-This chapter goes three levels deeper. **Retry budgets** that you can really build. **Idempotency boundaries** that decide where a retry may live. And **retry storms**, a failure that lasts after its cause has gone.
+This chapter goes three levels deeper.
 
 #### Deeper 1: retry budgets, made concrete
 
@@ -417,7 +427,7 @@ A retry **budget** limits the total: "retries may add at most 10% to our normal 
 | **Token bucket** | Each new request puts part of a token (say 0.1) in the bucket. Each retry takes out one whole token. No token, no retry. A small maximum allows short bursts. | `RetryBudget` in Twitter's Finagle. Retry throttling in gRPC works on the same idea |
 | **Ratio window** | Count requests and retries over the last 10 seconds. Allow a retry only while retries are under 10% of requests. | Common in service meshes and in the retry advice of the Google SRE book |
 
-When ShipWise is healthy, almost nothing fails, the bucket stays full, and rare short failures are retried as before. When ShipWise is sick, the bucket empties in seconds and retries stop. Your extra load is at most about 10%, however many requests fail.
+When ShipWise is healthy, almost nothing fails, the bucket stays full, and rare short failures are retried as before. When ShipWise is sick, the bucket empties in seconds and retries stop. Your extra load is at most about 10%, however many requests fail. For example, at 180 calls a second, retries add about 18 calls, not 360.
 
 > **Aha!** A retry limit protects the **user** from waiting for ever. A retry budget protects the **dependency** from you. You need both, and only the budget would have stopped 10:07.
 
@@ -443,7 +453,7 @@ This puzzled Seema: ShipWise recovered at 10:41, so why was checkout down until 
 
 Retries had pushed NexusCommerce into a **metastable failure**: a bad state that keeps itself going after the first cause has gone. Researchers (Bronson and others, "Metastable Failures in Distributed Systems", HotOS 2021) describe the pattern.
 
-A trigger (ShipWise slows down) pushes the system into overload. A **sustaining effect** (here, retries plus queued zombie work plus restarts) keeps it overloaded even after the trigger is gone.
+A trigger (ShipWise slows down) pushes the system into overload. A **sustaining effect** (here, retries plus queued zombie work plus restarts) keeps it overloaded even after the trigger is gone. For example, at 10:50 the program still asked for truck prices for buyers who had closed the page long ago.
 
 The fix is never "wait for the dependency". The fix is to remove the sustaining effect: stop retrying, throw away the queue, or switch off the feature.
 
@@ -537,6 +547,10 @@ flowchart TB
 - Every retry adds delay to the unlucky request, even when it succeeds.
 - Retries make success rates look better while the dependency gets worse. Always record **tries**, not only results.
 - With budgets, during a real outage, some requests that **would** have worked on a retry will fail. That is the trade: a few extra failures in return for not knocking the dependency over.
+
+"So we give up on orders that could have worked?" Divya asks.
+
+"On a few," Kiran says. "Last time, we saved nobody and lost 2,140 baskets."
 
 > **Boundary check:** retries are for faults that go away by themselves. If the fault is overload, the retries are the overload.
 
@@ -838,7 +852,7 @@ These are the classic ways a breaker behaves badly:
 
 - Breakers give up a little availability during recovery (some calls that would have worked are rejected) for much more stability during failure.
 - Tuning is real work, and it changes as traffic changes. Treat the settings as configuration, not fixed values.
-- Every breaker needs an owner, a dashboard and an alert. A breaker that opens without any signal hides an outage.
+- Every breaker needs an owner, a dashboard and an alert. A breaker that opens without any signal hides an outage. For example, every freight price is an estimate for a week, and nobody asks why.
 
 > **Boundary check:** a circuit breaker decides **whether** to call. It never decides **what the user sees** when it does not. That is the job of the fallback. Without one, a breaker only makes failure faster.
 
@@ -1032,6 +1046,10 @@ Two bulkheads fix this, at two levels:
 - **At the API:** each buyer gets a fair number of checkout requests at once, split by buyer, with more for larger contract levels. A buyer over their share gets `429` with `Retry-After`, and everyone else is not affected.
 - **In the pipeline:** bulk EDI orders go to their **own Service Bus queue**, processed by their **own** container app with its own scale limit. So they can never use more than their share of workers or database connections.
 
+"You want to tell our biggest buyer to wait?" Divya asks.
+
+"For a moment, yes," Kiran says. "Geeta has one order. Why should it stand behind Mary's 400?"
+
 > 🔗 **Deep dive:** For limiting methods per key (token bucket, sliding window) and where to use them, see [System Design · Ch 8 · Rate limiting and fault tolerance — What to limit by](#sd-resilience/h-what-to-limit-by). A per-customer bulkhead is the **concurrency** version of a per-customer rate limit. It limits how much is in progress, not how much arrives per second.
 
 ### Pattern boundaries
@@ -1209,6 +1227,10 @@ For freight prices, Divya's rule is exact: "Use the **contract rate card** (agre
 | **When NOT to use it** | Moving money and credit decisions. If PayRail fails, it means "payment not taken", never "assume it worked". Anything where a wrong answer is worse than no answer. |
 | **Hard boundaries** | A fallback **that lies** is worse than an error: an old price shown as current, a default credit limit shown as real. Fallbacks that were never tested fail exactly when needed. A fallback that calls another weak dependency only moves the outage. |
 
+"Can't we just show zero for freight?" Rohan asks.
+
+"Then the buyer is happy today," Seema says, "and phones me when the invoice comes."
+
 > **Boundary check:** a fallback must be honest that it is a fallback. If the buyer, the invoice or the next service cannot tell a reduced answer from a real one, you have not built a fallback. You have built a bug.
 
 ### Monolith vs distributed
@@ -1353,9 +1375,9 @@ The routing API, the option names and the pipeline order per endpoint have chang
 
 ## How these patterns combine
 
-The order of these patterns matters. This section shows the order and the reason for it.
+Each pattern alone fixes one link of the 10:03 chain. Together they form a pipeline.
 
-Each pattern alone fixes one link of the 10:03 chain. Together they form a pipeline, and the **order** in the pipeline matters as much as the patterns.
+"Does it matter which one comes first?" Rohan asks. It does. With one wrong **order**, every dashboard is green, and ShipWise still gets all the calls.
 
 ### The order inside one pipeline: Polly's rule
 
@@ -1495,7 +1517,9 @@ public sealed class LedgerProInvoices(ResiliencePipelineProvider<string> pipelin
 
 ### Where each strategy lives: client, server, gateway or mesh
 
-The same strategy means different things at different layers. Choose on purpose:
+"I'll add a retry in the gateway too," Vivek says. "Two are safer than one."
+
+"Two layers with three tries each are nine calls," Kiran answers. So read the row "Retry" first, and choose one place on purpose:
 
 | Strategy | Client (the caller's code) | Server (the callee) | Gateway (Front Door, API Management) | Mesh or sidecar (Dapr, Envoy) |
 |---|---|---|---|---|
@@ -1633,6 +1657,10 @@ The pass rules, agreed with Amit and Divya:
 4. The p95 of order history and catalogue search **does not move** (the bulkheads work).
 5. No replica restarts (the probes do not depend on ShipWise).
 
+Vikram reads rule 4 twice. "Why do you test two pages that never call ShipWise?"
+
+"Because they were dead too," Kiran says.
+
 > 🔗 **Deep dive:** To learn how to set up Azure Load Testing and Chaos Studio experiments in general, see [Services · Ch 11 · Scale, reliability and cost — 7. Load testing with Azure Load Testing](#services-scale/h-7-load-testing-with-azure-load-testing) and [8. Chaos engineering with Azure Chaos Studio](#services-scale/h-8-chaos-engineering-with-azure-chaos-studio).
 
 ### Where to start, if you can only do one thing this week
@@ -1670,7 +1698,7 @@ flowchart TB
     SVC --> OPS["Ch 12 · Health endpoints and external config<br/>probes without dependencies, thresholds as config"]
 ```
 
-- **With sagas ([Chapter 3](#dp-saga)):** each saga step gets a timeout and a retry with a key. When a step's breaker is open, the orchestrator (saga controller) waits with a durable timer and does not fail the whole saga. Booking with ShipWise moved **out** of checkout into a saga step after payment. That is the strongest resilience move of all: do not call the weak system on the critical path.
+- **With sagas ([Chapter 3](#dp-saga)):** each saga step gets a timeout and a retry with a key. When a step's breaker is open, the orchestrator (saga controller) waits with a durable timer and does not fail the whole saga. Booking with ShipWise moved **out** of checkout into a saga step after payment. For example, Mary's order is confirmed first, and the truck is booked a little later. That is the strongest resilience move of all: do not call the weak system on the critical path.
 - **With the gateway ([Chapter 7](#dp-gateway-bff)):** the gateway owns the rate limits per buyer and a timeout just longer than the service's, and it does **not** retry.
 - **With sidecars ([Chapter 8](#dp-sidecar-ambassador)):** Dapr's resiliency rules and Polly do the same job. Choose one for each call path.
 - **With asynchronous request-reply ([Chapter 10](#dp-claim-check-async)):** when the work itself takes minutes, no timeout tuning will help. Change the way you talk to it.
@@ -1698,7 +1726,7 @@ Check this list before you trust your settings.
 
 ## War stories
 
-These stories show resilience settings that caused trouble.
+Three people wanted to make the settings better. Guess after each first paragraph what went wrong.
 
 > **Production war story: the bulkhead sized on a quiet week.** Two months after the fix, someone tidied the settings. They cut the ShipWise compartment from 24 to 8 slots per replica, based on August traffic.
 >

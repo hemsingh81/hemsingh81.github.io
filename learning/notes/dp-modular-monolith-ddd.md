@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How NexusCommerce turned one shared codebase into strictly bounded modules with their own models, aggregates, domain events and honest repositories, and how one module was later moved out to Container Apps and Service Bus.
 ---
 
-This chapter shows how to split one application into modules with real walls. You'll also learn the Domain-Driven Design (DDD) pieces that go inside them. This matters because shared code and shared tables make every change risky.
+Think of a house for 14 people, without doors, and with one big cupboard for everybody. Somebody tidies a shelf in the evening, and in the morning you can't find your shoes. NexusCommerce's code is that house. After this chapter, you can build walls and doors inside one application, and say where each wall belongs. You'll also know what goes into the rooms: the pieces of Domain-Driven Design (DDD).
 
 ## Learning objectives
 
@@ -54,7 +54,7 @@ Do this well in one process, where the compiler helps you. Then moving a service
 
 ## The architectural crisis
 
-It is month 8, and 14 developers share one codebase. This section shows how one small change can affect many areas. That is the problem the chapter solves.
+Read this week day by day. Nobody is careless, and still something breaks almost every day.
 
 It is **month 8**. NexusCommerce has 64 buyers, about 1,100 suppliers and **14 developers**. The pricing core from [Chapter 1](#dp-layered-hexagonal-clean) is clean and tested. Everything else still shares:
 
@@ -305,9 +305,9 @@ This split matters later. When Inventory moves out of the process, the call beco
 **Hard boundaries and trade-offs:**
 
 - **Shared fate.** One process means one memory and one thread pool. A memory leak in Supplier Onboarding's PDF reader can still stop checkout. Bulkheads inside one process are limited.
-- **One runtime, one release.** All modules move to .NET 10 together and are released together. Feature flags help, but they do not remove the tie.
+- **One runtime, one release.** All modules move to .NET 10 together and are released together. For example, an error in the supplier portal can hold back a finished change in Orders. Feature flags help, but they do not remove the tie.
 - **Shared database server.** Separate schemas stop *logical* coupling, not the fight for *resources*. A heavy Inventory import can still take CPU and log I/O away from Orders.
-- **Discipline fades without automatic checks.** The boundary is only as strong as the build that enforces it.
+- **Discipline fades without automatic checks.** The boundary is only as strong as the build that enforces it. For example, one small join across two schemas looks harmless on a Friday evening. By spring, nobody remembers it.
 - **Calls in one process hide delay problems.** Code that calls `IInventoryModule` 200 times in a loop is fine when each call takes nanoseconds. It is a disaster at 20 milliseconds. Design contracts from the first day as if they were remote.
 
 > **Boundary check:** A modular monolith is no longer enough when one module needs different **scaling**, **release timing**, **failure area** or **legal boundary** from the rest. Until then, it is usually the cheapest design that keeps teams out of each other's way.
@@ -353,7 +353,13 @@ Inventory is top right. It already works with events, and warehouse stock data a
 
 ### Monolith vs distributed
 
-Every part of a well-built module has a matching part when it becomes a service. That is the point. If each part matches one to one, moving it out is mostly simple mechanical work.
+Every part of a well-built module has a matching part when it becomes a service. If each part matches one to one, moving it out is mostly simple mechanical work.
+
+Rohan compares the two columns. "It's the same list with new names. So what's the difference?"
+
+"On the left, a call can't get lost," says Kiran. "On the right, it can."
+
+That one difference is the price of the right column:
 
 | In the modular monolith | After extraction to a service |
 |---|---|
@@ -834,7 +840,7 @@ This section tells you where the module walls should go. A **bounded context** i
 
 A **bounded context** is a boundary inside which one model and one set of words stay consistent. Inside the Credit context, "customer" means a credit account with a limit. Every class, table, test and talk uses it that way.
 
-Cross into Invoicing and the same word means a company that receives bills. Neither is wrong. They are different models of different things that happen to use the same word.
+Cross into Invoicing and the same word means a company that receives bills. Neither is wrong. They are different models of different things that happen to use the same word. For example, Mary's chain is one account in Credit. In Orders, it's a long list of stores that need paint.
 
 > **Aha!** Say "football" in Manchester, Melbourne and Miami. You will get three different sports, three sets of rules and three shapes of ball. Nobody thinks one city is wrong. They are bounded contexts. Trouble starts only when you try to write one rule book for all three.
 
@@ -1007,6 +1013,12 @@ If you reuse `CreditAccount` or `Buyer` here, you leak data and build the 71-pro
 
 ### Monolith vs distributed
 
+Amit is worried about the walls that you drew. "And if one of them is in the wrong place?"
+
+"Now? Then we move some code and a table," you say. "Later, when it's a service? Then two teams, two databases and everybody who uses the API have to move with it."
+
+So make your mistakes early. The last row of the table compares the price:
+
 | | Inside the modular monolith | Across services |
 |---|---|---|
 | **A context is** | A module, with its own schema | One service, sometimes a small group of services |
@@ -1132,6 +1144,8 @@ An **aggregate** is a group of objects that change together and follow the same 
 
 Inside a bounded context, you still need to answer a clear question: **which objects must change together, in one transaction, so that a business rule is never broken?**
 
+For example, an order and its lines belong together, because the total must always fit the lines. The buyer's next order doesn't belong to them.
+
 An **aggregate** is that group of objects. It has:
 
 - a **root** entity, the only object that outside code may keep a reference to or call methods on;
@@ -1255,7 +1269,7 @@ The hardest part of aggregates is their **size**. These signs show that you got 
 - **Large collections.** An aggregate with a child list that grows without limit (all of a buyer's orders, for ever) will fail in the end. Invariant 1 (200 lines) is partly there so that `Order` can always be loaded.
 - **Rules across aggregates become eventual.** "Never go over the credit limit" cannot be checked in the `Order` transaction. It becomes a reservation in Credit, with an undo action if it fails.
 - **Concurrency is per aggregate.** Optimistic concurrency stops lost updates. But a very busy aggregate (the stock of a popular SKU) becomes a slow point. This is a sign about the design, not a database problem.
-- **Copying data in** (like the MOQ) means the copy can be old. For each rule, decide clearly whether that is acceptable.
+- **Copying data in** (like the MOQ) means the copy can be old. For example, Geeta changes her minimum at noon, and an order from five minutes earlier still has the old one. For each rule, decide clearly whether that is acceptable.
 
 > **Boundary check:** A rule may not need to be true at the **same moment** as the change. Then it does not belong inside the aggregate. Make it eventual and keep the aggregate small.
 
@@ -1264,6 +1278,14 @@ The hardest part of aggregates is their **size**. These signs show that you got 
 > The fix was the design in this section. There is one `Order` aggregate for each order. In Credit, one `CreditAccount` aggregate takes a small **hold** for each order. Clashes dropped to almost zero. The credit rule became a reservation, not a lock on the whole account.
 
 ### Monolith vs distributed
+
+"Why can't I save the order and the credit hold together?" Rohan asks. "It's the same database."
+
+"Today it is," says Amit. "And when Credit moves out one day, what happens to your transaction?"
+
+Rohan thinks for a moment. "It has nothing to hold on to."
+
+That's why the team follows the strict rule already now, when nobody forces them:
 
 | | Inside the monolith | Across services |
 |---|---|---|
@@ -1553,7 +1575,7 @@ A **domain event** records something that happened in the business. Other code c
 
 A **domain event** is a record that something happened in the domain, something a business expert cares about. Its name is in the past tense: `OrderSubmitted`, `CreditHoldPlaced`, `StockReserved`. It is a **fact**. Nobody can refuse it. They can only react to it.
 
-Domain events let one part of the model say "this happened" without knowing who is interested. The `Order` aggregate raises `OrderSubmitted` and returns. What happens next is not the order's concern. It may update a monthly total, place a credit hold or send an email.
+Domain events let one part of the model say "this happened" without knowing who is interested. The `Order` aggregate raises `OrderSubmitted` and returns. What happens next is not the order's concern. For example, it may update a monthly total, place a credit hold or send an email.
 
 There are two kinds. Mixing them up causes most of the trouble:
 
@@ -1655,6 +1677,10 @@ sequenceDiagram
 | **Integration events** | Outbox row. The relay delivers to handlers of other modules in the same process. | Outbox row. The relay publishes to a Service Bus topic. |
 | **Repeats** | Possible (the relay retries), so handlers use an inbox | Sure to happen over time, so handlers use an inbox |
 | **What changes when you move a module out** | Nothing in the domain or handlers | Only the outbox **transport**, and the host of the subscriber |
+
+Rohan stops at the second row. "Both modules run in the same process. Why do we write the message into a table first? That's like sending a letter to the next room."
+
+"It is," says Amit. "But one day, that room moves to another town."
 
 > **Aha!** NexusCommerce sends integration events **through the outbox, even when everything runs in one process**. This looks like too much work until you see why. Each module has its own `DbContext`, so Credit's hold cannot be in Orders' transaction anyway. And when Inventory moved out in year 1, not one handler changed. Only the relay's transport changed, from in-process to Service Bus.
 
@@ -2100,9 +2126,11 @@ internal sealed class OrderListQuery(OrdersDbContext db)
 
 ## How these patterns combine
 
-The five patterns depend on each other. This section shows which one decides what.
+Rohan has written five pattern names on a sheet of paper. "Which one do I start with?"
 
-The five patterns in this chapter fit inside each other. They also connect to Chapter 1 below them and to Chapters 3 to 6 above them:
+"With Divya," you say. "Ask where a word changes its meaning. There's your first wall."
+
+The other four patterns come after that, one inside the other. They also connect to Chapter 1 below them and to Chapters 3 to 6 above them:
 
 ```mermaid
 flowchart TB
@@ -2138,7 +2166,7 @@ How the parts depend on each other:
 
 ## Production guardrails
 
-Use this checklist to keep the module walls strong over time.
+A wall without a test is only a line on a whiteboard. So most points of this checklist can be tested by a machine.
 
 - [ ] Every module has a `Contracts` project under its own namespace root, and everything else is `internal`.
 - [ ] Architecture tests check project references, type dependencies and public types, and they **block merges**.
@@ -2157,7 +2185,7 @@ Use this checklist to keep the module walls strong over time.
 
 ## War stories
 
-These stories show what happens when a wall or a timing rule is broken.
+Three shortcuts. Each one had a good reason, and each one worked well at first.
 
 > **Production war story: the confirmation for an order that never existed.** In month 9, a developer added a handler for `OrderSubmitted`. It sent the buyer a confirmation email. It was a domain event handler inside the module, so it ran **before commit**.
 >

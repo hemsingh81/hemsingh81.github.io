@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: In year 4, the architecture review board turns twelve chapters of patterns into one selection matrix, five worked combinations, a map of patterns that fight each other, and 34 anti-patterns (common mistakes) with the fix for each.
 ---
 
-This chapter helps you pick the few patterns a problem really needs. It also shows which patterns fight each other. Too many patterns make a system harder to run, so choosing well matters.
+The design review is almost over, and everybody likes the diagram. Then Seema from finance asks, "What happens if we leave this box out?" Nobody answers. After this chapter you can. You pick the few patterns that a problem really needs, and you see which ones fight each other.
 
 ## Learning objectives
 
@@ -55,7 +55,7 @@ This chapter gives you:
 
 ## The architectural crisis
 
-This section shows a system with a very large number of parts. The question is which parts still earn their place.
+Every part of this system had a good reason once. The question is which parts still have one.
 
 ### Tuesday, 08:50: the poster with forty-one boxes
 
@@ -129,19 +129,21 @@ Those six items became the six columns of the matrix below. By lunchtime, the AR
 
 ## The selection matrix
 
-This is a comparison table. Start with the problem column, then read across to the cost, the limit and the Azure service.
+Start with the problem column, then read across to the cost, the limit and the Azure service.
 
 > [!TIP]
 > If your problem is not in the first column, you probably don't need a new pattern.
 
 ### How to read it
 
-Each row starts from a **problem**, never from a pattern. If you cannot find your problem in the first column, you probably do not need a new pattern.
+Each row starts from a **problem**, never from a pattern.
 
 - **Complexity cost** is the extra parts, code and on-call work that the pattern adds. **Low** means a library or a setting. **Medium** means a new component, or a rule every team must follow. **High** means new infrastructure, new ways to fail and new skills. **Very high** means it changes how the whole platform behaves.
 - **Consistency model** is what a *user* sees. "Strong" means every read shows the latest write. "Eventual" means reads catch up after a delay. "n/a" (not applicable) means the pattern does not change data consistency.
 - **Hard boundary** is the point where the pattern stops helping and starts hurting.
 - **Azure service** is the usual choice on Azure. It is not the only one.
+
+For example, Geeta saves a new bank account and opens the page again. With "strong", she always sees the new account. With "eventual", she can still see the old one for some seconds.
 
 ```mermaid
 mindmap
@@ -227,6 +229,10 @@ Most of NexusCommerce's pattern cost was here. Read the "Consistency model" colu
 
 ### Resilience
 
+Rohan reads the second row and looks up. *"Retry costs 'Low'. So why did it cost us an hour with ShipWise?"*
+
+*"Read the cell to the end,"* says Kiran. *"Low alone, high when layered. We had three layers."*
+
 | Problem | Pattern | Complexity cost | Consistency model | Hard boundary | Azure service |
 |---|---|---|---|---|---|
 | A request hangs and holds a thread | **Timeout** · [Ch 9](#dp-resilience) | Low | n/a | Timeouts must get shorter as you go down the call chain, or the caller gives up first | Polly v8 timeout strategy; `HttpClient` |
@@ -237,6 +243,10 @@ Most of NexusCommerce's pattern cost was here. Read the "Consistency model" colu
 > 🔗 **Deep dive:** To learn retry basics in detail, and why retries cause outages, see [System Design · Ch 8 · Rate limiting and fault tolerance — Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
 
 ### Cloud-native scale
+
+*"We sell in three geographies,"* says Divya. *"So we need a geode, don't we?"*
+
+*"For the catalogue, maybe,"* says Amit. *"For Mary's credit, no. Two regions could spend the same credit in the same second. Which one is right?"*
 
 | Problem | Pattern | Complexity cost | Consistency model | Hard boundary | Azure service |
 |---|---|---|---|---|---|
@@ -251,6 +261,8 @@ Most of NexusCommerce's pattern cost was here. Read the "Consistency model" colu
 
 ### Operations and security
 
+Here, the small print in the "Hard boundary" column decides. For example, a limit of 100 calls a minute, counted in each of four instances, really allows 400.
+
 | Problem | Pattern | Complexity cost | Consistency model | Hard boundary | Azure service |
 |---|---|---|---|---|---|
 | The public API is open directly to the services behind it | **Gatekeeper** · [Ch 12](#dp-ops-security) | Low–Medium | n/a | A gatekeeper that can be bypassed is only for show. It is also one more step to keep running. | Azure Front Door WAF + Azure API Management + Private Link |
@@ -262,7 +274,7 @@ Most of NexusCommerce's pattern cost was here. Read the "Consistency model" colu
 
 ### The rest of Microsoft's catalogue, briefly
 
-This track does not give these patterns their own chapters. They are either covered in detail elsewhere on this site, or they are small, well-known building blocks. They still belong in the matrix, because the ARB will see them in proposals.
+This track does not give these patterns their own chapters. They are either covered in detail elsewhere on this site, or they are small, well-known building blocks.
 
 | Problem | Pattern | Complexity cost | Consistency model | Hard boundary | Azure service |
 |---|---|---|---|---|---|
@@ -318,9 +330,9 @@ The hard boundary is the moment of checkout. The price a buyer *pays* must be ca
 
 ## How real architectures combine patterns
 
-These worked examples show several patterns used together in NexusCommerce.
+Choosing a pattern is half of the work. The other half is the place where two patterns meet.
 
-Real systems never use only one pattern. They use a few, and each guards a different **seam**. A seam is a place where you can change behaviour without editing everything around it. Examples are the network edge, a code interface, a data model, a message and a point in time.
+Real systems use a few patterns, and each guards a different **seam**. A seam is a place where you can change behaviour without editing everything around it. Examples are the network edge, a code interface, a data model, a message and a point in time. Checkout, for example, talks to PayRail through one code interface. Change the payments behind it, and checkout doesn't notice.
 
 The skill is to give each pattern **one job at one seam**, and then check where the jobs meet. Here are five combinations that the ARB approved, with the reasons for each.
 
@@ -620,6 +632,10 @@ The rule that holds this together is **static stability**: a stamp keeps serving
 - Buyer tokens carry a home-stamp claim, so most requests need no lookup at all.
 - Each stamp has its own catalogue copy.
 
+*"And if the directory is down?"* asks Kiran, who will get the call at night.
+
+*"Then nobody calls you,"* you say. For example, it's gone for 20 minutes. Mary's buyers carry a token that names their home stamp, so their orders go through.
+
 The global layer manages things (releases, routing, publishing). Requests do not pass through it.
 
 > 🔗 **Deep dive:** To learn about data residency across geographies in detail, see [System Design · Ch 11 · Multi-region and disaster recovery — Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty).
@@ -633,14 +649,16 @@ The same rules held in all five combinations:
 3. **Name the weakest link.** Every combination has one: the relay, the directory, the orchestrator's store. Watch it as carefully as a product.
 4. **Name the way out.** For each pattern, write down what would make you remove it.
 
+Rule 2 is easy to forget. For example, 15 seconds in the change feed sounds like nothing. Add 15 for the view and 60 for the cache, and a supplier looks at a number that is 90 seconds old.
+
 ## Pattern interactions and conflicts
 
-Some pairs of patterns help each other. Others cause trouble together. This section shows both kinds.
+Two good patterns can still make one bad night.
 
 > [!CAUTION]
 > Two patterns doing the same job, such as two layers of retries, can cause an incident.
 
-Patterns do not just add up. Some pairs **help** each other: together they are stronger than apart. Others **fight**: each is fine alone, but together they cause incidents. Most of the ARB's incident list came from the second kind.
+Some pairs **help** each other: together they are stronger than apart. Others **fight**: each is fine alone, but together they cause incidents. Most of the ARB's incident list came from the second kind.
 
 ```mermaid
 flowchart LR
@@ -700,6 +718,10 @@ sequenceDiagram
   Note over SB,S: 10 deliveries x 3 x 3 = up to 90 calls for one booking
 ```
 
+*"Three tries in the sidecar, times three in Polly,"* Kiran counts. *"Nine."*
+
+*"And then the message comes again, up to ten times,"* says Rohan. *"Ninety calls. And each of us thought that three is a small number."*
+
 The fix was a rule, not a library: **one retry layer per hop (step), owned by the code that knows if the call is safe to repeat.**
 
 | Layer | Before | After |
@@ -714,7 +736,13 @@ The fix was a rule, not a library: **one retry layer per hop (step), owned by th
 
 ### Deep look 2: CQRS and read-your-own-writes
 
-Geeta's bank details "went back" because she read her own change from a projection that was 40 seconds behind. Here are the techniques, cheapest first:
+Geeta's bank details "went back" because she read her own change from a projection that was 40 seconds behind.
+
+*"Then make it faster,"* says Divya. *"Two seconds, and the problem is gone?"*
+
+*"Geeta presses refresh after one second,"* says Amit. *"So she still sees the old account. We need another way, not only more speed."*
+
+Here are the techniques, cheapest first:
 
 | Technique | How it works | Where NexusCommerce uses it |
 |---|---|---|
@@ -736,11 +764,15 @@ The ARB's rule: a global service may be in a stamp's request path only if the st
 - a pricing engine deployed *in* every stamp, with contract data copied in;
 - an App Configuration copy per geography, with a last known good snapshot loaded at start-up.
 
+Vikram doesn't like the second point. *"A pricing engine in every stamp? That's eleven copies to look after."*
+
+*"Yes, and that is the price,"* you say. *"One global engine is cheaper, until the day it stops all eleven."*
+
 > 🔗 **Deep dive:** Failure domains are areas that fail together. To learn about them and the DR ladder, see [System Design · Ch 11 · Multi-region and disaster recovery — Failure domains: what exactly are you protecting against?](#sd-multi-region/h-failure-domains-what-exactly-are-you-protecting-against).
 
 ## The anti-pattern guide
 
-An **anti-pattern** is a common mistake. Each entry shows its sign, its cause and its fix.
+Nobody plans these mistakes. Each of the 34 began as a sensible idea.
 
 An **anti-pattern** is a solution that looks sensible, is common, and reliably makes things worse. Each one below has:
 
@@ -985,9 +1017,9 @@ This keeps checkout working and never creates an invoice without a legal tax amo
 
 ## The review checklist
 
-These are the questions a review board asks about a design.
+A good review begins with the problem, and the diagram has to wait.
 
-The ARB does not review everything. It reviews **one-way doors**. These are decisions that are expensive to undo. Examples are a new data store, a partition key, a workflow across teams, a new region or a new platform part. **Two-way doors** (easy to undo) stay with the teams.
+The ARB does not review everything. It reviews **one-way doors**. These are decisions that are expensive to undo. Examples are a new data store, a partition key, a workflow across teams, a new region or a new platform part. **Two-way doors** (easy to undo) stay with the teams. For example, a partition key is a one-way door: to change it, you copy every order. A cache lifetime is a two-way door: you change it back after lunch.
 
 ```mermaid
 flowchart LR
@@ -1002,7 +1034,11 @@ flowchart LR
   F -.->|"trigger fires"| R
 ```
 
-These are the questions that the board asks, in this order.
+The board asks its questions in this order.
+
+*"Why do you ask what happens if we do nothing?"* says Divya. *"Nobody comes to a review for that."*
+
+*"That's why,"* you say. *"It's the cheapest design in the room, and nobody ever draws it."*
 
 **The problem**
 - [ ] What is the problem, in numbers? (Delay, volume, number of incidents, lead time, cost.)
@@ -1085,7 +1121,7 @@ stateDiagram-v2
 
 ## Complexity budget
 
-A **complexity budget** is a limit on added parts. It makes you pay attention to the cost of each one.
+A **complexity budget** is a limit on added parts.
 
 Seema asked, "which boxes am I paying for that we don't need?". She needed an answer in words that finance understands. The ARB borrowed the idea of an error budget and created a **complexity budget**.
 
@@ -1098,7 +1134,7 @@ Each pattern costs points:
 | High | 3 | Saga orchestration, sharding, deployment stamps, sidecar platform |
 | Very high | 5 | Event sourcing, geode, multi-region writes |
 
-Each domain team gets **12 points** for the services it owns. To spend more, the team needs evidence for the ARB that the extra pattern is worth its cost. Points come back when a pattern is removed. Teams soon started *asking* to remove patterns, because this freed points for things they really needed.
+Each domain team gets **12 points** for the services it owns. For example, a saga (3), sharding (3), an outbox (2) and a circuit breaker (2) make 10. Event sourcing costs 5, so something has to go first. To spend more, the team needs evidence for the ARB that the extra pattern is worth its cost. Points come back when a pattern is removed. Teams soon started *asking* to remove patterns, because this freed points for things they really needed.
 
 The chart with four quarters below shows how the ARB placed NexusCommerce's patterns at its first review. The x-axis is complexity cost. The y-axis is the benefit *at NexusCommerce's real numbers*, not in general.
 
@@ -1141,7 +1177,7 @@ Seema's cloud spending fell 17%, while order volume kept growing.
 
 ## War stories
 
-These stories show choices that went wrong.
+Two of these stories happened at NexusCommerce. The third one happened at two well-known companies.
 
 > **Production war story:** *The release train of seven services.* For release 4.12, seven services had to be released together. They were: Credit, CreditHold, CreditLimitHistory, Orders, Pricing, Invoicing and the buyer BFF. All seven shared `Common.Domain.Money`.
 >

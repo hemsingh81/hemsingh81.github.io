@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Eighteen junior and mid-level design pattern questions, from "what is a pattern?" to the strangler fig. Each has a short answer, a full NexusCommerce answer, red flags (warning signs) and likely interviewer follow-ups.
 ---
 
-This page is for practising interview questions about design patterns at junior and mid level. Try each question yourself first. Then compare your answer with the one given.
+"What is a saga?" asks the interviewer, and then the room is quiet. You know the word. You have even used it at work. But the first sentence doesn't come. Say your answers aloud here first, then compare. After 18 questions, that first sentence comes by itself.
 
 ## Learning objectives
 
@@ -62,9 +62,11 @@ Many interviewers use a rough scale like this, even if they do not write it down
 | 4 | Added ways it fails and a real example from work |
 | 5 | Linked it to other patterns and argued against it where it did not fit |
 
+For example, two candidates explain CQRS. The first says, "It has one model for writing and one for reading." That's a 2. The second adds, "I wouldn't use it for a settings screen." One sentence more, and it's a 3.
+
 ### The answer framework
 
-Use the same five steps for almost every question. They match the five-step loop in every chapter of this track.
+Use the same five steps for almost every question. They match the five-step loop in every chapter of this track. For example, start Q10 with "Mary's card was charged, but no stock was reserved". Don't start with "A saga is a pattern that".
 
 ```mermaid
 flowchart LR
@@ -745,6 +747,10 @@ You get most of the team benefits of microservices without the cost of distribut
 
 Month 8: 14 developers, one codebase, no walls. Orders code read Inventory tables directly. "Customer" meant four different things. A pricing change broke invoicing. Rohan's first real change failed tests in two modules he had never opened. He spent a day believing he had broken production. He had not. The codebase had.
 
+*"14 developers and one codebase,"* says the interviewer. *"Why not microservices at once?"*
+
+*"Because the walls were missing, not the network,"* says the candidate. *"Without walls, we'd have the same mess, only slower."*
+
 The fix was not microservices. It was modules with walls:
 
 ```mermaid
@@ -1103,6 +1109,10 @@ This is covered in detail elsewhere, so here is how it fits with the *patterns*:
 
 Mary's buying system calls `POST /orders`, sometimes times out, and tries again with the **same** `Idempotency-Key`. The first request saved the key with its result. The retry gets the saved result, not a second order.
 
+*"And if the app makes a new key for every try?"* asks the interviewer.
+
+*"Then the server sees two different orders,"* says the candidate. *"And Mary gets all her paint twice."*
+
 Where you can, prefer operations that are **idempotent by nature**: "set reserved quantity for order 1042 to 12" is safe to repeat. "Add 12 to reserved stock" is not.
 
 > 🔗 **Deep dive:** This is already explained in detail in [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). For consumers, see [Messaging · Ch 2 · Delivery, ordering and idempotency — Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless).
@@ -1158,6 +1168,10 @@ flowchart LR
 | **Owns** | Rules: sign-in, TLS, quotas, routing | Combining: one call per screen |
 | **Owned by** | Platform team | The frontend's team |
 | **Business rules?** | None | Screen logic only |
+
+*"Who calculates the discount, the gateway or the BFF?"* asks the interviewer.
+
+*"Neither,"* says the candidate. *"The Pricing service does. That question was a trap, wasn't it?"*
 
 With the buyer BFF, the order summary is **one** call. The BFF calls many services in parallel inside the region, where calls take milliseconds.
 

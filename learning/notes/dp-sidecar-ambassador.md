@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How NexusCommerce stopped nine services in three languages from each building their own retries, mTLS and secrets, handled LedgerPro's fragile protocol, and cut forty idle containers to eight deployables, using the Sidecar, Ambassador and Compute Resource Consolidation patterns.
 ---
 
-This chapter is about where a piece of behaviour should run. You'll compare sidecars, ambassadors and shared compute. It matters because the wrong choice costs resources or lets one workload hurt another.
+Seema reads the cloud bill for the third time. The company sells 40% more than a year ago, but running its programs costs three times as much. What do they all do the whole day? After this chapter, you can decide where a piece of shared work should run, what it costs there, and which programs may share a home.
 
 ## Learning objectives
 
@@ -50,7 +50,7 @@ Each one saves real work, and each has a hard limit. Sidecars cost resources on 
 
 ## The architectural crisis
 
-This section shows many services doing the same jobs in different ways. Compare the rows in the table to see the problem.
+One job, nine services, nine answers. When you come to Kiran's table, read the column "Retries" from top to bottom.
 
 **Year 2, a few weeks after the edge work in [Chapter 7](#dp-gateway-bff).** North-south traffic (from clients into the platform) is finally clean. There is one edge, one certificate and one token check. Kiran, the SRE and platform lead, is proud of it for exactly nine days.
 
@@ -173,7 +173,7 @@ A **sidecar** is a helper process that runs next to your service. It does one jo
 
 The **Sidecar** pattern runs a helper process **next to** each copy of a service. The two start and stop together and share a local network. The service talks to the helper over `localhost`.
 
-The helper does a shared job such as retries, mutual TLS, pub/sub, state, secrets or telemetry (logs and numbers). Because the helper is a separate process, it works the same way in any programming language.
+The helper does a shared job such as retries, mutual TLS, pub/sub, state, secrets or telemetry (logs and numbers). So it works the same way in any programming language.
 
 > **Aha!** Think of the **co-driver** in a rally car. The driver drives: that is the business logic. The co-driver reads the road notes, keeps time, talks on the radio and watches for dangers. They sit in the same car and start and finish together. The team can bring in a better co-driver without retraining the driver. A Node driver, a Python driver and a C# driver can all have **the same co-driver**.
 
@@ -188,6 +188,8 @@ The example also shows the cost. Every car now carries two people. A hundred car
 5. The sidecar does the hard part. It finds the target, encrypts with mTLS, retries with backoff (waiting longer each time), publishes to the broker (message server), reads the secret and records traces.
 6. The settings (which broker, which retry rule, which secret store) are in **files owned by the platform team**, not in each service's code.
 7. To upgrade the ability, you upgrade the sidecar, not nine codebases.
+
+For example, Kiran wants a longer wait between two retries. Today, that's nine code changes in three languages. With a sidecar, it's one line in one file.
 
 ```mermaid
 flowchart TB
@@ -230,6 +232,10 @@ sequenceDiagram
   FS-->>F: 201 hold created
 ```
 
+Rohan looks at "attempt 2" in the picture and thinks of the three trucks. "With the sidecar, that can't happen again, can it?"
+
+"It can," Kiran says. "The sidecar would send the third truck too, and very politely."
+
 > **Watch out!** That retry was **safe only because placing a credit hold is idempotent in Credit's API**. Fulfilment sends a hold ID. If Credit sees the same ID twice, it returns the existing hold. A sidecar retries whatever its rules say. It does not know whether `POST /pickups` books a second truck. Making repeats safe is still **your** job, with or without a sidecar ([Services · Ch 5 · How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works)).
 
 This chapter uses Dapr as the sidecar, but it is one of several common kinds:
@@ -258,7 +264,7 @@ This chapter uses Dapr as the sidecar, but it is one of several common kinds:
 **When NOT to use it:**
 
 - **One language with a good library.** Maybe every service is .NET. Then `Microsoft.Extensions.Http.Resilience`, Microsoft.Identity.Web and the Azure SDK give you retries, tokens and secrets **inside the process**. This is faster, cheaper, easier to debug, and testable in a unit test.
-- **Paths where speed is critical.** Every sidecar call adds a local step. Calling another service adds **two** (the caller's sidecar and the other service's sidecar). The cost is usually small, but never zero.
+- **Paths where speed is critical.** Every sidecar call adds a local step. Calling another service adds **two** (the caller's sidecar and the other service's sidecar). The cost is usually small, but never zero. For example, an order with 40 lines should not make 40 such calls.
 - **Platforms without sidecars.** Azure Functions on consumption-style plans does not run your own sidecar containers. You would be fighting the platform.
 - **When you need what the sidecar hides.** If Inventory needs Service Bus sessions or replay from a Kafka position, Dapr's pub/sub API does not offer it.
 - **Very small teams.** It is one more runtime to learn, upgrade and read logs from during an incident.
@@ -279,6 +285,10 @@ This chapter uses Dapr as the sidecar, but it is one of several common kinds:
 - A sidecar must not become a **second thing to deploy** with its own release plan for each service. Use one image and one settings style, owned by the platform team.
 
 > **Boundary check:** Use a sidecar for **abilities that are the same everywhere and hold no business rules, across many languages**. With one language, a library is cheaper. For business logic, a sidecar is the wrong place.
+
+Amit has read the list and isn't happy. "Our C# retry handler is good, and it's tested. Why should Payments carry a passenger?"
+
+"For its calls to PayRail, it shouldn't," you say. "But when Orders talks to Fulfilment, C# talks to Node. There, both sides need the same rules."
 
 Here is how NexusCommerce decided, one ability at a time:
 
@@ -303,6 +313,8 @@ So: all nine services use Dapr for pub/sub, service calls with mTLS, and secrets
 
 ### Monolith vs distributed
 
+"So it's a library, but we start it as a program," Seema says. "What do I get for the second program?" Read the rows "Cost of a call" and "Upgrading the ability" together.
+
 | | Inside one process | Sidecar beside each process |
 |---|---|---|
 | **Form** | Middleware (code run on every request), wrappers, a shared library | A separate process on localhost |
@@ -312,7 +324,7 @@ So: all nine services use Dapr for pub/sub, service calls with mTLS, and secrets
 | **Debugging** | One process, one stack trace | Two processes, two logs, one trace if you set it up |
 | **Failure** | A bug crashes the app | A sidecar crash can leave a healthy app unable to talk to anything |
 
-> **Aha!** A sidecar is just **a library that runs in its own process**. All you know about libraries still applies: versions, compatibility, testing. You swapped a "dependency at build time" for a "network dependency on localhost". You got freedom of language for the price of one step and one process.
+> **Aha!** A sidecar is just **a library that runs in its own process**. You swapped a "dependency at build time" for a "network dependency on localhost". You got freedom of language for the price of one step and one process.
 
 ### Azure and C# implementation
 
@@ -388,7 +400,7 @@ Notice also that Orders and Credit (C#) are not in the secret store's scope. The
 
 #### C# with the Dapr client
 
-Orders (C#) uses `DaprClient` for three things that cross language lines. It calls the Node Fulfilment service and publishes events that Python Inventory reads. It also keeps a small piece of state with optimistic concurrency (save only if unchanged).
+In this code, look for what is missing: no retry, no certificate, no secret. Orders (C#) uses `DaprClient` for three things that cross language lines. It calls the Node Fulfilment service and publishes events that Python Inventory reads. It also keeps a small piece of state with optimistic concurrency (save only if unchanged).
 
 ```csharp
 // Orders.Api/Program.cs (excerpt)
@@ -519,13 +531,17 @@ An **ambassador** is a helper that talks to one remote system for you. It handle
 
 ### The core mechanics
 
-The **Ambassador** pattern puts a proxy process **next to a client**. It handles everything about talking to **one particular remote service**. This includes protocol, sessions, login, retries and circuit breaking. It also includes time limits, connection limits and telemetry. The client calls the ambassador on `localhost` with a simple API. The ambassador deals with the remote side.
+The **Ambassador** pattern puts a proxy process **next to a client**. It handles everything about talking to **one particular remote service**. This includes protocol, sessions, login, retries, circuit breaking, limits and telemetry. The client calls the ambassador on `localhost` with a simple API. The ambassador deals with the remote side.
 
-It is a special sidecar. A general sidecar like Dapr offers many abilities for every destination. An ambassador offers **a connection to one destination**, and knows all its odd habits well.
+A general sidecar like Dapr serves every destination. An ambassador serves **one**, and knows all its odd habits well.
 
 > **Aha!** A company opens a branch in a country with very complex official paperwork. It does not train every employee in the local forms, stamps and office hours. It hires a **local agent**, an ambassador. The agent speaks the language and keeps the contacts warm (sessions). The agent knows which "no" means "try again tomorrow" and which means "never ask again". The agent stops sending people to the office when it is closed (circuit breaker). Employees just say "please file this". They never learn the procedure.
 
 Vivek's LedgerPro is exactly that country. It has SOAP messages, WS-Security headers, and session tickets that expire after 20 idle minutes. It has four sessions for the whole integration account, and a lock after five logins in ten minutes. It has error codes like `E1201` that mean "never retry this".
+
+"My job is in Python," Rahul says. "Must I learn SOAP now?"
+
+"No. You ask for a balance in JSON," Vivek answers. "The agent next door fills in the forms."
 
 **The steps in plain English:**
 
@@ -566,7 +582,11 @@ flowchart TB
 
 ### The session budget: an ambassador's most important number
 
-Here is the trap that catches almost everyone who uses this pattern. An ambassador that runs **for each replica** multiplies whatever it holds: connections, sessions, licences. Suppose each ambassador may hold 2 sessions and the app grows to 6 replicas. That is 12 sessions against a limit of 4.
+Here is the trap that catches almost everyone who uses this pattern. An ambassador that runs **for each replica** multiplies whatever it holds: connections, sessions, licences.
+
+"Then let's run 6 replicas at month-end," Amit says. "We'd be finished before midnight."
+
+"Each replica brings its own ambassador," Vivek says. "Give each one 2 sessions, and you have 12. LedgerPro allows 4. We'd be locked out before midnight."
 
 So NexusCommerce treats LedgerPro's limit as a **budget to share out**, written down and checked in CI:
 
@@ -585,7 +605,7 @@ The 1,900 invoices at month-end need about 10 minutes on one session, or 5 minut
 
 > 🔗 **Deep dive:** Little's Law and quick capacity sums are in [Services · Ch 11 · Little's Law: the most useful equation you'll ever learn](#services-scale/h-little-s-law-the-most-useful-equation-you-ll-ever-learn).
 
-> **Watch out!** **Ghost sessions.** A replica may be killed without logging out. Then its LedgerPro session stays alive until the 20-minute idle time ends. It still counts against the limit. Many restarts in a short time can use up the budget with sessions nobody uses. The ambassador logs out on shutdown, and the budget check leaves room for one restart at a time.
+> **Watch out!** **Ghost sessions.** A replica may be killed without logging out. Then its LedgerPro session stays alive until the 20-minute idle time ends. For example, a replica dies at 23:40, and LedgerPro counts its session until midnight. Many restarts in a short time can use up the budget with sessions nobody uses. The ambassador logs out on shutdown, and the budget check leaves room for one restart at a time.
 
 ### Classifying LedgerPro's answers
 
@@ -682,7 +702,11 @@ stateDiagram-v2
 
 > **Boundary check:** An ambassador owns **how** to talk to one remote system, never **what** the talk means. Sessions, errors and retries belong in it. Business codes and business rules do not.
 
-How is the ambassador related to similar things? This table ends most design review arguments:
+Divya hears the new word three times in one meeting. "Ambassador, gateway, isn't that the same thing?"
+
+"The gateway stands at our door and lets people in," you say. "The ambassador goes out, and only to one house."
+
+This table ends most design review arguments:
 
 | | **Ambassador** | **Sidecar (general)** | **API gateway** | **Anti-corruption layer** | **Outbound adapter (in-process)** |
 |---|---|---|---|---|---|
@@ -695,6 +719,8 @@ How is the ambassador related to similar things? This table ends most design rev
 
 ### Monolith vs distributed
 
+Vivek had all this before, as one class in the monolith. Look at the row "Sharing sessions": there, the old class was better.
+
 | | Inside one process | Out-of-process ambassador |
 |---|---|---|
 | **Form** | An outbound adapter class around the SOAP client | A separate container on localhost |
@@ -703,7 +729,7 @@ How is the ambassador related to similar things? This table ends most design rev
 | **Upgrading protocol handling** | Rebuild and redeploy the app | Release a new ambassador image |
 | **Failure** | An error inside the adapter | A local call that can time out, plus the ambassador's own crashes |
 
-> **Aha!** In the monolith from [Chapter 1](#dp-layered-hexagonal-clean), `LedgerProAdapter` behind an `ILedgerPort` interface **was** the ambassador, just inside the process. The pattern does not change, only the packaging. You move it out of the process when a **second language** or a **separate release timetable** needs it.
+> **Aha!** In the monolith from [Chapter 1](#dp-layered-hexagonal-clean), `LedgerProAdapter` behind an `ILedgerPort` interface **was** the ambassador, just inside the process. You move it out of the process when a **second language** or a **separate release timetable** needs it.
 
 ### Azure and C# implementation
 
@@ -949,11 +975,11 @@ This pattern puts several small workloads on shared compute to reduce waste. Fir
 
 ### The core mechanics
 
-**Compute Resource Consolidation** puts several workloads into fewer compute units. The unit may be one environment, one set of servers (nodes), one process or one job definition. At the far end, it is one service. The goal is to use the machines better and to have less to run. You have fewer things to deploy, patch, watch and pay for while idle.
+**Compute Resource Consolidation** puts several workloads into fewer compute units. The unit may be one environment, one set of servers (nodes), one process or one job definition. At the far end, it is one service. You have fewer things to deploy, patch, watch and pay for while idle.
 
 > **Aha!** Think of a **shared commercial kitchen**. Five small food brands rent one kitchen, not five. They share the rent, the ovens, the cleaners and the health check. That is the win. But if one brand starts a fire, all five close for the day (**blast radius**). When one brand has a lunch rush, the others wait for oven space (**noisy neighbours**). Nobody puts a hospital's sterile kitchen into that shared space (**security boundary**).
 
-Consolidation trades **cost and running work** against **separation**. The skill is to know which workloads can share a kitchen.
+Consolidation trades **cost and running work** against **separation**. For example, when an import stops for an hour, nobody calls. When checkout stops for a minute, Mary calls.
 
 **The steps in plain English:**
 
@@ -977,11 +1003,11 @@ There are six levels of consolidation, from the gentlest to the strongest:
 | **5. Process** | Memory, thread pool, connection pools | One app or Functions app that holds several handlers | One crash or memory leak stops all handlers |
 | **6. Service** | Code, data and deployment | Merging two services back into one | Everything about them is now shared |
 
-> **Aha!** Levels 1 and 2 are almost free gains. Levels 3–5 need guardrails. Level 6 is a **design** decision, not a cost decision. People resist it most, because it feels like going backwards.
+> **Aha!** Levels 1 and 2 are almost free gains. For example, the admin tools stop at night, and nobody notices. Levels 3–5 need guardrails. Level 6 is a **design** decision, not a cost decision. People resist it most, because it feels like going backwards.
 
 ### The forty containers, consolidated
 
-This is what NexusCommerce did with its forty tiny workloads:
+Kiran goes through the forty with one question for each: does anybody need you? Look at the PayRail receiver in the table. It's the only one of the five that keeps its own home.
 
 | Before | Count | Decision | After |
 |---|---|---|---|
@@ -1017,7 +1043,11 @@ flowchart LR
   tax --> pri
 ```
 
-The numbers Seema cared about, one month later:
+"Two programs cleaned a table that wasn't there?" Seema asks. "For six months?"
+
+"Very reliably," Kiran says. "They never failed once, so nobody looked."
+
+One month later, Seema gets the numbers that she cares about:
 
 | Metric | Before | After |
 |---|---|---|
@@ -1027,11 +1057,11 @@ The numbers Seema cared about, one month later:
 | Workloads nobody could explain | 2 | 0 |
 | Supplier import latency, upload to catalogue | Up to 1 minute (polling) | Seconds (event-driven) |
 
-> **Aha!** Merging the importers made things **faster**, not only cheaper. Twenty-two programs that checked every minute became one job that starts as soon as an upload message arrives. Good consolidation often removes complexity that nobody needed, not only cost.
+> **Aha!** Merging the importers made things **faster**, not only cheaper. Twenty-two programs that checked every minute became one job that starts as soon as an upload message arrives.
 
 ### When to merge services back
 
-The tax adapter is the interesting case. It was a "service" with one endpoint. Pricing called it on **every** price calculation. The Pricing team owned it, deployed it whenever Pricing was deployed, and nothing else used it. That is not a microservice. It is a function with a network cable attached.
+The tax adapter is the interesting case. It was a "service" with one endpoint. Pricing called it on **every** price calculation. The Pricing team owned it, deployed it whenever Pricing was deployed, and nothing else used it. That is a function with a network cable attached.
 
 Signs that two services should become one:
 
@@ -1044,7 +1074,11 @@ Signs that two services should become one:
 | **No need to scale apart** | One grows whenever the other does |
 | **One only passes requests on** | A tiny service adds a step and a deployment for no behaviour |
 
-Merging back does not mean making a big mess. The tax code became a **module** inside Pricing, with its own port and adapter ([Chapter 1](#dp-layered-hexagonal-clean)) and its own boundary rules ([Chapter 2](#dp-modular-monolith-ddd)). If it ever needs to leave again, the seam (the place to cut) is already there.
+"First we cut it out, now we put it back," Rohan says. "Isn't that a step back into the big mess?"
+
+"Only if we lose the wall," Amit says. "We take away the network cable. The wall stays."
+
+So the tax code became a **module** inside Pricing, with its own port and adapter ([Chapter 1](#dp-layered-hexagonal-clean)) and its own boundary rules ([Chapter 2](#dp-modular-monolith-ddd)). If it ever needs to leave again, the seam (the place to cut) is already there.
 
 > 🔗 **Deep dive:** To learn the cost of running many small services, see [Services · Ch 8 · Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see). To choose where each one lives, see [Services · Ch 8 · The decision tree](#services-compute/h-the-decision-tree). The distributed monolith means services that still cannot change alone. For this anti-pattern, see [Chapter 13](#dp-selection-matrix).
 
@@ -1079,6 +1113,10 @@ Merging back does not mean making a big mess. The tax code became a **module** i
 | **Splitting the cost** | Seema cannot see which business area costs what | Tags, metrics per job, cost reports per workload |
 
 > **Boundary check:** Merge workloads that **can fail together, scale together and share permissions**. If any of these three is false, keep them apart, whatever the bill says.
+
+Seema puts a finger on PayRail. "One more in the shared kitchen, and I save again. Why not?"
+
+"Because the code for bounced emails would get a key to the payments," Kiran says. "Would you sign that?" Seema takes the finger away.
 
 ```mermaid
 quadrantChart
@@ -1115,6 +1153,8 @@ flowchart TB
 ```
 
 ### Monolith vs distributed
+
+Read the last row first. NexusCommerce has just paid for the mistake on the right.
 
 | | A monolith | A consolidated distributed system |
 |---|---|---|
@@ -1377,9 +1417,9 @@ Each handler does as little as possible: check the vendor's signature, write the
 
 ## How these patterns combine
 
-All three are choices about placement. This section shows how they work together.
+"Just tell me where my retry goes," Amit says. "Orders, sidecar, gateway or ambassador?" The answer depends on who you call. So read the row "Retries and time limits" from left to right.
 
-The three patterns are about **placement**: where an ability runs, compared with the code that needs it. With the edge patterns of [Chapter 7](#dp-gateway-bff), they give a full map of "where does this concern live?"
+With the edge patterns of [Chapter 7](#dp-gateway-bff), you have the full map:
 
 | Concern | North-south, clients to services | East-west, service to service | Outbound to one legacy system |
 |---|---|---|---|
@@ -1436,7 +1476,7 @@ timeline
 
 ## Production guardrails
 
-Check these items before you run sidecars or shared compute in production.
+Kiran goes through this list before anything new goes live. For each open box, she asks: "And who gets the call at 23:52?"
 
 - [ ] Every Dapr component is **scoped** to the apps that need it. Secret store components use an identity per app where permissions differ.
 - [ ] Services wait for the sidecar's health endpoint before they say they are ready, and finish their work before the sidecar stops.
@@ -1456,7 +1496,7 @@ Check these items before you run sidecars or shared compute in production.
 
 ## War stories
 
-These stories show what happens when a helper or a shared host is not planned.
+In the first two stories, somebody only wanted to help. Look for the sentence in quotes: it sounds sensible both times.
 
 > **Production war story: the ambassador that multiplied.** *(NexusCommerce, illustrative.)* Two months after the ambassador went live, month-end came with more waiting work than usual. At 23:20 an engineer raised the `maxReplicas` of `ledger-integration` from 2 to 6 in the portal "to clear it faster". This skipped the pipeline and its budget check. Six replicas × 1 session, plus the reconciliation and payout jobs, made 8 sessions against a limit of 4. LedgerPro returned `E1201`. This time the ambassador did exactly what it was built for. It **did not retry**, opened its circuit and sent an alert. The account was not locked. But the 6 replicas sat half-idle with open circuits until Vivek scaled back down. **Lesson:** a budget checked only in CI can be skipped with one click in the portal. NexusCommerce added an Azure Policy that blocks changes to `maxReplicas` on budgeted apps outside the pipeline. It also made the ambassador **report its session count**, so the budget shows on the dashboard.
 
@@ -1466,7 +1506,7 @@ These stories show what happens when a helper or a shared host is not planned.
 >
 > **Lesson:** put batch work with batch work, and keep the critical path on its own capacity. The import job moved to the Consumption profile that afternoon. The "critical" profile got a rule: Orders, Credit and Payments only.
 
-> **Production war story: the industry's own sidecar boundary.** *(A well-known public pattern, described generally.)* A sidecar proxy in every pod made service meshes popular, and also expensive. Every pod paid CPU and memory for a proxy. The order of start and stop caused hard-to-find failures.
+> **Production war story: the industry's own sidecar boundary.** *(A well-known public pattern, described generally.)* A sidecar proxy in every pod made service meshes popular, and also expensive. The order of start and stop caused hard-to-find failures.
 >
 > Two public answers followed. **Kubernetes** added built-in support for sidecar containers. So a sidecar can start before the main container and stop after it. **Istio** added an "ambient" mode. It moves most of the proxy work from a sidecar per pod to a part per server. Optional proxies per service give layer-7 features.
 >

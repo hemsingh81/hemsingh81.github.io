@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Every pattern in the track in one line with its hard limit, the ten pattern pairs people mix up, seven decision trees, a complexity budget, a list of bad designs and ten questions to ask before adding any pattern.
 ---
 
-This page is a quick reference for every pattern in the track. Use it to remind yourself what a pattern does and where it stops working. Keep it open during a design review.
+The design review starts in five minutes. Somebody will say "circuit breaker", and you're not sure any more where it stops working. Find the pattern here in one line, check its limit, and walk in with one good question.
 
 ## Learning objectives
 
@@ -18,7 +18,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Keep this page open during a design review. It is the track's `cheatsheet/pattern-boundaries.md`. It covers every pattern taught in the NexusCommerce story, plus the rest of Microsoft's Cloud Design Patterns catalogue, one line each. After that come:
+It is the track's `cheatsheet/pattern-boundaries.md`. It covers every pattern taught in the NexusCommerce story, plus the rest of Microsoft's Cloud Design Patterns catalogue, one line each. After that come:
 
 - the pairs of patterns that people mix up;
 - seven decision trees (question-by-question guides);
@@ -34,7 +34,7 @@ The page is short on purpose. Every row links to the chapter that teaches the pa
 
 ## Every pattern on one line
 
-The tables below give one line for each pattern, grouped by theme. Pay most attention to the **Hard boundary** column.
+In a hurry? Find your pattern and jump to the **Hard boundary** column. Most mistakes begin there.
 
 How to read each row:
 
@@ -142,7 +142,7 @@ Microsoft's catalogue does not include these. But almost every distributed patte
 
 ## Boundary pairs people confuse
 
-These patterns look alike but solve different problems. Read a pair when you're not sure which one you need.
+Two names sound alike, and the meeting has already used the wrong one. Read that pair here.
 
 Interviewers like these pairs, and design reviews often get them wrong. For each pair there is a clear difference, a table and a one-line boundary check.
 
@@ -157,6 +157,8 @@ All three are about keeping data consistent (in agreement). That is why people m
 | **Isolation** | None: others can see half-finished work | Yes, by keeping locks until the end | Only the local transaction |
 | **Failure mode** | An undo step fails, so the saga gets stuck | The coordinator dies while everyone holds locks | The sender falls behind, or messages arrive twice |
 | **On Azure** | Durable Functions, Service Bus | Elastic transactions span only Azure SQL databases (check the docs); Service Bus, Cosmos DB and PayRail can't join | An outbox table in Azure SQL Database, or the Cosmos DB change feed |
+
+For example, one of Mary's orders needs a credit hold and a payment. The saga decides the next step. The outbox makes sure that the message about each step is really sent.
 
 They do not replace each other. They work as layers. Here is a saga where every step uses an outbox:
 
@@ -183,7 +185,7 @@ flowchart LR
 
 ### CQRS vs event sourcing
 
-People often learn them together, so they think they are one pattern. But they answer different questions.
+People often learn them together, so they think they are one pattern. But they answer different questions. For example, a fast supplier dashboard needs CQRS. "What was Mary's credit limit in March, and who changed it?" needs event sourcing.
 
 | | CQRS | Event sourcing |
 |---|---|---|
@@ -208,6 +210,8 @@ flowchart LR
 > **Boundary check:** CQRS splits reading from writing. Event sourcing is a choice about what you store. You can freely use CQRS without event sourcing. Use event sourcing only where the history itself **is** what the business needs.
 
 ### API gateway vs BFF vs service mesh
+
+For example, checking a token is work for the gateway. One answer for a mobile screen, made from eleven calls, is work for the BFF. Retries between Orders and Catalogue are work for the mesh.
 
 | | API gateway | Backend for Frontend | Service mesh |
 |---|---|---|---|
@@ -247,6 +251,8 @@ flowchart LR
 
 ### Sidecar vs ambassador vs library
 
+For example, nine services in C# only: a library. Services in C#, Node and Python with the same need: a sidecar. One old protocol towards LedgerPro: an ambassador.
+
 | | Library | Sidecar | Ambassador |
 |---|---|---|---|
 | **Runs** | Inside your process | A separate process next to each instance | A sidecar (or a shared proxy) for outbound calls |
@@ -259,7 +265,7 @@ flowchart LR
 
 ### Claim check vs valet key
 
-Both exist because some data is too big. The difference is **who moves the bytes**.
+Both exist because some data is too big. The difference is **who moves the bytes**. For example, Geeta's app uploads its catalogue file itself: valet key. Your worker gets only the address of that file in a message: claim check.
 
 | | Claim check | Valet key |
 |---|---|---|
@@ -297,6 +303,8 @@ sequenceDiagram
 | **Action** | Try again, later | Stop trying for a while | Keep the damage in one place |
 | **Alone, it causes** | A retry storm | Fast failures. But slow calls still use up threads unless a timeout stops them. | Damage is contained, but still slow |
 
+For example, ShipWise misses one call: retry. ShipWise is down for ten minutes: circuit breaker. ShipWise is slow, and the PayRail calls must not wait for it: bulkhead.
+
 They belong in one pipeline, in a planned order. This is the order used by the standard HTTP resilience handler in `Microsoft.Extensions.Http.Resilience`. Check the docs for its current defaults.
 
 ```mermaid
@@ -322,6 +330,8 @@ flowchart LR
 
 ### Sharding vs partitioning vs index table
 
+For example, orders lie together by buyer, so Mary's list is quick. Geeta asks by supplier, and that question visits every partition. An index table gives her a short way.
+
 | | Partitioning | Sharding | Index table |
 |---|---|---|---|
 | **What it is** | Splitting data into parts, maybe on one server | Partitioning across servers or physical partitions | A second copy of keys, sorted by another field |
@@ -333,6 +343,8 @@ flowchart LR
 > 🔗 **Deep dive:** Shard keys and hotspots are already covered in detail. See [System Design · Ch 4 · Replication, partitioning and sharding — Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key).
 
 ### Geode vs deployment stamps vs active-active
+
+For example, Mary's chain in its own copy is a stamp. A catalogue that every region can read and change is a geode.
 
 | | Geode | Deployment stamps | Multi-region active-active |
 |---|---|---|---|
@@ -360,6 +372,8 @@ flowchart TB
 
 ### Hexagonal vs clean vs onion
 
+For example, Amit draws PayRail outside a hexagon, and Rohan draws it in the outer circle. Both drawings keep it away from the price rules.
+
 | | Hexagonal | Clean | Onion |
 |---|---|---|---|
 | **Origin** | Alistair Cockburn, mid-2000s | Robert C. Martin, blog post 2012, book 2017 | Jeffrey Palermo, 2008 |
@@ -370,6 +384,8 @@ flowchart TB
 > **Boundary check:** All three say one thing: **business rules do not depend on infrastructure** (databases, frameworks, networks). Choose one set of words for each codebase. A team that argues about which one it uses has stopped talking about the domain.
 
 ### Strangler fig vs branch by abstraction vs anti-corruption layer
+
+For example, one invoice type moves to the new service: strangler fig. Its code changes behind one interface: branch by abstraction. "7Z" becomes "OnHold": anti-corruption layer.
 
 | | Strangler fig | Branch by abstraction | Anti-corruption layer |
 |---|---|---|---|
@@ -398,9 +414,7 @@ flowchart LR
 
 ## Decision trees
 
-A decision tree is a set of questions that leads you to a choice. Start at the top and follow your answers.
-
-There are seven trees, one for each family of decisions. Start at the top question and answer honestly.
+No time to read? Take one tree, start at the top question and answer honestly. There are seven, one for each family of decisions.
 
 ### 1. Structuring the inside
 
@@ -589,7 +603,7 @@ flowchart TB
 
 ## Complexity budget
 
-Every pattern adds parts to run and understand. This section helps you limit that cost.
+"It's only one more pattern" is true every time, and that's the problem.
 
 Every pattern uses part of your team's **complexity budget**. These are the things the team must learn, run, monitor and fix at 3 a.m. Spend the budget where the benefit is high. Every costly pattern must have a crisis that justifies it.
 
@@ -652,7 +666,7 @@ How to spend the budget:
 
 ## Anti-pattern quick list
 
-This is a short list of common bad designs. Check your own design against it.
+Read only the column "The smell" and stop where you smile. That's your row.
 
 | # | Anti-pattern | The smell | The one-line fix | Chapter |
 |---|---|---|---|---|
@@ -688,7 +702,7 @@ This is a short list of common bad designs. Check your own design against it.
 
 ## The 10 questions before adding any pattern
 
-Ask these before you add anything new. They help you avoid patterns you don't need.
+If you have time for only one part of this page before the review, take this one.
 
 The NexusCommerce architecture review board asks these questions about every proposal. Each question has a person in the room who will ask it if you do not.
 

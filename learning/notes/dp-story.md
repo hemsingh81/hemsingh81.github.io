@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The starting idea, the people, the list of crises and the growth of the system. It is a design patterns course told as a story, with a map of every link into the Services, Messaging, System Design and Agentic SDLC tutorials.
 ---
 
-This page introduces the story that the whole Design Patterns track follows. You'll meet the company, its people and the problems they face. It helps you see why each pattern is needed before you study it.
+One rule: who buys more, pays less. You can explain it to a child in ten seconds. At NexusCommerce, it has taken three weeks, and it still isn't live. Meet the company and its people here. Afterwards you can say which trouble brought each pattern of this track, and which chapter you need first.
 
 ## Learning objectives
 
@@ -54,7 +54,7 @@ Some topics are already taught in depth on this site. Examples are the outbox, i
 
 ## Month 2: the rule that took three weeks
 
-The story starts with one simple pricing rule that is very hard to release. Watch where the rule lives in the code.
+Count while you read: in how many places does one small pricing rule live?
 
 > [!IMPORTANT]
 > Remember the three whiteboard rules: no big-bang rewrites, no pattern without a crisis, and a written boundary for every pattern.
@@ -105,7 +105,7 @@ Vikram is co-founder and CTO. He has been standing at the door and has heard all
 
 "I have lived through two rewrites," Vikram says. "The first took eighteen months and released nothing. The second was released. It had all the old bugs and a few hundred new ones. We are not doing a third."
 
-You have been the principal architect for three weeks. You have the stored procedure open on your laptop. You agree with both of them. The code is a trap, and a rewrite is a bigger trap. You take a marker and write three lines under Divya's table.
+You have been the principal architect for three weeks. You have the stored procedure open on your laptop. You agree with both of them. This old code is a trap, and a rewrite is a bigger one. You take a marker and write three lines under Divya's table.
 
 > 1. **No big-bang rewrites.** We change the system one seam at a time, and we release every week.
 > 2. **No pattern without a crisis.** Every pattern we add names the incident or the number it fixes.
@@ -127,7 +127,7 @@ It ends with several domain teams (one team per business area) in three regions.
 
 ## The premise
 
-This section describes the business and why its rules are a good way to learn architecture.
+First the business. Its rules are strange, and that's why you can learn so much from them.
 
 ### What NexusCommerce is
 
@@ -135,11 +135,17 @@ NexusCommerce is a **B2B wholesale commerce platform**. Shops and chains (the **
 
 All of this can be in one order, on credit (pay later), at prices that nobody else gets.
 
-Those special prices make wholesale very good for teaching architecture. Business-to-business selling is full of rules:
+You learn this in your first week, with an easy question to Divya.
+
+"What does this tin of white paint cost?"
+
+"For which buyer?" she asks. "How many tins? And on which day?"
+
+You wait for a smile. There isn't one. In wholesale, a price has no single answer, and that makes it very good for teaching architecture. Business-to-business selling is full of rules:
 
 - **Catalogue and pricing.** Every buyer can have a **contract price** (an agreed price) for a product. There are also **volume tiers** (buy more, pay less) and **promotions**. Rules say which ones can be combined.
 - **Orders.** Carts, checkout, order history and changes to orders. An order often has hundreds of lines.
-- **Credit limits and payments.** Most buyers pay later. So every order **holds credit** (reserves part of the limit) until it is invoiced and paid. Card and bank payments go through **PayRail**.
+- **Credit limits and payments.** Most buyers pay later. So every order **holds credit** (reserves part of the limit) until it is invoiced and paid. For example, a shop with a limit of 10,000 and an open order of 7,000 can order for 3,000 more. Card and bank payments go through **PayRail**.
 - **Inventory.** Stock is kept in supplier warehouses. An order **reserves** stock before it is confirmed.
 - **Fulfilment and shipping.** Fulfilment means packing and sending the order. **ShipWise**, a delivery partner, books the shipments.
 - **Invoicing.** Invoices go into **LedgerPro**, the 15-year-old ERP. **TaxCalc** calculates the tax.
@@ -171,7 +177,7 @@ mindmap
       Catalogue uploads
 ```
 
-Each domain needs a different family of patterns:
+Each domain is hard in its own way, so each one needs a different family of patterns. For example, a wrong price makes one buyer angry. Money that was taken twice brings Seema and an auditor to your desk.
 
 | Domain | Why it's hard | Patterns it forces |
 |---|---|---|
@@ -185,13 +191,13 @@ Each domain needs a different family of patterns:
 
 ### Why patterns need boundaries
 
-The architect Christopher Alexander described a pattern like this. It is a problem that keeps coming back in a certain environment (setting), together with the main idea of a solution. Software people borrowed the idea. They mostly kept the solution and forgot the **environment**.
-
-That is how teams end up with:
+The architect Christopher Alexander described a pattern like this. It is a problem that keeps coming back in a certain environment (setting), together with the main idea of a solution. Software people borrowed the idea. They mostly kept the solution and forgot the **environment**. Then teams end up with:
 
 - CQRS on an admin screen;
 - event sourcing for a product catalogue;
 - twelve microservices for six developers.
+
+Take the admin screen, for example. It has one form and one Save button. With CQRS it gets two models, and somebody must keep them the same. Nobody had asked for that.
 
 > **Aha!** A pattern without a boundary is only a fashion. The boundary turns "a good idea" into "a good idea **here**".
 
@@ -221,9 +227,7 @@ NexusCommerce's architecture grows in four stages. Each stage adds a pattern onl
 
 ## Meet the cast
 
-These people appear in every chapter. Each one has a role and cares about something different.
-
-These people build NexusCommerce. Each one has the same role on every page of this track.
+These people build NexusCommerce, and they have the same role on every page of this track. Read the last column first. It tells you what each of them will defend in a meeting.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
@@ -255,9 +259,7 @@ These are the outside systems. All of them are invented.
 
 ## The crisis map
 
-The table below lists every problem in story order, with the patterns it leads to.
-
-Every chapter starts with a crisis. This is the full list, in story order:
+Every chapter starts with a crisis. Read the third column first, like a diary of bad days, in story order. The patterns in the last column came later, and only because of those days:
 
 | Ch | Stage | The crisis | Patterns it forces |
 |---|---|---|---|
@@ -383,6 +385,14 @@ Services leave the monolith one at a time. The team starts with the ones that ha
 - the Orders team needs to release more often;
 - LedgerPro needs to be kept apart.
 
+Rohan would take out more. "The walls are there already. Why don't we move the catalogue too?"
+
+"What hurts in the catalogue today?" Amit asks.
+
+Rohan thinks about it. "Nothing."
+
+"Then it stays where it is."
+
 The services talk through Service Bus and keep their own data. A gateway and two BFFs give access to them.
 
 ```mermaid
@@ -428,6 +438,8 @@ flowchart LR
   svc --> redis
 ```
 
+For example, Orders can now go live on a Tuesday afternoon, and Invoicing doesn't notice.
+
 **What breaks it:** distance and tenants. The first EU and APAC buyers are far from the single region. Mary's chain is big enough to slow everyone else. One regional outage stops the whole business ([Chapter 11](#dp-geode-stamps)).
 
 ### Stage 4 · A multi-region platform of stamps (year 4)
@@ -435,6 +447,10 @@ flowchart LR
 The platform becomes a set of **deployment stamps**. Each stamp is a complete copy of the app and serves its own group of tenants. Azure Front Door sends each tenant to its stamp.
 
 A small control plane (the part that manages the others) knows where each tenant is. It can move a tenant that has grown too big for its stamp.
+
+"Three copies," says Seema. "So we pay three times?"
+
+"We pay more, yes," Kiran says. "But when one stamp fails, only its own buyers notice. Today, everybody does."
 
 ```mermaid
 flowchart TB
@@ -483,7 +499,7 @@ Every chapter teaches a pattern in the same order. Once you know the order, you 
 > [!TIP]
 > Spend extra time on step 3, Pattern boundaries. It tells you when not to use a pattern.
 
-Chapters 1 to 12 teach every pattern with the same five steps, in the same order. After a few times, you will start using these steps on your own designs.
+In Chapters 1 to 12, every pattern gets the same five steps. After a few times, you will use them on your own designs. For example, somebody says "let's add a queue", and you hear yourself ask: "Which crisis is it for?"
 
 ```mermaid
 flowchart LR
@@ -504,7 +520,17 @@ flowchart LR
 | **4 · Monolith vs distributed** | Monolith vs distributed | How does it change across a network? | The same pattern inside one process and across services, side by side |
 | **5 · Azure and C#** | Azure and C# implementation | How do I build it on Monday? | The steps in plain English, modern C# for .NET 10, and the exact Azure services and settings |
 
-Step 3 is the most important part of the track. Most pattern lists stop at step 2. In interviews and design reviews, step 3 decides if you do well.
+Step 3 is the most important part of the track. Rohan finds that out when he tells you about his first pattern.
+
+"I've got the saga," he says. "It's a chain of steps, and each step can be cancelled."
+
+"That's step 2," you say. "And when don't you use one?"
+
+He opens his mouth, and closes it again. "When everything is in one database?"
+
+"Now you've got it."
+
+Most pattern lists stop at step 2. In interviews and design reviews, step 3 decides if you do well.
 
 After the patterns, every chapter ends in the same way:
 
@@ -538,8 +564,6 @@ The code targets .NET 10, the current long-term-support release (November 2025).
 
 ## The cross-link map
 
-Some topics are already taught elsewhere on this site. These tables show where, and what this track adds.
-
 This track has one main rule: **do not write the same thing twice**. This site already has deep tutorials on:
 
 - microservices (the SwiftBite story);
@@ -555,7 +579,9 @@ Sometimes a pattern here uses something already taught there. Then the chapter d
 
 > 🔗 **Deep dive:** Already covered in detail in [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write).
 
-This diagram shows where the deep dives are, and which parts of this track use them:
+For example, a saga needs an outbox, and the Messaging track has a whole chapter about the outbox. So Chapter 3 here says only where the outbox sits in a saga.
+
+Follow the arrows: the other tracks explain how a thing works, and this track uses it:
 
 ```mermaid
 flowchart LR
@@ -581,7 +607,7 @@ flowchart LR
   svc -.->|"security and deployments"| dpd
 ```
 
-The tables below list every topic that this track links to. They show the exact sections, and what this track adds. If you have already read the deep dive, you can go straight to the "adds" column.
+You don't have to read these tables from top to bottom. Look up your topic, and open the link. If you have already read the deep dive, go straight to the "adds" column.
 
 ### Messaging reliability
 
@@ -775,15 +801,13 @@ These are the main terms of the track, in plain words, with the chapter that tea
 
 ## A promise before you begin
 
-Every pattern is a trade: you gain something and you lose something. This section explains how to think about that.
-
-This track rarely says "always" or "never". Every pattern is a trade (you gain something and lose something). The trade changes with:
+This track rarely says "always" or "never". Every pattern is a trade: you gain something and you lose something. The trade changes with:
 
 - the size of the team;
 - the shape of the data;
 - the cost of being wrong.
 
-NexusCommerce makes some wrong decisions and changes them openly. This is not a fault in the story. It is the most realistic part of it.
+NexusCommerce makes some wrong decisions and changes them openly. For example, checkout first runs without anybody who owns it, and one Monday Mary's order gets stuck. This is not a fault in the story. It is the most realistic part of it.
 
 The goal is not to memorise forty patterns. The goal is to look at a design and ask about each box:
 

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How NexusCommerce passes a large retailer's security audit in six weeks with six operational patterns. They are gatekeeper, federated identity, health endpoint monitoring, external configuration store, throttling and quarantine. Each has its limits and its Azure and C# implementation.
 ---
 
-This chapter is about keeping a platform safe and easy to run. You'll learn patterns for access, health checks, settings, traffic limits and uploaded files. Customers and auditors expect proof that these work.
+"This person has the right password," the auditor says. "How do you know that they still work there?" Nobody in the room has an answer. After this chapter, you can decide who comes in, how much one customer may take, and when an uploaded file may be used. And you can prove it.
 
 ## Learning objectives
 
@@ -54,7 +54,7 @@ Each one is easy to describe and easy to get slightly wrong. So the limits matte
 
 ## The architectural crisis
 
-This section shows a big new customer and a security test with serious findings. Each pattern in this chapter answers part of the problem.
+The largest contract in the company's history starts with a test. For each finding, ask yourself: who could have seen this earlier?
 
 **Year 3, month 7. Monday, 08:30.**
 
@@ -224,9 +224,13 @@ sequenceDiagram
 | **Going around it** | If a backend still has a public address, the gatekeeper is just decoration | No public ingress (entry) on backends. If a path must stay public, check the Front Door ID header. |
 | **Growing access rights** | Someone gives APIM a managed identity with database access "to cache lookups" | Review the gatekeeper's role assignments as part of the security checklist |
 
-> **Boundary check:** a gatekeeper decides if a request is **well formed and comes from someone whose identity is checked**. It cannot decide if the **business allows** the request. That is always the service's job.
+> **Boundary check:** a gatekeeper decides if a request is **well formed and comes from someone whose identity is checked**. It cannot decide if the **business allows** the request. That is always the service's job. For example, it knows that a request comes from Mary's chain. It doesn't know that this store may only order plants.
 
 ### Monolith vs distributed
+
+"But we check every request already," Amit says. "It's the first thing that our program does."
+
+"In the same room as the database password," Kiran answers. Read the third row to see what that means on a bad day.
 
 | | Validation inside the monolith | A real gatekeeper |
 |---|---|---|
@@ -463,6 +467,10 @@ Some terms, explained once:
 - A **visa** (app role) says what you may do while you are there.
 - If your home country cancels your passport, it stops working everywhere.
 
+"So we send our customers' passwords to somebody else?" Divya asks.
+
+"No, we never see one again," Amit says. "Their company checks the password. We only look at the passport."
+
 The algorithm, step by step:
 
 1. **Register NexusCommerce as a multi-tenant app** in Entra ID, with **app roles** such as `Buyer.Purchaser` and `Buyer.Approver`.
@@ -693,7 +701,7 @@ public sealed class BuyerClaimsTransformation(IBuyerDirectory directory) : IClai
 }
 ```
 
-> **Watch out!** The most common multi-tenant mistake is to accept a token because the signature is valid and the issuer *looks like* Entra. Security researchers have reported in public real multi-tenant apps that let users from *any* organisation in. Write the test: a token from a tenant that has not been added must get `401`.
+> **Watch out!** The most common multi-tenant mistake is to accept a token because the signature is valid and the issuer *looks like* Entra. Security researchers have reported in public real multi-tenant apps that let users from *any* organisation in. For example, a token from a flower shop that nobody here knows can have a perfect signature. Write the test: a token from a tenant that has not been added must get `401`.
 
 > **Mini-challenge:** A store manager resigns, and the retailer's IT team disables her account at 09:00. At 09:20 she is still placing an order in NexusCommerce. Is federation broken? What would you change?
 
@@ -740,6 +748,10 @@ The way out is one sentence:
 - The **Container Apps platform** chooses between *replicas of the same service in the same region*. All replicas share the database. So a database failure gives it no better choice. Readiness therefore checks only what is **local to the replica**: its connection pool, thread pool, settings and warm-up.
 - **Front Door** chooses between *regions* (and later, stamps). Another region has its own database. So the regional health endpoint **does** check the database, with a real canary (small test) read and write.
 - **People and dashboards** want everything, including things that nothing can route around (LedgerPro, PayRail, TaxCalc). That is the **deep** endpoint, behind authentication.
+
+"The database is gone, and readiness says that all is well?" Rohan asks.
+
+"It says: this replica is well," Kiran answers. "Where would you send the traffic? The others have the same database."
 
 The algorithm, step by step:
 
@@ -796,7 +808,7 @@ sequenceDiagram
 
 > **Aha!** Removing all replicas helps nobody. Removing a **region** helps, *if* you have another one. That is why the same database check is wrong in readiness and right in the regional endpoint.
 
-Health is not just yes or no. So NexusCommerce tracks a state for each region with **hysteresis**: it needs several results in a row to change state. This stops flapping (quick switching back and forth):
+Health is not just yes or no. So NexusCommerce tracks a state for each region with **hysteresis**: it needs several results in a row to change state. This stops flapping (quick switching back and forth). For example, one slow answer at 02:11 changes nothing, but three in a row do:
 
 ```mermaid
 stateDiagram-v2
@@ -1131,9 +1143,15 @@ sequenceDiagram
 | **Code must be written for change** | `IOptions<T>` reads once, so a new value never reaches it | `IOptionsMonitor<T>` or `IOptionsSnapshot<T>` for anything that changes |
 | **Secret rotation still needs a reload** | A Key Vault reference is read at load time | Set a secret refresh interval. Rotate with two valid passwords. |
 
+"Then the new LedgerPro password goes in there too," Vivek says. "The store records every change."
+
+"And every service that reads settings could read it," Kiran says. "We only write down which drawer of the safe it's in."
+
 > **Boundary check:** an external configuration store holds **how the software should behave**. It does not hold **business data**. It does not hold **secrets**, only pointers to them.
 
 ### Monolith vs distributed
+
+Look at the row "Consistency". There, the old monolith was better, and it costs you half a minute.
 
 | | A monolith | Many services, replicas and stamps |
 |---|---|---|
@@ -1431,6 +1449,10 @@ At 10:29 the tenant moves to `UnderReview`. Support calls Mary's integration tea
 
 ### Monolith vs distributed
 
+"Mary's limit is 60 price calculations at once," Amit says.
+
+"In each copy of the program, or in all of them together?" Kiran asks. That question is the second row.
+
 | | Inside one process | Across replicas, regions and a gateway |
 |---|---|---|
 | **Where the count is kept** | In memory, exact | Per replica (approximate), in Redis (shared), or at the gateway |
@@ -1684,7 +1706,11 @@ flowchart LR
 | **Race conditions** | A consumer reads `incoming` before the scan ends | Consumers have **no role** on the incoming account. The only way to them is the release event. |
 | **Slowly starting to allow** | "Scan results are slow today, let's release anyway" | In code, no result means `NeedsReview`, never `Released` |
 
-> **Boundary check:** quarantine guarantees that **nothing unchecked is used**. It cannot guarantee that **everything checked is safe**. Treat released files as *less* risky, not *without risk*.
+"Our suppliers have to wait now," Divya says. "They won't like it."
+
+"A few minutes," Rahul says. "Before, the test virus didn't have to wait at all."
+
+> **Boundary check:** quarantine guarantees that **nothing unchecked is used**. It cannot guarantee that **everything checked is safe**. Treat released files as *less* risky, not *without risk*. For example, a clean file can still have the wrong prices in it.
 
 ### Monolith vs distributed
 
@@ -1876,9 +1902,7 @@ public sealed class ContentValidator : IContentValidator
 
 ## How these patterns combine
 
-The patterns work as layers around the same platform. This section shows the path through them.
-
-Each pattern closed one finding. Together they make one path that every request and every file follows. Here are a buyer's API call and a supplier's upload, side by side:
+Each pattern closed one finding. For the board, they were six projects. For a request or a file, they are one walk with several doors. Here are a buyer's API call and a supplier's upload, side by side:
 
 ```mermaid
 flowchart TB
@@ -1922,7 +1946,7 @@ How the six patterns depend on each other:
 >
 > Remove any one, and the others have a blind spot (something they cannot see).
 
-This chart shows effort against lower audit risk for the six patterns, as NexusCommerce judged them during the six weeks:
+Where would you start with only one week? This is how NexusCommerce judged effort and lower audit risk during the six weeks:
 
 ```mermaid
 quadrantChart
@@ -1957,7 +1981,7 @@ timeline
 
 ## Production guardrails
 
-Use this list to collect evidence that each protection works.
+"Don't tell me that you have it," the retailer's head of security says. "Show me that it works." So every box needs a piece of evidence, for example a test result from this week.
 
 **Gatekeeper**
 
@@ -2011,7 +2035,7 @@ Use this list to collect evidence that each protection works.
 
 ## War stories
 
-These stories show how checks, settings and rules can cause problems themselves.
+A good rule can be walked around, sent out too fast, or simply too strict. Here is one story for each.
 
 > **Production war story: the "temporary" debug entry.** Four months after the audit, Azure Policy flagged a Container Apps app with public ingress. An engineer had turned it on for the invoicing service "for ten minutes" to debug a LedgerPro callback, and forgot.
 >

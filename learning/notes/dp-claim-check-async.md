@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: A 200 MB supplier catalogue breaks Service Bus, a 4-minute price list times out over HTTP, and every upload passes through the API servers. NexusCommerce learns claim check, asynchronous request-reply and valet key. It learns their limits and builds them on Azure with user delegation SAS, Event Grid, Service Bus, Durable Functions and Web PubSub.
 ---
 
-This chapter is about large data and slow work. You'll learn how to move big files and long jobs without blocking your API or your message queue. These problems appear as soon as customers upload large files.
+At the theatre, you hand in a heavy winter coat and get a small paper ticket. You don't carry the coat to your seat, and nobody stands next to it for three hours. After this chapter, you can do the same with a file of 200 MB and a job of 4 minutes. You also know who may collect the coat, and when it's thrown away.
 
 ## Learning objectives
 
@@ -49,7 +49,7 @@ All three have one idea. Keep the fast paths small. Move heavy and slow work to 
 
 ## The architectural crisis
 
-This section shows a catalogue import that worked for two years. Then the files became much bigger. Notice where the whole file travels.
+The catalogue import has worked for two years. Then somebody sends a much bigger file. Follow it from door to door. At each one, somebody has to hold all of it at once.
 
 ### Year 3, supplier onboarding week
 
@@ -62,6 +62,10 @@ Rahul and Rohan built the catalogue import in year 2. It worked well for two yea
 3. A worker (a background program) reads the message and upserts the rows (updates them, or inserts new ones).
 
 Geeta's paint catalogue is 900 lines and 140 KB. It has never caused a problem.
+
+"So, 120 more like Geeta?" Rohan asks.
+
+"No," Divya says. "Bigger. That's the whole idea."
 
 ### Tuesday, 08:30: the 200 MB catalogue
 
@@ -147,6 +151,10 @@ Vikram wrote three questions, one for each failure:
 | How do we answer a request that takes 4 minutes, when every layer gives up after 60 seconds? | **Asynchronous Request-Reply** |
 | How do we keep the data off our servers without giving away access to the whole storage account? | **Valet Key** |
 
+"So the file gets smaller?" Seema asks.
+
+"No," Vikram says. "It gets its own door."
+
 > **Boundary check:** none of these patterns makes the work smaller. They move the data and the waiting to services designed for them. That only helps if you also manage what happens there: how long things live, who can access them, and cleanup.
 
 ## Pattern: Claim Check
@@ -163,7 +171,7 @@ You store the large data in storage and send only a reference in the message. Th
 - The depot is Blob Storage.
 - "Bring photo ID" is the important part. The card does not contain the key to the depot. You prove who you are when you collect.
 
-The pattern is older than the cloud. Gregor Hohpe and Bobby Woolf named it in the book *Enterprise Integration Patterns*. On Azure, Blob Storage holds the payload and Service Bus carries the ticket.
+Gregor Hohpe and Bobby Woolf named it in the book *Enterprise Integration Patterns*. On Azure, Blob Storage holds the payload and Service Bus carries the ticket.
 
 **The algorithm (the steps), in simple words:**
 
@@ -204,7 +212,7 @@ sequenceDiagram
 | **Conditional** | Put the payload inside the message if it is under a limit (say 64 KB). Otherwise use a claim check. | Mixed sizes, where most messages are small and speed matters |
 | **Library-provided** | A messaging library stores and gets payloads for you, without extra code | Many message types. First check the library's support and licence terms. |
 
-NexusCommerce chose **always** for catalogues. With a conditional design, every consumer needs two code paths and two sets of tests. The saving is small, because the receiver usually needs the file anyway.
+NexusCommerce chose **always** for catalogues. With a conditional design, every consumer needs two code paths and two sets of tests. For example, a change of three prices comes inside the message, and the 200 MB file comes as a ticket. The saving is small, because the receiver usually needs the file anyway.
 
 #### The payload has a lifecycle of its own
 
@@ -246,7 +254,11 @@ Replay window after a fix            7 days
 Minimum retention for unprocessed   28 days  -> NexusCommerce uses 30
 ```
 
-If the payload is deleted first, a replayed ticket points to nothing. A correct fix then fails with a `404`.
+"When the worker is done or gives up, I delete the file," Rohan says. "Then it's tidy."
+
+"And next Tuesday I repair the bug and send the old ticket again," Rahul says. "What does it open?"
+
+Nothing. If the payload is deleted first, a replayed ticket points to nothing. A correct fix then fails with a `404`.
 
 #### Consistency between the blob and the message
 
@@ -329,7 +341,7 @@ flowchart LR
     end
 ```
 
-The year-1 monolith (one single application) did the left-hand version. It worked until a second replica appeared. Then an upload landed on one machine's disk, and the background job ran on the other machine. A claim check is what that design becomes when there is more than one machine.
+The year-1 monolith (one single application) did the left-hand version. It worked until a second replica appeared. Then an upload landed on one machine's disk, and the background job ran on the other machine. For example, Geeta's file lay on machine A, and machine B reported "file not found". A claim check is what that design becomes when there is more than one machine.
 
 ### Azure and C# implementation
 
@@ -705,7 +717,7 @@ stateDiagram-v2
 | **Push (Web PubSub or SignalR)** | A message over an open WebSocket (a two-way connection) | Browser and mobile apps where a person is waiting | One connection per user. Delivery is not guaranteed. Needs a negotiate (connection setup) endpoint. |
 | **Email or in-app notification** | A person gets a message | Jobs that take hours | Slow. A program cannot read it. |
 
-NexusCommerce's rule: **polling is always available, and it is the source of truth.** Push and callbacks only make things faster. A push message only says "job X changed, go and look". It never carries the result or a download link. So a lost or repeated push cannot cause harm.
+NexusCommerce's rule: **polling is always available, and it is the source of truth.** Push and callbacks only make things faster. A push message only says "job X changed, go and look". It never carries the result or a download link. So a lost or repeated push cannot cause harm. For example, the laptop of Mary's analyst is closed when the push arrives. The next status check still finds the price list.
 
 ```mermaid
 flowchart TB
@@ -751,6 +763,10 @@ So buyers get a thin **facade** (a simple front layer). It is three small functi
 - **Jobs need their own deadlines.** A background job without a timeout can run forever. A Durable orchestration can run a timer against the work, and fail the job cleanly if the timer ends first.
 - **Webhook safety.** Check callback URLs against an allow-list (a list of permitted addresses). Do not allow internal addresses, because that would be server-side request forgery (SSRF). Sign every callback (an HMAC over the body with a shared secret). Retry with growing waits. Expect that receivers will get duplicates.
 
+"So the price list is fast now!" Divya says.
+
+"It takes four minutes, like before," Amit says. "But Mary's analyst can get a coffee, and the page doesn't break."
+
 > **Boundary check:** asynchronous request-reply changes **how long the caller waits**, not how long the work takes. If you can make the work fast, do that first. A 4-minute job that could be a 2-second query is a bug. A pattern only hides it.
 
 ### Monolith vs distributed
@@ -762,9 +778,9 @@ So buyers get a thin **facade** (a simple front layer). It is three small functi
 | **What breaks** | A restart loses every job and its status. With two replicas, the status request can reach the copy that does not know the job. Sticky sessions (always send a user to the same copy) would only hide the bug. | Nothing basic: any replica can start, run or report any job |
 | **Results** | A file on local disk | A blob, fetched with a valet key |
 
-The year-1 monolith had a "background export" feature built in exactly the left-hand way. It worked on one server. On the day the second server was added, it failed in a strange way: half the status checks returned "unknown job".
+The year-1 monolith had a "background export" feature built in exactly the left-hand way. It worked on one server. On the day the second server was added, it failed in a strange way: half the status checks returned "unknown job". For example, a buyer clicked three times. The job was running, then unknown, then running again.
 
-The distributed version is not complex just for fun. It is what you need if the job must survive a restart and any server must be able to answer.
+You need the distributed version if the job must survive a restart and any server must be able to answer.
 
 ### Azure and C# implementation
 
@@ -1140,6 +1156,10 @@ Every SAS answers five questions. Make each answer as small as the job allows:
 | **Over what protocol?** | HTTPS only | HTTPS only |
 | **From where?** | If you want, an IP range, for partners with fixed outgoing addresses | Usually any address (buyers move around) |
 
+"Give them a whole day," Divya says. "Then no supplier complains."
+
+"And whoever finds the link won't complain either," you say.
+
 **How long is "short"?** Long enough to finish the job on a slow line. Short enough that a leaked URL soon becomes useless.
 
 - A 200 MB file over a 20 Mbps office upload line takes about 80 seconds.
@@ -1193,7 +1213,7 @@ flowchart TB
 - **Building a file proxy service** "for security" that passes every byte through your API. It adds cost and delay. It rarely adds control beyond what a small, short SAS plus backend checks already give.
 - **An account SAS** with wide permissions "because it is easier to create". It is a master key with a timer.
 
-> **Boundary check:** a valet key gives **access**, never **trust**. Storage enforces who may write. Your backend still decides if what was written is acceptable.
+> **Boundary check:** a valet key gives **access**, never **trust**. Storage enforces who may write. Your backend still decides if what was written is acceptable. For example, a supplier with a perfect key can still upload the holiday photos.
 
 ### Monolith vs distributed
 
@@ -1402,9 +1422,11 @@ In year 3, the claim-check Function only checks the size and the upload record. 
 
 ## How these patterns combine
 
-The three patterns often work together in one upload flow. This section shows how.
+"Which of the three do we take?" Vikram asks.
 
-The three patterns make one pipeline (a chain of steps):
+"All of them, one after the other," Rahul says. "The file comes in, the work is done, the answer goes out."
+
+That makes one pipeline (a chain of steps):
 
 - The valet key gets the big file into Storage.
 - The claim check carries a reference to it through the broker.
@@ -1501,7 +1523,7 @@ The next Friday, the price list took the same 4 minutes to build. Nobody noticed
 
 ## Production guardrails
 
-Check this list before large files reach production.
+Before the next big supplier starts, Rahul opens this list. One question stands behind most of the boxes: what happens to the file when nobody looks?
 
 - [ ] No endpoint accepts large request bodies. Uploads go straight to Blob Storage with a valet key, and `MaxRequestBodySize` stays at its default or lower.
 - [ ] Every SAS is a **user delegation SAS** for **one blob**, with the fewest permissions and **HTTPS only**. It has a short expiry, and a key that lives longer than it. Shared-key access is **disabled** on the account.
@@ -1519,7 +1541,7 @@ Check this list before large files reach production.
 
 ## War stories
 
-These stories show forgotten files, long-lived links and too many status calls.
+A cellar full of files, a link that lived too long, and a very impatient script. Nobody in these stories was an attacker.
 
 > **Production war story: the orphan farm (a pile of forgotten files).** In the first year of claim checks, nobody wrote lifecycle rules: "we will clean up later". Every catalogue import stayed forever. So did every new upload after a validation error, and every test upload from staging that pointed at production storage.
 >

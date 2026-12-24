@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: NexusCommerce's checkout failed half-way across Orders, Credit, Payments and Inventory. The team then learned to design sagas on purpose, with undo steps, a late point of no return, isolation protections, and a Durable Functions orchestrator instead of a chain of seven event handlers.
 ---
 
-This chapter is about a business action that spans several services. You'll learn how to finish it, or undo it cleanly, when one step fails. Without this, money and stock can be left in a half-done state.
+It's Monday, 08:47 and 16 seconds. The money is taken, the paint isn't reserved, and the order says "Processing". Nobody in the company knows it yet. This chapter is about that moment. Afterwards, you can design an action that runs through several services, and it always comes to an end: finished, or cleanly cancelled.
 
 ## Learning objectives
 
@@ -54,11 +54,11 @@ This chapter is about the choices that basic tutorials leave out:
 
 ## The architectural crisis
 
-This section shows a checkout that fails halfway. Watch what happens to the card payment and the credit hold when nobody owns the whole flow.
+One order, four services, four seconds. Watch the card payment and the credit hold, and ask yourself who looks after the whole order.
 
 ### Monday 08:47, year 1: the spring restock
 
-It is a Monday in month 11. **Mary**, buying manager for a national hardware-store chain with 140 stores, sends the order that her team built over a week. It is **NX-40217**: 1,860 lines from 23 suppliers, £214,800.
+It is a Monday in month 11. **Mary**, buying manager for a national hardware-store chain with 140 stores, sends the order that her team built over a week. It is **NX-40217**: 186 lines from 23 suppliers, £214,800.
 
 It is the spring painting season. A large part of the order is outdoor primer and wall paint from **Geeta**'s small paint company.
 
@@ -81,7 +81,7 @@ This is what happened in the next four seconds:
 | 08:47:12.380 | Credit · `OnOrderPlaced` | Placed a £196,350 hold, published `CreditReserved` |
 | 08:47:12.512 | Pricing · `OnOrderPlaced` | Re-checked contract prices, found nothing to change |
 | 08:47:13.020 | Payments · `OnCreditReserved` | **Captured** £18,450 on PayRail, published `PaymentCaptured` |
-| 08:47:13.611 | Inventory · `OnPaymentCaptured` | Tried to reserve stock for 1,860 lines |
+| 08:47:13.611 | Inventory · `OnPaymentCaptured` | Tried to reserve stock for 186 lines |
 | 08:47:16.240 | Inventory | Three lines of Geeta's 20-litre exterior primer were short: another buyer had taken the last 60 tins at 08:46. Published `StockReservationFailed` |
 | 08:47:16.241 | (nobody) | — |
 
@@ -93,6 +93,8 @@ This is what happened in the next four seconds:
 - **Payments** refunded only on `OrderCancelled`.
 - **Orders** set an order to `Failed` only on `PaymentFailed`.
 - Nobody published `OrderCancelled`, because nobody had decided that a stock failure **was** a cancellation.
+
+And no alarm rang. Every message had arrived, so for the monitoring it was a good morning.
 
 So NX-40217 stayed in `Processing`. The card was **captured** (money taken), not only authorised. The £196,350 credit hold also stayed. A safety-net job added in month 9 removed it only after **72 hours**.
 
@@ -222,7 +224,7 @@ That is a saga: **a business transaction made of steps that can be undone, then 
 5. **If a step fails before the pivot**, run the compensations for the finished steps in **reverse order**. This is called *backward recovery*.
 6. **After the pivot, never go back.** Retry until the other steps succeed. This is called *forward recovery*.
 7. **Make every step and every compensation idempotent**, because messages and retries repeat.
-8. **Show the in-between states honestly**, to users and to other actions, because other people can see them.
+8. **Show the in-between states honestly**, to users and to other actions, because other people can see them. For example, Mary's screen says "Confirming with suppliers…", and not "Done".
 
 This is how NX-40217 should have gone. A failure at the third step undoes the first two, in reverse order, and never touches the card.
 
@@ -237,7 +239,7 @@ sequenceDiagram
   O-->>S: locked
   S->>C: T2 place credit hold 196,350
   C-->>S: hold H-88120 placed
-  S->>I: T3 reserve stock for 1,860 lines
+  S->>I: T3 reserve stock for 186 lines
   I-->>S: rejected, 3 primer lines short
   Note over S: Backward recovery, newest first
   S->>C: C2 release hold H-88120
@@ -296,6 +298,12 @@ sequenceDiagram
 ### Monolith vs distributed
 
 In the modular monolith of [Chapter 2](#dp-modular-monolith-ddd), checkout was one `SaveChanges` across the Orders, Credit and Inventory modules. The database did the hard work. But even then there was a **hidden saga**: PayRail was never inside that transaction.
+
+"So in the monolith, we never had this problem," says Rohan.
+
+"PayRail takes the money, and then our save fails," you say. "What does the database do about the card?"
+
+Rohan sees it. "Nothing. It doesn't know that there is a card."
 
 ```mermaid
 flowchart LR
@@ -512,6 +520,10 @@ Choreography is not only for distributed systems. In the modular monolith it was
 | **Failure** | An exception rolls everything back | A failure is just another event, which someone must handle |
 | **Following the flow** | Step through it in a debugger | Correlation and causation IDs, plus a map of events |
 | **Loops** | Show up loudly as a stack overflow (crash) | Show up quietly, as a bill and a confused buyer |
+
+Look at the last row. "We had events in the monolith too," says Rohan, "and they never ran in circles."
+
+"They did," says Amit. "The test crashed in the first second, and I repaired it before lunch. So nobody heard about it."
 
 > **Aha!** In a monolith, a loop of events crashes your tests with a stack overflow. Through a broker, the same loop runs happily for six minutes and 1,412 events. Splitting into services does not create the design mistake. It **hides** it.
 
@@ -787,7 +799,7 @@ sequenceDiagram
   O-->>B: 202 Accepted, status URL
   O->>CR: ReserveCredit 196,350
   CR-->>O: hold H-88120
-  O->>IN: ReserveStock 1,860 lines
+  O->>IN: ReserveStock 186 lines
   IN-->>O: reserved
   O->>PR: Authorise 18,450
   PR-->>O: auth A-5521, expires in 7 days
@@ -825,7 +837,7 @@ sequenceDiagram
 **When NOT to use it:**
 
 - **Only spreading facts.** An orchestrator that sends `OrderConfirmed` to four services and waits for nothing is a slow, weak topic.
-- **One or two steps.** A single call with a retry does not need a workflow engine.
+- **One or two steps.** A single call with a retry does not need a workflow engine. For example, a buyer corrects the delivery note of an order. That's one call to Orders.
 - **To hide a bad service boundary.** The orchestrator may call Orders, then Credit, then Orders again, then Credit again. Then the two services belong together.
 - **As a home for business rules.** The orchestrator decides the *order of steps*. Credit decides if a buyer deserves credit. An orchestrator that calculates credit limits has become a **god service** (one that does too much).
 
@@ -847,7 +859,7 @@ sequenceDiagram
 
 ### Monolith vs distributed
 
-Inside one process, an orchestrator is only a **process manager**. It is a class that calls application services in order, with a database table that keeps its state so it survives a restart. Across services, the same idea needs a durable engine (one that saves its progress).
+Inside one process, an orchestrator is only a **process manager**. It is a class that calls application services in order, with a database table that keeps its state so it survives a restart. For example, the app stops after step three. When it starts again, the table says: go on with step four. Across services, the same idea needs a durable engine (one that saves its progress).
 
 | Aspect | Process manager in the monolith | Durable orchestrator across services |
 |---|---|---|
@@ -1377,6 +1389,14 @@ flowchart TB
 
 ### Monolith vs distributed
 
+"We cancel the payment," says Seema. "So it's as if nothing had happened?"
+
+"In a database, yes. But Mary has seen the money leave her account," says Divya. "And then she sees it come back."
+
+"And we've paid the fee," says Seema.
+
+That's the difference between the two columns:
+
 | Aspect | `ROLLBACK` in one database | A compensating transaction |
 |---|---|---|
 | **Who does it** | The database engine, from its undo log | Your code, from your compensation log |
@@ -1654,6 +1674,12 @@ quadrantChart
 | **Version file** | Choreographed flows where messages can pass each other |
 | **By value** | When risk differs a lot between requests (a £900 order and a £900,000 order) |
 
+Amit wants to be on the safe side now. "Then let's lock everything: the order, the credit, the stock and the prices."
+
+"And what does Mary see on her screen?" Divya asks.
+
+"Pending," says Amit. He scrolls down. "Pending. Pending. Pending."
+
 **When NOT to use them:**
 
 - **Semantic locks everywhere.** Lock only the saga's main aggregate. If you lock five things, buyers see "pending" on half their screens. You have built a distributed deadlock (everyone waits forever) with worse error messages.
@@ -1669,6 +1695,8 @@ quadrantChart
 > **Boundary check:** If you are adding a third protection to the same saga, ask whether those services should be one service.
 
 ### Monolith vs distributed
+
+On the left, the database does the work, and you hardly notice it. On the right, you build the same thing yourself. For example, "set the credit to 5,000" is dangerous when two sagas do it at once. "Take 200 away" is safe.
 
 | Need | In one database | Across a saga |
 |---|---|---|
@@ -1823,9 +1851,7 @@ var request = new CheckoutRequest(
 
 ## How these patterns combine
 
-The patterns fit together as one design. This section helps you decide which parts your flow needs.
-
-No pattern in this chapter works alone. This is how NexusCommerce's checkout fits together after the new design, with patterns from earlier and later chapters added:
+No pattern in this chapter works alone. For example, the orchestrator repeats a payment step after a timeout. Without an idempotency key, Mary pays twice. This is how NexusCommerce's checkout fits together after the new design, with patterns from earlier and later chapters added:
 
 ```mermaid
 flowchart TB
@@ -1889,7 +1915,7 @@ quadrantChart
 
 ## Production guardrails
 
-Check these items before a saga goes live.
+"I don't want to learn from Mary that an order is stuck," says Kiran. "An alert must tell me first." Look for the points below that make this possible, and check them all before a saga goes live.
 
 - [ ] Every saga has a written step table: step, owner, type (compensable, pivot, retriable), compensation, and what the buyer sees.
 - [ ] There is exactly one pivot, placed after every step that is likely to fail.
@@ -1910,7 +1936,7 @@ Check these items before a saga goes live.
 
 ## War stories
 
-These stories show how sagas fail in real use. Each one has a lesson you can reuse.
+In the first and the last of these stories, somebody meant well. The systems didn't care.
 
 > **Production war story: the deployment that rewrote history.** In year 2, a pull request moved `ReserveStock` before `ReserveCredit` "because stock fails more often". It was a good idea, released the wrong way. It changed the order of awaits in the running orchestrator.
 >

@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: How NexusCommerce turned a mobile screen with 11 calls, nine home-made JWT checks and two expiring certificates into one edge. It uses Gateway Routing, Gateway Aggregation, Gateway Offloading and Backends for Frontends, each with clear limits.
 ---
 
-This chapter is about the front door of your system, where client apps call your services. You'll learn four patterns that live there. Choosing well keeps apps fast and keeps business rules in the right place.
+In the office, the new ordering app needs 1.3 seconds to open its most important screen. Everybody was happy with that number. Then NexusCommerce had to hire two people, only to type orders that came in by telephone.
+
+After this chapter, you can explain how both things are true. You can also design the front door of a system, and say which work belongs there and which work never does.
 
 ## Learning objectives
 
@@ -51,7 +53,7 @@ Each pattern has a limit. The most expensive mistake on this page is letting the
 
 ## The architectural crisis
 
-This section shows a phone app that needs many calls to draw one screen. That hurts users, and it is the problem this chapter solves.
+Every team did good work, and still Mary's people put the app away. With each problem of this week, ask yourself where it happens: inside a service, or on the way to it?
 
 **Year 2. NexusCommerce has finished the hard part.** Orders, Credit and Payments run as a saga (a chain of steps with undo steps) ([Chapter 3](#dp-saga)). Supplier reports read from their own read models ([Chapter 4](#dp-cqrs-event-sourcing)).
 
@@ -179,6 +181,10 @@ journey
 | Rate limits on public APIs | None |
 | Client teams with open change requests to Orders | 3 (14 requests) |
 
+"So which service do we repair first?" Vikram asks.
+
+You go through the table once more, line by line. "None of them."
+
 > **Aha!** None of these problems is a problem *inside a service*. Every service does its job. The pain is **between the clients and the services**: in the shape of the conversation, not in what it says. That is exactly the area of the four edge patterns.
 
 > 🔗 **Deep dive:** The basics of gateways, BFFs and API Management are in [Services · Ch 7 · Gateways, APIs and discovery](#services-gateways). That page covers the hotel reception tour, APIM tiers, YARP set-up, passing tokens on and API versions. This chapter does not repeat them. It treats each edge pattern as a separate design decision, with its own triggers, limits and ways to fail.
@@ -258,7 +264,7 @@ There are several types of routing, and you will use most of them:
 | **Side effects of changing paths** | Redirects, full links and `Location` headers point at internal paths | Forwarded headers and a path base in every service |
 | **Central bottleneck** | Every route change waits for one platform team | Shared ownership: teams own their API definitions. The platform owns shared rules |
 
-- Routing keeps **no state**, and it should stay that way. If a route needs a database lookup, you have built a service and called it a gateway.
+- Routing keeps **no state**, and it should stay that way. If a route needs a database lookup, you have built a service and called it a gateway. For example, "is this supplier still active?" is a question for a service, not for a route.
 - A gateway route table is **production code**. It needs review, tests and a way to go back.
 
 > **Boundary check:** Gateway Routing reads the envelope (host, path, headers, claims), never the letter. When a route depends on the request body or a database lookup, it is business logic in the wrong place.
@@ -488,6 +494,10 @@ Why does one round trip matter so much? On a mobile network, the **round-trip ti
 | Rough total | 3 × (250 + 150) ms + handshakes ≈ 1.5–2.5 s, much worse on a weak signal | 250 + 300 ms + one handshake ≈ 0.7–0.9 s |
 | Data over the radio | 410 KB | 38 KB |
 
+"Can't we simply make the services faster?" Rohan asks.
+
+"How fast?" says Amit. "Let's say they need no time at all. The phone still makes three trips of 250 ms, one after the other. We'd have the fastest kitchen in the world, and the same long road."
+
 The data size matters as much as the waves. A weak signal may move only a few hundred kilobits per second. So 410 KB of JSON alone can take seconds to download. Cutting it to 38 KB is the less visible half of the gain.
 
 > 🔗 **Deep dive:** To learn why handshakes and round trips are the main cost on mobile networks, see [System Design · Ch 1 · TLS 1.3: the secure handshake](#sd-networking/h-tls-1-3-the-secure-handshake). Also see [System Design · Ch 1 · Keep-alive and connection pooling](#sd-networking/h-keep-alive-and-connection-pooling).
@@ -500,7 +510,7 @@ Eleven parts give about 98.9%. You have built a screen that is **less** reliable
 
 > 🔗 **Deep dive:** The availability maths of a chain of dependencies is worked through in [Services · Ch 6 · The availability maths of a call chain](#services-messaging/h-the-availability-maths-of-a-call-chain).
 
-The same happens with time. The combined response is as slow as its **slowest** part. So the aggregator's p99 is about the worst p99 of all the parts.
+The same happens with time. The combined response is as slow as its **slowest** part. So the aggregator's p99 is about the worst p99 of all the parts. For example, four parts answer in 100 ms, and stock needs 300 ms. Then the screen needs 300 ms.
 
 This is called **tail-latency amplification** (the rare slow cases add up). If you call 11 services, one of them will almost surely be slow on any given request.
 
@@ -926,7 +936,15 @@ Here the gateway takes over work that every service would repeat, such as certif
 
 > **Aha!** Think of **airport security**. Every passenger is checked once, carefully, at the entrance, by specialists with scanners. The gate workers do not run their own X-ray machines. They do one quick, cheap check: is this boarding pass for **this** flight? That is the right split. The expensive, specialist check happens once at the edge. A small, same check happens at every door.
 
-Notice that the gate worker still checks. Offloading **moves** work. It does not **remove** the last line of defence. This part of the pattern is the most misunderstood. It is what Catalog got wrong when it skipped the audience check.
+"Great," says Rohan. "The gateway checks every token now. So I can delete the check in Catalog."
+
+"And who checks a request that doesn't come through the gateway?" Kiran asks.
+
+"There is no such request."
+
+"Not today. One wrong route is enough, and Catalog believes everybody."
+
+That's why the gate worker still checks. Offloading **moves** work. It does not **remove** the last line of defence. This part of the pattern is the most misunderstood.
 
 **The steps in plain English:**
 
@@ -1042,7 +1060,7 @@ The fix has two halves:
 **When NOT to use it:**
 
 - **As a replacement for security inside services.** Someone says "The gateway checks tokens, so services do not need to". That is how inside attackers, wrongly routed traffic and bypass paths turn into data leaks.
-- **For anything that needs business data.** Data-level permission, business checks, pricing.
+- **For anything that needs business data.** Data-level permission, business checks, pricing. For example, the gateway can see that the caller is Geeta's company. It can't see which order lines are hers.
 - **For concerns that really belong to one service.** An example is a service's limit on parallel work for its own database. That is not a gateway job, because the gateway cannot see the database.
 - **When there is only one service.** ASP.NET Core middleware does all of this inside the app. A gateway just to offload one app is a cost, not a pattern.
 
@@ -1283,7 +1301,7 @@ This is the pattern and its limit in one picture: **editors shape, reporters rep
 4. Inside, it uses Gateway Aggregation (above) to call services in parallel, with time budgets and partial results.
 5. It trims and reshapes, and uses the client's security model: bearer tokens for the mobile app, an `HttpOnly` session cookie for the browser.
 6. It calls services as a **trusted subsystem** (with its own managed identity and a few app roles) and passes the user's identity as checked data. Where a service needs proof of the user, it uses On-Behalf-Of (a token exchange in the user's name).
-7. Anything that looks like a **business rule** is moved down into the service that owns it. If two BFFs need the same calculated value, a service should calculate it.
+7. Anything that looks like a **business rule** is moved down into the service that owns it. If two BFFs need the same calculated value, a service should calculate it. For example, Pricing works out "you save 6%", and the phone and the browser only show it.
 
 NexusCommerce ends up with three BFFs, and one thing that is on purpose **not** a BFF:
 
@@ -1323,7 +1341,11 @@ flowchart TB
 
 Back to Thursday's screenshot. The supplier portal called the buyer-shaped `GET /orders/{id}` and **hid** the other suppliers' lines in the browser. The obvious "fix" is for the Supplier Portal BFF to call the same endpoint and filter the lines **in the BFF**. That is better than filtering in the browser, and it is still wrong.
 
-Why? The BFF would receive data that its caller may not see. It would also make a **permission decision** that belongs to the owner of the data. Tomorrow a second supplier client appears, calls the same endpoint and forgets the filter.
+"Why is it wrong?" Divya asks. "The screen is clean, and nothing secret reaches the browser."
+
+"But the BFF still receives prices that its user may not see," you say. "And it makes a **permission decision** that belongs to the owner of the data. Next year, somebody builds a second app for suppliers. It calls the same endpoint, and they forget the filter."
+
+Divya thinks of the email from Lyon. "Then I get the same screenshot again."
 
 The rule NexusCommerce wrote on the wall:
 
@@ -1383,7 +1405,7 @@ mindmap
 **When NOT to use it:**
 
 - **One client**, or several clients that want the same thing. A well-designed service API plus gateway offloading is enough.
-- **A BFF per screen** or per app version. That is sprawl (too many small parts): dozens of deployables, each with its own pipeline and on-call, slowly becoming different.
+- **A BFF per screen** or per app version. That is sprawl (too many small parts): dozens of deployables, each with its own pipeline and on-call, slowly becoming different. For example, Reorder and delivery slots are two screens of one experience. So they are two endpoints of one BFF.
 - **A team without back-end skills or on-call capacity.** A BFF is a production service. If the mobile team cannot run it, it has no real owner, and the platform team inherits it.
 - **As a home for shared business logic.** If the web and mobile BFFs both calculate "volume discount savings", that belongs in Pricing.
 - **When GraphQL already gives each client its own shape** and the team can run it safely (more on this below).
@@ -1407,7 +1429,7 @@ mindmap
 
 This question decides whether the pattern works. Sam Newman's original description is clear: the **team that builds the screens** should own its BFF. This uses Conway's law (software takes the shape of the teams) on purpose.
 
-The software boundary follows the team boundary. So the mobile team can release a new screen from start to end without sending requests to five service teams.
+The software boundary follows the team boundary. So the mobile team can release a new screen from start to end without sending requests to five service teams. For example, store managers want bigger product photos. The mobile team changes the screen and its BFF together, and Amit hears about it at lunch.
 
 What this means at NexusCommerce:
 
@@ -1431,7 +1453,11 @@ What this means at NexusCommerce:
 | **Version method** | Usually none: change both together | Accept `X-App-Version`. Keep shapers for N, N-1, N-2. Retire older ones |
 | **Contract tests** | Front end and BFF in one repository | Contract tests written from each supported app version |
 
-The mobile BFF is where a breaking service change is **absorbed**. When Catalog renames `packQty` to `packSize`, the BFF handles both, and no installed app crashes.
+"Why do we keep three old shapes?" Rohan asks. "Everybody can press 'Update'."
+
+"Would you press it?" says Divya. "In a stockroom, with one bar of 4G and a delivery at the door?"
+
+So the mobile BFF is where a breaking service change is **absorbed**. When Catalog renames `packQty` to `packSize`, the BFF handles both, and no installed app crashes.
 
 > 🔗 **Deep dive:** For breaking and non-breaking changes, version methods, and the `Deprecation` and `Sunset` headers, see [Services · Ch 7 · Designing APIs that don't break your customers' phones](#services-gateways/h-designing-apis-that-don-t-break-your-customers-phones). For the ASP.NET Core versioning set-up, see [Services · Ch 7 · API versioning in ASP.NET Core](#services-gateways/h-api-versioning-in-asp-net-core).
 
@@ -1690,9 +1716,11 @@ Microsoft publishes guidance and samples for this with ASP.NET Core and YARP. Th
 
 ## How these patterns combine
 
-The four patterns can sit in different layers of the edge. This section shows how to place them.
+"Four patterns," says Seema. "Which four products do I have to pay for?"
 
-The four patterns are not four products. They are four **jobs**, and the skill is putting each in the right layer. This is where NexusCommerce ended up:
+"They aren't products," you say. "They are four **jobs**. Two of them fit into one product, and one job never belongs in a product that we buy."
+
+The skill is putting each job in the right layer. This is where NexusCommerce ended up:
 
 | Layer | Routing | Aggregation | Offloading | Client shaping |
 |---|---|---|---|---|
@@ -1765,7 +1793,11 @@ The results, six weeks later:
 
 ## Production guardrails
 
-Check this list before real clients use the edge.
+Rohan counts the lines of this list. "Which one do we do first?"
+
+"The first one," says Kiran. "I know how an old certificate feels at 02:13."
+
+Check the whole list before real clients use the edge.
 
 - [ ] Every public host has **one** managed certificate at the edge, and every certificate anywhere has an alert on days until expiry.
 - [ ] Services have **internal access only**. APIM rejects requests without your Front Door profile's ID. Front Door reaches APIM over Private Link.
@@ -1788,7 +1820,7 @@ Check this list before real clients use the edge.
 
 ## War stories
 
-These stories show real and illustrative problems at the edge.
+One tap that became many calls, one answer that was remembered for too long, and one famous company with hundreds of kinds of screens.
 
 > **Production war story: the 27 calls.** *(NexusCommerce, illustrative.)* In month 3 after the edge work, Pricing had a slow afternoon after a bad index change. The mobile app retried failed screens up to 3 times. A helpful engineer had added a `retry` rule in APIM with 3 attempts "for resilience". The BFF's resilience handler also allowed 3 attempts for Pricing. So one tap on Reorder could become 3 × 3 × 3 = **27** calls to Pricing. Pricing went from slow to down in four minutes. The whole Reorder screen went down with it, because prices are critical. **Lesson:** retry in **one** layer. Choose the one closest to the failing service that knows whether a repeat is safe. Here that is the BFF. The app shows a retry button, and APIM does not retry at all.
 

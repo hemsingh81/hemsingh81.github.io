@@ -151,7 +151,7 @@
     suvarna: ["w60", "Mary, head of operations", {cloth: "#3d6f8e", skin: "#b97a4b", style: "long", shawl: "#c9b6d6", bindi: 1, hair: "#2a211d"}],
     indumati: ["w34", "Emma, the client", {cloth: "#7d5a94", skin: "#c58a5a", style: "knot", glasses: 1, hair: "#3a302b"}],
     vaidehi: ["w1", "Sunita, founder", {cloth: "#94485f", skin: "#bd8050", style: "plait", bindi: 1, hair: "#1f1b1a"}],
-    madhavan: ["m3", "Vikram, technology head", {cloth: "#8a5b3f", skin: "#a96b3d", style: "short", hair: "#1f1b1a", moustache: "#1f1b1a"}],
+    madhavan: ["m3", "Vikram, technology head", {cloth: "#46618a", skin: "#a96b3d", style: "side", hair: "#8d8681", moustache: "#8d8681"}],
     sulochana: ["w0", "Swati, head of AI quality", {cloth: "#4f7a55", skin: "#94592f", style: "long", shawl: "#c9b6d6", bindi: 1, hair: "#8d8681"}],
     sahadev: ["m6", "Nikhil, trains the models", {cloth: "#2f7f7c", skin: "#b97a4b", style: "side", hair: "#2a211d", beard: "#2a211d", glasses: 1}],
     arundhati: ["w4", "Shweta, head of AI safety", {cloth: "#7c7a3e", skin: "#c58a5a", style: "knot", glasses: 1, hair: "#3a302b"}],

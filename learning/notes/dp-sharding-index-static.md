@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Split NexusCommerce's order data with a carefully chosen shard key. Answer supplier questions with an index table fed by the change feed, not with queries to every partition. Move product images and price-list PDFs off the app servers to Blob Storage behind Azure Front Door.
 ---
 
-This chapter is about where your data lives and how you find it quickly. You'll learn to split data, to add a lookup copy and to serve files from near the user. These choices are hard to change later.
+"Show me all my orders." A buyer asks for this, and the answer comes at once and costs almost nothing. A supplier asks for the same thing, in the same words, and the whole database has to work.
+
+After this chapter, you can say why. You can also choose how to split data, when to keep a second small copy, and which files your servers should never touch.
 
 ## Learning objectives
 
@@ -50,7 +52,7 @@ What links them: **decide which reads must be cheap, then pay for that decision 
 
 ## The architectural crisis
 
-This section shows a database rejecting requests on a busy morning. The choice of key was good once. Then a new kind of question appeared.
+A database says no on the busiest Monday of the spring. While you read, look for the person who made the mistake. It's harder than you think.
 
 ### Monday, 08:52, year 2
 
@@ -296,7 +298,7 @@ Rahul's migration plan uses the change feed, not double writes:
 
 A fan-out query in Cosmos DB is not free, and it is not slow in a simple way.
 
-- **Cost grows with the number of partitions, not results.** Each physical partition visited has its own cost, even when it returns nothing. 46 partitions with zero matching rows still cost 46 small queries.
+- **Cost grows with the number of partitions, not results.** Each physical partition visited has its own cost, even when it returns nothing. 46 partitions with zero matching rows still cost 46 small queries. For example, a supplier with one open order also pays for 45 empty answers.
 - **The speed is that of the slowest partition.** Even with many queries in parallel, you wait for the last one.
 - **Paging gets harder.** Continuation tokens (the "next page" markers) must remember a position in every partition.
 - **It gets worse as you grow.** More data means more physical partitions. The same query costs more next year than this year, with no code change.
@@ -340,7 +342,7 @@ Create the SKU record first, then the catalogue item. This gives you a uniquenes
 
 **When NOT to use it**
 
-- **Reads are the problem.** Read replicas (copies), caching and CQRS read models are cheaper and much easier to undo. See [Fix 1: read replicas](#sd-replication-sharding/h-fix-1-read-replicas-and-a-new-kind-of-bug) and [Chapter 4](#dp-cqrs-event-sourcing).
+- **Reads are the problem.** Read replicas (copies), caching and CQRS read models are cheaper and much easier to undo. For example, if thousands of buyers read the same price list, a cache helps this week. See [Fix 1: read replicas](#sd-replication-sharding/h-fix-1-read-replicas-and-a-new-kind-of-bug) and [Chapter 4](#dp-cqrs-event-sourcing).
 - **You have not made the server bigger yet.** A bigger Azure SQL tier, or Hyperscale, goes a very long way. Check the current limits before you decide one server is not enough.
 - **Your work is table joins with no main key.** Reports across buyers, suppliers and products need an analytics store, not shards.
 - **"We will need it one day."** Sharding too early gives you cross-shard queries, distributed transactions and reshard projects today, for growth you may never have.
@@ -361,8 +363,8 @@ Create the SKU record first, then the catalogue item. This gives you a uniquenes
 | Operations | Many shards to back up, restore and watch | Harder on-call work | Let the service manage shards (Cosmos DB), not you |
 
 - Sharding is **almost one-way**. You can always add shards. You can rarely change the key cheaply.
-- Every shard key is a **bet on your queries**. Write the bet down, with the queries it makes expensive, in your architecture decision record (ADR).
-- You must monitor each key. A healthy average for the container hides a failing partition.
+- Every shard key is a **bet on your queries**. Write the bet down, with the queries it makes expensive, in your architecture decision record (ADR). For example: "Cheap: everything about one buyer. Expensive: everything about one supplier."
+- You must monitor each key. A healthy average for the container hides a failing partition. For example, the container looks calm while the one partition with Mary's chain is full.
 
 > **Boundary check:** Sharding grows **writes and storage for one main access path**. When a second, separate access path becomes busy, sharding alone is not enough. You need an index table or a read model next to it.
 
@@ -391,6 +393,16 @@ flowchart TB
   ONE -.->|"same CPU, log and memory"| LIM["Scales up only"]
   MANY -.->|"each partition has its own budget"| OUT["Scales out"]
 ```
+
+"Then we can shard without Cosmos DB," Rohan says. "We split the SQL table by month, and we have twelve shards."
+
+"You have twelve drawers," says Kiran. "How many desks?"
+
+"One."
+
+"And on a Monday at nine, which drawer does every new order go into?"
+
+Rohan thinks. "This month's. All of them."
 
 > **Aha!** Table partitioning in one database is **not** sharding. It is housekeeping. All partitions still share one CPU, one transaction log and one memory budget. It helps you delete old data and search by date. It does nothing for write speed.
 
@@ -642,7 +654,11 @@ Microsoft's Index Table pattern describes three shapes. Choosing between them is
 
 There is one detail that is easy to miss. One order has lines from **several suppliers**. The covering entry for Geeta holds **only Geeta's lines and Geeta's totals**.
 
-So the index entry is not only for speed. It is also a **privacy boundary**. Geeta must never see what the hardware chain pays the wood supplier on the same order.
+"Why so careful?" Rohan asks. "Storage is cheap. Copy the whole order, and we never have to touch it again."
+
+"Then Geeta opens her board and sees what Mary pays for wood," says Divya. "How do I explain that to the wood supplier?"
+
+So the index entry is not only for speed. It is also a **privacy boundary**.
 
 > **Aha!** An index entry is a **projection** (a selected view), not a copy. What goes in it is a product decision (what does the board show?), a security decision (who may see which fields?) and a speed decision.
 
@@ -781,7 +797,7 @@ quadrantChart
 - **The query is rare.** A nightly report or an admin search can fan out, ideally at low priority. Do not keep an index for a query that runs 10 times a day.
 - **The reader must see new writes at once on that path.** A supplier does not need to see an order the moment the buyer places it. A payments check might. There, a later-updated index will let you down.
 - **The query is really a whole screen.** If you join orders, shipments and invoices into one view, you are building a **read model**, not an index. Call it that and design it properly ([Chapter 4](#dp-cqrs-event-sourcing)).
-- **The query is search.** Free text, near matches, filters and ranking belong in Azure AI Search, not in a home-made index container.
+- **It is really a search.** Free text, near matches, filters and ranking belong in Azure AI Search, not in a home-made index container.
 - **The index key has few different values.** An index by `status` (five values) makes five huge partitions, and every new order goes into "Placed".
 
 **Hard boundaries and trade-offs**
@@ -839,6 +855,16 @@ It should not wait for the index to catch up.
 | **Ways it fails** | Slower writes, broken-up index pages | Lag, drift, useless entries, bad changes |
 | **Cost** | Hidden inside write time and storage | Clear RU for every extra write, shown on the bill |
 | **Changing it** | `ALTER INDEX`, online rebuilds | A versioned rebuild from the start of the change feed |
+
+"In SQL, all of this was one line," says Amit. "`CREATE INDEX`, and then lunch."
+
+"And who repaired that index after a crash?" Vikram asks.
+
+"The database did."
+
+"Who repairs this one?"
+
+Amit looks at Kiran. She is already writing the alert.
 
 > **Aha!** A secondary index in a relational database **is** an index table. The database just does the hard parts for you: all-at-once updates, crash recovery and rebuilds. When you split across machines, those hard parts become yours. That does not mean you should avoid the pattern. It means the maintainer is a real service that someone owns and watches.
 
@@ -1211,7 +1237,7 @@ sequenceDiagram
 
 #### Versioned names: the whole trick
 
-The most important design decision: **the content at a URL never changes**. A new photo gets a **new URL**, because the URL contains a hash of the file. This gives three good things:
+The most important design decision: **the content at a URL never changes**. A new photo gets a **new URL**, because the URL contains a hash of the file. For example, Geeta uploads a better picture of her paint tin. The old picture keeps its old address, and the new one gets its own. This gives three good things:
 
 - You can cache every file for a year with `immutable`. Browsers do not even check again.
 - **You do not need to purge** anything when content changes. The old URL is just not used any more.
@@ -1284,7 +1310,13 @@ This is the **Valet Key** pattern, and it has its own chapter.
 | **Deployment** | Files ship inside the app image | Files are published separately, with versions |
 | **Good enough when** | Small, internal or early apps | Public, worldwide, spiky or heavy content |
 
-There is a useful middle step. If moving files to storage is hard today, put **Front Door in front of the app** and send immutable `Cache-Control` headers. The edge then takes most requests, and the app sees only the misses. It is not the full pattern, but on Monday it would have saved checkout.
+"Moving all the images takes weeks," says Vikram. "The next offer goes out on Friday. What can we do until then?"
+
+"There is a middle step," says Kiran. "We put **Front Door in front of the app** and send immutable `Cache-Control` headers. The edge takes most requests, and the app sees only the misses."
+
+"Is that the full pattern?"
+
+"No. But on Monday it would have saved checkout."
 
 > 🔗 **Deep dive:** For Front Door caching rules for media and public pages, see [System Design · Ch 6 — Front Door caching for media and public pages](#sd-caching/h-front-door-caching-for-media-and-public-pages). For a full media delivery design, see [System Design · Case 5 — CDN delivery with Front Door](#sd-case-video/h-deep-dive-7-cdn-delivery-with-front-door). For hosting a single-page app, see [Deploying Angular to Azure](#ng-azure-deploy) or [Deploying React and Next.js to Azure](#react-azure-deploy).
 
@@ -1621,9 +1653,7 @@ stateDiagram-v2
 
 ## How these patterns combine
 
-All three answer one question: which reads must be cheap? This section shows how they work together.
-
-The three patterns in this chapter are not separate fixes. They are one design decision seen from three sides: **make the expensive questions cheap by paying on the write side, and keep files away from your app servers.**
+Which reads must be cheap? All three patterns answer this one question. They are one design decision seen from three sides: **make the expensive questions cheap by paying on the write side, and keep files away from your app servers.**
 
 - **Sharding creates the problem that Index Table solves.** Once you pick `buyerId`, supplier questions become fan-outs. The index table is the planned, paid-for answer.
 - **The index table is also sharded.** It needs its own good key (`supplierId`, then `orderMonth`) and has the same hot-key rules. So patterns can repeat inside each other.
@@ -1686,7 +1716,11 @@ timeline
 
 ## Production guardrails
 
-Check this list before your data layout goes live.
+One line in this list caused a discussion. "We show the lag to the suppliers?" Divya asks. "Then everybody sees that we're late."
+
+"They notice it anyway," says Kiran. "Three seconds don't make Geeta angry. A board that is old and doesn't say so makes her angry."
+
+Check the whole list before your data layout goes live.
 
 - [ ] Every container has a written **shard key decision**: the queries it makes cheap and the queries it makes expensive.
 - [ ] Alerts on RU share **per partition key** and storage **per logical partition**, not only container totals.
@@ -1708,7 +1742,7 @@ Check this list before your data layout goes live.
 
 ## War stories
 
-These stories show what goes wrong with keys and caches.
+An index, a logo and a price list. In each story, people trusted a copy and didn't ask how old it was, or who could see it.
 
 > **Production war story:** **The index that fell 40 minutes behind.** In autumn of year 2, NexusCommerce added a regional chain. It loaded two years of the chain's old orders: three million documents in one hour. All of them went through the change feed. The maintainer's plan allowed at most 10 copies, so it could not use all its leases. Lag grew to 40 minutes.
 >
