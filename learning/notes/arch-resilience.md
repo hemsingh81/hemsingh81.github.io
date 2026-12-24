@@ -5,7 +5,7 @@ date: 2026-12-06
 summary: The card payment company becomes slow during a big ticket sale and checkout gets stuck, so MelaPass learns retry, timeout, circuit breaker, bulkhead, sidecar and ambassador, how they fit together, and how to build them on Azure Container Apps with .NET 10, Polly v8 and Dapr.
 ---
 
-Sooner or later, something your app calls will be slow or broken. This chapter gives you a few simple habits that stop one problem from taking everything else down.
+The partner's status page is green. No server has crashed, and there's no error anywhere. And hardly any fan can buy a ticket. After this page, you know how a system can stop like this without breaking. You can decide how long your code waits, when it tries again, and what still works when one part is sick.
 
 ## Learning objectives
 
@@ -50,8 +50,6 @@ In this chapter, MelaPass has a bad morning in month 18. After that, it adds all
 | p99 | 99 out of 100 calls are faster than this time |
 
 ## The MelaPass moment
-
-This story shows a confusing kind of failure. Nothing has crashed and no errors appear, but everything is waiting.
 
 Saturday, 10:04. Suresh is at his kitchen table with the on-call laptop, a cold paratha and two browser tabs. The left tab is MelaPass's dashboard.
 
@@ -129,8 +127,6 @@ When someone else is the bottleneck, more replicas just means more people waitin
 </details>
 
 ## How the patterns stack together
-
-You'll usually use several patterns around the same call. This section shows the whole picture before you meet each one.
 
 You almost never use only one pattern. You wrap several around each call, one inside another, like the layers of an onion.
 
@@ -230,7 +226,7 @@ The rule that MelaPass now follows:
 
 **An everyday example:** a nurse asks a patient two different questions. "Can you hear me?" decides whether to call the emergency team (liveness). "Are you ready for visitors?" decides whether to let people in (readiness).
 
-If the hospital's lifts are broken, the nurse does not call the emergency team for every patient. One difference: the platform asks thousands of times a day and does not think about it. So a badly chosen question causes action at once, everywhere, every time.
+If the hospital's lifts are broken, the nurse does not call the emergency team for every patient. A nurse thinks before calling anybody. The platform asks thousands of times a day and doesn't think about it. So a badly chosen question causes action at once, everywhere, every time.
 
 > **Boundary check:** a probe looks at one replica from the inside. It can say "this copy is alive and ready". It cannot say "fans can buy tickets". For that you need checks from outside, such as tests that run a fake purchase, and alerts on real error rates.
 
@@ -308,7 +304,7 @@ You wait a little and try again. If it is still busy, you wait a bit longer. If 
 
 That is the **retry** pattern. When a call fails for a reason that is probably **temporary** (short-term), wait a moment and try again. When it fails for a **permanent** reason, stop and report the failure.
 
-One difference: a busy tone tells you for sure that your friend never heard you. A software timeout does not. Your request may have arrived and been done, and only the answer got lost. That is why retrying anything that changes something needs the extra care described below.
+A busy tone tells you for sure that your friend never heard you. A software timeout does not. Your request may have arrived and been done, and only the answer got lost. That is why retrying anything that changes something needs the extra care described below.
 
 A **transient fault** is a short failure that often fixes itself in seconds. Examples: a dropped connection, a server that is busy for a moment, a "try again later" reply. A **permanent fault** will fail the same way every time: a bad request, a declined card, a missing record.
 
@@ -405,7 +401,11 @@ flowchart LR
   payments -.-> appi
 ```
 
-Only `payments-api` retries the partner call. The services above it do not. So there is exactly one place where retries can multiply. It is also the place that knows whether the action is safe to repeat.
+Only `payments-api` retries the partner call. The services above it do not. So there is exactly one place where retries can multiply.
+
+"And if `web-bff` also tries again, just to be safe?" you ask.
+
+"Then it isn't safe," Amit says. "`web-bff` doesn't know if a call may be repeated. `payments-api` knows it, because it writes the key."
 
 **Build it:** add the partner client with the standard resilience handler, adjust the retry, and send the same idempotency key on every try. The option names below match recent versions. Check the current docs.
 
@@ -454,13 +454,13 @@ They chose two retries with exponential backoff, starting at 200 ms, with jitter
 
 Amit also added an `IdempotencyKeys` table in `sqldb-booking` with a unique index. The code checks it before every partner call.
 
-The test came in a quieter week. During the **Holi Colour Run** drop, the partner returned 503 replies for two minutes. Before the change, that would have meant a couple of hundred failed checkouts.
+The test came in a quieter week. During a small theatre drop, the partner returned 503 replies for two minutes. Before the change, that would have meant a couple of hundred failed checkouts.
 
 After the change, about 9 in 10 of the affected captures succeeded on the first or second retry, and the fans never knew (illustrative). The reconciliation job (a job that compares records and fixes differences) found **zero** double charges.
 
 Pooja found that the mobile app sent "Pay" again after 5 seconds. She changed it to show "still working..." and to use the same order id on any repeat tap.
 
-> **Mini-challenge:** in the Holi problem, retries saved about 9 in 10 affected captures. Why not the other 1 in 10? And suppose Pooja had not fixed the app, so each automatic re-send after 5 seconds had a **new** order id. What could go wrong, even with the idempotency key on the server?
+> **Mini-challenge:** in the theatre drop, retries saved about 9 in 10 affected captures. Why not the other 1 in 10? And suppose Pooja had not fixed the app, so each automatic re-send after 5 seconds had a **new** order id. What could go wrong, even with the idempotency key on the server?
 
 <details><summary>Answer</summary>
 
@@ -498,7 +498,7 @@ Cost: nothing to add, but every retry is one more call during an incident. Team 
 
 **Rule of thumb:** retry short-term faults a few times, with backoff and jitter, in one layer only. Never retry a money call without an idempotency key.
 
-> **Boundary check:** the retry count limits the harm **per request**, not per second. When every request is failing, "2 retries" still means three times the traffic to the partner. That is fine for a few seconds. For anything longer, the circuit breaker must take over.
+> **Boundary check:** the retry count limits the harm **per request**, not per second. When every request is failing, "2 retries" still means three times the traffic to the partner. For example, 100 captures a second become up to 300 calls a second. That is fine for a few seconds. For anything longer, the circuit breaker must take over.
 
 > 🔗 **Deep dive:** [Retries done right](#services-resilience/h-retries-done-right) · [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) · [Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does)
 
@@ -510,7 +510,7 @@ A **timeout** is the longest you're willing to wait for an answer. Every call ov
 
 You book a taxi that says "5 minutes". After 20 minutes it is still not there. So you cancel and book another way. Your evening has a deadline, so your patience has a limit.
 
-One difference: when you cancel a taxi, the driver turns round. When your code stops waiting, the other side usually does not know and carries on. To tell it, you must pass the cancel signal down. Even then, a remote partner may finish the job anyway.
+When you cancel a taxi, the driver turns round. When your code stops waiting, the other side usually does not know and carries on. To tell it, you must pass the cancel signal down. Even then, a remote partner may finish the job anyway.
 
 A **timeout** is that limit for a call: "if there is no answer within 2 seconds, stop waiting". It sounds too simple to be a pattern. But it is the one that would have saved MelaPass on the Riverside T20 morning. A waiting call holds resources that other fans need.
 
@@ -688,7 +688,7 @@ Cost: none. Complexity: low in code, medium to plan across hops. Delay: the wors
 
 **Rule of thumb:** every call gets a timeout shorter than its caller's, based on real p99 data. A timeout on a money call means "unknown", never "failed".
 
-> **Boundary check:** a timeout does not reduce the number of failures. It makes each failure cheap and quick. If you set it below the normal p99 of a healthy service, you **create** failures. Then 1 in 100 good calls is cut off, and those count towards opening the breaker.
+> **Boundary check:** a timeout does not reduce the number of failures. It makes each failure cheap and quick. For example, a stuck capture now holds its place for 6 seconds, not for 100. If you set it below the normal p99 of a healthy service, you **create** failures. Then 1 in 100 good calls is cut off, and those count towards opening the breaker.
 
 > 🔗 **Deep dive:** [Pattern: Timeout](#dp-resilience/h-pattern-timeout) · [Timeouts and deadlines](#services-resilience/h-timeouts-and-deadlines)
 
@@ -716,7 +716,7 @@ Callers get an instant "no" instead of waiting for something that is clearly bro
 
 Failing on purpose protects both sides. Your service stops holding resources for calls that would fail anyway. The other service gets room to recover, instead of being hit by many retries.
 
-One difference: a house has one fuse box, so everyone agrees whether the power is on. MelaPass has one breaker **in each replica**. Six replicas can disagree for a few seconds: one has tripped, while the others are still sending calls.
+A house has one fuse box, so everyone agrees whether the power is on. But MelaPass has one breaker **in each replica**. Four replicas can disagree for a few seconds: one has tripped, while the others are still sending calls. For example, one fan reads "busy" at once, and the next fan still waits for the partner.
 
 > **In plain English:** when something is clearly broken, stop asking it for a while. Check back later with one small question.
 
@@ -746,7 +746,7 @@ stateDiagram-v2
     end note
 ```
 
-The diagram shows the three states. The breaker starts **closed**. It moves to **open** when failures pass the limit. It waits for the break time. Then it tries a single call in **half-open** to decide which way to go.
+The breaker starts **closed**. It moves to **open** when failures pass the limit. It waits for the break time. Then it tries a single call in **half-open** to decide which way to go.
 
 Here is the same process, seen from the calls:
 
@@ -890,7 +890,7 @@ This is not a disaster at this low volume, because timeouts still protect the re
 |---|---|
 | Turns slow failures into fast ones, which frees resources | Fans get an error or fallback while it is open, even for calls that might have worked |
 | Gives the struggling service room to recover | Limits must be adjusted using real traffic, or the breaker opens and closes too often |
-| Stops retry storms where they start | Each replica keeps its own state: 6 replicas means 6 breakers that may disagree |
+| Stops retry storms where they start | Each replica keeps its own state: 4 replicas means 4 breakers that may disagree |
 | Clear signal for alerts and dashboards | Needs a fallback design for every place it can open |
 | Cheap: built into the .NET resilience handler and Dapr | Can hide a real outage if nobody gets an alert when it stays open for long |
 
@@ -926,7 +926,7 @@ In software, a **bulkhead** gives each kind of work its own limited set (pool) o
 
 A food court works the same way. If the pizza oven breaks, the pizza queue grows, but you can still buy noodles.
 
-One difference: engineers build a ship's rooms once, and nobody needs to resize them. Software limits are numbers that someone chose. A wrong number fails both ways. Too big, and it protects nothing. Too small, and it turns away good work on a busy but normal day.
+Engineers build a ship's rooms once, and nobody needs to resize them. But software limits are numbers that someone chose. A wrong number fails both ways. Too big, and it protects nothing. Too small, and it turns away good work on a busy but normal day.
 
 | Ship or food court | Software |
 |---|---|
@@ -1002,6 +1002,10 @@ Bulkheads also exist at bigger levels:
 - **The important thing in the small box.** Suppose gate scans and analytics (usage reports) share a compartment. A sudden rise in analytics can then block scans at the entry gates. Group work by how important it is, not by which code calls it.
 
 ### Bulkhead: The Microsoft / Azure Stack
+
+"One slow partner, and we build six walls?" Mohan asks.
+
+"Each wall saves somebody else," Arjun says. "One saves the refunds. Another one saves the scanners at the gate."
 
 | Component | Azure service or library | Why this one | Alternative |
 |---|---|---|---|
@@ -1107,6 +1111,10 @@ Captures have a queue of 50 only because a fan **is** waiting, and a short wait 
 
 ### Bulkhead: Trade-offs (Pros & Cons)
 
+Sunita looks at the refunds compartment. "Ten free places! And next door, we send fans away?"
+
+"Yes, that's the price," Arjun says. "If the two can share their places, they can also share their trouble."
+
 | Pros | Cons |
 |---|---|
 | One sick service cannot break everything | Free space in one compartment cannot help another |
@@ -1130,7 +1138,7 @@ Cost: bulkheads in code are free. Separate compute means you pay for unused capa
 
 **Rule of thumb:** give every remote dependency its own client and limit. Give every critical kind of work its own compute. Then a problem stays in one compartment.
 
-> **Boundary check:** bulkheads give up some efficiency to get more safety. Ten free places in the refunds compartment cannot help a full capture compartment, even on a quiet refund day. If each compartment is sized for its own worst day, the total is bigger than one shared pool would need. That extra capacity is the price of keeping things separate.
+> **Boundary check:** bulkheads give up some efficiency to get more safety. If each compartment is sized for its own worst day, the total is bigger than one shared pool would need. That extra capacity is the price of keeping things separate.
 
 > 🔗 **Deep dive:** [Pattern: Bulkhead](#dp-resilience/h-pattern-bulkhead) · [Bulkheads, fallbacks and load shedding](#services-resilience/h-bulkheads-fallbacks-and-load-shedding)
 
@@ -1145,6 +1153,10 @@ Picture a motorcycle with a **sidecar** (a small seat on wheels) fixed to its si
 The **sidecar pattern** puts a helper program right next to your app, deployed together with it. On Azure Container Apps, that means a second container in the same **replica** (one running copy of your app).
 
 The helper does a job that is not part of your business rules: retries, talking to a message system, getting secrets, sending logs, or handling certificates. Your app talks to it over `localhost` (the same machine), which is fast and needs no network setup.
+
+"Retries and secrets?" Neha asks. "I have a library for that."
+
+"A library lives inside your program and speaks its language," Arjun says. "A sidecar is a second program. It works next to any app, in any language."
 
 | Motorcycle and sidecar | Software |
 |---|---|
@@ -1167,7 +1179,7 @@ Container Apps allows several containers per app. It also has **init containers*
 
 > **In plain English:** a sidecar is a helper that lives next to your app and does the connection work, so your code only does the business work.
 
-One difference: a real sidecar has its own wheel. A software sidecar shares the replica's CPU and memory with your app. So a greedy helper slows your app down. And if the helper stops, your app cannot reach anything that it used the helper for.
+A real sidecar has its own wheel. But a software sidecar shares the replica's CPU and memory with your app. So a greedy helper slows your app down. For example, the helper is busy with its logs, and the ticket emails go out late. And if the helper stops, your app cannot reach anything that it used the helper for.
 
 ### Sidecar: How It Works (The Flow)
 
@@ -1363,7 +1375,7 @@ A sidecar can do anything for the app. An ambassador does one thing: it speaks f
 
 > **In plain English:** an ambassador is a polite, well-trained go-between that does all the talking to one difficult system for you.
 
-One difference: a country has one ambassador in each foreign capital. MelaPass has one ambassador **in each replica**. So four replicas means four ambassadors that do not talk to each other. Any limit they must follow together has to be divided between them by you.
+A country has one ambassador in each foreign capital. But MelaPass has one ambassador **in each replica**. So four replicas means four ambassadors that do not talk to each other. Any limit they must follow together has to be divided between them by you.
 
 ### Ambassador: How It Works (The Flow)
 
@@ -1406,7 +1418,7 @@ Here is what happens when `tickets-worker` sends a sold seat:
 - **The session limit is forgotten when scaling.** Suppose someone raises `tickets-worker` to 10 replicas. Ten ambassadors with 3 sessions each make 30 sessions, and the box office stops working. You must change the maximum replica count and the limit per ambassador together.
 - **Retrying a call that is not idempotent.** "Mark seat sold" is safe to repeat. A call like "print a paper ticket" might not be. The ambassador must retry only the calls known to be safe.
 
-> **Boundary check:** an ambassador protects the old system only from callers that go **through** it. The venue's own counter screens may also use some of those 12 sessions. Then MelaPass's real share is smaller, and only the venue can tell you how much. An ambassador also cannot make a slow system fast. It can only make sure MelaPass waits politely and never adds to the pile.
+> **Boundary check:** an ambassador protects the old system only from callers that go **through** it. The venue's own counter screens may also use some of those 12 sessions. Then MelaPass's real share is smaller. For example, if the counter needs 4, only 8 are left. Only the venue can tell you the real number. An ambassador also cannot make a slow system fast. It can only make sure MelaPass waits politely and never adds to the pile.
 
 **Edge cases and exceptions:**
 
@@ -1480,7 +1492,11 @@ resource ticketsWorker 'Microsoft.App/containerApps@2024-03-01' = {
 }
 ```
 
-The comment on the last line is the most important one in the file. The replica limit and the session limit are really one number divided into two.
+The comment on the last line is the most important one in the file.
+
+"I only want to change one number," Suresh says. "More replicas for a busy night."
+
+"Then you must change two," Amit says. "4 replicas with 3 sessions each make 12. The box office can't take more."
 
 ### Ambassador: Real-World Use Case
 
@@ -1540,6 +1556,10 @@ Then reduce `tickets-worker` to 6 as well (for example 3 replicas × 2 sessions)
 - the extra step matters on a very busy path;
 - you need one shared limit across many callers. Then use a shared proxy or API Management in front of the system, not an ambassador in each replica.
 
+"Shall we also send an ambassador to the card partner?" Neha asks.
+
+"No, our Polly pipeline is enough there," Arjun says. "You open an embassy where nobody speaks your language."
+
 Cost: a small container per replica. Complexity: low to medium. Delay: a local step. Operations: one place to watch and fix calls to the old system. Team skills: basic knowledge of reverse proxies.
 
 **Rule of thumb:** when one outside system needs special handling, give it an ambassador. Tie the ambassador's limit to your replica count.
@@ -1550,9 +1570,7 @@ Cost: a small container per replica. Complexity: low to medium. Delay: a local s
 
 ## Putting the six together at MelaPass
 
-This section shows where each pattern ended up. It's a good place to see how they work as a team.
-
-Here is where each pattern ended up after month 18, in one table:
+Here is where each pattern ended up after month 18. Read the last column first: each pattern protects something else.
 
 | Pattern | Where it lives | Key setting (illustrative) | What it protects |
 |---|---|---|---|
@@ -1570,7 +1588,7 @@ At the review, Arjun's favourite exercise was this: run the bad morning again, m
 | Time | What the partner does | What MelaPass does now | What fans see |
 |---|---|---|---|
 | 10:00 | Healthy | Nothing special. No layer needs to act | Fast checkout |
-| 10:02 | Slows to 20 to 30 s | Each capture try is stopped at 2 s. One retry each, then "pending" or "busy" at 6 s | A few seconds' wait, then "seats held, try again shortly" |
+| 10:02 | Slows to 20 to 30 s | Each capture try is stopped at 2 s. Up to two retries, then "pending" or "busy" at 6 s | A few seconds' wait, then "seats held, try again shortly" |
 | 10:02:30 | Still slow | The breaker on each replica sees 30% failures over 50 calls and opens | "Busy" in under a second, seats held |
 | 10:03 | Still slow | Bulkheads keep captures in their own area. Seat holds, the event page and refunds use their own pools | Browsing and seat holds stay fast |
 | 10:03 onwards | Still slow | Half-open tests every 15 s fail. Liveness stays green because it checks only the program. No restarts | A countdown on the held seats and a "Try again" button |
@@ -1585,7 +1603,7 @@ The partner had exactly the same bad morning. The difference is that MelaPass no
 
 ## Common mistakes
 
-These mistakes can make a bad day much worse. Check each one against your own calls.
+Begin with number 1. At MelaPass, 26 of 31 outgoing calls had it.
 
 1. **No timeout, or the 100-second default.** One slow service holds all your resources. **Fix:** set a timeout for one try and a total timeout on every client, shorter than the caller's.
 2. **Retrying at every layer.** Three layers with three tries each turn one click into 27 calls. **Fix:** retry in one layer only, closest to the failing service, and remove the others.

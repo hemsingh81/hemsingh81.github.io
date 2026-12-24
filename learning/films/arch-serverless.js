@@ -110,7 +110,7 @@
           { by: "sudhir", say: "Short jobs that come now and then? Let them wake up by themselves.", do: (s) => s.show("l1") },
           { by: "rajendra", say: "Busy all day? Then leave the light on.", gap: 0.7, do: (s) => s.show("l2", "l3") },
           { say: "And the laptop? It may sleep now.", gap: 0.9, do: (s) => { s.hide("glow"); s.show("z"); s.move("z", 12, -20, 1.2); } },
-          { say: "That's the story in three minutes. The chapter shows you how to build it.", do: (s) => s.cam() },
+          { say: "On the page, three kind lines of code let the fans sleep. And at 22:00, the refund breaks.", do: (s) => s.cam() },
         ] },
     ] };
 })();

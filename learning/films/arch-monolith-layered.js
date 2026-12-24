@@ -107,7 +107,7 @@
           { by: "sudhir", say: "A small team and a new idea? Then start with one app.", do: (s) => s.show("l1") },
           { by: "ganesh", say: "Keep the rooms tidy. Split only when it really hurts.", gap: 0.7, do: (s) => s.show("l2", "l3") },
           { say: "And the waiter? He has stopped fetching the rice himself.", gap: 0.9, do: (s) => { s.show("sack"); s.move("sack", -6, -8, 1.3); } },
-          { say: "That's the story in three minutes. The chapter shows you how to build it.", do: (s) => s.cam() },
+          { say: "On the page, Neha asks for a bigger server. And you count the minutes that it really gives.", do: (s) => s.cam() },
         ] },
     ] };
 })();

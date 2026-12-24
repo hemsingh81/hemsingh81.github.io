@@ -5,7 +5,7 @@ date: 2026-12-06
 summary: Year two at MelaPass. The strangler fig retires the last of the monolith path by path behind API Management, a virtual waiting room levels the Diwali on the Common drop with a Service Bus queue and KEDA-scaled competing consumers, and a second deployment stamp opens in West Europe behind Front Door.
 ---
 
-Systems have to change and grow without breaking. This chapter shows how to replace an old app bit by bit, handle huge crowds and run a second copy of your platform.
+Monday, nine o'clock, rain on the window. Sunita is the first one in the office, and she writes three words on the whiteboard: OFF. WALL. EUROPE. Nobody asks what they mean, because nobody else is there yet. After this page, you can change and grow a system that people are using at this very moment, and say what each step costs.
 
 ## Learning objectives
 
@@ -48,8 +48,6 @@ All three have the same idea: grow without a sudden breaking point.
 | RU | Request unit: how Azure Cosmos DB measures and bills work |
 
 ## The MelaPass moment
-
-This story sets out three goals for year two. Each one needs a different pattern.
 
 It is 09:00 on the first Monday of year two. It is raining. Before anyone else arrives, Sunita writes three words on the whiteboard: **OFF. WALL. EUROPE.** Then she calls the whole team in.
 
@@ -99,7 +97,7 @@ Amit looks at the three words and laughs. "So: switch off my code, survive a cro
 | 40,000 fans hitting a system built for 600 a minute | **Queue-based load levelling** with **competing consumers** | Fans join a queue. Workers let them in at a safe, steady speed. |
 | EU fans, EU data, EU drops that must not disturb UK drops | **Deployment stamps** | Run a second, complete, separate copy of MelaPass in West Europe |
 
-Here is the plan for the year:
+One quarter for each hard step, and the most careful one takes two:
 
 ```mermaid
 timeline
@@ -155,7 +153,7 @@ The **strangler fig pattern** does the same for software:
 
 > **Aha!** The strangler fig is mostly about **risk**, not technology. Every step is small, can be undone, and is useful on its own. If the project stops halfway, you still have a working system. A half-finished big rewrite never gives you that.
 
-**Where the analogy breaks:** a real strangler fig keeps growing even if nobody looks after it. A software move stops as soon as nobody owns the next piece. A half-moved system, with two codebases and two sets of bills, can stay like that for years. The pattern only works with a named owner, a list of the routes still left, and a date for each one.
+A real fig keeps growing even if nobody looks after it. But a software move stops as soon as nobody owns the next piece. A half-moved system, with two codebases and two sets of bills, can stay like that for years. The pattern only works with a named owner, a list of the routes still left, and a date for each one.
 
 ### Strangler fig: How It Works (The Flow)
 
@@ -228,7 +226,7 @@ The rollback on day 2 took 40 seconds. It was one policy change, with no deploym
 
 **Moving one piece, step by step.** For each route group, the team follows the same small recipe:
 
-1. Build the new endpoint and its data. The new service may need data that the monolith owns. Then copy it across and keep both copies the same until the switch. Or, for a while, let the new service call the old one through a thin translation layer, called an **anti-corruption layer**.
+1. Build the new endpoint and its data. The new service may need data that the monolith owns. Then copy it across and keep both copies the same until the switch. Or, for a while, let the new service call the old one through a thin translation layer, called an **anti-corruption layer**. For example, the old app says "gift card" and the new one says "voucher", and the layer translates.
 2. Add a backend in API Management for the new service.
 3. **Canary**: send 10% of the traffic for that route to the new service. Compare errors and response times in Application Insights.
 4. Go to 100%. Keep the old code in place for two weeks, not changed.
@@ -241,7 +239,7 @@ The rollback on day 2 took 40 seconds. It was one policy change, with no deploym
   - Watch the App Service's own request logs for 30 days.
   - Lock the App Service with **access restrictions**, so it only accepts traffic from API Management.
   - Then anything that breaks, breaks early, while it is easy to undo.
-- **Old and new data become different.** During the move, a voucher can be used in the old pages and the new API at the same time. Choose one owner for each piece of data at each moment. Move the writing side in one clear step.
+- **Old and new data become different.** During the move, a voucher can be used in the old pages and the new API at the same time. For example, a fan spends a voucher on an old page, and a minute later the new API accepts it again. Choose one owner for each piece of data at each moment. Move the writing side in one clear step.
 
 **Edge cases and exceptions:**
 
@@ -307,7 +305,7 @@ When the canary looks healthy, you replace the `choose` block with one `set-back
 
 ### Strangler fig: Real-World Use Case
 
-**The problem.** In month 14, Amit tried to plan a full rewrite of the pages still in the monolith. The estimate was five months with no releases. Mohan could not wait five months for new voucher features. The plan was dropped. A year later, the monolith was still there, and still weak.
+**The problem.** In month 14, Amit tried to plan a full rewrite of the pages still in the monolith. The estimate was five months with no releases. Mohan could not wait five months for new voucher features. The plan was dropped. Many months later, the monolith was still there, and still weak.
 
 **The choice.** Arjun asked Suresh for one report. It listed every route group the monolith served, with requests per day and how risky it would be to break it. They sorted it "least risky first":
 
@@ -381,7 +379,15 @@ A piece that passes three of the four is not done. It is the start of the "stuck
 | The team learns the new platform slowly | Shared data is the hard part; it needs a clear owner at every step |
 | Easy to stop halfway and still have a working system | Without discipline, moves get stuck at 80%, leaving two systems for ever |
 
-> **Boundary check:** the strangler fig only works where you can **catch** calls in the middle. It does not help with clients that call the old system directly and cannot be changed. It does not help with a database that every system shares; that needs its own data move plan. You also pay for two systems until the last piece moves. So a move with no end date is a cost, not a safety net.
+Sunita stops at the second row. "So for months, I pay for the old app and for the new services?"
+
+"Until the last piece has moved," says Arjun. "That's why every piece gets an owner and a date. A move without an end date is a cost, not a safety net."
+
+"And if it gets stuck at 80%?"
+
+"Then you pay twice for ever, and Amit's phone still rings."
+
+> **Boundary check:** the strangler fig only works where you can **catch** calls in the middle. It does not help with clients that call the old system directly and cannot be changed. It does not help with a database that every system shares; that needs its own data move plan.
 
 > **Mini-challenge:** during the vouchers canary, a venue manager reports: "I used voucher V-221, and the next page said it was still unused. I pressed refresh and it said used." Neither system's logs show anything broken. What is happening, and what two changes fix it?
 
@@ -450,7 +456,7 @@ The workers behind the counter are the **competing consumers** pattern. Several 
 
 > **Aha!** The queue does not make the system faster. It helps the system **stay alive**. The work still takes the same time. The difference is that fans wait in order, with a clear place. They do not keep pressing refresh while the site crashes.
 
-**Where the analogy breaks:** in a bakery, you can see the line and count the people in front of you. You would notice if 500 people with the same face walked in. Online, fans cannot see each other. They only trust the line if the page tells them the truth. Bots can also join with many accounts. The technology is the easy part. Trust and fairness are the real design work.
+In a bakery, you can see the line and count the people in front of you. You would notice if 500 people with the same face walked in. Online, fans cannot see each other. They only trust the line if the page tells them the truth. Bots can also join with many accounts. The technology is the easy part. Trust and fairness are the real design work.
 
 ### Queue-based load levelling: How It Works (The Flow)
 
@@ -496,7 +502,7 @@ Follow the numbers from top to bottom.
 - Everything below the queue happens at a controlled speed.
 - The six workers are the only gate. Their maximum count is the speed limit.
 
-Here is the same story in numbers. This is how Arjun explained it to Sunita:
+Sunita wanted to see it in numbers, so Arjun drew two charts:
 
 ```text
 Arrivals per minute (one * = 2000 fans)
@@ -537,7 +543,7 @@ This is **Little's Law**: waiting time equals queue length divided by the servin
 
 **When something goes wrong:**
 
-- **A worker crashes while letting a fan in.** Its message lock ends, and Service Bus gives the message to another worker. So letting in must be idempotent: writing the same pass twice for fan 1,201 does no harm.
+- **A worker crashes while letting a fan in.** Its message lock ends, and Service Bus gives the message to another worker. So letting in must be idempotent. For example, worker 3 stops just after it wrote the pass for fan 1,201. Worker 5 gets the same message and writes the same pass again, and nobody notices.
 - **Admitted fans do not use their pass.** Some leave. The pass ends after 10 minutes, and the workers can let in a few extra fans to keep booking busy. Without this, part of the 600-a-minute budget is wasted on empty chairs.
 - **Someone sets the maximum replicas too high.** KEDA will scale to 30 workers. The queue empties fast, 3,000 fans a minute hit `booking-api`, and it crashes. The waiting room now costs money and does nothing. The maximum is a business limit. It is written down and reviewed. It is not a setting to play with.
 - **The queue itself is limited.** Service Bus limits how much each namespace and tier can handle. Load-test the join step at the expected peak, and check the current limits for your tier.
@@ -553,7 +559,11 @@ This is **Little's Law**: waiting time equals queue length divided by the servin
 
 #### What "competing" really means on Service Bus
 
-The competing consumers in the diagram are not really racing. Service Bus gives out messages with **peek-lock**. When a worker receives a fan's message, it is locked to that worker for some time (MelaPass uses 30 seconds). The other workers cannot see it. Then one of three things happens:
+"So the six workers fight over the fans?" Neha asked.
+
+"They never see each other's fans," said Arjun. "Whoever takes a message, locks it."
+
+Service Bus calls this **peek-lock**. When a worker receives a fan's message, it is locked to that worker for some time (MelaPass uses 30 seconds). The other workers cannot see it. Then one of three things happens:
 
 | What the worker does | What Service Bus does | What it means for the fan |
 |---|---|---|
@@ -563,7 +573,7 @@ The competing consumers in the diagram are not really racing. Service Bus gives 
 
 This is **at-least-once** delivery ([Messaging: at-least-once, ack after](#messaging-delivery/h-at-least-once-ack-after)): every message is handled at least once, and sometimes twice. Two settings matter for a waiting room.
 
-- **Prefetch** lets a worker take a group of messages ahead of time. Keep it small. If not, one worker holds many fans while others wait, and the "roughly in order" promise gets weaker.
+- **Prefetch** lets a worker take a group of messages ahead of time. Keep it small. For example, if each worker takes 50 fans ahead, fan 1,251 can get in at the same moment as fan 1,201. Then the "roughly in order" promise gets weaker.
 - The **lock duration** must be much longer than the time to let one fan in. If not, messages jump between workers.
 
 Check the current Service Bus docs for the limits on both.
@@ -657,7 +667,7 @@ The complaints that did arrive were about fairness, not failure: "I was in the q
 
 **In other industries:** most big ticket, sneaker-release and government booking sites use a virtual waiting room like this. Online shops use the same queue-and-workers design on Black Friday, so the warehouse system gets a steady flow instead of a wall.
 
-> **Mini-challenge:** Mohan wants the waiting room on for every drop "to be safe". This includes the **Holi Colour Run**, with 3,000 tickets and about 2,000 fans spread over the first hour. Suresh's safe rate is still 600 new booking sessions a minute. Yes or no? What would you build instead of "always on"?
+> **Mini-challenge:** Mohan wants the waiting room on for every drop "to be safe". This includes a small **summer fair**, with 3,000 tickets and about 2,000 fans spread over the first hour. Suresh's safe rate is still 600 new booking sessions a minute. Yes or no? What would you build instead of "always on"?
 
 <details><summary>Answer</summary>
 
@@ -681,6 +691,10 @@ A surprise crowd is still caught, and a quiet drop feels instant.
 | Competing consumers work in parallel and continue if one worker dies | Order is only rough with several consumers |
 | Scale to zero between peaks with KEDA | One more thing to build, test and watch (queue, workers, status page) |
 | Failures become delays, not errors | Fairness and user experience need real design work, not just technology |
+
+Mohan doesn't like the first con. "Waiting time? I've promised the fans a fast drop."
+
+"40,000 people and a door for 600 a minute," says Pooja. "They'll wait, whatever we build. We only decide if they know how long."
 
 **Use it when:**
 
@@ -717,7 +731,11 @@ A **deployment stamp** is the second branch. It is a complete, separate copy of 
 
 You build every stamp from the **same template**, so they all have the same shape. A small **global layer** in front sends each request to the right stamp.
 
-Two terms to be clear about:
+"Then I'll run six replicas of `booking-api`," says Neha, "and we have six stamps."
+
+"You have six people behind one counter," says Arjun. "There's still one storeroom, and one flood closes everything."
+
+So keep these two words apart:
 
 - **Scaling out** means adding more copies of **one part**: more replicas of `booking-api`. The database, the queue and the region are still shared. That is the bigger shop.
 - **Stamping** means adding another copy of **everything**. Stamps share nothing except the global front door and sign-in. That is the second branch.
@@ -738,9 +756,13 @@ For MelaPass, the European promoter's contract says booking and personal data fo
 
 This is first a business and legal need. Ask your legal team what your contract really says; do not guess.
 
+Mohan sees a second advantage. "And if the UK goes down, Europe takes over. Two for the price of two!"
+
+"No," says Arjun. "The UK events aren't in Europe. That stamp has never heard of them."
+
 > **Aha!** A stamp is not a backup. Two stamps serve **different** customers. If the West Europe stamp goes down, EU events stop selling, even if the UK stamp is fine. Stamps limit the **blast radius** (how much one failure breaks). Recovering a stamp needs a separate plan.
 
-**Where the analogy breaks:** you can walk into any branch of a coffee chain and buy a coffee. You cannot buy an EU event's tickets from the UK stamp. That stamp does not hold the event, and because of residency it must not. Customers are **assigned** to a stamp. They do not choose by walking in.
+You can walk into any branch of a coffee chain and buy a coffee. But you cannot buy an EU event's tickets from the UK stamp. That stamp does not hold the event, and because of residency it must not. Customers are **assigned** to a stamp. They do not choose by walking in.
 
 ### Deployment stamps: How It Works (The Flow)
 
@@ -781,7 +803,7 @@ This is first a business and legal need. Ask your legal team what your contract 
 
 Read the diagram from top to bottom. Front Door is the only shared part in the request path. Below it, the two boxes do not talk to each other at all. At the bottom, the same template builds both, which keeps them the same.
 
-Neha asked about scaling out and stamping first. Here is the difference in one picture:
+Count the databases in each half of this picture. That's the whole difference:
 
 ```text
 Scale out: more copies of ONE part
@@ -849,7 +871,13 @@ That number tells you when you need a new stamp.
 | **Blast radius** | One stamp holds more customers than the business will risk in one outage | A business decision, written down |
 | **Noisy neighbour** | One promoter's drops often hurt others in the same stamp | Give the big customer its own stamp |
 
-There is also a minimum. Every stamp pays a fixed base cost for its gateway, database and monitoring. So a stamp for ten small events is mostly waste. Sunita's monthly cost line per stamp keeps this honest: if a stamp's base cost is much bigger than its sales, it is too early for that stamp.
+For example, 70% of 600 is 420. When a normal peak goes above 420 sessions a minute, the team starts to plan the next stamp.
+
+"Ten small events want to join us," says Mohan. "Do they get their own stamp?"
+
+"Who pays for its gateway, its database and its monitoring when nobody buys a ticket?" asks Sunita.
+
+Every stamp has this fixed base cost. If it is much bigger than the stamp's sales, it is too early for that stamp. Sunita's monthly cost line per stamp shows it.
 
 ### Deployment stamps: The Microsoft / Azure Stack
 
@@ -982,7 +1010,11 @@ Payment and HR platforms that sell in several countries often run one stamp per 
 | Ring deployments: test a change on one stamp first | More to run: more dashboards, alerts, backups and on-call work |
 | A new region is a repeatable deployment, not a project | Routing rules (which customer goes where) need careful design |
 
-> **Boundary check:** stamps split customers. They do not split **one** customer's load. One huge drop still lands on one stamp, so the waiting room still protects it. Stamps also do not help if the limit is global (Front Door configuration, the shared sign-in tenant). And they are not disaster recovery, as the Aha box says.
+Suresh reads the fourth con twice. "Two of every dashboard and two of every alert. Does my phone ring twice as often?"
+
+"Maybe," says Arjun. "But when it rings, only one half of the company is in trouble."
+
+> **Boundary check:** stamps split customers. They do not split **one** customer's load. For example, if 40,000 fans want one UK event, the West Europe stamp can't take a single one of them. The waiting room still protects the UK stamp. Stamps also do not help if the limit is global (Front Door configuration, the shared sign-in tenant).
 
 > **Mini-challenge:** a UK promoter announces a stadium show that may bring three times the crowd of Diwali on the Common. Amit suggests: "Put half the seats in the UK South stamp and half in West Europe, and split the fans between them." What goes wrong? What would you do instead?
 
@@ -1020,7 +1052,7 @@ Stamps are for splitting **customers**, not for splitting **one event**.
 
 ## Common mistakes
 
-These are the traps that catch teams when they change or grow a system. Each one has a fix.
+Number 2 nearly stopped a gate on a show night. Number 4 turns an expensive waiting room into decoration.
 
 | # | The mistake | Why it hurts | The fix |
 |---|---|---|---|
@@ -1119,7 +1151,7 @@ Look at stamps again when a contract, a capacity limit or a blast-radius rule as
 
 ## Where to go deeper
 
-These links are optional. They go further into each pattern.
+Choose the link that fits your own trouble: an old app, a crowd or a second region.
 
 - [Design Patterns: Strangler fig, branch by abstraction and ACL](#dp-strangler-acl): the strict version of the pattern, with the anti-corruption layer and branch by abstraction.
 - [Services: Deployments and releases](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting): canaries, traffic splitting and feature flags for the moves.

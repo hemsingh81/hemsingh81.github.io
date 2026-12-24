@@ -116,7 +116,7 @@
           { by: "sudhir", say: "Do your apps need different things? Give each its own helper.", do: (s) => s.show("l1") },
           { by: "rupali", say: "And the team that builds the app looks after it.", gap: 0.7, do: (s) => s.show("l2", "l3") },
           { by: "milind", say: "It's open already? I hadn't even bent down!", gap: 0.9, do: (s) => { s.show("sw"); s.on("pc", "hop"); } },
-          { say: "That's the story in three minutes. The chapter shows you how to build it.", do: (s) => { s.off("pc", "hop"); s.cam(); } },
+          { say: "On the page, Mohan wants one small discount at the front door. Only a few lines, and a big trap.", do: (s) => { s.off("pc", "hop"); s.cam(); } },
         ] },
     ] };
 })();

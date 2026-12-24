@@ -5,7 +5,7 @@ date: 2026-12-06
 summary: How MelaPass stops booking-api from calling everyone, announces one OrderPlaced event through a Service Bus topic, and stores its seat ledger as a history of SeatHeld, SeatReleased and SeatSold events in Cosmos DB. Explained for beginners with examples, text diagrams, Azure reference designs and honest trade-offs.
 ---
 
-Sometimes one service waits for another that is slow, and the user waits too. In this chapter you'll learn a different way: a service announces what happened, and others react later.
+It sells no tickets, and nobody needs it to buy one. One morning it gets a little slow, and thousands of fans can't pay. What is it? After this page, you can let a service announce what happened, send one message to many listeners, and keep a history that nobody can write over.
 
 ## Learning objectives
 
@@ -58,8 +58,6 @@ By the end:
 | Snapshot | A saved summary of the state at one point |
 
 ## The MelaPass moment
-
-This story shows the problem first. A small side feature slows down checkout during a big sale, because checkout waits for it.
 
 It is 10:04, the morning the **Monsoon Beats** tour goes on sale. A big screen in the operations corner shows checkout's latency (waiting time). The flat line has suddenly shot up. Suresh's phone buzzes, then buzzes again. The support inbox gets the same subject line forty times a minute: "Did my order go through?"
 
@@ -168,7 +166,7 @@ They pin the ticket on the **rail** above the kitchen counter and go back to the
 
 When the grill is busy, the grill gets behind for a minute. But the waiter keeps serving tables, and the salad station keeps making salads.
 
-That is the whole idea of **event-driven architecture**. Parts of a system tell each other **what happened**, through a shared place. They don't call each other and wait.
+That is the whole idea of **event-driven architecture**.
 
 | In the kitchen | In software | At MelaPass |
 |---|---|---|
@@ -179,7 +177,7 @@ That is the whole idea of **event-driven architecture**. Parts of a system tell 
 | "Table 12 ordered" | A **fact** about the past | "Order 7781 was placed" |
 | "Grill, cook a steak" | A **command** to one station | "Issue ticket for order 7781" |
 
-Where the analogy breaks: a kitchen ticket is read once, by a station that is open. In software, a station may be closed for an hour, or get the same ticket twice. So the broker must store tickets safely, and every station must handle repeats.
+In a kitchen, a ticket is read once, by a station that is open. But a software station may be closed for an hour, or get the same ticket twice. So the broker must store tickets safely, and every station must handle repeats.
 
 #### Messages, commands and events
 
@@ -191,7 +189,11 @@ People often mix up these three words. Here is the simple version.
 
 > **In plain English:** a command says "please do this". An event says "this happened". A message is the envelope that carries either one.
 
-The difference matters because it changes who depends on whom.
+"So `OrderPlaced` tells `tickets-worker` to make a ticket," says Neha.
+
+"No, it only says what happened," says Arjun. "`tickets-worker` decides what to do with it. And `booking-api` doesn't even know who listens."
+
+That changes who depends on whom.
 
 - When `booking-api` sends commands (`IssueTicket`, `SendEmail`, `AddPoints`), it must know every service that needs to act. To add a new one, you change `booking-api`.
 - When `booking-api` publishes one event (`OrderPlaced`), it knows nothing about who listens. To add a new listener, you never change `booking-api`.
@@ -237,7 +239,7 @@ Azure has three main services for moving events and messages. Beginners often pi
 
 ### Event-driven architecture: How It Works (The Flow)
 
-Here is one ticket order at MelaPass after the change, step by step.
+One ticket order after the change. Count the steps for which the fan has to wait.
 
 1. A fan presses **Pay** in the mobile app. The request reaches `booking-api`.
 2. `booking-api` asks `payments-api` to take the payment. This stays a direct call, because the fan must know now if the card worked.
@@ -293,7 +295,7 @@ You pay for a coffee by card. The till says "approved" at once. But your banking
 
 That is **eventual consistency**: different parts of a system may not match for a short time. They catch up on their own, usually within seconds.
 
-Where the analogy breaks: the bank always catches up, because the card network guarantees it. A broken consumer, or a message stuck in a dead-letter queue, may never catch up without a person. "Eventually" needs an alert.
+Your bank always catches up, because the card network guarantees it. But a broken consumer, or a message stuck in a dead-letter queue, may never catch up without a person. "Eventually" needs an alert.
 
 > **In plain English:** eventual consistency means "correct soon", not "correct right now".
 
@@ -413,7 +415,7 @@ flowchart LR
   TIX --> AI
 ```
 
-The picture shows all three brokers doing their own jobs:
+Follow one order, one new file and one click. Each of them takes a different broker:
 
 - Service Bus carries business events from `booking-api` to the workers.
 - Event Grid rings the doorbell on `catalogue-api` when a venue uploads a new seat-map file to the storage account.
@@ -522,8 +524,8 @@ The team makes three changes:
 **Use it when:**
 
 - One action has several **follow-up jobs** that the user does not need to wait for (emails, points, reports).
-- Parts of the system have very **different speeds** or **different busy times**, and you want a buffer (waiting space) between them.
-- You expect to **add new reactions** later without touching the first service.
+- Parts of the system have very **different speeds** or **different busy times**, and you want a buffer (waiting space) between them. For example, checkout answers in 400 ms, and the email partner may need many minutes.
+- You expect to **add new reactions** later without touching the first service. For example, Mohan's text messages and the live feed for the venue.
 - You have **sudden traffic peaks**, like a ticket drop, and want work to wait in line instead of failing.
 - Your team is ready to learn about retries, duplicates and tracing (**team skills**).
 
@@ -535,7 +537,9 @@ The team makes three changes:
 - Nobody will own **operations**: alerts, dead-letter queues and tracing. Events without operations become lost events.
 - **Cost** matters more than separation at your size. A broker is cheap at low volume, but never free. Premium tiers mean you pay for capacity even if you don't use it.
 
-> **Boundary check:** you get the benefits only if you also do the operations work. A team may add a broker but no tracing, no dead-letter alerts and no idempotent consumers. It keeps every downside and loses most of the benefits.
+"Can we have the left column without the right one?" asks Sunita.
+
+"It's the other way round," says Arjun. "A team adds a broker, but no tracing, no dead-letter alerts and no idempotent consumers. Then it keeps the whole right column and loses most of the left."
 
 **Rule of thumb:** call directly when you need an answer. Announce an event when others only need to know.
 
@@ -555,7 +559,7 @@ Note that (d) is also a good **event** for other listeners (`PaymentDeclined` fo
 
 ## Publish/subscribe
 
-Here one announcement reaches many listeners, and each gets its own copy. You add a new listener without changing the sender.
+One announcement reaches many listeners, and each gets its own copy. You add a new listener without changing the sender.
 
 ### Publish/subscribe: The Simple Concept
 
@@ -569,7 +573,7 @@ Some readers only want one part. A sports fan asks for "the sports section only"
 
 That is **publish/subscribe**, or **pub/sub**. A publisher announces something once. A broker delivers a separate copy to every subscriber who signed up for it.
 
-Where the analogy breaks: a magazine arrives once, and a letterbox never overflows. Service Bus may deliver the same copy twice. A subscription that nobody empties keeps growing until it reaches its limits.
+But a magazine arrives once, and Service Bus may deliver the same copy twice. And a subscription that nobody empties keeps growing until it reaches its limits.
 
 | In the magazine world | In software | At MelaPass |
 |---|---|---|
@@ -585,7 +589,7 @@ Where the analogy breaks: a magazine arrives once, and a letterbox never overflo
 
 #### Queue or topic? The difference that confuses everyone
 
-Service Bus has two forms. The difference between them is the main point of this section.
+Service Bus has two forms. To choose, ask one question: does anybody else need this message too?
 
 - A **queue** is one inbox. Each message is read by **one** reader. If you run three copies of a worker on one queue, they **share** the work. Each message goes to one of them. This is called **competing consumers**, and it is how you go faster.
 - A **topic** is a delivery centre with several letterboxes (subscriptions). Each subscription gets **its own copy** of every message. Inside one subscription, readers compete again, just like a queue.
@@ -607,7 +611,7 @@ One London drop, ten minutes, 18,000 orders (illustrative), with 40% of fans in 
 | `loyalty` | Members only | 7,200 |
 | **Total** | | **61,200 copies of 18,000 events** |
 
-Each copy is a few hundred bytes, so the total is tens of MB. That is very small. The lesson is the multiplier. Every new subscription adds a full copy of the stream. The filter stops `loyalty` from storing 10,800 messages that it would only throw away.
+Each copy is a few hundred bytes, so the total is tens of MB. That is very small. The lesson is the multiplier. Every new subscription adds a full copy of the stream. For example, a listener for text messages would add another 18,000 copies. The filter stops `loyalty` from storing 10,800 messages that it would only throw away.
 
 > **Boundary check:** a topic copies each message into the subscriptions that exist **when it arrives**. A subscription created at 10:05 gets nothing from 10:00. Pub/sub does not remember the past. A new listener that needs history must replay from the source (the order database or an event stream).
 
@@ -654,7 +658,7 @@ Here is how one `OrderPlaced` reaches everyone, one step at a time.
        [email dead-letter queue]
 ```
 
-The diagram shows one event entering at the top and four copies leaving at the bottom, one per subscription. `notify-worker` runs three replicas (`x3`) that share the email copies. Each subscription has its own dead-letter queue. Only the email one is drawn, to keep the picture small.
+One event goes in at the top, and four copies come out at the bottom, one per subscription. `notify-worker` runs three replicas (`x3`) that share the email copies. Each subscription has its own dead-letter queue. Only the email one is drawn, to keep the picture small.
 
 #### Why messages can arrive twice
 
@@ -665,7 +669,9 @@ Service Bus promises **at-least-once** delivery. That means "you will get it, ma
 3. Service Bus never heard "complete". The lock ends. It delivers the same copy again.
 4. The new replica adds 120 points **again**. The fan now has 240.
 
-Nothing was broken. This is normal for every reliable broker. The fix is not in the broker. It is in the consumer.
+"240 points for one order," says Suresh. "So what is broken?"
+
+"Nothing," says Arjun. "This is normal for every reliable broker. We don't repair the broker. We repair the consumer."
 
 #### Idempotent consumers, explained with a loyalty card
 
@@ -673,7 +679,7 @@ At a coffee shop, the cashier stamps your loyalty card. A careful cashier writes
 
 A consumer that acts like that careful cashier is **idempotent**: doing the same thing twice has the same result as doing it once.
 
-Where the analogy breaks: the cashier has one card in one hand. Three replicas do not share a hand. So the "card" must be a database with a unique key (a value that cannot repeat). It can never be a list kept in one replica's memory.
+But the cashier has one card in one hand, and three replicas don't share a hand. So the "card" must be a database with a unique key (a value that cannot repeat). It can never be a list kept in one replica's memory.
 
 > **In plain English:** an idempotent consumer can safely receive the same message twice, because it remembers what it has already done.
 
@@ -777,7 +783,11 @@ Catch only the duplicate-key case (that really is "already done"). Let every oth
 - Standard shares capacity with other customers and is cheap at low volume.
 - Premium gives MelaPass its own capacity, which matters when 40,000 fans arrive in a minute. It also has network isolation features.
 
-MelaPass runs `sb-melapass-prod-uks` on **Premium**, and pays for that capacity even on a quiet Tuesday. That is the trade-off.
+MelaPass runs `sb-melapass-prod-uks` on **Premium**.
+
+"So we also pay on a quiet Tuesday, when nobody buys a ticket?" asks Sunita.
+
+"Yes, that's the trade-off," says Arjun. "We pay every day for the one minute when everybody comes."
 
 **Message size:** keep events small. Standard allows 256 KB per message. Premium allows 1 MB by default. An `OrderPlaced` should be a few hundred bytes: IDs, counts and a timestamp. Large files travel by the claim-check pattern in [Chapter 8](#arch-data-workflow-patterns).
 
@@ -806,7 +816,7 @@ flowchart LR
   DLQ --> MON
 ```
 
-The picture has one topic, four subscriptions and four consumers. Each consumer runs in the Container Apps environment and scales based on its own subscription's length. Azure Monitor watches the dead-letter queues, so a person sees a stuck message quickly.
+There is one topic, but there are four letterboxes, and each has its own reader. Each consumer runs in the Container Apps environment and scales based on its own subscription's length. Azure Monitor watches the dead-letter queues, so a person sees a stuck message quickly.
 
 #### Build it: the topic and subscriptions with the Azure CLI
 
@@ -838,7 +848,11 @@ az servicebus topic subscription rule delete -g $RG --namespace-name $NS \
   --topic-name orders --subscription-name loyalty --name '$Default'
 ```
 
-Step 3 has a trap. Every new subscription starts with a rule called `$Default` that accepts **everything**. If you add your filter but forget to delete `$Default`, the loyalty handler still gets every order.
+Step 3 has a trap.
+
+"I've added the filter," says Neha. "Why does the loyalty handler still get every order?"
+
+"Every new subscription starts with a rule called `$Default`, and that one accepts **everything**," says Amit. "Your filter stands next to it. You must also delete `$Default`."
 
 In production, MelaPass keeps this in Bicep (Azure's setup-as-code language), not in a script, so the topic can be built again exactly.
 
@@ -920,7 +934,11 @@ Sunita, the CEO, has one question at the review: "Did anything get lost?" Suresh
 - Your team is not yet ready to write **idempotent** consumers (**team skills**). Repeated actions will cost more than the separation saves.
 - At very small size, the **cost** and **complexity** of a Premium namespace and four subscriptions are too much compared with one method call.
 
-> **Boundary check:** with pub/sub, the publisher does not need to know **who** listens. But you must still care about **how many**. Each subscription adds stored copies, a consumer to run and a dead-letter queue to watch. Ten subscriptions that nobody owns are worse than one direct call that somebody owns.
+"A new listener needs no change in `booking-api`?" says Mohan. "Then I have ten more ideas!"
+
+"And who looks after the ten?" asks Suresh. "Each one adds stored copies, a consumer to run and a dead-letter queue to watch."
+
+So the publisher doesn't need to know **who** listens, but you must still care about **how many**. Ten subscriptions that nobody owns are worse than one direct call that somebody owns.
 
 **Rule of thumb:** one fact, many listeners, nobody waiting: use a topic. One job, one worker: use a queue.
 
@@ -959,7 +977,7 @@ Every line is kept. So you can answer questions that the balance alone cannot: "
 
 That is **event sourcing**. You don't store only the **current state** of something (the balance). You store **every event that changed it** (the lines), in order, for ever. You work out the current state by reading the events from the start.
 
-Where the analogy breaks: a passbook has one writer, the bank clerk. A seat block's stream has thousands of fans trying to write the next line at the same time. That is why "the next line number" becomes the lock.
+But a passbook has one writer, the bank clerk. A seat block's stream has thousands of fans trying to write the next line at the same time. That is why "the next line number" becomes the lock.
 
 | In the passbook | In event sourcing | At MelaPass |
 |---|---|---|
@@ -1094,14 +1112,16 @@ A popular block at 10:45 on drop day (illustrative): 2,610 events, with a snapsh
 | Items read per tap | 2,610 | 11 |
 | If the snapshot is damaged | n/a | Ignore it, fold from 1, save a new one |
 
-The snapshot changes the **cost** of a read, never its **answer**. That is why it is safe to delete.
+"And if somebody deletes the snapshot, are the seats gone?" asks Neha.
+
+"No, only the shortcut is gone," says Amit. "We fold from line 1 and save a new one." The snapshot changes the **cost** of a read, never its **answer**.
 
 **The change feed** is Cosmos DB's ordered list of changes to a container. You read it with the **change feed processor** library or an **Azure Functions Cosmos DB trigger**. It remembers how far each reader has got (in a small **lease** container). Two facts from the docs:
 
 - The default mode is **latest version**, which shows the latest version of each changed item. Events are written once and never changed. So for events, that means every one of them. It fits well.
 - An **all versions and deletes** mode exists for the NoSQL API (check the current docs for its status and limits). It needs continuous backup and only shows changes within the backup window. So it is not a way to replay years of history.
 
-The change feed keeps the order **within one partition key value**: all of Block F's events arrive in order. It does not promise an order **across** blocks, and you should not need one.
+The change feed keeps the order **within one partition key value**: all of Block F's events arrive in order. It does not promise an order **across** blocks, and you should not need one. For example, a sale in Block G may arrive before an earlier sale in Block F.
 
 > **Aha!** Event sourcing and pub/sub are not the same thing. The seat events are **private** to booking: they are the booking service's own database. Other services still learn what happened through **public** events like `OrderPlaced` on the `orders` topic. Keep private events private, so booking can change them without breaking anyone.
 
@@ -1274,12 +1294,12 @@ Arjun is clear at the review: "We did this for **seats** because seats are dispu
 
 - The **history is part of the business**: money, seats, stock, anything that people dispute or auditors ask about.
 - Many users **compete** for the same thing, and you need clear rules without locks.
-- You expect to want **new views of old data** later (reports, heat maps, fraud checks).
+- You expect to want **new views of old data** later (reports, heat maps, fraud checks). For example, nobody planned Mohan's map of dropped seats, but its data was already there.
 - The team has the **skills** and time to learn it properly, and someone owns the event formats.
 
 **Avoid it when:**
 
-- The data is **simple** and nobody asks how it changed: profiles, settings, venue addresses. A normal table is cheaper and easier.
+- The data is **simple** and nobody asks how it changed: profiles, settings, venue addresses. For example, no fan has ever disputed a street name. A normal table is cheaper and easier.
 - You need **simple reporting** straight from the database with plain SQL and no read models.
 - You must **delete personal data** on request and have no plan for it. (A plan could be: keep personal details outside the events, or encrypt them per fan so you can throw away the key.)
 - The team is new to events and the **deadline** is close. The **complexity** and **operations** cost (projections, replays, snapshots, versioning) will come at the worst time.
@@ -1314,7 +1334,7 @@ Three rules make this safe:
 
 ## Common mistakes
 
-These are the traps teams fall into when they start using events. Check your design against each one.
+Number 5 is the quiet one. Nothing breaks, no phone rings, and the messages wait for weeks.
 
 1. **Sending commands that look like events.** An "event" called `SendTicketEmail` has one real listener and an instruction in its name. **Fix:** name facts in the past tense (`OrderPlaced`). Send real commands to a **queue** with one owner.
 2. **Believing each message arrives exactly once.** Service Bus delivers at least once, so a restart can mean a repeat. **Fix:** make every consumer idempotent, with a natural key or an inbox table, before it goes live.

@@ -5,7 +5,7 @@ date: 2026-12-06
 summary: How MelaPass moves ticket PDFs, refund batches and nightly venue payments to Azure Functions on Flex Consumption, runs refunds as a Durable Functions workflow, and learns triggers, bindings, scale to zero and cold starts, with Container Apps and Logic Apps as other serverless options, explained for beginners.
 ---
 
-Some jobs run only now and then, or arrive in big sudden rushes. This chapter shows how Azure can run that code for you, so you don't have to look after servers.
+Which lamp in your home or office is on right now, with nobody in the room? You pay for it all the same. After this page, you can run small jobs on machines that exist only while there is work. And you know which jobs don't belong there.
 
 ## Learning objectives
 
@@ -53,8 +53,6 @@ The refunds become a **Durable Functions** workflow (a series of steps). It surv
 | Lease | A lock that ends after a set time |
 
 ## The MelaPass moment
-
-This story shows why the team needs a new way to run some jobs. A long refund script stops partway, and nobody was there to notice.
 
 It is 06:40 on a grey Tuesday. Amit opens his laptop on the kitchen table. The terminal (command window) has stopped.
 
@@ -126,8 +124,6 @@ On the left are three jobs that run on machines MelaPass pays for all day, or on
 
 ## The Simple Concept
 
-**Serverless** doesn't mean there are no servers. It means you don't look after them. You give Azure a small piece of code and say when to run it.
-
 Think of the **motion-sensor lights** in an office corridor.
 
 Nobody presses a switch. When someone walks in, the sensor notices and the lights come on. When the corridor has been empty for a while, they turn off by themselves.
@@ -157,7 +153,7 @@ That is **serverless**:
 
 > **In plain English:** serverless means "run my code when this happens, as many copies as needed, and none when nothing is happening".
 
-**Where the example does not fit:** corridor lights never talk to anything else. Functions do. A crowd that switches on a hundred lights also sends a hundred instances to the same database at once.
+Corridor lights never talk to anything else. But functions do. A crowd that switches on a hundred lights also sends a hundred instances to the same database at once.
 
 **A worked example: one night of payouts** (illustrative numbers). In the monolith, the payout job ran three times, on machines that were on all day. As a function, it works like this:
 
@@ -178,9 +174,9 @@ Serverless is a **way of running code**, not one product. On Azure, three produc
 - **Azure Container Apps**: whole containers that can **scale to zero** when idle. They wake up on HTTP traffic or a queue.
 - **Azure Logic Apps**: workflows you draw on screen, using ready-made connectors (links to other services), with little or no code.
 
-Serverless is **not** "free", "infinitely fast" or "no operations" (no running work). You still own your code, its logs, its alerts, its security and its bill. You only stop owning the machines.
+Serverless is **not** "free", "infinitely fast" or "no operations" (no running work). You still own your code, its logs, its alerts, its security and its bill. For example, when a PDF fails at night, the alert still goes to Suresh. You only stop owning the machines.
 
-**An everyday example:** taking a taxi instead of owning a car. You have no servicing, insurance or parking, but you still choose where to go and pay the fare. One difference: no taxi company sends 500 cabs because 500 friends sent a text at once. Functions will, unless you set a limit.
+**An everyday example:** taking a taxi instead of owning a car. You have no servicing, insurance or parking, but you still choose where to go and pay the fare. No taxi company sends 500 cabs because 500 friends sent a text at once. But Functions will, unless you set a limit.
 
 Here is a real example of what you still own. The Azure Functions in-process model (your code runs inside Azure's own process) reached end of support on 10 November 2026. Any team still on it had to move to the isolated worker model, which MelaPass uses. "Serverless" never meant "no upgrades".
 
@@ -206,7 +202,7 @@ With an output binding, you put the result in the tray and the platform delivers
 
 For example, a **blob trigger** starts `RenderTicketPdf` and gives it the ticket data. The function returns the PDF bytes, and a **blob output binding** saves them to the `tickets` blob container (folder). The function contains **only** the PDF drawing code. It has no storage client, no upload code and no retry loop.
 
-**Where the example does not fit:** a real in-tray never gives you the same letter twice. Triggers can. Most deliver **at least once**, so the same file or message can start your function twice. Write every function as if this can happen.
+A real in-tray never gives you the same letter twice. But a trigger can. Most triggers deliver **at least once**, so the same file or message can start your function twice. Write every function as if this can happen.
 
 **A worked example: one ticket through the bindings** (this shows the shape only, so check the current docs for binding syntax):
 
@@ -219,7 +215,7 @@ The name passes from in-tray to out-tray without any connection code.
 
 > **Aha!** Bindings are why a function can be ten lines long. But they can also trap beginners. If you need full control (your own retries, batching, transactions), use the SDK client (the Azure code library) directly. Bindings are for the simple path.
 
-> **Boundary check:** a binding is one read or one write with the platform's default behaviour. It gives you no transaction across two bindings. If the PDF output succeeds and a second output fails, the first is not undone. Use the SDK client when two writes must agree, or when you need conditional writes, batching or your own retry rules.
+> **Boundary check:** a binding is one read or one write with the platform's default behaviour. It gives you no transaction across two bindings. If the PDF output succeeds and a second output fails, the first is not undone. For example, the file is saved, but the message "PDF ready" never goes out. Use the SDK client when two writes must agree, or when you need conditional writes, batching or your own retry rules.
 
 **Edge cases and exceptions:**
 
@@ -238,12 +234,10 @@ If the code had accepted it, it would loop for ever. The fix: separate container
 
 ## How It Works (The Flow)
 
-This section follows three real jobs, and then a long refund process. Each one shows a different serverless idea.
+Three jobs move to functions, one after the other. The refunds come last, because they need a memory.
 
 > [!TIP]
 > Start with the first flow. A **trigger** is what starts a function, and most of the other ideas build on it.
-
-MelaPass has three serverless flows. Each one shows a different idea.
 
 ### Flow 1: a ticket PDF (trigger, binding, scale out)
 
@@ -284,7 +278,7 @@ MelaPass has three serverless flows. Each one shows a different idea.
                                      +-----------------+
 ```
 
-The diagram reads from top to bottom:
+Read it from top to bottom. The ticket worker is free again after step (2):
 
 - In step (2), `tickets-worker` saves the ticket data and moves on. It no longer makes any PDF.
 - In step (3), Event Grid announces the new file.
@@ -298,9 +292,9 @@ On Flex Consumption, the blob trigger uses Event Grid to learn about new files. 
 
 **An everyday example:** a wedding photographer takes a quick photo of each guest at the door. Then the memory cards go to a studio that prints the albums later. Nobody waits at the door for their prints.
 
-One difference: a studio has a fixed number of printers. The function app adds more PDF makers, many at a time, up to the limit you set.
+But a studio has a fixed number of printers. The function app adds more PDF makers, many at a time, up to the limit you set.
 
-> **Boundary check:** Event Grid gives you speed. It does not keep the order, and it does not promise only one delivery. PDFs finish in any order, and an event may arrive twice. The design also depends on the PDF being background work. If a fan had to wait for it at the gate, cold starts would matter again.
+> **Boundary check:** Event Grid gives you speed. It does not keep the order, and it does not promise only one delivery. PDFs finish in any order, and an event may arrive twice. For example, the ticket from 10:00:05 may be ready before the ticket from 10:00:01. The design also depends on the PDF being background work. If a fan had to wait for it at the gate, cold starts would matter again.
 
 **Edge cases and exceptions:**
 
@@ -310,7 +304,7 @@ One difference: a studio has a fixed number of printers. The function app adds m
 
 ### Flow 2: scale to zero and the cold start
 
-Here is a whole day of `RenderTicketPdf` instances, as a rough chart.
+Look at the night first, and then at 10:00. This is one whole day of `RenderTicketPdf` instances, as a rough chart.
 
 ```text
  instances
@@ -390,7 +384,7 @@ Amit's triple payout was not fixed by "be more careful". It was fixed by moving 
 
 **An everyday example:** a hotel's wake-up call desk. Three receptionists are working, but only the one holding the call book rings room 214 at 06:00. Without the book, all three ring, just as the monolith did to the venues.
 
-One difference: the lock is a lease with a time limit. Suppose the holder freezes and does not hand it over. Another instance can take the lease after it ends, so two runs can briefly happen together.
+But the lock is a lease with a time limit. Suppose the holder freezes and does not hand it over. Another instance can take the lease after it ends, so two runs can briefly happen together.
 
 That is why you must have the idempotency key. [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing) shows the full story.
 
@@ -437,13 +431,23 @@ Saturday's sales are never paid, for every venue, and no error appears. The fix 
 
 For the blob trigger, this is a storage queue called `webjobs-blobtrigger-poison` (check the current docs). Suresh gets an alert, the library is fixed and the file is sent again. All other PDFs continued as normal.
 
-**Failure 2: the whole app is cold when the drop starts.** At 10:00:00 the first few hundred PDFs wait a couple of extra seconds while instances start. Fans do not notice, because the QR code is already in the app from step (2).
+**Failure 2: the whole app is cold when the drop starts.** At 10:00:00 the first few hundred PDFs wait a couple of extra seconds while instances start.
 
-This is why the PDF is a **background** job. A cold start there costs nothing that a fan can see.
+"So hundreds of fans stand in the dark corridor," says Neha.
+
+"They don't even notice," says Pooja. "The QR code is in the app since step (2). Only the PDF comes a little later."
+
+This is why the PDF is a **background** job.
 
 **Failure 3: a function runs too long.** Functions are for **short** work. A refund that must wait hours for the card payment partner does **not** fit in one function call. It will hit the time limit, or waste money while waiting. **Durable Functions** solves this problem, in Flow 4.
 
-> **Boundary check:** retries and poison queues protect you from **bad inputs** and **short** problems. They do nothing when a service is down for an hour. Then every file retries, fails and goes to the poison queue together. Set an alert on the length of the poison queue, not only on its existence. Keep a single command that sends everything again after the cause is fixed. A file in the poison queue may not be bad: if someone removes the app's access to the storage account, every file fails at once. [What makes a message "poison"](#messaging-failures/h-what-makes-a-message-poison) explains how to tell the two cases apart.
+Then there is the morning when the poison queue is full.
+
+"Do we have so many fans with difficult names?" asks Neha.
+
+"One bad name is one file," says Suresh. "When every file fails at once, the files are fine. Maybe somebody removed the app's access to the storage account."
+
+> **Boundary check:** retries and poison queues protect you from **bad inputs** and **short** problems. They do nothing when a service is down for an hour. Then every file retries, fails and goes to the poison queue together. Set an alert on the length of the poison queue, not only on its existence. Keep a single command that sends everything again after the cause is fixed. [What makes a message "poison"](#messaging-failures/h-what-makes-a-message-poison) explains how to tell the two cases apart.
 
 ### Flow 4: the refund workflow with Durable Functions
 
@@ -513,7 +517,7 @@ When the webhook sends the event in step (4), the orchestrator replays. It sees 
 
 > **Watch out!** If you break the replay rule, nothing fails on day one. It fails weeks later, when a workflow replays and takes a different path from the first time. Most teams add the Durable Functions code analyser (a code checking tool) to the build to catch this early (check the current docs for the package name).
 
-**Where the diary example does not fit:** a manager reads the diary once after an interruption. The orchestrator reads it again **every time it wakes**. So a very long diary is slow to read. A workflow that loops for ever must start a new diary now and then. Durable Functions calls this `ContinueAsNew`.
+A manager reads the diary once after an interruption. But the orchestrator reads it again **every time it wakes**. So a very long diary is slow to read. A workflow that loops for ever must start a new diary now and then. Durable Functions calls this `ContinueAsNew`.
 
 **A worked example: refund-7781, one wake-up at a time.** Each row is one time the orchestrator runs its code from the top.
 
@@ -556,7 +560,7 @@ Use `ctx.CurrentUtcDateTime`, which returns the same recorded time on every repl
 
 ## The Microsoft / Azure Stack
 
-Here you choose the Azure pieces. The **plan** decides how your functions get machines and how you pay.
+A refund looks like one small function. Count how many services stand behind it.
 
 ### Every component, mapped
 
@@ -593,13 +597,17 @@ Azure Functions can run on several **plans**. A plan decides how your functions 
 
 > **Watch out!** Many online guides still create Linux apps on the old Consumption plan. For a new app, choose **Flex Consumption**. If you take over a Linux Consumption app, plan its move well before 2028-09-30.
 
-MelaPass chooses **Flex Consumption** for `func-melapass-tickets-prod-uks`. Its three jobs are spiky (PDFs), rare (refunds) and scheduled (payouts). That is "mostly idle, sometimes very busy", which is exactly where scale to zero helps. Suresh keeps one always-ready instance only for the HTTP functions. So `payments-api` never waits for a cold start when it reports a refund.
+MelaPass chooses **Flex Consumption** for `func-melapass-tickets-prod-uks`. Its three jobs are spiky (PDFs), rare (refunds) and scheduled (payouts). That is "mostly idle, sometimes very busy", which is exactly where scale to zero helps. Suresh keeps one always-ready instance only for the HTTP functions.
+
+"I thought we pay nothing when nothing happens," says Sunita. "Why does this one never sleep?"
+
+"That's the lamp in the lobby," says Suresh. "With it, `payments-api` never waits for a cold start when it reports a refund."
 
 **An everyday example:** mobile phone plans. Flex Consumption is pay as you go, with an optional extra pack (always-ready instances). Premium is a contract with a minimum monthly payment.
 
-Dedicated is the family plan you already pay for. Linux Consumption is a plan no longer sold. One difference: a phone plan never changes how your calls behave.
+Dedicated is the family plan you already pay for. Linux Consumption is a plan no longer sold.
 
-A hosting plan changes networking, scaling and limits, so test on the plan you will use.
+A phone plan never changes how your calls behave. But a hosting plan changes networking, scaling and limits, so test on the plan you will use.
 
 **Choosing for two candidates** (the second is not real):
 
@@ -735,13 +743,17 @@ Step 2 is easy to forget. Serverless adds copies very easily, but the things it 
 
 **A worked example: choosing the limit** (illustrative numbers). Suppose each instance may open 10 connections to `sqldb-booking`. A limit of 100 instances then allows 1,000 connections, far more than a small database size accepts (check the current docs for your limit).
 
-Suresh starts from what the database can spare and works backwards. You calculate the limit. You do not guess it.
+"Why do we need a limit at all?" asks Neha. "More instances, faster PDFs."
+
+"And 1,000 connections at one small database," says Suresh. "I start from what the database can spare, and work backwards."
+
+You calculate the limit. You do not guess it.
 
 > **Boundary check:** the maximum instance count limits instances, not runs. One instance can do several runs at once. So also limit runs per instance where the trigger allows it. Keep rate limits inside `payments-api` to protect the partner.
 
 ## Real-World Use Case
 
-This section shows the refund workflow doing its first real job. The key point is that it remembers which steps are already done.
+9,000 orders again. This time, nobody's laptop has to stay awake.
 
 **The Monsoon Beats Manchester refunds.**
 
@@ -808,7 +820,7 @@ sequenceDiagram
   OR->>OR: EmailFan, then RefundCompleted
 ```
 
-The diagram shows why Durable Functions is worth learning. Between asking for the refund and hearing back, the orchestrator is **not running**. Its history is saved, and it uses no compute while it waits. When the webhook sends the event, it replays, skips what it has done and finishes.
+Look at the long pause in the middle. Between asking for the refund and hearing back, the orchestrator is **not running**. Its history is saved, and it uses no compute while it waits. When the webhook sends the event, it replays, skips what it has done and finishes.
 
 **What happened on the night** (illustrative numbers):
 
@@ -850,7 +862,11 @@ That is the "nobody noticed" row in the table, and it works only because the key
 
 ## Trade-offs (Pros & Cons)
 
-Serverless saves you work and idle cost, but you give up some control. Use this section to check whether your job suits it.
+Serverless saves you work and idle cost, but you give up some control.
+
+"So checkout moves next?" asks Mohan. "Then we pay only when somebody buys."
+
+"And who buys first after a quiet hour?" asks Arjun. "That fan waits until a machine has started. Checkout stays where it is."
 
 > [!CAUTION]
 > Functions can grow very fast and overload your database or a partner's API. Always set a maximum instance count.
@@ -871,14 +887,14 @@ Serverless saves you work and idle cost, but you give up some control. Use this 
 - The work **reacts to events**: a file arrives, a message arrives, a webhook calls.
 - The load is **spiky** or **mostly idle**, so scale to zero really saves **money**.
 - The job is **short** and **stateless** (keeps no memory), like making one PDF or resizing one image.
-- The job runs on a **schedule** and must run exactly once per schedule.
-- You need a **long workflow** with waits, retries and human steps, and you want it in code (Durable Functions).
+- The job runs on a **schedule** and must run exactly once per schedule. For example, the venue payouts at 02:00.
+- You need a **long workflow** with waits, retries and human steps, and you want it in code (Durable Functions). For example, a refund that waits six hours for the card payment partner.
 - Your **team** wants to spend time on business code, not on running machines (**operations**).
 
 **Avoid it when:**
 
 - The service is **very sensitive to delay** and used by people all day, like checkout. A cold start there means a fan looking at a spinner. Use Container Apps or App Service with warm minimum replicas.
-- The load is **steady and high**, all day and night. You pay per use for something that is always in use. An always-on service is often cheaper and simpler.
+- The load is **steady and high**, all day and night. For example, a feed that partners ask for every second. You pay per use for something that is always in use. An always-on service is often cheaper and simpler.
 - One run must continue for a **very long time** without stopping (long video conversion, big batch jobs). Use a Container Apps job or a batch service.
 - You need **full control** of the runtime, the operating system or unusual network setups.
 - Your team is new to events. The **complexity** of many tiny functions, each with its own trigger, would be harder to run than one well-built worker.
@@ -902,7 +918,7 @@ Draw it when seats change and serve the saved image from a cache. [Chapter 5](#a
 
 ## Common mistakes
 
-These are the mistakes that catch teams who are new to serverless. Each one has a fix.
+You already know number 2. It almost paid every venue three times.
 
 1. **Starting new Linux apps on the old Consumption plan.** Copied guides still do it. **Fix:** use **Flex Consumption** for new apps. Plan to move Linux Consumption apps before it retires after 2028-09-30.
 2. **Putting a timer inside a service that makes copies.** Every replica runs the timer, as MelaPass's triple payout showed. **Fix:** use a Functions **timer trigger** (one run per schedule) or a scheduled Container Apps job. Make the job idempotent anyway.

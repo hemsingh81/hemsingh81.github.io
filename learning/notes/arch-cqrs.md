@@ -5,7 +5,7 @@ date: 2026-12-06
 summary: How MelaPass kept bookings correct while the event page got 50,000 views a minute. It split reads from writes with CQRS, using a read model in Cosmos DB and Azure Managed Redis, kept up to date by events.
 ---
 
-Most apps are read far more often than they're changed. This chapter shows you how to split those two jobs, so people who only look don't slow down people who buy.
+In one minute of a ticket sale, the MelaPass event page is opened 50,000 times. For every single booking, somebody looks about eighty times. After this page, you can say which of these two jobs needs care and which needs speed. And you can decide how old an answer on the screen may be.
 
 ## Learning objectives
 
@@ -26,7 +26,7 @@ Most apps read much more than they write. A ticket drop is the moment a popular 
 - **Commands** change things ("hold seat F12 for me"). They must be correct.
 - **Queries** only look at things ("how many seats are left in Block F?"). They must be fast.
 
-You can start small: two separate sets of code over one database. Later, you can move the reads to their own store. The price is that the read side can be a second or two behind the truth. So your design must accept slightly old (stale) reads.
+You can start small: two separate sets of code over one database. Later, you can move the reads to their own store. The price is that the read side can be a second or two behind the truth. So your design must accept slightly old (stale) reads. For example, the page still says "4 free in Block F", and somebody took one of them a second ago.
 
 ## Words you need
 
@@ -47,8 +47,6 @@ You can start small: two separate sets of code over one database. Later, you can
 | Lag | How far behind something is |
 
 ## The MelaPass moment
-
-This story shows the problem first. So many people look at one page that paying customers have to wait.
 
 It is 10:03 on the day of a ticket drop. The room is very quiet and tense.
 
@@ -163,7 +161,7 @@ Two more details complete the picture:
 - The board can be **a few seconds behind**. It might still show "2 lamb curries left" just after the last one sold. That is fine, because the order window checks again before taking money. The board is for looking. The window is for deciding.
 - The board is **shaped for readers**. It does not show the recipe, the supplier or the stock in grams. It shows exactly what a customer needs, in the order they read it.
 
-Where the analogy does not fit: one waiter updates the board in the correct order. In software, news can arrive twice, late or in the wrong order. So the updater must be smarter than a waiter with chalk (see [When things go wrong](#arch-cqrs/h-when-things-go-wrong)).
+One waiter updates the board in the correct order. In software, news can arrive twice, late or in the wrong order. So the updater must be smarter than a waiter with chalk (see [When things go wrong](#arch-cqrs/h-when-things-go-wrong)).
 
 Here is how the restaurant matches MelaPass:
 
@@ -226,7 +224,7 @@ There are two sizes of CQRS. You should know both.
 
 Most teams should start with **simple CQRS**. Move to **full CQRS** only for the screens that need it. MelaPass did exactly that. Only the event page and the "what's on" list became fully separate. The rest of the app stayed simple.
 
-> **Boundary check:** separating code alone makes nothing faster. Full CQRS moves read work away from the write store, but only for screens that have read models. The price is a copy that can be behind, become wrong and need rebuilding. It never makes a write safer. Being correct depends only on the command side.
+> **Boundary check:** separating code alone makes nothing faster. Full CQRS moves read work away from the write store, but only for screens that have read models. The price is a copy that can be behind, become wrong and need rebuilding. It never makes a write safer. For example, two fans can still tap F12 at the same moment. Only the command side decides who gets the seat.
 
 > **Interview tip:** when asked "what is CQRS?", first give the one-line answer: "separate the model that changes data from the model that reads it". Then say there are two levels: one database, or separate stores. Say you would start with the first. Interviewers check whether you know that CQRS does **not** need event sourcing (saving every change as an event) or a second database.
 
@@ -244,9 +242,11 @@ Let the projector write `badge` into the read model like any other field.
 
 ## How It Works (The Flow)
 
-You'll take this in two steps. First the code is split over one database. Then the busy page gets its own small store.
+Neha looks at Arjun's two steps. "If step two is the real fix, why don't we start there?"
 
-A **read model** is that store. It holds the answer ready, in the shape the screen needs.
+"Because step one needs one week and no new service," Arjun says. "We only split the code. Then we have time to give the busy page its own small store."
+
+That store is a **read model**. It holds the answer ready, in the shape the screen needs. For example, it says "Block F: 3 free", and nobody has to count seats first.
 
 > [!IMPORTANT]
 > The read model is only a copy. Every command must check the real data again before it changes anything.
@@ -262,7 +262,7 @@ Go through both, because you will see both in real jobs.
 
 **In plain English:** keep one database. Give the "show me" code and the "change it" code separate classes and models. Add a small table of ready counts, so reads never count everything again.
 
-**The everyday analogy:** the restaurant keeps one kitchen. The cooks keep a running count on a note near the serving counter: "lamb curry: 2 left". People who ask get the number from the note. Nobody counts the fridge again. Where the analogy does not fit: the note is still inside the busy kitchen. So every look still takes some kitchen attention. That is why step one helps but does not finish the job.
+**The everyday analogy:** the restaurant keeps one kitchen. The cooks keep a running count on a note near the serving counter: "lamb curry: 2 left". People who ask get the number from the note. Nobody counts the fridge again. But the note is still inside the busy kitchen. So every look still takes some kitchen attention. That is why step one helps but does not finish the job.
 
 In the first week, Amit and Neha changed only the code and one table. Nothing new was set up in Azure.
 
@@ -291,7 +291,7 @@ In the first week, Amit and Neha changed only the code and one table. Nothing ne
                         +----------------------+
 ```
 
-The diagram shows one service with its code split into two halves.
+It's still one service, but its code now has two halves. Look for the box that both halves still need.
 
 - Commands go through the command handlers. These add seat events to the ledger and save orders in Azure SQL.
 - Queries go through the query handlers. These only read the small `BlockSummary` table.
@@ -312,7 +312,11 @@ Here are the numbers behind that drop, for one busiest minute:
 
 Queries fell by four-fifths. Rows per read fell by more than a thousand times. But 50,000 queries a minute still reach the booking database. That number still grows as the crowd grows.
 
-So it was not enough. Mohan's marketing plan for the second date was bigger. If today's traffic gives 60%, tomorrow's traffic gives 100% again. Browsing and paid orders still shared one CPU, one memory and one transaction log.
+"60%!" Mohan says. "Then we're ready."
+
+"We're ready for the last crowd," you say. "Your plan for the second date is bigger. Then we're at 100% again."
+
+So it was not enough. Browsing and paid orders still shared one CPU, one memory and one transaction log.
 
 Azure SQL Database keeps old versions of rows by default (read committed snapshot isolation is on). So readers do not block writers with locks. But they still share the same machine.
 
@@ -329,7 +333,7 @@ Azure SQL Database keeps old versions of rows by default (read committed snapsho
 
 **In plain English:** give the busy screen its own small store that already holds the answer. Keep it updated by listening for every change. Then browsing never touches the booking database.
 
-**The everyday analogy:** the restaurant moves the specials board outside, where the queue forms. A runner carries each "lamb curry is gone" message out to it. Where the analogy does not fit: if the runner drops a note or swaps two notes, nobody notices until a customer complains. So software needs alarms and replay tools that a restaurant never needs.
+**The everyday analogy:** the restaurant moves the specials board outside, where the queue forms. A runner carries each "lamb curry is gone" message out to it. But if the runner drops a note or swaps two notes, nobody notices until a customer complains. So software needs alarms and replay tools that a restaurant never needs.
 
 For the second date, the event page got its own store, shaped exactly like the page. Here is a seat hold and a page view, step by step. The numbers match the diagram below.
 
@@ -427,7 +431,7 @@ Notice this: the projector's work grows with **seat changes**, not **page views*
 
 The read side must hear about every change. MelaPass had two good options.
 
-**The everyday analogy:** the change feed is like a shop's **till receipt roll**. Every sale is printed automatically, in order, in the shop's own codes. Service Bus is like the shop's **newsletter**. Someone must write it, but it uses clear language and anyone may subscribe. Where the analogy does not fit: many readers can read a change feed from different points at once. Each keeps its own bookmark (called a lease).
+**The everyday analogy:** the change feed is like a shop's **till receipt roll**. Every sale is printed automatically, in order, in the shop's own codes. Service Bus is like the shop's **newsletter**. Someone must write it, but it uses clear language and anyone may subscribe. Only one person at a time can read a paper roll. But many readers can read a change feed from different points at once. Each keeps its own bookmark (called a lease).
 
 | | **Cosmos DB change feed** | **Service Bus topic** |
 |---|---|---|
@@ -442,7 +446,7 @@ The read side must hear about every change. MelaPass had two good options.
 
 MelaPass reads seat events from the **change feed**. They are already in `seat-events`, and the read model belongs to the same service. Suppose another service, such as `catalogue-api`, owned the event page.
 
-Then it would subscribe to a public event on Service Bus, because it must never read booking's ledger. Both ways work. Pick **one** source for each field on the page. Otherwise two sources will keep overwriting the same number.
+Then it would subscribe to a public event on Service Bus, because it must never read booking's ledger. Both ways work. Pick **one** source for each field on the page. Otherwise two sources will keep overwriting the same number. For example, one says "3 free", the other says "4 free", and the page jumps between them.
 
 #### One `SeatSold`, carried both ways
 
@@ -452,7 +456,11 @@ Then it would subscribe to a public event on Service Bus, because it must never 
 | 2 | Nothing else. Cosmos DB records the change itself. | `booking-api` must **also** send a message to a topic |
 | 3 | A crash between steps? The change is already in the feed. Nothing is lost. | A crash between steps 1 and 2? The seat is sold but the message is never sent. The page shows F12 free until something else changes Block F. |
 
-Row 3 is the main point. Saving and then sending are two actions, and a crash can happen between them. This is called the **dual-write problem**.
+Row 3 is the main point. "But we send the message right after saving," Amit says. "What can happen in one millisecond?"
+
+"A crash," says Suresh.
+
+Saving and then sending are two actions, and a crash can happen between them. This is called the **dual-write problem**.
 
 The fix is the transactional outbox (save the message with the data, send it later) in [Chapter 8](#arch-data-workflow-patterns/h-transactional-outbox). The change feed avoids the problem because the write **is** the news.
 
@@ -479,7 +487,7 @@ Offer a small public event instead, such as `EventSoldOut`, sent on Service Bus 
 
 **In plain English:** a **stale read** means you looked at something just before it was updated. You see the old answer for a short time.
 
-**The everyday analogy:** you already live with stale reads. A railway station board still says "on time" for a few seconds after the driver reports a delay. Your banking app shows yesterday's balance until a payment goes through. Nobody calls these bugs, because the board and the app are only for **looking**. The real decision (boarding, paying) is checked somewhere that is always up to date. Where the analogy does not fit: a read model can be behind by **any** amount. It could be milliseconds, or as long as the projector is down. Nothing on screen tells you which.
+**The everyday analogy:** you already live with stale reads. A railway station board still says "on time" for a few seconds after the driver reports a delay. Your banking app shows yesterday's balance until a payment goes through. Nobody calls these bugs, because the board and the app are only for **looking**. The real decision (boarding, paying) is checked somewhere that is always up to date. The station board is a few seconds late. But a read model can be behind by **any** amount. It could be milliseconds, or as long as the projector is down. Nothing on screen tells you which.
 
 In MelaPass, the gap between a seat being held and the page showing it is usually **under two seconds**. The system is built so an old page cannot cause a wrong booking:
 
@@ -504,7 +512,9 @@ sequenceDiagram
 2. A moment later, Fan B loads a page that still shows the old count. The projector has not caught up yet.
 3. Fan B tries F12. The **command side** checks the seat ledger and says no, and suggests other seats.
 
-Fan B loses one second, not money. The stale read was annoying, but never dangerous.
+"So our page tells lies?" Mohan asks.
+
+"It tells the truth from a second or two ago," Arjun says. "Fan B loses one second, not money. That's annoying, but never dangerous."
 
 The same idea as a timeline:
 
@@ -541,7 +551,7 @@ Three rules keep stale reads harmless:
 
 Suresh's alert watches the **whole** gap: from the event's time to the moment it reaches the read model.
 
-> **Boundary check:** "eventually" has no built-in maximum time. If the projector is down for ten minutes, the page is ten minutes old, and nothing fails loudly. That is acceptable only because no decision is made on the read side. Never let an old value become a **promise**. The order command checks the price on the page again, and the fan sees the final price before paying.
+> **Boundary check:** "eventually" has no built-in maximum time. If the projector is down for ten minutes, the page is ten minutes old, and nothing fails loudly. That is acceptable only because no decision is made on the read side. Never let an old value become a **promise**. For example, a fan taps "Buy" on a page with an old price. The order command checks the price again, and the fan sees the final price before paying.
 
 **Edge cases and exceptions:**
 
@@ -564,7 +574,7 @@ Or the refreshes reached replicas that took their one-second copies at different
 
 **In plain English:** full CQRS adds new ways to fail. Almost all of them are on the **read side**. The page becomes old, slow or wrong while bookings continue. Notice quickly, then fix the copy from the truth.
 
-**The everyday analogy:** the runner takes a tea break. The board outside stops changing, but the order window keeps selling correctly. When he comes back, he works through the waiting notes. Where the analogy does not fit: a runner knows when he drops a note. A projector that skips an event does not know. So alarms matter more than careful work.
+**The everyday analogy:** the runner takes a tea break. The board outside stops changing, but the order window keeps selling correctly. When he comes back, he works through the waiting notes. A runner knows when he drops a note. A projector that skips an event does not know. So alarms matter more than careful work.
 
 **The projector stops.** One evening, a bad release makes the projector fail on every batch. The availability panel stays at its old numbers. Bookings continue without any problem, because they never touch the read side.
 
@@ -582,7 +592,7 @@ The projector is **idempotent**: doing the same update twice has the same effect
 
 It writes a block's count only if the event's number is newer than the stored one.
 
-**The read model is wrong.** A bug in a new projector version writes wrong counts for an hour. The seat ledger is fine, because the read model is only a copy. Neha:
+**The read model is wrong.** A bug in a new projector version writes wrong counts for an hour. For example, the page says "30 free in Block F", and there are 3. The seat ledger is fine, because the read model is only a copy. Neha:
 
 1. fixes the projector;
 2. builds a new copy of `event-page-view` by reading the change feed from the beginning, with a new lease;
@@ -607,7 +617,7 @@ Here is Neha's rebuild, step by step (times are illustrative):
 
 **Edge cases and exceptions:**
 
-- **A poison event** (a broken event that always fails). One bad event makes every retry fail, and blocks that block's updates for ever. Catch errors for each event. Move the bad event to a "failed events" container, raise an alert, and continue.
+- **A poison event** (a broken event that always fails, for example one without a block name). One bad event makes every retry fail, and blocks that block's updates for ever. Catch errors for each event. Move the bad event to a "failed events" container, raise an alert, and continue.
 - **A block missing from the document.** Say Block M is added late. Then `c.blocks.M.seq` does not exist, so the condition is never true. Every Block M event is skipped with 412, **without any warning**. The command that adds a block must also add it to the read model at `seq` 0.
 - **Several instances writing to Redis at once.** Once `seat-events` covers several partition ranges, different instances can process Blocks A and F at the same time. Each writes the **whole page** to Redis. If the older page arrives last, Block F shows an old count until the next write or expiry. Add a version check in Redis, or delete the key instead (see the projector's mini-challenge).
 
@@ -625,11 +635,13 @@ So every patch is refused with 412, and the wrong numbers stay exactly as they w
 
 ## The Microsoft / Azure Stack
 
-This section is the shopping list. Each job in the flow gets one Azure service.
-
 **In plain English:** this is the shopping list. Each job in the flow gets one Azure service that does it cheaply and well.
 
-Every box in the flow matches one Azure service. MelaPass already had most of them. CQRS added one container, one function and a cache.
+"How many of these are new on our bill?" Sunita asks.
+
+"Three," Arjun says. "One container, one function and one cache. We already had the rest."
+
+Every box in the flow matches one Azure service:
 
 | Part of the flow | Azure service | Why this one | A reasonable other choice |
 |---|---|---|---|
@@ -805,8 +817,6 @@ That is a small stampede, again and again. Delete-on-change suits pages that cha
 
 ## Real-World Use Case
 
-Here you see CQRS used on MelaPass's busiest screen, the event page. The team does the small step first.
-
 **The feature:** the event page for the second Monsoon Beats London date, and the "what's on" list that links to it.
 
 **The problem.** Six weeks earlier, the event page got 50,000 views a minute. It pushed `sqldb-booking` to 100% CPU and slowed saving paid orders to 9 seconds. About 1,900 fans were lost at the payment page. Mohan expected the second date to be bigger.
@@ -875,16 +885,16 @@ For each sequence number in a stream, only one attempt can win. So the others re
 
 ## Trade-offs (Pros & Cons)
 
-CQRS solves one problem and gives you a new one. You now have a copy that you must keep fresh and watch.
-
 > [!TIP]
 > Use full CQRS only for the few screens that need it. For most screens, a normal table is enough.
 
 **In plain English:** CQRS swaps one problem for another. Before, one database did two jobs badly. Now you look after a copy that must be kept fresh, watched and sometimes rebuilt.
 
-**The everyday analogy:** think of a shop window that matches the storeroom. It sells better than a sign saying "ask inside". But someone must update it, check it daily and redo it after a water leak. Where the analogy does not fit: nobody looks at a read model the way a shopkeeper looks at a window. So "check it daily" must be an automatic alert.
+**The everyday analogy:** think of a shop window that matches the storeroom. It sells better than a sign saying "ask inside". But someone must update it, check it daily and redo it after a water leak. And nobody looks at a read model the way a shopkeeper looks at a window. So "check it daily" must be an automatic alert.
 
-CQRS solved MelaPass's problem, but it is not free. Every benefit below has a matching cost.
+Suresh counts on his fingers. "A projector, a cache and two more alerts. And you call that simpler?"
+
+"The bookings are simpler," Arjun says. "Running it is more work. Read each row as one deal: what we get, and what we pay for it."
 
 | | Pros | Cons |
 |---|---|---|
@@ -913,11 +923,19 @@ CQRS solved MelaPass's problem, but it is not free. Every benefit below has a ma
 - you cannot yet monitor and rebuild a read model, because a silent difference then becomes a silent bug;
 - you want it "because it's best practice". It fixes a specific problem. It is not a default.
 
-> **Boundary check:** the costs are not the same each time. The first read model is expensive (store, projector, alerts, rebuild instructions). Later ones reuse the same events and alerts. So the honest question is: "is the **first** one worth it, and will others follow?"
+> **Boundary check:** the costs are not the same each time. The first read model is expensive (store, projector, alerts, rebuild instructions). Later ones reuse the same events and alerts. For example, a sales report can listen to the seat events that already flow. So the honest question is: "is the **first** one worth it, and will others follow?"
 
 ### When CQRS is overkill
 
-Most of MelaPass does **not** use full CQRS, and this is on purpose. Here is a quick test from Arjun's whiteboard:
+Amit likes the new pattern. "Shall we do the venue admin portal next?"
+
+"How many people use it?" Arjun asks.
+
+"A few dozen."
+
+"Then the projector would need more care than the whole portal."
+
+So most of MelaPass does **not** use full CQRS, and this is on purpose. Take a screen and ask Arjun's four questions from the top. The first "no" gives you the answer:
 
 | Question | If "no" | If "yes" |
 |---|---|---|
@@ -955,7 +973,7 @@ So use the trick from step one. Keep a small sales summary per block, updated in
 
 ## Common mistakes
 
-These are the usual traps with read models. Check your design against each one.
+Did you also think, like Neha, that Redis alone is enough? Then begin with number 8.
 
 1. **Starting with full CQRS everywhere.** A team gives every screen its own store on day one. Then it spends months looking after projectors for pages nobody visits. **Fix:** start with simple CQRS in code. Move only the busy screens to separate stores, one at a time.
 2. **Letting the read model make decisions.** The checkout reads "3 seats free" from the cache and sells without checking again. **Fix:** every command checks the truth again on the write side. The read model is for showing, never for deciding.

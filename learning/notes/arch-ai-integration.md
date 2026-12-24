@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: MelaPass adds an AI help assistant and AI-written event descriptions to its ticketing platform, and learns a reusable design for adding language models to an existing app on Azure, with an AI gateway in API Management, an orchestration service, grounding, safety layers, slow jobs through a queue, quality testing and cost controls.
 ---
 
-Calling an AI model is easy, but running it safely in a real product is much harder. This chapter shows you the parts you need around the model, and why.
+The answer was friendly. It was fast, and it was in perfect English. It was also wrong, and a fan had already read it. After this page, you can put an AI model into a real product, and you know which parts must stand around it.
 
 ## Learning objectives
 
@@ -55,8 +55,6 @@ MelaPass builds all of it early in year three, for two features: an "Ask MelaPas
 | 429 | The error "too many requests" |
 
 ## The MelaPass moment
-
-This story shows two features MelaPass wants: a help assistant for fans and a writing button for organisers. It also shows why a quick test version isn't enough.
 
 It is 08:40 on a Monday early in year three. For once, Suresh's phone has been quiet all weekend. The West Europe stamp (a full copy of the system) from [Chapter 9](#arch-change-scale-patterns/h-deployment-stamps) is live.
 
@@ -137,9 +135,7 @@ Then he wrote the seven parts on the board. There is one for each line of Suresh
 
 ## The reference architecture in one picture
 
-This section gives you the whole design before the details. A **language model** is an AI that reads and writes text. It's clever, but slow, costly and easy to mislead.
-
-**In plain English:** a language model is a new kind of dependency. It is clever, slow, costly and easy to mislead. The reference architecture is a small set of services around it. So it hears only from your own code, answers only from your own facts, spends only what you allow, and leaves a record of everything it did.
+A **language model** is an AI that reads and writes text. For your app, it is a new kind of dependency. It is clever, slow, costly and easy to mislead. The reference architecture is a small set of services around it. So it hears only from your own code, answers only from your own facts, spends only what you allow, and leaves a record of everything it did.
 
 ### The Simple Concept: a famous guest chef
 
@@ -149,6 +145,12 @@ Imagine the curry house from [Chapter 1](#arch-monolith-layered) hires a famous 
 - If nobody gives them the right ingredients, they **make something up** from whatever they remember, and serve it with full confidence.
 - They will cook for **anyone who shouts an order** through the kitchen door, even people who are not customers.
 - They can cook only so many dishes a minute. When that limit is reached, **everyone waits**.
+
+Pooja points at the third habit. "That was our beta. Two thousand phones had a key to the kitchen."
+
+"Couldn't we just tell the chef to stop making things up?" asks Neha.
+
+"You can tell them," says Arjun. "But the pantry is still empty, and the diner is still waiting. So they cook something."
 
 You would never let diners walk into the kitchen and shout at the chef. You put a few people and rules around them:
 
@@ -172,7 +174,7 @@ You would never let diners walk into the kitchen and shout at the chef. You put 
 
 > **Aha!** Every part in the kitchen exists because of one habit of the chef. If your model were fast, cheap, always right and listened only to you, you would need none of this. It is not, so you do.
 
-**Where the example does not fit:** a real chef knows when they are guessing and may say so. A model does not show the difference between a fact you gave it and one it made up.
+A real chef knows when they are guessing and may say so. But a model does not show the difference between a fact you gave it and one it made up.
 
 Both sound equally sure. So the checks in this chapter look at sources and rules, never at how sure the answer sounds.
 
@@ -269,7 +271,7 @@ That difference matters. A normal rate limit counts calls: "100 requests a minut
 
 > **In plain English:** the AI gateway is the one place every model call must pass. So you can put identity, budgets, failover (switch to a backup), caching and logs there once, for every app.
 
-**Where the example does not fit:** a door manager can look at a dish and see that it is burnt. The gateway cannot. It sees token counts, status codes and safety scores.
+A door manager can look at a dish and see that it is burnt. But the gateway cannot. It sees token counts, status codes and safety scores.
 
 It has no idea whether "gates open at 17:30" is true. Being correct is the job of the orchestration service, with grounding and checks. The gateway only guards the door.
 
@@ -278,7 +280,7 @@ It has no idea whether "gates open at 17:30" is true. Being correct is the job o
 A help question reaches the gateway from `ai-api`:
 
 1. **Who is calling?** The gateway checks the Microsoft Entra ID token (Azure login proof) and reads the id of the calling app. Only `ai-api` and `ai-writer-worker` are allowed.
-2. **Is there budget left?** `llm-token-limit` checks the caller's tokens-per-minute limit, so drafts can never take all the capacity from live fans. Over the rate limit, the caller gets **429** with a `Retry-After`. Over a quota for a longer period, it gets **403**.
+2. **Is there budget left?** `llm-token-limit` checks the caller's tokens-per-minute limit, so drafts can never take all the capacity from live fans. For example, 120 organisers ask for a draft at once, and a fan at the gate still gets an answer. Over the rate limit, the caller gets **429** with a `Retry-After`. Over a quota for a longer period, it gets **403**.
 3. **Is the input safe?** `llm-content-safety` sends the prompt to Azure AI Content Safety with **Prompt Shields** turned on. It blocks the prompt with a **403** if it looks like an attack or is too harmful.
 4. **Have we answered this already?** Only for the general FAQ operation, `llm-semantic-cache-lookup` looks for a saved answer to a question with nearly the same meaning. Answers are kept separate by event and language.
 5. **Which deployment?** The gateway sends the request to a **backend pool**. Priority 1 is the main deployment. If it is throttled (limited) or failing, its circuit breaker trips, using the deployment's own `Retry-After`. Traffic then **spills over** (moves) to priority 2.
@@ -433,7 +435,7 @@ Mohan asked for one thing: "Drafts must never slow down fans." So `ai-api` got a
 
 The leaked key is now impossible by design. No app holds a key, and Suresh turned off key-based access on the Foundry resources.
 
-**The result.** The first public drop with "Ask MelaPass" turned on was the Riverside T20 final. About 9,000 questions arrived in the first hour (illustrative). The main deployment hit its limit twice, for about 40 seconds each time.
+**The result.** The first public drop with "Ask MelaPass" turned on was the Riverside T20 final. About 1,600 questions arrived in the first hour (illustrative). The main deployment hit its limit twice, for about 40 seconds each time.
 
 Both times the breaker tripped, traffic moved to priority 2, and the error rate that fans saw stayed under 1%. The token dashboard showed, for the first time, exactly how many tokens each feature and each prompt version used.
 
@@ -503,7 +505,7 @@ At MelaPass this is `ai-api`, a new service on Azure Container Apps owned by Ami
 
 > **In plain English:** the app asks a question. The server decides how to ask the model. Prompts, keys and tools never leave the server.
 
-**Where the example does not fit:** a head waiter understands the dish they order. The orchestration service does not understand the answer it gets back. It can check shapes, sources, names and rules in code, but it cannot "taste" truth.
+A head waiter understands the dish they order. But the orchestration service does not understand the answer it gets back. It can check shapes, sources, names and rules in code, but it cannot "taste" truth.
 
 So it gets the facts itself and checks the answer against them, and does not just trust the model to be careful.
 
@@ -541,7 +543,7 @@ The model may well try, but the tool can only return the signed-in fan's booking
 **What goes wrong without care:**
 
 - **Prompts written inside the code.** Nobody can tell which version wrote which answer, and wording changes go out without tests. Keep prompts in files with versions, and send the version with every call.
-- **Too many tools.** Twenty-five tools "just in case" make the model slower and more likely to pick the wrong one. Give each feature only the few it needs.
+- **Too many tools.** Twenty-five tools "just in case" make the model slower and more likely to pick the wrong one. Give each feature only the few it needs. For example, "where's my ticket?" needs one tool, and it's called `get_my_bookings`.
 - **Tools that write (change data).** Suppose a help assistant can give refunds. Then one prompt injection (hidden order in text) can make it give refunds. MelaPass's assistant can only **read** bookings and **link** to the refund request form. A person or the normal refund process does the rest.
 - **A tool loop.** A confused model can ask for the same tool again and again. The part of the library that runs tools has a limit on rounds per request. Set it low (two or three for help) and check the current docs for its name and default.
 - **History that grows for ever.** Each turn sends the conversation again, so turn 20 costs far more than turn 1. `ai-api` keeps the last 6 turns and drops older ones. For long chats, a short summary of earlier turns is cheaper than the full text.
@@ -672,15 +674,13 @@ The model chooses whose events it sees. The tool takes `organiserId` as an input
 
 The visiting chef makes something up when nobody gives them ingredients. The beta's refund answer was exactly that. The model filled the gap with what ticket websites *usually* say. **Grounding** means giving the model the right facts with every question, and telling it to answer only from them.
 
-The usual way to do this is **retrieval-augmented generation (RAG)**. In one sentence: before you ask the model, you **search** your own documents for the parts that match the question. You put those parts into the prompt as sources. The model then writes an answer from the sources and cites (names) them.
-
-**In plain English:** the model does not know your business. For every question, your code finds the few paragraphs of your own documents that answer it. It gives them to the model with the question. It tells the model to answer only from those paragraphs, and to say which ones it used.
+The usual way to do this is **retrieval-augmented generation (RAG)**. The model does not know your business. For every question, your code finds the few paragraphs of your own documents that answer it. It gives them to the model with the question. It tells the model to answer only from those paragraphs, the **sources**, and to cite them (say which ones it used).
 
 **An everyday example:** a new worker at a festival information desk does not know the site. A good supervisor does not just hope they will remember. The supervisor gives them the site map and today's FAQ sheet, and the rule "if it is not on the sheet, call me on the radio".
 
 The sheet is the index, the rule is "no sources, no answer", and pointing at the line on the sheet is the citation.
 
-**Where the example does not fit:** the new worker notices when the sheet looks wrong ("gates at 3 a.m.?"). The model usually does not. It repeats a wrong source as faithfully as a right one, so someone must keep the sheet correct.
+The new worker notices when the sheet looks wrong ("gates at 3 a.m.?"). But the model usually does not. It repeats a wrong source as faithfully as a right one, so someone must keep the sheet correct.
 
 There are two pipelines (chains of steps). One fills the pantry ahead of time. The other uses it on every question.
 
@@ -736,7 +736,7 @@ A fan's bookings come from `booking-api` through a tool, at question time, with 
 - **A question about two events.** "Do Monsoon Beats and the T20 final both allow umbrellas?" needs passages from two events. A search filtered to one event id would miss half. `ai-api` notices more than one event in the question and searches each one.
 - **The indexer fails quietly.** If the re-index function fails, the index keeps the old gate time, and the assistant states it with full confidence. So the indexer's failures go to a dead-letter queue (a list of failed jobs) with an alert. Each passage also has a "last indexed" time that the test run checks.
 
-> **Boundary check:** RAG fixes **missing facts**. It does not fix wrong facts in your own documents. It does not make the model think better. It cannot help when the question needs data you chose to keep out of the index. Its quality is limited by search: if the right passage is not in the top five, no model will cite it.
+> **Boundary check:** RAG fixes **missing facts**. It does not fix wrong facts in your own documents. For example, if the refund page is a year old, the fan gets last year's rule, politely and with a source. It does not make the model think better. It cannot help when the question needs data you chose to keep out of the index. Its quality is limited by search: if the right passage is not in the top five, no model will cite it.
 
 > **Mini-challenge:** at 14:00 on the day, the Riverside T20 venue moves gate opening from 17:30 to 16:30. At 15:00 a fan asks the assistant when the gates open. Design it so the fan gets 16:30, even if the help article indexer has failed. Which source should answer this question?
 
@@ -773,7 +773,7 @@ AI safety works the same way: **several thin layers**, each cheap and not perfec
 - **Checks in code, not in the prompt.** "Please don't mention prices" in a prompt is only a request. A function that rejects any draft with a price is a rule. Rules live in code.
 - **A person where a mistake would hurt.** Some outputs carry low risk (a help answer with a link to the source). Some are public, stay for a long time and carry someone's name (an event description). Those need a person's approval before they go live.
 
-**In plain English:** no single safety check is good enough alone. So you use several cheap ones, each catching a different kind of problem. The most harmful actions need code or a person to agree, not only the model.
+**In plain English:** the model alone never decides about the most harmful actions. Code or a person must agree.
 
 | Restaurant check | Safety layer |
 |---|---|
@@ -784,7 +784,7 @@ AI safety works the same way: **several thin layers**, each cheap and not perfec
 | The manager tastes new dishes | **Human in the loop** |
 | The complaints book | **Monitoring and red teaming** (attacking your own system to find weak points) |
 
-**Where the example does not fit:** in a kitchen, ingredients do not try to fool the inspector. In an AI app, they can. A press kit or help article is an ingredient that may carry its own instructions. So "mark outside text as data" has no real match in a kitchen.
+In a kitchen, ingredients do not try to fool the inspector. But in an AI app, they can. A press kit or help article is an ingredient that may carry its own instructions. So the app marks all outside text as data.
 
 ### Safety layers: How It Works (The Flow)
 
@@ -838,6 +838,10 @@ Any one layer could fail. For the false offer to reach the event page, all four 
 - **Languages.** Classifiers work better in some languages than in others. Check the current docs for the languages that Prompt Shields and the harm categories support. Add attack prompts in your fans' languages to the golden set.
 - **Approval without reading.** A human check stops working when people click "approve" without reading. Measure it: if organisers approve 99% of drafts in under five seconds, the review screen needs to mark things more clearly. More drafts will not help.
 - **Answers that arrive in pieces.** A streamed answer is shown before the last sentence exists, so output checks can see only part of it. Anything about money or refunds is not streamed, as the warning below says.
+
+"Every check makes my fans wait," says Mohan. "Can we leave some out?"
+
+"For a gate time, the light checks are enough," says Arjun. "For a sentence about money, they aren't. There, the fan waits for the whole answer, and we check it first."
 
 > **Boundary check:** layers make a bad result less likely. They never make it impossible. Every layer also has a cost: delay for each check, false alarms that annoy honest users, and review time for people. Use the heavy layers (human approval, no streaming) only where a mistake is public, lasting or about money.
 
@@ -901,9 +905,17 @@ The fix is **asynchronous request-reply** (answer later). You met it in the Desi
 | The cooks | `ai-writer-worker` replicas, which share the queue (competing consumers) |
 | The "ready" screen | `GET /drafts/{id}` returning Queued, Writing, NeedsReview or Failed |
 
+"So `202` means that the draft is ready," says Neha.
+
+"`202` means that we've taken your order," says Amit. "You're holding a buzzer. Please don't bite it."
+
+"And if the organiser clicks a second time?"
+
+"Then they get the same buzzer again, and not a second burger."
+
 > **In plain English:** if the answer takes longer than a person wants to watch a spinner, give them a ticket number and let them do something else.
 
-**Where the example does not fit:** a burger cook does not disappear halfway through your order. A worker can. A replica can be restarted in the middle of a draft, and the message returns to the queue for someone else. So, unlike a burger shop, every step must be safe to run twice.
+A burger cook does not disappear halfway through your order. But a worker can. A replica can be restarted in the middle of a draft, and the message returns to the queue for someone else. So, unlike a burger shop, every step must be safe to run twice.
 
 ### Async generation: How It Works (The Flow)
 
@@ -1075,7 +1087,7 @@ One day, 120 organisers set up summer events. The queue grew to about 90 drafts,
 
 **Avoid it when:** the user is in a live conversation. Stream instead, so the first words arrive quickly.
 
-**Rule of thumb:** stream what people watch, and queue what people wait for.
+**Rule of thumb:** stream what people watch, and queue what people wait for. For example, a fan at the gate watches the words arrive. An organiser sets up a seat map while the draft waits in the queue.
 
 ## Piece 6: Observability and evaluation
 
@@ -1083,13 +1095,19 @@ One day, 120 organisers set up summer events. The queue grew to about 90 drafts,
 
 ### Observability: what to record
 
-Normal services fail loudly. AI features usually fail **quietly**: the call succeeds, the answer reads well, and it is wrong. So you need **observability** (recording what happened on each call) and **evaluation** (measuring how good the answers are).
+"When booking fails, my phone rings," says Suresh. "When the assistant gives a wrong answer, my phone is silent."
 
-**In plain English:** you cannot fix answers you cannot see, and you cannot trust a change you have not measured. Observability records what happened on each call. Evaluation gives the answers a score, before and after every change.
+"So you sleep better," says Mohan.
+
+"No. Now I wake up because it's quiet."
+
+AI features usually fail **quietly**: the call succeeds, the answer reads well, and it is wrong.
+
+**In plain English:** you cannot fix answers you cannot see, and you cannot trust a change you have not measured. So you record every call, and you give the answers a score before and after every change.
 
 **An everyday example:** a pharmacy records the batch number of every medicine it gives out. Most days nobody looks. When a batch turns out to be faulty, that record shows in minutes which patients got it. Prompt version, deployment and sources are your batch numbers.
 
-**Where the example does not fit:** a medicine batch is either faulty or not. Answers are graded on a scale. The same prompt can write a good answer and a poor one on the same day. So evaluation looks at many answers, never one.
+A medicine batch is either faulty or not. But answers are graded on a scale. The same prompt can write a good answer and a poor one on the same day. So evaluation looks at many answers, never one.
 
 For every model call, `ai-api` and the gateway record:
 
@@ -1154,7 +1172,7 @@ flowchart LR
   gate -->|"no"| back
 ```
 
-> **Boundary check:** a golden set proves only what it contains. Passing it means "no worse on the questions we thought of", not "correct". Live grading checks only a sample, so a rare failure can stay hidden for weeks. And thumbs-down buttons are pressed by annoyed people, not by a fair mix of fans.
+> **Boundary check:** a golden set proves only what it contains. Passing it means "no worse on the questions we thought of", not "correct". For example, if no test question asks about umbrellas, a wrong umbrella answer passes too. Live grading checks only a sample, so a rare failure can stay hidden for weeks. And thumbs-down buttons are pressed by annoyed people, not by a fair mix of fans.
 
 > **Mini-challenge:** prompt v9 scores 0.91 groundedness on the 300 questions, against 0.90 for v7. Correctness is the same. On the 60 attack prompts, v9 refuses 57 and v7 refused 59. Amit says, "Average it out, v9 is better overall." Do you release it?
 
@@ -1172,7 +1190,7 @@ A change must be as good as or better than the current version on the golden set
 
 ## Piece 7: Cost and latency controls
 
-You pay and wait for every piece of text the model reads and writes. This section shows how to keep both small. **Latency** means the waiting time.
+**Latency** means the waiting time. A model costs you money and time, and often for the same reason: too much text.
 
 ### Cost and latency: the levers
 
@@ -1180,9 +1198,13 @@ You pay and wait for every piece of text the model reads and writes. This sectio
 
 **An everyday example:** a taxi meter counts distance and time. You cannot argue with the meter, but you choose the route, whether to share, and whether you needed a taxi at all. Tokens are the distance, and the model's size is the taxi's price rate.
 
-**Where the example does not fit:** a taxi charges the same in every direction. A model charges input and output tokens at different rates. Output is usually the slower and more expensive part. So limiting the answer matters more than shortening the question.
+A taxi charges the same in every direction. But a model charges input and output tokens at different rates. Output is usually the slower and more expensive part. So limiting the answer matters more than shortening the question.
 
-Every model call costs tokens and seconds. Both grow with the size of the prompt, the answer and the model. This chapter gives no prices, because they change too often. Read the current price list and estimate the cost per request from your own token counts. The ways to control cost, however, stay the same.
+"What does one question cost?" asks Sunita.
+
+"It depends," says Arjun. "Here's on what: how much we send, how much comes back, and how big the model is."
+
+This chapter gives no prices, because they change too often. Read the current price list and estimate the cost per request from your own token counts. The ways to control cost, however, stay the same.
 
 | Control | What it does | At MelaPass |
 |---|---|---|
@@ -1225,7 +1247,7 @@ Here is where the 450 ms goes, measured on traces (illustrative). `mobile-bff` t
 - **Sending to the small model by mistake.** A router is the part that picks a model. If it sends a hard question to the small model, you save tokens and lose the fan. Test the router itself on the golden set. Send questions that it is unsure about to the larger model.
 - **Hidden tokens.** Some models use tokens for internal thinking that you pay for but never see in the answer. Check the current docs for how your model reports them. Plan budgets from the usage numbers, not from the visible text.
 
-> **Boundary check:** every control gives up something. A smaller model may fail the golden set. A cache saves nothing if few questions repeat. You pay for reserved capacity even when you do not use it. Streaming feels faster but does not shorten the total time. Measure first, then use the control the numbers point to.
+> **Boundary check:** every control gives up something. A smaller model may fail the golden set. A cache saves nothing if few questions repeat. For example, "where's my ticket?" comes all day long, but every fan needs a different answer. You pay for reserved capacity even when you do not use it. Streaming feels faster but does not shorten the total time. Measure first, then use the control the numbers point to.
 
 > **Mini-challenge:** after a release, the prompt caching discount on help questions drops from most requests to almost none. Time to first token rises by about 300 ms. The only prompt change was a pull request called "personalise greeting". What happened?
 
@@ -1241,9 +1263,11 @@ So every request pays full price and full waiting time for the 600-token system 
 
 ## Where each piece runs on Azure
 
-Here you match each part to an Azure service. Use the table first, then follow the diagram.
+Sunita counts the rows of this table. "Twelve! Are we buying twelve new things?"
 
-Here is the whole reference architecture as MelaPass runs it, with the exact service and resource names.
+"Three," says Arjun. "Foundry for the models, AI Search for our own pages, and Content Safety for the checks. Then we write two small services, `ai-api` and `ai-writer-worker`. The other services are already here, and most of them get one more job."
+
+These are the exact service and resource names at MelaPass:
 
 | Piece | Azure service | MelaPass resource | Why this one |
 |---|---|---|---|
@@ -1304,12 +1328,10 @@ Every resource uses managed identities and private endpoints (private network ad
 
 ## Which pieces do you need at each stage
 
-You don't need every part on day one. This table shows what to add as your feature grows.
-
 > [!TIP]
 > Even a first test version should keep keys and prompts on the server, never in the app.
 
-Not every app needs every part on day one. Here is the honest view, from MelaPass's journey and from what usually works elsewhere.
+Not every app needs every part on day one. Find your stage in the first line, read that column down, and stop there. The table comes from MelaPass's journey and from what usually works elsewhere.
 
 | Piece | Stage 1: prototype, internal users only | Stage 2: first feature live for customers | Stage 3: several AI features or teams | Stage 4: regulated, or very high traffic |
 |---|---|---|---|---|
@@ -1361,7 +1383,7 @@ An **anti-pattern** is a common design that looks fine but causes trouble. Each 
 
 ## War stories
 
-These short stories show how AI features can go wrong in real use. Look for the lesson in each one.
+The first two happened at MelaPass. The third happened to an airline, and Sunita has it on the wall.
 
 > **War story: the gate time from the wrong event.** A month after launch, a fan asked "what time do the gates open?" on the Holi Colour Run page. The fan was told 17:30, which was the Riverside T20 gate time. The FAQ operation's semantic cache was separated by language but not by event. The two questions had exactly the same words. Nobody was harmed, but three fans arrived early. Amit added `vary-by` on the event id. Suresh added a golden-set case that asks the same question for two events. The cache lifetime was reduced to 10 minutes. The lesson: "similar question" is not "same answer".
 
@@ -1471,7 +1493,7 @@ Add golden-set cases that ask the same question for two different events. Withou
 
 ## Where to go deeper
 
-These links are optional. They lead to whole tracks on the separate parts.
+Are your answers wrong? Start with the RAG track. You can't say how good they are? Start with the LLMOps track.
 
 - [The Azure AI Playbook](#azure-big-picture): building AI features on Azure from zero, including [API Management as your AI gateway](#azure-production/h-api-management-as-your-ai-gateway), [Prompt Shields](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer) and [the go-live checklist](#azure-production/h-the-go-live-checklist).
 - [The RAG track](#rag-story) covers grounding in full live-system detail. It goes from [RAG vs long context vs fine-tuning](#rag-vs-long-context) to [multimodal, latency and resilience](#rag-multimodal-latency). That last chapter builds the gateway's pool, limits and semantic cache in full.

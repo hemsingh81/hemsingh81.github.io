@@ -112,7 +112,7 @@
           { by: "sudhir", say: "Must the customer wait for it? If not, announce it.", do: (s) => s.show("l1") },
           { by: "ganesh", say: "And a new listener needs no change at checkout.", gap: 0.7, do: (s) => s.show("l2") },
           { by: "milind", say: "Wonderful! Then I have three more wishes.", gap: 0.9, do: (s) => { s.show("l3", "w0", "w1", "w2"); s.on("lw", "hop"); } },
-          { say: "That's the story in three minutes. The chapter shows you how to build it.", do: (s) => { s.off("lw", "hop"); s.cam(); } },
+          { say: "On the page, two fans want seat F12 at the same moment. And there's only one line 24.", do: (s) => { s.off("lw", "hop"); s.cam(); } },
         ] },
     ] };
 })();

@@ -5,7 +5,7 @@ date: 2026-12-06
 summary: How MelaPass gave its web site, mobile app and venue scanners one safe front door with Azure Front Door and Azure API Management. Web and mobile each got their own backend-for-frontend, and the gateway was kept from turning into a new monolith.
 ---
 
-When you have several services, every app has to find them and sign in to them. This chapter shows you one shared front door, and a small helper for each kind of app.
+You want to make one sandwich. The bread is in one shop, the cheese in the next, and the tomatoes in a third. And each shop sells only full boxes. Many apps get their data like this. After this page, you can put one front door in front of all your services and give each app a small helper. And you can say what must never go into either of them.
 
 ## Learning objectives
 
@@ -57,8 +57,6 @@ The big danger is that the gateway slowly collects business rules until it becom
 
 ## The MelaPass moment
 
-This story shows the problem first. A phone on a weak signal has to make many calls before it can show one screen.
-
 It is Monday, 09:30. Pooja puts her phone in the middle of the meeting table, screen up, and starts a stopwatch. The event home screen shows a loading circle.
 
 Somebody coughs. Somebody checks their own phone. At eight seconds, the page finally appears.
@@ -90,9 +88,9 @@ The scanners called `booking-api` directly, with an API key that had been in a c
 
 **And the business wants more.** **Mohan**, the product manager, has signed twelve new venues. Each wants to connect its own scanners and see its own sales. "I need a partner API by the summer," he says, "with keys we can give out and take back."
 
-**Neha**, the junior developer, asks the first question. "Can't each service just add rate limiting and token checks properly? We would fix it five times, but at least it is fixed."
+**Neha**, the junior developer, asks the first question. "Can't each service just add rate limiting and token checks properly? We would fix it three times, but at least it is fixed."
 
-"You could," says **Arjun**, the principal architect. "Then you would have five copies of the same security code, kept the same by five teams. And the scanners would still need to know where every service is. Think of a festival. You do not let people climb the fence anywhere they like and check wristbands at every food stall. You build one main gate."
+"You could," says **Arjun**, the principal architect. "Then you would have three copies of the same security code, kept the same by three teams. And the scanners would still need to know where every service is. Think of a festival. You do not let people climb the fence anywhere they like and check wristbands at every food stall. You build one main gate."
 
 He draws the plan:
 
@@ -174,7 +172,9 @@ An **API gateway** is that gate for your APIs. It is one address that every clie
 - answers some common questions from a cache (saved copy);
 - keeps old versions of the API working while the services behind it change.
 
-Where the analogy does not fit: a steward checks your wristband once, and then you walk freely. A gateway checks **every** request, thousands a second. So each check must be cheap.
+"The steward checks my wristband once," Neha says. "Then I walk around all day."
+
+"Our gateway checks **every** request, thousands a second," Arjun says. "So each check must be cheap."
 
 That is why API Management checks a token's digital signature using signing keys it has already downloaded. It does not ask Entra ID about each call.
 
@@ -203,11 +203,15 @@ Here are the five jobs, one line each.
 
 What the gateway must **not** do is just as important. It does not decide prices, check seat availability or calculate refunds. Those are business rules, and they belong in services. The stewards at the gate do not cook the food.
 
-> **Boundary check:** a gateway protects only the traffic that passes through it. It cannot help with a service that still has a public address. It cannot help with calls between services inside the network. It cannot make a slow backend fast. It is a door. It does not fix what is behind it.
+"So my home screen is fast now?" Pooja asks.
+
+"Not yet," Arjun says. "The gateway is a door. It doesn't repair what is behind it."
+
+> **Boundary check:** a gateway protects only the traffic that passes through it. It cannot help with a service that still has a public address. It cannot help with calls between services inside the network.
 
 **Edge cases and exceptions:**
 
-- **Caching something personal.** A cached "my tickets" response given to the next fan who asks the same URL is a data leak. Cache only public answers, or make the caller part of the cache key.
+- **Caching something personal.** A cached "my tickets" response given to the next fan who asks the same URL is a data leak. For example, one fan sees another fan's seat numbers. Cache only public answers, or make the caller part of the cache key.
 - **Big uploads.** A 14 MB seat-map file sent through the gateway uses up its capacity and request limits (check the current docs). Let the client upload straight to Blob Storage with a short-life link. This is the claim check from [Chapter 8](#arch-data-workflow-patterns).
 - **Versions in the path or a header?** `/v1` in the path appears in every log and is easy to cache. A version header (a hidden field in the request) keeps URLs clean, but is easy to forget in cache keys and support tickets. MelaPass chose the path.
 
@@ -290,7 +294,7 @@ A fan's `GET /mobile/v1/events/holi-colour-run/home` gets rules from four levels
 | "MelaPass Mobile" API | 20 calls every 10 seconds for this fan | 429 |
 | The `home` operation | Nothing extra. Public parts could be cached here. | — |
 
-The `<base />` element in each policy links the levels. It means "run the outer level's rules here". If you leave it out of one API's policy, the outer rules stop running for that API, including the Front Door check. No error appears. So check every policy change for a missing `<base />`.
+The `<base />` element in each policy links the levels. It means "run the outer level's rules here". If you leave it out of one API's policy, the outer rules stop running for that API, including the Front Door check. No error appears. For example, somebody writes a policy for a new API and forgets this one line. So check every policy change for a missing `<base />`.
 
 #### Auth offload is not one check for everyone
 
@@ -320,7 +324,7 @@ So the web site gets a cookie, and `web-bff` does the token work. You will see t
 
 - API Management answers the extra calls with **HTTP 429 Too Many Requests** and a `Retry-After` header (how long to wait).
 - `booking-api` never sees the flood.
-- The other eleven venues, and every fan, continue as normal.
+- All other venues, and every fan, continue as normal.
 - Suresh gets an alert naming the venue, and Mohan calls the venue's IT team.
 
 **A backend is slow.** If `mobile-bff` takes too long, API Management stops waiting after a set time (timeout). It returns an error quickly, instead of keeping thousands of connections open. API Management backends can also have a circuit breaker rule.
@@ -350,7 +354,7 @@ The limit changes "one caller behaving badly" into "one caller waiting". Everybo
 
 - **A client that ignores `Retry-After`** keeps calling and keeps getting cheap 429s. The gateway can handle this, but the client's own users see errors. So publish the retry rules in the developer portal.
 - **A limit set from an average.** A limit based on a quiet Tuesday will block real traffic on the busiest day. Set it from the peak, with some extra room. Watch how often good callers get 429.
-- **Shared identity.** If many devices share one key, they share one limit. Limit by the most exact identity you have: the fan, then the device's certificate, then the venue.
+- **Shared identity.** If many devices share one key, they share one limit. For example, one wild scanner also stops the seven good scanners next to it. Limit by the most exact identity you have: the fan, then the device's certificate, then the venue.
 
 > **Mini-challenge:** Mohan signs a stadium with 30 scanners at its main gate. At 18:00 the gates open, and each scanner reads about one ticket a second. The "Venue Partners" limit is 20 calls a second for each venue. What happens in the next ten minutes, and what would you change?
 
@@ -383,6 +387,10 @@ Beginners often mix these up, because they all "sit in front". Each one reads a 
 - **Application Gateway** is a receptionist in one building. It reads the address on each envelope (the web request's host and path) and sends it to the right office. It has a security guard (WAF). It lives inside your virtual network (your private network in Azure) in one region.
 - **Azure Front Door** is a set of entrances in every town. Each fan uses the nearest one. It reads web requests, has a WAF, saves files, and sends traffic to the nearest healthy region.
 - **Azure API Management** is a helpful desk for APIs. It knows each caller by name (token or key) and by plan (product). It knows how often they may call, which version they use, and how to change a request. It thinks in APIs, not in web sites.
+
+"And which of the four is the best?" Neha asks.
+
+"Who is better, the traffic officer or the receptionist?" Arjun asks back. "They do different jobs. Look for the rows where only one of them says yes."
 
 | | Load Balancer | Application Gateway | Front Door | API Management |
 |---|---|---|---|---|
@@ -452,7 +460,13 @@ API Management comes in two families. A tier is a price and feature level. The *
 
 MelaPass picked **Standard v2 with two units** for the live system, and a Developer tier instance for testing. With two units, one can fail and the front door stays up.
 
-A **unit** is a slice of capacity that you pay for even when no traffic arrives. So, unlike Functions, the gateway costs money even when it is idle. Sunita accepted this after Arjun compared it with "one bad scanner update stopping a Saturday sale".
+A **unit** is a slice of capacity that you pay for even when no traffic arrives. So, unlike Functions, the gateway costs money even when it is idle.
+
+"We pay for it at night, when nobody buys a ticket?" Sunita asks.
+
+"Yes," Arjun says. "Now compare it with one bad scanner update that stops a Saturday sale."
+
+Sunita accepts the two units.
 
 > **Boundary check:** you cannot just slide from one tier to another. Moving between the classic and v2 families is more like a migration (moving to a new system) than changing a setting. Check the current docs for what can be changed in place. So choose the family with next year's networking and regions in mind.
 
@@ -665,7 +679,7 @@ If finance is late, the managing director's assistant still delivers the page, w
 
 That is a **backend-for-frontend (BFF)**: a small service that works for **one kind of client**. It calls several services for the client, combines the answers, removes what that screen does not show, and formats them the way that client likes.
 
-Where the analogy does not fit: an assistant can wait all morning for finance. A BFF has a few hundred milliseconds. So it must decide in advance which parts of the page can be left out when a department is late.
+An assistant can wait all morning for finance. A BFF has a few hundred milliseconds. So it must decide in advance which parts of the page can be left out when a department is late. For example, the phone can show the event without "your tickets", but not without the title and the start time.
 
 | In the company | In MelaPass |
 |---|---|
@@ -701,7 +715,7 @@ How does a BFF differ from the gateway?
 
 **Edge cases and exceptions:**
 
-- **A BFF that starts storing data.** It is tempting to cache event details inside `mobile-bff`. Then each app has its own copy of the truth, and each one gets old at its own speed. Keep BFFs stateless (they keep no data between requests). `web-bff`'s session store holds sessions (signed-in users) and nothing else.
+- **A BFF that starts storing data.** It is tempting to cache event details inside `mobile-bff`. Then each app has its own copy of the truth, and each one gets old at its own speed. For example, the phone shows the new start time, and the web site still shows the old one. Keep BFFs stateless (they keep no data between requests). `web-bff`'s session store holds sessions (signed-in users) and nothing else.
 - **A tablet app arrives.** A tablet usually shares `mobile-bff`, with an endpoint shaped for its bigger screen. Give it its own BFF only when a separate team or very different screens need it.
 
 ### Backend-for-frontend: How It Works (The Flow)
@@ -1045,6 +1059,12 @@ As usual, Sunita asked about cost. Two extra container apps cost very little, be
 
 ### Backend-for-frontend: Trade-offs (Pros & Cons)
 
+Suresh isn't happy yet. "Two more services. So two more things can wake me at 3 a.m."
+
+"Not `mobile-bff`," Pooja says. "It belongs to my team. If it breaks, you wake me."
+
+That is the deal in this table. Each app team gets its freedom, and also the work that comes with it.
+
 | | Pros | Cons |
 |---|---|---|
 | **Delay** | One round trip from the device. Calls run at the same time inside Azure. | One more step for every call. The BFF waits for the slowest required service. |
@@ -1069,6 +1089,10 @@ As usual, Sunita asked about cost. Two extra container apps cost very little, be
 - you would put business rules in it (prices, refunds, seat rules), because they would become different in each BFF;
 - the "client" is an outside party, such as a venue's scanner software. Give them a stable partner API instead.
 
+"But I have twelve new venues," Mohan says. "Do we build twelve BFFs?"
+
+"None," says Pooja. "My BFF changes whenever my screens change. A venue wants an API that stays the same."
+
 **Edge cases and exceptions:**
 
 - **GraphQL instead of BFFs.** With GraphQL, one endpoint lets each client ask for exactly the fields it wants. It replaces shaping for each app with one shared schema (data description). That schema then needs its own owner and its own limits on expensive queries. It is a different set of trade-offs, not a free one.
@@ -1082,7 +1106,7 @@ As usual, Sunita asked about cost. Two extra container apps cost very little, be
 
 ## The "gateway becomes a monolith" trap
 
-It's tempting to add one small rule to the gateway, and then another. This section shows why that ends badly.
+Nobody plans to build a second monolith. It begins with one small, friendly request.
 
 > [!CAUTION]
 > Keep prices, seats and refunds out of the gateway. Those rules belong in the services.
@@ -1157,7 +1181,7 @@ Then there are two copies to keep the same. The booking team spent four days and
 > - checking a request against its JSON schema;
 > - sending 5% of traffic to a new version (a canary, meaning a small test group).
 >
-> The test is: does the rule need to know what a ticket, a seat or a price **means**?
+> The test is: does the rule need to know what a ticket, a seat or a price **means**? For example, "20 calls every 10 seconds" also works for a shop that sells shoes. "Block F is full" doesn't.
 
 **Edge cases and exceptions:**
 
@@ -1183,7 +1207,7 @@ The head start is a business decision about who may buy when. So it belongs in t
 
 ## Common mistakes
 
-These are the traps teams meet after adding a gateway or a BFF. Each one has a fix.
+You've already seen number 8: it crashed the older phones. And Neha's question about one BFF for everybody leads to number 5.
 
 1. **Leaving services public "for now".** The gateway is in place, but the services still have public addresses, so attackers simply go around it. **Fix:** make services internal (Container Apps internal ingress) and accept traffic only from the gateway. Also check that API Management accepts traffic only from your Front Door.
 2. **Rate limiting by IP address behind Front Door.** Every request seems to come from Front Door's addresses, so thousands of fans share one limit. **Fix:** limit by something that identifies the caller. Use the token's subject, the subscription key, or Front Door's client IP header (check the current docs for its name).

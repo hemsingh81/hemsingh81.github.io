@@ -121,7 +121,7 @@
           { by: "sudhir", say: "Several teams wait for each other? Then split, one piece at a time.", do: (s) => s.show("l1", "l2") },
           { by: "ganesh", say: "But a team of four doesn't need this.", gap: 0.7, do: (s) => s.show("l3") },
           { say: "And the wrong letter? Today it's gone in one afternoon, without Tuesday.", gap: 0.9, do: (s) => { s.show("s"); s.on("s", "hop"); setTimeout(() => s.move("s", -130, 0), 2000); } },
-          { say: "That's the story in three minutes. The chapter shows you how to build it.", do: (s) => { s.hide("s"); s.cam(); } },
+          { say: "On the page, the card partner isn't broken, only slow. And that's much worse.", do: (s) => { s.hide("s"); s.cam(); } },
         ] },
     ] };
 })();

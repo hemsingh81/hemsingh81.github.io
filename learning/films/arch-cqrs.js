@@ -107,7 +107,7 @@
           { by: "sudhir", say: "Do many look, and few change something? Then give each its own path.", do: (s) => s.show("l1") },
           { by: "pournima", say: "But only for the busy pages.", gap: 0.6, do: (s) => s.show("l2", "l3") },
           { say: "And the vault? It's a vault again.", gap: 0.9, do: (s) => { s.show("shut", "umb"); } },
-          { say: "That's the story in three minutes. The chapter shows you how to build it.", do: (s) => s.cam() },
+          { say: "On the page, the noticeboard stops for five minutes. And the people who buy don't even notice.", do: (s) => s.cam() },
         ] },
     ] };
 })();

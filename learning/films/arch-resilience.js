@@ -109,7 +109,7 @@
           { by: "sudhir", say: "You call somebody else's service? It will be slow one day.", do: (s) => s.show("l1") },
           { by: "ganesh", say: "Short wait, then a clear answer.", gap: 0.6, do: (s) => s.show("l2", "l3") },
           { by: "rajendra", say: "And my bread is warm today.", gap: 0.9, do: (s) => { s.hide("back"); s.show("warm"); s.cam(); } },
-          { say: "That's the story in three minutes. The chapter shows you how to build it.", do: (s) => s.cam() },
+          { say: "On the page, the same bad morning runs again, minute by minute. This time, the seat map stays open.", do: (s) => s.cam() },
         ] },
     ] };
 })();

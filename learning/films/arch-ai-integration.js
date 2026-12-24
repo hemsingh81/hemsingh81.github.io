@@ -112,7 +112,7 @@
           { by: "sudhir", say: "Your assistant speaks for you? Then give it your facts.", do: (s) => s.show("l1") },
           { by: "rupali", say: "And \"I don't know\" is a good answer.", gap: 0.7, do: (s) => s.show("l2", "l3") },
           { say: "And the chef? Today he cooks from the menu. Only the hat has grown a little.", gap: 0.9, do: (s) => { s.hide("lid"); s.show("curry"); s.move("hat", 0, 0, 1.22); } },
-          { say: "That's the story in three minutes. The chapter shows you how to build it.", do: (s) => s.cam() },
+          { say: "On the page, two fans ask the same question, word for word. One of them gets the wrong gate time.", do: (s) => s.cam() },
         ] },
     ] };
 })();

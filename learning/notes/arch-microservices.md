@@ -5,7 +5,7 @@ date: 2026-12-06
 summary: Split MelaPass's one big app into catalogue-api, booking-api, payments-api, tickets-worker and notify-worker on Azure Container Apps. Learn how to draw service boundaries, choose sync or async calls, give each service its own data, deploy each one on its own, and know when AKS is worth it.
 ---
 
-One big app is simple until many people need to change it at the same time. This chapter shows you how to split it into small services, and what that split will cost you.
+It is Thursday, 16:40. Neha finds one wrong letter in the ticket email, takes it out and asks, "Can it go live today?" Amit opens the release calendar. After this page, you can split one big app into small services, decide where each one ends, and say what the split costs.
 
 ## Learning objectives
 
@@ -52,8 +52,6 @@ Between month 10 and month 14, MelaPass split its monolith (one big app) into fi
 
 ## The MelaPass moment
 
-This story shows why the team wants to change. A one-letter fix has to wait days, and it restarts checkout too. You'll also see the plan: move one service at a time.
-
 It is Thursday, 16:40, a week after the drop (a big ticket sale). Neha's fix changes only one letter: the confirmation email says "Diwali on the Commons".
 
 Amit checks the release calendar and is not happy. "Next window is Tuesday. Forty-five-minute build, full regression (testing everything again), and we restart checkout to fix a typo in an email."
@@ -99,7 +97,7 @@ Arjun is very clear on one point: **no big-bang rewrite** (rewriting everything 
 - You keep cooking in the old kitchen until the new one works.
 - You never break all the walls in one weekend.
 
-Where the analogy breaks: rooms don't phone each other. Moved services do, over the network. So every slice you move adds a call that can fail.
+But a new bathroom never has to phone the kitchen. A moved service does, over the network. So every slice you move adds a call that can fail.
 
 ```text
  Month 10    Month 11    Month 12    Month 13    Month 14
@@ -198,7 +196,11 @@ Now think of a **food court** in a shopping centre:
 
 That is microservices. Each stall is a service. The whole food court is the product.
 
-Where the analogy breaks: in a food court, you can see the dosa cook nod when you ask a question. Between services, a question can get lost, arrive twice, or get an answer after you stopped waiting. Often you can't tell which happened. Most of this track is about living with that.
+"So it's easy," says Neha. "The noodle bar asks, the dosa cook nods, done."
+
+"In a food court, you can see the nod," says Arjun. "Between services, your question can get lost or arrive twice. Or the answer comes after you stopped waiting. And often you can't tell which happened."
+
+Most of this track is about living with that.
 
 ### Mapping the analogy to software
 
@@ -214,7 +216,9 @@ Where the analogy breaks: in a food court, you can see the dosa cook nod when yo
 | The food court signs and entrance | **Azure Front Door** (and, from month 16, API Management) | One front door for fans. It sends each request to the right stall. |
 | The food court management office | The **Container Apps environment** `cae-melapass-prod-uks` | Shared building services: power, network and logging. |
 
-> **In plain English:** Microservices means you build one product from small, separate apps. Each does one job, keeps its own data, and can be changed and scaled on its own.
+"Which row will hurt us most?" asks Amit.
+
+"The fridge," says Arjun. "On Monday, everybody agrees with it. On Friday, somebody needs just one number from another team's database."
 
 ### Service boundaries in plain words
 
@@ -225,7 +229,7 @@ Arjun gives the team five simple rules.
 1. **Split by business job, not by technical layer.** "Sell seats" is a good service. "Database service" or "validation service" is not, because every feature would need to call it.
 2. **Things that change together stay together.** When an organiser edits an event, prices and seat maps change together. So both belong in `catalogue-api`.
 3. **One sentence, no "and".** Describe what the service does. If you need "and", it may be two services. If two services can do nothing useful without each other, they may be one.
-4. **One team can own it.** A service should be small enough for one team to fully understand, build, deploy and be on call for.
+4. **One team can own it.** A service should be small enough for one team to fully understand, build, deploy and be on call for. For example, when `tickets-worker` stops, Fulfilment gets the call, not Checkout.
 5. **It owns its data.** If a service needs another service's data, it asks through an API or listens for events. It never reads the other service's tables.
 
 Here is how MelaPass's five services pass that test:
@@ -304,9 +308,7 @@ Ten words appear again and again when an app becomes several services. Each has 
 
 ## How It Works (The Flow)
 
-Now you'll follow one purchase through the new design. Watch which calls wait for an answer and which only send a message.
-
-Let's follow one purchase through the month-14 design. A fan wants two tickets for the **Riverside T20** semi-final. (The final comes later, in [Chapter 7](#arch-resilience), and it is not a calm day.)
+Let's follow one purchase through the month-14 design. Watch which calls wait for an answer and which only send a message. A fan wants two tickets for the **Riverside T20** semi-final. (The final comes later, in [Chapter 7](#arch-resilience), and it is not a calm day.)
 
 ### The request, step by step
 
@@ -325,7 +327,7 @@ Steps 1 to 5 happen while the fan waits, usually in well under a second. Steps 6
 
 **The everyday analogy:** you buy a suit that needs to be altered. You pay and leave with a receipt today. The tailor does the work in the back room and sends you a text when it is ready. The till never waits for the tailor.
 
-Where the analogy breaks: a tailor remembers your face. A worker remembers nothing. So the message must wait in the broker until the work is done.
+But a tailor remembers your face. A worker remembers nothing, so the message must wait in the broker until the work is done.
 
 Here is a rough time budget for a calm afternoon (illustrative):
 
@@ -333,7 +335,11 @@ Here is a rough time budget for a calm afternoon (illustrative):
 - About 300 ms of that is one hop: the card payment partner.
 - Everything MelaPass owns adds up to about 65 ms.
 
-So a faster database would hardly help. A second partner call on this path would double the wait. And the first timeout belongs on the payment call.
+"Then let's buy a faster database!" says Neha.
+
+"All our own parts together take 65 ms," says Amit. "The card partner alone takes 300. A faster database would hardly help."
+
+A second partner call on this path would double the wait. And the first timeout belongs on the payment call.
 
 > **Boundary check:** to the fan, steps 1 to 5 look like one action. In fact they are five separate writes and calls, with no transaction (all succeed or all fail) around them. A crash between any two leaves the system half-done. Nothing in this design cleans it up yet. Chapter 8's saga and outbox exist for exactly this gap.
 
@@ -475,7 +481,7 @@ One rule makes microservices independent. It is also the rule teams break most o
 
 **The everyday analogy:** the pizza chef wants to know if the dosa stall has paneer left. He asks the dosa cook. He does not open their fridge. The cook may have promised that paneer to an order already, and only the cook knows.
 
-Where the analogy breaks: with a real fridge, you can see someone open the door. You can't see that with a database. So in software, the "door" is permissions. Each service's identity can reach its own database and nothing else.
+With a real fridge, you can see someone open the door. You can't see that with a database. So in software, the "door" is permissions. Each service's identity can reach its own database and nothing else.
 
 ```text
 +-------------+   +-------------+   +--------------+
@@ -580,13 +586,13 @@ If something looks wrong, they send all traffic back to revision 41 in seconds. 
 
 > **In plain English:** Each service releases on its own schedule. A change to one service can't break the deploy of another. To roll back, you send traffic to the earlier version.
 
-The catch: services now call each other through **contracts** (the shape of an API or a message). A deploy can't break another service's deploy. But it **can** break another service's **calls** if the contract changes.
+The catch: services now call each other through **contracts** (the shape of an API or a message). A deploy can't break another service's deploy. But it **can** break another service's **calls** if the contract changes. For example, a new field in `OrderPlaced` hurts nobody. A renamed one can stop `tickets-worker`.
 
 So the team follows one rule. Add fields freely. Never remove or rename a field in the same release. Old and new versions must be able to run side by side.
 
 **The everyday analogy:** a contract is like a train timetable. The company can add an 08:40 train at any time. It can't quietly cancel the 08:15 that people plan around. It must announce it, run both, and then remove the old one.
 
-Where the analogy breaks: code that calls you does not read notices. So you need telemetry (usage data from the app) or contract tests to know who still uses the old field.
+But code that calls you doesn't read notices. So you need telemetry (usage data from the app) or contract tests to know who still uses the old field.
 
 #### Worked example: renaming a field without breaking anyone
 
@@ -640,7 +646,11 @@ sequenceDiagram
   Tix->>Tix: Make PDF and publish TicketIssued
 ```
 
-The diagram shows the async link doing its job. The fan gets an answer before `tickets-worker` even knows the order exists. The message waits in the broker while the worker is down. It arrives when the worker returns. In month 9, a PDF problem took checkout down with it.
+Suresh reads it twice. "The worker is down for two minutes, and my phone stays quiet?"
+
+"The message waits in the broker and arrives when the worker returns," says Arjun. "And the fan already has an answer. Checkout doesn't even know that the worker was away."
+
+In month 9, a PDF problem took checkout down with it.
 
 **Failure 2: a synchronous dependency is slow. Things get bad fast.** Now suppose the card payment partner slows down. `payments-api` takes 20 seconds to answer instead of 300 milliseconds.
 
@@ -648,6 +658,10 @@ The diagram shows the async link doing its job. The fan gets an answer before `t
 - Each waiting request holds a connection and some memory.
 - At a drop's **throughput**, thousands of requests pile up in a minute.
 - `booking-api` runs out of room, even though nothing inside it is broken.
+
+"Then we start more copies of `booking-api`," says Neha.
+
+"Then more copies wait," says Arjun. "The slow part isn't inside our service."
 
 The slowness spreads backwards along the synchronous call. This is exactly what happens to MelaPass in month 18. The fixes are the subject of [Chapter 7](#arch-resilience): timeouts, retries, circuit breakers (stop calling a failing service) and bulkheads (separate limits so one problem can't use everything).
 
@@ -663,7 +677,7 @@ Little's Law says: requests in progress = arrival rate × time each one takes (i
 | Partner slow, no timeout | 50 orders a second | 20 s | 1,000, and rising as fans retry |
 | Partner slow, 3-second timeout | 50 orders a second | at most 3 s | at most 150, then a clear error |
 
-Only the waiting time changed. Waiting is what fills the memory and the connection pool (the set of reusable connections). ([Services · Little's Law](#services-scale/h-little-s-law-the-most-useful-equation-you-ll-ever-learn) has more examples.)
+Only the waiting time changed. For example, 50 fans a second press "Buy" in the first row and in the second. But in the second, 1,000 of them stand in line at once. Waiting is what fills the memory and the connection pool (the set of reusable connections). ([Services · Little's Law](#services-scale/h-little-s-law-the-most-useful-equation-you-ll-ever-learn) has more examples.)
 
 > **Boundary check:** an asynchronous link protects the caller, not the work. If `tickets-worker` is down for six hours, checkout is fine. But six hours of fans have no PDFs. You pay that debt later. Async keeps failures apart. It does not remove them.
 
@@ -686,7 +700,7 @@ Requests pile up until `booking-api` runs out of memory or connections. Then it 
 
 ## The Microsoft / Azure Stack
 
-This section shows where the services run on Azure. MelaPass uses **Azure Container Apps**, so the team doesn't have to manage a cluster (group of servers).
+MelaPass runs its services on **Azure Container Apps**, so the team doesn't have to manage a cluster (group of servers).
 
 ### Mapping each part to Azure
 
@@ -702,9 +716,15 @@ This section shows where the services run on Azure. MelaPass uses **Azure Contai
 | How services prove who they are | **Managed identity**, one per container app | No passwords in code or config. Each service gets only the permissions it needs. | Connection strings with keys (avoid). |
 | Seeing across services | **Application Insights** `appi-melapass-prod-uks` and **Log Analytics** `log-melapass-prod-uks` | One trace (the path of one request) per fan request, across every service, with OpenTelemetry. | Any OpenTelemetry backend. |
 
-> **Aha!** Notice how much of this list is **new** compared with Chapter 1: a registry, a broker, three databases, five identities and tracing across services. That is the honest cost of microservices. You swap one big, simple thing for many small things, plus the connections between them.
+Sunita reads the list slowly. "How much of this is new?"
+
+"A registry, a broker, three databases, five identities, and tracing across services," says Arjun. "That's the honest cost. We swap one big, simple thing for many small things, plus the connections between them."
 
 ### The reference architecture
+
+Pooja looks for a shortcut. "Can't the mobile app call `payments-api` directly?"
+
+"Try to find a line from Front Door to it," says Amit.
 
 ```mermaid
 flowchart LR
@@ -804,7 +824,7 @@ Second, resilience (ability to survive problems). With one copy or none, any res
 
 ### Build it: the code inside booking-api
 
-This is the shape of `booking-api`'s purchase endpoint on .NET 10. It shows one synchronous call and one asynchronous message.
+This is the shape of `booking-api`'s purchase endpoint on .NET 10. Look for the one line that waits for `payments-api`, and the one that only posts a message.
 
 ```csharp
 // Program.cs in booking-api. No secrets anywhere: managed identity does the sign-in.
@@ -887,7 +907,7 @@ Even then, options like **AKS Automatic**, generally available since September 2
 
 ## Real-World Use Case
 
-Here the design meets a real sale. You'll see how the team prepares each service on its own for the Monsoon Beats tour.
+Walls on a whiteboard are easy to draw. Now 15,000 fans test them.
 
 ### The Monsoon Beats second leg, five months later
 
@@ -914,7 +934,7 @@ Here the design meets a real sale. You'll see how the team prepares each service
 
 Later, Amit says it in one line at the review.
 
-> **Amit:** "The PDF stall's griddle broke again. The rest of the food court kept serving."
+> **Amit:** "The email stall's oven broke. The rest of the food court kept serving."
 
 There is also a cost, and Arjun makes sure Sunita hears it:
 
@@ -944,7 +964,11 @@ Most of them started as one app. They split only when their teams and traffic be
 
 ## Trade-offs (Pros & Cons)
 
-Smaller services give you freedom, but the whole system gets harder to run. Read both columns before you decide to split.
+Smaller services give you freedom, but the whole system gets harder to run.
+
+"Release many times a day?" says Mohan. "I like this table."
+
+"You're reading the left column," says Suresh. "The right one rings at my house."
 
 > [!CAUTION]
 > Don't rewrite everything at once. Take out one service at a time, starting with the piece that causes the most pain.
@@ -962,7 +986,7 @@ Smaller services give you freedom, but the whole system gets harder to run. Read
 
 **Use it when:**
 
-- Several teams need to release independently and keep blocking each other in one codebase.
+- Several teams need to release independently and keep blocking each other in one codebase. For example, a typo in an email waits for the next checkout release.
 - Parts of the system have very different load patterns (MelaPass's PDF peaks and its steady catalogue).
 - A failure in a small feature must not stop an important one, and separate processes are the cleanest way to get that.
 - You have clear business boundaries, ideally already proven as modules in a modular monolith.
@@ -994,12 +1018,12 @@ The team is small and the boundaries are guesses. Every service would add a pipe
 
 ## Common mistakes
 
-These mistakes are easy to make when you first split an app. Each one has a clear fix.
+Begin with the first one. It looks like microservices from outside, and it's the most expensive of all.
 
 1. **Building a distributed monolith.** Services share a database or must be deployed together. You pay for the network and get no independence. **Fix:** one database per service, and contracts that let each service deploy alone.
 2. **Splitting by technical layer.** With a "data service", a "validation service" and a "UI service", every feature touches every service. **Fix:** split by business job (catalogue, booking, payments), with layers **inside** each service.
 3. **Too many, too small.** Fifty "nano-services" for a team of twelve means more time on setup work than on features. **Fix:** start with a few services along clear seams. Split more only when a service really gets in a team's way.
-4. **Long chains of synchronous calls.** A calls B calls C calls D. One slow service slows everything, and one outage stops everything. **Fix:** use synchronous calls only for answers you need now. Use messages for the rest, and keep chains short.
+4. **Long chains of synchronous calls.** A calls B calls C calls D. One slow service slows everything, and one outage stops everything. For example, the four services in a row above lose about 35 hours a year. **Fix:** use synchronous calls only for answers you need now. Use messages for the rest, and keep chains short.
 5. **No timeouts.** A call without a timeout can wait for ever and pull its caller down too. **Fix:** set a timeout on every outgoing call from day one, and add retries and circuit breakers ([Chapter 7](#arch-resilience)).
 6. **Believing messages arrive exactly once.** Networks retry. So the same message can arrive twice, and a fan gets two sets of tickets. **Fix:** make consumers **idempotent**. Record what you have already processed, using the message or order ID.
 7. **No way to follow a request across services.** Logs are in five places with no shared ID. A 10-minute fix becomes a 3-hour search. **Fix:** use OpenTelemetry in every service. Send it all to one Application Insights resource, so one trace covers the whole purchase.

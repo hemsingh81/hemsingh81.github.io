@@ -114,7 +114,7 @@
           { by: "ganesh", say: "You save something, and others must know? Then use an outbox.", do: (s) => s.show("l1") },
           { by: "sudhir", say: "And let everyone be ready to hear it twice.", gap: 0.6, do: (s) => s.show("l2") },
           { by: "rajendra", say: "No mail this Monday. I almost miss it.", gap: 0.9, do: (s) => s.show("l3", "stamp", "beep") },
-          { say: "That's the story in three minutes. The chapter shows you how to build it.", do: (s) => s.cam() },
+          { say: "On the page, 1,180 seats look taken. And nobody has bought them.", do: (s) => s.cam() },
         ] },
     ] };
 })();

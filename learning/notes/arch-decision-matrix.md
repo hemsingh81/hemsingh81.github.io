@@ -5,7 +5,7 @@ date: 2026-12-06
 summary: All 22 architecture patterns from the MelaPass story compared side by side on scalability, complexity, cost, latency and team size, with the best Azure tools, a problem-to-pattern lookup, the combinations that work and the ones that clash.
 ---
 
-This page puts all the patterns from the track side by side. Use it when you have a problem and you're not sure which pattern fits.
+Two patterns both sound right for your problem. Which one do you take, and what will you pay for it later? Here all 22 stand side by side, with their price. Afterwards, you can start from the thing that hurts, choose two or three patterns, and defend your choice in a design review.
 
 ## Learning objectives
 
@@ -48,11 +48,9 @@ Your own numbers will depend on your size, your team and your traffic. Use the m
 
 ## The master comparison table
 
-This section compares every pattern in two tables. The first gives ratings. The second gives Azure tools and when to use each one.
-
 The matrix is split into two tables, so you can still read it on a phone. The first table gives the ratings. The second gives the best Azure tools, and "use it when" and "avoid it when" in one line each. Each pattern name links to the exact section of the chapter that teaches it.
 
-**The everyday analogy:** a car comparison chart in a car showroom. It shows fuel use, luggage space and insurance side by side, so you can pick three cars to try. Where the analogy is not the same: luggage space never changes, but a pattern's ratings change with your size and team.
+**The everyday analogy:** a car comparison chart in a car showroom. It shows fuel use, luggage space and insurance side by side, so you can pick three cars to try. But a car's luggage space never changes. A pattern's ratings change with your size and team.
 
 **The key.**
 
@@ -73,6 +71,20 @@ The matrix is split into two tables, so you can still read it on a phone. The fi
 Words in brackets add a condition to a rating.
 
 ### Part 1: the ratings
+
+Neha turns the screen, so that Mohan and Sunita can read too.
+
+> **Mohan:** "That's easy. I take everything with High in the first column."
+>
+> **Arjun:** "Then read on to the right. Microservices: High, High, High. They carry the most load, and they also cost the most work and money."
+>
+> **Sunita:** "I'd like High in the first column and Low in the cost column."
+>
+> **Neha:** "Here: queue-based load levelling! Oh. Latency: bigger hit, on purpose."
+>
+> **Arjun:** "The fans wait in line. That's the price, and you won't see it on any bill."
+
+So read a row to its end before you like it. For example, a timeout doesn't make a normal call faster. It only helps in the worst case.
 
 | Pattern | Scalability | Complexity | Cost | Latency impact | Team size it suits | Chapter |
 |---|---|---|---|---|---|---|
@@ -100,6 +112,20 @@ Words in brackets add a condition to a rating.
 | [Deployment stamps](#arch-change-scale-patterns/h-deployment-stamps) | High | High | High | Faster for users far from the first region | A team with infrastructure as code and on-call people for each stamp | [Ch 9](#arch-change-scale-patterns) |
 
 ### Part 2: tools, and when to use or avoid each one
+
+Most people skip the last column. Neha reads it aloud.
+
+> **Neha:** "Cache-aside. Avoid it when the data is money, permissions or live seat counts."
+>
+> **Sunita:** "What does that mean for a fan?"
+>
+> **Arjun:** "The text on the event page may be a little old. Nobody minds. But when somebody presses Buy, we ask the real seat list."
+>
+> **Mohan:** "And if I want a pattern, but my case stands in that column?"
+>
+> **Arjun:** "Then tell me why the warning isn't about you. Sometimes you'll be right."
+
+One company can stand in both columns. For example, MelaPass makes ticket PDFs on Azure Functions, but checkout stays on Container Apps.
 
 | Pattern | Best Azure tools | Use it when | Avoid it when |
 |---|---|---|---|
@@ -130,7 +156,7 @@ Words in brackets add a condition to a rating.
 
 ### Part 3: each pattern up close
 
-The tables give the result. These cards give you a feeling for each one.
+Nobody reads 22 cards in a row. Open the two or three from your list. Each card has an everyday picture, a limit and two exceptions.
 
 #### Monolith and layered (N-tier)
 
@@ -178,7 +204,7 @@ The tables give the result. These cards give you a feeling for each one.
 
 #### Event sourcing
 
-**The everyday analogy:** a bank passbook. Lines are only added, and the balance is their total. Where the analogy is not the same: the law can force you to forget.
+**The everyday analogy:** a bank passbook. Lines are only added, and the balance is their total. But a bank book never forgets, and the law can force you to forget.
 
 > **Boundary check:** it is worth it only where the history is the business. In other places it triples the work to build.
 
@@ -299,7 +325,7 @@ The tables give the result. These cards give you a feeling for each one.
 
 #### Saga
 
-**The everyday analogy:** booking a holiday. If the car booking fails, you cancel the hotel and flight. Where the analogy is not the same: you cannot take back a sent email. An undo step does not turn back time.
+**The everyday analogy:** booking a holiday. If the car booking fails, you cancel the hotel and flight. But you cannot take back a sent email. An undo step does not turn back time.
 
 > **Boundary check:** data becomes correct over time, but steps are not hidden from others. Others may see, for a short time, a seat hold that will fail.
 
@@ -376,8 +402,6 @@ The tables give the result. These cards give you a feeling for each one.
 
 ## How to read the ratings
 
-Read these notes before you trust a rating. The ratings are opinions from experience, not measurements.
-
 > [!IMPORTANT]
 > "Low" or "High" only compares the patterns with each other. Your own numbers may be different.
 
@@ -392,11 +416,15 @@ Read these four honest notes before you trust any cell in that table.
 
 The opposite is also true. API Management units and Premium Service Bus namespaces cost the same on a quiet Tuesday as on drop day. This is because **you pay for idle capacity** (space you are not using). That is why this track shows no prices. Check the Azure pricing calculator with your own numbers.
 
-**3. "Scalability" means "helps you carry load", not "is good".** Retry is rated Low because it does not help you carry more load. It can even add load during an incident. That does not make it a bad pattern. It makes it a reliability pattern, not a scaling one.
+> **Sunita:** "So I pay for the gateway on a Tuesday when nobody comes?"
+>
+> **Arjun:** "You do. You pay so that it's already there on drop day at ten."
+
+**3. "Scalability" means "helps you carry load", not "is good".** Retry is rated Low because it does not help you carry more load. It can even add load during an incident. For example, 1,000 taps can become 27,000 calls, as you'll see below. That does not make it a bad pattern. It makes it a reliability pattern, not a scaling one.
 
 **4. Latency works both ways.** Queue-based load levelling has a **Bigger hit** on purpose: fans wait in line. But the [year-two Diwali on the Common drop in Chapter 9](#arch-change-scale-patterns/h-queue-based-load-levelling) sold all tickets with almost no errors.
 
-No fan would prefer a faster error page. CQRS makes reads faster but lets the screen be a second or two behind. Always ask "faster for whom, and slower for whom?"
+No fan would prefer a faster error page. CQRS makes reads faster but lets the screen be a second or two behind. For example, a fan sees the page at once, but the seat map on it may already be old. Always ask "faster for whom, and slower for whom?"
 
 **The everyday analogy:** hotel stars. A three-star hotel in a village and one in central London are very different. Each cell is a fair label among these 22 patterns, never a measurement.
 
@@ -428,8 +456,6 @@ Same row, opposite answers. That is why the cell says "Low (spiky work); High (s
 > **Interview tip:** when you present a matrix like this, say "these are opinions based on experience" before anyone else does. Then explain one rating in detail, with its trade-off. This shows you know the matrix is a summary of reasons, not a replacement for thinking.
 
 ## Pick a pattern from your problem
-
-Start here if you know what's wrong but not which pattern to use. Find your problem, then follow it to the pattern.
 
 Most people do not come to a pattern by its name. They come with a problem. Find the row that sounds like your problem, then read the chapter.
 
@@ -500,8 +526,12 @@ flowchart TB
 
 Organisers want a live sales dashboard, refreshed every five seconds, for about 40 staff (illustrative).
 
+> **Mohan:** "The page is slow. So do we need microservices, or a second database?"
+>
+> **Arjun:** "You've started with the names. Start with what hurts, and then count."
+
 1. **Name the problem:** a slow query on the booking database. It sounds like "reads are far more than writes".
-2. **Measure it:** 40 viewers every 5 seconds is 8 queries a second. The query is slow because it adds up every sold seat each time.
+2. **Measure it:** 40 viewers every 5 seconds is 8 queries a second. Each one is slow because it adds up every sold seat each time.
 3. **Pick the smallest fix:** a summary table, updated in the same transaction as each sale (simple CQRS). No new store, no delay.
 4. **Note when to do more:** thousands of viewers would be a good reason for a separate read model.
 
@@ -524,11 +554,13 @@ None. Service Bus delivers at least once. So if `notify-worker` restarts before 
 
 ## Patterns that work together and patterns that clash
 
-Patterns are rarely used alone. This section shows which ones help each other and which ones cause trouble together.
-
 Patterns are rarely used alone. Some pairs are so common that they are almost one pattern. Others look sensible alone and do serious harm together.
 
-**The everyday analogy:** salt in the soup is good, and salt in the sauce is good, but both together can spoil the meal. Two good patterns can double one thing: retries, copies or rules in the wrong place. Where the analogy is not the same: you taste salt at once. Clashes stay hidden until drop day.
+**The everyday analogy:** salt in the soup is good, and salt in the sauce is good, but both together can spoil the meal. Two good patterns can double one thing: retries, copies or rules in the wrong place. You taste salt at once. But a clash stays hidden until drop day.
+
+> **Neha:** "Retry is good. So retry in three layers is three times as good?"
+>
+> **Suresh:** "Ask the payment partner. They were already down, and we didn't stop calling."
 
 ### Combinations that work
 
@@ -588,9 +620,7 @@ A clash: **cache-aside on decision data**. A "F12 is free" that is one second ol
 
 ## MelaPass from month 0 to year three
 
-This section shows the order in which MelaPass added patterns. It reminds you that you don't need them all at once.
-
-Here is the whole journey again, this time as a list of decisions. Each row is one moment when a problem became bad enough to pay for a pattern.
+Here is the whole journey again, this time as a list of decisions. Each row is one moment when a problem became bad enough to pay for a pattern. For example, the gateway came only when web, mobile and scanners all needed different data.
 
 **The everyday analogy:** a home that grows with the family. Nobody builds six bedrooms on the wedding day.
 
@@ -686,7 +716,7 @@ These are the mistakes this track saw most often, at MelaPass or on the way ther
 
 1. **Microservices on day one.** If you split before you know the boundaries, you get all the costs of a distributed system and none of the benefits. **Fix:** start with a layered monolith, make it modular, and split only when you can name the problem the split will fix.
 2. **The distributed monolith.** Services that share a database, or must all deploy together, are a monolith with network calls added. **Fix:** one owner for each piece of data. Other services use its API or its events.
-3. **Too many calls in a chain, each waiting for the next.** A request calls five services one after another. It is as slow as the slowest and as easy to break as all five together. **Fix:** make sure every waiting call is really needed. Publish events for anything the user does not wait for.
+3. **Too many calls in a chain, each waiting for the next.** A request calls five services one after another. It is as slow as all five added together, and it breaks when any one of them breaks. **Fix:** make sure every waiting call is really needed. Publish events for anything the user does not wait for.
 4. **No timeouts, or one very large timeout.** The default `HttpClient` timeout is 100 seconds. During the Riverside T20 drop, that is how waiting threads built up. **Fix:** give every call a timeout shorter than its caller's, based on real p99 data (the time within which 99 of 100 calls finish).
 5. **Retry storms.** Retries at every layer multiply into 27 calls to a partner that is already struggling. **Fix:** one retry owner for each call, with backoff and jitter, a total time limit, and a circuit breaker in front.
 6. **Money without idempotency.** A repeated payment or a duplicate message charges a fan twice. **Fix:** an idempotency key on every money call, and idempotent consumers on every subscription.
@@ -694,6 +724,12 @@ These are the mistakes this track saw most often, at MelaPass or on the way ther
 8. **Event sourcing everything.** Profiles and venue addresses do not need a history, and their read copies cost real effort. **Fix:** use event sourcing only for the few things people argue about, such as seats and money.
 9. **A gateway that holds too much logic.** Business rules in gateway policies turn the gateway into a monolith that every team has to change. **Fix:** keep the gateway to "who, how often, where and which version". Put rules in services.
 10. **Stamps built by hand.** A second region copied click by click becomes different from the first within weeks. **Fix:** build every stamp from the same Bicep template, with deployment stacks to stop unplanned changes. First remove hard-coded names.
+
+> **Neha:** "Did we make any of these ourselves?"
+>
+> **Amit:** "Number 4. In month 18, our waiting threads built up. And number 7, until a fan paid and got no ticket."
+>
+> **Arjun:** "So read the list again, and think of your own system this time."
 
 > **War story:** before the West Europe stamp could be built, the team had to remove 11 hard-coded resource names from the code and pipelines. Any one of them would have pointed the EU stamp at UK resources. The stamp took three weeks to build. The next one, from a clean template, should take far less.
 
@@ -707,9 +743,13 @@ These are the mistakes this track saw most often, at MelaPass or on the way ther
 
 ## Your learning path from here
 
-These links are your next steps. Pick the one that matches what you want to learn.
+It's 17:00, and the review begins. Neha closes nine of the ten tabs.
 
-This track is the easy first step. These pages take the same ideas further.
+> **Arjun:** "Which one did you keep?"
+>
+> **Neha:** "The one with our problem in it."
+
+This track is the easy first step. These pages take the same ideas further. For example, if your team likes new patterns a little too much, start with the 10 questions.
 
 | Next step | Where | What you'll find |
 |---|---|---|

@@ -5,7 +5,7 @@ date: 2026-12-06
 summary: The start of a beginner-friendly tour of architecture patterns on Azure, with the MelaPass ticketing story, the cast, the growth timeline, every pattern with an everyday analogy and how each chapter works.
 ---
 
-This page introduces MelaPass, the ticket company you'll follow through the whole track. It also shows you which pattern solves which problem. Read it first, and the later chapters will be much easier to follow.
+Think of a small shop with one door. On most days, that door is wide enough. Then, one morning at ten o'clock, the people of a whole stadium stand outside, and they all want to come in now. Here you meet the ticket company that lives with such mornings, and you learn to find the chapter that helps with your own problem.
 
 ## Learning objectives
 
@@ -23,7 +23,7 @@ This track teaches the main software architecture patterns in plain English. Eac
 
 The track uses **one story**. You join **MelaPass**, a small UK company that sells tickets. Its first app is just starting to have problems.
 
-Over a little more than a year, it grows. It starts as one web app and one database. It ends as a platform that can handle 40,000 fans arriving in the same minute.
+In about two years, it grows. It starts as one web app and one database. It ends as a platform that can handle 40,000 fans arriving in the same minute.
 
 Every chapter does three things:
 
@@ -54,8 +54,6 @@ This page is your map.
 
 ## 09:58 on drop day
 
-The story starts two minutes before a big ticket sale. It shows you why ticket sales are such a hard test for software.
-
 It is 09:58 on a Wednesday. It is your third day at MelaPass. Nobody in the office is talking.
 
 Every screen shows the same countdown. At 10:00, tickets go on sale for **Diwali on the Common**. It is the biggest festival MelaPass has ever sold. Mohan, the product manager, stands behind Amit's desk. His arms are folded tight.
@@ -74,7 +72,7 @@ This was the right choice. It got MelaPass to market, and it paid every salary i
 
 For two minutes, the app keeps working. The event page is slow but still loads. Then Suresh, who carries the on-call phone, says quietly, "Memory's climbing."
 
-One part of the code makes the ticket PDF, with a QR code on it. This code has a small memory leak. On a quiet day it does not matter. Today, the app is making thousands of PDFs at the same time. The memory fills up, and the app restarts.
+One part of the code makes the ticket PDF, with a QR code on it. There is a small memory leak in it. On a quiet day, nobody notices. Today, the app is making thousands of PDFs at the same time. The memory fills up, and the app restarts.
 
 The PDF code runs in the same process (running program) as everything else. So **checkout restarts too**. Fans who are in the middle of paying see an error page.
 
@@ -100,8 +98,6 @@ That is what this track is about: the year and a bit after that morning.
 
 ## Meet the cast
 
-Here you meet the people who appear in every chapter. Each one asks about the design from their own job, so you see it from many sides.
-
 You will meet the same people in every chapter. Each one looks at the architecture from their own job.
 
 | Who | Role | What they care about | What they'll ask you |
@@ -119,7 +115,7 @@ You will meet the same people in every chapter. Each one looks at the architectu
 
 ## Meet MelaPass
 
-This section explains what the company sells and who uses it. These needs matter, because they shape every design choice later.
+Fans, venues and organisers all use MelaPass, and each group needs something else from it. Those needs shape every design choice later.
 
 **What it sells.** MelaPass sells tickets in the UK for festivals, concerts, cricket matches and theatre. Its biggest events are **Diwali on the Common**, the **Monsoon Beats** concert tour, the **Riverside T20** cricket final and the **Holi Colour Run**. Prices are in pounds (£).
 
@@ -147,23 +143,23 @@ Drop day 10:00 |############################ 40000
 Drop day 10:10 |####                         6000
 ```
 
-The chart shows why ticketing teaches so much. On a normal afternoon, MelaPass needs almost nothing. At 10:00 on drop day, it needs a hundred times more for a few minutes. Every request is also competing for the same few thousand seats. This creates four problems, and they drive the whole track:
+On a normal afternoon, MelaPass needs almost nothing. At 10:00 on drop day, it needs thousands of times more for a few minutes. Every request is also competing for the same few thousand seats. This creates four problems, and they drive the whole track:
 
 1. **Spiky load** (sudden, short, very high traffic). You cannot run 100 times the servers all year just for ten minutes. The platform must grow fast and then shrink again.
-2. **Hot reads.** Tens of thousands of people refresh the same event page. Most of them are only reading.
+2. **Hot reads.** Tens of thousands of people refresh the same event page. Most of them are only reading. For example, a fan opens the Diwali page ten times and buys once.
 3. **Contested writes** (many people trying to change the same data). Two fans must never get the same seat. Every booking must be exactly right.
-4. **Slow partners.** The card payment partner and the venue systems have their own limits. When they slow down, MelaPass must not fail with them.
+4. **Slow partners.** The card payment partner and the venue systems have their own limits. When they slow down, MelaPass must not fail with them. For example, a slow card payment must not stop other fans from reading the event page.
 
 > **Interview tip:** "design a ticketing system" is really a question about these four problems. Name them in your first minute.
 
 ## The growth timeline
 
-You'll see how MelaPass grows from one app into a much bigger platform. The key idea is simple: a pattern is added only when a real problem forces it.
+In month 2, MelaPass is one app with one database. In year two, it runs in two regions. Nobody drew that picture on day one.
 
 > [!IMPORTANT]
 > Don't try to use every pattern from the start. In this story, each one has to earn its place by solving a problem.
 
-Each pattern appears only when a problem forces it, and not before. Here is the whole journey. It goes from Amit's first six weeks to a second region in year two.
+Here is the whole journey, from Amit's first six weeks to a second region in year two.
 
 ```mermaid
 timeline
@@ -180,7 +176,15 @@ timeline
   Year two : Strangler fig retires the monolith : Virtual waiting room : A second stamp in West Europe
 ```
 
-Here is the same journey as a table, with the chapter for each part:
+In year two, Neha finds a photo of Arjun's whiteboard from month 9. There is one box on it, and nothing else.
+
+> **Neha:** "You knew that we'd need queues and a second region. Why didn't you draw them?"
+>
+> **Arjun:** "I didn't know. I only knew that something would hurt next. A second region in month 9? For whom? We had no EU fans."
+>
+> **Mohan:** "And I'd have asked for all of it before the next drop."
+
+Here is the same journey as a table. In the middle column, look for the thing that hurt. It's the reason for the chapter on the right.
 
 | When | What happens | Chapter |
 |---|---|---|
@@ -196,13 +200,13 @@ Here is the same journey as a table, with the chapter for each part:
 | Year two | The last parts of the monolith are removed with the strangler fig. A virtual waiting room uses queue-based load levelling with competing consumers. A second **deployment stamp** opens in West Europe for EU fans. | [Ch 9 · Strangler fig, load levelling and stamps](#arch-change-scale-patterns) |
 | Year three | An AI help assistant for fans and AI-written event descriptions for organisers arrive. They sit behind an **API Management** AI gateway, an orchestration (coordinating) service, grounding and safety layers. | [Ch 10 · AI integration reference architecture](#arch-ai-integration) |
 
-> **In plain English:** architecture is a series of small decisions. You make each one when you have enough evidence. It is not one big drawing made on day one. In months 0 to 2, a monolith was the cheapest way to find out if anyone wanted the product.
+> **In plain English:** architecture is a series of small decisions. You make each one when you have enough evidence. It is not one big drawing made on day one. For example, the refund workflow came in month 13, after refunds had stopped halfway. In months 0 to 2, a monolith was the cheapest way to find out if anyone wanted the product.
 
 ## The pattern map
 
-This table is your map of the track. A **pattern** is a known way to solve a common problem. Each row gives an everyday picture, the problem and the chapter.
+A **pattern** is a known way to solve a common problem. You don't need to learn the 22 names now.
 
-This table shows the whole track. Each pattern has one **everyday analogy**, and its chapter uses the same one. The third column is the MelaPass problem that the pattern removes.
+Read the third column first. It's the MelaPass problem that the pattern removes. Each pattern also has one **everyday analogy**, and its chapter uses the same one.
 
 | Pattern | Everyday analogy | The problem it solves at MelaPass | Chapter |
 |---|---|---|---|
@@ -274,9 +278,17 @@ mindmap
 
 ## The final architecture at a glance
 
-This section shows where the story ends, in year two. You don't need to understand every box yet. Just follow one fan buying one ticket.
-
 This is where the story ends: the MelaPass platform in year two. Do not worry if half the boxes mean nothing to you yet. By the end of the track, you will know which chapter added each one.
+
+Sunita sees this drawing on Arjun's screen.
+
+> **Sunita:** "So many boxes. Which one sells the ticket?"
+>
+> **Arjun:** "None of them alone. Follow one fan from the top to the bottom. Every box on the way does one small job."
+>
+> **Neha:** "I count seven steps, for one ticket! Amit's first app did it alone."
+>
+> **Suresh:** "Yes. And when one part stopped, everything stopped. Now I want the other parts to go on working."
 
 ```text
   Fans: web + app                 Venue scanners
@@ -342,6 +354,10 @@ Now suppose the card partner goes down at step 6:
 - the saga releases the seat if payment never comes;
 - the event page at step 4 keeps loading.
 
+> **Mohan:** "The fan only sees 'busy'? That's a lost sale!"
+>
+> **Suresh:** "In month 9, checkout stopped for everybody. Now one fan waits a moment, and their seat waits too. The others don't notice anything."
+
 That uses five patterns. By the end of this track, it will sound obvious.
 
 Here is the same platform, drawn with the exact Azure product names and resource names used in every chapter:
@@ -389,16 +405,18 @@ The UK South stamp is in `rg-melapass-prod-uks`. To keep the drawing easy to rea
 
 The West Europe stamp is an identical copy.
 
+The long names help at night. For example, an alert with `sqldb-booking` in it tells Suresh at once that bookings are in trouble, not the event page.
+
 > **In plain English:** all fans come in through one door. Reads and writes take different paths. Slow partners are kept separate. Slow jobs run after the fan already has an answer.
 
 ## How every chapter works
 
-Every pattern is taught in the same order. You start with the simple idea, then see how it works and where it runs on Azure.
+Every pattern in this track is taught in the same five parts, in the same order. So you always know where you are.
 
 > [!TIP]
 > If a chapter feels hard, read only the simple concept first. Then come back for the details.
 
-Every pattern in this track is taught in the same five parts, in the same order. So you always know where you are.
+The first part needs no code at all, and the last one names the price:
 
 | Part | What it gives you, in one line |
 |---|---|
@@ -429,8 +447,6 @@ Look out for these boxes:
 
 ## Choose your reading path
 
-Not everyone needs the same route. Use this section to pick the order that fits your goal.
-
 Read in order if you can, because the story builds step by step. If you cannot, pick the row that sounds like you.
 
 | You are | Read in this order | Why |
@@ -457,16 +473,20 @@ flowchart TB
 
 ## What you need before you start
 
-Here is what you should already know. The list is short, so don't worry if you're new to system design.
+> **Neha:** "I've never built a system with more than one server. Is this too early for me?"
+>
+> **Arjun:** "Can you write a small API that reads a table? Then you're ready."
+
+You need less than you may think:
 
 - **You can build a web API.** If you have written a small API that talks to a database, you are ready. Code examples use C# on .NET 10, the current long-term support release. They are short and have comments.
-- **A basic idea of HTTP and SQL.** Requests, responses, status codes, tables and a `SELECT`.
+- **A basic idea of HTTP and SQL.** Requests, responses, status codes, tables and a `SELECT`. For example, you know what a `404` means.
 - **No distributed-systems experience** (systems spread across many machines). Every term is explained the first time it appears, and in the glossary below.
 - **An Azure subscription, if you want to try things.** Most services here are cheap at low use. But some charge you even when they are doing nothing. So delete each resource group when you are done.
 
 ## Glossary
 
-This section explains the new words you'll meet. You don't need to learn them now. Come back when you need one.
+Don't learn this list. Come back when you meet a word that you don't know.
 
 Here are thirty words you will meet in this track. Each one links to the chapter that teaches it.
 
@@ -505,9 +525,13 @@ Here are thirty words you will meet in this track. Each one links to the chapter
 
 ## How this track connects to the rest of the Lab
 
-This track keeps things simple. When you want more detail on a topic, these other tracks take you further.
+> **Neha:** "When I've finished this track, do I know everything about Service Bus?"
+>
+> **Arjun:** "No. You know **when** you need it. How to run it well is another track."
+>
+> **Suresh:** "And how to hear that it's broken is one more. I'd start there."
 
-This track is the easy first step. For more detail, use the other tracks below.
+So this track is the easy first step. For more detail, use the other tracks below. For example, Suresh would open **Observability and SRE** first.
 
 | Track | Start here | What it adds | Go there when |
 |---|---|---|---|
@@ -525,9 +549,7 @@ This track is the easy first step. For more detail, use the other tracks below.
 
 ## A promise before you begin
 
-This last part explains how to think about the patterns. Each one helps with one thing and costs you something else.
-
-This track rarely says "always" or "never". Arjun says "it depends, and here's on what". He is not avoiding the question. That is the job. Every pattern makes one thing better and something else worse. The skill is knowing what you gain and what you lose.
+This track rarely says "always" or "never". Arjun says "it depends, and here's on what". He is not avoiding the question. That is the job. Every pattern makes one thing better and something else worse. For example, a cache makes the event page fast, but the page can be a little old. The skill is knowing what you gain and what you lose.
 
 Go back to the whiteboard. There is one box that says "the monolith". There are 40,000 fans who will come back for the next drop. Let us start where Amit started, with one kitchen that does everything.
 

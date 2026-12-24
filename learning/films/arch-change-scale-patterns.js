@@ -116,7 +116,7 @@
           { by: "sudhir", say: "An old system that's in use every day? Replace it piece by piece.", do: (s) => s.show("l1") },
           { by: "rajendra", say: "And listen for a while before you turn off the light.", gap: 0.6, do: (s) => s.show("l2") },
           { by: "ganesh", say: "It's seven o'clock, and nobody rings me. What do people do in the evening?", gap: 0.9, do: (s) => { s.hide("house"); s.show("gan", "l3"); } },
-          { say: "That's the story in three minutes. The chapter shows you how to build it.", do: (s) => s.cam() },
+          { say: "On the page, 40,000 fans arrive at once, and the door takes 600 a minute. Nobody makes it bigger.", do: (s) => s.cam() },
         ] },
     ] };
 })();

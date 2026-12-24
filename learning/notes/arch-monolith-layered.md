@@ -5,7 +5,7 @@ date: 2026-12-06
 summary: Build MelaPass's six-week MVP as a layered monolith on Azure App Service and Azure SQL Database, learn how presentation, business and data layers work, tell logical layers from physical tiers, and see the month-9 pain that starts the journey to services.
 ---
 
-Most products start life as one app with one database. This chapter shows you how to keep that app tidy with layers, and how to spot when it's no longer enough.
+Do you want to build something big? Then draw two boxes: one app and one database. That sounds like a beginner's answer, but it's often what an experienced architect draws on day one. Here you learn how to keep that one app tidy with layers, and how to spot when it's no longer enough.
 
 ## Learning objectives
 
@@ -29,7 +29,7 @@ Inside that one app he kept the code tidy with **layers**:
 - a business layer that holds the rules;
 - a data layer that talks to the database.
 
-This chapter shows how that works, why it was smart, and the exact month it started to cause problems.
+You will see how that works, why it was smart, and the exact month it started to cause problems.
 
 > 🔗 **Deep dive:** This chapter is the easy first step. For a strict version of layering that focuses on boundaries, see [Design Patterns Ch 1 · Layered (N-tier) architecture](#dp-layered-hexagonal-clean/h-pattern-layered-n-tier-architecture). For a full monolith build with a different story, see [Services Ch 1 · The humble monolith](#services-monolith).
 
@@ -54,8 +54,6 @@ This chapter shows how that works, why it was smart, and the exact month it star
 | Deploy | Put a new version of the app live |
 
 ## The MelaPass moment
-
-This story shows the problem first. MelaPass's app restarts during a big sale, and checkout goes down with it. Then we go back to see why the design was still a good one.
 
 **Month 9. Wednesday afternoon. Your third day.**
 
@@ -119,7 +117,7 @@ That shape, the **layered monolith**, is the starting point for the whole track.
 
 ## The Simple Concept
 
-This section explains the main idea with no code. A **monolith** is one app that you deploy as one piece. **Layers** are areas inside it, and each area has one job.
+A **monolith** is one app that you deploy as one piece. **Layers** are areas inside it, and each area has one job.
 
 > [!IMPORTANT]
 > Calls go in one direction only: presentation, then business, then data. If this rule breaks, you no longer have real layers.
@@ -139,11 +137,19 @@ This one building with three areas is a **layered monolith**:
 - **Monolith** means "one building". Everything is under one roof. It opens and closes together. It shares one front door, one electricity supply and one set of staff toilets.
 - **Layered** means "areas with one job each, that only talk inwards".
 
-Where the analogy is not the same: in a real curry house, people notice a waiter who walks into the store room and send him back. In code, nothing stops a Razor page (web page file) from opening a SQL connection.
+In a real curry house, people notice a waiter who walks into the store room and send him back. In code, nothing stops a Razor page (web page file) from opening a SQL connection.
 
 The walls between layers exist only while the team (and, ideally, an automated test) protects them.
 
 ### Mapping the analogy to software
+
+> **Neha:** "So the store room is the database?"
+>
+> **Arjun:** "Almost. The store room is the code that fetches things. The database is the freezer at the back of it."
+>
+> **Neha:** "And if Amit buys another freezer?"
+>
+> **Arjun:** "Then the store-room assistant learns something new. The chef doesn't notice."
 
 | In the curry house | In MelaPass | What it does |
 |---|---|---|
@@ -216,13 +222,13 @@ Send the page through the business layer (or a query service), so storage change
 A layered monolith is not "a pile of code in one project". A good one has a few simple rules:
 
 1. **Calls only go inwards** (or "down"): presentation → business → data. Never the other way.
-2. **Each layer only knows about the layer next to it.** The presentation layer does not write SQL. The data layer does not return HTTP status codes.
+2. **Each layer only knows about the layer next to it.** The presentation layer does not write SQL. The data layer does not return HTTP status codes. For example, it says "no such seat", and never `404`.
 3. **Business rules live in one place.** If "max six tickets per fan" appears in three controllers and a stored procedure, you do not have layers. You have a mess with folders.
 4. **One database, used through one data layer.** No hidden queries from a Razor page straight into SQL.
 
 > **Watch out!** "Monolith" describes **how you deploy**, not **how well you design**. A monolith can be very well organised, or a messy "big ball of mud". Most problems that people blame on monoliths really come from poor boundaries inside the app.
 
-> **Boundary check:** layers organise **code**. They give no protection while the app is **running**. A leak in the data layer and a leak in the business layer crash the same process. Layers make change cheaper and testing easier. They promise nothing more.
+> **Boundary check:** layers organise **code**. They give no protection while the app is **running**. For example, the tidiest `BookingService` stops too when the code next to it fills the memory. A leak in the data layer and a leak in the business layer crash the same process. Layers make change cheaper and testing easier. They promise nothing more.
 
 **Edge cases and exceptions:**
 
@@ -231,8 +237,6 @@ A layered monolith is not "a pile of code in one project". A good one has a few 
 - **Who owns the transaction?** Suppose `PlaceOrderAsync` calls two repositories, and each calls `SaveChangesAsync`. Then you get two transactions, and a crash between them saves half an order. Let the business layer decide what belongs together, and save once.
 
 ## How It Works (The Flow)
-
-Now you'll follow one fan who buys two tickets. Watch how each layer does its own job and passes the request on.
 
 Let us follow one real request through Amit's month-2 design. A fan called "Fan 1042" (we do not name fans) wants two tickets for the Holi Colour Run.
 
@@ -266,6 +270,8 @@ The fix is the one MelaPass makes later: move slow, non-essential work out of th
 </details>
 
 ### The picture
+
+Look at the big frame first. Everything inside it is **one process**. Later, that frame will matter more than the arrows.
 
 ```text
   Fan's browser or phone
@@ -307,7 +313,9 @@ Read it from the top:
 5. The business layer also writes the ticket PDF to Blob Storage.
 6. Finally, the answer goes back up through the same layers to the fan.
 
-Notice that the arrows only point **inwards and down**. The data layer never calls the business layer.
+> **Neha:** "All the arrows point down. How does the answer come back up, then?"
+>
+> **Arjun:** "It returns, as from any method call. The arrows say who may **call** whom. The data layer never calls the business layer."
 
 ### The same flow in code
 
@@ -424,7 +432,7 @@ The report did not use 100 connections. It made every **other** query slower. So
 
 ## The Microsoft / Azure Stack
 
-Here you see which Azure service runs each part of the app. The setup is small on purpose: one web app, one database and a few helpers.
+The setup is small on purpose: one web app, one database and a few helpers.
 
 ### Mapping each part to Azure
 
@@ -440,12 +448,18 @@ Here is every part from the flow, with the Azure service MelaPass picked, why, a
 | Sign-in for the app to Azure SQL | **Managed identity** with **Microsoft Entra** authentication | No SQL passwords in connection strings. | SQL logins (avoid in new designs). |
 | Entry point and caching for static files (added later) | **Azure Front Door** `afd-melapass` | Global entry point, TLS (encryption), WAF (web firewall) and caching for images and scripts. Not needed on day one. | App Service's own front end on day one, which is what MelaPass used. |
 
+> **Sunita:** "Two instances from the first day? We don't have a single customer yet."
+>
+> **Arjun:** "One of them will restart one day, and it won't ask you when. Then the other one goes on selling."
+>
+> **Suresh:** "And I go on sleeping."
+
 Here are the choices Arjun cares about most:
 
 - **App Service, not a VM (virtual machine).** With a VM you update the operating system, set up IIS or a reverse proxy, and set up TLS yourself. App Service does all of that. For a team of four, this saves weeks.
 - **Two instances, not one.** Even at launch, the App Service plan runs at least two instances. If one instance restarts during a deployment or an Azure update, the other keeps serving fans. App Service shares the traffic between them automatically.
 - **Deployment slots.** The team deploys to a `staging` (test) slot, warms it up, then **swaps** it into production (live). The swap is almost instant. Swapping back is the rollback (undo) plan.
-- **Stateless web tier.** No session data is kept in the web server's memory. Sign-in uses cookies and tokens, so any instance can serve any request. So adding more copies is as easy as moving a slider, not a project.
+- **Stateless web tier.** No session data is kept in the web server's memory. Sign-in uses cookies and tokens, so any instance can serve any request. For example, a fan opens the seat map on one instance and pays on the other. So adding more copies is as easy as moving a slider, not a project.
 
 > **Boundary check:** two instances protect you when **one instance** fails. They do not protect you from bad code (both run the same build) or from a region outage (both are in UK South). A slot swap swaps the **app**, never the **database**. Production and staging share `sqldb-melapass`. So any change to the database structure is live for both as soon as it runs.
 
@@ -549,8 +563,6 @@ The App Service plan name `asp-melapass-prod-uks` and the two-vCore General Purp
 
 ## Real-World Use Case
 
-This section shows the design working in real life. It tells why a layered monolith suited a very small team with only six weeks.
-
 ### The six-week MVP that sold the Holi Colour Run
 
 **The problem.** In month 0, MelaPass had no product, no customers and a fixed deadline. Three festival organisers wanted to start selling in six weeks. Sunita needed something that worked, cost little, and could change every day as organisers asked for new things.
@@ -605,11 +617,15 @@ Watch **lead time** (from commit to production) and deploys per developer per we
 
 ### The same pattern elsewhere
 
-Most small online shops, booking sites and internal business apps start exactly like this: one web app, one relational database and a storage area for files. Many of them never need to change. Their team and traffic stay small enough for one well-organised app to handle easily for years.
+Most small online shops, booking sites and internal business apps start exactly like this: one web app, one relational database and a storage area for files. Many of them never need to change. For example, a small theatre that sells its own tickets may be happy with one app for ever. Their team and traffic stay small enough for one well-organised app to handle easily for years.
 
 ## Trade-offs (Pros & Cons)
 
-Every design gives you something and costs you something. Use this table to see both sides before you decide.
+> **Sunita:** "It's cheap, it's simple, and it's fast. What are you not telling me?"
+>
+> **Arjun:** "That you pay later. When checkout needs more room, you also buy more room for the reports."
+
+Most of the right column doesn't hurt on day one. Read it as a list of things to watch.
 
 | Area | Pros | Cons |
 |---|---|---|
@@ -637,15 +653,11 @@ Every design gives you something and costs you something. Use this table to see 
 - Deploys have become rare, slow and frightening, so the business waits for engineering.
 - Different parts really need different technology, such as a document database for one feature and relational data for another.
 
-**Rule of thumb:** Start with a well-layered monolith. Make it modular (split into clear modules). Split it only when you can name the exact problem that a split will fix.
+**Rule of thumb:** Start with a well-layered monolith. Make it modular (split into clear modules). Split it only when you can name the exact problem that a split will fix. For example, "the PDF code stops checkout" is a problem. "Everybody has services now" isn't.
 
 > 🔗 **Deep dive:** For how far a monolith can scale before you split it, see [Services Ch 1 · Scaling a monolith: how far can it go?](#services-monolith/h-scaling-a-monolith-how-far-can-it-go). For a checklist with scores, see [Services Ch 1 · The tipping-point scorecard](#services-monolith/h-the-tipping-point-scorecard).
 
 ## From monolith to layers to modular monolith
-
-People often mix up these words. This section separates two questions: how is the code organised, and where does it run?
-
-A **layer** is a box in your code. A **tier** is a machine or service where code runs.
 
 People often mix up "monolith", "layered", "N-tier" and "modular monolith". These words answer two different questions:
 
@@ -754,7 +766,7 @@ The rules that make it work are easy to say and hard to keep:
 2. A module never reads another module's **tables**. If Booking needs a payment status, it asks Payments.
 3. Architecture tests in the build fail if someone breaks rule 1 or 2.
 
-**The everyday analogy:** a row of terraced (joined) houses. Each house has its own front door, kitchen and post box, but they share one roof and one base. Neighbours knock on the door and do not climb through the window. If one day you want to move a house to another street, its walls and doors are already in the right places. Where the analogy is not the same: a fire in one terraced house is stopped by the wall between houses. A modular monolith has no such wall while running. Every module still shares one process.
+**The everyday analogy:** a row of terraced (joined) houses. Each house has its own front door, kitchen and post box, but they share one roof and one base. Neighbours knock on the door and do not climb through the window. If one day you want to move a house to another street, its walls and doors are already in the right places. But a fire in one terraced house is stopped by the wall between houses. A modular monolith has no such wall while running. Every module still shares one process.
 
 #### Worked example: Payments becomes a module
 
@@ -789,8 +801,6 @@ Modules separate **code**, not **memory**. The modular monolith would have chang
 
 ## Month 9: when one app starts to hurt
 
-This section explains what really went wrong during the sale. A small feature used up the memory that checkout also needed.
-
 > [!CAUTION]
 > A bigger server does not fix a memory leak. It only fills up more slowly, so the crash still comes later.
 
@@ -800,7 +810,11 @@ It is the biggest festival MelaPass has ever sold. About 40,000 fans arrive in t
 
 **10:00.** Tickets go on sale. The event page is slow but still works. Orders start to come in.
 
-**10:01.** Memory on every App Service instance goes up in a straight line. The .NET garbage collector (the part that frees unused memory) runs almost all the time. It tries to free memory that cannot be freed. Response times jump from 300 milliseconds to several seconds.
+**10:01.** Memory on every App Service instance goes up in a straight line. The .NET garbage collector (the part that frees unused memory) runs almost all the time. Response times jump from 300 milliseconds to several seconds.
+
+> **Neha:** "Why doesn't it throw the old things away?"
+>
+> **Suresh:** "It's trying. But something is still holding on to them."
 
 **10:02.** Memory is full. The app restarts. The ticket-PDF code runs in the same process as everything else, so **checkout restarts with it**. Fans in the middle of paying see an error page. Their browsers try again, and these retries reach an app that is still starting.
 
@@ -839,7 +853,7 @@ sequenceDiagram
   Web-->>Fan: Checkout errors, then the loop repeats
 ```
 
-The diagram shows the chain of events:
+It's a chain, and the first link looks harmless:
 
 - Every purchase also created a PDF.
 - Every PDF stayed in shared memory.
@@ -908,7 +922,11 @@ That is where [Chapter 2](#arch-microservices) begins.
 
 ## Common mistakes
 
-These are the traps that teams fall into most often. Each one comes with a fix you can use.
+> **Neha:** "Which of these would you repair first?"
+>
+> **Suresh:** "Number 8. The memory told us minutes before the fans did. Nobody was listening."
+
+None of these looks like a mistake on the day you make it. That's why each one stands here with its fix.
 
 1. **Splitting into services on day one "to be ready for scale".** You pay the full cost of a distributed system before you know your boundaries. **Fix:** start with a layered monolith and split when you can name the problem.
 2. **Business rules spreading into controllers or stored procedures.** "Max six tickets" ends up in three places, and they do not match. **Fix:** keep every rule in the business layer and make endpoints small.

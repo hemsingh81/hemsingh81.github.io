@@ -1,33 +1,40 @@
 LabFilm.kit("arch-story", `
-# The MelaPass story | 🎟️ | One small shop, / 40,000 fans
-@title 🎟️ 🏃 🏃
-- One small ticket shop, and 40,000 fans in the same minute. Can that work? {hop 2 3}
+# arch-story | 👟 | Two quiet minutes, / then everybody
+@title 🎟️ ⏰
+- In two minutes, the tickets go on sale. In the office, nobody talks. {hop 2}
+@scene office | Neha, junior developer ; Amit, lead developer
+Neha: How many people are waiting? {sign 09:58}
+Amit: 38,000. And one app. I built it in six weeks.
+- Ten o'clock. For two minutes, it works. {sign 10:00}
+- Then the app stops. Many people were just paying. {alarm}
+@bars Fans in one minute | 09:59 = 9000 = 9,000 | +10:00 = 40000 = 40,000 | +10:10 = 6000 = 6,000
+- One minute before the sale, 9,000 fans came. {hot 1}
+- At ten, it was 40,000. {show 2} {hot 2}
+- And ten minutes later, it's nearly quiet again. {show 3}
+@scene office | Amit, lead developer ; Arjun, cloud architect ; Neha, junior developer
+Amit: So my app was wrong. {look amit}
+Arjun: No. It was right for its time. It paid every salary here. {table 💻}
+Neha: Then let's build everything new. With all the big patterns! {hop neha}
 @stall
-r: It's two minutes before ten, on the day of a big ticket sale. {sign 09:58}
-r: Nobody in the office talks. Everybody looks at one screen.
-j: What can go wrong? Selling tickets sounds easy.
-p: Selling tea is easy too. Until a whole train arrives at once. {table 🚆☕☕☕}
-@map f 🧑‍🤝‍🧑 Fans > a 🖥️ One app > d 🗄️ Database
-- MelaPass starts with one app and one database. {f>a ticket?}
-- That's the right first choice. It's small, cheap and easy to change. {ok a d}
-- At ten, everybody comes at once. One app, one database, one long queue. {no a d} {shake a}
-@place | 🏪 One small shop | 👷 Rebuild it all? | 🧱 Add one thing?
-- The shop grows, and the team wants to help. {hot 1}
-- Some want to build everything new, with every famous pattern. {cool 1} {hot 2}
-- Others want to add one thing, exactly where it hurts. Who is right? {cool 2} {hot 3}
-@decide 40,000 fans, one minute | 🎟️
-- Now you. The sale was slow, and the next one is bigger. What do you do first?
-A Build everything new = That takes very long, and you'd solve problems you don't have yet. C is better: find what hurts, and fix that.
-B Change nothing = The next sale is bigger, so the queue gets longer. C is better: find what hurts, and fix that.
-C* Find what hurts, fix only that = Good choice! That's how MelaPass grows: one real problem, one pattern.
-@compare 👍 It gets better | 👎 It gets harder
-- But no pattern is free. Each one makes one thing better, and something else harder.
-- More servers carry more fans, but they cost more. {left More fans fit} {right A higher bill}
-- More parts can grow alone, but there's more to watch. {left Parts grow alone} {right More to watch}
-- There's no always, and no never. It depends. {rule No always, no never. | It depends.}
-@lesson 🎟️ | Start small and simple. | Add a pattern when it hurts. | Every pattern has a price
-r: Start small and simple.
-j: Add a pattern only when a real problem asks for it.
-p: And every pattern has a price. Like my second kettle! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: My son is five. Shall I buy him shoes in my size today? {table 👟👞}
+r: He'd fall over them. I'd wait until the old pair hurts.
+@decide The next sale will be bigger | 🎟️
+- Now you. The next sale is bigger. What do you do first?
+A Build everything new = That takes long, and it solves problems that nobody has yet. B is better: find what hurts, and repair that.
+B* Find what hurts, repair that = Good choice! One real problem, one pattern. Then you look again.
+C Buy a bigger server = The same fault fills that one too, only later. B is better: find what hurts, and repair that.
+@time Month 2 🏠 One app | +Month 9 🔥 It hurts | +Month 10 🧩 Services | +Year two 🚪 Waiting room
+- So MelaPass grows step by step. First the trouble. {show 2}
+- Then the pattern for it. {show 3}
+- In year two, the crowd gets a waiting room. {show 4}
+- And where nothing hurts, nothing is added. {rule Nothing hurts? | Then add nothing.}
+@scene office | Neha, junior developer ; Amit, lead developer
+- Year two. Two minutes before ten. {sign 09:58}
+Neha: I'm still nervous. {look neha}
+Amit: Me too. But look, they're standing in line. {sign Checkout stays open}
+@lesson 👟 | Start small. | Add a pattern when it hurts. | Every pattern has a price
+r: Start small. That's not a mistake.
+j: Add a pattern when something really hurts.
+p: And every new pair costs money. And his feet don't stop growing! {hop thing}
+- On the page, you see which trouble came first, and which pattern it called.
 `);
