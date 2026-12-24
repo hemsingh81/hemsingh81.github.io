@@ -62,12 +62,13 @@ export const talks = (pane) => {
   });
   return map;
 };
+const EXAMPLE = /^(for example|for instance|here's (an|one|another) example|let's take|take an example|now, another example|one more example)/i;        // everyday scenes don't point at a picture
 // A teacher waits after a question, so that you can think
 const talk = (el, text, { gap = 0.5, think = 1.3, ...more } = {}) => {
   const list = [];
   text.split("\n").forEach((p) => p.split(/(?<=\?)\s+/).flatMap((q) => cut(q).map(([s, e]) => q.slice(s, e))).forEach((raw, k, all) => {
     const say = tidy(speak(raw)), end = k === all.length - 1;
-    if (say) list.push({ el, say, raw, gap: /\?\s*$/.test(raw) ? think : end ? 0.5 : 0.18, ex: true, top: !k, ...more });
+    if (say) list.push({ el, say, raw, eg: EXAMPLE.test(p), gap: /\?\s*$/.test(raw) ? think : end ? 0.5 : 0.18, ex: true, top: !k, ...more });
   }));
   if (list.length) list[list.length - 1].gap = Math.max(gap, list[list.length - 1].gap);
   return list;
@@ -170,13 +171,13 @@ export const build = (pane) => {
   };
   // The same for a diagram, a table or a list: a few words before it, a stop on the way, an example after it
   const blk = talks(pane), LAB = { fig: "the diagram", tab: "the table", list: "the list" };
-  const before = (el, b) => { if (b) items.push(...S.block(el, b.type, { see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig" }), ...talk(el, b.b, { gap: 0.6, see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig" })); };
+  const before = (el, b) => { if (b) items.push(...S.block(el, b.type, { see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig", names: b.p }), ...talk(el, b.b, { gap: 0.6, see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig", names: b.p })); };
   const during = (el, b, n) => {
     if (!b || !b.s || !b.s[n]) return;
     items.push(...talk(el, b.s[n], { gap: 0.6, think: 2.2, area: "block", lab: LAB[b.type] })); const on = T.on();
     if (on) items.push({ el, say: on, gap: 0.4, ex: true, area: "block", lab: LAB[b.type] });
   };
-  const after = (el, b) => { if (b) items.push(...talk(el, b.a, { gap: 0.8, think: 1.6, see: b.type === "fig", area: "block", move: b.type !== "fig", lab: LAB[b.type], fig: b.type === "fig" })); };
+  const after = (el, b) => { if (b) items.push(...talk(el, b.a, { gap: 0.8, think: 1.6, see: b.type === "fig", area: "block", move: b.type !== "fig", lab: LAB[b.type], fig: b.type === "fig", names: b.p })); };
   // A guess or a decision: wait until the listener has chosen
   const yours = (el) => { if (el.matches(".pick:not(.done)")) items.push({ el, say: el.dataset.kind === "guess" ? "What's your guess? Choose one now." : "What would you do? Choose one now, before we go on.", gap: 5, solo: true }); };
   const BLOCK = "p, ul, ol, pre, table, blockquote, details, figure, div, h1, h2, h3, h4, h5, h6";

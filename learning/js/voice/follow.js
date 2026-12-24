@@ -19,29 +19,58 @@ const DULL = /^(yes|no|example|examples|step|own|same|of|to|in|on|at|is|it|by|or
 const WORD = /[a-z0-9]+(?:-[a-z0-9]+)*/g;               // web-bff is one word
 const words = (t) => (t.toLowerCase().match(WORD) || []).filter((x) => x.length > 1);
 const stem = (x) => (/-|\d/.test(x) || x.length < 5 ? x : x.replace(/ies$/, "y").replace(/(ing|ed|es|s|e)$/, "")), alike = (x, w) => stem(x) === stem(w);       // message, messages
+// Where a name stands as a whole: 99.9 is not in 99.95
+const whole = (low, name) => { for (let k = low.indexOf(name); k >= 0; k = low.indexOf(name, k + 1)) if (!/[a-z0-9]$|\d\.$/.test(low.slice(0, k)) && !/^s?[a-z0-9]|^\.\d/.test(low.slice(k + name.length).replace(/^s\b/, ""))) return k; return -1; };
+const COUNT = "zero one two three four five six seven eight nine ten eleven twelve".split(" ");
 // Where in the sentence is this label said? -1: it is not
 const saidAt = (label, raw, said, loose) => {
   const low = raw.toLowerCase(); let best = -1;
   const hit = (k) => { if (k >= 0 && (best < 0 || k < best)) best = k; };
+  // Month 9, Week 2, Day 0 to 60: only the number tells it apart, so the number must be said too, as 9 or as nine
+  const first = label.split("\n")[0].toLowerCase(), num = first.match(/([a-z]+) (\d+)\b(?!\.\d)/);
+  if (num && words(first).filter((x) => !/^\d+$/.test(x) && !DULL.test(x)).length <= 1) { hit(whole(low, num[0])); if (COUNT[num[2]]) hit(whole(low, `${num[1]} ${COUNT[num[2]]}`)); return best; }
   if (loose) {                                           // a whole sentence as a label (pie, timeline, journey): half of its words are enough
     const w = [...new Set(words(label))].filter((x) => x.length > 2 && !DULL.test(x)), at = w.map((x) => said.find((y) => alike(y.w, x))).filter(Boolean);
     return w.length && at.length >= Math.max(Math.min(2, w.length), w.length * 0.5) ? Math.min(...at.map((y) => y.at)) : -1;
   }
   label.split("\n").map((l) => l.trim()).filter(Boolean).forEach((line, n) => {
-    (line.toLowerCase().match(/[a-z0-9]+(?:[-.][a-z0-9]+)+/g) || []).forEach((id) => hit(low.indexOf(id)));   // names like web-bff
+    (line.toLowerCase().match(/[a-z0-9]+(?:[-.][a-z0-9]+)+/g) || []).forEach((id) => hit(whole(low, id)));   // names like web-bff
     if (n > 1) return;
     const w = words(line).filter((x) => !DULL.test(x)).slice(0, 4);
     if (!w.length || (n && w.length < 2)) return;
     const at = w.map((x) => said.find((y) => alike(y.w, x)));
     if (at.every(Boolean)) hit(Math.min(...at.map((y) => y.at)));
+    const parts = /^[A-Z][a-z]+(?:[A-Z][a-z]+)+$/.test(line) ? line.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase() : "";      // StorageClass is said as storage class
+    if (parts) hit(whole(low, parts));
   });
   return best;
 };
+// Which of these labels are said, in the order of the sentence. close: the sentence explains exactly this picture, so when no
+// label is said word by word, half of the words is enough, and then one word that only one label of the picture has
+const NEAR = /^(first|second|third|other|only|same|this|that|these|then|when|where|which|with|what|more|most|less|than|here|there|their|them|they|your|you|have|will|does|start|starts|left|right|look|watch|find|follow|picture|chart|diagram|about|after|before|again|back|down|over|under|between|both|many|much|some|small|large|big|high|higher|low|lower|good|part|parts|side|line|lines|number|numbers|time|times|new|old|because|next|last|until|still|now|gives|takes|goes|comes|needs|makes|keeps|sends|gets|asks|uses|using|used|work|works|everyone|everybody|people|person|place|places|thing|things|question|questions|answer|answers|support|supports|problem|different|across|share|shares|world|point|points|order|orders|check|checks|real|whole|order|stays|moves|change|changes)$/;
+const named = (list, raw, said, close) => {
+  const get = (at) => list.map((x) => ({ ...x, at: at(x) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at);
+  let hits = get((x) => saidAt(x.label, raw, said, x.loose)); if (hits.length || !close) return hits;
+  hits = get((x) => (words(x.label).length > 2 ? saidAt(x.label, raw, said, true) : -1)); if (hits.length) return hits.slice(0, 3);
+  const own = (x) => words(x.label).filter((w) => w.length > 4 && !/^\d+$/.test(w) && !DULL.test(w) && !NEAR.test(w)), n = {};
+  new Set(list.map((x) => x.label)).forEach((l) => new Set(own({ label: l }).map(stem)).forEach((w) => { n[w] = (n[w] || 0) + 1; }));
+  return get((x) => { const y = own(x).filter((w) => n[stem(w)] === 1).map((w) => said.find((s) => alike(s.w, w))).filter(Boolean); return y.length && y.length >= own(x).length / 3 ? Math.min(...y.map((s) => s.at)) : -1; }).slice(0, 3);
+};
 const LOOSE = "svg .legend, svg .timeline-node, svg switch > foreignObject, svg .noteText, svg .taskTextOutsideLeft";
 const NODES = "svg .node, svg text.actor, svg .entityBox, svg .messageText, svg .edgeLabel, svg .mindmap-node, svg .taskText, svg .taskTextOutsideRight, svg .data-point, svg .cluster-label, " + LOOSE;
-const plain = (n) => { const t = [...n.querySelectorAll("tspan")].filter((x) => !x.querySelector("tspan")); return (n.innerText || (t.length ? t.map((x) => x.textContent).join(" ") : n.textContent) || "").trim(); };
+const plain = (n) => { const t = [...n.querySelectorAll("tspan")].filter((x) => !x.querySelector("tspan")); return (n.innerText || (t.length ? t.map((x) => x.textContent).join(" ") : n.textContent) || "").replace(/[ \t\u00a0]+/g, " ").trim(); };
 // The words on a part of a diagram: its own first label that isn't empty. The box of a table has its name beside it
-const labelOf = (n) => (n.matches(".entityBox") ? plain(n.parentNode.querySelector(".entityLabel") || n) : [...n.querySelectorAll(".nodeLabel, .label")].map(plain).find(Boolean) || plain(n));
+const labelOf = (n) => (n.querySelector(".classTitle") ? plain(n.querySelector(".classTitle")) : n.matches(".entityBox") ? plain(n.parentNode.querySelector(".entityLabel") || n) : [...n.querySelectorAll(".nodeLabel"), ...n.querySelectorAll(".label")].map(plain).find(Boolean) || plain(n));
+// The names that explain/<page>.blocks.json gives by hand (key p): ["the words that are said", "the label of the part"].
+// A chart has "line 1", "bars 1" or a label of the axis below it, and then the bar over that label is meant
+const partsOf = (f, name) => {
+  const m = name.match(/^(line|bars) (\d)$/); if (m) return [...f.querySelectorAll(m[1] === "line" ? "[class^=line-plot] path" : "[class^=bar-plot]")].slice(m[2] - 1, +m[2]);
+  const k = [...f.querySelectorAll(".bottom-axis .label text")].findIndex((x) => x.textContent.trim() === name), bars = [...f.querySelectorAll("[class^=bar-plot]")].map((g) => g.children[k]).filter(Boolean);
+  if (k >= 0) return bars.length ? bars : [f.querySelectorAll(".bottom-axis .label text")[k]];
+  return [...f.querySelectorAll(NODES)].filter((n) => labelOf(n).replace(/\s+/g, " ").startsWith(name)).slice(0, 1);
+};
+const axis = (f) => [...f.querySelectorAll(".bottom-axis .label text")].map((x) => x.textContent.trim()).filter((x) => /[a-z]{3}/i.test(x)).flatMap((label) => partsOf(f, label).map((el) => ({ el, label })));      // the names under the bars of a chart
+const given = (f, it, raw) => (it.names || []).flatMap(([said, name]) => { const at = whole(raw.toLowerCase(), said.toLowerCase()); return at < 0 ? [] : partsOf(f, name).map((el) => ({ el, label: name, at })); });
 const rangeIn = (nodes, a, b) => {
   const r = document.createRange(); let at = 0, open = false;
   for (const n of nodes) { const len = n.data.length; if (!open && a < at + len) { r.setStart(n, a - at); open = true; } if (open && b <= at + len) { r.setEnd(n, b - at); return r; } at += len; }
@@ -61,9 +90,9 @@ const scope = (it) => {
 };
 const find = (it) => {
   const raw = it.raw || it.say, said = [...raw.toLowerCase().matchAll(WORD)].map((m) => ({ w: m[0], at: m.index })), hosts = [];
-  const add = (el, list, more) => { const hits = list.map((x) => ({ ...x, at: saidAt(x.label, raw, said, x.loose) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at); if (hits.length) hosts.push({ el, hits, w: hits.length + more + (el === host ? 1.5 : 0) }); };
+  const add = (el, list, more, own = []) => { const hits = [...own, ...named(list, raw, said, more && it.fig && !it.eg && !own.length).filter((x) => !own.some((y) => y.el === x.el))].sort((a, b) => a.at - b.at); if (hits.length) hosts.push({ el, hits, w: hits.length + more + (el === host ? 1.5 : 0) }); };
   scope(it).forEach((e) => {
-    [...(e.matches(".figure") ? [e] : []), ...e.querySelectorAll(".figure")].forEach((f) => add(f, [...f.querySelectorAll(NODES)].map((n) => ({ el: n, label: labelOf(n), loose: n.matches(LOOSE) })), 1));
+    [...(e.matches(".figure") ? [e] : []), ...e.querySelectorAll(".figure")].forEach((f) => add(f, [...axis(f), ...[...f.querySelectorAll(NODES)].map((n) => ({ el: n, label: labelOf(n), loose: n.matches(LOOSE) }))], 1, it.eg ? [] : given(f, it, raw)));
     [...(e.matches("pre") ? [e] : []), ...e.querySelectorAll("pre")].filter(isDrawing).forEach((p) => add(p, drawn(p), 1));
     [...(e.matches("p") ? [e] : []), ...e.querySelectorAll("p, li, tr")].forEach((p) => {
       if (p.matches("li, tr") && p.querySelector("li, tr")) return;

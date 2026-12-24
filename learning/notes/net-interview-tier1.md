@@ -1786,11 +1786,11 @@ One sentence about these shows you are up to date. Most interviewers will not ex
 
 ```mermaid
 timeline
-  title C# and .NET releases an interviewer may ask about
-  2023 November : .NET 8 LTS and C# 12, primary constructors and collection expressions
-  2024 November : .NET 9 STS and C# 13, params collections and the new Lock type
-  2025 November : .NET 10 LTS and C# 14, extension members and the field keyword
-  2026 November : .NET 11 STS and C# 15, union types and closed hierarchies
+  title C#35; and .NET releases an interviewer may ask about
+  2023 November : .NET 8 LTS and C#35; 12, primary constructors and collection expressions
+  2024 November : .NET 9 STS and C#35; 13, params collections and the new Lock type
+  2025 November : .NET 10 LTS and C#35; 14, extension members and the field keyword
+  2026 November : .NET 11 STS and C#35; 15, union types and closed hierarchies
 ```
 
 **What great candidates add:**
