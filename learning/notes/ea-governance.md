@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: A SOC 2 audit, a PCI scope surprise and a public storage account full of claim documents made NexaCorp move from manual checklists to governance as code. It added landing zones, Azure Policy in a pipeline, one control mapped to many frameworks, exceptions with end dates, and a technical debt register that showed the real interest cost.
 ---
 
-Some things must stay true while many teams release every day. This chapter shows how to make rules check themselves. It also covers audits, old systems and risk.
+Every box on the checklist says "yes". The auditor nods politely and asks one more question: "What stops a team from changing it the next day?" After this chapter, you can turn a rule into code that checks itself. You can also keep the proof for an audit, and decide what to do with old systems, risks and exceptions.
 
 ## Learning objectives
 
@@ -63,7 +63,7 @@ This chapter also covers another thing nobody owns: **technical debt** (the futu
 
 ## The organisational crisis
 
-An audit, a card data surprise and unowned debt all arrive in one week. Two leaders want opposite answers.
+It's month 6 at NexaCorp. One week in the calendar is marked in red: "Auditors here, please be nice."
 
 ### Month 6, Tuesday 09:30: the auditor's first question
 
@@ -152,7 +152,7 @@ Sanjay wants a **deployment freeze** (no releases) until the audit ends. After t
 
 ## The framework in plain English
 
-This section moves from checklists to automatic rules. Then it covers Azure setup, compliance, debt and risk.
+Keep the auditor's question in mind: what stops a team from changing it the next day? Every idea below is a part of the answer.
 
 ### Checklists vs governance as code: road signs, guardrails and speed cameras
 
@@ -167,7 +167,7 @@ This section moves from checklists to automatic rules. Then it covers Azure setu
 
 Governance as code uses all four. It relies most on design and barriers, because they work every day without anyone remembering anything.
 
-The comparison is not perfect. A barrier is the same for every car. A policy can be limited to some places, exempted and changed by a pull request. So a barrier that nobody owns can be moved quietly.
+But a barrier is the same for every car. A policy can be limited to some places, exempted and changed by a pull request. So a barrier that nobody owns can be moved quietly.
 
 ```mermaid
 flowchart LR
@@ -237,7 +237,11 @@ The policy never catches these: copying production exports into the private cont
 
 The difference: travellers cannot go around passport control. Engineers can find a way around a slow gate, and they will.
 
-People often mix up the two words, and the difference matters.
+"So a gate is a guardrail with a person in it?" asks Divya.
+
+"No," says Ritu. "With a guardrail, you keep driving. At a gate, you switch off the engine and wait."
+
+"I know that place," says Divya. "We waited there for nine weeks."
 
 - A **guardrail** is automatic and always on. It lets you move fast and stops you only at the edge. Teams do not ask for permission.
 - A **gate** is a point where work **stops** and waits for a person to decide.
@@ -416,6 +420,10 @@ The "do *that*" part is called the **effect**. These are the effects you will us
 | **append** | Adds fields to the request | A form that fills in a default | Add a default network rule (today modify is often used instead) |
 | **disabled** | Turns the policy off for this assignment | A road sign covered with a bag | Testing a new rule in one subscription only |
 
+Sanjay points at the first row. "Audit lets the bad account through? Then what is it good for?"
+
+"It tells you on Friday who would be blocked on Monday," says Ritu. "So you can call them first."
+
 There are a few more:
 
 - **denyAction**, which blocks certain actions such as deleting a resource;
@@ -501,7 +509,7 @@ Three more ideas complete the picture:
 
 A deny policy that only saw daytime deployments can still stop a 02:00 batch job.
 
-At NexaCorp, anyone with access used to click policies into the portal. Nobody knew who changed what. Now every definition, initiative, assignment and exemption lives in a Git repository owned by Ritu's platform team. It reaches Azure only through a pipeline.
+At NexaCorp, anyone with access used to click policies into the portal. Nobody knew who changed what. For example, a rule could disappear on a Tuesday, and three people would each think that somebody else had a reason. Now every definition, initiative, assignment and exemption lives in a Git repository owned by Ritu's platform team. It reaches Azure only through a pipeline.
 
 ```mermaid
 flowchart LR
@@ -561,7 +569,11 @@ If deny had gone first, each of those 7 would have been a broken deployment.
 
 The difference: inspectors often accept each other's certificates. Auditors mostly do not, so you still present the proof in each framework's own words.
 
-Compliance frameworks can sound scary, but each one answers a simple question. These are the four NexaCorp cares about most.
+"Four frameworks," says Seema. "So we pay for the same smoke alarm four times?"
+
+"One alarm, four forms," says Sanjay. "The forms are the boring part. We want to fill them from one list."
+
+Each framework asks one simple question. These are the four NexaCorp cares about most.
 
 ```mermaid
 mindmap
@@ -725,6 +737,10 @@ Check the wording with your QSA. If card numbers are removed from the path, ther
 
 **The everyday example:** a stamped service book proves four garage visits. A black box in the car proves how it was driven every day, and insurers set prices on the second. The difference: cloud evidence exists only if someone set up the export before it was needed.
 
+"Was it private on a Tuesday in month 3?" asks an auditor.
+
+Sanjay looks at his printed sheet. "Month 3 has one column," he says. "And it says yes."
+
 Auditors want evidence that a control worked **for the whole period**. Governance as code produces that evidence automatically:
 
 | Evidence the auditor wants | Where it comes from |
@@ -743,7 +759,7 @@ Auditors want evidence that a control worked **for the whole period**. Governanc
 - In the checklist days, team leads chased screenshots for two weeks. There was no answer at all for "no public storage" on a given date.
 - By month 12, it is 25 rows from the daily compliance export and 25 pull-request links. The platform team produces them in an afternoon.
 
-> **Boundary check:** evidence is only as good as how long you keep it and whether it can be changed. The Activity Log keeps 90 days by default. So unless you export it, half of a six-month period is gone on audit day. Evidence that any admin can edit convinces nobody. Write exports to immutable storage (storage that cannot be changed).
+> **Boundary check:** evidence is only as good as how long you keep it and whether it can be changed. The Activity Log keeps 90 days by default. So unless you export it, half of a six-month period is gone on audit day. Evidence that any admin can edit convinces nobody. For example, a spreadsheet turns green with one click. Write exports to immutable storage (storage that cannot be changed).
 
 **Edge cases and exceptions:**
 
@@ -769,7 +785,7 @@ Only about the last 90 days, roughly months 4 to 6. Pull-request and pipeline hi
 
 Debt is not always bad. Borrowing to release the insurer launch on time can be a great decision. The problem is debt that nobody chose, nobody recorded and nobody is paying back.
 
-The comparison is not perfect. A bank tells you the interest rate when you sign. Software debt hides its rate. Some debt has a cliff (a sudden big cost) instead. An out-of-support runtime costs almost nothing until the day patches stop.
+A bank tells you the interest rate when you sign. Software debt hides its rate. Some debt has a cliff (a sudden big cost) instead. An out-of-support runtime costs almost nothing until the day patches stop.
 
 Martin Fowler's **technical debt quadrant** (four boxes) sorts debt with two questions. Was it **deliberate** (on purpose) or **inadvertent** (by accident)? Was it **prudent** (sensible) or **reckless** (careless)?
 
@@ -839,7 +855,7 @@ Debt never wins sprint planning by itself, because the feature always looks more
 
 > 🔗 **Deep dive:** To modernise an old system step by step, without one big rewrite, see [Design Patterns · Ch 6 · Strangler fig, branch by abstraction and ACL — Pattern: Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig). For a principal-level answer on tech-debt strategy, see [Services · Interview · Principal — Q43](#services-interview-principal/h-q43-what-s-your-strategy-for-tech-debt-and-a-modernisation-roadmap).
 
-> **Boundary check:** not everything awkward is debt. A bug is a bug. A design you would just do differently today is not debt unless it costs you something every month. If you cannot name the interest, it does not belong in the register.
+> **Boundary check:** not everything awkward is debt. A bug is a bug. A design you would just do differently today is not debt unless it costs you something every month. For example, "I don't like these folder names" is not debt. "Each release takes two hours longer because of them" is. If you cannot name the interest, it does not belong in the register.
 
 **Edge cases and exceptions:**
 
@@ -877,7 +893,7 @@ You cannot and should not remove every risk. **Risk management** is how leaders 
 | Delivery speed and innovation | **Moderate to high** | Teams can experiment in Sandbox and with feature flags |
 | Technology cost | **Moderate** | Unit-cost targets from [Chapter 6](#ea-finops), not strict limits on everything |
 
-> **Aha!** A risk appetite statement is the best defence against an ivory tower (rules made far from real work). Without one, every security person says "no" by default, and every product person says "yes". With one, the question becomes "is this within the appetite the board set?", and most decisions become easy.
+> **Aha!** A risk appetite statement is the best defence against an ivory tower (rules made far from real work). Without one, every security person says "no" by default, and every product person says "yes". With one, the question becomes "is this within the appetite the board set?", and most decisions become easy. For example, Divya wants to try an idea in Sandbox with made-up data. The board said "moderate to high" for that, so she can start today.
 
 **Worked example:** this is how R-017 in Template 5 was scored.
 
@@ -905,7 +921,7 @@ Y. The appetite for card-data exposure is "very low". The appetite for availabil
 
 ### Exceptions with an expiry date
 
-**In plain English:** an exception is permission to break a rule for a limited time, for a good reason, with something else covering the risk. The end date stops "temporary" becoming "permanent".
+**In plain English:** an exception is permission to break a rule for a limited time, for a good reason, with something else covering the risk. The end date stops "temporary" becoming "permanent". For example, the marketing team may serve its public brochures the old way, but only until the new way is ready.
 
 **The everyday example:** a library book has a due date. You renew once online. The second time, you talk to the librarian. The difference: a late book costs a fine. An expired exemption simply stops applying, and with a deny policy the resource's next update is blocked.
 
@@ -1009,7 +1025,7 @@ journey
 
 ## Boundaries, trade-offs and anti-patterns
 
-Too much governance slows teams, and too little causes harm. This section helps you find the right amount.
+Too much governance slows teams, and too little causes harm. The right amount depends on what you have to lose. For example, a page with opening hours needs less care than 1,900 claim documents.
 
 **Think of it like this:** a railing on a bridge protects everyone without stopping them. A guard who checks each walker causes a queue.
 
@@ -1033,6 +1049,10 @@ Too much governance slows teams, and too little causes harm. This section helps 
 - A formal GRC programme with control mapping usually starts with the **first external audit**.
 
 ### When NOT to use it (or not yet)
+
+"A friend has a startup," says Sandeep. "Three people, one subscription. Shall I send them our whole management-group tree?"
+
+"Only if you want to lose a friend," says Ritu. "Send the first row of this table."
 
 | Situation | Why heavy governance hurts | Do this instead |
 |---|---|---|
@@ -1064,8 +1084,6 @@ Too much governance slows teams, and too little causes harm. This section helps 
 > **Automate what's clear and common as a guardrail. Keep human gates for what's rare and requires judgement. Give every rule an owner, a reason and a way out with an expiry date.**
 
 ## Templates and artefacts
-
-These filled templates cover policy design, requests, exceptions, debt, risk and compliance controls.
 
 All six templates are filled in with NexaCorp content. Copy them and change the details. You can also find them in the [template library](#ea-templates).
 
@@ -1183,7 +1201,7 @@ Owner: you (architecture) with each team · Reviewed: monthly with team leads, q
 | ID    | Item | Quadrant | Principal (eng-weeks) | Interest per month (illustrative) | Risk | Owner | Decision | Review |
 |-------|------|----------|----------------------:|-----------------------------------|------|-------|----------|--------|
 | TD-01 | Card update posts card numbers to our API | Reckless, deliberate | 3 | PCI scope across the platform; audit finding | Critical | Amit | Pay down now | Weekly |
-| TD-02 | Two payment services with overlapping scope | Reckless, inadvertent | 26 | about £20K cloud + 2 engineers' upkeep; double PCI review | High | Sandeep | Roadmap Q3 (ADR-027) | Monthly |
+| TD-02 | Two payment services with overlapping scope | Reckless, inadvertent | 26 | about £20K cloud + 2 engineers' upkeep; double PCI review | High | Sandeep | Roadmap Q3 (ADR-0013) | Monthly |
 | TD-03 | 31 services on out-of-support runtimes | Reckless, inadvertent | 18 total | No security patches; SOC 2 and ISO findings | High | Each team | 20% capacity, about 8 per month | Monthly |
 | TD-04 | LedgerOne on an ageing OS | Prudent, deliberate | 10 | Extended-support cost; patch risk | Medium | Platform | Carry 2 quarters, then migrate | Quarterly |
 | TD-05 | Policy admin monolith | Prudent, deliberate | 40+ | Slower releases for 3 teams | Medium | Policy admin lead | Strangler fig on roadmap year 2 | Quarterly |
@@ -1245,7 +1263,7 @@ The criteria and requirement references are shortened here. In your GRC tool, ma
 
 ## The Microsoft and Azure ecosystem
 
-This section shows which Microsoft tool supports each idea.
+Nearly every idea in this chapter has a Microsoft tool behind it. Follow one policy change through the picture, from the pull request to the dashboard.
 
 ```mermaid
 flowchart TB
@@ -1271,6 +1289,10 @@ flowchart TB
   ENT --> MON
   PUR -->|"sensitive data findings"| DFC
 ```
+
+"Thirteen rows," says Vikram. "Which one do I open on Monday morning?"
+
+"Defender for Cloud," says Ritu. "The auditor opens it first, too. It's nice to know what they will see."
 
 | Concept | Microsoft tool | How NexaCorp uses it |
 |---|---|---|
@@ -1324,7 +1346,7 @@ This is an exemption, stored as code in the policy repository. It shows only the
 
 ## War stories
 
-Read how a rule that blocked too early broke the month-end work.
+Three stories from NexaCorp. In each one, somebody had a reason that sounded good.
 
 > [!WARNING]
 > Don't switch a policy from audit to deny without a safe rollout. It can stop critical work.
@@ -1345,7 +1367,11 @@ Read how a rule that blocked too early broke the month-end work.
 
 ## Interview corner
 
-The first question asks what you would do with manual checks and an audit coming soon.
+Arjun practises the first question with you. "First, I'd stop all releases," he says.
+
+"And what does Divya say?" you ask.
+
+Arjun thinks for a moment. "Can I start again?"
 
 **Q1. Your company relies on manual security checklists and has a SOC 2 Type II audit in three months. What do you do?**
 

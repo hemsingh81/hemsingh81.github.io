@@ -1,31 +1,35 @@
 LabFilm.kit("ea-tech-strategy", `
 # ea-tech-strategy | 🎩 | Thirty hats, / one head
 @title 🎩 🧢 👒 ⛑️
-- A man owns thirty hats, and he has one head. Every morning he comes late. Why? {hop 1 2 3 4}
+- A man has thirty hats, and only one head. Every morning, he's late. {hop 1 2 3 4}
+@scene office | Sanjay, security chief ; Nisha, head of data ; Rajesh, CEO
+- A hotel room, just after lunch. Everybody looks at a phone. {table 📱📱📱}
+- Then Sanjay shows a slide with thirty logos. {sign 🗄️ 30 databases}
+- Somebody at the back laughs. {shake sanjay}
+Sanjay: It's no joke. They are all ours, and two people look after them. {look sanjay}
+- The laughing stops. {dark}
+Rajesh: And what are we going to stop? {dark off} {look rajesh}
 @stall
-r: At a meeting, somebody showed one slide with thirty logos. All were databases. {sign 30 databases}
-r: Nobody laughed for long. Each one needs care, copies and safety checks. {sign Each one needs care}
-j: But choice is good! Every team takes the best one.
-p: And who cleans the hats? With thirty hats, you're a hat cleaner. {table 🎩🧽}
-@compare 📜 A long list | 🎯 A strategy
-- The old plan had 60 allowed technologies, and forbade none. {left 60 allowed} {left Nothing to stop}
-- A strategy makes a choice. It also says what we stop doing. {right A few to use} {right A list to stop} {hot right}
+j: But every database was a good idea!
+r: Yes, for one team. And nobody ever said no. {sign Nobody ever said no}
+p: With thirty hats, you're not a gentleman. You're a hat cleaner! {table 🎩🧽}
 @place ✅ Use it | 🧪 Try it | 👀 Watch it | ✋ Hold
-- So make a list that all can see. It's called a tech radar. {sign Tech radar: for all to see}
-- These we use. These we try, or watch. {hop 1} {hop 2 3}
+- So they write a list that everybody can see. It's called a tech radar. {sign Tech radar: one open list}
+- These we use. These we try, or only watch. {hop 1} {hop 2 3}
 - And hold means: start nothing new with it. {hot 4} {bubble 4 Nothing new}
-@decide An old database is now on hold | ✋
-- Now you. Three teams still use the old database. What do they need?
-A Switch it off tomorrow = Then their work stops. C is better: a date, and time to move.
-B Just the word hold = Then it stays for years. C is better: a date, and time to move.
-C* A date, and time to move = Good choice! Now everybody knows when, and has time to do it.
-@map a 👥 Team > b 🛣️ Easy way > c 🚀 Running ; a > d 📝 Reason
-- And make the chosen way the easiest. {a>b go} {b>c quick}
-- Another way is possible, with a written reason. That's the price: some teams lose a favourite. {a>d why?} {hot d}
-- A strategy also says what you will stop. {rule A strategy also says | what you will stop.}
-@lesson 🎩 | Strategy means choosing. | Stopping needs a date and time. | One head, one good hat
-r: Choose a few things, and say what you stop.
-j: And give people time to move.
+@decide An old database is on hold | ✋
+- Now you. Some teams still work with it. What do they need?
+A* A date, and time to move = Good choice! Now they know when, and somebody pays for the work.
+B Switch it off tomorrow = Then their work stops. A is better: a date, and time to move.
+C Just the word hold = Then it's still here in three years. A is better: a date, and time to move.
+@scene office | Sanjay, security chief ; Nisha, head of data
+Sanjay: Balloons? Whose birthday is it? {table 🎈🎈🎈}
+Nisha: Nobody's. We switched off a database this morning. {sign One less to look after}
+Sanjay: That's the nicest nothing I've ever seen. {hop sanjay}
+Nisha: It was a lot of work. But this time, we had people for it. {rule Say what you stop, | and give people time.}
+@lesson 🎩 | Strategy means choosing. | Say what you will stop. | One head, a few good hats
+r: Choose a few things, and say what you'll stop.
+j: And give people a date, and time to move.
 p: One hat for the sun, one for the rain. The others are flower pots now. {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, 2,000 brokers use a very old website. You decide what happens to it.
 `);

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The story, people and problems behind a course on enterprise architecture and technical leadership, how the architecture work changes over one year, and a map of every link into the Services, Messaging, System Design, Design Patterns, Agentic SDLC and Azure AI tutorials.
 ---
 
-This page tells the story behind the enterprise architecture track. You'll meet a company called NexaCorp, its people and its problems. It also shows you where to find each topic.
+On a small table lie a heavy ring binder and one printed page with a red circle on it. Nobody can say who still needs the first, or what the second pays for. Since eight o'clock this morning, both are yours. After this page, you know the company NexaCorp and its people, and you can find the right chapter for each of its problems.
 
 ## Learning objectives
 
@@ -63,8 +63,6 @@ The chapter then explains the decision for the board. It also links to the exact
 
 ## Week 1: the 40-page document
 
-The story starts on your first morning as principal architect. This section shows what the CTO puts on the table.
-
 It is 10:00 on Monday in week 1. Two hours ago, the 07:52 email made you principal architect. Vikram, the CTO (head of technology), has booked the small meeting room with the broken blind. He has brought three things.
 
 The first is a ring binder. It holds the **NexaCorp Target State Architecture, v3.2** (a description of the future systems). All 40 pages are printed because, he says, "nobody has ever scrolled past page two on a screen." It has:
@@ -75,7 +73,7 @@ The first is a ring binder. It holds the **NexaCorp Target State Architecture, v
 
 "The CEO read the first paragraph," Vikram says. "Then he asked me what it was for. I did not have a good answer."
 
-The second is one printed page from Azure Cost Management. Last month's bill has a red circle around it: **£400K**. Eighteen months ago it was £150K.
+The second is one printed page from Azure Cost Management. Last month's bill has a red circle around it: **£400K**. A year ago it was £150K.
 
 Income also grew in that time, but the cloud bill grew about three times faster. At the bottom, Seema has written a note by hand: *"Which product is this? Which customer? Which feature?"* Nobody could tell her.
 
@@ -94,7 +92,7 @@ They are two of the **14 microservices (small separate services) in the payments
 
 He turns the binder over and taps the back cover. "This is what the old EA team left behind. A document nobody reads. A queue nobody waits in. And teams who have learned that the fastest way to get work done is to go around us. I did not promote you to run that. I promoted you to make it unnecessary."
 
-This is what Vikram describes. You will draw it for him like this on Friday:
+On Friday you draw it for him. Follow the arrow that says "too slow". Amit's team went that way:
 
 ```mermaid
 flowchart LR
@@ -114,7 +112,7 @@ flowchart LR
   dup --> bill
 ```
 
-> **Aha!** Shadow IT is usually not caused by bad discipline. It is a **price signal** (the price is telling you something). The official path costs nine weeks. The unofficial path costs nine days. So sensible teams choose the unofficial path. Shouting louder does not fix it. You fix it by making the official path cheaper than the shortcut.
+> **Aha!** Shadow IT is usually not caused by bad discipline. It is a **price signal** (the price is telling you something). The official path costs nine weeks. The unofficial path costs nine days. So sensible teams choose the unofficial path. For example, if the only bakery in town has a queue of two hours, people start to bake at home. Nobody calls them rebels. Shouting louder does not fix it. You fix it by making the official path cheaper than the shortcut.
 
 At 11:15, Vikram takes you up one floor to meet Rajesh, the CEO (head of the company). He has a meeting in five minutes and does not sit down.
 
@@ -155,7 +153,7 @@ That is the job. It is not to draw box number 141. It is to make the right thing
 
 ## The premise
 
-Here you learn what NexaCorp sells and what has gone wrong. You'll also see the difference between blocking teams and helping them.
+A café owner buys insurance on a phone, in ten minutes. She never sees what stands behind that phone: 22 teams, 30 databases and two payment services.
 
 ### What NexaCorp is
 
@@ -172,6 +170,10 @@ It works in the UK and the EU. It has two kinds of customer:
 | **B2C-like SMEs** (small businesses that buy like normal shoppers) | One-person businesses and very small firms who buy a policy online in ten minutes | Instant prices, a cheap monthly cost, and fast payment of claims |
 | **B2B partners** (other businesses) | Brokers (sellers in the middle), trade associations and software platforms that build NexaCorp's insurance and payments into their products through APIs | Stable APIs, clear SLAs (promised service levels), and an audit trail (record of who did what) that satisfies their own regulators |
 
+"Which of the two is more important?" you ask Divya.
+
+"The café owner leaves after ten bad minutes," she says. "The broker stays longer, and remembers more. For example, we once changed an API on a Friday and told nobody. No café noticed. One broker did, and on Monday the whole company knew that voice."
+
 The company has about **900 staff** and about **260 engineers** in **22 teams**. It has grown fast. It bought three companies in four years, and each came with its own technology.
 
 - The main policy records still run on **LedgerOne**. It is a 15-year-old system that everyone fears and nobody fully understands.
@@ -181,7 +183,7 @@ The company has about **900 staff** and about **260 engineers** in **22 teams**.
 
 ### The inherited mess
 
-These are the problems you take over, with the important numbers:
+Behind each number stands somebody who has a bad week because of it. Look for them in the third column:
 
 | Symptom | The number | Who feels it | Chapter that fixes it |
 |---|---|---|---|
@@ -218,11 +220,21 @@ People often picture enterprise architecture in two extreme ways. NexaCorp has l
 
 The first is the **ivory tower**. A small team writes documents about the future systems and runs a review board. It treats every team's design as a draft that needs approval.
 
-The result is beautiful diagrams and slow companies. Teams learn to go around it. The real system in production becomes more and more different from the document.
+The result is beautiful diagrams and slow companies. For example, the diagram in the binder has 140 boxes, but nobody on the board knew that `payhub` was running. Teams learn to go around it. The real system in production becomes more and more different from the document.
 
 The second is **no architecture at all**: "you build it, you run it, you choose it." The result is fast teams and an expensive company. Each team makes a choice that is sensible for itself. But 22 such choices add up to 30 databases, 5 front-end frameworks and two payment services.
 
-Your job is between the two. Vikram calls it **enablement**:
+"So which one are you?" Sandeep asks you in week 1. "The police, or the free party?"
+
+"Neither," you say. "When your team needs a normal database, you should have it in a day, with the safety already inside. When you need something strange, you write one page that says why."
+
+"And who says no?"
+
+"For a storage account that is open to the world, a machine does. For most other things, nobody. Our way should simply be the quicker one."
+
+"That sounds like more work for you than for me," Sandeep says.
+
+He's right. Your job is between the two. Vikram calls it **enablement**:
 
 | | Ivory tower | No architecture | Enablement (where you're heading) |
 |---|---|---|---|
@@ -234,7 +246,7 @@ Your job is between the two. Vikram calls it **enablement**:
 
 > **Ivory tower alert:** Is your architecture work "a meeting teams must pass before they may release"? Then it is a gate, and people go around gates. Is it "the thing that makes safe releases faster"? Then it is a road, and teams use roads because they are quicker.
 
-To stay on the right side, describe the company as a few connected things. Keep this model up to date by linking it to things people already care about: money, risk, teams and customers. This is NexaCorp's EA metamodel (the list of things we track and how they connect). Every chapter builds on it:
+To stay on the right side, describe the company as a few connected things. Link them to what people already care about: money, risk, teams and customers. For example, the line between an application and a team answers a question at three in the morning: "Who do I call?" This is NexaCorp's EA metamodel (the list of things we track and how they connect). Every chapter builds on it:
 
 ```mermaid
 erDiagram
@@ -271,9 +283,7 @@ erDiagram
 
 ## Meet the cast
 
-These are the people you'll meet on every page. Each one keeps the same role and cares about different things.
-
-These are the people of NexaCorp. Each one keeps the same role on every page of this track.
+These are the people of NexaCorp. Each one keeps the same role on every page of this track. Read the last column twice, because it tells you which words each of them hears. For example, Seema never asks about databases. She asks what one policy costs.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
@@ -286,7 +296,7 @@ These are the people of NexaCorp. Each one keeps the same role on every page of 
 | **Ritu** | Head of Platform Engineering | The paved road (Ch 5); landing zones and policy as code (Ch 7) | Golden paths (recommended ways) that teams choose because they are faster, not because they are forced |
 | **Nisha** | Head of Data | Data ownership and Microsoft Purview (Ch 8); combining databases (Ch 5) | Every data item type with one owner, one system of record (main trusted source) and one sensitivity label |
 | **Amit** | Engineering manager | Building `payhub` without asking (Ch 2); the build-or-buy argument about notifications (Ch 4) | Delivering. He went around the old board because it was nine weeks slow |
-| **Arjun** | Senior engineer you mentor (coach) towards architect | Opening the Cosmos DB vs Azure SQL question again (Ch 3); being mentored (Ch 10) | Being right. Very clever but blunt. He is learning that being right does not mean people will follow you |
+| **Arjun** | Senior engineer you mentor (coach) towards architect | Finding out why the Cosmos DB vs Azure SQL question keeps coming back (Ch 3); being mentored (Ch 10) | Being right. Very clever but blunt. He is learning that being right does not mean people will follow you |
 | **Anita** | FinOps lead; joins in Chapter 6 | Sharing out costs, unit economics, FOCUS exports and FinOps hubs (Ch 6) | Showback (show costs) before chargeback (bill costs), and engineers who see their own cost the day they release |
 | **You** | NexaCorp's new principal and enterprise architect | Every chapter | Decisions that are right now, can be changed later, and fit on one page |
 
@@ -327,8 +337,6 @@ quadrantChart
 > **Try this Monday:** Draw this grid for your own organisation from memory, in ten minutes. Then ask: who is top-left (powerful but not interested)? Most architecture efforts die quietly there. In [Chapter 10](#ea-leading-influence) you learn to move those people to the right. You talk about their problem, not yours.
 
 ## The crisis map
-
-This table shows each chapter and the problem that starts it.
 
 Every chapter starts with a crisis in the company. Here is the full map, in story order:
 
@@ -389,8 +397,6 @@ journey
 
 ## How NexaCorp's architecture practice evolves
 
-This section shows the work at four points in the year. Each change answers one of the problems.
-
 Here is the architecture work at four points in time. Each change answers a crisis. Each stage keeps what worked before. Some things disappear: approvals, documents and meetings. Other things appear: defaults, records, code and numbers.
 
 ### Stage 1 · The ivory tower you inherit (week 0)
@@ -409,6 +415,14 @@ The target document is the official rule, but it describes a company that does n
 ### Stage 2 · Map, decide and write it down (months 1 to 3)
 
 You do not close the board in week 1. You make it unnecessary for most decisions.
+
+"So we may choose our test tools ourselves?" a team lead asks, and waits for the trick.
+
+"If only your team has to live with it, yes," you say. "Write two pages, and a colleague reads them. If three teams have to live with it, bring it to the weekly review."
+
+"And how many weeks is that?"
+
+"Five working days."
 
 - You build a one-page capability map with Sandeep, Divya and Seema. You colour it by spending and problems.
 - You start **architecture decision records**. They live in the repo (code storage), next to the code, with a two-page template.
@@ -435,6 +449,14 @@ stateDiagram-v2
 ### Stage 3 · Paved roads and guardrails as code (months 4 to 7)
 
 After decisions are written down, the most common ones become **defaults**.
+
+"What does it cost me to leave your road?" Amit asks Ritu.
+
+"One page that says why," she says. "And at night, your own team answers the phone."
+
+"And if I stay on it?"
+
+"Then your service runs tomorrow."
 
 - Ritu's platform team builds the paved road. It has a service template, a pipeline (automatic build and release), a landing zone (ready-made Azure setup), observability (seeing what the system does) and secrets setup. All are on by default.
 - Using the paved road takes a day. You may leave it, but you must write an ADR that says why.
@@ -545,8 +567,6 @@ gantt
 ```
 
 ## The 5-step leadership mastery loop
-
-Chapters 1 to 10 share the same shape. Once you know it, you can use it on your own problems.
 
 > [!TIP]
 > Pay close attention to step 3 in each chapter. It shows when a method should not be used.
@@ -683,7 +703,7 @@ This is the full map. The left column is the company decision. The middle column
 
 ## Master table of contents
 
-This is the list of every page in the track, with the question each one answers.
+You don't have to start at the top. Look for the question that somebody asked you last week.
 
 | Ch | Page | The question it answers |
 |---|---|---|
@@ -705,8 +725,6 @@ This is the list of every page in the track, with the question each one answers.
 | — | [Interview bank · Tier 3](#ea-interview-tier3) | Executive scenarios and CTO-level cases |
 
 ## Choose your reading path
-
-You don't have to read in order. Start from what you need in the next three months.
 
 Start from what you need in the next three months:
 
@@ -747,7 +765,7 @@ flowchart TB
 
 ## Vocabulary
 
-This table gives a plain meaning for the main terms.
+Don't learn this list. Come back to it when a chapter uses a word that you've forgotten.
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
@@ -788,8 +806,6 @@ This table gives a plain meaning for the main terms.
 | **DORA metrics** | Deployment frequency, change lead time, change fail rate and failed-deployment recovery time | [Ch 1](#ea-what-is), [Ch 7](#ea-governance) |
 
 ## A promise before you begin
-
-This last section says what you should be able to do when you finish.
 
 Nobody became an enterprise architect because they love meetings. Most of us got here because we were good engineers who cared about the whole system. Then we found that the whole system includes the CFO, the board, the audit committee and 22 teams with opinions.
 

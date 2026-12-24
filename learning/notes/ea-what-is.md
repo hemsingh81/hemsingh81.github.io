@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: What an enterprise architect really does, compared with solution and technical architects and staff engineers. Why modern EA helps teams instead of controlling them. TOGAF in plain English, with what to keep, change or drop. NexaCorp's eight architecture principles, the three EA operating models and how to prove that EA is worth its cost.
 ---
 
-Enterprise architecture helps many teams make technology choices that fit together. This chapter explains what the job really is. You'll see how it can help teams instead of slowing them.
+On page 3 of a thick document there is a sticky note with one small question: "Is this still true?" Nobody ever answered it. After this page, you can say what an enterprise architect is for, and what is not their job. You can also choose the few habits that make 22 teams faster, and leave the rest in the book.
 
 ## Learning objectives
 
@@ -66,7 +66,7 @@ It ends with three templates you can copy on Monday: principle cards, an EA char
 
 ## The organisational crisis
 
-You are promoted and find an old architecture practice that teams avoid. This section shows what went wrong before you arrived.
+The email with your promotion has two lines. The document that comes with it has 40 pages.
 
 ### Monday, week 1: the promotion
 
@@ -129,7 +129,7 @@ But it means extra meetings only help for a while. The lasting fix is that fewer
 
 - **seven** Azure subscriptions (cloud accounts) paid with personal company credit cards and claimed back later;
 - **three** SaaS (online software) tools that teams bought on monthly plans; one of them stores customer email addresses outside the EU;
-- **30 databases** across six technologies;
+- **30 databases** across eight engines;
 - **5 front-end frameworks** in production (the live system);
 - **14 microservices** (small services) in the payments area, several of which do the same things;
 - and the best-known case: **two payment services** built by two teams who did not know about each other. One came from **Sandeep's** Commerce organisation and one from **Amit's** team. Chapter 2 is about that story.
@@ -182,7 +182,7 @@ You leave with a blank page and one hard question: *what is enterprise architect
 
 ## The framework in plain English
 
-This section explains the ideas one by one: the roles, two ways of keeping systems safe, TOGAF, team models and value.
+What is enterprise architecture really for? The answer starts with a city, not with a computer.
 
 ### EA is city planning, not designing every house
 
@@ -205,9 +205,9 @@ A good city planner does three things:
 
 The rest of this chapter is about doing these three well, and not doing anything else.
 
-Where the comparison fails: a city planner has the law on their side. A house, once built, stays for a hundred years. You have almost no legal power.
+But a city planner has the law on their side, and a house stays for a hundred years. You have almost no legal power.
 
-A team can create a new "house" with a credit card in one afternoon. So your roads must win because they are easier. You cannot win by authority.
+A team can create a new "house" with a credit card in one afternoon. So your roads must win because they are easier. You cannot win by authority. For example, a team takes Ritu's database module because the database is there the same day. No team takes it because a document says so.
 
 #### Worked example: the 23-week Redis cache, replayed
 
@@ -257,9 +257,9 @@ That is why principle P1 says every new service must name its capability. It als
 - The senior doctor who plans one patient's whole treatment across departments is like the solution architect.
 - The medical director, who decides which wards to open, which scanners to buy and how departments fit, is like the enterprise architect.
 
-Where the comparison fails: in a hospital these roles are ranks, one above another. In architecture they are different heights of view. The person with the deepest skill is often at the lowest height.
+In a hospital, though, these roles are ranks, one above another. In architecture they are different heights of view. The person with the deepest skill is often at the lowest height.
 
-Job titles in architecture are confusing. Two companies can use "solution architect" for very different jobs. What matters is the **scope** (how wide) of decisions a person owns, and the **time horizon** (how far ahead) they think.
+Job titles in architecture are confusing. Two companies can use "solution architect" for very different jobs. What matters is the **scope** (how wide) of decisions a person owns, and the **time horizon** (how far ahead) they think. For example, "should we try the payout again after a timeout?" is a question for this week, and for one team. "Do we still want LedgerOne in five years?" is yours.
 
 | Role | Scope of decisions | Time horizon | Typical outputs | Success looks like | At NexaCorp |
 |---|---|---|---|---|---|
@@ -349,14 +349,22 @@ It is the same skill at a different height. You improve a system. I improve the 
 - The safety barriers are guardrails. Nobody approves your driving, but you cannot go over the edge.
 - If you move a huge wind-turbine blade, you tell the road authority first and get an escort. That is decision support, used only for rare unusual loads.
 
-Where the comparison fails: drivers cannot build their own motorway when the queue is long. Teams can. In week 1 you found seven of those.
+Only one thing is different: drivers cannot build their own motorway when the queue is long. Teams can. In week 1 you found seven of those.
 
 Every EA team sits somewhere between two ends.
 
 - **EA as control** thinks teams will make bad decisions unless someone stops them. It uses approval gates, required reviews, standards documents and exception steps. Its main unit of work is the *review*.
 - **EA as enablement** thinks teams mostly want to do the right thing, and will do it if it is easy. It uses platforms, templates, automatic rules and advice. Its main unit of work is the *paved road*.
 
-Neither end is always wrong. A payments company cannot use only enablement. PCI DSS scope, GDPR data location and SOC 2 controls are required, not optional. But the old NexaCorp EA team was 95% control. The result was the worst of both: slow *and* unsafe, because the dangerous work happened in secret.
+"So from now on you only help, and you never say no?" Sanjay asks. "Then I'll sleep even worse."
+
+"Some things stay forbidden," you say. "PCI DSS scope, GDPR data location and SOC 2 controls are required, not optional. But a machine says that no, within minutes. Not a meeting, after nine weeks."
+
+"And the machine says it to everybody?"
+
+"To everybody. To me too."
+
+So neither end is always wrong. But the old NexaCorp EA team was 95% control. The result was the worst of both: slow *and* unsafe, because the dangerous work happened in secret.
 
 The modern answer is to put every concern into one of three groups.
 
@@ -366,7 +374,7 @@ The modern answer is to put every concern into one of three groups.
 | **Guardrails** | Make the dangerous thing impossible or very visible, automatically | Azure Policy, CI checks, landing zone (ready-made Azure setup) controls, security scanning | Block public storage accounts. Block resources outside UK South, UK West and approved EU regions. Require `capability` and `cost-centre` tags. |
 | **Decision support** | Help with rare, big, new or hard-to-undo choices | ADRs, RFCs, architecture office hours, a small review for a short list of triggers | Choosing a second message broker. Buying a claims platform. Splitting the payment systems. |
 
-The simple rule is: **move as much as you can up the table.** Each decision that becomes a paved road no longer needs a review. Each review that becomes a guardrail no longer needs a person. What is left in decision support should be really hard, and it should be fast.
+The simple rule is: **move as much as you can up the table.** Each decision that becomes a paved road no longer needs a review. For example, ten teams will ask for a private database this year. Build the module after the first one, and nine of those talks never happen. Each review that becomes a guardrail no longer needs a person. What is left in decision support should be really hard, and it should be fast.
 
 ```mermaid
 flowchart TD
@@ -426,7 +434,7 @@ The old ARB is in the bottom-left: little freedom *and* little consistency. Ther
 
 #### Worked example: sorting a week of requests
 
-In week 6, five requests arrive. This shows where each goes and about how long it takes. The times are illustrative.
+In week 6, five requests arrive. Read only the first column, and guess: which of them need a meeting? The times are illustrative.
 
 | Request | Where it lands | What happens | Time to an answer |
 |---|---|---|---|
@@ -462,11 +470,13 @@ That is why an outside service that holds customer data is a review trigger. It 
 
 ### TOGAF, demystified
 
-Sooner or later someone asks, "Are we doing TOGAF?". At NexaCorp it is Seema, who saw it in a consulting company's proposal. This is what you need to know, without the heavy process.
+"Are we doing TOGAF?" Seema asks. She has seen the word in a consulting company's proposal. "And is it expensive?"
+
+"We take a few good habits from it," you say. "They cost us almost nothing. It gets expensive when somebody wants to do all of it."
 
 **In plain English:** TOGAF is a big book of methods for enterprise architecture. It does not belong to any one seller. Nobody uses all of it. Good architects take a few habits and shared words from it, and leave the rest.
 
-**The everyday analogy:** it is like the 600-page manual that a hotel chain gives every new head chef. The hygiene rules and the habit of preparing ingredients first are very valuable. But cooking every recipe in order before serving one guest would close the restaurant. Where the comparison fails: hygiene rules are law, and TOGAF is not. No regulator requires it, although some buyers ask for TOGAF-certified staff.
+**The everyday analogy:** it is like the 600-page manual that a hotel chain gives every new head chef. The hygiene rules and the habit of preparing ingredients first are very valuable. But cooking every recipe in order before serving one guest would close the restaurant. Hygiene rules are law, of course, and TOGAF is not. No regulator requires it, although some buyers ask for TOGAF-certified staff.
 
 **TOGAF** is The Open Group Architecture Framework. The current version is **the TOGAF Standard, 10th Edition**, published by The Open Group in 2022. Unlike older versions, it is **modular** (in separate parts).
 
@@ -699,7 +709,7 @@ An **operating model** answers three questions: where do architects sit, who do 
 - A franchise lets each branch cook, while a small brand team sets menu rules and suppliers (federated).
 - A group of independent chefs shares tips over a drink once a month (embedded).
 
-Where the comparison fails: restaurants rarely share one bill and one customer database. Your 22 teams do. So "independent chefs" stops working sooner in software.
+But restaurants rarely share one bill and one customer database. Your 22 teams do. So "independent chefs" stops working sooner in software.
 
 | Model | How it works | Strengths | Weaknesses | Use it when |
 |---|---|---|---|---|
@@ -721,7 +731,7 @@ flowchart TD
     CEN -. "then hand back" .-> FED
 ```
 
-The team sizes are simple guides, not laws. What really decides is **how many separate decisions are being made that should fit together**. One product with 150 engineers can stay embedded. Three regulated business lines with 150 engineers probably cannot.
+The team sizes are simple guides, not laws. What really decides is **how many separate decisions are being made that should fit together**. For example, the colour of a button belongs to one team. The way a customer logs in touches many of them. One product with 150 engineers can stay embedded. Three regulated business lines with 150 engineers probably cannot.
 
 Your NexaCorp federated model looks like this:
 
@@ -729,6 +739,14 @@ Your NexaCorp federated model looks like this:
 - **Domain architects**, who keep their current managers: a security architect under Sanjay, a data architect under Nisha (Head of Data), a cloud architect under Ritu.
 - **Solution architects or senior tech leads** for each value stream: one for *Get covered*, one for *Get paid*, one for *Make a claim*.
 - **Staff engineers** across the teams, who join the monthly architecture community group.
+
+"So my data architect works for you now?" Nisha asks.
+
+"No. You keep the architect, and the data decisions stay with you."
+
+"And when we two disagree?"
+
+"Then we open the charter and read who decides. If it isn't in there, that's my mistake, and I write it down the same day."
 
 > **Watch out!** "Federated" can become an excuse for "nobody is in charge". In the EA charter, write exactly which decisions the core team owns. At NexaCorp it is three: the principles, the review triggers and any decision that changes which team owns a capability.
 
@@ -757,12 +775,12 @@ In week 3, Seema asks you in a corridor: "What is the return on an EA team?" Sup
 
 **The everyday analogy:** you judge a hospital emergency department (A&E) by how long patients wait and how many come back worse. You do not judge it by how many forms the nurses filled in. A department that fills more forms is usually worse.
 
-The trap is measuring **activity**: number of reviews held, documents written, diagrams drawn. Those numbers go up when EA is getting worse. Measure **outcomes** (results) instead. These are the six that NexaCorp will track.
+The trap is measuring **activity**: number of reviews held, documents written, diagrams drawn. Those numbers go up when EA is getting worse. For example, a board that holds twice as many reviews looks twice as busy. The team lead with the database request is still waiting. Measure **outcomes** (results) instead. These are the six that NexaCorp will track.
 
 | Metric | What it measures | How to measure it | Baseline in week 1 | Year-1 target (illustrative) |
 |---|---|---|---|---|
 | **Architecture decision lead time** | How long a team waits for an architecture decision | Time from first request to an Accepted ADR, from Azure Boards or GitHub | Median 9 weeks | Median 5 working days for office hours, 3 weeks for RFCs |
-| **Decision latency (delay) on the big ones** | How long the company takes on decisions across teams | Age of open RFCs and of decisions stuck between VPs | Two payment services argued about for 11 months | No RFC across teams open more than 6 weeks |
+| **Decision latency (delay) on the big ones** | How long the company takes on decisions across teams | Age of open RFCs and of decisions stuck between VPs | The ledger database argued about twice, with no record | No RFC across teams open more than 6 weeks |
 | **Duplicate spend avoided** | Money not spent building or running the same capability twice | Add up avoided build cost and removed running cost from combining systems, agreed with Finance | Unknown | Agreed figure in the annual report, approved by Finance |
 | **Paved road adoption** (use) | Whether teams choose the easy path | Share of new services and data stores created from templates and modules | Under 10% | Over 70% |
 | **Guardrail coverage** | How much safety is automatic | Share of subscriptions under the landing zone with the group of policies applied | 0 of 7 hidden subscriptions | 100% |
@@ -844,7 +862,7 @@ The old team spent most of its time writing the target document and running revi
 
 ## Boundaries, trade-offs and anti-patterns
 
-Not every company needs a formal architecture team. This section shows when it helps and when it gets in the way.
+Not every company needs a formal architecture team. It can help, and it can stand in the way.
 
 **Think of it like this:** a small village needs no planning office. A growing city soon does.
 
@@ -853,7 +871,7 @@ Not every company needs a formal architecture team. This section shows when it h
 
 ### When to use a formal EA function
 
-Not every company needs an enterprise architect. These signs tell you it is time.
+Read the third column and look for your own company. One of these is enough to start the talk.
 
 | Trigger | Typical size or stage | What it looks like | EA response |
 |---|---|---|---|
@@ -865,6 +883,14 @@ Not every company needs an enterprise architect. These signs tell you it is time
 | **Mergers, buying companies or a platform change** | Any size | Two sets of systems to combine, or a move to cloud | A temporary, more central EA effort with a clear end date. |
 
 ### When NOT to use it, or to use much less of it
+
+"Should I hire an enterprise architect too?" the founder of a small start-up asks you.
+
+"How many engineers do you have?"
+
+"Twelve. We all sit at one table."
+
+"Then you don't need me. If somebody picks a strange database, the other eleven hear about it at lunch."
 
 | Situation | Why heavy EA hurts here | What to do instead |
 |---|---|---|
@@ -1125,8 +1151,6 @@ timeline
 
 ## The Microsoft and Azure ecosystem
 
-You don't need one special product for this work. This section matches each idea to a tool.
-
 You do not need one "EA product". You need a few tools, linked together, that each hold one kind of information. This is how NexaCorp matches the ideas of this chapter to Microsoft tools and a few specialist tools.
 
 | EA concept | Tool | What it holds | Notes |
@@ -1142,7 +1166,7 @@ You do not need one "EA product". You need a few tools, linked together, that ea
 | Capability map and list of applications | **SAP LeanIX** or **Ardoq** | Capabilities, applications, owners, lifecycle, links | Specialist EA repository tools. Both model capabilities and applications. Features and connections change, so check the sellers' current docs. A spreadsheet is fine to start. |
 | Decisions and their history | **GitHub** (repos, pull requests, Discussions, Projects) or **Azure Boards** | ADRs as Markdown files in repos, RFC discussions, the list of decisions waiting | Use the one your teams already use. NexaCorp uses GitHub for code and ADRs, and Azure Boards for planning all projects. |
 
-This shows how the parts work together for one principle, P6 *Every resource has an owner and a cost*, from the goal to the proof.
+Follow one principle from the goal to the proof: P6, *Every resource has an owner and a cost*.
 
 ```mermaid
 flowchart LR
@@ -1218,7 +1242,7 @@ They learn more, and you spend 30 minutes instead of three hours.
 
 ## War stories
 
-Read how a long, correct document cost a year because nobody owned the first step.
+In all three stories, everybody meant well. Look for the small step that was missing.
 
 > [!IMPORTANT]
 > A target design needs a funded first step. Without one, it looks like progress when there is none.
@@ -1233,7 +1257,7 @@ Read how a long, correct document cost a year because nobody owned the first ste
 
 ## Interview corner
 
-These questions start with the difference between the architect roles. Answer with how widely and how far ahead each looks.
+"An enterprise architect is simply a more senior solution architect," a candidate says. The interviewer nods politely and stops writing. Talk about the view instead: how wide each role looks, and how far ahead.
 
 **Q1. What's the difference between a solution architect, an enterprise architect and a staff engineer?**
 

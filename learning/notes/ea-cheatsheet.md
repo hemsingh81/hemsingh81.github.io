@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Every method and tool in the enterprise architecture track in one line, five decision trees, a table that turns technical phrases into business phrases, the architect's weekly routine, simple rules, a list of bad habits and a 30-60-90 day plan for a new enterprise architect.
 ---
 
-This page is a quick reminder of the whole enterprise architecture track. Use it in a meeting to check a term, make a choice or explain a problem in business words.
+"Do we need a review for this?" asks Divya. The whole room looks at you. You have about ten seconds, and the book is at home.
+
+With this sheet, you find in one look what a word means and how much process a decision needs. And you can say a technical problem in business words.
 
 ## Learning objectives
 
@@ -43,7 +45,7 @@ Start with your situation in the first column. Then follow the link.
 
 ## The frameworks on one line
 
-These tables give one line for each method and term.
+Somebody uses a word, and everybody nods. Here you can check in one line what it means.
 
 ### The whole toolkit on one page
 
@@ -356,7 +358,7 @@ Taught in [Chapter 7](#ea-governance).
 | **ISO/IEC 27001:2022** | The international standard for an information security management system |
 | **ISO/IEC 42001** | The international standard for an AI management system |
 | **NIST AI RMF** | The US AI Risk Management Framework: Govern, Map, Measure, Manage |
-| **EU AI Act** | In force from 1 August 2024. Banned practices from 2 February 2025. Duties for general-purpose AI from 2 August 2025. High-risk dates are moving under a 2026 provisional (not yet final) "Digital Omnibus" agreement: stand-alone high-risk to 2 December 2027, AI inside products to 2 August 2028. Check the current legal status |
+| **EU AI Act** | In force from 1 August 2024. Banned practices from 2 February 2025. Duties for general-purpose AI from 2 August 2025. The "Digital Omnibus" (Regulation (EU) 2026/1744) moved the high-risk dates: stand-alone high-risk to 2 December 2027, AI inside products to 2 August 2028. Check EUR-Lex for later changes |
 | **AI risk tier** | An internal level for each AI use by possible harm. It sets how much review, testing and monitoring it gets |
 
 Taught in [Chapter 8](#ea-data-ai). Data ownership in code is in [Services · Ch 3 — Data ownership: the API is the only door](#services-data/h-data-ownership-the-api-is-the-only-door). AI safety rules in production are in [Azure AI · Production — Responsible AI](#azure-production/h-5-responsible-ai-build-it-in-don-t-bolt-it-on).
@@ -394,8 +396,6 @@ Taught in [Chapter 9](#ea-exec-communication) and [Chapter 10](#ea-leading-influ
 
 ## Decision trees
 
-Use these trees when you face a common choice. They start your thinking but don't replace your judgement.
-
 You will make these five decisions every week. Each tree helps you start thinking. It does not replace your judgement.
 
 ### Which governance weight for which organisation stage
@@ -429,7 +429,7 @@ flowchart TB
 | **Enterprise** | 300 to 2,000+ engineers | Capability maps linked to spending, a FinOps practice, roadmaps for all projects together, an EA repository (tool that stores the models) | One central board that decides everything |
 | **Federated enterprise** (many divisions) | Several business units or regions | Central safety rules and principles; architects in each division decide inside them | Central architects designing each division's systems |
 
-> **Ivory tower alert:** What should decide the amount of rules? It is **blast radius (how much can be harmed) and reversibility (how easy to undo)**, not job level or habit. Some decisions one team can undo within one sprint (short work cycle). Those never need a board.
+> **Ivory tower alert:** What should decide the amount of rules? It is **blast radius (how much can be harmed) and reversibility (how easy to undo)**, not job level or habit. Some decisions one team can undo within one sprint (short work cycle). Those never need a board. For example, a new library inside one service.
 
 ### ADR, RFC or neither
 
@@ -457,6 +457,14 @@ flowchart TB
 | A team wants a database engine that is on "Hold" | An ADR that argues for the exception, checked by the small review |
 | A new company-wide standard (broker, front-end framework, identity) | An RFC with a period for comments, then an ADR |
 | Anything above your spending limit, or that changes PCI scope (systems that must follow card rules) | RFC, ADR and a one-page memo for Vikram or Seema |
+
+Divya's question from the top of the page needs only one question back.
+
+"Can one team undo it within a sprint?" you ask.
+
+"Yes," says Divya.
+
+"Then no review. Write a good description of the change."
 
 ### Build, buy or open source
 
@@ -492,7 +500,7 @@ flowchart TB
 
 ### Which FinOps lever first
 
-Act in this order: **see the costs, then remove waste, then get better prices, then change the design**. If you buy commitment discounts while you still waste money, you keep paying for the waste.
+Act in this order: **see the costs, then remove waste, then get better prices, then change the design**. If you buy commitment discounts while you still waste money, you keep paying for the waste. For example, don't sign for ten machines before you know which four nobody uses.
 
 ```mermaid
 flowchart TB
@@ -582,10 +590,16 @@ sequenceDiagram
 
 ## Translate tech into business
 
-Leaders often reject technical words, not technical work. This table shows a clearer way to say each thing.
-
 > [!TIP]
 > Say what the problem does to risk, income, speed or cost before you name the technology.
+
+"The payment services are tightly coupled," you say.
+
+"Is that bad?" asks Rajesh. He really wants to know.
+
+"A change to refunds needs four teams and three weeks."
+
+"Oh," says Rajesh. "That's bad."
 
 Executives do not reject technical work. They reject technical *words*. Every argument needs at least one of four points of view: **risk**, **revenue** (income), **speed** or **cost**.
 
@@ -596,7 +610,7 @@ Executives do not reject technical work. They reject technical *words*. Every ar
 | "We need to refactor payments." | "Consolidating the duplicate payment services removes about £600K a year of duplicate running cost (illustrative) and one PCI scope." | Cost, risk |
 | "We should adopt event-driven architecture." | "Partners would get claim updates in seconds instead of overnight, which our two biggest brokers have asked for." | Revenue |
 | "Our observability is poor." | "When checkout breaks, it takes us about three hours to find out why. That's three hours of lost premium sales." | Revenue, risk |
-| "We have 30 databases." | "We pay for, patch and hire for 30 different database technologies. Four would cover every need." | Cost, speed |
+| "We have 30 databases." | "We pay for, patch and hire for 30 databases on eight different engines. Four data stores would cover every need." | Cost, speed |
 | "Five front-end frameworks is unsustainable." | "Every new front-end hire can work on one fifth of our screens. One standard makes every hire useful everywhere." | Speed |
 | "We need multi-region active-active." | "Today a regional Azure outage stops all sales for up to a day. Here are three options and what each costs per hour of outage avoided." | Risk |
 | "Technical debt is slowing us down." | "About a third of engineering time goes to working around old shortcuts. Here's the list, ranked by what it costs us each month." | Speed, cost |
@@ -612,9 +626,7 @@ Executives do not reject technical work. They reject technical *words*. Every ar
 
 ## Two skeletons to copy
 
-These are the two outlines you'll use most: a decision record and a one-page memo.
-
-The full, filled-in templates are in [the template library](#ea-templates). You will use these two every week.
+You will use these two every week: a decision record and a one-page memo. The full, filled-in templates are in [the template library](#ea-templates).
 
 A Nygard-style ADR:
 
@@ -651,9 +663,7 @@ A one-page memo, answer first:
 
 ## The architect's weekly rhythm
 
-A fixed weekly routine protects important work from urgent noise.
-
-A fixed routine protects important work from urgent noise. This is the week that NexaCorp's architecture team had settled into by month 6:
+A fixed routine protects important work from urgent noise. For example, Friday's writing time is in the calendar before anybody can ask for it. This is the week that NexaCorp's architecture team had settled into by month 6:
 
 ```mermaid
 timeline
@@ -712,7 +722,7 @@ These are short rules to check before you act.
 
 ## Anti-pattern quick list
 
-An **anti-pattern** is a common habit that causes harm. Each row gives a fix.
+An **anti-pattern** is a common habit that causes harm. Read the second column first. If a row sounds like last week, look at the fix next to it.
 
 | Anti-pattern | What it looks like | The fix | Chapter |
 |---|---|---|---|
@@ -738,8 +748,6 @@ An **anti-pattern** is a common habit that causes harm. Each row gives a fix.
 | **Decision by HiPPO** (highest-paid person's opinion) | The opinion of the highest-paid person wins, whatever the facts | Write the options with proof before the meeting | [10](#ea-leading-influence) |
 
 ## A 30-60-90 day plan for a new enterprise architect
-
-This plan covers your first three months. Change the details to fit your company.
 
 The first three months decide if teams see you as a road or a toll gate. This is the plan you would follow at NexaCorp. Change the details to fit your company.
 

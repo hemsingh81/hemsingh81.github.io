@@ -1,31 +1,38 @@
 LabFilm.kit("ea-story", `
 # ea-story | 🌳 | The path / across the grass
-@title 🚶 🌳
-- In the park there's a beautiful stone path. But everybody walks across the grass. Who is wrong? {hop 1}
+@title 🌳 🚶
+- Every park has a second path. Nobody planned it, and everybody uses it. {hop 2}
+@scene office | Vikram, CTO ; Kavita, architect
+- Monday, ten o'clock. Vikram puts a heavy binder on the table. {table 📕} {sign 40 pages of rules}
+Kavita: Who reads this? {look kavita}
+Vikram: The CEO read one paragraph. Then he asked me what it's for.
+Kavita: And what did you say?
+- Vikram looks at the binder for a long time. {look vikram}
+@compare 🙋 Ask first | 🤫 Just build it
+- A team that asks first waits nine weeks. {left 9 weeks} {hot left}
+- A team that just builds it needs nine days. {right 9 days} {hot right}
+- Nobody is lazy here. They can all count. {left The official way} {right The quick way}
+@scene office | Rajesh, CEO ; Kavita, architect
+- One floor up, the CEO has five minutes. He doesn't sit down.
+Rajesh: I don't know what architecture means. But I know what I need. {look rajesh}
+- He takes a pen, and writes on the glass wall. {table 🖊️}
+Rajesh: Make us faster, without making us riskier. {rule Make us faster | without making us riskier.}
+@decide Everybody goes around the rules | 🌳
+- Now you're the architect. What do you do?
+A Build a higher fence = Then they find another hole. B is better: make the good way the short way.
+B* Make the good way short = Good choice! People take the quick way. So put the safety right there.
+C Write a better binder = Nobody finished the first one. B is better: make the good way the short way.
 @stall
-r: On day one, NexaCorp's new architect got a heavy document. 40 pages about good technology. {sign 📕 40 pages}
-j: Wonderful! Then everybody knows the rules.
-r: Nobody had read it. And a decision took nine weeks. {sign ⏳ 9 weeks for an answer}
-p: My customers never walk around the tree. So I put my stall where they walk. {table 🌳🚶}
-@map a 👥 Team > b 📋 Review board ; a > +c 🌿 Own way
-- A team had a question. The answer needed nine weeks. {a>b may we?} {hot b}
-- So they just built it, without asking. {show c} {a>c we start}
-- In the end there were 30 databases, and two teams with the same payment service. {num 30 | databases}
-@decide Everybody walks across the grass | 🌿
-- Now you. The teams go around the rules. What do you do?
-A Build a high fence = They find a hole in it. B is better: make the good way the short way.
-B* Make the good way short = Good choice! People take the easy way. So make the safe way easy.
-C Write 40 more pages = Nobody read the first 40. B is better: make the good way short.
-@map a 👥 Team > b 🛣️ Ready way > c 🚀 Running
-- So a platform team built a ready way. Safety, costs and tests are already inside. {hot b} {sign All inside already}
-- It takes one day. Who leaves it writes down why. {a>b start} {b>c one day}
-@compare 🛣️ It helps | 🧾 It costs
-- Most decisions stay in the team, and big ones take days, not weeks. {left Most stay in the team} {left Days, not weeks}
-- But somebody must look after the way, every week. {right A team for the way} {right Care, all the time}
-- Make the safe way the easy way. {rule Make the safe way | the easy way.}
-@lesson 🌳 | Help the teams, don't stop them. | Make the safe way easy. | Put the path where people walk
-r: Look first where people really walk.
+p: My customers never walked around that tree. So I moved my stall to their path. {table 🌳🚶}
+j: And now everything is easy?
+p: No. Now I sweep the path, every morning. {sign A good path needs care}
+@scene office | Kavita, architect ; Amit, team manager
+- Before lunch, Kavita buys the first of 22 coffees. {table ☕☕}
+Kavita: What slowed you down most? {look kavita}
+Amit: Waiting. And you're the first one who asks me that. {hop amit}
+@lesson 🌳 | Look where people really walk. | Put the good path there. | Faster, and not riskier
+r: First look where people really walk.
 j: Then put the good path exactly there.
-p: And the 40 pages? They hold my table straight. {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: And the binder? It holds my table straight. {hop thing}
+- On the page, you meet all the others, and you choose where to start.
 `);

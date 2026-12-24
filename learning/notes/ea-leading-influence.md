@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How an enterprise architect gets things done across 22 teams that run themselves, without managing any of them. You will help two VPs agree, fix a review board people call too slow, coach a very good but harsh engineer into an architect, and change culture through writing and communities of practice.
 ---
 
-An architect often has a lot of responsibility and no power to give orders. This chapter shows how to lead anyway. You'll learn to earn trust, settle disagreements and help others grow.
+The train arrives, and you don't get on it. There are two messages on your phone, sent eleven minutes apart. Two people want opposite things, and neither of them works for you. After this page, you can move people when you can't give orders: you earn trust, you find a way through a disagreement, and you help others grow.
 
 ## Learning objectives
 
@@ -23,7 +23,7 @@ You manage nobody. Not one of NexaCorp's 260 engineers reports to you. The VPs (
 
 Still, you must make sure 22 teams that run themselves build one platform that fits together. This is the basic fact of enterprise architecture: **all of the responsibility, none of the authority**.
 
-This chapter covers months 9 to 12. In that time, four problems test this at once:
+In months 9 to 12, four problems test this at once:
 
 - two VPs want different things first;
 - a VP says your architecture review board is too slow, in writing, to your boss;
@@ -54,7 +54,7 @@ This chapter covers months 9 to 12. In that time, four problems test this at onc
 
 ## The organisational crisis
 
-Four problems arrive over four months: two leaders, a slow review board, harsh code reviews and culture change.
+Four months, four problems. It starts on a platform.
 
 It is 07:52 on a Monday in month 9. You are on the platform at the station. Your phone buzzes twice. Vikram has sent you two emails that arrived with him eleven minutes apart.
 
@@ -115,7 +115,7 @@ The ARB really improved 5 decisions out of 41. The other 36 waited a median of 1
 
 Arjun is the strongest engineer in the payments area. He found the settlement race condition (a bug where the result depends on timing) that caused four incidents. He did the static analysis (automatic code checking) behind the case for merging the services.
 
-He wants to become an architect. You have been coaching him informally since month 3.
+He wants to become an architect. You have been coaching him informally since month 2.
 
 He also writes code reviews like this:
 
@@ -138,11 +138,15 @@ By month 12, you can see one pattern under all three problems. NexaCorp's 22 tea
 - only about a third of tech leads read the tech radar from Chapter 5;
 - the people who most need to change how they work have the least time to do it.
 
+"Then just write one rule for all 22 teams," says a board member. "You're the architect."
+
+"I can write it today," you say. "Who will follow it on Thursday, at five, before a release?"
+
 You cannot solve this by giving orders. You do not have the authority. If you did, orders would destroy the freedom that makes the teams work well. You have to **lead without authority**.
 
 ## The framework in plain English
 
-This section covers trust, people maps, talks before meetings, disagreement, mentoring, writing and culture.
+Every tool here answers one question: how do you move people who don't have to listen to you?
 
 ### Authority versus influence
 
@@ -150,7 +154,7 @@ This section covers trust, people maps, talks before meetings, disagreement, men
 
 **The everyday analogy:** authority is a **key**. It opens one door, and only while you have the job. Influence is a **reputation** (what people think of you). It opens doors you have never seen, and it goes with you. Enterprise architects have almost no keys. All their work depends on reputation.
 
-Where the analogy does not fit: you do not have only one reputation. People may trust you on databases and ignore you on product priorities. So you earn influence **for each topic**, not once.
+But you do not have only one reputation. People may trust you on databases and ignore you on product priorities. So you earn influence **for each topic**, not once.
 
 The daily page on [influencing and negotiation](#daily-influence-negotiation) covers Cialdini's principles. It also covers Cohen and Bradford's "currencies" (things of value you can exchange) in [influence without authority](#daily-influence-negotiation/h-part-2-influence-without-authority). For an architect in a large company, influence comes from five sources:
 
@@ -218,9 +222,13 @@ Starting with **expertise** ("I know how AI platforms should work") would make t
 
 **In plain English:** you build trust in small moments and you use it in big ones. You need to help people before you ask them for something hard.
 
-Every contact with a person is a deposit (it adds trust) or a withdrawal (it uses trust). You build up a balance in quiet times. Then you can use it when you need to ask for something hard.
+Every contact with a person is a deposit (it adds trust) or a withdrawal (it uses trust). You build up a balance in quiet times.
 
-If you ask for a feature freeze from someone you have never helped, you are asking for credit from a bank where you never put any money.
+"Could you stop all new features for six weeks?" asks an architect whom Divya has seen twice.
+
+"Could you first tell me your name again?" says Divya.
+
+That architect is asking for credit from a bank where they never put any money.
 
 | Deposits | Withdrawals |
 |---|---|
@@ -231,7 +239,7 @@ If you ask for a feature freeze from someone you have never helped, you are aski
 | Keeping a secret you were trusted with | Surprising someone in a meeting |
 | Delivering what you promised, on the promised date | Missing a promised date without warning |
 
-Where the analogy does not fit: a real bank shows you your balance. Here, only the other person knows it. A deposit counts only if they noticed it. Also, people remember a withdrawal for longer than a deposit.
+But a real bank shows you your balance. Here, only the other person knows it. A deposit counts only if they noticed it. For example, you repair a team's template at night and tell nobody. That's kind, but it adds nothing to the account. Also, people remember a withdrawal for longer than a deposit.
 
 **Worked example:** in month 10, you ask Sandeep's tech leads to give up their ARB seats. Your balance with Sandeep includes two things. You supported his team to lead wave 2.
 
@@ -266,7 +274,7 @@ Give their team credit in public when the launch happens. You are still asking f
 
 **In plain English:** a stakeholder map is a private drawing. It shows who can affect a decision, how much they care, what they think and what really worries them. It tells you who to talk to, in what order, and about what.
 
-**The everyday analogy:** planning who sits where at a wedding. You know who could cause trouble, who cares a lot, who is quietly fighting with whom, and what each person needs from the day. You would never put this plan on the wall. Where the analogy does not fit: wedding guests do not change. Stakeholders change their views during the decision. So the map shows one moment, and you must draw it again later.
+**The everyday analogy:** planning who sits where at a wedding. You know who could cause trouble, who cares a lot, who is quietly fighting with whom, and what each person needs from the day. You would never put this plan on the wall. But stakeholders change their views during the decision, and wedding guests mostly don't. So the map shows one moment, and you must draw it again later.
 
 The daily page on [stakeholder management](#daily-stakeholder-management) introduces the [power–interest grid](#daily-stakeholder-management/h-step-2-map-them-on-the-power-interest-grid) (a chart of how much power and how much interest each person has). In a large company, you need two more things on top of it:
 
@@ -314,7 +322,7 @@ quadrantChart
 **Edge cases and exceptions:**
 
 - **The hidden stakeholder.** Rajesh does not know yet. But the partner can tell him everything in one phone call. Also map people whom others can **bring in**, not only people already involved.
-- **Groups are not one person.** "Payments tech leads" are eight people with eight views. If a group could change the result, find its two or three opinion leaders and map each one.
+- **Groups are not one person.** For example, one tech lead says yes in the corridor, and the other seven have never heard of the plan. "Payments tech leads" are eight people with eight views. If a group could change the result, find its two or three opinion leaders and map each one.
 
 > **Mini-challenge:** On the wave 2 grid, Sanjay is in "keep satisfied" as a supporter. What one event would move him to "manage closely" as a blocker? What would you do now to prevent it?
 
@@ -328,7 +336,7 @@ The event is a switch-over plan that might expose card data. That is the fear in
 
 **In plain English:** pre-wiring means talking to the key people one by one before the meeting. Their worries then change the proposal, and nobody gets a bad surprise.
 
-**The everyday analogy:** a good host asks about food allergies when inviting guests, not when the soup arrives. Where the analogy does not fit: guests do not mind each other's allergies. But stakeholders may not like what you give to others. So you must tell each person what the others asked for.
+**The everyday analogy:** a good host asks about food allergies when inviting guests, not when the soup arrives. Guests do not mind each other's allergies. But stakeholders may not like what you give to others. So you must tell each person what the others asked for.
 
 You saw pre-wiring in [Chapter 9](#ea-exec-communication) and in the daily page's [pre-wiring scenario](#daily-stakeholder-management/h-scenario-3-pre-wiring-a-big-decision). In a large company, three more points matter:
 
@@ -336,7 +344,7 @@ You saw pre-wiring in [Chapter 9](#ea-exec-communication) and in the daily page'
 2. **Pre-wire to get ideas, not votes.** Ask "what would make this work for you?", not "will you support me?". The first question builds a better proposal. The second builds a group on your side against others.
 3. **Tell each person what you heard from the others**, if those others agree. Secret pre-wiring feels like a private deal when people find out. Open pre-wiring feels like careful work.
 
-This is how you pre-wired the wave 2 decision:
+Count how often somebody changes the plan before Vikram sees it:
 
 ```mermaid
 sequenceDiagram
@@ -381,7 +389,7 @@ You went first to the people most likely to object. Their worries shaped option 
 
 ### Navigating politics ethically
 
-**The everyday analogy:** a village council decides where the new bus stop goes. Everyone cares: the shop wants it outside its door, and the neighbours do not. The fair way is open meetings and honest facts. The unfair way is a private word with the chairperson and a different story for each street. Where the analogy does not fit: village meetings are open to all. Company decisions happen in one-to-one talks, so you have to make a habit of being open.
+**The everyday analogy:** a village council decides where the new bus stop goes. Everyone cares: the shop wants it outside its door, and the neighbours do not. The fair way is open meetings and honest facts. The unfair way is a private word with the chairperson and a different story for each street. But village meetings are open to all. Company decisions happen in one-to-one talks, so you have to make a habit of being open.
 
 Many engineers think "politics" is a bad word. It should not be. Office politics is only **how people who want different things make decisions together**. You cannot stay out of it. You can only choose to take part well or badly.
 
@@ -425,11 +433,11 @@ You also do not pretend to agree. You say: "I'll show Vikram the incident data a
 
 ### Aligning competing VPs with a shared outcome
 
-**The everyday analogy:** a well-known story about negotiation. Two people argue over one orange. They cut it in half. Then one throws away the skin, and the other throws away the inside. One wanted juice. The other wanted the skin for a cake. If they had asked "why do you want it?", each could have got everything they needed. Where the analogy does not fit: real interests overlap more than juice and skin. So a good option usually gives each side most of what they need, not all of it.
+**The everyday analogy:** a well-known story about negotiation. Two people argue over one orange. They cut it in half. Then one throws away the skin, and the other throws away the inside. One wanted juice. The other wanted the skin for a cake. If they had asked "why do you want it?", each could have got everything they needed. But real interests overlap more than juice and skin. So a good option usually gives each side most of what they need, not all of it.
 
 Two leaders with authority may want opposite things. The architect's job is then **not** to pick a winner. You do not have the authority.
 
-If you pick, the loser stops trusting you. Your job is to move the talk from **positions** (what people ask for) to a **shared outcome** (a result both want). Then you create options that reach it, and you let the responsible person decide.
+If you pick, the loser stops trusting you. Your job is to move the talk from **positions** (what people ask for) to a **shared outcome** (a result both want). Then you create options that reach it, and you let the responsible person decide. For example, "freeze for six weeks" is a position. "My people sleep through the night" is an outcome that others can help with.
 
 The daily page shows the simple version: [two business heads with opposite priorities](#daily-stakeholder-management/h-scenario-2-two-business-heads-want-opposite-priorities). At VP level, the process has five steps:
 
@@ -495,7 +503,7 @@ Here, "month 11 for all sellers" and "a six-week freeze" both miss it.
 
 **In plain English:** argue as strongly as you like while the decision is open. When it is made, support it fully. If the facts change, use the agreed way to open it again.
 
-**The everyday analogy:** a cricket team argues in the changing room about whether to declare (end their batting early). When the captain declares, every bowler gives full effort. Nobody bowls slowly to prove that the captain was wrong. Where the analogy does not fit: a match ends the same day or soon after. Company decisions run for months. That is why you need a review trigger (an agreed condition for looking again).
+**The everyday analogy:** a cricket team argues in the changing room about whether to declare (end their batting early). When the captain declares, every bowler gives full effort. Nobody bowls slowly to prove that the captain was wrong. But a match ends the same day or soon after, and company decisions run for months. That is why you need a review trigger (an agreed condition for looking again).
 
 People often link "disagree and commit" to the culture at Intel under Andy Grove, and Amazon made it well known. It means: **argue your case fully while the decision is open. When it is made, support it as if it were your own**.
 
@@ -553,7 +561,7 @@ Back to Divya's email. Here is the question in its hardest form. You will also g
 
 **In plain English:** when people say governance is slow, measure where the time goes. Then send most decisions through a fast route. Keep the full review for the few that are hard to undo.
 
-**The everyday analogy:** a hospital emergency department does triage (sorting patients by how serious they are). A nurse sees a twisted ankle. A senior doctor sees chest pain at once. If every patient went to the senior doctor, there would be a twelve-hour queue, and people with chest pain would do worse. Where the analogy does not fit: patients cannot do their own triage, but teams can. So the sorting rule must be simple enough to use in two minutes.
+**The everyday analogy:** a hospital emergency department does triage (sorting patients by how serious they are). A nurse sees a twisted ankle. A senior doctor sees chest pain at once. If every patient went to the senior doctor, there would be a twelve-hour queue, and people with chest pain would do worse. Patients cannot do their own triage, but teams can. So the sorting rule must be simple enough to use in two minutes.
 
 The answer has two parts. First, **find the cause with data**, because a complaint does not tell you the cause. Second, **redesign around risk and reversibility** (how easy it is to undo), because most decisions do not need a board at all.
 
@@ -640,7 +648,7 @@ After one quarter (illustrative):
 - releases blocked by governance fell from 14 to 1;
 - teams wrote **more** ADRs, not fewer, because a Tier 1 ADR takes 20 minutes and no meeting.
 
-This is how one of Divya's squads saw it, before and after:
+One of Divya's squads gave each step a score, before and after. A 1 is a bad day:
 
 ```mermaid
 journey
@@ -686,7 +694,7 @@ The **results** of a change decide the tier, not the technology.
 
 **In plain English:** to mentor an engineer into an architect, you help them change. Before, they solve problems themselves. After, they get problems solved through other people.
 
-**The everyday analogy:** a very good surgeon who cannot train younger doctors can only operate on one patient at a time, for their whole career. A surgeon who teaches well helps patients through every surgeon they trained. Where the analogy does not fit: surgical training has fixed steps. The path to architect does not. So the mentor has to design the challenging tasks by hand.
+**The everyday analogy:** a very good surgeon who cannot train younger doctors can only operate on one patient at a time, for their whole career. A surgeon who teaches well helps patients through every surgeon they trained. But surgical training has fixed steps. The path to architect does not. So the mentor has to design the challenging tasks by hand.
 
 Arjun is the hardest and most important person in this chapter, because he is the future. If NexaCorp's architecture depends on you, it fails on the day you leave. Your job is to grow more architects.
 
@@ -774,7 +782,7 @@ Show him that a blocking comment can be kind: say what is wrong, why, and how to
 
 **In plain English:** if your thinking exists only in meetings, it reaches only the people in the room. If you write it down, it reaches everyone, including people who join next year.
 
-**The everyday analogy:** a grandmother who cooks from memory feeds the people at her table. If she writes a recipe book, she also feeds grandchildren she will never meet. Where the analogy does not fit: recipes do not need updates, but decision records do. An old, wrong record misleads people more than no record.
+**The everyday analogy:** a grandmother who cooks from memory feeds the people at her table. If she writes a recipe book, she also feeds grandchildren she will never meet. Recipes do not need updates, but decision records do. An old, wrong record misleads people more than no record. For example, a guide still says "ask the ARB first", months after the ARB stopped looking at small decisions.
 
 You have 40 working hours a week. NexaCorp has 260 engineers. You cannot be in every design conversation, but your **writing** can. A writing culture (a habit of writing things down) is the best tool an architect has to reach many people.
 
@@ -834,9 +842,9 @@ It is also why the advice process names reviewers. If silence becomes common, ch
 
 **In plain English:** a community of practice is a volunteer group from different teams. They share a skill and keep improving it together. It is how knowledge moves between teams without one central team owning it.
 
-**The everyday analogy:** the bell-ringers (people who ring church bells) in a town come from different churches. They practise together on Tuesdays and keep a shared book of methods. No church leader runs the group. The shared skill holds it together. Where the analogy does not fit: bell-ringers come for fun, but engineers have sprint deadlines. So a community needs protected hours, or it slowly dies.
+**The everyday analogy:** the bell-ringers (people who ring church bells) in a town come from different churches. They practise together on Tuesdays and keep a shared book of methods. No church leader runs the group. The shared skill holds it together. Bell-ringers come for fun, but engineers have sprint deadlines. So a community needs protected hours, or it slowly dies.
 
-Teams are organised around **products** (stream-aligned teams). But some knowledge is needed by every team: payments correctness, front-end architecture, data engineering, security. **Communities of practice** are how that knowledge travels without a central team owning it.
+Teams are organised around **products** (stream-aligned teams). But some knowledge is needed by every team: payments correctness, front-end architecture, data engineering, security. **Communities of practice** are how that knowledge travels. For example, one team finds out why a refund was paid twice. Without a community, six other teams find it out again, one after the other.
 
 Etienne Wenger created the term together with Jean Lave. Wenger describes a community of practice with three parts:
 
@@ -856,6 +864,10 @@ Many organisations call these "guilds". The word became popular after Spotify de
 | **Failure mode** | Only talk, with no results | Becomes a queue of tickets | Becomes a bottleneck |
 
 NexaCorp's two competing payments guilds showed the first problem again: one had formed around each of the two duplicate payment services. In month 12, you merged them into one **payments community of practice**. Arjun and an engineer from Amit's team run its meetings together.
+
+"Why two people?" asks Sandeep. "Arjun knows more than all of them."
+
+"That's why," says Amit. "If he runs it alone, my people will sit at the back and say nothing."
 
 This last detail matters. It tells people that the merge is not one team taking over the other.
 
@@ -893,7 +905,7 @@ There are three reasons:
 
 **In plain English:** culture is "how we really do things here". You cannot order it to change. You change what is easy, what is rewarded and what people see their colleagues doing. Then behaviour follows.
 
-**The everyday analogy:** getting a family to recycle. A lecture does not work. It works when you put the recycling bin next to the rubbish bin, label it and thank the person who empties it. Where the analogy does not fit: a family can see the bins, but 22 teams cannot see each other. So you have to show good behaviour on purpose.
+**The everyday analogy:** getting a family to recycle. A lecture does not work. It works when you put the recycling bin next to the rubbish bin, label it and thank the person who empties it. A family can see the bins, but 22 teams cannot see each other. So you have to show good behaviour on purpose.
 
 The tiered governance, the advice process, the writing culture and the merged community of practice all change **how people behave**. You cannot install them like software. The daily page on [introducing change to a team](#daily-introduce-change-team) uses [ADKAR](#daily-introduce-change-team/h-the-adkar-model).
 
@@ -934,7 +946,7 @@ Three things are different about culture change in a large company:
 
 **In plain English:** you judge an architect by what the organisation does better, not by what the architect produces.
 
-**The everyday analogy:** a cricket coach scores no runs. You judge the coach by whether the batters improve, and keep improving after the coach leaves. Where the analogy does not fit: a batting average is one clear number. An architect's influence is mixed with everyone else's work. So you need several indicators.
+**The everyday analogy:** a cricket coach scores no runs. You judge the coach by whether the batters improve, and keep improving after the coach leaves. But a batting average is one clear number. An architect's influence is mixed with everyone else's work. So you need several indicators.
 
 This is the uncomfortable question for every enterprise architect: **how do you know you are any good?** You do not ship features. You do not manage a team. If you measure yourself by documents written or meetings attended, you will move towards the ivory tower.
 
@@ -974,7 +986,7 @@ It is both, and you should look closer. More people making decisions is the goal
 
 ## Boundaries, trade-offs and anti-patterns
 
-Influence work takes time from design work. This section says when it is worth it.
+Nobody sees influence work in your calendar. It looks like coffee.
 
 **Think of it like this:** you can't pull a plant to make it grow. You can give it water and good soil.
 
@@ -982,6 +994,10 @@ Influence work takes time from design work. This section says when it is worth i
 > Stay honest when you work with people. Ask yourself if you would be happy for everyone to read your messages.
 
 ### When to use it
+
+"You had eleven one-to-ones last week," says Vikram. "When do you do architecture?"
+
+"That was the architecture," you say. "On Thursday, two teams will decide something without me."
 
 Influence work takes time. One-to-ones, pre-wiring, mentoring and communities all take time from design work. The planned, step-by-step way in this chapter is worth it when one of these signs is true:
 
@@ -1246,8 +1262,6 @@ Tooling: a GitHub Discussions category and a Teams channel (see below).
 
 ## The Microsoft and Azure ecosystem
 
-Put decisions and talks where engineers already work. This section shows the tools for that.
-
 Influence is work between people. But your choice of tools decides if it can grow. The rule is simple: **put decisions, roadmaps (plans over time) and talks where the engineers already work**. Make the data about them visible without extra manual work.
 
 ```mermaid
@@ -1306,6 +1320,10 @@ You used DORA's four key metrics to measure how delivery improved:
 - change fail rate (share of releases that cause problems);
 - failed-deployment recovery time (time to fix a bad release).
 
+"Nice, a league table!" says Sandeep. "Which team is last?"
+
+"That's the one question this page must never answer," you say. "If it does, next month every team has beautiful numbers and the same problems."
+
 Recent DORA reports also discuss rework rate. Check dora.dev for the current set.
 
 - **Azure DevOps:** pipeline runs and environment deployments give deployment frequency. Work-item and commit data give lead time. Failed deployments and linked incident work items give a rough change fail rate and recovery time. Analytics views and OData (a standard data feed) send data to Power BI.
@@ -1329,7 +1347,7 @@ See [Chapter 2](#ea-capabilities) for the capability map that these tools hold.
 
 ## War stories
 
-Read about a review board that chose to change itself completely.
+Three stories: a board, a guide and an email that you didn't forward.
 
 > [!TIP]
 > Meet the people most likely to object first. Ask for their ideas, not their vote.

@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Eighteen basic questions for enterprise and principal architect interviews, from "what is EA actually for?" to TOGAF, capability maps, Team Topologies, ADRs, review boards and fitness functions. Each has a short answer, a full NexaCorp answer, red flags and follow-up questions like a CTO would ask.
 ---
 
-This page holds eighteen interview questions about the basics of enterprise architecture. Practise them to explain the job in plain words, with real examples.
+The candidate names every phase of TOGAF, in the right order, without one mistake. "Thank you," says Vikram. "And which of them would you drop?" For a moment, you can hear the clock on the wall.
+
+Eighteen basic questions follow, and a definition alone answers none of them. Practise them, and you can explain the job in plain words, with a real example and a choice of your own.
 
 ## Learning objectives
 
@@ -41,6 +43,10 @@ Every question gives you:
 ## How to use this bank
 
 ### How answers are scored
+
+"My answer was correct," says a candidate at the end. "Every word."
+
+"It was," says Vikram. "But I still don't know what you'd do on Monday."
 
 Senior architecture panels do not often check a definition. They listen for five things:
 
@@ -140,7 +146,7 @@ flowchart TB
   SA -->|"gaps, exceptions, new patterns"| EA
 ```
 
-The arrows go both ways on purpose. If an enterprise architect never hears back from technical architects, they design target states that cannot happen.
+The arrows go both ways on purpose. If an enterprise architect never hears back from technical architects, they design target states that cannot happen. For example, the plan says "one database engine by summer". Only the technical architect knows that the oldest system can't move before winter.
 
 **What great candidates add:**
 - In smaller companies, one person does all three jobs, and that is fine. The titles describe *levels of view*, not people.
@@ -298,7 +304,11 @@ flowchart TB
   R --- G
 ```
 
-In an interview, show that you can run it **at the right size**. For the payment merge at NexaCorp, the whole ADM took one month. It produced a two-page vision, one capability view, one set of ADRs and a plan in three waves. That is the ADM, without the ceremony.
+"Ten rows in that table," says Vikram. "How many years until somebody sees something?"
+
+"For the payment merge, one month," says the candidate. "We'd have a two-page vision, one capability view, one set of ADRs and a plan in three waves."
+
+In an interview, show that you can run it **at the right size**. That is the ADM, without the ceremony.
 
 **What great candidates add:**
 - The ADM **repeats** at several levels. You can loop inside phases B–D. You can run small ADM cycles for each programme inside a bigger one.
@@ -349,9 +359,15 @@ erDiagram
   DATA_OBJECT }o--|| DATA_OWNER : "owned by"
 ```
 
-That diagram is a simple **EA metamodel** (a model of how things connect). It lets you answer senior leaders' questions. "Which capability does this £30K a month (illustrative) of spend support?" To answer, you need the chain from technology to application to capability.
+That diagram is a simple **EA metamodel** (a model of how things connect). Follow its lines when a leader asks a question.
 
-If one link is missing, there is no answer. That was exactly NexaCorp's situation in month 1.
+"£30K a month (illustrative)," says Seema. "Which capability is that for?"
+
+"I know the database, and the service that uses it," says the candidate. "But nobody wrote down what the service is for."
+
+"So you don't know."
+
+To answer, you need the chain from technology to application to capability. If one link is missing, there is no answer. That was exactly NexaCorp's situation in month 1.
 
 **What great candidates add:**
 - Most organisations are strong in one area (usually technology) and weak in business and data. Say where you would start, and why. That shows judgement.
@@ -495,6 +511,14 @@ quadrantChart
   Repository tooling: [0.7, 0.55]
 ```
 
+"You drop the full lists," says Vikram. "What do we lose?"
+
+"The complete picture," says the candidate. "But a complete picture of 22 teams is old before it's finished."
+
+"And if I need it one day?"
+
+"Then we draw the part that you need, on that day."
+
 **What great candidates add:**
 - Different companies need different weight. A regulated bank that uses outside suppliers for delivery may really need more of TOGAF's formal process than a product company.
 - A certificate gives useful words, but the panel wants to hear what you would *do*.
@@ -581,7 +605,7 @@ Why capabilities are the right base:
 
 **Answer:** A product is something you sell ("SME combined insurance", for small and medium businesses). A business service is something offered to a customer or another unit, often with a contract. A capability is the *ability* under both.
 
-"SME combined insurance" uses capabilities such as Underwriting (judging the risk), Premium collection and Claims handling. Products come and go. Capabilities stay.
+"SME combined insurance" uses capabilities such as Underwriting (judging the risk), Premium collection and Claims handling. Products come and go. Capabilities stay. For example, if NexaCorp stops selling this insurance, it still collects premiums for all the others.
 
 **Interviewer / CTO follow-up:** *Sandeep asks why he should care, since his team "just builds services".*
 
@@ -785,7 +809,7 @@ Now add measures to each stage. In month 1, you would find:
 | **Pay** | **2 days** | **18%** | Premium collection | Mandate set-up goes through two services, depending on the partner channel |
 | Protected | 1 hour | 0% | Notifications | Fine |
 
-This one row turns a vague architecture problem into a business case. Two payment services are not only untidy. Because of them, NexaCorp loses customers between "yes" and "paid". Rajesh understands that sentence.
+This one row turns a vague architecture problem into a business case. For example, of 100 owners who reach the payment step, 18 leave, although they have already said yes. Two payment services are not only untidy. Because of them, NexaCorp loses customers between "yes" and "paid". Rajesh understands that sentence.
 
 **What great candidates add:**
 - Name value streams from the **customer's point of view**, with a clear trigger (start) and a clear value at the end.
@@ -1009,6 +1033,10 @@ The rules I would set at NexaCorp:
 
 A NexaCorp example. In year 2, NexaCorp grows into a second EU region and needs active-active writes (both regions accept writes) for payments. ADR-014 (Azure SQL, writes in one region) had a "revisit if" condition for exactly this.
 
+"ADR-014 isn't true any more," says a new engineer. "I'll just correct it."
+
+"It was true on the day we wrote it," says the payments tech lead. "Write a new one. Then the next person sees both."
+
 The team writes **ADR-041 · Multi-region payments ledger**, which replaces ADR-014. ADR-014 gets one new line, "Superseded by ADR-041", and keeps all its first text. A new employee who reads both sees the whole story: why Azure SQL was right then, and why that changed.
 
 > 🔗 **Deep dive:** some choices about data in several regions would lead to an ADR like ADR-041. To read about them, see [System Design · Ch 11 · Choosing a multi-region data shape](#sd-multi-region/h-choosing-a-multi-region-data-shape).
@@ -1222,7 +1250,13 @@ This is NexaCorp's history:
 2. Then it went too far the other way, to centralised (the 9-week queue).
 3. Teams went around the queue.
 
-Shadow IT is what decentralised governance looks like when the official model is centralised.
+Shadow IT is what decentralised governance looks like when the official model is centralised. For example, a team pays for a small tool with a company card, because the official way takes nine weeks.
+
+"But we're federated now," says Vikram. "It's on the slide."
+
+"What may a team decide without asking you?" asks the candidate.
+
+Vikram opens his mouth, and closes it again. "Good question," he says.
 
 ```mermaid
 flowchart TB
@@ -1299,7 +1333,7 @@ Guardrails work for any number of teams. Gates do not. Use gates only for rare, 
 
 **Full answer:**
 
-In month 6, a NexaCorp storage account (cloud file storage) was found open to the public. The checklist said "storage must be private". The reviewer ticked it, and a later change opened it. A gate checked it once. A guardrail would have checked it **all the time**.
+In month 6, a NexaCorp storage account (cloud file storage) was found open to the public. The checklist said "storage must be private". The reviewer ticked it, and a later change opened it. A gate checked it once. A guardrail would have checked it **all the time**. For example, a review on Tuesday can't see a change on Thursday.
 
 | | Gate | Guardrail |
 |---|---|---|

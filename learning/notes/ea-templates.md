@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Twenty-six templates to copy for the enterprise architect's year, from ADRs and RFCs to cost models, FinOps reviews, executive memos and a 30-60-90 plan. Each has a blank version, a short NexaCorp example and a link to the chapter that explains it.
 ---
 
-This page is a library of ready templates for architecture work. Each one comes blank and with a short filled example. Use them to write decisions, plans and requests faster.
+It's 17:40. A team lead has an empty page, a meeting tomorrow at nine, and one word on the screen: "Decision". With this page, you don't begin with an empty page again. You take one of 26 templates, look at a filled example, cut what you don't need, and start with the hardest part.
 
 ## Learning objectives
 
@@ -22,9 +22,8 @@ This page is the course's `templates/` folder. Each template appears twice:
 
 - a **blank version** you can copy straight into a repo (code storage), a wiki or a document;
 - a **short filled example** from NexaCorp, so you can see what a good one looks like.
-- a **short filled example** from NexaCorp, so you can see what "good" looks like.
 
-Each one has a one-line **when to use** and a link to the chapter that explains the reasons. The templates are short on purpose. Sometimes a template takes longer to fill in than the decision takes to make. Then people skip it, fill it with false content, or both.
+Each one has a one-line **when to use** and a link to the chapter that explains the reasons. The templates are short on purpose. Sometimes a template takes longer to fill in than the decision takes to make. Then people skip it, fill it with false content, or both. For example, nobody needs four pages to choose the name of a folder.
 
 | # | Template | Use it when | Chapter |
 |---|---|---|---|
@@ -57,7 +56,7 @@ Each one has a one-line **when to use** and a link to the chapter that explains 
 
 ## How to use these templates
 
-Read this before you copy anything. It gives five rules and shows how the templates work together.
+A good template is short. A good user makes it shorter.
 
 > [!TIP]
 > Delete sections you don't need. Each template shows the most you might write, not the least.
@@ -69,6 +68,14 @@ Read this before you copy anything. It gives five rules and shows how the templa
 3. **Keep templates in the repo**, with version history, next to the work they control. Change a template through a pull request (a reviewed change), like any other standard.
 4. **Link, do not copy.** An RFC links to the scorecard and TCO. The ADR links to the RFC. The roadmap links to the ADRs. One fact lives in one place.
 5. **Measure use, not obedience.** If nobody uses a template, the template is wrong, not the teams.
+
+"Section 7 asks about risks, and we only change the colour of a button," says Amit. "What do I write there?"
+
+"Nothing," you say. "Delete the section."
+
+"Am I allowed to?"
+
+"It's rule number one."
 
 > **Ivory tower alert:** A set of templates becomes an ivory tower when a checklist forces people to use it. People should use it because it saves time. A team may produce a good decision in a different shape. Then accept the decision, and ask what they would change in the template.
 
@@ -95,7 +102,7 @@ flowchart TD
     RUN -.->|"assumptions change"| RFC
 ```
 
-The dotted line at the bottom matters most. The FinOps review may show costs at three times the TCO estimate. The risk register may show a new law. That is the signal to look at the ADR again. You write a new ADR that replaces the old one.
+The dotted line at the bottom matters most. The FinOps review may show costs at three times the TCO estimate. The risk register may show a new law. For example, NexaCorp sends three times as many messages as planned, and the bought tool gets as expensive as a home-made one. That is the signal to look at the ADR again. You write a new ADR that replaces the old one.
 
 ### The year's cadence
 
@@ -146,7 +153,7 @@ mindmap
 
 ## Decision records
 
-These templates help you write down a decision, discuss it first and ask a review board for advice.
+A decision that nobody wrote down gets made again, usually in a longer meeting.
 
 ### 1. ADR (Nygard)
 
@@ -317,9 +324,13 @@ Azure Policy audits the ledger's SKU.
 | Comment summary | 31 comments. Risk in the busy season moved card migration to after it. The option to use an outside seller was left for the build-vs-buy review |
 | Outcome | Accepted with changes → ADR-0013 |
 
+"31 comments," says Amit. "Do they all hate it?"
+
+"31 comments mean that people read it," you say. "Nobody read the 40-page document, and it got no comments at all."
+
 ### 4. ARB request and decision record
 
-**When to use:** asking the architecture review board for advice (decisions easy to undo) or a decision (decisions hard to undo). Explained in [Chapter 3](#ea-adr-rfc).
+**When to use:** asking the architecture review board for advice (decisions easy to undo) or a decision (decisions hard to undo). Ask something that has an answer. For example, "What do you think of AKS?" has none. "May we run these workers on a shared pool?" has one. Explained in [Chapter 3](#ea-adr-rfc).
 
 ```markdown
 # ARB request: [title]
@@ -371,7 +382,7 @@ Azure Policy audits the ledger's SKU.
 
 ## Strategy and portfolio
 
-These templates help you decide where to invest and what to change. They cover principles, maps, scoring, radar and roadmaps.
+A company can't improve everything in one year. These templates put the choice on one page, so people can disagree about the same thing.
 
 ### 5. Architecture principle card
 
@@ -522,6 +533,10 @@ Recommendation:              Decided in: ADR-NNNN
 | Differentiation (10%) | 1 | 1 | 1 |
 | **Weighted total** | **2.75** | **3.60** | **3.15** |
 
+"NotifyHub gets a 2 for lock-in, and it still wins?" asks Sanjay.
+
+"Lock-in is 15% of the weight," you say. "And because of that 2, we write an exit plan before we sign."
+
 Notifications are **commodity**: no customer chooses NexaCorp for its reminder emails. Buy NotifyHub. Have an exit plan for this seller (template 10) that keeps message templates and consent records in NexaCorp's own storage. Decided in ADR-0015.
 
 > 🔗 **Deep dive:** For sending notifications to many users with messaging, see [System Design · Case 3 · Notifications and news feed](#sd-case-news-feed).
@@ -555,6 +570,10 @@ Assumptions: [volumes, growth, salary rate, price increases]. Sensitivity (what 
 | Compliance work (SOC 2 evidence) | 40 | 10 |
 | Exit cost (estimated, if needed) | 0 | 60 |
 | **5-year total** | **1,000** | **655** |
+
+"We haven't signed yet, and you already count the exit?" asks Seema.
+
+"Before we sign, the seller still says yes to our questions," you say.
 
 Sensitivity: if message volume grows three times, NotifyHub's tiered licence (price levels) could reach the cost of building by year 4. Set a review when volume is 2× the forecast.
 
@@ -664,7 +683,7 @@ Attendees: [architects, platform, 3–5 rotating engineers]   Time: 90 minutes
 
 ### 13. Quarterly roadmap one-pager
 
-**When to use:** showing leaders and teams what architecture work changes this quarter, as results, not projects. Explained in [Chapter 5](#ea-tech-strategy).
+**When to use:** showing leaders and teams what architecture work changes this quarter, as results, not projects. For example, "Move to Hyperscale" is a project. "The policy ledger has room for five more years" is a result. Explained in [Chapter 5](#ea-tech-strategy).
 
 ```markdown
 # Technology roadmap: [quarter]   Owner: [name]   Updated: [date]
@@ -715,11 +734,15 @@ Attendees: [architects, platform, 3–5 rotating engineers]   Time: 90 minutes
 | 2 | Year 2, quarter 1 | Shop and café rules | Strangler fig | EU rules can be added without LedgerOne releases | Same, for retail |
 | 3 | Year 2, quarter 2 | Remaining rules; LedgerOne read-only | Strangler fig, then archive | Licence and hosting removed | LedgerOne switched off; data archived for 7 years |
 
+"So in quarter 3, I'll see nothing?" asks Rajesh.
+
+"Nothing new, and nothing broken," says Vikram. "From quarter 4, van prices change in days, not months."
+
 > 🔗 **Deep dive:** The migration patterns are explained in detail in one place. See [Design Patterns · Ch 6 · Strangler fig, branch by abstraction and ACL — How these patterns combine](#dp-strangler-acl/h-how-these-patterns-combine).
 
 ## Cloud economics
 
-These templates help teams see cloud cost and give every part of it an owner.
+Nobody can save money on a bill that nobody can read. Here, every pound gets an owner.
 
 ### 15. FinOps monthly review
 
@@ -743,12 +766,12 @@ Unallocated spend (untagged) %:
 
 | Item | Value |
 |---|---|
-| Headline | £368K this month vs £400K in month 5; budget £360K; forecast £372K |
-| Unit cost | Cost per active policy-month £0.79 (target £0.70) |
+| Headline | £318K this month vs £400K in month 5; budget £330K; forecast £322K |
+| Unit cost | Cost per payment 4.3p (target 4.0p) |
 | Top mover up | Log Analytics ingestion +£14K: debug logging left on after an incident in Claims. Action: reset log level; move verbose tables to a cheaper log tier (check current tier options) |
 | Top mover down | Payments compute −£11K after right-sizing and scale-to-zero in dev |
 | Pipeline | Savings plan for compute: est. £18K a month, owner Anita, awaiting Seema's approval |
-| Unallocated spend | 9% (was 34% in month 5) |
+| Unallocated spend | 7% (was 38% in month 5) |
 | Decisions | Ritu to add a log-level policy to the paved road; savings plan memo to Seema this week |
 
 ### 16. Unit-economics sheet
@@ -763,17 +786,17 @@ Unallocated spend (untagged) %:
 
 | Capability | Monthly cost | Driver | Volume | Unit cost | Last month | Target |
 |---|---|---|---|---|---|---|
-| Policy administration | £142K | Active policies | 180,000 | £0.79 per policy-month | £0.84 | £0.70 |
-| Payments | £88K | Successful payments | 2.4M | £36.70 per 1,000 payments | £39.10 | £30 |
-| Quotes | £51K | Quotes issued | 610,000 | £0.084 per quote | £0.091 | £0.07 |
-| Claims intake | £27K | Claims opened | 9,500 | £2.84 per claim | £2.90 | £2.50 |
-| Shared platform | £60K | Allocated by usage | — | — | — | — |
+| Policy administration | £108K | Active policies | 419,000 | 25.8p per policy | 26.1p | 25.0p |
+| Payments | £146K | Successful payments | 3.4M | 4.3p per payment | 4.6p | 4.0p |
+| Quotes | £16K | Quotes issued | 610,000 | 2.6p per quote | 2.8p | 2.5p |
+| Claims intake | £28K | Claims handled | 6,200 | £4.52 per claim | £4.70 | £4.50 |
+| Shared platform | £20K | Allocated by usage | — | — | — | — |
 
 > 🔗 **Deep dive:** The same idea at service level is in [Services · Ch 11 · Scale, reliability and cost — 10. FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters).
 
 ### 17. Cost-allocation tagging standard
 
-**When to use:** giving every pound in the bill an owner and a capability. Explained in [Chapter 6](#ea-finops).
+**When to use:** giving every pound in the bill an owner and a capability. For example, a server called `test-final-2` doesn't tell Anita who pays for it. The tag `owner-team` does. Explained in [Chapter 6](#ea-finops).
 
 | Tag key | Required on | Allowed values | Example | Enforced by |
 |---|---|---|---|---|
@@ -799,7 +822,7 @@ Rules:
 
 ## Governance and risk
 
-These templates record new rules, technical debt, risks and design reviews.
+Some rules, debts and risks are known to everybody and written down by nobody. These four templates change that.
 
 ### 18. Governance policy request
 
@@ -850,7 +873,7 @@ These templates record new rules, technical debt, risks and design reviews.
 
 | ID | Debt | Quadrant | Interest | Principal | Trigger | Owner |
 |---|---|---|---|---|---|---|
-| TD-012 | Two payment services | Reckless-inadvertent | Each new method built twice (\~1 quarter of 2 teams); 2 on-call rotas | 3 quarters (RFC-012) | In progress | Payments |
+| TD-02 | Two payment services | Reckless-inadvertent | Each new method built twice (\~1 quarter of 2 teams); 2 on-call rotas | 3 quarters (RFC-012) | In progress | Payments |
 | TD-019 | LedgerOne risk rules | Prudent-deliberate (year 0 shortcut) | Pricing change takes \~10 weeks; vendor support ends | 4 waves | Wave plan, template 14 | Policy Pricing |
 | TD-027 | No contract tests between quotes and pricing | Prudent-inadvertent | 3 incidents last quarter, \~40 hours each | 3 weeks | Next incident or quarter 4 | Quotes |
 | TD-031 | Ledger is one large shared database | Prudent-deliberate (ADR-0007) | Schema changes need 3 teams to coordinate | 2–3 quarters | When a 4th team needs to write to it | Policy Core |
@@ -859,7 +882,7 @@ These templates record new rules, technical debt, risks and design reviews.
 
 ### 20. Risk register entry
 
-**When to use:** recording one important risk with an owner, a score and a response. Explained in [Chapter 7](#ea-governance) and, for AI and data risks, [Chapter 8](#ea-data-ai).
+**When to use:** recording one important risk with an owner, a score and a response. For example, "security" is only a topic. "Somebody pastes a customer list into a public chatbot" is a risk. Explained in [Chapter 7](#ea-governance) and, for AI and data risks, [Chapter 8](#ea-data-ai).
 
 ```markdown
 # Risk R-NNN: [risk as "event, causing impact"]
@@ -951,7 +974,7 @@ Outcome: Accept | Accept with changes | Revisit   SLA met: Yes/No
 
 ## Communication
 
-These templates help you ask leaders for a decision or explain a strategy in writing.
+Rajesh reads one page at most. So the first sentence must already say what you want.
 
 ### 22. One-page executive memo
 
@@ -1053,7 +1076,7 @@ Appendices: FAQ (anticipated hard questions), data tables, ADR links
 
 ## Leadership
 
-These templates help you work with people: stakeholders, a mentoring plan and your first 90 days.
+The hardest part of this job is not a diagram. It's a person who listens politely and doesn't agree.
 
 **Think of it like this:** a recipe card saves you from starting again each time. You still change it to suit the meal.
 
@@ -1075,6 +1098,10 @@ These templates help you work with people: stakeholders, a mentoring plan and yo
 | Sandeep | VP Eng, Commerce | 4 | 5 | His team's roadmap, peak season | Cautious | Supportive | Involve in RFC-012 early; protect peak | Weekly |
 | Sanjay | CISO | 4 | 4 | Audit evidence, PCI scope | Supportive | Champion | Share ADRs as audit evidence | Fortnightly |
 | Amit | Eng manager | 2 | 5 | His team's future after consolidation | Anxious | Supportive | New mission agreed before announcement | Weekly |
+
+"What if Seema sees this table?" asks Arjun.
+
+"Then she should be able to say: that's fair," you say. "If you'd have to hide a word, choose another one."
 
 ```mermaid
 quadrantChart

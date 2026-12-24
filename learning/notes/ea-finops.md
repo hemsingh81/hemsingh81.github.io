@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: NexaCorp's Azure bill reached £400K a month and grew three times faster than revenue. You and a new FinOps lead turned a bill nobody could read into cost per policy, per payment and per customer. Then tags, showback, commitments and design changes slowed the growth without slowing teams down.
 ---
 
-Cloud bills grow quietly when nobody owns them. FinOps is a routine that makes spend visible and owned. This chapter shows how to link each cost to business value.
+"Which feature would you turn off?" Ask that in a meeting about the cloud bill, and listen how quiet the room gets. Everybody knows the total. Nobody knows what one payment costs. After this page you can answer: you give every cost an owner, you work out the price of one piece, and you know what to cut first and what to leave alone.
 
 ## Learning objectives
 
@@ -64,7 +64,7 @@ On Azure, you do all of this with these tools: **Cost Management + Billing** and
 
 ## The organisational crisis
 
-One chart in an email starts an argument where everyone blames someone else. This section shows what you find in the bill.
+It starts on a train, with an email that has one chart and three sentences.
 
 ### Month 5, Monday 07:52: the email with one chart
 
@@ -72,7 +72,7 @@ It is month 5 of your time as NexaCorp's principal enterprise architect. Your ca
 
 You are on the 07:40 train, reading the radar comments on your phone. Then an email arrives. **Seema**, the CFO, sends it to you, to **Vikram** (CTO) and to all engineering leaders. It has one chart and three sentences.
 
-The chart has two lines. Revenue grew **14%** over the last two quarters. The Azure bill grew **42%**, from about £282K a month to **£400K**.
+Two lines, side by side. Revenue grew **14%** over the last two quarters. The Azure bill grew **42%**, from about £282K a month to **£400K**.
 
 > "Cloud cost is growing three times faster than revenue. At this rate it passes our gross margin target by quarter 3. Which feature is burning the money? I'd like an answer this week, not a project."
 
@@ -105,7 +105,13 @@ You spend three evenings with the Cost Management export and a spreadsheet. Here
 | Reservations bought two years ago for VM sizes that are now retired | utilisation (share used) **41%** | You pay for seats that nobody uses |
 | Three AI pilots (trials) calling large models from notebooks | about £14K and growing 30% a month | No budgets, no owner, no limit |
 
-> **Watch out!** In week 1 you will want to start deleting things. Don't. The first delete that breaks something in production will cost you trust. You need that trust for the next twelve months. Make spend **visible** first, then **owned**, then **cheaper**.
+"Eleven test environments, and they run all night?" says Vikram. "Switch them off. Today."
+
+"Which of them does somebody need for tomorrow's release?" you ask.
+
+Vikram doesn't know. You don't know either, and that is the real finding of week 1.
+
+> **Watch out!** In week 1 you will want to start deleting things. Don't. The first delete that breaks something in production will cost you trust, and you need it for the next twelve months. Make spend **visible** first, then **owned**, then **cheaper**.
 
 ### Week 2: Anita joins
 
@@ -119,7 +125,7 @@ Vikram agrees. Anita reports to him, with a dotted line (a second, weaker report
 
 ## The framework in plain English
 
-This section explains the routine step by step: who owns what, how to share costs, and where the biggest savings come from.
+We start with a house, not with the cloud. Then come the two hard questions: who owns what, and how do you share the rest fairly?
 
 ### FinOps is a household budget for a house where everyone has a credit card
 
@@ -137,9 +143,13 @@ You could fix this in three ways:
 2. **Shout at the end of the month.** Nobody knows what they did wrong, so nothing changes.
 3. **Show everyone their own spending every week.** Agree what "good value" means. Buy shared things (electricity, broadband) on a cheaper long-term contract.
 
-Option 3 is FinOps. The great power of the cloud is that **every engineer can spend money in seconds**. FinOps does not remove that power. It adds the missing feedback.
+Option 3 is FinOps. The great power of the cloud is that **every engineer can spend money in seconds**.
 
-The comparison is not perfect. Housemates mostly spend on themselves. Engineers mostly spend on shared customers. One team's spending can be the reason another team's costs go down. So FinOps must judge spend by the value it creates for the whole company, not by who held the card.
+"So everybody keeps the card?" asks Seema. "Even now?"
+
+"Everybody keeps it," says Anita. "But from today they all see the statement every week. Until now, only you saw it, and only at the end of the month."
+
+But housemates mostly spend on themselves. Engineers mostly spend on shared customers. One team's spending can be the reason another team's costs go down. So FinOps must judge spend by the value it creates for the whole company, not by who held the card.
 
 The FinOps Foundation puts this in a small set of **principles**. In other words (check finops.org for the current wording):
 
@@ -150,7 +160,7 @@ The FinOps Foundation puts this in a small set of **principles**. In other words
 - **FinOps should be enabled centrally.** A central team sets standards, tools and commitments. Teams own their usage.
 - **Use the variable cost model of the cloud.** Scale down, turn off, and use commitments where usage is steady.
 
-> **Aha!** Look at the split in the last two principles. Making the **rate** (price per unit) better is usually a central job, because it adds up usage across the company. This covers discounts and commitments. Making **usage** better is usually a team job, because only the team knows what its workload needs. This covers right-sizing, turning things off and design.
+> **Aha!** Look at the split in the last two principles. Making the **rate** (price per unit) better is usually a central job, because it adds up usage across the company. This covers discounts and commitments. Making **usage** better is usually a team job, because only the team knows what its workload needs. This covers right-sizing, turning things off and design. For example, Anita can buy a discount for the whole company. But she can't know whether a database is too big. The team that built it can.
 
 > **Boundary check:** FinOps changes behaviour only where people can change their spend. A contract or a regulator may fix a cost, such as keeping documents for seven years. Showing it to a team informs them but saves nothing. Spend your effort on costs that someone can really change.
 
@@ -190,7 +200,7 @@ flowchart LR
 | **Optimize** | "Can we get the same value for less?" | Shut down non-prod overnight, fix the debug logger, re-plan the Reservations |
 | **Operate** | "How do we keep it this way without heroics?" | Azure Policy for tags, a monthly FinOps review, and an anomaly runbook |
 
-> **Watch out!** Teams often get stuck in **Optimize**. They run a cost-cutting sprint, save a lot and feel good. Six months later the bill is back where it was. Without **Operate**, every saving fades. The loop matters more than any single cut.
+> **Watch out!** Teams often get stuck in **Optimize**. They run a cost-cutting sprint, save a lot and feel good. Six months later the bill is back where it was. For example, somebody starts a test machine "only for the weekend", and in spring it still runs. Without **Operate**, every saving fades. The loop matters more than any single cut.
 
 #### Worked example: one trip round the loop
 
@@ -214,7 +224,11 @@ In March 2025 the FinOps Foundation approved a new version of its framework. The
 
 A **Scope** is one slice of technology spend that you apply FinOps to. The framework's examples include public cloud, SaaS, data centre and licensing. Many people also add AI spend. Check finops.org for the current list.
 
-The idea is simple. FinOps started with cloud bills. The same discipline also works for your NotifyHub subscription, your AuthPilot per-user licence and your LedgerOne data-centre racks.
+"NotifyHub isn't in Azure," says Divya. "Why is it on your list?"
+
+"Because we pay for it, and nobody looks at it," says Anita. "Four teams have four contracts, and the prices are different."
+
+That is the whole idea of a Scope. FinOps started with cloud bills. The same discipline also works for your NotifyHub subscription, your AuthPilot per-user licence and your LedgerOne data-centre racks.
 
 **Domains** describe the **business results** of a FinOps practice. Each domain groups a set of **Capabilities** (the real things a practice does). Broadly, the domains cover:
 
@@ -227,7 +241,7 @@ The exact domain and capability names have changed between versions. So check th
 
 **The everyday example:** a gym training plan. It lists everything you could train, grouped by goal. Nobody does every exercise every week.
 
-You pick what your body needs now. The difference: a gym plan is only yours. A FinOps framework gives shared words.
+You pick what your body needs now. But a gym plan is only yours. A FinOps framework gives everybody the same words.
 
 Its value is that Seema and the platform team mean the same thing by "allocation" (splitting costs to owners).
 
@@ -260,7 +274,7 @@ mindmap
       Tool integration
 ```
 
-> **Aha!** Scopes solve a real company problem. Your SaaS bill is often **as big as** your cloud bill, and nobody watches it. At NexaCorp, Anita found that NotifyHub and AuthPilot together cost about a third of the Azure bill. Four teams had separate NotifyHub contracts at different prices.
+> **Aha!** Scopes solve a real company problem. Your SaaS bill is often **as big as** your cloud bill, and nobody watches it. At NexaCorp, Anita found that NotifyHub and AuthPilot together cost about a third of the Azure bill.
 
 > **Boundary check:** a new Scope needs its own data source before it needs a process. SaaS bills rarely have tags or usage detail. So start with an owner and a renewal date for each contract. Add unit costs only where the supplier gives you usage data.
 
@@ -310,7 +324,7 @@ In the past, every cloud and SaaS supplier made its own billing format. Column n
 
 **FOCUS** (the FinOps Open Cost and Usage Specification) fixes that. Think of it as a **universal plug adapter**. The socket may be Azure, another cloud or a SaaS supplier. The plug on your side is always the same.
 
-The comparison is not perfect. An adapter changes the shape, not the voltage. FOCUS makes column names and meanings the same. But each supplier still decides what it reports, so two suppliers' figures can still differ in detail.
+But an adapter changes the shape, not the voltage. FOCUS makes column names and meanings the same. But each supplier still decides what it reports, so two suppliers' figures can still differ in detail.
 
 FOCUS has had several ratified (officially approved) versions. v1.5 was released in December 2026. Exports are often behind the newest one. Microsoft, AWS, Google Cloud and Oracle support it, and **Azure Cost Management exports can produce FOCUS-format data**.
 
@@ -337,7 +351,7 @@ The column list grows with new versions. Check the specification at focus.finops
 
 #### Worked example: billed against effective
 
-This example is illustrative. NexaCorp pays £36K in advance in month 6 for a one-year commitment. It covers the payments baseline (the usage that is always there):
+An invented case: NexaCorp pays £36K in advance in month 6 for a one-year commitment. It covers the payments baseline (the usage that is always there):
 
 | Month | Billed cost of the commitment | Effective cost shown to payments |
 |---|---|---|
@@ -345,7 +359,11 @@ This example is illustrative. NexaCorp pays £36K in advance in month 6 for a on
 | Months 7 to 17 | £0 | £3K each month |
 | Total over the year | £36K | £36K |
 
-With billed cost, month 6 looks like a crisis and the other eleven months look free. With effective cost, the payments team sees the same £3K every month. That is the number their unit cost should include.
+"Your report is wrong," says Seema. "It says £3K for month 6. I paid £36K."
+
+"Both are right," says Anita. "You paid for a whole year on one day. The team uses it one month at a time."
+
+With billed cost, month 6 looks like a crisis and the other eleven months look free. So the £3K is the number that belongs in the team's unit cost.
 
 > **Boundary check:** FOCUS fixes the format, not the allocation. Untagged spend is still untagged in FOCUS columns. A supplier that reports only monthly totals still gives you monthly totals. FOCUS also does not replace your own bill check. Finance still checks billed cost against the invoice.
 
@@ -437,7 +455,7 @@ One sentence for Seema: "We processed 10% more payments for 7% less money, so ea
 
 **Edge cases and exceptions:**
 
-- **Volume falls.** Fixed costs are then split over fewer payments. Unit cost goes up even when nobody did anything wrong. When volume drops, show the fixed and variable parts separately.
+- **Volume falls.** Fixed costs are then split over fewer payments. For example, 12 pounds of fixed cost make 4 pounds each for three payments, but 6 pounds each for two. Unit cost goes up even when nobody did anything wrong. When volume drops, show the fixed and variable parts separately.
 - **A capability serves several units.** Onboarding serves new customers and also checks existing ones again. Pick the unit the business reports. Mention the other work in a footnote. Do not invent a mixed unit.
 
 ### Tagging and cost allocation: walls first, sticky notes second
@@ -447,7 +465,7 @@ One sentence for Seema: "We processed 10% more payments for 7% less money, so ea
 There are two ways to say who owns a resource on Azure:
 
 - **Structure**: management groups, subscriptions and resource groups. These are **walls**. A resource can be in only one room, and moving it is work.
-- **Tags**: key-value labels on resources. These are **sticky notes**. They are flexible and cheap. But they fall off, get spelled wrongly and get forgotten.
+- **Tags**: key-value labels on resources. These are **sticky notes**. They are flexible and cheap. But they fall off, get spelled wrongly and get forgotten. For example, one person writes `payments` and another writes `payment`, and the report shows two teams.
 
 The mistake is to depend only on sticky notes. This is Anita's rule, which you wrote into an ADR:
 
@@ -526,7 +544,11 @@ After you allocate costs, you must decide what to **do** with them.
 
 **The everyday example:** a shared flat with one energy bill. Showback is a smart meter in each person's room, so everyone can see what their heater uses. Chargeback splits the bill using those meters. If the meters are wrong, chargeback saves no energy. It only starts arguments about the meters.
 
-Chargeback sounds more mature. Often it is not. This is how allocation usually matures, and what can go wrong.
+"Showing is nice," says Seema. "But why don't we simply take the money from their budgets?"
+
+"Because 38% of the bill has no name on it," says Anita. "Whose budget do you want to take that from?"
+
+So chargeback sounds more mature, but often it is not. In the picture, look for the arrow that goes back from the wars to showback. That step back is the clever one.
 
 ```mermaid
 stateDiagram-v2
@@ -573,7 +595,7 @@ This is NexaCorp's rule, agreed by Anita, Seema and Vikram:
 
 **The everyday example:** a car dashboard. The fuel gauge shows how far you can go (forecast). The low-fuel light says you are nearly empty (actual spend).
 
-The engine warning light says something is wrong right now (anomaly). The difference: a car's lights are instant. Cost data can arrive a day late.
+The engine warning light says something is wrong right now (anomaly). But a car's lights are instant, and cost data can arrive a day late.
 
 So a cost alert is more like a letter from the garage.
 
@@ -585,7 +607,7 @@ A budget alert that only comes at month-end is too late. It only explains what a
 | **Actual-spend alert** at 50%, 80% and 100% of budget | Overspend that is already happening | Team lead; at 100%, the VP | Within two days |
 | **Anomaly alert**: daily spend outside the expected range | A sudden jump: a loop that will not stop, a wrong setting, a new resource left on | The owning team's on-call channel | Same day |
 
-This is how an anomaly moves through NexaCorp.
+Look who hears about the jump first: the team on call, not Seema.
 
 ```mermaid
 sequenceDiagram
@@ -608,7 +630,7 @@ sequenceDiagram
 
 #### Worked example: when does the forecast alert fire?
 
-This example is illustrative. Give the payments subscriptions a £150K monthly budget. By day 10 of a 30-day month they have spent £60K.
+An invented case: the payments subscriptions get a £150K monthly budget. By day 10 of a 30-day month they have spent £60K.
 
 - Forecast (simple straight line) = £60K × 30 ÷ 10 = £180K.
 - £180K is 120% of budget.
@@ -775,7 +797,7 @@ The fix was to decide RPO and RTO first (how much data you may lose, and how fas
 
 #### Log ingestion
 
-Monitoring data is often the **fastest-growing line** on a cloud bill. Every new service adds logs and nobody removes any. These are the levers:
+Monitoring data is often the **fastest-growing line** on a cloud bill. Every new service adds logs and nobody removes any. For example, somebody turns on detailed logs on Tuesday to find a bug. On Wednesday the bug is gone, and the logs stay. These are the levers:
 
 - sensible log levels in production;
 - **sampling** (keeping only some) of traces;
@@ -795,6 +817,10 @@ NexaCorp had 11 non-production environments running 168 hours a week. Engineers 
 - Running hours drop from 168 to about 55 a week. So they run 55 ÷ 168 ≈ 33% of the time.
 - Compute that you can stop costs up to about 67% less. This means VMs, AKS node pools, and App Service plans scaled to zero instances where supported.
 - Storage, databases that cannot pause, and some networking still run. So the saving on the **whole** environment is lower. In NexaCorp's case it is about **£34K** of the £61K (illustrative).
+
+"And if I want to test something at nine in the evening?" asks a team lead.
+
+"Then you press the 'on' button," says Ritu. "Nobody has to ask me for permission. It's only that the default is now off."
 
 Also use **Azure Dev/Test pricing** for non-production subscriptions that qualify. And use short-lived environments: create one for each pull request and delete it after merge.
 
@@ -911,7 +937,7 @@ journey
 
 ## Boundaries, trade-offs and anti-patterns
 
-FinOps takes time, so match the effort to the size of the bill. This section shows when to go lighter.
+FinOps takes time, so match the effort to the size of the bill.
 
 **Think of it like this:** read the electricity meter before you tell the family to switch off lights.
 
@@ -930,6 +956,10 @@ FinOps should be a named practice, not just a quick look at the bill every quart
 | Shared platforms exist | Shared clusters, networks or log workspaces that nobody "owns" for money | Yes |
 | Commitments are possible | Steady usage large enough that discounts matter | Yes |
 | New kinds of usage-based spend appear | AI usage, SaaS with usage-based pricing | Yes: AI pilots, NotifyHub |
+
+"We have 22 teams," says Vikram. "Do I need 22 FinOps people now?"
+
+"One full-time person," says Anita, "and in every team somebody who likes numbers."
 
 **Rule of thumb for people:**
 
@@ -1102,7 +1132,7 @@ Source: FinOps hub (FOCUS effective cost) + payments volume from the data platfo
 | Cost per payment (pence)       | 5.2     | 4.3     | 4.0         |
 
 ## What drives the unit cost
-1. Two overlapping payment services (consolidation in progress, ADR-027)
+1. Two overlapping payment services (consolidation in progress, ADR-0013)
 2. Cosmos DB provisioned throughput sized for a peak that happens 2 days a month
 3. Log volume per payment (now 0.4 KB, was 3.1 KB)
 
@@ -1132,7 +1162,7 @@ Two legacy VM Reservations are at 41% utilisation because the VM family was reti
    about 85% of the 90-day hourly floor (not the average, not the peak).
 2. Request exchange or return of the two under-used VM Reservations where the current
    policy allows (check limits before submitting).
-3. Do NOT buy 3-year terms until the payments consolidation (ADR-027) lands.
+3. Do NOT buy 3-year terms until the payments consolidation (ADR-0013) lands.
 
 ## Why a savings plan and not Reservations
 - The roadmap moves payments from VMs to AKS node pools in quarter 3 and may change VM family.
@@ -1196,9 +1226,7 @@ Trigger: Cost Management anomaly alert, budget forecast alert, or a FinOps hub t
 
 ## The Microsoft and Azure ecosystem
 
-This section shows which Azure tool does each job.
-
-Here is how NexaCorp's FinOps practice maps to Microsoft tools.
+Read the picture from left to right: it starts with raw bills and ends with a person who does something about them.
 
 ```mermaid
 flowchart LR
@@ -1283,7 +1311,7 @@ Costs()
 
 ## War stories
 
-Read what happens when a long discount is bought for machines that the team soon stops using.
+Three stories: a bargain, a ranking list and a Friday night.
 
 > [!CAUTION]
 > A long commitment is a design decision. Check the plans for the workload before you buy.

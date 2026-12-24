@@ -1,34 +1,37 @@
 LabFilm.kit("ea-what-is", `
 # ea-what-is | 🍎 | Put the apples / on the table
 @title 🍎 🔒 🍬
-- The apples are behind a lock. The sweets are on the table. And mum wonders what the children eat. {hop 3}
+- The apples are locked away. The sweets are on the table. Guess what the children eat. {hop 3}
 @stall
-r: In our company, 22 teams choose their own tools. {sign 22 teams, 22 ways}
-r: The architects wrote a book of 40 pages. Nobody read it. {sign 📕 40 pages, no reader}
-j: Then make it stricter! Everybody must ask first.
-r: They tried that. So people went around them, quietly. {sign People go around}
-p: My children do that too. The sweets are nearer. {table 🍬🍎}
-@map a 👥 Teams > b 📕 Rules ; a > c 🙈 Own way
-- When the right way is slow, people take another one. {a>b may I?} {shake b}
-- They aren't bad. They have work to do. {a>c quicker} {hot c}
-- So the way around is a signal: our way costs too much. {sign A signal, not a crime}
-@place 1 | 🍎 Ready to use | +🚧 A fence | +💬 A talk
-- An architect for the whole company helps in three ways. First, things that are ready to use. {hot 1}
-- Say, a safe login. Take it, and you're done. {bubble 1 Take me!} {ok 1}
-- Second, a fence: the really dangerous things are stopped by a machine. {show 2}
-- Third, a talk. But only for what's big, new, or hard to take back. {show 3}
-@decide Every team builds its own login | 🔑
-- Now you. You're the new architect. What do you do?
-A* Offer one good, ready login = Good choice! It's the quickest way, and it's also the safe way. So people take it.
-B Forbid all the others = Then they hide them. A is better: one good login, ready to use.
-C Write a longer book = The last one had no readers. A is better: one good login, ready to use.
-@compare 🍎 Help | 🧾 It costs
-- Teams get quick, and things fit together. {left Teams are quick} {left Things fit together}
-- But someone must build the ready things, and look after them. A tiny company doesn't need this. {right Somebody builds it} {right Too much for tiny firms}
-- And count how long a decision takes. {rule Make the right way | the easy way.}
-@lesson 🍎 | Ready things first. | A fence only for real danger. | The right way is easy
-r: First offer something good, ready to use.
-j: A fence for the danger, and a talk only for the big things.
-p: So put the apples on the table. And the sweets on the roof! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+r: In our big rule book, somebody left a note. "Is this still true?" {sign 📕 Is this still true?}
+p: And what was the answer?
+r: There is none. The note is still there. {table 📕}
+@scene home night | Geeta, café owner
+- That evening, Geeta wants insurance for her café. {table 📱🪪}
+Geeta: They need a photo of my passport. Is that safe? {look geeta}
+- She sends it. And it lands in a place that's open to the whole world. {alarm}
+@map a 👥 Team > b 📕 Board ; a > c 💳 Own card
+- How did that happen? The team asked the board for a safe place. {a>b may we?}
+- Seven weeks later, there was still no answer. {no b}
+- So somebody paid with a card, just for now. It stayed open for four months. {a>c quicker} {hot c}
+- Nobody meant any harm. {rule The safe way | was just the slow way.}
+@place 1 | 🍎 Ready parts | +🚧 A machine | +💬 A talk
+- So an architect puts ready parts on the table. Take one, and start. {hot 1} {bubble 1 Take me!}
+- A machine stops the really dangerous things. {show 2}
+- And a talk is only for what's big, new, or hard to undo. {show 3}
+@decide 18 questions wait for the board | ⏳
+- Now you're the new architect. What do you do?
+A Meet twice as often = That helps for a while. C is better: most questions shouldn't need a meeting.
+B Forbid private cards = Then people hide them. C is better: most questions shouldn't need a meeting.
+C* Make most meetings unnecessary = Good choice! A ready part answers the question before anybody asks it.
+@scene office | Divya, product ; Kavita, architect
+Divya: We need a place for customers' papers. Where's the form with 12 pages? {table 📄📄}
+Kavita: Take this one. It's locked from the start. {table 📦🔒}
+Divya: That's all? I kept the whole week free! {hop divya}
+Kavita: Ritu's team looks after it, every week. That's the price.
+@lesson 🍎 | Ready parts first. | A machine stops the danger. | The right way is the easy way
+r: First put something good on the table.
+j: A machine for the danger, and a talk for the big things.
+p: And the sweets go up on the roof! {hop thing}
+- On the page, you sort a week of requests. Four of five need no meeting.
 `);

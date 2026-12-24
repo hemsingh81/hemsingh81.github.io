@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Eighteen questions about situations with senior leaders, Q41 to Q58. They run from your first 90 days and a £400K bill in a board meeting to leaving suppliers, takeovers, regulator findings, incidents, reorganising teams around value streams, EA ROI and AI governance under the EU AI Act. Each has model answers, red flags and hard CTO follow-ups.
 ---
 
-This page holds eighteen questions that test how you think at director and CTO level. Each one has money, risk and people in it.
+Rajesh, the CEO, already has his coat on. A partner is waiting for him, and he asks for one sentence about the payments problem. Five good people in the room know everything about it, and nobody has the sentence.
+
+Eighteen cases follow, and each one has money, risk and people in it. Practise them, and you can say that one sentence first, and then defend it.
 
 ## Learning objectives
 
@@ -73,6 +75,10 @@ flowchart TB
 > **Aha!** Most candidates start at step 3 and never reach step 8. Executives start at step 1 and **live** at step 8. If your answer does not name at least one person you would talk to first, it is still a principal-level answer.
 
 ### How these answers are scored
+
+"I'd put an anti-corruption layer in front," says the candidate.
+
+"Rajesh is still standing at the door," says Vikram. "What do I tell him?"
 
 Interviewers for executive jobs usually score five things:
 
@@ -219,7 +225,7 @@ Notice what I do not say: Kubernetes node pools, how much is covered by reserved
 
 **Interviewer / CTO follow-up:** *What one number would you put on the board pack every quarter?*
 
-**Answer:** Cloud cost as a percentage of revenue, with cost per active customer next to it. The first shows if the business is becoming more efficient. The second shows if engineering decisions are getting better. Both can be shown as trends, and a board member can repeat both correctly.
+**Answer:** Cloud cost as a percentage of revenue, with cost per active customer next to it. The first shows if the business is becoming more efficient. The second shows if engineering decisions are getting better. Both can be shown as trends, and a board member can repeat both correctly. For example, if the cost grows by 10% and the customers by 30%, each customer costs less than before.
 
 ---
 
@@ -438,7 +444,7 @@ flowchart TB
    - teams decide choices that can be undone, with an ADR;
    - the advice process covers effects on other teams;
    - the ARB, now called an *architecture forum*, handles only one-way doors: new vendors, regulated data flows, new regions, new core technologies.
-3. **Change the ARB's job.** It meets twice a week for 30 minutes instead of once a month, with a five-day SLA. Its second job is to turn questions that repeat into paved-road defaults, so the next team does not need to ask.
+3. **Change the ARB's job.** It meets once a week for 45 minutes instead of every two weeks, with a five-day SLA. Its second job is to turn questions that repeat into paved-road defaults, so the next team does not need to ask.
 4. **Put architects inside teams.** Each domain gets a named architect who joins the team's planning. Then one-way-door decisions are shaped early, not judged late.
 5. **Measure and share.** A dashboard every week shows decision lead time and how many decisions teams made themselves. I send it to Divya, Sandeep and Vikram. In four weeks, I review it with them and adjust.
 
@@ -499,6 +505,10 @@ flowchart LR
   LED --> DB["Azure SQL<br/>no tested failover"]
   API --> NH["NotifyHub<br/>receipts"]
 ```
+
+"The ledger has a backup," says an engineer. "It's all set up."
+
+"When did you last switch to it?" asks the candidate. Nobody can remember a date.
 
 The map shows the problems. There is only one region. A ledger database's failover (switch to a backup) has never been tested. Two SaaS dependencies have no exit or backup plan.
 
@@ -717,7 +727,7 @@ A failed choice of supplier hurts twice: in daily work and in pride. The people 
 | Workarounds built by two teams: £300K in engineering time | Moving and checking data: £120K |
 | Roadmap features we cannot get: hard to price, but real | Training and change: £80K |
 
-If the money comes back in two to three years, with lower risk, this is usually enough for a CFO, especially if the cost of staying keeps rising.
+For example, the first column adds up to 730 thousand pounds a year, and the second to 950 thousand, once. If the money comes back in two to three years, with lower risk, this is usually enough for a CFO, especially if the cost of staying keeps rising.
 
 **3. Protect your position before you announce.** Before the supplier knows, check the contract. Look at notice periods, fees for ending early and terms about help with the move. Also look at **the right to get your data out and in what formats**.
 
@@ -781,7 +791,13 @@ But the common parts around it, such as the software that runs the rules, docume
 
 **Full answer:**
 
-"Build what differentiates, buy what doesn't" is easy to say and hard to do, because every team believes that its area makes the company different. So the first job is to **test that belief**.
+"Build what differentiates, buy what doesn't" is easy to say and hard to do, because every team believes that its area makes the company different.
+
+"Our documents are special," says a team lead. "Nobody else has these templates."
+
+"Has a customer ever chosen us because of a PDF?" asks Divya.
+
+So the first job is to **test that belief**.
 
 **1. Does it really make us different?** Ask three questions:
 - Do customers choose us because of it? (Faster quotes, fairer prices for unusual trades, instant cover.)
@@ -871,7 +887,7 @@ Say that after a year, we do not change pricing faster than we could with a supp
 
 This is a conflict between two of your most important stakeholders, and one of them is your boss. If you side with the CTO, the CFO sees architecture as a cost that ignores money. If you side with the CFO, your boss feels you have not supported him.
 
-The way through is to **change the question** from "spend more or spend less?" to "what does each pound buy?"
+The way through is to **change the question** from "spend more or spend less?" to "what does each pound buy?" For example, a pound for an unused test machine buys nothing. A pound for a tested backup buys a quiet night.
 
 **1. Talk to each one alone first.** Ask Vikram what result he needs: resilience for the regulator, faster delivery, fewer outages? Ask Seema what she needs: a lower total number this year, or confidence that spend is controlled and linked to value?
 
@@ -946,7 +962,13 @@ Link every wave to money (cost avoided, revenue made possible) or risk (regulati
 
 **Full answer:**
 
-Modernisation programmes that run for several years often die in year 2. The excitement fades, the sponsor moves on and the CFO asks what has been delivered. To survive, the programme must **look like a set of small, successful investments**, because that is what it should be.
+Modernisation programmes that run for several years often die in year 2. The excitement fades, the sponsor moves on and the CFO asks what has been delivered.
+
+"£6M," says Seema. "When do I see something for it?"
+
+"In three years," says the candidate. Seema closes the folder. "Let me start again," says the candidate. "The first part, in six months."
+
+To survive, the programme must **look like a set of small, successful investments**, because that is what it should be.
 
 **1. Present it as a portfolio of bets, not one project.**
 
@@ -1031,14 +1053,14 @@ EA teams that measure themselves by documents written, reviews held or models ke
 
 | Outcome | Measure | Baseline (month 1, illustrative) | Now (month 12, illustrative) |
 |---|---|---|---|
-| Lower cost | Cloud cost per active customer | £4.10 | £2.90 |
+| Lower cost | Cloud cost per active customer | £6.90 | £5.30 |
 | Less duplication | Applications per business capability | 2.6 | 1.7 |
 | Faster delivery | Change lead time, median | 9 days | 3 days |
 | Faster decisions | Architecture decision time, median | 9 weeks | 4 days |
 | Less risk | Open high-severity (serious) architecture risks | 31 | 9 |
-| Simpler set of systems | Databases and front-end frameworks | 30 and 5 | 19 and 2 |
+| Simpler set of systems | Databases and front-end frameworks | 30 and 5 | 19 and 3 |
 
-**2. Put money on the biggest items.** Switched-off applications save licences and hosting. Merged databases save running cost and people's time. Duplicate systems that were never built save years of engineering. Add these up carefully, and do not overstate them.
+**2. Put money on the biggest items.** Switched-off applications save licences and hosting. Merged databases save running cost and people's time. Duplicate systems that were never built save years of engineering. Add these up carefully, and do not overstate them. For example, count a third payment service only if a team really had it in its plan.
 
 **3. Be honest about who caused what.** EA does not cut the cloud bill alone. FinOps and the teams do.
 
@@ -1113,6 +1135,14 @@ In the first 100 days, secure the basics (identity, security, compliance, access
 The most common technology mistake in M&A (mergers and acquisitions, joining or buying companies) is to start a big move because two sets of tools "should" be one. This uses up the energy of the bought team, slows their product and makes their best engineers leave.
 
 Often it destroys the value that the company paid for.
+
+"Now we have two of everything," says a board member. "Which one do we switch off first?"
+
+"What did we buy them for?" asks the candidate.
+
+"For their customers, and for the product for tradespeople."
+
+"Then I'd touch those two last."
 
 **1. Start from the reason for the deal.** Ask the CEO and the deal team: why did we buy them?
 
@@ -1199,6 +1229,14 @@ The aim is fewer *engines and platforms*, not fewer databases.
 - **four unsupported versions**;
 - **three databases that nobody owns**;
 - a **shared database** that five services write to directly.
+
+"So let's say ten," says Vikram. "Ten databases, by the end of the year."
+
+"Which twenty do we switch off?" asks the candidate.
+
+"I don't know."
+
+"Neither do I. But I know three that nobody owns. I'd start there."
 
 **1. List and sort.** For each database: owner, engine and version, business capability, data sensitivity class, size, cost, and how many services use it.
 
@@ -1306,7 +1344,7 @@ flowchart TB
 - An **enabling** team, with architects and data experts, helps stream teams learn new ways of working, then steps back.
 - A **complicated-subsystem** team owns the pricing models, which need expert skills.
 
-**3. Use the inverse Conway manoeuvre on purpose.** Decide the architecture you want (for example, one payments domain with clear APIs) and shape the teams to match. If two teams share a service, you get two half-owners. If one team owns two services that are not related, you get one service that nobody looks after.
+**3. Use the inverse Conway manoeuvre on purpose.** Decide the architecture you want (for example, one payments domain with clear APIs) and shape the teams to match. If two teams share a service, you get two half-owners. For example, both see the alarm at night, and both think that the other team is already up. If one team owns two services that are not related, you get one service that nobody looks after.
 
 **4. Move in waves.** Start with one value stream, such as pay and collect, where the pain is biggest. Learn, then move the next one. At every step, check: does every service have exactly one owning team? Is every on-call rota (schedule) covered?
 
@@ -1441,6 +1479,10 @@ timeline
 ```
 
 **2. Sort NexaCorp's systems.** NexaCorp is mostly a **deployer** (it uses AI made by others), using models through Microsoft Foundry and SaaS tools.
+
+"Six systems," says Rajesh. "That's not many."
+
+"Six that somebody told us about," says the candidate. "That's why the list comes first."
 
 | System | Likely category, for legal to confirm | Why |
 |---|---|---|

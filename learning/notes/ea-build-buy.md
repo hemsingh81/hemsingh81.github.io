@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Two teams want to build their own notification and auth engines while two vendors promise magic; learn to separate core from context, read the Wardley evolution axis, model five-year TCO in pounds, judge open source honestly, price lock-in, and run a weighted decision matrix whose weights are agreed before anyone scores.
 ---
 
-You can often build a tool, buy it, rent it or assemble it from parts. This chapter helps you choose. The choice decides where your engineers spend their time for years.
+It's 08:41 on a Monday, on a train. Two messages wait on your laptop, sent nineteen minutes apart. Each team wants to build something that other companies already sell, and each has a good reason. After this chapter, you can compare building, buying and renting in one fair way, and count the whole bill before anybody signs.
 
 ## Learning objectives
 
@@ -73,7 +73,7 @@ Commerce disagrees: NotifyHub "can't do what we need". So the RFC proposes repla
 - SMS and push adapters (connectors);
 - an admin screen.
 
-The second comes from Amit's team. Its title is **"RFC-015: NexaAuth, our own identity service"**. Amit's team is still hurt by the payment-service duplication from Chapter 2, where their service is the one being retired. They want to own something properly, and they have found a real problem: NexaCorp has three login systems:
+The second comes from Amit's team. Its title is **"RFC-015: NexaAuth, our own identity service"**. Amit's team is still hurt by the payment-service duplication from Chapter 2, where their service is the one that will probably go. They want to own something properly, and they have found a real problem: NexaCorp has three login systems:
 
 - the SMB customer app, on AuthPilot, an identity SaaS that the SMB product team licensed two years ago;
 - the broker portal, with a home-made login;
@@ -158,13 +158,13 @@ There is one exception inside notifications: proof that regulated documents were
 
 ## The framework in plain English
 
-This section gives you the tools for the choice: what is core, what has become common, and what it really costs.
+Three questions do most of the work. Do customers choose us for it? Can everybody buy it by now? And what will it cost in year four?
 
 ### Core vs context: you cook the food, you rent the electricity
 
 **In plain English:** use your own engineers' creative work only on the things that make customers pick you. Everything else still has to work. But get it from someone for whom it *is* the main job.
 
-**The everyday analogy:** a good restaurant **cooks its own food**. That is why people come. It does not make its own electricity, weave its own napkins or write its own card-payment software. Those things must work perfectly, since a power cut closes the restaurant. But no diner has ever chosen a restaurant for its excellent electricity. Where the comparison fails: a restaurant's menu changes slowly. A company's core moves, and yesterday's secret recipe can become something every competitor just buys.
+**The everyday analogy:** a good restaurant **cooks its own food**. That is why people come. It does not make its own electricity, weave its own napkins or write its own card-payment software. Those things must work perfectly, since a power cut closes the restaurant. But no diner has ever chosen a restaurant for its excellent electricity. But a restaurant's menu changes slowly, and a company's core moves. Yesterday's secret recipe can become something every competitor just buys.
 
 Geoffrey Moore gave this idea its business words in *Dealing with Darwin* (2005):
 
@@ -173,7 +173,11 @@ Geoffrey Moore gave this idea its business words in *Dealing with Darwin* (2005)
 
 Moore adds a second question: **is it mission-critical or not** (can the business run without it)? Some context is critical: if identity goes down, NexaCorp is down. Being critical does not make a capability core.
 
-That is the most common mistake in build-vs-buy arguments: *"It's critical, so we must build it."* No. It is critical, so you must **get it from someone who treats it as their core**.
+"But login is critical," says Amit. "If it's down, we're down. So we must build it."
+
+"Electricity is critical too," you say. "Where's our power station?"
+
+It is the most common mistake in build-vs-buy arguments. Login is critical, so you must **get it from someone who treats it as their core**.
 
 > **Aha!** Identity is AuthPilot's core and Microsoft's core. It is NexaCorp's context. When you buy identity, you hire a whole company whose survival depends on getting identity right. When you build it, you ask six engineers to do it better than those companies, as a side job.
 
@@ -228,7 +232,7 @@ The answer had the same shape as notifications: **buy** the card-network signals
 
 **In plain English:** every capability starts rare and strange and slowly becomes ordinary and cheap. How you get it should match where it is on that journey: build the new things, buy the established ones, rent the boring ones.
 
-**The everyday analogy:** satellite navigation. Twenty-five years ago it was an expensive box you bought for the car. Then it became a product built into the dashboard, then a free app on every phone. Nobody today would hire engineers to build their own maps with turn-by-turn directions for a delivery van. Where the comparison fails: sat-nav changed in public, where everyone could see it. Inside a company you have to *look* for the change, because teams who built something rarely announce that it is now a commodity.
+**The everyday analogy:** satellite navigation. Twenty-five years ago it was an expensive box you bought for the car. Then it became a product built into the dashboard, then a free app on every phone. Nobody today would hire engineers to build their own maps with turn-by-turn directions for a delivery van. But sat-nav changed in public, where everyone could see it. Inside a company you have to *look* for the change, because teams who built something rarely announce that it is now a commodity.
 
 Simon Wardley's mapping adds what core vs context lacks: **time**. Every capability moves through four stages:
 
@@ -309,7 +313,7 @@ Commerce was not wrong to need notifications. They were only wrong about which s
 
 **The everyday analogy:** dinner. You can cook from the beginning (build), or buy a ready meal and heat it (buy). You can order a takeaway that arrives hot (rent). Or you can buy a meal kit with the hard parts done, and add your own sauce (compose). The meal kit is how most busy homes eat well.
 
-Where the comparison fails: a bad dinner is forgotten by Tuesday. A bad compose decision leaves you owning a "thin" layer that keeps getting thicker.
+But a bad dinner is forgotten by Tuesday. A bad compose decision leaves you owning a "thin" layer that keeps getting thicker.
 
 Most build-vs-buy arguments offer two options, which is one too few. In practice there are four:
 
@@ -322,7 +326,7 @@ Most build-vs-buy arguments offer two options, which is one too few. In practice
 
 **Compose** is where most mature companies end up for mission-critical context. You own the *thin* part that holds your rules, such as legal proof, consent and routing. You buy or rent the *thick* part, such as delivery, templates, links with phone companies and deliverability (getting messages to arrive).
 
-The skill is keeping the thin part thin. Notice that "buy" and "compose" are not rivals: most good purchases are composed, with a small owned layer at the join.
+The skill is keeping the thin part thin. For example, the consent records belong there. A template editor with drag and drop does not. Notice that "buy" and "compose" are not rivals: most good purchases are composed, with a small owned layer at the join.
 
 > 🔗 **Deep dive:** The same build-vs-buy question for messaging and workflow engines is worked through in [Services · Interview · Principal · Q42 Build vs buy](#services-interview-principal/h-q42-build-vs-buy-should-swiftbite-build-its-own-messaging-workflow-or-orchestration-platform). Messaging's outbox chapter shows the compose habit with libraries, in [Messaging · Ch 3 · Buy, do not build? The library options](#messaging-outbox/h-9-buy-do-not-build-the-library-options).
 
@@ -371,7 +375,7 @@ Under each option there is a large hidden part, like an iceberg under water.
 
 **In plain English:** total cost of ownership is everything a choice will cost over its real life, not just the first bill or the first sprint. Most of it is hidden at the start.
 
-**The everyday analogy:** buying a car. The price in the showroom is the visible part. Insurance, fuel, servicing, tyres, parking and the value you lose when you sell it often cost more over five years than the car did. A home-built login server is a kit car (a car you build yourself): cheap parts, and every weekend for the rest of its life. Where the comparison fails: a car's running costs are well known and published. A build's running costs are guesses made by the people who want to build it.
+**The everyday analogy:** buying a car. The price in the showroom is the visible part. Insurance, fuel, servicing, tyres, parking and the value you lose when you sell it often cost more over five years than the car did. A home-built login server is a kit car (a car you build yourself): cheap parts, and every weekend for the rest of its life. But a car's running costs are well known and published. A build's running costs are guesses made by the people who want to build it.
 
 #### The worked model: customer identity, five years
 
@@ -410,7 +414,10 @@ Buying costs about **£1.24M** over five years, or **£1.36M** with money set as
 
 Then add opportunity cost. Those six engineers would otherwise help ship embedded insurance at checkout. Divya estimates that a one-quarter delay to it costs about **£400K of gross margin** (illustrative). That figure never appears on any bill, but it is real.
 
-Here is where the build money goes. People are the largest part, as always:
+"Where are the servers in this bill?" asks Seema.
+
+"In one of the small slices," you say. "The big slice goes on holiday twice a year."
+
 
 ```mermaid
 pie
@@ -451,7 +458,7 @@ Option B is the cheapest, mostly because NexaCorp already uses NotifyHub and its
 
 They were about **control** (who owns consent and preferences) and **evidence** (can NexaCorp prove delivery to a regulator years later?). Divya, however, cares most about time. These trade-offs are exactly what the decision matrix is for.
 
-> **Boundary check:** a TCO model compares *money and effort*. It says nothing about risk, speed or control, which is why the matrix exists. It is also only as honest as its assumptions. Write them at the top, as the identity model does, and set them again at month 12 using real figures.
+> **Boundary check:** a TCO model compares *money and effort*. It says nothing about risk, speed or control, which is why the matrix exists. For example, it cannot tell Divya which option helps her customers this year. It is also only as honest as its assumptions. Write them at the top, as the identity model does, and set them again at month 12 using real figures.
 
 **Edge cases and exceptions:**
 
@@ -482,7 +489,7 @@ The useful lesson for Arjun: when an argument needs very hopeful assumptions to 
 
 Open source is the third path, and teams often treat it as "buying without the bill". It is not. A common joke says open source is **free as in speech, free as in beer, or free as in puppy**.
 
-A puppy costs nothing to take home. Then it needs food, training and vet bills for fifteen years. Where the comparison fails: a puppy cannot change its licence.
+A puppy costs nothing to take home. Then it needs food, training and vet bills for fifteen years. But a puppy cannot change its licence.
 
 An open-source project can, and several famous ones have. That is why question 2 below exists.
 
@@ -520,7 +527,13 @@ A project with one maintainer (person who looks after it) and an excited README 
 
 #### 3. Who supports it at 3 a.m.?
 
-The options go from cheapest to most expensive in money, and in the opposite order in risk:
+"Login is down, and it's 3 a.m.," says Sanjay. "Who do I call?"
+
+"There's a very good forum," says Arjun.
+
+"Does the forum pick up the phone?"
+
+There are four answers to Sanjay. They go from cheapest to most expensive in money, and in the opposite order in risk:
 
 1. **Community only.** GitHub issues and kindness. Acceptable for tools that are not critical.
 2. **Your own experts.** You become a maintainer in practice. Budget for it, and send your fixes back to the main project ("upstream"), so you are not running a private copy.
@@ -577,7 +590,7 @@ It passed the open-source checks. It still lost to AuthPilot. The TCO now includ
 
 **In plain English:** whatever you choose, leaving it later will cost something. Do not pretend you can avoid that. Work out the cost of leaving, decide if what you get is worth it, and plan the exit before you sign.
 
-**The everyday analogy:** a mobile phone contract. You sign for 24 months, and leaving early costs a fee. What makes switching bearable is **keeping your number**: a standard lets you take your number with you. OIDC does the same for identity. Where the comparison fails: a phone company cannot keep your contacts from you, but a SaaS vendor can hold your data in a format nobody else reads. That is why the data row comes first in the table below.
+**The everyday analogy:** a mobile phone contract. You sign for 24 months, and leaving early costs a fee. What makes switching bearable is **keeping your number**: a standard lets you take your number with you. OIDC does the same for identity. But a phone company cannot keep your contacts from you, and a SaaS vendor can hold your data in a format nobody else reads. That is why the data row comes first in the table below.
 
 Arjun's strongest argument for NexaAuth is lock-in: "If we buy AuthPilot, they own us. At every renewal they'll raise the price, and we can't leave."
 
@@ -587,7 +600,7 @@ He is right that lock-in is real. He is wrong that building avoids it. **Every c
 - Open source locks you into a community and its licence decisions.
 - Buying locks you into a vendor's roadmap, prices and data formats.
 
-The useful question is not "how do we avoid lock-in?" It is: **"What will it cost to leave?"** **And is the value we get while we stay worth that cost?** Lock-in is the price you pay for the vendor's value, so pay it on purpose.
+The useful question is not "how do we avoid lock-in?" It is: **"What will it cost to leave?"** **And is the value we get while we stay worth that cost?** Lock-in is the price you pay for the vendor's value, so pay it on purpose. For example, if twenty services call a vendor's own API, leaving means changing twenty services.
 
 Lock-in has five parts. Check each one:
 
@@ -698,7 +711,7 @@ Wrapping it would hide useful features such as sessions and dead-lettering behin
 
 </details>
 
-> **Boundary check:** a SOC 2 Type II report covers the controls the vendor chose to include, over a period that has already ended. Read the scope, the exceptions and the "complementary user-entity controls": the things the report says *NexaCorp* must do for the vendor's controls to work. A clean report with a narrow scope proves less than it seems.
+> **Boundary check:** a SOC 2 Type II report covers the controls the vendor chose to include, over a period that has already ended. Read the scope, the exceptions and the "complementary user-entity controls": the things the report says *NexaCorp* must do for the vendor's controls to work. A clean report with a narrow scope proves less than it seems. For example, it may leave out the one service that you want to buy.
 
 **Edge cases and exceptions:**
 
@@ -710,7 +723,7 @@ Wrapping it would hide useful features such as sessions and dead-lettering behin
 
 **In plain English:** list the options. Agree what matters, and how much, *before* you score anything. Score each option and add up. Then check how much the answer depends on the weights you chose.
 
-**The everyday analogy:** looking for a house with a partner. You agree on Saturday morning that the journey to work counts for 30% and the garden for 10%. Then the house with the beautiful garden and the two-hour journey does not win just because you loved it when you visited. If you agree weights after the visit, they quietly move to suit the house you love. Where the comparison fails: house hunters score houses they have seen. Architects often score options that do not exist yet, so the scores are less certain than the weights.
+**The everyday analogy:** looking for a house with a partner. You agree on Saturday morning that the journey to work counts for 30% and the garden for 10%. Then the house with the beautiful garden and the two-hour journey does not win just because you loved it when you visited. If you agree weights after the visit, they quietly move to suit the house you love. But house hunters score houses they have seen. Architects often score options that do not exist yet, so the scores are less certain than the weights.
 
 Now you have all the parts: core vs context, evolution, TCO, open-source health and lock-in. A **weighted decision matrix** brings them together into one open comparison. It works in five steps.
 
@@ -823,7 +836,7 @@ With 10× more messages, it loses. So the matrix told Seema which conditions mak
 
 </details>
 
-> **Boundary check:** a matrix can only rank the options you put into it, and it hides hard limits inside averages. A vendor that cannot keep data in the EU should not just score 1 on one line. Remove it before scoring. Use **must-have gates** (pass or fail rules) first, then weights for everything that is a real trade-off.
+> **Boundary check:** a matrix can only rank the options you put into it, and it hides hard limits inside averages. For example, a vendor that cannot keep data in the EU should not just score 1 on one line. Remove it before scoring. Use **must-have gates** (pass or fail rules) first, then weights for everything that is a real trade-off.
 
 **Edge cases and exceptions:**
 
@@ -837,7 +850,7 @@ With 10× more messages, it loses. So the matrix told Seema which conditions mak
 
 **The everyday analogy:** the "small kitchen update". New cupboard doors, a weekend's work. Then the doors do not fit the old cupboards, and the work surface must go. The water pipes are behind it. In month three you are doing the electric wiring.
 
-Where the comparison fails: in the end you finish a kitchen. A home-made platform is never finished. Its upkeep goes on as long as the system lives.
+But in the end you finish a kitchen. A home-made platform is never finished. Its upkeep goes on as long as the system lives.
 
 Every home-made platform at NexaCorp started as "a small one".
 
@@ -910,7 +923,7 @@ Five out of five. The Commerce team did not argue with the table. They asked to 
 
 **In plain English:** you buy a product and then change it until nobody can recognise it. Now you have the costs of building *and* buying. You lose the vendor's upgrades and still pay their licence.
 
-**The everyday analogy:** a leased (rented long-term) car that you have lowered, repainted and given a new engine. It is lovely until the lease ends. The dealer will not take it back, and no garage will service it. Where the comparison fails: you can see the changes to a car. A product's changes hide in scripts and plug-ins until an upgrade fails.
+**The everyday analogy:** a leased (rented long-term) car that you have lowered, repainted and given a new engine. It is lovely until the lease ends. The dealer will not take it back, and no garage will service it. But you can see the changes to a car. A product's changes hide in scripts and plug-ins until an upgrade fails.
 
 This opposite trap is quieter, so it is more dangerous. You buy a product so you do not have to build, and then you **build anyway**, inside the product. The changes pile up until the product cannot be upgraded. Then you pay a licence *and* look after your own version.
 
@@ -973,7 +986,7 @@ They cannot be "retested" at all, because any database change from the vendor ca
 
 ## Boundaries, trade-offs and anti-patterns
 
-A formal process costs time, so save it for big choices. This section says which those are.
+A formal process costs time, so save it for the big choices.
 
 **Think of it like this:** you may bake your own special cake, but you don't build your own oven.
 
@@ -982,7 +995,11 @@ A formal process costs time, so save it for big choices. This section says which
 
 ### When to use a formal build-vs-buy process
 
-A formal process costs time. It is worth it only when the decision is big enough. These are NexaCorp's triggers:
+"Does every purchase need a matrix now?" asks Divya. "Even a small tool for one team?"
+
+"No. There are five triggers," you say. "If none of them fits, the team decides alone."
+
+She reads the table, and looks for the row that would slow her down. It's the third one:
 
 | Trigger | Threshold | Why |
 |---|---|---|
@@ -996,6 +1013,10 @@ At NexaCorp's size (about 260 engineers in 22 teams), notifications and identity
 
 ### When NOT to use it
 
+"So for a date library, I just decide?" asks Amit.
+
+"Please do," you say. "I don't want to know its name."
+
 - **Small choices you can undo.** Examples are a date library, a test tool for one team, or a monthly SaaS tool for five people. These do not need a matrix. Use the team's own ADR, or just decide.
 - **Standard items with an obvious default.** The [tech radar](#ea-tech-strategy) may already name a default for the job, such as Azure Service Bus for queues. Then nobody needs to study it again.
 - **Real genesis work.** Trying an AI claims-triage idea in a two-week spike is learning, not buying. A matrix needs options, and genesis has none yet.
@@ -1004,6 +1025,8 @@ At NexaCorp's size (about 260 engineers in 22 teams), notifications and identity
 > **Ivory tower alert:** Suppose every SaaS purchase over £500 needs an architecture-board matrix. Then teams will go around you, just as they did with the old 9-week review queue in [Chapter 1](#ea-what-is). The build-vs-buy method must be **self-service**: teams run it themselves with the template. The architecture function only reviews decisions above the limits.
 
 ### Hard boundaries and failure modes
+
+Most of these look like good, careful work at first. For example, 25 criteria feel more serious than seven, until nobody trusts the result.
 
 | Failure mode | What it looks like | The fix |
 |---|---|---|
@@ -1018,6 +1041,8 @@ At NexaCorp's size (about 260 engineers in 22 teams), notifications and identity
 | **Sunk-cost loyalty** | "We've already spent £300K building it" | Decide on future costs and benefits only; money already spent is gone either way |
 
 ### How to choose: the rule
+
+"Not another 40-page document," Vikram had said. So here is the whole method in one paragraph. He could read it in the lift.
 
 > **Build what makes customers choose you. Buy what is a product. Rent what is a utility. Compose when you have rules of your own that no product covers. Agree the weights before the scores, count five years including people and exit, and write the exit plan before you sign.**
 
@@ -1038,8 +1063,6 @@ They need a short ADR in their own repo and Sanjay's standard SaaS security ques
 </details>
 
 ## Templates and artefacts
-
-These filled templates cover scoring, five-year cost, vendor checks, an exit plan and a short brief for leaders.
 
 Copy these into your own repository. Each one is filled in with NexaCorp's month-3 decisions, so you can see how much detail makes a template useful. The blank versions are in [the template library](#ea-templates).
 
@@ -1319,8 +1342,6 @@ enterprise contracts, with the conditions listed in SRC-003 and SRC-004.
 
 ## The Microsoft and Azure ecosystem
 
-The method works anywhere. This section shows the Azure tools that support it.
-
 The method works anywhere. In an Azure-based organisation like NexaCorp, this is where it meets real tools.
 
 ```mermaid
@@ -1351,6 +1372,12 @@ flowchart LR
   CM --> LX
 ```
 
+"I found an email tool on an expense claim," says Seema. "Somebody paid for it by credit card."
+
+"If the vendor sells through the Marketplace, we can buy it there," says Ritu. "Then it's on the Azure invoice, and you see it next to everything else."
+
+That is the first row. Read the others in the same way: which surprise does each one prevent?
+
 | Concept in this chapter | Microsoft and Azure tooling | How NexaCorp uses it |
 |---|---|---|
 | **Buy through a consolidated channel** | **Azure Marketplace**, including **private offers** agreed with a publisher | Where a vendor sells through the Marketplace, buy there. Charges appear on the Azure invoice and in Cost Management, not on a separate credit card. |
@@ -1374,7 +1401,7 @@ flowchart LR
 
 ## War stories
 
-Read about a home-built login server that stayed after all its authors had left.
+Three stories, and in each one everybody was happy at first. Look for the moment when the real bill arrived.
 
 > [!CAUTION]
 > Open source is free to get, not free to run. Count the care it needs, and who will help at 3 a.m.
@@ -1387,7 +1414,7 @@ Read about a home-built login server that stayed after all its authors had left.
 
 ## Interview corner
 
-These questions ask how you decide between building and buying. Start with what makes customers choose you.
+An interviewer listens to the order of your steps: first the customer, then the market, then the money. The name of a product comes last.
 
 These questions are covered more fully, with model answers, in [Interview bank · Tier 2, FinOps, build vs buy, strategy and modernisation](#ea-interview-tier2).
 

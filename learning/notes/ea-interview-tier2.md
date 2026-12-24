@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Twenty-two questions on cloud costs, build or buy, technology strategy, modernisation and compliance, from unit economics and savings plans to Wardley maps, the 7 Rs, landing zones and the tech debt register. Each has a NexaCorp answer, red flags and follow-up questions like a CTO would ask.
 ---
 
-This page holds twenty-two interview questions on cloud cost, buying choices, strategy and change. It shows how to answer with numbers and clear trade-offs.
+"We really should save money in the cloud," says the candidate. Seema nods and waits. Nothing more comes. "How much?" she asks. "And who does it?"
+
+Twenty-two questions follow, on cloud cost, buying choices, strategy and change. Practise them, and you can answer in a way that a CFO can write down.
 
 ## Learning objectives
 
@@ -142,7 +144,7 @@ But promise a **range** only after two weeks of looking, not before. And link th
 
 > **The idea:** A total bill doesn't say if you are doing well. Cost per piece of business does.
 
-**Short answer:** Unit economics divides cloud cost by a **business unit of value** (cost per transaction, per customer, per policy). Then you can judge cost against growth. A bill that rises while the unit cost falls is healthy.
+**Short answer:** Unit economics divides cloud cost by a **business unit of value** (cost per transaction, per customer, per policy). Then you can judge cost against growth. A bill that rises while the unit cost falls is healthy. For example, 100 pounds for 1,000 payments is 10 pence each. 150 pounds for 2,000 payments is a bigger bill, but only 7.5 pence each.
 
 A rising unit cost is a warning. Choose units that senior leaders already follow, one for each main capability.
 
@@ -225,7 +227,7 @@ In month 5, NexaCorp could link only about 40% of spend to an owner. This is the
 | capability | Yes | premium-collection | Policy: allowed values from the capability map |
 | environment | Yes | prod / nonprod / sandbox | Policy: allowed values |
 | cost-centre | Yes | CC-4410 | Policy: inherit from subscription |
-| data-classification | Yes in PCI and PII scope | confidential | Policy: audit, then deny |
+| data-class | Yes in PCI and PII scope | confidential | Policy: audit, then deny |
 | expiry-date | Sandbox only | 2027-03-31 | Automation deletes after the date |
 
 Rules: tag resource groups, inherit to resources. One owner per resource group.
@@ -306,7 +308,13 @@ timeline
   Year 2 : Allocation above 90 percent : Chargeback only for business units with their own profit and loss
 ```
 
-The trap you should point out: chargeback can **punish good behaviour**. If teams pay for the shared payments service, some may want to build their own again to "save money". So platform and shared capability costs stay as showback, paid centrally. Spend that belongs to one product can be charged back.
+The trap you should point out: chargeback can **punish good behaviour**.
+
+"The shared payments service costs my budget money every month," says a team lead. "We could build our own. It's only a small one."
+
+"That's how we got two," says Anita.
+
+So platform and shared capability costs stay as showback, paid centrally. Spend that belongs to one product can be charged back.
 
 **What great candidates add:**
 - The real goal is **accountability** (people own their spend), not bookkeeping. Showback plus a monthly talk gets most of it.
@@ -339,7 +347,7 @@ Sandeep is judged on unit cost, not total cost. More use is a success, not a pro
 - **Reservations** commit to one specific resource type (for example a VM family in one region) for one or three years. They usually give the biggest discount and suit steady workloads.
 - **Savings plans for compute** commit to an amount of spend per hour on suitable compute, across services and regions. The discount is smaller, but they are much more flexible.
 
-Cover the steady base load with a mix, based on usage data. Never commit before right-sizing.
+Cover the steady base load with a mix, based on usage data. Never commit before right-sizing. For example, you promise to pay for 10 machines and then need only 6. You pay for 4 empty ones until the term ends.
 
 **Full answer:**
 
@@ -661,7 +669,11 @@ flowchart TB
   X --> T
 ```
 
-The line most often left out is **people**. Engineering time is NexaCorp's rarest resource. The "free" in-house build cost more than twice as much as the SaaS option, once night duty and maintenance were included.
+"We already have the engineers," says a team lead. "So building it is free, isn't it?"
+
+Seema puts her finger on the number 420. "Those are the same engineers, for three years. It's twice the licence."
+
+The line most often left out is **people**. The "free" in-house build cost more than twice as much as the SaaS option, once night duty and maintenance were included.
 
 **What great candidates add:**
 - Use **loaded** people costs (salary plus overheads, meaning extra costs such as office and benefits), agreed with finance, not only salary.
@@ -692,7 +704,7 @@ The line most often left out is **people**. Engineering time is NexaCorp's rares
 - **visibility to the user** (the value chain, from top to bottom);
 - **evolution** (how mature it is), from left to right: Genesis (brand new), Custom-built, Product (+rental), Commodity (+utility).
 
-It shows which parts are commodity (buy them or use a utility), which make you different (build them) and how they will change. So it is very good for build or buy and strategy talks.
+It shows which parts are commodity (buy them or use a utility), which make you different (build them) and how they will change. So it is very good for build or buy and strategy talks. For example, nobody at NexaCorp wants to make their own electricity. Sending a text message is moving the same way.
 
 **Full answer:**
 
@@ -908,7 +920,7 @@ That is how I would explain the radar to Rajesh: the cost of hiring, and the siz
 
 **Short answer:** A **paved road** (or golden path) is the supported and easiest way to build and run a service. Templates, pipelines, landing zones, monitoring and security are built in. **Platform engineering** builds and runs it as an internal product.
 
-For EA, it is the most powerful governance tool there is. If the paved road contains the principles, teams follow them by default, because it is the fastest way to release.
+For EA, it is the most powerful governance tool there is. If the paved road contains the principles, teams follow them by default, because it is the fastest way to release. For example, nobody has to remember the cost tags, because the template has already filled them in.
 
 **Full answer:**
 
@@ -1024,6 +1036,12 @@ The actions that came out, filled in:
 | Internal HR tool | People | 2 | 4 | Tolerate | No investment; review yearly | Corporate IT |
 | Legacy reporting jobs | Regulatory reporting | 2 | 2 | Eliminate | Replace with data platform reports, Q4 | Nisha |
 ```
+
+"Nobody uses the old partner portal," says Divya. "Can't we switch it off today?"
+
+"Who signed in last week?" asks the candidate.
+
+Divya looks it up. Two partners did. "All right," she says. "First we call them."
 
 **What great candidates add:**
 - Most of the money is in removing applications, but it is also the hardest part. Every retirement needs a **way to move users**, a plan for the data and a named owner.
@@ -1203,7 +1221,7 @@ I offer a decision point: if wave 2 is not delivered by the agreed quarter, the 
 
 **Short answer:** Base it on **results**, not on a list of projects. Use a **now / next / later** layout, where you are less sure the further right you go. Link every item to a capability and a business result.
 
-Show what you are stopping. Review it at fixed times. People believe it when you deliver the "now" column on time, not because the "later" column has a lot of detail.
+Show what you are stopping. Review it at fixed times. People believe it when you deliver the "now" column on time, not because the "later" column has a lot of detail. For example, "public storage blocked this quarter" is a promise. "A second EU region" is still only a plan.
 
 **Full answer:**
 
@@ -1300,6 +1318,14 @@ flowchart TB
   LZ --> PCI
 ```
 
+"What does a new team get on its first day?" asks Vikram.
+
+"An empty subscription that already knows the rules," says the candidate.
+
+"And if somebody opens a storage account to the internet?"
+
+"Then Azure says no. Nobody has to be awake for that."
+
 Policies are set at a level, and the levels below inherit them:
 
 | Scope | Example policies (as initiatives) | Effect |
@@ -1355,7 +1381,7 @@ One repository, one pipeline.
 
 **Short answer:** (Technical debt is shortcuts in the system that you pay for later.) Martin Fowler's **technical debt quadrant** sorts debt in two ways. It is **reckless (careless) or prudent (sensible)**, and **deliberate or inadvertent (by accident)**. It helps you talk about *how* the debt started, without blame.
 
-Across a company, manage it with a **debt register** (a list). Each important item has a capability, an owner, its "interest" (ongoing cost or risk), a fix estimate and a decision. Give it a clear share of team time, and order the work by interest, not by how ugly the code is.
+Across a company, manage it with a **debt register** (a list). Each important item has a capability, an owner, its "interest" (ongoing cost or risk), a fix estimate and a decision. Give it a clear share of team time, and order the work by interest, not by how ugly the code is. For example, an ugly report that runs once a year costs almost nothing. A shared database that stops four teams at every change is expensive.
 
 **Full answer:**
 
@@ -1489,7 +1515,7 @@ I offer logs with a fixed structure and hidden fields, and correlation IDs (one 
 
 **Answer:** Possibly, depending on the use. The Act's high-risk list includes risk assessment and pricing for individual people in life and health insurance, and judging whether a person can repay credit. NexaCorp's cover for small businesses may not be in those.
 
-That needs a legal review, and duties about transparency and general-purpose AI can still apply. The Act entered into force on 1 August 2024, with duties starting in stages. Proposals in 2026 would move some high-risk deadlines, so check the current legal status. This leads to Q39.
+That needs a legal review, and duties about transparency and general-purpose AI can still apply. The Act entered into force on 1 August 2024, with duties starting in stages. In 2026, the Digital Omnibus (Regulation (EU) 2026/1744) moved the high-risk deadlines to December 2027 and August 2028. So check EUR-Lex for later changes. This leads to Q39.
 
 ---
 
@@ -1535,6 +1561,14 @@ flowchart TB
   MED --> LIVE
   HIGH --> LIVE
 ```
+
+"Who owns the claims data?" asks the interviewer.
+
+"The data team," says the candidate.
+
+"They store it. Who decides who may see it?"
+
+The candidate needs a moment. "The claims lead. So that's the name I should write down."
 
 Useful frameworks to name:
 

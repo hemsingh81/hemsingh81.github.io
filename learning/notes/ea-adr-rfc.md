@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: In month 2 NexaCorp argues about Cosmos DB vs Azure SQL for the third time, so you give the company a memory (ADRs in the repo), a way to think out loud (RFCs) and a review board that unblocks instead of queues.
 ---
 
-Teams often argue the same technical question again and again. This chapter shows how to record decisions so they stay decided. It also shows how to discuss big ones before you choose.
+A quiet kitchen, and a kettle that begins to hum. Then a laptop chimes three times in ten seconds. Somebody has asked a fair question, and it's the third time for the same one. After this chapter, you can write a decision down so that it stays decided, and discuss the big ones before you choose.
 
 ## Learning objectives
 
@@ -19,7 +19,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-If an organisation cannot remember its decisions, it will make them again and again. It pays the full price every time someone new arrives. This chapter fixes that with three small, simple, powerful habits:
+If an organisation cannot remember its decisions, it will make them again and again. It pays the full price every time someone new arrives. Three small habits fix that:
 
 - **Architecture decision records (ADRs).** A note of one to two pages in the repo (code store). It says what was decided, why, and what it costs. Michael Nygard's 2011 format has five parts: **Title, Status, Context, Decision, Consequences**. MADR is a fuller version that adds the options you considered and how you scored them.
 - **RFCs (requests for comments).** A written proposal that people can comment on for a fixed time *before* a big decision. The RFC is the discussion. The ADR is the record of how it ended.
@@ -57,7 +57,7 @@ By the end you will have:
 
 ## The organisational crisis
 
-The same database argument happens for the third time. This section shows what that costs and why it keeps happening.
+It starts with one fair question from a good engineer. While you read, count the people who stop their own work to answer it.
 
 ### Month 2, Tuesday, 10:40: the third time
 
@@ -145,13 +145,13 @@ Vikram gives you the task in one sentence:
 
 ## The framework in plain English
 
-This section covers the record itself, its life stages, the written proposal, who decides and how reviews work.
+"Fix how we decide" is really five questions. What do we write down? When may we change it? Where do we argue? Who decides? And who looks at it before it's too late?
 
 ### An ADR is a ship's log, not a law book
 
 **In plain English:** an ADR is a short note that says "we chose this, here is why, and here is what it costs us". It is saved where the next person will find it. Code shows *what* you built but never *why*. The why stops someone who was not there from undoing a good decision.
 
-**The everyday analogy:** a ship's captain does not keep a log (diary) so the crew can obey it. The log exists so that if something goes wrong three weeks later, anyone can read *what was known, what was decided and why* at each moment. Nobody rewrites last Tuesday's entry because the weather changed; they write a new entry. Where the comparison fails: a ship's log records everything, minute by minute. An ADR records only the moments when you chose between real options. Nobody needs an entry for "engines still running".
+**The everyday analogy:** a ship's captain does not keep a log (diary) so the crew can obey it. The log exists so that if something goes wrong three weeks later, anyone can read *what was known, what was decided and why* at each moment. Nobody rewrites last Tuesday's entry because the weather changed; they write a new entry. But a ship's log records everything, minute by minute. An ADR records only the moments when you chose between real options. Nobody needs an entry for "engines still running".
 
 An architecture decision record works in the same way. Michael Nygard described the format in his 2011 blog post "Documenting Architecture Decisions". It has five parts:
 
@@ -218,7 +218,7 @@ They add their worry to the next check. That is under 20 minutes of one person, 
 
 **In plain English:** both are templates for the same note. Nygard's is like a postcard: five headings, one page. MADR is like a form with extra boxes: the options you compared, what mattered when you compared them, and how you will check the decision is followed. Use the extra boxes only when there are real alternatives to show.
 
-**The everyday analogy:** a shop receipt and a bill that lists every item. For a coffee, the receipt is enough. For a wedding party, the couple wants every line listed, because someone will ask later why the fish course cost so much. Where the comparison fails: a bill lists what you bought. The most valuable lines in an MADR are the options you *did not* buy, and why.
+**The everyday analogy:** a shop receipt and a bill that lists every item. For a coffee, the receipt is enough. For a wedding party, the couple wants every line listed, because someone will ask later why the fish course cost so much. But a bill lists only what you bought. The most valuable lines in an MADR are the options you *did not* buy, and why.
 
 MADR (first called "Markdown Architectural Decision Records", now usually "Markdown Any Decision Records") is a community template at adr.github.io. It keeps Nygard's idea and adds structure for decisions with real alternatives. Check the current MADR release for the exact section names; the general shape does not change:
 
@@ -248,7 +248,13 @@ The house rule you set at NexaCorp:
 | Format | Nygard, five headings | MADR style: drivers, scoring, confirmation |
 | Length | Under a page | About two pages |
 
-Look at the "Considered options" box. If it would hold only one item, the MADR boxes are empty routine, so use Nygard.
+"But ADR-0004 is a database too," says Arjun. "Shouldn't it get the long form?"
+
+"How many options did the team seriously compare?" you ask.
+
+"One. Nobody disagreed."
+
+"Then *Considered options* has one line in it, and all the other boxes are empty routine. Use Nygard."
 
 > **Boundary check:** a fuller template does not make a better decision. A scoring table can look more exact than it is: 4.55 against 4.15 looks clear, but people chose the weights. Show the weights before the scores. Treat a close result as the start of a discussion, not a final answer.
 
@@ -261,7 +267,7 @@ Look at the "Considered options" box. If it would hold only one item, the MADR b
 
 **In plain English:** an ADR's status tells you whether to trust it today. A decision is proposed, then accepted or rejected. Later a newer one may replace it, or it may just stop mattering. The status line is the only part you may change after acceptance.
 
-**The everyday analogy:** a library card for a book that has a newer edition. Nobody tears up the old card. They stamp it "see 3rd edition", so anyone who finds it is sent to the current one. Where the comparison fails: a library still lends the old edition, but you may no longer follow a superseded ADR. It is history, kept so you can see how you got here.
+**The everyday analogy:** a library card for a book that has a newer edition. Nobody tears up the old card. They stamp it "see 3rd edition", so anyone who finds it is sent to the current one. But a library still lends the old edition, and you may no longer follow a superseded ADR. It is history, kept so you can see how you got here.
 
 An ADR moves through a few states. Nygard named four. Most teams add **Rejected**, so that ideas you said no to are remembered too (half of the repeat arguments come from those).
 
@@ -284,6 +290,12 @@ Three rules make the lifecycle work:
 2. **Accepted does not change.** You may fix a typing mistake or add a link. You may not change the decision or quietly rewrite the context. If the decision changes, you write a new ADR.
 3. **Replacing works both ways.** The new ADR says "Supersedes ADR-0007". The old one gets a one-line status change: "Superseded by ADR-0019". Someone who finds the old record is always one click from the current truth.
 
+"We know more now," says Sandeep. "Can't I just correct the old text?"
+
+"Then nobody can see what we knew when we chose it," you say. "Write a new one. In the old one, you change a single line."
+
+The worked example below does exactly that.
+
 > **Watch out!** "Deprecated" and "Superseded" are not the same. **Superseded** means "a better decision replaced this one; read that". **Deprecated** means "this no longer applies, and nothing replaces it". An example is an ADR about a product NexaCorp has closed. If you mix them up, readers look for a replacement that does not exist.
 
 **Worked example: how ADR-0005 became history.** ADR-0005 was written up in month 2 from an older choice. It said internal commands use Azure Service Bus. In month 3 the Payments team needed every command for one customer to be handled in order.
@@ -297,7 +309,7 @@ A plain queue with several consumers working at once does not promise that. Here
 
 How the ordering itself works is in [Messaging · Service Bus — Sessions: a personal banker per customer](#messaging-service-bus/h-sessions-a-personal-banker-per-customer).
 
-> **Boundary check:** the lifecycle tells you what the organisation *decided*, not what the systems *do*. An Accepted ADR that nobody built looks exactly like one that is live. That is why the Confirmation section and the link to delivery work matter, and why "accepted but not delivered" gets a monthly check.
+> **Boundary check:** the lifecycle tells you what the organisation *decided*, not what the systems *do*. An Accepted ADR that nobody built looks exactly like one that is live. For example, on the day ADR-0013 was accepted, both payment services were still running. That is why the Confirmation section and the link to delivery work matter, and why "accepted but not delivered" gets a monthly check.
 
 **Edge cases and exceptions:**
 
@@ -309,7 +321,7 @@ How the ordering itself works is in [Messaging · Service Bus — Sessions: a pe
 
 **In plain English:** some decisions are cheap to undo and some are not. Sort them first. Then give each the amount of process it deserves: almost none for the cheap ones, real care for the expensive ones.
 
-**The everyday analogy:** a haircut and a tattoo. Both change how you look. You will happily let a friend talk you into a new haircut on a Saturday, because it grows back in six weeks. A tattoo deserves a drawing, a night's sleep and a second opinion. Where the comparison fails: a decision can change from haircut to tattoo while you are not looking. A new database with no data is a haircut. The same database after a year of regulated history is a tattoo.
+**The everyday analogy:** a haircut and a tattoo. Both change how you look. You will happily let a friend talk you into a new haircut on a Saturday, because it grows back in six weeks. A tattoo deserves a drawing, a night's sleep and a second opinion. But a haircut never turns into a tattoo, and a decision can, while you are not looking. For example, a new database with no data is a haircut. The same database after a year of regulated history is a tattoo.
 
 Not every decision needs a record. If you ask for ADRs for everything, you will get 400 ADRs that nobody reads, and the important ones will be lost among them.
 
@@ -340,7 +352,7 @@ flowchart TD
     Q3 -->|"No"| NONE
 ```
 
-Here is how NexaCorp's own decisions sort:
+Look at the "Why" column. No reason there is "it's the better technology":
 
 | Decision | Door | Why | Record |
 |---|---|---|---|
@@ -352,6 +364,14 @@ Here is how NexaCorp's own decisions sort:
 | Adopting a sixth front-end framework | One-way for the org | Hiring, shared components, security fixes for years. | MADR, advice from the platform team; see [Chapter 5](#ea-tech-strategy) |
 
 > **Aha!** Whether something can be undone is not a fact about the technology. It is a fact about *your* situation. Swapping a database for a new service with no data is a two-way door. Swapping the same database under seven years of regulated policy history is a one-way door. Ask "how hard is it for **us**, **now**, to undo?"
+
+"Container Apps is my platform," says Ritu. "Shouldn't the board look at every move?"
+
+"How long does it take to move one service back?" you ask.
+
+"A sprint. We support both."
+
+"Then the board has nothing to protect. The team decides, and writes half a page."
 
 **Worked example: two NexaCorp decisions through the tree.**
 
@@ -385,7 +405,7 @@ It probably also needs a short RFC, because the six consumers will need time to 
 
 **In plain English:** write the record as a calm account of what you knew and what you gave up. Do not write it as a defence or an attack. People reopen decisions they do not trust, and they do not trust records that sound like spin.
 
-**The everyday analogy:** an air-accident investigator's report. It never says "the pilot was careless". It says what the instruments showed, what the rules allowed and what happened next. The next crew can learn from it and nobody needs to defend themselves. Where the comparison fails: an investigator writes after the crash, knowing the result. You write before the result is known. That is why the context must stay frozen as "what we knew then".
+**The everyday analogy:** an air-accident investigator's report. It never says "the pilot was careless". It says what the instruments showed, what the rules allowed and what happened next. The next crew can learn from it and nobody needs to defend themselves. But an investigator writes after the crash and knows the result. You write before the result is known. That is why the context must stay frozen as "what we knew then".
 
 Most ADRs do not fail because they are missing. They fail because they are written like a sales talk or like a confession. A good ADR reads like a calm witness statement.
 
@@ -427,7 +447,7 @@ Three habits keep ADRs blameless:
 
 **The everyday analogy:** a recipe card taped inside the spice cupboard, not filed in a folder in the attic. The cook sees it every time they reach for the cumin. When they change the recipe, they cross out the old card in front of everyone.
 
-Wiki pages go out of date because nobody reviews them. Code goes out of date less quickly because every change goes through a pull request. So put ADRs where the code is:
+Wiki pages go out of date because nobody reviews them. For example, "Ledger DB thoughts" stops in the middle of a sentence, and nobody ever asked for the other half. Code goes out of date less quickly because every change goes through a pull request. So put ADRs where the code is:
 
 ```text
 payments-platform/
@@ -489,13 +509,17 @@ flowchart LR
 
 **In plain English:** an RFC is a written proposal you share *before* deciding, with a fixed date for comments. Everyone affected can have a say without a meeting, and it ends in a decision on a known day.
 
-**The everyday analogy:** a building-plan notice tied to a lamppost. Your neighbour wants to make their house bigger. The council puts up the plans, says "comments by the 14th", and on the 15th a named officer decides. The quiet neighbour's letter counts as much as the loud one's, and the date stops the argument going on for ever. Where the comparison fails: the council is a neutral judge. In an RFC the author often belongs to the team that wants the result, so the person who decides must be someone who can say no.
+**The everyday analogy:** a building-plan notice tied to a lamppost. Your neighbour wants to make their house bigger. The council puts up the plans, says "comments by the 14th", and on the 15th a named officer decides. The quiet neighbour's letter counts as much as the loud one's, and the date stops the argument going on for ever. But the council is a neutral judge. In an RFC the author often belongs to the team that wants the result, so the person who decides must be someone who can say no.
 
 An ADR records a decision. But big decisions need a place to be *argued* first, in writing. There, the quiet engineer in another time zone has the same voice as the loud one in the meeting room. That place is the **RFC**, a request for comments.
 
 The name comes from the internet's own standards process, where RFCs have been published since 1969. In engineering organisations it means something lighter: a written proposal, open for comments for a fixed time, that ends in a decision.
 
-The difference is simple:
+"I've written the ADR for the payment merger," says Amit. "Nine pages. Comments are welcome!"
+
+"Nine pages, and still open?" you say. "Then it's an RFC. The ADR comes after the decision, and it has two pages at most."
+
+The row "Tense" is the quickest test:
 
 | | RFC | ADR |
 |---|---|---|
@@ -515,7 +539,7 @@ The RFC workflow has four stages:
 3. **Decision.** On the closing date, the named decider decides: accept, accept with changes, or reject. They write a short summary of the comments and how each one was handled.
 4. **ADR.** The result becomes an ADR (or several). The RFC is marked closed and links to them.
 
-Here is how RFC-012, the proposal to join NexaCorp's two payment services, actually moved:
+RFC-012 is the proposal to join NexaCorp's two payment services. Follow Sandeep's worry about the busy season. It changes the plan while the plan is still only text:
 
 ```mermaid
 sequenceDiagram
@@ -545,7 +569,7 @@ sequenceDiagram
 
 > **Ivory tower alert:** Your RFC template may be twelve pages long. It may ask for a cost model, a security review and a capacity plan before anyone may comment. Then you have built the nine-week queue again, as a document. The first draft is allowed to be rough. The *decision* needs care. The *discussion* needs to start early.
 
-> **Boundary check:** an RFC buys better decisions with calendar time. Five to ten working days is cheap for a one-way door and silly for a two-way one. An RFC also cannot create agreement where interests really clash. It makes the clash visible on time, and then a named decider has to choose.
+> **Boundary check:** an RFC buys better decisions with calendar time. Five to ten working days is cheap for a one-way door and silly for a two-way one. An RFC also cannot create agreement where interests really clash. For example, Sandeep wants to wait until the peak is over, and Divya wants a date now. The RFC makes the clash visible on time, and then a named decider has to choose.
 
 **Edge cases and exceptions:**
 
@@ -557,11 +581,19 @@ sequenceDiagram
 
 **In plain English:** before any decision, agree *who* makes it. Most arguments that never end are really about who gets to decide, even when they sound like arguments about technology.
 
-**The everyday analogy:** planning a wedding. The couple decides the place. They ask both families for advice and they listen, but they do not need a vote. The food company at the place has a real veto (right to say no), though. If the kitchen cannot feed 200, it does not matter how much everyone loves the barn. That is the advice process with one "Agree" role. Where the comparison fails: a wedding happens once, but an architecture decision lives on. So the record of who decided matters long after the day.
+**The everyday analogy:** planning a wedding. The couple decides the place. They ask both families for advice and they listen, but they do not need a vote. The food company at the place has a real veto (right to say no), though. If the kitchen cannot feed 200, it does not matter how much everyone loves the barn. That is the advice process with one "Agree" role. But a wedding happens once, and an architecture decision lives on. So the record of who decided matters long after the day.
 
 The most common reason decisions get argued again is not missing documentation. It is that nobody was clearly *the decider*, so everyone felt they had a veto. You need a model of decision rights (who may decide), and three are worth knowing.
 
-**The advice process.** Anyone can make a decision, if they first ask for advice from (1) everyone really affected and (2) people with expert knowledge. They must *consider* the advice; they do not have to *follow* it.
+**The advice process.** Anyone can make a decision, if they first ask for advice from (1) everyone really affected and (2) people with expert knowledge. For example, a team that changes the claims event schema asks its four consumers, and then decides alone.
+
+"I gave them my advice," says Sandeep, "and they did something else."
+
+"Did they write down why?" you ask.
+
+"Yes. In the ADR. Very politely."
+
+"Then it worked. They must *consider* your advice. They do not have to *follow* it."
 
 The person who decides owns the result. The idea comes from the self-management movement in organisation design. Andrew Harmel-Law applied it to software architecture in "Scaling the Practice of Architecture, Conversationally" on martinfowler.com (2021).
 
@@ -635,9 +667,9 @@ The advice process column shows the answer. RFC-012 changes which two teams own 
 
 **In plain English:** a review board is a small group of experienced people who look at the few decisions that are expensive to undo. Its job is to make those decisions better and faster, and to stay out of the way of everything else. (To "gatekeep" is to control who may pass.)
 
-**The everyday analogy:** the nurse at the door of a hospital emergency room. Most people who walk in do not need a senior doctor. They need a quick look, some advice and to be sent on. The nurse sorts them in minutes, and only the serious cases go to the specialist team. The old board made every patient, with a twisted ankle or chest pain, wait nine weeks for the same appointment. Where the comparison fails: patients cannot treat themselves, but most teams can make good two-way-door decisions alone. The board's advice helps; it is not an order.
+**The everyday analogy:** the nurse at the door of a hospital emergency room. Most people who walk in do not need a senior doctor. They need a quick look, some advice and to be sent on. The nurse sorts them in minutes, and only the serious cases go to the specialist team. The old board made every patient, with a twisted ankle or chest pain, wait nine weeks for the same appointment. But patients cannot treat themselves, and most teams can make good two-way-door decisions alone. The board's advice helps; it is not an order.
 
-An architecture review board is a small group that looks at decisions that are expensive to undo. That is all it should be. The problem is what it often becomes.
+That is the whole job. The problem is what a board often becomes.
 
 The old NexaCorp ARB, as you found it in week 1:
 
@@ -760,7 +792,7 @@ timeline
 
 ### The decision system: how it all connects
 
-**In plain English:** a decision record is much more useful when you can reach it from the things people actually ask about. These are a capability, an application, a team or a piece of work. When you link them, you can search a pile of documents with questions.
+**In plain English:** a decision record is much more useful when you can reach it from the things people actually ask about. These are a capability, an application, a team or a piece of work. For example, nobody asks for "ADR-0013". They ask why two teams are moving into one payment service. When you link them, you can search a pile of documents with questions.
 
 **The everyday analogy:** a family tree. One birth certificate tells you one fact. Join the certificates by "parent of" and "married to", and suddenly you can answer "who is my second cousin?" in a minute.
 
@@ -815,7 +847,7 @@ ADR-0007's main decision is only in question if the need becomes *writes* in sev
 
 ## Boundaries, trade-offs and anti-patterns
 
-Not every choice needs a document. This section helps you give each decision the right amount of process.
+Not every choice needs a document. Too much process brings back the nine-week queue, only with nicer templates.
 
 **Think of it like this:** you don't write a contract to choose lunch. You do write one to buy a house.
 
@@ -845,6 +877,12 @@ ADRs are cheap enough to start on day one. The rest of the decision system shoul
 > **Ivory tower alert:** The clearest sign that control has gone too far is when teams write ADRs *for the ARB* and not *for their future selves*. Some ADRs are full of words like "aligned with strategic enterprise principles" and have no real trade-offs. Then they are only compliance paperwork. Remove the template's required sections until the documents are honest again.
 
 ### Hard boundaries and failure modes
+
+"Two hundred ADRs!" says Vikram. "That would look good in an audit."
+
+"Only if they're up to date," says Sanjay. "If half of them are old, the auditor asks me: which half?"
+
+Read the third column. Behind each failure, there is a reason that a sensible person had.
 
 | Failure mode | What it looks like | Why it happens | The fix |
 |---|---|---|---|
@@ -878,8 +916,6 @@ Use ADRs in their own repo, in Nygard format, for anything that someone will lat
 </details>
 
 ## Templates and artefacts
-
-These templates are filled with NexaCorp's content, so you can see what a good one looks like.
 
 Everything below is filled in with NexaCorp content, so you can see what "good" looks like. Blank copy-and-paste versions of each are in [the template library](#ea-templates).
 
@@ -1281,8 +1317,6 @@ The index is the front page of `docs/adr/README.md`. A tool can generate it, or 
 
 ## The Microsoft and Azure ecosystem
 
-You don't need a new tool for this. This section sets up GitHub or Azure so the right people find each decision.
-
 None of this needs a new tool. It needs the tools NexaCorp already pays for, set up so the right people see the right decision at the right time.
 
 ```mermaid
@@ -1411,7 +1445,7 @@ The second step only warns. Fixing typing mistakes and adding links is allowed; 
 
 An ADR may say "ledger databases use Hyperscale". You can support it with an **Azure Policy** assignment with an `audit` effect on the database SKU (service tier). Scope it to the ledger's resource group. A decision about "no public endpoints on data stores" can become a `deny`.
 
-Not every decision can be enforced as code. The ones that can should say so in their Confirmation section. This link from decision to guardrail (automatic safety rule) is the subject of [Chapter 7](#ea-governance), starting with [Azure Policy in plain English](#ea-governance/h-azure-policy-in-plain-english).
+Not every decision can be enforced as code. For example, no policy can check whether a team really asked for advice. The ones that can should say so in their Confirmation section. This link from decision to guardrail (automatic safety rule) is the subject of [Chapter 7](#ea-governance), starting with [Azure Policy in plain English](#ea-governance/h-azure-policy-in-plain-english).
 
 ### Microsoft's own guidance and EA repositories
 
@@ -1424,7 +1458,7 @@ Not every decision can be enforced as code. The ones that can should say so in t
 
 ## War stories
 
-Read how an old decision record answered an auditor's question.
+A question from outside, a team with too much energy, and a very polite argument. In each story, look for the one line of text that was missing or was there.
 
 > [!IMPORTANT]
 > Don't edit an accepted decision. Write a new one that replaces it, so the history stays true.
@@ -1443,7 +1477,7 @@ Read how an old decision record answered an auditor's question.
 
 ## Interview corner
 
-These questions ask what a decision record is and when to write one.
+Say each answer aloud once. If it sounds like a definition, add a decision from your own work that somebody argued about twice.
 
 These questions come up in interviews for principal and enterprise architect roles. Fuller answers are in [Interview bank · Tier 1, ADRs, governance, capability maps and TOGAF](#ea-interview-tier1), with executive-level scenarios in [Tier 3](#ea-interview-tier3).
 

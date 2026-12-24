@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: In month 7 at NexaCorp, seventeen AI pilots run on customer data with no owners. So you build data ownership, data products, contracts, classification, an AI intake with risk tiers, a model and agent register, and a paved AI road, without stopping the pilots.
 ---
 
-Many companies want AI, but few know whose data it uses. This chapter shows how to govern data and AI. The aim is to protect people without saying no to everything.
+"Your claim history was reviewed with the help of AI," says the renewal letter. A plumber in Leeds reads that line twice and writes back: "Which AI? What did it see?" After this chapter, you can build a company that answers such a letter. You can give data an owner, check risky AI uses closely, and let the small ideas through quickly.
 
 ## Learning objectives
 
@@ -25,7 +25,7 @@ Every company wants AI. Very few know **whose data the AI is using**.
 
 In month 7, NexaCorp finds seventeen AI pilots (trials) running on customer data. Nobody approved them. Nobody can say who owns the data they use.
 
-At the same time, the EU AI Act is starting to apply in stages. This chapter shows you how to govern (control) data and AI **without becoming the department that always says no**. It covers:
+At the same time, the EU AI Act is starting to apply in stages. So NexaCorp must govern (control) data and AI **without becoming the department that always says no**. Seven ideas help:
 
 - **Data ownership comes first.** You cannot govern AI on data that nobody owns. Every important dataset gets a named business owner, a steward and a classification (sensitivity label).
 - **Data products, not data swamps** (messy data nobody understands). Domains (business areas) publish data as products. Each has an owner, a contract, quality promises and a catalogue entry. Data mesh principles help at large scale, and are too much below it.
@@ -59,7 +59,7 @@ At the same time, the EU AI Act is starting to apply in stages. This chapter sho
 
 ## The organisational crisis
 
-A support ticket leads to a list of AI pilots that nobody approved. This section follows the problems to their cause.
+Some weeks begin with a big alarm. This one begins with a polite question.
 
 ### Monday, month 7: the spreadsheet nobody wanted
 
@@ -134,7 +134,7 @@ You now have three jobs that pull in different directions:
 
 ## The framework in plain English
 
-This section starts with data: who owns it, what it means and how it is shared. Then it moves to AI rules, checks, law and cost.
+Start with the data, not with the AI. Every problem of that week ended at the same question: whose is it?
 
 ### Data and AI governance in one picture
 
@@ -219,7 +219,7 @@ The method was one question for each database: **which capability writes most of
 - Twenty-six matched one of the 11 capabilities. Each got that capability's leader as draft owner. A one-line note told them before Friday.
 - The four with no writer and no named user were the abandoned ones.
 
-> **Boundary check:** ownership gives you a person who decides, not a decision. An owner who never answers is worse than none, because requests now go to a dead end. Give owners a response time for access requests, and a way to escalate to the governance lead. Count the requests that wait too long.
+> **Boundary check:** ownership gives you a person who decides, not a decision. An owner who never answers is worse than none, because requests now go to a dead end. Give owners a response time for access requests, and a way to escalate to the governance lead. Count the requests that wait too long. For example, a team that waits three weeks for claims data will make its own copy.
 
 ### Domains and data products
 
@@ -623,6 +623,14 @@ NexaCorp is the **deployer** (the company that uses the AI system). Ask ClaimFlo
 
 **In plain English:** risk tiers are four groups that decide how much checking an AI use case gets. It depends on who could be hurt, how badly, and whether a person makes the final decision.
 
+"My idea only suggests a price, and a person clicks OK," says Divya. "So it's Tier 1, yes?"
+
+"Who pays that price?" asks Nisha.
+
+"The customer."
+
+"Then it needs more than a quick look. A click doesn't make the price smaller."
+
 NexaCorp's internal tiers are simple on purpose. They are **based on ideas from** the EU AI Act's risk categories, but they are not the same thing. Your internal tiers also cover risks that the law does not, such as cost, reputation and data leaks.
 
 **The everyday example:** building rules. A garden shed needs nothing. A new room in the roof needs an inspector.
@@ -707,7 +715,7 @@ It makes a *suggestion* that an underwriter accepts or rejects. It was last test
 Suppose the provider says that a model version NexaCorp uses will be retired in three months. With the register, the work is a filter and a checklist:
 
 1. Filter the register by model version. Say it returns four entries (illustrative): the fraud signals agent, the claims summariser, the support copilot and the renewal risk nudge.
-2. For each entry, read the tier and the test set. The two Tier 2 entries need a full new run against their agreed pass marks, and the owner's sign-off. The Tier 1 entries need the tests to pass.
+2. For each entry, read the tier and the test set. Every Tier 2 entry needs a full new run against its agreed pass marks, and the owner's sign-off. A Tier 1 entry needs the tests to pass.
 
 > **Boundary check:** a register records what people told it. It goes out of date unless the platform creates entries and blocks deployments without one. It is also not an audit log. The register says what a system is **allowed** to do. The logs say what it **did**. You need both to answer the plumber.
 
@@ -773,7 +781,7 @@ If the team has one analyst, you have three honest choices:
 
 Quietly letting the analyst skim (read too fast) is not one of the choices.
 
-> **Boundary check:** human review does not fix a bias (unfair lean) that the person shares with the model. It does not count as real review under Article 22 if the person cannot really change the result. And it limits how much you can process. So oversight is a capacity decision, not a tick box on a form.
+> **Boundary check:** human review does not fix a bias (unfair lean) that the person shares with the model. For example, both may trust one postcode less than another. Then two checks are really one. A review does not count as real review under Article 22 if the person cannot really change the result. And it limits how much you can process. So oversight is a capacity decision, not a tick box on a form.
 
 > **Mini-challenge:** Fraud analysts accept 98% of the cases the fraud agent drafts. Sandeep is delighted. Look at the agent's register entry in Template 5. What doesn't add up?
 
@@ -837,7 +845,11 @@ If that is too high for invented facts in a claim file, you need more test files
 
 **In plain English:** three documents give AI governance its shared words. One is an international standard you can be certified against. One is a US framework of good practice. One is an EU law you must obey. Use them to check you have not missed anything, not as a project plan.
 
-Three outside references come up in every AI governance talk. Use them as **shared words and checklists**, not as a project to "implement" for a year.
+Sanjay puts three thick documents on the table. Vikram looks at the clock. "Which one do I have to read tonight?"
+
+"None," says Sanjay. "One is a law, and our lawyers are reading it. The other two are good lists. They show us what we forgot."
+
+Use them as **shared words and checklists**, not as a project to "implement" for a year.
 
 **The everyday example:** a recipe book, a cooking school course and the food hygiene law. The law is not optional. The course and the book help you cook well, and nobody cooks every recipe in the book.
 
@@ -879,7 +891,7 @@ NexaCorp also works in the UK, which has no single AI law. UK regulators apply t
 
 Check the current position, because UK policy is still changing.
 
-> **Boundary check:** mapping your controls to a standard does not make them work. Certification proves that a management system exists, not that a certain model is fair or accurate.
+> **Boundary check:** mapping your controls to a standard does not make them work. Certification proves that a management system exists, not that a certain model is fair or accurate. For example, a kitchen can have a clean certificate, and the soup can still be too salty.
 
 ### The EU AI Act timeline, with the hedge
 
@@ -946,7 +958,13 @@ The difference: building permission is given once, for one building. A lawful ba
 
 The ICO says many AI uses of personal data are likely to need one. At NexaCorp, every Tier 2 and Tier 3 use case gets a DPIA. Tier 1 gets a short check.
 
-**5. Who is the processor?** A processor handles data for you. When a model provider does this, you need a data processing agreement and you need to know where the data goes. That was the marketing team's real problem: a SaaS tool, no contract, and customer data on someone else's servers.
+**5. Who is the processor?** A processor handles data for you. When a model provider does this, you need a data processing agreement and you need to know where the data goes.
+
+"But we paid for that tool," says a marketing manager.
+
+"With a card," says the data protection officer. "And where are the 40,000 emails now?"
+
+It gets quiet. That was the marketing team's real problem: a SaaS tool, no contract, and customer data on someone else's servers.
 
 #### Worked example: the CV screener through the five questions
 
@@ -958,7 +976,7 @@ The ICO says many AI uses of personal data are likely to need one. At NexaCorp, 
 | 4. DPIA needed? | Yes: regular automatic judging of people | Write one before you restart |
 | 5. Who is the processor? | The screening supplier | Check that the processing agreement exists |
 
-> **Boundary check:** a lawful basis makes processing legal. It does not make it fair or needed. So data minimisation (use as little as possible) still applies. And a DPIA is a living document. When the model, the data or the purpose changes, you open it again.
+> **Boundary check:** a lawful basis makes processing legal. It does not make it fair or needed. So data minimisation (use as little as possible) still applies. And a DPIA is a living document. When the model, the data or the purpose changes, you open it again. For example, you open it when the claims summariser starts to read photos, too.
 
 > **Mini-challenge:** Pricing wants to fine-tune (further train) a model on five years of claim notes to predict renewal risk. Name three problems. One of them is hiding in Template 1.
 
@@ -981,7 +999,11 @@ The ICO says many AI uses of personal data are likely to need one. At NexaCorp, 
 
 This is the most important idea in the chapter, and it is not really governance. **The best control against shadow AI is a better road.**
 
-Why did the claims team paste files into a public chatbot? An approved model would have taken months to get. The public one took 30 seconds. You will not win that fight with a policy. You win it by making the governed way **faster** than the ungoverned way.
+"Why did you use a public chatbot?" you ask a claims team lead.
+
+"It took 30 seconds," they say. "How long does yours take?"
+
+You think about the answer. It's months. You will not win that fight with a policy. You win it by making the governed way **faster** than the ungoverned way.
 
 **The everyday example:** a road crossing placed where people already walk. Councils learn that if you put a fence across a well-used path over the grass, people climb the fence. If you put the crossing on the path, it is safe and people use it.
 
@@ -1056,12 +1078,16 @@ Anita, the FinOps lead from [Chapter 6](#ea-finops), adds an "AI" view to the sh
 
 | Use case | Volume per month (illustrative) | Estimated cost per unit (illustrative) | Value per unit (illustrative) | Verdict |
 |---|---|---|---|---|
-| Claims summariser | 12,000 claims | £0.04 | 9 minutes of handler time | Strong yes |
+| Claims summariser | 12,000 claim files | £0.04 | 9 minutes of handler time | Strong yes |
 | Support copilot | 30,000 tickets | £0.02 | 2 minutes per ticket | Yes |
 | Fraud signals agent | 2 million transactions | £0.003 | Depends on fraud caught | Needs evidence |
 | Marketing copywriter | 50 campaigns | £1.50 | Unclear | Cheap; measure the extra sales |
 
-Now work through the first and third rows, using the table's own illustrative figures.
+Seema puts a finger on the third row. "Less than a penny. Can we forget that one?"
+
+"It happens two million times a month," says Anita.
+
+Seema takes the finger away and reaches for a calculator. Work through the first and third rows with them, using the table's own illustrative figures.
 
 **Claims summariser:**
 
@@ -1146,13 +1172,17 @@ This is an example month, month 9, with illustrative numbers. 23 intake forms ar
 | Tier 2 | Three | Owner, DPO, security and EA sign-off |
 | Tier 3 | One | The council |
 
+"23 ideas, and you talked about one?" asks Rajesh.
+
+"Yes," says Sanjay. "That's the good news."
+
 The council's 60 minutes cover that one case, two exceptions and the dashboard.
 
 > **Boundary check:** a monthly council is far too slow for an incident. The kill switch belongs to the use-case owner and Platform on-call, not to the council. And domain ownership works only if owners have time for it written into their goals. If not, "owner" is only a title.
 
 ## Boundaries, trade-offs and anti-patterns
 
-Every rule costs product teams time. This section shows when each practice is worth it.
+Every rule costs product teams time. For example, 23 forms of 15 minutes are almost six hours. So ask of each practice if it's worth that.
 
 **Think of it like this:** a kitchen knife needs a little care. A chainsaw needs training, a guard and a checklist.
 
@@ -1177,7 +1207,11 @@ Not every company needs every part of this chapter on day one. Use these size an
 
 ### When NOT to use it
 
-Governance has a cost, and product teams pay it with their time. This is where it goes too far:
+"My engineers want to play with an idea on Friday afternoon, with made-up tickets," says Amit. "Which form do I fill in?"
+
+"None," says Nisha. "That's what the sandbox is for."
+
+Here is where governance goes too far:
 
 | Situation | Heavy governance looks like | Why it hurts | Lighter alternative |
 |---|---|---|---|
@@ -1249,8 +1283,6 @@ Every practice here can go wrong when pushed too far:
 > **The rule:** Govern data and AI in proportion to **who could be hurt and how badly**, and enforce it in the platform, not in meetings. If a use case can't harm a person, leak Confidential data or spend serious money, it should go through in a day. If it can, it gets an owner, evidence and a human who has the time and authority to say no.
 
 ## Templates and artefacts
-
-These filled templates cover a data product, a data contract, AI intake, a risk assessment and a register entry.
 
 Copy these, change the names and use them on Monday. Each one is filled in with real NexaCorp content, so you can see what "good" looks like. The full library is on the [template library page](#ea-templates).
 
@@ -1364,8 +1396,8 @@ Keep it to one screen. Every question should change the tier or a control. If it
 - Any prohibited practice (manipulation, social scoring, emotion recognition at work, etc.)? No
 
 ## Cost (1 minute)
-- Volume: about 12,000 claims a month
-- Estimated cost per claim: £0.04 (illustrative)
+- Volume: about 12,000 claim files a month
+- Estimated cost per file: £0.04 (illustrative)
 
 ## Tier result (filled in by the form)
 - Tier: 2 (Elevated): special-category data; informs decisions about people; human in the loop
@@ -1384,7 +1416,7 @@ Use this one only for Tier 2 and Tier 3. Its sections follow the NIST AI RMF fun
 ## 1. Map: context
 - Intended purpose: Summarise claim files for handlers. Not for deciding claims.
 - Out of scope: Customer-facing use; automated claim decisions; fraud scoring
-- Affected people: Claimants (about 12,000 a month), claims handlers
+- Affected people: Claimants (about 6,200 a month), claims handlers
 - EU AI Act view (legal to confirm): Not on the high-risk list as designed.
   Becomes a candidate if used to decide or price claims for natural persons
   in life or health insurance.
@@ -1456,9 +1488,11 @@ Use this one only for Tier 2 and Tier 3. Its sections follow the NIST AI RMF fun
 
 ## The Microsoft and Azure ecosystem
 
-This section matches the ideas to Microsoft tools. Product names change often, so check the current docs.
-
 You do not need every Microsoft product to do this. But NexaCorp uses Azure and Microsoft 365, so the tools match the ideas well. Product names here change often, so check the current docs for exact names and features.
+
+"If we buy all sixteen rows, are we finished?" asks Vikram.
+
+"Then we own sixteen tools," says Nisha. "And still nobody says: that data is mine."
 
 | Concept | Microsoft tooling | What it gives you | Hedge |
 |---|---|---|---|
@@ -1548,7 +1582,7 @@ The dates are there only so the chart can draw. Read them as weeks 1–13 from t
 
 ## War stories
 
-Read how a protective label stopped payroll.
+Three stories from other companies. Each time, the idea was good, and one question came too late.
 
 > [!CAUTION]
 > Try a blocking rule in audit mode first. It can stop normal business work you did not expect.
@@ -1567,7 +1601,7 @@ Read how a protective label stopped payroll.
 
 ## Interview corner
 
-The first question is about AI pilots running on customer data without approval.
+Before you read an answer, say your own first sentence aloud. The first sentence shows if you want to help people or to stop them.
 
 **Q: Teams are running AI pilots on customer data without approval. What do you do in your first two weeks?**
 

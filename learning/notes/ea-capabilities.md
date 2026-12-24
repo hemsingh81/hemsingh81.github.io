@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How to describe what NexaCorp does as a three-level capability map, trace how value reaches customers through value streams, map 14 payment microservices onto both to expose duplication, turn it into heatmaps and investment decisions the board understands, and align 22 teams to value streams with Conway's law and Team Topologies.
 ---
 
-Engineers and business leaders often use different words for the same problem. A capability map gives them one shared language. This chapter shows how to build it and use it.
+Your coat is already on when one sentence arrives from outside: *Why do we have two payment services?* Two experts answer within four minutes, and outside engineering nobody understands a word. So the coat comes off again. After this chapter, you can draw what a company really does on one map, and answer such a question in plain words.
 
 ## Learning objectives
 
@@ -50,7 +50,7 @@ Last, **Conway's law** says your systems copy the way your teams talk to each ot
 
 ## The organisational crisis
 
-A board question reveals that two teams do the same job with payments. This section shows how the problem came to light.
+One line in an email costs you a whole weekend. While you read, try to answer it yourself, without a single technical word.
 
 ### Month 1, Thursday: the board pack question
 
@@ -132,13 +132,13 @@ Also, a separate `payment-notifications` service sends receipts. At the same tim
 
 ## The framework in plain English
 
-This section defines capabilities and value streams. Then it shows how to add systems, colours and team design on top.
+First you name what the company does. Then you put everything else on top: customers, systems, colours, money and teams.
 
 ### What a capability is, and what it isn't
 
 **In plain English:** a capability is a short name for one thing the business can do, such as "collect payment". It ignores which team, system or vendor does it today. So it stays true while all of those change.
 
-**The everyday analogy:** think of a restaurant. Its capabilities include *take bookings*, *cook food*, *serve tables*, *take payment* and *buy ingredients*. These were true when it opened with a paper diary and a cash tin. They will still be true when it has an app and contactless card machines. The chef may change, the booking software may change, the kitchen may be rebuilt. The capabilities stay the same. Where the comparison fails: a restaurant rarely gets a new capability. NexaCorp gets one every year, when a new market or law arrives. So the map needs an owner and a review date.
+**The everyday analogy:** think of a restaurant. Its capabilities include *take bookings*, *cook food*, *serve tables*, *take payment* and *buy ingredients*. These were true when it opened with a paper diary and a cash tin. They will still be true when it has an app and contactless card machines. The chef may change, the booking software may change, the kitchen may be rebuilt. The capabilities stay the same. But a restaurant rarely gets a new capability, and NexaCorp gets one every year, when a new market or law arrives. So the map needs an owner and a review date.
 
 A **business capability** is **what** the business does to reach its purpose. It leaves out, on purpose:
 
@@ -146,9 +146,9 @@ A **business capability** is **what** the business does to reach its purpose. It
 - **who** does it (team, department, vendor);
 - **where** it is done (office, country, cloud region).
 
-This is not fussiness. Because capabilities leave out those three, they stay stable through reorganisations, moves to new platforms and vendor changes. That stability lets you put *everything else* on top of them and compare it over time.
+This is not fussiness. Because capabilities leave out those three, they stay stable through reorganisations, moves to new platforms and vendor changes. For example, NexaCorp may replace ClaimFlow one day, and *Manage claim* will still be on the map. That stability lets you put *everything else* on top of them and compare it over time.
 
-Here is a quick test sheet for naming capabilities.
+Cover the right column with your hand first, and try to repair each name yourself.
 
 | Draft name | Problem | Better capability name |
 |---|---|---|
@@ -186,9 +186,9 @@ The new list did something the service names could not do. It put `payhub-vault`
 
 **In plain English:** a capability map is a tree. A few big areas sit at the top for the board. Under each are a few abilities for planning. At the bottom are specific abilities, where you can attach real systems and teams.
 
-**The everyday analogy:** a road atlas (book of maps). The first page shows the whole country, the next pages show regions, and only the city maps show single streets. You would not give a lorry driver the country page to find a warehouse. You would not give a government minister the street map to plan a motorway. Where the comparison fails: an atlas is complete at every level. A capability map only needs L3 detail where a decision is waiting.
+**The everyday analogy:** a road atlas (book of maps). The first page shows the whole country, the next pages show regions, and only the city maps show single streets. You would not give a lorry driver the country page to find a warehouse. You would not give a government minister the street map to plan a motorway. But an atlas is complete at every level. A capability map only needs L3 detail where a decision is waiting.
 
-Capability maps have levels. Three levels are enough for almost every purpose.
+Capability maps have levels. Three levels are enough for almost every purpose. For example, Rajesh talks about *Money movement*, Sandeep plans *Collect payment*, and Arjun looks for *Authorise card payment*.
 
 | Level | Purpose | Audience | NexaCorp example | How many |
 |---|---|---|---|---|
@@ -266,7 +266,7 @@ In month 1 you only needed L3 detail for one area, payments, which is 6 L2s and 
 
 **In plain English:** some capabilities are the reason customers choose you. Some are special to your business, but nobody chooses you for them. Some every company needs in the same form. Each kind deserves a different kind of investment.
 
-**The everyday analogy:** a hospital. Its surgeons and their methods are core: patients travel for them. Its patient-records process is supporting: special to that hospital and essential, but nobody picks a hospital for its filing. Electricity, laundry and car parking are generic: every hospital needs them in the same way. A hospital that builds its own power generators by hand has the wrong priorities. Where the comparison fails: a hospital's core rarely moves. In a fintech, something that was core (say, taking cards online) can become generic in a few years.
+**The everyday analogy:** a hospital. Its surgeons and their methods are core: patients travel for them. Its patient-records process is supporting: special to that hospital and essential, but nobody picks a hospital for its filing. Electricity, laundry and car parking are generic: every hospital needs them in the same way. A hospital that builds its own power generators by hand has the wrong priorities. But a hospital's core rarely moves. In a fintech, something that was core (say, taking cards online) can become generic in a few years.
 
 Before you can decide where to invest, you need to know which capabilities make NexaCorp **different**. Domain-driven design (a way of modelling software around the business) gives us three kinds:
 
@@ -303,7 +303,7 @@ The type then sets how you invest. Core gets the best engineers and new features
 
 **In plain English:** a value stream is the customer's journey from "I want something" to "I have it", split into a few big stages. It shows which capabilities must work together, in which order, so that one kind of customer gets one result.
 
-**The everyday analogy:** a passenger's journey through an airport: check in, drop bags, security, board, fly. Passengers of every airline go through the *same* security lanes. Security is one capability that serves many journeys. If each airline ran its own lanes, the terminal would be twice as big for no benefit. Where the comparison fails: an airport has one operator who owns security for everyone. Until month 1, nobody at NexaCorp owned "take money" for everyone. That is the whole problem.
+**The everyday analogy:** a passenger's journey through an airport: check in, drop bags, security, board, fly. Passengers of every airline go through the *same* security lanes. Security is one capability that serves many journeys. If each airline ran its own lanes, the terminal would be twice as big for no benefit. But an airport has one operator who owns security for everyone. Until month 1, nobody at NexaCorp owned "take money" for everyone. That is the whole problem.
 
 A capability map is a parts list. It does not tell you what the customer experiences. For that you need **value streams**.
 
@@ -313,7 +313,7 @@ A **value stream** is the set of stages, from start to end, that gives one speci
 - a series of **stages**, each producing something of value;
 - a **value proposition** at the end: what the stakeholder actually gets.
 
-TOGAF's business architecture guidance and the Business Architecture Guild both use value streams this way. They are not processes. They do not list every step or decision, and they are not drawn as swim lanes (diagrams with one row per role). They are the *customer's* view of the journey.
+TOGAF's business architecture guidance and the Business Architecture Guild both use value streams this way. They are not processes. They do not list every step or decision, and they are not drawn as swim lanes (diagrams with one row per role). They are the *customer's* view of the journey. For example, *Get paid* has six stages. The email to a merchant about a missing document isn't one of them.
 
 NexaCorp has five value streams:
 
@@ -395,9 +395,9 @@ Fixing one stage moves the whole stream by about 20 points. That is why the chap
 
 **In plain English:** for each specific capability, write down which systems do it today. Where two systems do the same job, you have found something to ask about.
 
-**The everyday analogy:** a hospital's list of equipment. List every scanner by what it does and which ward bought it. You may find that two wards on the same corridor each bought an expensive ultrasound machine, and each sits unused half the week. Nobody planned it; each ward solved its own problem. Where the comparison fails: two machines can be shared from tomorrow. Two payment services with two token vaults cannot. Joining them is a migration (a planned move), not a change to a calendar.
+**The everyday analogy:** a hospital's list of equipment. List every scanner by what it does and which ward bought it. You may find that two wards on the same corridor each bought an expensive ultrasound machine, and each sits unused half the week. Nobody planned it; each ward solved its own problem. But two machines can be shared from tomorrow. Two payment services with two token vaults cannot. Joining them is a migration (a planned move), not a change to a calendar.
 
-Now put the applications on top. For each L3 capability, list the applications, services or SaaS products that support it. Arjun's whiteboard becomes this table for the payments area. It is the most important document you will make this month.
+Now put the applications on top. For each L3 capability, list the applications, services or SaaS products that support it. Arjun's whiteboard becomes this table for the payments area.
 
 | Microservice | Owning team | What it does in plain words | L3 capability |
 |---|---|---|---|
@@ -415,6 +415,10 @@ Now put the applications on top. For each L3 capability, list the applications, 
 | `ledger-poster` | Finance integrations | Posts payments to LedgerOne | Post to ledger |
 | `disputes-svc` | Disputes and chargebacks | Handles card-scheme chargebacks | Manage chargeback |
 | `payment-notifications` | Checkout and acceptance | Sends payment receipts by email | Send customer notification |
+
+"`card-tokeniser` and `payhub-vault`," says Amit. "I've never seen those two names side by side."
+
+"And the names didn't tell us anything," says Arjun. "The last column does. Read only that one."
 
 Count the duplicates:
 
@@ -454,11 +458,11 @@ flowchart LR
 
 Ask a question about any capability that has two arrows coming into it. Not every duplicate is wrong. Sometimes two implementations are needed because the requirements are very different.
 
-But every duplicate should be *chosen on purpose* and recorded in an ADR (architecture decision record). A board member should not be the one who finds it.
+But every duplicate should be *chosen on purpose* and recorded in an ADR (architecture decision record). For example, a second vault for a region with its own data rule is a choice. A second vault that nobody knew about is an accident. A board member should not be the one who finds it.
 
 > 🔗 **Deep dive:** Services may share capabilities in a very tangled way. Then you may have a distributed monolith (services that must change together) and not true microservices. To learn how to spot one, and when to join services again, see [Services · Ch 2 · The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds) and [Services · Principal interview · Q41 · diagnosing a distributed monolith](#services-interview-principal/h-q41-how-do-you-diagnose-a-distributed-monolith-and-when-would-you-merge-microservices-back-together).
 
-**Worked example: following one duplicate to its cost.** Take *Tokenise card*. The table shows two applications. Follow the trail from there:
+**Worked example: following one duplicate to its cost.** Take *Tokenise card*, with its two applications, and follow the trail from there:
 
 1. Two vaults means two key-management set-ups, two sets of access reviews and two sets of PCI DSS evidence each year.
 2. Template 2 puts its spend at £12K a month, illustrative, with tech health 🔴 2.
@@ -478,7 +482,7 @@ One row of a table became a cost, extra compliance work and an argument about te
 
 **In plain English:** take the capability map and colour each box by one thing you care about. For example: how many systems do it, how healthy they are, or what it costs. The colours turn a long technical list into a picture an executive can read quickly.
 
-**The everyday analogy:** a traffic map on a sat-nav. You do not need to read the speed of every car. You see red roads and green roads and choose your route. Where the comparison fails: traffic data is measured by sensors. Most heatmap scores are judgements made by people, and people disagree. That is why you must agree the scoring method first.
+**The everyday analogy:** a traffic map on a sat-nav. You do not need to read the speed of every car. You see red roads and green roads and choose your route. But sensors measure the traffic. Most heatmap scores are judgements made by people, and people disagree. That is why you must agree the scoring method first.
 
 A **heatmap** is the capability map coloured by one measure at a time. It is the most convincing picture in enterprise architecture, because an executive can read it in ten seconds. You will build four for NexaCorp.
 
@@ -501,6 +505,14 @@ Here is the first combined view for a few capabilities. The money figures are il
 | Claims intake | Supporting | 🟠 ClaimFlow plus a custom form | 🟠 Mixed | 🟠 High | £11K | **Simplify** |
 | Customer communications | Generic | 🔴 NotifyHub plus 3 in-house senders | 🔴 Poor | 🟢 Low | £9K | **Retire in-house**, use NotifyHub |
 | General ledger | Generic | 🟢 LedgerOne | 🔴 Poor, end of life | 🟠 Medium | £27K | **Replace with a product**, over time |
+
+"Payment processing is red," says Sandeep. "Does that mean my service is bad?"
+
+"No. Look at the column," you say. "It's *Redundancy*. It counts two apps for one job."
+
+"So Amit and I are both red?"
+
+"Neither of you is. The *capability* is red."
 
 Read the last column aloud and you have a strategy. That is the point of heatmaps: they turn hundreds of technical facts into a few business decisions.
 
@@ -573,11 +585,11 @@ And £60K still has no tags, which is the target for month 2. [Chapter 6](#ea-fi
 
 ### Capability-based planning and investment decisions
 
-**In plain English:** do not ask teams "what projects do you want?". Ask "which abilities does the strategy need to be better, and how far are we from that?" Then pay to close those gaps.
+**In plain English:** do not ask teams "what projects do you want?". Ask "which abilities does the strategy need to be better, and how far are we from that?" Then pay to close those gaps. For example, "we want open banking" is a project. "*Payment methods* must go from level 2 to level 4" is a gap.
 
 **The everyday analogy:** a family's house budget. The family wants a new kitchen, a garden office and a home cinema. The surveyor (building checker) says the roof leaks. Capability-based planning means you fix the roof first. The goal ("a dry house we can sell in two years") depends on it, even though nobody asked for a roof.
 
-Where the comparison fails: a house has one person who holds the budget. A company has several VPs, each with a kitchen they want. So the gaps must be agreed openly.
+But a house has one person who holds the budget. A company has several VPs, each with a kitchen they want. So the gaps must be agreed openly.
 
 **Capability-based planning** means you decide where to invest by asking which capabilities must improve to meet the strategy. You do not start by asking which projects teams want to do. TOGAF describes it, and most mature portfolio teams use some form of it.
 
@@ -677,7 +689,7 @@ For payments:
 
 **In plain English:** teams build systems that copy how the teams talk to each other. If two groups rarely talk, their systems will not talk either, and they will often build the same thing twice.
 
-**The everyday analogy:** two road crews build a bridge from opposite river banks, with no radio between them. Each crew builds a very good half. In the middle, the halves are a metre apart. The bridge shows the missing radio, not a lack of skill. Where the comparison fails: on a bridge, you see the gap on day one. In software it can hide for years, until a board member asks why there are two payment services.
+**The everyday analogy:** two road crews build a bridge from opposite river banks, with no radio between them. Each crew builds a very good half. In the middle, the halves are a metre apart. The bridge shows the missing radio, not a lack of skill. But on a bridge, you see the gap on day one. In software it can hide for years, until a board member asks why there are two payment services.
 
 In 1968, Melvin Conway noticed that organisations which design systems produce designs that copy their own communication structures. It is now called **Conway's law**, and NexaCorp is a perfect example.
 
@@ -742,7 +754,7 @@ Without one team that owns the shared capability, the old communication structur
 
 **In plain English:** design teams around the flow of work to customers. Give them platforms and specialists that reduce what each team must know. Never give a team more than it can hold in its head.
 
-**The everyday analogy:** a hospital again, seen as teams. Ward teams look after patients from start to end (stream-aligned). The pathology lab does specialist tests on samples the wards send (complicated-subsystem). Facilities keeps power, beds and IT running for everyone (platform). A visiting specialist nurse teaches a ward a new method, then moves on (enabling). Where the comparison fails: hospital roles are fixed by profession. Software teams can change type, and working closely together is meant to end.
+**The everyday analogy:** a hospital again, seen as teams. Ward teams look after patients from start to end (stream-aligned). The pathology lab does specialist tests on samples the wards send (complicated-subsystem). Facilities keeps power, beds and IT running for everyone (platform). A visiting specialist nurse teaches a ward a new method, then moves on (enabling). But hospital roles are fixed by profession. Software teams can change type, and working closely together is meant to end.
 
 *Team Topologies*, by Matthew Skelton and Manuel Pais (2019), gives simple, shared words for designing teams around the flow of change. It has three big ideas.
 
@@ -763,7 +775,7 @@ Without one team that owns the shared capability, the old communication structur
 | **X-as-a-Service** | One team uses what another provides, through a clear interface, with very little joint work | Mature, well-understood services such as the paved road (the easy standard way) | Slow to change if the interface is wrong |
 | **Facilitating** | One team helps another learn or remove a blocker | Enabling teams coaching stream-aligned teams | Creates dependency if the enabling team never leaves |
 
-The interaction modes are meant to **change over time**. Collaboration is expensive. It should usually end in X-as-a-Service when everyone understands the boundary.
+The interaction modes are meant to **change over time**. Collaboration is expensive. It should usually end in X-as-a-Service when everyone understands the boundary. For example, Premium billing and Payments core will work side by side for two quarters. After that, Premium billing only calls the API.
 
 #### Cognitive load
 
@@ -790,6 +802,12 @@ That is too much intrinsic load for one team of seven. It is one reason their in
 | Dunning | Yes | No: Payments core |
 | Reconciliation | Yes, internally | No: Finance integrations |
 | **Things to hold in your head** | **6** | **1, done well** |
+
+"You're taking five things away from us," says Amit.
+
+"Which one would you like to keep?" you ask.
+
+Amit reads the list again, slowly. "I'll tell you tomorrow," he says, and smiles.
 
 Each removed row is intrinsic load given to a team built for it. The extra "which vault?" question also disappears completely. The journey chart later in this chapter shows this as "ship premium features without card plumbing" (without the low-level card work).
 
@@ -835,7 +853,13 @@ flowchart LR
     T2 <-->|"collaboration for 2 quarters"| T7
 ```
 
-This picture has a few choices made on purpose:
+"Everybody will use Payments core," says Ritu. "So isn't it a platform team, like mine?"
+
+"Would your team like to learn the card scheme rules?" you ask.
+
+"No, thank you."
+
+So Payments core gets its own box. Four choices in the picture are made on purpose:
 
 - **Payments core is drawn as a complicated-subsystem team.** Card processing, card scheme rules and PCI DSS scope need deep specialist knowledge. You could also say it is a platform team. The interaction matters more than the label: X-as-a-Service, with a well-documented API. So the stream-aligned teams do not need to understand acquirer connections.
 - **Premium billing and Payments core work closely for two quarters.** They are moving premium collection onto the shared capability, and that needs close work. This joint work has an end date. After that it becomes X-as-a-Service.
@@ -900,7 +924,7 @@ Check the interaction modes first. If the two-quarter collaboration has gone on 
 
 ## Boundaries, trade-offs and anti-patterns
 
-A map is worth the work only when it helps a real decision. This section says when to keep it very light.
+A map is worth the work only when it helps a real decision.
 
 **Think of it like this:** a road map is useful because it leaves things out. A map with every pebble helps nobody.
 
@@ -919,6 +943,14 @@ A map is worth the work only when it helps a real decision. This section says wh
 | Cloud cost allocation (splitting the bill) | When the bill becomes a board topic | Capability and cost-centre tags |
 
 ### When NOT to use them, or to keep them very light
+
+"I could map *Data and insight* down to L5," says Nisha. "It would be beautiful."
+
+"Which decision is waiting for it?" you ask.
+
+Nisha thinks. "None, this year."
+
+Then L1 and L2 are enough. A beautiful map that nobody waits for is already the second row here:
 
 | Situation | Why it hurts | Instead |
 |---|---|---|
@@ -1157,8 +1189,6 @@ So it is supporting: it must be reliable and cheap, not special. The classificat
 
 ## The Microsoft and Azure ecosystem
 
-A map in slides soon goes out of date. This section links it to the Azure tools people use every day.
-
 A capability map that only lives in slides dies within a quarter. The trick is to connect it to the systems people already use every day, so it stays true. Here is how NexaCorp does that on Azure.
 
 ### The EA metamodel: what connects to what
@@ -1209,13 +1239,21 @@ Special EA tools such as **SAP LeanIX** and **Ardoq** are built to hold exactly 
 - import lists from other systems. These may include cloud resources and SaaS management tools, depending on the connections available;
 - share views with people who are not architects.
 
-Features, connections and licences change often. So check each vendor's current documentation before you choose, and run a short trial with your own capability map. At NexaCorp you start in a spreadsheet, prove the map in the board conversation, then move it into a tool in quarter 2.
+Features, connections and licences change often. So check each vendor's current documentation before you choose, and run a short trial with your own capability map.
+
+"Shall we buy one of these now?" asks Vikram.
+
+"Not yet," you say. "We start in a spreadsheet. When the board has understood the map, we move it into a tool. That's quarter 2."
 
 Whatever you choose, make sure the **capability IDs** in the tool are the same IDs used in Azure tags, so the two can be joined.
 
 ### Tagging Azure resources by capability and cost centre
 
-You need three tags on every resource group, and the resources inside inherit them:
+"Why can't you simply tell me what *Collect payment* costs?" asks Seema.
+
+"Because Azure knows a resource group, but not what it's good for," says Ritu. "Somebody has to write it on the label."
+
+You need three labels, called tags, on every resource group, and the resources inside inherit them:
 
 | Tag | Example value | Source of truth |
 |---|---|---|
@@ -1324,7 +1362,7 @@ If your teams work in GitHub, the same idea works with **GitHub Projects**. Use 
 
 ## War stories
 
-Read about a capability map that was really an org chart.
+Three good ideas that went wrong. In each story, ask yourself who should have been asked earlier.
 
 > [!IMPORTANT]
 > Test your map by asking if it survives a reorganisation. If not, it shows teams, not capabilities.
@@ -1341,7 +1379,7 @@ Read about a capability map that was really an org chart.
 
 ## Interview corner
 
-These questions start with how a capability differs from a process or an application.
+Try Q2 first, aloud, and count your technical words. The best result is zero.
 
 **Q1. What is a business capability, and how is it different from a process or an application?**
 

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Thirty databases, five front-end frameworks and a roadmap nobody believes; learn to write a technology strategy as a set of choices, run a tech radar that teams trust, build golden paths instead of cages, rationalise the portfolio with TIME, plan modernisation waves with the 7 Rs, and turn a three-year vision into quarterly roadmaps that respect capacity.
 ---
 
-A technology strategy is a set of choices about where to spend limited effort. It also says what to stop. This chapter shows how to write one that teams believe and follow.
+It is five past two, lunch was heavy, and half the room is looking at phones. Then a slide with thirty logos appears. Somebody laughs, and stops. After this page, you can turn a slide like that into a strategy: one page with a few choices, and with a list of what you will stop. You can also plan the next quarters so that people believe you.
 
 ## Learning objectives
 
@@ -62,17 +62,15 @@ By the end of this chapter, NexaCorp has:
 
 ## The organisational crisis
 
-A slide full of logos and a roadmap nobody believes show the problem. This section explains why you must fix it.
+One afternoon, two slides, and then three questions from a CEO who has said nothing for forty minutes.
 
 ### Month 4: the slide with thirty logos
 
 The offsite (meeting away from the office) is in a hotel room with a patterned carpet and a jug of warm coffee at the back. It is 14:05 on day two, the time after lunch when people look at their phones.
 
-Then the slide appears, and nobody looks at a phone. Thirty logos, six across and five down. Some are repeated so often that they look like wallpaper.
+Then Sanjay, the CISO, shows one slide, and nobody looks at a phone. It is a grid of thirty logos, six across and five down, one for each production database at NexaCorp. There are eight different database engines among them. Some logos are repeated so often that they look like wallpaper.
 
 Somebody at the back laughs, then stops when they see it is not a joke.
-
-At the month-4 leadership offsite, Sanjay, the CISO, shows one slide. It is a grid of thirty logos, one for each production database at NexaCorp. There are eight different database engines among them.
 
 "Every one of these needs patching, backup testing, proof of encryption at rest (stored data) and access reviews for SOC 2," he says. "We have two database specialists. For three of these engines, nobody in the company has ever upgraded one. One is a MongoDB Atlas cluster that somebody in Marketing Analytics bought with a credit card. It contains customer email addresses."
 
@@ -133,7 +131,7 @@ It made no choices, so it changed nothing.
 
 ## The framework in plain English
 
-This section goes from choices to action: the strategy itself, the radar, ready-made routes, the application list and the roadmap.
+What do we stop, what will customers notice, and can I believe you? Keep Rajesh's three questions next to you. Each tool below has to help with one of them.
 
 ### Strategy is a set of choices: Rumelt's kernel
 
@@ -141,7 +139,7 @@ This section goes from choices to action: the strategy itself, the radar, ready-
 
 **The everyday analogy:** a good family doctor does not give you a leaflet with every healthy habit. She says: "Your knee hurts because your leg muscles are weak" (diagnosis). "We will make them stronger before any operation" (guiding policy). "Do these three exercises every day, and no running for six weeks" (coherent actions).
 
-The comparison fails in one place. A patient has one body and one doctor. NexaCorp has 22 teams, and each must accept the advice as its own.
+But a patient has one body and one doctor. NexaCorp has 22 teams, and each must accept the advice as its own.
 
 Richard Rumelt's *Good Strategy/Bad Strategy* (2011) gives the most practical definition of strategy you will find. A good strategy has a **kernel** of three parts.
 
@@ -195,9 +193,17 @@ See how the actions support each other:
 - **TIME** decides what moves first.
 - The **outcome roadmap** shows executives what customers will notice.
 
-Take away any one action and the others get weaker. That is what coherence means.
+"Can we leave out the reserved capacity, just this year?" Divya asks.
 
-> **Aha!** The guiding policy says what NexaCorp will **not** do: it will not keep paying for variety just for variety. A strategy that makes nobody a little unhappy has not made a choice.
+"Then the radar says Hold, and nobody has time to move anything," you say.
+
+"But the golden paths still work."
+
+"Yes, for new services. The old ones stay where they are, and we pay for both."
+
+That is what coherence means: take away any one action, and the others get weaker.
+
+> **Aha!** The guiding policy says what NexaCorp will **not** do: it will not keep paying for variety just for variety. For example, nobody starts a second Svelte app, even if two engineers love it. A strategy that makes nobody a little unhappy has not made a choice.
 
 #### Worked example: testing a proposed action for coherence
 
@@ -247,9 +253,9 @@ The answer is the **paved road** idea. Netflix's engineering culture made it pop
 | **Off-road with an ADR** | Allowed for a real reason, recorded in an ADR, supported by the team that chose it | Neo4j for the fraud graph, a special time-series store for telematics (data from devices) | The choosing team, including on-call and patching |
 | **Closed road** | Not allowed for *new* work | New AngularJS, new MongoDB Atlas outside a landing zone, any new data store holding personal data without Security review | Nobody: what exists gets a plan to retire it |
 
-Where the comparison fails: a city's roads were built long ago. In engineering, a paved road must be built **before** anyone is asked to use it, and looked after as products and versions change. A paved road that nobody looks after is worse than a dirt track, because people trust it.
+A city's roads were built long ago, though. In engineering, a paved road must be built **before** anyone is asked to use it, and looked after as products and versions change. A paved road that nobody looks after is worse than a dirt track, because people trust it.
 
-The rule that makes this fair: **teams pay for their own variety.** Suppose you go off-road. Then you own the patching, the on-call, the security evidence and the hiring for that technology. Most teams see that price and choose the paved road themselves. That is exactly the point.
+The rule that makes this fair: **teams pay for their own variety.** Suppose you go off-road. Then you own the patching, the on-call, the security evidence and the hiring for that technology. For example, the one person who knows your special database goes on holiday for two weeks. Who gets the call at night? Most teams see that price and choose the paved road themselves. That is exactly the point.
 
 Here are the principles behind NexaCorp's paved road. The template library writes them in TOGAF style (name, statement, rationale, implications). They are summarised here:
 
@@ -317,7 +323,7 @@ NexaCorp is trying to go from five front-end frameworks to two. Every new Svelte
 
 **In plain English:** a tech radar is a public list with versions. For each important technology it says: use it freely, try it carefully, explore it, or stop starting new things with it.
 
-**The everyday analogy:** a hospital has a list of medicines that doctors may give. Most are standard. Some are allowed in trials, with supervision. A few are being reviewed. Some are being withdrawn: nobody new gets them, and patients who take them are moved to something else over time. Where the comparison fails: the medicine list is backed by scientific evidence and regulators. A radar is backed by your own experience, so it needs a clear process to stay honest.
+**The everyday analogy:** a hospital has a list of medicines that doctors may give. Most are standard. Some are allowed in trials, with supervision. A few are being reviewed. Some are being withdrawn: nobody new gets them, and patients who take them are moved to something else over time. Behind the medicine list stand scientific evidence and regulators. Behind a radar stands only your own experience, so it needs a clear process to stay honest.
 
 Thoughtworks has published its **Technology Radar** twice a year for more than ten years. It made a simple format popular that many companies now use inside, including Zalando, which shared its own radar tool as open source. Thoughtworks also offers a "Build Your Own Radar" tool.
 
@@ -419,7 +425,11 @@ Notice what was needed to reach Adopt. It was not excitement. It was two teams i
 
 #### How to actually retire Hold items
 
-Most radars get this part wrong. Moving a technology to Hold is easy, because it costs nothing on that day. Really removing it costs real engineering time. If nobody pays for that time, Hold becomes a museum. NexaCorp's rules:
+"MySQL is on Hold," an engineer in the advisory group says. "So that's done."
+
+"What is done?" Ritu asks. "We have two MySQL databases in production. Nobody told them."
+
+Moving a technology to Hold is easy, because it costs nothing on that day. Really removing it costs real engineering time. If nobody pays for that time, Hold becomes a museum. NexaCorp's rules:
 
 1. **Hold means "no new usage", not "rewrite now".** Existing systems keep running safely until their turn in the wave plan.
 2. **Every Hold item has a list of where it is used.** It shows which apps or databases use it, who owns them and how big each one is. Azure Resource Graph and tags give most of this.
@@ -455,7 +465,7 @@ In the process: the team uses PostgreSQL from the golden path. If it has a real 
 
 **In plain English:** a golden path is a ready-made route for a common job, such as creating a new service. Teams use it themselves, and all the right defaults are already set up. This makes the standard choice the fastest choice.
 
-**The everyday analogy:** a meal kit comes with every ingredient measured and a recipe card. You can still cook from the beginning, but on a Tuesday night most people will not. Where the comparison fails: a meal kit is the same for everyone. A golden path must allow changes, or teams copy it and change it, and the copies grow apart.
+**The everyday analogy:** a meal kit comes with every ingredient measured and a recipe card. You can still cook from the beginning, but on a Tuesday night most people will not. A meal kit, however, is the same for everyone. A golden path must allow changes, or teams copy it and change it, and the copies grow apart.
 
 A radar alone is a list of opinions. **Ritu's platform team** turns it into something teams *feel*: a **golden path**. It is a supported way to do a common job from start to end, with choices already made, that teams run themselves.
 
@@ -539,7 +549,7 @@ Teams choosing to use it is the sign that the product works. Forcing them would 
 
 **In plain English:** TIME sorts every application into four boxes by asking two questions: how much does the business need it, and how healthy is it technically? The box tells you whether to build on it, fix it, leave it alone or remove it.
 
-**The everyday analogy:** clearing out a wardrobe. The good coat you wear every week stays and gets new buttons (invest). The favourite jacket with a broken zip goes to be repaired (migrate). The old jumper that is fine but rarely worn stays at the back (tolerate). The shirt you have not worn in three years goes to a charity shop (eliminate). Where the comparison fails: clothes do not have users. An application with five users can still be critical if those five are the finance team at year end.
+**The everyday analogy:** clearing out a wardrobe. The good coat you wear every week stays and gets new buttons (invest). The favourite jacket with a broken zip goes to be repaired (migrate). The old jumper that is fine but rarely worn stays at the back (tolerate). The shirt you have not worn in three years goes to a charity shop (eliminate). Clothes, however, do not have users. An application with five users can still be critical if those five are the finance team at year end.
 
 The radar manages *technologies*. Now look at the *applications* built with them. NexaCorp's EA repository from [Chapter 2](#ea-capabilities) lists about **120 applications and services**, including SaaS. Some are very important, some are duplicates, and a few have had no logins for a year.
 
@@ -554,6 +564,10 @@ Then put it in one of four boxes:
 |---|---|---|
 | **High business value** | **Migrate**: valuable but built on a weak base. Modernise it. | **Invest**: valuable and healthy. Build on it. |
 | **Low business value** | **Eliminate**: costs more than it gives. Retire or replace it. | **Tolerate**: fine as it is. Keep it running cheaply; do not invest. |
+
+"Our quote tool is under Tolerate," somebody from sales operations says. "Did we do something wrong?"
+
+"No," you say. "It works, and it costs little. The best thing we can do is leave it alone."
 
 ```mermaid
 quadrantChart
@@ -624,7 +638,7 @@ Tolerate stays. "Not core" means do not invest or customise, not "switch off". P
 
 **In plain English:** the 7 Rs are the list of ways to deal with an old application. You can switch it off, keep it, or move it as it is. You can move it onto a managed platform, tidy the code, redesign it, or swap it for a product. The right choice depends on deadlines, risk and value, not on which sounds most modern.
 
-**The everyday analogy:** moving house. Some things go to the rubbish dump (retire). Some stay in the attic for now (retain). Most go in the van as they are (rehost). You swap the old boiler for a modern one while you are at it (replatform). You reorganise the messy kitchen (refactor), rebuild the extra room (rearchitect), and simply buy a new washing machine to replace the broken one (replace). Where the comparison fails: when you move house, the old house stops mattering. In a migration, the old system keeps running and changing while you move it.
+**The everyday analogy:** moving house. Some things go to the rubbish dump (retire). Some stay in the attic for now (retain). Most go in the van as they are (rehost). You swap the old boiler for a modern one while you are at it (replatform). You reorganise the messy kitchen (refactor), rebuild the extra room (rearchitect), and simply buy a new washing machine to replace the broken one (replace). When you move house, the old house stops mattering. In a migration, the old system keeps running and changing while you move it.
 
 The "Rs" started with Gartner's five migration options around 2010. AWS made the "6 Rs" and later "7 Rs" popular, and Microsoft's Cloud Adoption Framework has its own version. The lists differ a little; some include "relocate" or "rebuild". NexaCorp uses these seven:
 
@@ -700,7 +714,7 @@ Arjun gets his clean slate, one journey at a time.
 
 **In plain English:** a roadmap people believe is exact about the near future, rough about the middle and shows only direction for the far future. And it promises results, not lists of things to build.
 
-**The everyday analogy:** a weather forecast. Tomorrow's is exact to the hour. Next week's gives a rough picture. For next season you get only the general climate: "warmer and wetter than usual". Nobody trusts a forecaster who gives the temperature for each hour of a day in March next year. Where the comparison fails: the weather does not change because of your forecast. A roadmap does change what people do, so a false date does real harm.
+**The everyday analogy:** a weather forecast. Tomorrow's is exact to the hour. Next week's gives a rough picture. For next season you get only the general climate: "warmer and wetter than usual". Nobody trusts a forecaster who gives the temperature for each hour of a day in March next year. The weather doesn't listen to the forecast. People do listen to a roadmap, and plan with it, so a false date does real harm.
 
 Divya complained that the roadmap was a list of features nobody believed. Rajesh asked "when you say next quarter, can I believe you?" Both problems have the same fix. You need **roadmaps that promise results, are honest about what is uncertain, and are checked against capacity**.
 
@@ -725,6 +739,8 @@ The **now, next, later** roadmap format, made popular by Janna Bastow, replaces 
 - **Now** is this quarter and the next one. It is promised, has people and has dates.
 - **Next** is about the two quarters after that. It is planned and put in order, but dates are targets, not promises.
 - **Later** is anything after that. It sets direction and the results you are aiming for. There are no dates, because a date there would be made up.
+
+For example, "duplicate payments service retired" stands under Now, with a date. "AngularJS gone" stands under Later, and nobody writes a month next to it.
 
 ```mermaid
 timeline
@@ -787,7 +803,7 @@ A portal might meet the outcome, or a better catalogue and search might. It leav
 
 **In plain English:** before you promise a date, check what must happen first and who will actually do the work. If more work is wanted than there are people, decide what moves now, not after it is late.
 
-**The everyday analogy:** a wedding planner books the hall before printing invitations, and checks that the food company can serve 150 before promising 150 guests. Where the comparison fails: a food company will tell you "no" clearly. Engineering teams often promise too much without saying so, so you must measure capacity yourself.
+**The everyday analogy:** a wedding planner books the hall before printing invitations, and checks that the food company can serve 150 before promising 150 guests. And a food company will tell you "no" clearly. Engineering teams often promise too much without saying so, so you must measure capacity yourself.
 
 A roadmap is a promise. The fastest way to break a promise is to make it without checking two things:
 
@@ -830,7 +846,7 @@ NexaCorp has about **260 engineers**. You agreed a simple split of capacity with
 | **Run** | 20% | 48 | On-call, incidents, upgrades, support (keeping things working) |
 | **Platform team** | separate | about 20 | Golden paths, landing zones, developer portal (Ritu) |
 
-The 20% for modernisation is **not** a vague promise to "fix tech debt when we can". It is given to named waves, checked every quarter, and protected. If a VP wants to borrow it for a product deadline, Vikram decides the trade-off and it is written down.
+The 20% for modernisation is **not** a vague promise to "fix tech debt when we can". It is given to named waves, checked every quarter, and protected. For example, "we clean up on quiet Fridays" is a wish. "The wave plan gets 30 engineers in Q2" is a plan. If a VP wants to borrow it for a product deadline, Vikram decides the trade-off and it is written down.
 
 Then you compared what the wave plan needs with what is available. The first draft did not fit. ("Engineer-equivalents" means the work of that many full-time engineers.)
 
@@ -841,6 +857,14 @@ Then you compared what the wave plan needs with what is available. The first dra
 | Q4 year 1 | 61 | 48 | −13 | Broker portal rebuild moves back one quarter |
 | Q1 year 2 | 55 | 48 | −7 | Two partner squads on a fixed-scope contract for the last part of the rehost |
 | Q2 year 2 | 46 | 48 | +2 | OK |
+
+"Why do you show me a minus?" Rajesh asks, with a finger on the 13.
+
+"Because you asked if you can believe us," you say. "We don't have these 13 people. So the broker portal waits one quarter."
+
+"And the next minus, the 7?"
+
+"Two partner squads, for one fixed piece of work. That's written down too."
 
 > **Aha!** Showing the capacity gap *before* promising is what made Rajesh believe the roadmap. Earlier roadmaps were built from wish lists. This one openly said no to some things, such as moving the broker portal back a quarter. That is exactly why people believed the rest.
 
@@ -882,7 +906,7 @@ They chose the third, because the dependency map showed that leaving the colocat
 
 Capacity planning is mostly this: knowing which items can move without breaking a deadline that cannot.
 
-> **Boundary check:** engineer-equivalents are a rough unit. One engineer cannot simply replace another, and adding people to late work often makes it slower at first. Use the split to find impossible plans, not to plan each person's days.
+> **Boundary check:** engineer-equivalents are a rough unit. One engineer cannot simply replace another. For example, a React engineer cannot take over a Cassandra cluster on Monday. And adding people to late work often makes it slower at first. Use the split to find impossible plans, not to plan each person's days.
 
 **Edge cases and exceptions:**
 
@@ -919,7 +943,7 @@ You do not need all of TOGAF's documents to do any of this well. But it helps to
 
 ## Boundaries, trade-offs and anti-patterns
 
-Not every company needs all these tools. This section shows when each one helps.
+Not every company needs all these tools. A small one may need one page and one good talk.
 
 **Think of it like this:** when you pack one bag for a trip, choosing what to take also means choosing what stays home.
 
@@ -927,6 +951,12 @@ Not every company needs all these tools. This section shows when each one helps.
 > Write what you will stop doing. A strategy with no such list has not really chosen.
 
 ### When to use it
+
+"Do we really need all six?" Sandeep asks.
+
+"Read the middle column, and take only the rows that hurt today," you say.
+
+Sandeep reads for a while. "All six, then."
 
 | Practice | Use it when… | NexaCorp's trigger |
 |---|---|---|
@@ -968,9 +998,7 @@ Not every company needs all these tools. This section shows when each one helps.
 
 ## Templates and artefacts
 
-These filled templates cover the radar, a one-page strategy, application scoring, modernisation waves and roadmaps.
-
-The blank versions are in [the template library](#ea-templates). These are filled in with NexaCorp's month-4 content.
+The blank versions are in [the template library](#ea-templates). These are filled in with NexaCorp's month-4 content. In the radar, read the Hold rows first, because each of them needs a way out.
 
 ### Template 1: NexaCorp tech radar v1
 
@@ -1067,7 +1095,7 @@ Owner: Principal architect | Sponsor: Vikram, CTO | Review: quarterly
 
 ### Template 3: TIME assessment
 
-Scores go from 1 to 5. BV is business value, scored by product and business owners. TF is technical fitness, scored by engineering and architecture.
+Every application has an owner in the last column, also those that will go. Scores go from 1 to 5. BV is business value, scored by product and business owners. TF is technical fitness, scored by engineering and architecture.
 
 | Application | BV | TF | TIME | R | Wave | Owner |
 |---|---|---|---|---|---|---|
@@ -1194,7 +1222,9 @@ cost money 24x7 and drift from production.
 
 ## The Microsoft and Azure ecosystem
 
-This section matches each idea in the chapter to Microsoft tools and guidance.
+"Which of these do we have to install on Monday?" Ritu asks, with the list in her hand.
+
+"None," you say. "On Monday we only start to count our engines, with one query."
 
 ```mermaid
 flowchart LR
@@ -1275,7 +1305,7 @@ resources
 
 ## War stories
 
-Read about a radar that looked good but changed nothing.
+Three companies had three good ideas. Look for the moment when each one went wrong.
 
 > [!IMPORTANT]
 > Fund the removal of old technology. Putting it on Hold does not take it out of production.
@@ -1288,7 +1318,7 @@ Read about a radar that looked good but changed nothing.
 
 ## Interview corner
 
-These questions start with how a strategy differs from a roadmap.
+"Our strategy was Kubernetes," a candidate says. "And what was the problem?" the interviewer asks. It gets very quiet. So start each answer with the problem, not with the tool.
 
 These questions are covered more fully, with model answers, in [Interview bank · Tier 2, FinOps, build vs buy, strategy and modernisation](#ea-interview-tier2).
 

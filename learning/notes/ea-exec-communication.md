@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How to turn a technically correct architecture proposal into a decision an executive can make in minutes. It uses the Pyramid Principle, a table that translates technical risk into money, risk-adjusted numbers, a complete one-page memo and a plan for handling pushback.
 ---
 
-Good ideas get refused when leaders can't judge them. This chapter shows how to ask for money or approval clearly. You'll learn to answer what they get, what it costs and what could go wrong.
+The meeting was booked for thirty minutes. At 09:05 it was over, and nobody was angry. Every slide was true, but no slide helped anybody decide. After this page, you can ask for money in a way that a busy person can check. What do I get, what does it cost, and what happens if I say no?
 
 ## Learning objectives
 
@@ -28,7 +28,7 @@ In month 8 you asked NexaCorp's CFO for £500K. You explained it with coupling a
 - **what could go wrong**;
 - **what happens if she says no**.
 
-This chapter builds that pitch again. You will learn:
+Here is the same pitch, built again. You will learn:
 
 - how executives really read: in **time, risk, money and options**;
 - how to put the answer first with the Pyramid Principle, BLUF and SCQA;
@@ -62,7 +62,7 @@ At the end you will have a complete one-page memo. It asks for the same £500K a
 
 ## The organisational crisis
 
-A CFO refuses a £500K request in five minutes. This section shows what she heard and which questions were not answered.
+You have thirty minutes, 14 services and three weeks of work in your slides.
 
 ### Month 8, Tuesday, 09:00: the five-minute meeting
 
@@ -131,7 +131,7 @@ That is your task for the next two weeks: the same refactor, presented again so 
 
 ## The framework in plain English
 
-This section shows how leaders read and how to build your case. It ends with reviews, board updates and follow-up.
+First you learn how a busy person reads. Only then do you start to write.
 
 ### How executives read: time, risk, money, options
 
@@ -156,7 +156,7 @@ flowchart TD
   H -->|"Yes"| J["Decision, often<br/>in minutes"]
 ```
 
-The comparison is not perfect. A patient cannot walk out of triage, but your memo can be left waiting for ever. The nurse must see everyone. The executive only has to read on if your first three lines earn it.
+But a patient gets an answer in the end, and your memo can be left waiting for ever. The nurse must see everyone. The executive only has to read on if your first three lines earn it.
 
 This sorting uses four lenses (ways of looking). They are the four things every executive manages:
 
@@ -184,7 +184,7 @@ The same proposal needs a different **first sentence** for each NexaCorp leader.
 
 **The everyday example:** a good tour guide at a fort in Jaipur tells its story differently to schoolchildren, historians and a bus of retired engineers. The dates and the walls do not change; the way in does.
 
-The difference: tourists never compare notes with the guide's other groups. Executives do. So the memo stays the same for all of them.
+But tourists never compare notes with the guide's other groups. Executives do. So the memo stays the same for all of them.
 
 ```mermaid
 mindmap
@@ -240,11 +240,11 @@ For example: "Consolidation leaves `payments.transactions` with one producer ins
 
 Barbara Minto developed the Pyramid Principle at McKinsey in the 1960s and 70s. The idea is simple: **start with the answer, then give the few reasons that support it, then the evidence for each reason**.
 
-Engineers learn to do the opposite. We build up from the evidence ("we analysed the code, we found coupling, so we concluded…"), because that is how we found it. Executives need it the other way up, because that is how they decide.
+Engineers learn to do the opposite. We build up from the evidence ("we analysed the code, we found coupling, so we concluded…"), because that is how we found it. Executives need it the other way up, because that is how they decide. For example, "we looked at 14 services for three weeks" can wait. "I need £500K" can't.
 
 **The everyday example:** a news report. The first sentence says a train came off the rails near a small town and nobody was hurt. The next paragraph says why.
 
-Details about signal repairs come last. So a reader who stops early still has the story. The difference: a news story only informs.
+Details about signal repairs come last. So a reader who stops early still has the story. But a news story only informs.
 
 Your pyramid ends in a decision, so its top line must be a request, not a headline.
 
@@ -327,7 +327,7 @@ Notice that it ends with a small, easy request: reading one page, not approving 
 
 </details>
 
-> **Boundary check:** BLUF assumes the reader already agrees that there is a problem. If they do not, the request feels like a surprise attack. SCQA assumes the reader shares your "situation". If they do not, you have started an argument in the first sentence.
+> **Boundary check:** BLUF assumes the reader already agrees that there is a problem. If they do not, the request feels like a surprise attack. For example, someone hears "approve £500K" and has never heard of the 22 incidents. SCQA assumes the reader shares your "situation". If they do not, you have started an argument in the first sentence.
 
 **Edge cases and exceptions:**
 
@@ -342,7 +342,7 @@ This is the heart of the chapter. Every technical problem you care about has a b
 
 **The everyday example:** a money exchange desk at the airport. You cannot spend rupees in a London café. Someone must change them at a rate everyone trusts.
 
-Coupling scores are rupees. Pounds, days and customers are the local money. The difference: an exchange desk publishes its rate.
+Coupling scores are rupees. Pounds, days and customers are the local money. But an exchange desk publishes its rate.
 
 You have to show your rate (your method) every time. If not, the executive thinks you gave yourself a good one.
 
@@ -408,7 +408,7 @@ You do not need a money model with 40 tabs. You need three numbers, worked out h
 
 **The everyday example:** a farmer deciding whether to repair a leaking barn roof. What did the last storm damage? What will it cost if the roof waits until spring?
 
-How sure am I that the repair will last? Three numbers, a pencil and the back of an envelope. The difference: the farmer's money and roof belong to the same person.
+How sure am I that the repair will last? Three numbers, a pencil and the back of an envelope. But the farmer's money and roof belong to the same person.
 
 In a company, the incident cost and the budget for the fix often belong to different executives. So show both sides on the same page.
 
@@ -448,6 +448,10 @@ Cost of delay answers "what do we lose each month that this does not exist?" Don
 - With two payment services, it must be built twice, and the estimate is 5 months.
 - If consolidation is done first, it takes about 3 months. So it releases about **2 months earlier**.
 - Cost of delay: 2 months × £70K = **£140K**.
+
+"Two months later isn't the end of the world," says Amit.
+
+"No," says Divya. "It's £140K. Now everybody in this room knows what 'a bit later' costs."
 
 Cost of delay also works the other way round. Every month you **do not** consolidate, incident costs of about £50K a month (£600K ÷ 12) keep building up, and they rise with volume.
 
@@ -501,7 +505,7 @@ These rules keep your numbers honest and keep people trusting you for the next p
 
 - **Show ranges where you really are unsure.** "Incident reduction of 45–70%; we've planned on 60%."
 - **Name your sources.** "Incident count from the post-incident review log; cost per incident from finance's refund data and Azure DevOps time tracking."
-- **Keep cash and capacity separate.** Freed engineering time is real value. But it saves no money unless someone leaves the payroll. Say so before the CFO does.
+- **Keep cash and capacity separate.** Freed engineering time is real value. But it saves no money unless someone leaves the payroll. For example, three engineers with free time still get three salaries at the end of the month. Say so before the CFO does.
 - **Never double-count.** If faster releases are **why** instant payouts arrive earlier, do not count both as separate pound figures.
 - **Write down what would prove you wrong.** "If incidents haven't fallen by at least 30% after wave 1, we stop and come back to you."
 
@@ -583,7 +587,7 @@ Suppose, as an illustration, that there is a 30% chance wave 1 misses its gate. 
 
 The expected cost of the plan with gates is £105K lower. The worst case for a failed bet falls from £500K to £150K. That is why £500K with gates is easier to approve than £300K without them.
 
-> **Boundary check:** gates work only if they can really fail. A gate with no number, or one nobody will enforce, is just a progress meeting with a nicer name. And stages are not free: each boundary between tranches adds a review and some new planning.
+> **Boundary check:** gates work only if they can really fail. For example, "wave 1 went well" can never fail. "Serious incidents are down at least 30%" can. A gate with no number, or one nobody will enforce, is just a progress meeting with a nicer name. And stages are not free: each boundary between tranches adds a review and some new planning.
 
 **Edge cases and exceptions:**
 
@@ -656,6 +660,10 @@ Three rules for any executive visual:
 
 > **Try this Monday:** take your favourite architecture diagram and change only its title. Make it a sentence with a verb and a result. "Payments architecture" becomes "Every checkout crosses 14 services, so one slow service fails the payment". Notice how differently it reads.
 
+"Sixteen boxes, and then five. I like it," says Seema. "And what can break on the way from one to the other?"
+
+That question is missing in most beautiful pictures.
+
 > **Boundary check:** making a picture simple must not remove the risk from it. A before-and-after picture of 16 boxes becoming 5 also needs the migration risk somewhere on the page. If not, the picture tells a cleaner story than the truth.
 
 **Edge cases and exceptions:**
@@ -671,7 +679,7 @@ Some decisions do not fit in a memo. They need a meeting with several executives
 
 **The everyday example:** a wedding. The ceremony lasts forty minutes. But the families agreed the date, the guest list and the menu months earlier, one talk at a time.
 
-Nobody discovers the food company at the ceremony. The difference: a wedding never says no on the day. A review can.
+Nobody discovers the food company at the ceremony. But a wedding almost never says no on the day. A review can.
 
 So you go in knowing your walk-away (the least you will accept).
 
@@ -741,7 +749,7 @@ Then suggest a date for agreeing the criteria. You keep the tranche 1 decision a
 
 Once a year, or once a quarter in a fast-growing company, you or Vikram will present technology to the board. A board is not a bigger executive team. It is a group of experienced outsiders.
 
-Their job is to **watch over risk and strategy**, not to run the business. A board member does not want to know how you merged payments. They want to know if the company's technology is a risk, a strength or a brake on growth, and if managers have it under control.
+Their job is to **watch over risk and strategy**, not to run the business. A board member does not want to know how you merged payments. They want to know if the company's technology is a risk, a strength or a brake on growth, and if managers have it under control. For example, "we promised three things and delivered two" tells them more than ten green lights.
 
 **The everyday example:** a school governors' meeting. Governors do not want the timetable. They want results, child safety risks, and whether the head teacher is on top of them. A head who reports a bad inspection result before being asked keeps the governors' trust.
 
@@ -858,7 +866,7 @@ This is the gate check behind that sample update.
 
 Both numbers go in the same paragraph.
 
-> **Boundary check:** reporting results builds trust only if you use the measure from the original business case. Switching to a nicer-looking measure halfway destroys more trust than a miss.
+> **Boundary check:** reporting results builds trust only if you use the measure from the original business case. For example, if you promised fewer serious incidents, don't report faster tests instead. Switching to a nicer-looking measure halfway destroys more trust than a miss.
 
 
 **Edge cases and exceptions:**
@@ -868,7 +876,7 @@ Both numbers go in the same paragraph.
 
 ### How the re-pitch actually went
 
-These are the two weeks between the rejection and the approval, step by step:
+Look at how little of these two weeks is writing, and how much is asking:
 
 ```mermaid
 timeline
@@ -882,7 +890,7 @@ timeline
   Day 13 : Decision note and gates sent to all four executives
 ```
 
-This is how the two pitches felt from Seema's side of the table:
+Now sit on Seema's side of the table. A 1 is a bad moment, a 5 is a good one:
 
 ```mermaid
 journey
@@ -903,7 +911,7 @@ journey
 
 ## Boundaries, trade-offs and anti-patterns
 
-Not every decision needs a memo and meetings. This section says when to keep it simple.
+A good memo takes days. Most decisions don't deserve one.
 
 **Think of it like this:** a doctor first tells you what is wrong and what to do. The lab details come later, if you ask.
 
@@ -912,7 +920,11 @@ Not every decision needs a memo and meetings. This section says when to keep it 
 
 ### When to use it
 
-Not every decision needs a memo, a round of one-to-one talks and three options. Executive-level communication is worth the effort when one of these is true:
+"So now I write a memo for every decision?" asks Ritu. She doesn't look happy.
+
+"No," you say. "Only when you need somebody else's money, or somebody else's yes."
+
+A memo, a round of one-to-one talks and three options are worth the effort when one of these is true:
 
 | Trigger | Threshold (a rule of thumb for an organisation of NexaCorp's size) | The right format |
 |---|---|---|
@@ -925,6 +937,10 @@ Not every decision needs a memo, a round of one-to-one talks and three options. 
 | **Company size** | From about 150–200 engineers, decisions pass more executives than anyone can keep in their head; formal memos start to pay off | The memo becomes a normal habit |
 
 ### When NOT to use it
+
+"We've chosen a new date format for our own service," says a team lead. "Shall I write a page for Seema?"
+
+"Please don't," says Vikram. "She'll read it and look for the decision, and there isn't one. Write an ADR."
 
 | Situation | Why heavy executive communication is wrong | Do this instead |
 |---|---|---|
@@ -1167,8 +1183,6 @@ Keep this next to you when you prepare. Each row is real pushback that NexaCorp'
 
 ## The Microsoft and Azure ecosystem
 
-Leaders trust numbers from trusted systems. This section shows where each kind of proof comes from.
-
 Executive communication is not a tool problem, but **evidence** is. Every number in the memo came from a system NexaCorp already runs on Azure. That is the point. If the numbers come from tools that finance and operations trust, nobody argues about whether they are real.
 
 ```mermaid
@@ -1202,12 +1216,12 @@ flowchart LR
 
 As shown in [Chapter 6](#ea-finops), NexaCorp tags every resource with the business capability it serves. That is what makes the payments business case possible. You can ask "what does payments cost to run?" and get an answer in minutes.
 
-- **Cost analysis**, grouped by the `capability` tag and filtered to `payments`, gave the £46K a month running cost for the 14 payment services (illustrative). It also showed which ones were duplicates.
+- **Cost analysis**, grouped by the `capability` tag and filtered to `payments`, gave the £146K a month running cost for the 14 payment services (illustrative). It also showed which ones were duplicates.
 - **Cost allocation rules** split shared costs (such as a shared Log Analytics workspace) across capabilities. So the payments number does not look better by hiding shared spend.
 - **Exports**, including FOCUS-format exports, feed the FinOps hubs from the Microsoft FinOps toolkit. That gives you trends over time, not one snapshot.
 - **Budgets and alerts** on the `payments` scope let you report "Azure spend for payments is down £9K a month since wave 1". This is tracked automatically, at each gate.
 
-> **Aha!** Unit economics are better than totals. "Payments costs £46K a month" leads to "is that a lot?" Azure cost **per thousand transactions**, going down while volume grows, is the number Seema really manages. It is the same number Anita reports to her each month.
+> **Aha!** Unit economics are better than totals. "Payments costs £146K a month" leads to "is that a lot?" Azure cost **per thousand transactions**, going down while volume grows, is the number Seema really manages. It is the same number Anita reports to her each month.
 
 > **Boundary check:** cost data is only as good as the tags behind it. Untagged resources and shared services go into "unallocated". Then a capability looks cheaper than it is. State the unallocated share next to any number per capability.
 
@@ -1264,6 +1278,14 @@ Once the evidence flows, give executives a **single page** they can check withou
 - cost data (through the Cost Management connector or FinOps hubs, depending on your billing account type; check the current docs);
 - Log Analytics.
 
+"Can we have one tile for each service?" asks Vikram.
+
+"Which tile will Seema look at first?" you ask.
+
+He thinks for a moment. "The incidents. Against the target."
+
+"Then that's tile one. And nobody will ever scroll down to tile 14."
+
 A good executive dashboard for the payments programme has five tiles, no more:
 
 1. Serious payment incidents per quarter, against the 60% target line;
@@ -1278,7 +1300,7 @@ A good executive dashboard for the payments programme has five tiles, no more:
 
 ## War stories
 
-Read how a real failure finally made a technical problem clear to leaders.
+Three stories: one outage, sixty slides and one honest number.
 
 > [!TIP]
 > Offer doing nothing as one of the options, and say honestly what it costs.
