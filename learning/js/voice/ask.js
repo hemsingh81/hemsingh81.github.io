@@ -56,7 +56,9 @@ const open = async () => (slug && !book ? (book = await bookFor(slug)) : book);
 // What we talk about: a question that points back ("why is that") belongs to it
 let topic = null; const FRESH = 4 * 60e3;
 const fresh = () => topic && Date.now() - topic.t < FRESH ? topic : null;
-const about = (e, part) => { topic = { e, part: e[part] ? part : "a", t: Date.now() }; };
+// name: what you asked about, in your words ("who is Suresh" -> "Suresh"): the next question may only say "he"
+let asked = ""; const thing = (s) => s.replace(/^(?:(?:what|who|how|why|where|when|which|is|are|was|were|does|do|did|can|should) )+(?:(?:an?|the|i|you|we) )?/i, "").split(/\s+/).slice(0, 7).join(" ");
+const about = (e, part) => { topic = { e, part: e[part] ? part : "a", t: Date.now(), name: asked || thing(nameOf(e)) }; };
 // How sure: 0 to 1. The model says about -11 to 10; 0 and more was nearly always a good answer (176 questions of another writer)
 const SURE = [0.5, 0.42], MAYBE = [0.28, 0.3], scale = (x) => Math.max(0, Math.min(1, 0.5 + x / 20));
 const SIMPLE = /\b(?:simpl\w*|eas(?:y|ier|ily)|(?:didn't|did not|don't|do not|not|can't) (?:understand|get|got|follow)|layman|in short|shorter|again)\b/i, EG = /\bexamples?\b|\bfor instance\b/i, MORE = /\b(?:more|else|detail|deeper|further|continue)\b|^(?:and |but )?why(?: is (?:that|it|this)(?: so)?| so| that)?$|^(?:and then|and|so what|what then|go on|really)$/i;
@@ -77,6 +79,8 @@ const tokens = (x) => x.toLowerCase().replace(/['’]/g, "").match(/[a-z0-9]+/g)
 const smallTalk = (s, list) => { const a = tokens(s); return list.find((e) => e.q.some((q) => { const b = tokens(q); return 2 * a.filter((w) => b.includes(w)).length / (a.length + b.length) >= 0.8; })); };
 const HANDY = 0.15;                                    // an answer written for the question is better than a piece of the text
 const line = (e) => `${nameOf(e)}. ${e.a}`;
+// "why do we need it" -> "dead-letter queue, why do we need it"
+const withTopic = (s) => { const t = fresh(); return t && !t.e.c && pointsBack(s) ? `${t.name}, ${s}` : s; };
 // The best of some answers for a question: [{ e, s }], the best first
 const judge = async (s, list) => { const fit = await read(list.map(() => s), list.map((x) => line(x.e))); return (fit ? list.map((x, k) => ({ e: x.e, s: scale(fit[k]) + (x.e.hand ? HANDY : 0) })) : list).sort((a, b) => b.s - a.s); };
 const level = (hit) => { const k = ready ? 0 : 1; return { ...hit, sure: hit.s >= SURE[k], maybe: hit.s >= MAYBE[k] }; };
@@ -86,21 +90,21 @@ export const find = async (...all) => {
   // Small talk ("who are you") is known by its words
   const chat = !back && small && smallTalk(s, (await small)); if (chat) return { e: chat, part: "a", s: 1, sure: true, maybe: true };
   const b = back && t.e.slug && t.e.slug !== slug ? await bookFor(t.e.slug) : await open(); if (!b) return null;
-  const ways = [[s, 0]]; if (back) ways.push([`${nameOf(t.e)} ${s}`, who ? -0.1 : 0]);
-  for (const [k, x] of all.entries()) { if (k) ways.push([bare(x), 0.05]); const m = book && b.mend(bare(x)); if (m) ways.push([m, 0.06]); }
+  const ways = !back ? [[s, 0]] : words(s).length > 2 && !who ? [[s, 0], [withTopic(s), 0]] : [[withTopic(s), 0]];
+  if (!back) for (const [k, x] of all.entries()) { if (k) ways.push([bare(x), 0.05]); const m = b.mend(bare(x)); if (m) ways.push([m, 0.06]); }
   let r = []; const tried = new Set();
   for (const [x, less] of ways.slice(0, 5)) { if (!x || tried.has(x)) continue; tried.add(x); (await judge(x, b.rank(x).slice(0, tried.size > 1 ? 8 : 16))).slice(0, 3).forEach((y) => r.push({ e: y.e, s: y.s - less })); if (!back && r[0].s > 0.8) break; }
   if (!r.length) return null; r.sort((x, y) => y.s - x.s); r = r.filter((x, k) => r.findIndex((y) => y.e === x.e) === k);
-  if (back && r[0].e === t.e && r[1] && (!who || !r[0].e.more) && r[1].s > r[0].s - (who ? 0.5 : 0.05)) r.shift();
-  const [best, next] = r, again = back && best.e === t.e && t.part === "a" && best.e.more;          // the same answer twice helps nobody
-  const part = EG.test(s) && best.e.eg ? "eg" : SIMPLE.test(s) && best.e.s ? "s" : again ? "more" : "a";
+  if (back) r = r.filter((x) => x.e.a !== t.e.a); if (!r.length) return null;          // the same answer twice helps nobody
+  const [best, next] = r; if (back && t.e.hand && t.e.more && t.part === "a" && best.s < 0.7) return level({ e: t.e, part: "more", s: 0.6 });
+  const part = EG.test(s) && best.e.eg ? "eg" : SIMPLE.test(s) && best.e.s ? "s" : "a";
   return level({ e: best.e, part, s: Math.min(1, best.s), other: next && next.s > best.s - 0.15 ? { e: next.e, part: "a" } : null });
 };
 // The same in all other chapters: the site list names some, their books are read
 export const elsewhere = async (said, most = 6) => {
-  wake(); const s = bare(said), ws = [...new Set(words(s))]; if (!ws.length) return null;
+  wake(); const s = withTopic(bare(said)), old = s !== bare(said) ? fresh().e.a : "", ws = [...new Set(words(s))]; if (!ws.length) return null;
   const near = await send({ ws, most: most + 1, url: new URL(`explain/ask/site.txt?v=${V}`, location.href.split("#")[0]).href }, 15000); if (!near) return null;
-  const l = (await Promise.all(near.filter((x) => x !== slug).slice(0, most).map(bookFor))).filter(Boolean).flatMap((b) => b.rank(s).slice(0, 4)); if (!l.length) return null;
+  const l = (await Promise.all(near.filter((x) => x !== slug).slice(0, most).map(bookFor))).filter(Boolean).flatMap((b) => b.rank(s).slice(0, 5).filter((x) => x.e.a !== old).slice(0, 4)); if (!l.length) return null;
   const [best, next] = await judge(s, l); const hit = level({ e: best.e, part: "a", s: best.s, far: true, other: next && next.s > best.s - 0.15 ? { e: next.e, part: "a", far: true } : null }); return { ...hit, maybe: hit.s >= 0.43 };
 };
 // The words of an answer; they are what we talk about from now on
@@ -119,6 +123,7 @@ export const route = async (said, c, others = []) => {
   if (t && !t.e.c && (soft || now && /^(?:explain|example|what|search)$/.test(c.do) && !c.fig)) { const f = follow(said); if (f) return { do: "tell", hit: f }; }
   const asks = ASKS.test(s) && many > 2;
   if (!(soft || c.do === "what" || c.do === "search" && asks || many > 3 && asks)) return c;
+  if (!pointsBack(s) || !t) asked = thing(s);
   const hit = await find(said, ...others);
   // A command that was understood wins, unless the sentence is clearly a question that stands in the book. Small talk never wins against a command
   const cmd = c && c.do !== "guess" ? c.do : "", clear = !cmd ? 0 : /^(?:what|search)$/.test(cmd) ? 0.17 : /^(?:explain|example)$/.test(cmd) && !c.fig && names(s) ? 0.05 : many > 7 && /^(?:where|left)$/.test(cmd) ? 0.12 : asks && many > 5 ? 0.2 : cmd === "explain" ? 0.35 : 0.5;
@@ -128,7 +133,9 @@ export const route = async (said, c, others = []) => {
   if (!asks && !(hit && hit.maybe)) return c;
   // Not in this chapter, or not sure: what do the others say?
   const far = asks ? await elsewhere(said) : null, best = far && far.sure && !(hit && hit.s >= far.s - 0.15) ? far : hit && hit.maybe && !hit.e.c ? hit : far && far.maybe ? far : null;
-  if (best) return { do: "tell", hit: best, unsure: !best.sure };
+  if (best && best.sure) return { do: "tell", hit: best };
+  if (asks && t && !t.e.c && pointsBack(s) && (t.e.more || t.e.next)) return { do: "tell", hit: t.e.more && t.part !== "more" ? { e: t.e, part: "more" } : t.e.next ? { e: t.e.next, part: "a" } : best, unsure: true };
+  if (best) return { do: "tell", hit: best, unsure: true };
   if (asks) missing(s);
   return c || (asks ? { do: "unknown", q: s } : null);
 };

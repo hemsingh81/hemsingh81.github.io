@@ -17,7 +17,7 @@ export const sentences = (t) => t.match(/[^.!?]+(?:[.!?]+(?=["”')]*(?:\s|$))["
 const count = (t) => t.split(/\s+/).length;
 // Pieces of about 45 words that can be said in one breath; never cut inside a sentence
 const pack = (list, most = 48) => { const out = []; let c = ""; list.forEach((x) => { if (c && count(c) + count(x) > most) { out.push(c); c = ""; } c = c ? c + " " + x : x; }); if (c) { if (out.length && count(c) < 9) out[out.length - 1] += " " + c; else out.push(c); } return out; };
-const dot = (t) => (!t || /[.!?:"”]$/.test(t) ? t : t + ".");
+const dot = (t) => (!t || /[.!?:"”]$/.test(t) ? t : t.replace(/[;,]$/, "") + ".");
 
 export const make = (md, why = {}, words = {}) => {
   const out = [], push = (e) => { e.a = e.a && e.a.replace(/^[\s.,;:]+/, ""); if (e.a && count(e.a) > 3) out.push(e); };

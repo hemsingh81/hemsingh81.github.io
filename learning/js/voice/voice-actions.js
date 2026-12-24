@@ -195,6 +195,7 @@ const DO = {
     const list = Object.entries(await keywords()).flatMap(([k, text]) => k.split("|").map((t) => ({ t, text }))), qs = [q, ...also], hit = qs.map((x) => bestOf(x, list, 1)).find(Boolean) || qs.map((x) => nearest(x, list)).find(Boolean);
     if (!hit) { const far = c.hit && c.hit.sure ? c.hit : await elsewhere(c.said || `what is ${q}`), best = far && far.sure ? far : c.hit || (far && far.maybe ? far : null); if (best) return DO.tell({ hit: best, unsure: !best.sure }, on); }
     if (!hit) return c && c.or ? DO.guess({ c: c.or }) : offer(q);
+    tell({ e: { k: "k", h: "", q: [`what is ${hit.t}`], a: hit.text }, part: "a" });          // "why do we need it" belongs to this
     return { t: hit.t, more: hit.text, say: hit.text, role: "K", chat: true };
   },
   explain: ({ fig }, on) => {
