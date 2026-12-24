@@ -203,18 +203,19 @@ const DO = {
   },
   recap: (c, on) => { const b = detail.querySelector(".recap-box"); if (!b) return no("This chapter has no recap"); P.home(true); const m = openLesson(); if (m && m.on() && !b.getBoundingClientRect().height) m.open(m.n - 1); LabReader.explain(b); return { t: "The chapter in short", stay: true }; },
   // Small conversations (talks.js), on pages with an answer book
-  teach: async ({ q }, on) => {
-    const e = await entryFor(q); if (e) return { t: "Let's learn it", talk: Talks.teach(e) };
+  teach: async ({ q, also, e }, on) => {
+    const x = e ? { e, sure: true } : await entryFor(q, also); if (x && x.sure) return { t: "Let's learn it", talk: Talks.teach(x.e) };
+    if (x) return no(`Do you mean: “${x.e.q[0]}?” Say “yes” or “no”`, { ask: true, stay: true, offer: { do: "teach", e: x.e } });
     return q ? no(`I can't teach ${quote(q)} from this chapter. Ask me something else`) : DO.explain({}, on);
   },
   interview: () => { const l = pickQuiz("interview", "", 5); return l.length ? { t: "Interview", talk: Talks.interview(l) } : no("This chapter has no interview. Say “open interviews” for the written ones"); },
   review: () => { const x = again(); return x ? { t: "Let's see what you remember", talk: Talks.review(x, true) } : no("You haven't asked anything here yet. Ask me something first"); },
   missed: () => { const n = missed().length; return n ? { t: `Here ${n === 1 ? "is one question" : `are ${n} questions`} I couldn't answer`, missed: true, long: true } : { t: "There is no question I couldn't answer", long: true }; },
   // "Which chapter explains caching": the tables of the page say where each pattern is taught
-  chap: async ({ q }) => {
+  chap: async ({ q, also = [] }) => {
     const p = prose(); if (!p) return no("Open a chapter first");
     const rows = [...p.querySelectorAll("tbody tr")].map((r) => ({ t: r.cells[0].textContent.trim(), a: [...r.querySelectorAll("a[href^='#']")].pop() })).filter((r) => r.a && bySlug.get(r.a.getAttribute("href").slice(1).split("/")[0]));
-    let r = bestOf(q, rows, 0.6); if (!r) { const e = await entryFor(q); r = e && bestOf(e.q[0].replace(/^what (?:is|are|does)(?: an?)? | do$/g, ""), rows, 0.6); }
+    let r = [q, ...also].map((x) => bestOf(x, rows, 0.6)).find(Boolean); if (!r) { const x = await entryFor(q, also); r = x && x.sure && bestOf(x.e.q[0].replace(/^what (?:is|are|does)(?: an?)? | do$/g, ""), rows, 0.6); }
     if (!r) return no(`I don't find a chapter about ${quote(q)} on this page`);
     const x = bySlug.get(r.a.getAttribute("href").slice(1).split("/")[0]); return { t: `${r.t}: ${x.title.replace(" · ", ", ")}. Shall I open it?`, say: `You find ${r.t} in ${x.title.replace(/^Ch(?:apter)? (\d+) · /, "chapter $1, ")}. Shall I open it?`, ask: true, offer: { do: "goto", slug: x.slug } };
   },

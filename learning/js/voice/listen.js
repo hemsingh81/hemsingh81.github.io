@@ -226,7 +226,7 @@ const attend = (word, label = "I'm listening…", ms = LISTEN) => {
   clearTimeout(wakeT); wakeT = setTimeout(() => { if (mood !== "hear") return; if (waiter) return answer(""); idle(); goOn(); }, ms);
 };
 // A command that can't get longer is done sooner; after "search for" more words may come
-const whole = (cmd) => { const c = !dictate && understand(cmd); return c && !(c.own && c.p < 0.9) && !/^(guess|search|what|open|note|speed|skip|lesson|result|scroll|press)$/.test(c.do); };
+const whole = (cmd) => { const c = !dictate && understand(cmd); return c && !(c.own && c.p < 0.9) && !/^(guess|search|what|open|note|speed|skip|lesson|result|scroll|press|teach|chap|review)$/.test(c.do) && !/\b(?:about|the|a|an|to|of|on|for|with|and|what|which|is)$/i.test(cmd); };
 // The lesson itself says it at this moment
 const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const read = (s) => state === "play" && items.slice(Math.max(0, i - 2), i + 2).some((x) => x.say && flat(x.say).includes(flat(s)));

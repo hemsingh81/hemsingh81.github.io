@@ -2,7 +2,7 @@
    The answers are written ahead (explain/ask/<chapter>.json, skill voice-commands), so nothing is invented. ask-find.js finds the right one,
    with the help of a small open model (ask-worker.js). Until that is loaded, or without a connection, the words alone decide */
 import { V, store } from "lab/core";
-import { makeBook, bare, pointsBack, stamp, pieces, told, hits } from "lab/ask-find";
+import { makeBook, words, bare, pointsBack, stamp, pieces, told, hits } from "lab/ask-find";
 
 let book = null, quiz = [], slug = "", worker = null, ready = false, n = 0; const waits = new Map();
 export const status = { p: 0, ready: false, error: "" };
@@ -88,8 +88,11 @@ export const check = async (item, said) => hits(item.points, said, await near(""
 export const answerTo = async (said) => { const hit = await find(said); return hit && hit.sure && !hit.e.c ? tell(hit) : ""; };
 export const quizOf = (topic) => quiz.find((x) => x.topic === topic);
 export const entry = (topic) => book && book.list.find((e) => e.q[0] === topic);
-// The entry for "teach me about ..."; without a name: what we just talked about
-export const entryFor = async (q) => { const t = fresh(); if (!q) return t && !t.e.c ? t.e : null; const hit = await find(`what is ${q}`, q); return hit && hit.maybe && !hit.e.c ? hit.e : null; };
+// The entry for "teach me about ..." and how sure it is; without a name: what we just talked about. also: other ways the name may have been heard
+export const entryFor = async (q, also = []) => { const t = fresh(); if (!q) return t && !t.e.c ? { e: t.e, sure: true } : null; const hit = await find(...[q, ...also].map((x) => `what is ${x}`)); if (!hit || !hit.maybe || hit.e.c) return null;
+  // Sure only when a name that was heard really stands there: "casting" (caching) was taken for "calling"
+  const has = words([...hit.e.q, hit.e.a].join(" ")), same = (x) => { const l = words(x); return l.length && l.every((w) => has.some((h) => h.slice(0, 5) === w.slice(0, 5) || w.length > 3 && w.length < 5 && h.startsWith(w))); };
+  return { e: hit.e, sure: hit.s >= 0.62 && [q, ...also].some(same) }; };
 // A topic as it stands in "we talked about ..."; "" when it is a longer question
 export const known = (topic) => { const t = topic.replace(/^(?:what (?:is|are|does)|who (?:is|are)) /i, "").replace(/ (?:do|mean)$/, "").replace(/^difference/, "the difference"); return /^(?:how|when|which|why|if|what|who)\b/i.test(t) ? "" : t; };
 
