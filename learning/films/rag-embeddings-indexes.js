@@ -2,30 +2,36 @@ LabFilm.kit("rag-embeddings-indexes", `
 # rag-embeddings-indexes | 💺 | My seat / in another cinema
 @title 🎟️ 💺
 - Your ticket has a seat number. But it belongs to the cinema next door. {hop 1}
+@map e 🙋 In English > s 🔎 Search > a 💬 Answer ; g 🙋 In German > s
+- Monday morning. A question in English finds the right clause. {e>s} {s>a} {ok e}
+- A question in German asks about payment. It finds a list of definitions. {g>s payment?} {s>a words} {no a}
+@scene control | Manoj, platform lead ; Pankaj, customer support
+Manoj: All lights are green. No errors. {sign 🟢 No errors}
+Pankaj: My German users are angry.
+Manoj: And the English ones?
+Pankaj: Happy. All of them. {look pankaj}
+- One language is wrong, and no machine says a word. {dark}
 @stall
-r: One Monday, German users got strange answers. They asked about notice periods, and got data protection. {sign The wrong clauses}
-r: Nothing was down. There were no errors at all. {sign No errors}
 j: No errors? Then the search must be fine!
-p: I found my seat number, too. But in the wrong cinema. A lady was sitting there! {table 🎟️🍿}
-@map t 📄 Text > m 🤖 Model > p 📍 Map
-- A model turns each text into a list of numbers. It's like a seat on a map of meaning. {t>m text} {m>p seat}
-- Texts that mean the same sit close together. {hot p}
-@map a 📄 Papers > n 🆕 New model > x 🗺️ New map ; q 🙋 Question > o 🤖 Old model > y 🗺️ Old map
-- The team gave the German papers a new model. {a>n German} {n>x new seats}
-- But the questions still used the old one. {q>o question} {o>y old seat}
-- Two models draw two different maps. The same numbers mean different places. {no x} {no y}
-@decide A better model arrives. Millions of texts are stored | 🆕
+p: My seat number was fine, too. But I was in the wrong cinema. A lady was sitting there! {table 🎟️🍿}
+@map t 📄 Texts > n 🤖 New model > x 🗺️ New map ; q 🙋 Question > o 🤖 Old model > y 🗺️ Old map
+- A model gives every text a place on a map of meaning. {t>n} {n>x place}
+- On Friday, the German texts got a new model. It was an experiment. {hot n}
+- But the questions still used the old one. {q>o} {o>y place}
+- Two models, two maps. The same numbers mean other places. {no x y}
+@decide A better model for millions of texts | 🆕
 - Now you. You want to change to a better model. How do you do it?
-A Only new texts use it = Then two maps are mixed in one place. B is better: a second index, and then you switch.
-B* Build a second index, then switch = Good choice! All texts get new seats first. You compare, switch, and keep the old one for a while.
-C Only the questions use it = Then the questions look on the wrong map. B is better: a second index, and then you switch.
-@compare 👍 You get | 🧾 You pay
-- Now texts and questions share one map. {left One map for all} {left A way back}
-- But all texts go through the model again, and you keep two indexes for a time. {right All texts again} {right Two indexes}
-- So write the model's name on every list of numbers. {rule One model, one map. | Never mix two.}
-@lesson 💺 | Each model draws its own map. | Texts and questions: same model. | Write its name on it
+A* Build a second index, then switch = Good choice! All texts move first. Then you switch texts and questions together.
+B Only new texts use it = Then two maps are mixed in one place. A is better: a second index, then switch.
+C Only the questions use it = Then they look on the wrong map. A is better: a second index, then switch.
+@scene control | Manoj, platform lead ; Anjali, search engineer
+Anjali: Every list of numbers now has the name of its model. I'll send a wrong one. {sign 🏷️ Model name on each}
+- A red light goes on. {alarm} {sign 🛑 Wrong model}
+Manoj: At last! A light that isn't green. {hop manoj}
+- So with a new model, every text must move. That takes days. {rule One model, one map. | Never mix two.}
+@lesson 💺 | Each model draws its own map. | Texts and questions: same model. | Which cinema?
 r: Every model draws its own map of meaning.
-j: So texts and questions must use the same model.
+j: So texts and questions need the same model.
 p: And I read the name of the cinema, before I sit down! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, Manoj has the next problem: 492 gigabytes must become 41.
 `);

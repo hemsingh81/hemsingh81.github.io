@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: What an embedding is geometrically, dense vs sparse vectors, cosine vs dot product vs Euclidean and why normalisation matters, Matryoshka truncation with the dimensions parameter, the current Azure embedding models, how flat, IVF, HNSW and DiskANN indexes work, scalar and binary quantisation with oversampling and rescoring, the memory maths at 40 million chunks, a zero-downtime re-embedding migration, and how to choose between Azure AI Search, Cosmos DB, PostgreSQL, Azure SQL and Azure Managed Redis.
 ---
 
-Search by meaning works by turning text into lists of numbers. This chapter shows you how those numbers and their indexes work, so you can size, tune and change them safely.
+It's Monday morning. The German users complain, the English users are happy, and every light is green. How can a computer be right in one language and wrong in another, without one error? After this chapter, you can find such a fault. And you can choose, size and change a search by meaning without breaking it.
 
 ## Learning objectives
 
@@ -76,7 +76,7 @@ Key facts to remember:
 
 ## The production AI failure
 
-This story shows search that gets strange for German users while nothing looks broken. No error appears in the logs.
+Be the detective here. Only one language is affected, and the logs are clean. Choose your first suspect before you read the part at 11:20.
 
 ### Month 5, Monday 08:50: the German answers go strange
 
@@ -88,6 +88,10 @@ On Monday morning, Pankaj's support team starts sending on strange conversations
 - a question about payment terms returns a list of definitions.
 
 English-speaking users are fine. Nothing is down. Latency (response time) is normal. There are no errors in the logs.
+
+"All my lights are green," says Manoj.
+
+"And all my German users are angry," says Pankaj.
 
 By 11:00, Anjali sees a pattern. For German tenants, the vector half of the hybrid query returns chunks that look almost random. The keyword half (BM25) still finds good matches.
 
@@ -128,7 +132,7 @@ Their chunks were embedded again with `text-embedding-3-large` from the stored t
 
 ### Wednesday 14:10: the index that wouldn't fit
 
-While the German rollback runs, Manoj, the platform and SRE lead, raises a different warning. The number of contracts has grown fast. With the new tenants and the parent-child children from month 4, `contracts-v2` will reach about 40 million child chunks within the quarter.
+The German answers are right again. But Manoj, the platform and SRE lead, raises a different warning. The number of contracts has grown fast. With the new tenants and the parent-child children from month 4, `contracts-v2` will reach about 40 million child chunks within the quarter.
 
 The first design, taken from the prototype, stored full 3,072-dimension float32 vectors (4 bytes per number). Manoj has done the maths:
 
@@ -319,7 +323,7 @@ All three sort in ascending order (smallest first). The index is used only when 
 
 ### Normalisation: the hinge
 
-Normalising means dividing a vector by its length, so that it becomes length 1. It is cheap. After it, the choice of measure no longer changes the ranking. Do it when:
+Normalising means dividing a vector by its length, so that it becomes length 1. For example, the arrow (3, 4) has length 5. Divide both numbers by 5, and you get (0.6, 0.8): the same direction, but length 1. It is cheap. After it, the choice of measure no longer changes the ranking. Do it when:
 
 - the model does not normalise its output (check the model card or measure a sample);
 - you have **truncated** a vector yourself (kept only the first N numbers), because this makes each vector shorter by a different amount;
@@ -384,6 +388,10 @@ mindmap
 | Cohere `embed-v-4-0` | GA, sold by Azure; retires 2027-06-01 (replaced by v5) | 256, 512, 1,024 or 1,536 | **512 tokens**; images up to 2 megapixels | Ten languages; text and images |
 | Cohere Embed v5 Fast / Pro | **Preview** | 256 to 2,048 | Check the current docs | Text, image and fused text-plus-image input |
 | Cohere Embed v3 English / multilingual | Deprecated 2026-11-15; retires 2027-02-15 | 1,024 | — | Move away from it |
+
+Vikram reads the dates twice. "2028 is far away. Why do we talk about it now?"
+
+"Because on that day, 40 million chunks need new numbers," says Anjali. "I'd like to practise before."
 
 What to learn from the table:
 
@@ -737,7 +745,7 @@ This section says when to tune these things and when the defaults are fine.
 
 ### When to use it
 
-- **Dense embeddings** for meaning: different wording, synonyms, questions in another language, loose "find things like this".
+- **Dense embeddings** for meaning: different wording, synonyms, questions in another language, loose "find things like this". For example, "How do we get out of this contract?" finds the clause "Termination for convenience", without one common word.
 - **Sparse (BM25 or SPLADE)** together with dense for exact codes, numbers and names. Almost always, use both (Chapter 7).
 - **Cosine** for text embeddings by default.
 - **MRL truncation** (the `dimensions` parameter) when memory or cost matters, after you measure quality on your golden set.
@@ -746,6 +754,10 @@ This section says when to tune these things and when the defaults are fine.
 - **int8 quantisation with rescoring** as the default at large scale. **Binary with rescoring** when memory matters most and you have measured the loss.
 
 ### When NOT to use it
+
+Manoj looks at the smallest number in the memory table. "Binary needs 5 GB instead of 41. Why don't we take it?"
+
+"Because German and Polish lost the most in the test," says Anjali. "And the German users have had their bad Monday."
 
 - **Do not use dense vectors alone** for data full of codes (error codes, part numbers, clause numbers).
 - **Do not use `dotProduct`** unless you have checked that every vector is length 1.
@@ -760,7 +772,7 @@ This section says when to tune these things and when the defaults are fine.
 - **Vector spaces do not mix.** Different models, different dimension settings, even different versions of one model are different spaces. You cannot convert. You can only embed again.
 - **The same number of dimensions does not mean they are compatible.** The schema cannot catch a wrong model. Only a model tag and a check on the query side can.
 - **ANN recall is never 100%.** With default settings it is usually in the high 0.9s. But filtered queries, many changes and data drift (slow change) lower it. Keep measuring it against exhaustive search.
-- **HNSW needs RAM.** Index memory is about vectors plus graph, multiplied by replicas. If you go over the quota, indexing fails. Queries do not just get a little slower.
+- **HNSW needs RAM.** Index memory is about vectors plus graph, multiplied by replicas. For example, 41 GB in three copies is 123 GB, before you add the graph. If you go over the quota, indexing fails. Queries do not just get a little slower.
 - **Limits differ by store:** 4,096 dimensions in AI Search and Cosmos DB `quantizedFlat`/`diskANN`; 505 in Cosmos `flat`. Also 2,000 for pgvector HNSW on `vector`. Also 1,998 float32 or 3,996 float16 in Azure SQL, and 16,000 with pg_diskann product quantisation (preview).
 - **Minimum sizes:** Cosmos DB `quantizedFlat` and `diskANN` need 1,000 vectors; Azure SQL's DiskANN needs 100. Below that, you're doing full scans.
 - **Policy changes mean rebuilds.** You cannot edit Cosmos DB vector policies. In AI Search, the measure and dimensions are fixed for each field. In pgvector HNSW, `m` and `ef_construction` are fixed for each index.
@@ -778,7 +790,7 @@ This section says when to tune these things and when the defaults are fine.
 
 ## Architecture decision matrix
 
-This compares the places where your vectors can live.
+Don't read every cell. Take the one thing that you can't give up, and find its row. For example, DocuMind's contracts need keyword search and document-level security, so the first column wins.
 
 **Vector store comparison (as of December 2026; check the current docs for limits)**
 
@@ -923,7 +935,7 @@ Note: exhaustive search over a quantised field compares with the quantised vecto
 
 ### 4. The vector settings for `contracts-v2`, and a binary experiment (REST)
 
-This is the `vectorSearch` part of the index from Chapter 5. It adds a second profile for a test field that uses binary quantisation. Send it with `api-version=2026-10-01`.
+This is the `vectorSearch` part of the index from Chapter 5. It adds a second profile for a test field that uses binary quantisation. Look for the two profiles: one does the daily work, and the other is only for the test. Send it with `api-version=2026-10-01`.
 
 ```json
 {
@@ -1026,6 +1038,10 @@ async Task<List<string>> VectorSearchAsync(string question, string filter, strin
 
 Dual-write and backfill are normal ingestion code that points at two indexes. Only the switch must happen in one single step: the index name **and** the query model change together, from one configuration key.
 
+"Can't we change one now and the other a minute later?" asks Divya.
+
+"Then for one minute, every question looks at the wrong map," says Anjali. "In all languages."
+
 ```python
 import json
 
@@ -1100,6 +1116,8 @@ SET diskann.l_value_is = 100;
 These HNSW settings are pgvector's own (its defaults are different from AI Search's). Tune them by measuring recall against an exact query (`SET enable_indexscan = off` on a sample). With `relaxed_order`, results can be slightly out of order. Sort again in a subquery if the exact order matters.
 
 ### 8. Cosmos DB: a vector policy and a tenant-scoped query
+
+At the end, look for the tenant in the query. It keeps the search inside one customer's data.
 
 This is the container's vector embedding policy and indexing policy (property names show the shape only — check the current docs):
 
@@ -1189,6 +1207,8 @@ r.ft("idx:semcache").create_index(
 Exact module paths and the Entra login helper depend on your `redis-py` version: shape only — check the current docs. Use a Memory Optimized, Balanced or Compute Optimized tier. Flash Optimized has no Search module.
 
 ### Production checklist
+
+The second point is one small check. For example, it would have ended the German Monday at the first question.
 
 - [ ] One embedding model and dimension per vector field, recorded as a tag (`text-embedding-3-large@1024`) on every chunk and in the index's configuration.
 - [ ] The query service checks that its embedding model matches the target index's tag and refuses to query otherwise.

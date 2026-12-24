@@ -1,32 +1,34 @@
 LabFilm.kit("rag-memory-security", `
 # rag-memory-security | 🎁 | Don't tell uncle / about the surprise
 @title 🎁 🤫
-- You plan a surprise party. One uncle can't keep a secret. What do you tell him? {hop 2}
+- You plan a surprise party. And one uncle can't keep a secret. {hop 2}
+@scene desk | Pankaj, support operations
+- A shop manager talks to the assistant. It's the seventh question. {sign Question 7}
+Pankaj: Now it asks: which contract do you mean? They said it at the start! {look pankaj}
+- It forgets what you tell it. That's only embarrassing. {sign It forgets}
+@scene office | Vikram, technical chief ; Shweta, security lead
+- A week later, Vikram's phone rings. {sign 📞 10:05}
+Vikram: A manager asked a normal question. The answer spoke of closing 14 stores. {sign 🏬 14 stores will close?}
+Shweta: That's a secret plan. Who else has seen it? {look shweta}
+- Nobody has an answer. {dark}
 @stall
-r: A manager asked our assistant a simple question. The answer spoke of closing 14 stores. {sign 🏬 14 stores will close?}
-r: That was a secret plan. He should never see it. {sign 🤫 A secret plan}
 j: Let's tell the model: please don't talk about secrets!
 p: My uncle promises that too. Every time! {table 🎁🤫}
-@map a 🧑 Manager > b 🔎 Search > c 🤖 Model ; b > +d 🗂️ Documents
-- The model knows nothing about your company. It only gets what the search brings. {a>b question} {b>c pages}
-- So the search must know who is asking. {show d} {hot b}
-- It looks only at pages that this person may open. {b>d may he?} {ok b}
-@place 1 | 🏢 Own company | +👥 Own groups | +📄 Pages
-- First comes the wall between customers. Nobody sees another company's pages. {ok 1}
-- Then come the groups. Is he in the leaders' group? No. {show 2} {no 2}
-- Only then come the pages. The secret plan isn't there. {show 3} {bubble 3 No secret here}
-@decide The list of groups can't be loaded | 👥
-- Now you. You can't check this person's groups at the moment. What does the search do?
-A Show everything = Then a secret can come out again. B is better: no check, no protected pages.
-B* Refuse, and say so = Good choice! When you can't check, you say no. It's a short wait, not a leak.
-C Let the model decide = The model would already have the secret. B is better: refuse before it gets there.
-@compare 🔒 Safe | 🧾 It costs
-- Now a secret can't slip out, because the model never had it. {left Secrets stay outside} {left Easy to test}
-- But rights change, and the index learns it later. Measure that delay. {right Rights change late} {right Test it often}
-- Remember this. {rule Check inside the search, | not after it.}
-@lesson 🎁 | Ask first: who is asking? | Filter inside the search. | Don't tell uncle
-r: Ask who is asking, before you search.
+@map a 🧑 Manager > b 🔎 Search > c 🤖 Model ; b > +d 🗂️ Pages
+- The search brought all pages. A check afterwards should take the secrets out. {b>c all pages}
+- One morning, the check couldn't load the rights. So it let everything through. {no b}
+- Now the search asks first: what may this person open? {show d} {b>d may they?} {ok b}
+@decide The list of rights doesn't load | 👥
+- Now you. It's nine o'clock, and the search can't check this person's rights. What does it show?
+A Everything, as before = Then a secret can come out again. B is better: public pages only.
+B* Public pages, and says so = Good choice! When you can't check, you show less. It's less helpful, but nothing leaks.
+C The model decides = Then the model has the secret already. B is better: public pages only.
+@scene office | Vikram, technical chief ; Shweta, security lead
+Vikram: It says: some pages aren't available now. People will complain. {sign 🔒 Not available now}
+Shweta: Let them complain. Nobody reads a secret. {rule Check inside the search, | not after it.}
+@lesson 🎁 | First ask: who is asking? | Search only what they may open. | Don't tell uncle
+r: First ask who is asking. Then search.
 j: What the model never gets, it can never tell.
-p: So my uncle hears about the party when the cake is cut! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: So my uncle hears about the party when we cut the cake! {hop thing}
+- On the page, you hide a secret word yourself, and hope that it never comes back.
 `);

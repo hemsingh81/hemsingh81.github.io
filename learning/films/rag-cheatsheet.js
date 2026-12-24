@@ -2,29 +2,37 @@ LabFilm.kit("rag-cheatsheet", `
 # rag-cheatsheet | 🍅 | A kind note / brings no tomatoes
 @title 📝 🍅
 - You can write the cook a beautiful note. But are there tomatoes in the kitchen? {hop 2}
-@stall
-r: A bot gave a wrong answer. The team changed its instructions, again and again. {sign Please answer correctly!}
-j: Better instructions, better answers. That's right, isn't it?
-p: My cook had no tomatoes. I wrote him a very kind note. The soup was still white. {table 📝🍲}
+@compare 📝 We tell the bot | 💬 The answer
+- Please be exact! {left Please be exact} {right Wrong}
+- Please check it twice! {left Please check it twice} {right Still wrong}
+- You are the best expert in the world! {left You're the best!} {right Wrong, but proud}
+@scene desk | Pankaj, head of support ; Anjali, search engineer
+- A customer has one error code, and nothing works. {sign ERR-9042B} {table 📞}
+Pankaj: The bot is very friendly. But it talks about another problem. {look pankaj}
+Anjali: And what did the search find?
+- Nobody has looked. {dark}
+Anjali: Here. The right article is in place nine. The bot only gets the first five. {dark off} {num 9 | and only 5 go to the bot}
 @map q 🙋 Question > s 🔍 Search > m 🤖 Model > a 💬 Answer
-- The bot works in steps. First, a search finds passages in the documents. {q>s question} {hot s}
-- Then the model reads only those passages, and writes. {s>m passages} {m>a answer}
-- If the right passage never arrives, the model can't use it. {cut s>m} {no a}
-@place 1 | 📚 All papers | 🔍 Best 50 | 🏅 Best 5
-- A good search works in two rounds. The first takes 50 candidates, fast. {1>2 fast} {num 50 | candidates}
-- The second reads them carefully, and keeps the best 5. {2>3 careful} {num 5 | go to the model}
-@decide The answer is wrong. The model is waiting | 🤔
-- Now you. An answer is wrong. What do you check first?
-A The words of the prompt = Nice words can't replace a missing passage. C is better: look at what the search found.
-B A bigger model = It would read the same wrong passages, for more money. C is better: look at what the search found.
-C* What the search found = Good choice! If the right passage isn't there, you repair the search.
-@compare 🔍 Passage missing | 📄 Passage was there
-- Is the passage missing? Then repair the search. {left Repair the search}
-- Was it there? Then look at the prompt and the model. {right Look at the prompt}
-- You need real questions with known answers for this. That's work, but it ends the guessing. {rule First look at the search, | then at the prompt.}
-@lesson 🍅 | The model reads what it gets. | Is the right passage missing? | Repair the search
+- The model reads only what the search brings. {q>s code} {hot s}
+- And the right article never arrived. {cut s>m} {no a}
+@stall
+j: So all our nice words went to the wrong place!
+p: My cook had no tomatoes. I wrote him a very kind note. The soup was still white! {table 📝🍲}
+@decide Another answer is wrong | 🤔
+- Now you. Tomorrow, another answer is wrong. What do you check first?
+A The words of the prompt = Nice words can't replace a missing article. C is better: look at the search.
+B A bigger model = It would read the same wrong articles. C is better: look at the search.
+C* What the search found = Good choice! If the right text isn't there, repair the search.
+@place 1 | 🧠 By meaning | +🔤 Exact words | +🧐 Second look
+- The old search knows only the meaning. That's place nine. {hot 1} {bubble 1 Place 9}
+- Now it looks for the exact words, too. Place four! {show 2} {bubble 2 Place 4}
+- And a careful second look puts it first. {show 3} {bubble 3 First!}
+@scene desk | Pankaj, head of support ; Anjali, search engineer
+Pankaj: That's the right article! {hop pankaj} {table 📞📄}
+- The second look takes a little time, on every question. {rule First look at the search, | then at the prompt.}
+@lesson 🍅 | The model reads what it gets. | Is the right text missing? | Repair the search
 r: The model can only read what the search brings.
-j: If the passage is missing, I repair the search, not the note.
-p: And I buy tomatoes, before I write to the cook! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: So first I look there, and then at my words.
+p: And I buy tomatoes before I write to the cook! {hop thing}
+- On the page, you calculate place four by hand. Bring a pencil.
 `);

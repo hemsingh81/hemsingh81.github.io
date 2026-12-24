@@ -5,7 +5,7 @@ date: 2026-11-30
 summary: The end-to-end pipeline behind a Retrieval-Augmented Generation app: ingest, chunk, embed, retrieve, ground, evaluate.
 ---
 
-RAG lets a model answer from your own documents instead of only from memory. This page shows you the whole pipeline once, from loading files to checking the answers.
+Imagine a clever new colleague. They have read half the internet, they write beautifully, and they've never seen one document of your company. They also never say so. RAG (retrieval-augmented generation) puts the right page in front of them. After this page, you can explain every step of it, and check the answers.
 
 ## Learning objectives
 
@@ -43,7 +43,7 @@ After reading this page, you'll be able to:
 
 ## Why RAG
 
-This short story shows the problem RAG solves. A general chat assistant doesn't know what is inside your own product.
+It starts with a polite question and a very polite answer.
 
 It is 09:10 on a busy morning at DocuMind, a few weeks before Nikhil built his weekend prototype (first quick version). One of Pankaj's support agents pastes a customer's question into a general chat assistant. "What does the sync client mean by *quarantine folder*, and is it safe to delete?"
 
@@ -53,11 +53,11 @@ Pankaj's question is simple: "How do we make it read *our* manual first?"
 
 A language model only knows what it learned in training. Retrieval-Augmented Generation (RAG) fixes that when the question arrives: **find the useful pieces of your own content, then give them to the model as context**. Then the answer is grounded in (based on) your data, not the model's memory.
 
-> Simple rule: if the answer is in documents that you own and that change over time, try RAG before fine-tuning (extra training of the model).
+> Simple rule: if the answer is in documents that you own and that change over time, try RAG before fine-tuning (extra training of the model). For example, the sync client manual changes with every release. Indexing the new version takes minutes, and nobody has to train a model again.
 
 **An example from daily life:** an exam where books are allowed. A student without the book answers from memory, and guesses when memory fails. A student with the book opens the right page first.
 
-The comparison is not exact. The student chooses the pages. In RAG, **your code** chooses them.
+But the student chooses the pages. In RAG, **your code** chooses them.
 
 If it chooses the wrong pages, the model answers from them just as smoothly.
 
@@ -110,7 +110,7 @@ There are two halves:
 
 **An example from daily life:** a library. The librarian works at night, listing new books and putting them on shelves (indexing). The reader comes in the morning, checks the list and takes three books (querying).
 
-The comparison is not exact. A librarian notices a book on the wrong shelf. An indexing job does not.
+But a librarian notices a book on the wrong shelf. An indexing job doesn't.
 
 It stores whatever it gets, at 2 a.m., without any warning.
 
@@ -131,7 +131,7 @@ The costly work (reading 140 pages) happened only once, last night. Each questio
 **Edge cases and exceptions:**
 
 - **Two embedding models, one index.** The same model (with the same dimensions, or vector length) must embed the question and the chunks. If you change the model, you must embed everything again. If you mix them, you get nonsense and no error ([Ch 6 · Re-embedding without mixing spaces](#rag-embeddings-indexes/h-re-embedding-without-mixing-spaces)).
-- **Deletes.** A document that was withdrawn can still be found until the indexer removes it. Build deletion into the pipeline from the start.
+- **Deletes.** A document that was withdrawn can still be found until the indexer removes it. For example, Pankaj withdraws a manual on Tuesday, and on Wednesday the bot still quotes it. Build deletion into the pipeline from the start.
 
 > **Mini-challenge:** answers got worse last week, and nobody changed the prompt or the model. Which half do you check first?
 
@@ -143,9 +143,11 @@ Indexing. The online half has not changed, so the inputs have changed. Maybe a n
 
 ## Chunking
 
-A **chunk** is a small piece of a document. This section shows why its size matters so much.
+A **chunk** is a small piece of a document. Chunk size affects quality more than anything else.
 
-Chunk size affects quality more than anything else.
+"Why do we cut at all?" asks Rekha. "Store the whole contract."
+
+"Then the search finds the right contract," says Anjali. "And you still look for the clause yourself, on 44 pages."
 
 | Choice | Effect |
 |---|---|
@@ -159,7 +161,7 @@ First split by structure (headings, paragraphs, the edges of emails). Then split
 
 **An example from daily life:** cutting a recipe book into small cards. If you cut at the end of each recipe, every card is useful. If you cut every 200 words, one card ends "fold in the" and the next starts "egg whites, then bake".
 
-The comparison is not exact. A cook would notice the bad cut. A retriever (the search part) scores each card alone. It does not know that the other half exists.
+But a cook would notice the bad cut. A retriever (the search part) scores each card alone. It does not know that the other half exists.
 
 **A real example with numbers.** One contract clause, cut in two ways (illustrative). The question uses "terminate for convenience", which means end the contract without a special reason.
 
@@ -176,7 +178,7 @@ This is exactly the problem DocuMind has in month 4. [Ch 5](#rag-chunking) build
 
 - **Characters are not tokens.** The table above counts tokens, but `RecursiveCharacterTextSplitter` counts **characters** by default. An 800-character chunk is about 200 tokens of English text. If you mean tokens, pass a length function that counts tokens.
 - **Tables cut in the middle of a row** lose their column headings. Keep a table in one chunk, or repeat the heading row in each piece ([Ch 4](#rag-ingestion)).
-- **Very small lonely chunks** (a heading alone) match many questions and answer none. Join them to the next section.
+- **Very small lonely chunks** (a heading alone) match many questions and answer none. For example, a chunk that only says "Termination" comes up for every question about ending a contract. Join them to the next section.
 
 > **Mini-challenge:** your chunks are 200 tokens, and answers keep missing the text around them. A colleague suggests 1,500-token chunks. What do you lose, and what is the better first step?
 
@@ -188,7 +190,9 @@ Bigger chunks bring more context. But matches are less exact (one useful sentenc
 
 ## A minimal LangChain version
 
-This code is the smallest working pipeline. Read it to see each step, not as finished production code.
+"That's all?" asks Divya, looking at Nikhil's screen.
+
+"That's every step," says Nikhil. "It isn't everything that a customer needs." So read it to see the steps, not as finished production code. And watch what happens to the page numbers on the way.
 
 ```python
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -215,7 +219,7 @@ answer = llm.invoke(
 
 **An example from daily life:** a home kitchen that cooks for four people. Everything is in one room and one cook does every job. It is perfect to show that the recipe works.
 
-The comparison is not exact: a kitchen for four cannot cook for four hundred just by working faster. The production version (below and in [Ch 4](#rag-ingestion)) splits up the jobs.
+But a kitchen for four can't cook for four hundred just by working faster. The production version (below and in [Ch 4](#rag-ingestion)) splits up the jobs.
 
 **A real example with numbers.** Follow the numbers in the code:
 
@@ -229,7 +233,7 @@ The comparison is not exact: a kitchen for four cannot cook for four hundred jus
 **Edge cases and exceptions:**
 
 - **Running the script twice copies the index.** `Chroma.from_documents` with the same `persist_directory` adds the chunks again with new IDs. So every chunk now appears twice in the top-k. Pass fixed IDs (a hash, or fingerprint, of source plus position), or rebuild the folder.
-- **`temperature=0` is not a promise.** Hosted models can still give slightly different answers to the same call. Test this. Do not just expect it.
+- **`temperature=0` is not a promise.** Hosted models can still give slightly different answers to the same call. For example, send the same question ten times and compare the answers. Do not just expect it.
 
 > **Mini-challenge:** find what this code throws away that the next section says you must keep.
 
@@ -252,9 +256,9 @@ The **sources**. The code joins `d.page_content` and throws away `d.metadata`, s
 
 **In plain English:** grounding means the answer may only say what the found text says. It must also show where the text says it. If the text does not hold the answer, the right answer is "I don't know".
 
-**An example from daily life:** an expert speaking in court. A good expert says "exhibit 14, page 41", and the judge opens that page. (An exhibit is a document shown as evidence.) The comparison is not exact.
+**An example from daily life:** an expert speaking in court. A good expert says "exhibit 14, page 41", and the judge opens that page. (An exhibit is a document shown as evidence.)
 
-A dishonest person knows when they are making things up. A model does not. So a made-up citation sounds exactly like a real one.
+But a dishonest person knows when they are making things up. A model does not. So a made-up citation sounds exactly like a real one.
 
 Code must check it. Asking the model nicely is not enough.
 
@@ -287,7 +291,9 @@ Maybe an index run failed, a filter now removes too much, or there is a new embe
 
 ## Evaluating it
 
-You can't improve what you don't measure. This section says what to check.
+"The answers feel better since yesterday," says Divya.
+
+"Which answers?" asks Anjali. Nobody has written them down.
 
 You cannot improve what you do not measure. Make a small set of real questions with known good answers. Then follow these:
 
@@ -295,11 +301,11 @@ You cannot improve what you do not measure. Make a small set of real questions w
 - **Faithfulness:** does the answer stay with the found context?
 - **Answer relevance:** does it really answer the question?
 
-Tools like LangSmith let you run that set after every change to chunking, prompts or models. Then you see quality drops before users do.
+Tools like LangSmith let you run that set after every change to chunking, prompts or models. Then you see quality drops before users do. For example, change the chunk size in the morning and run the set. By lunch, you know which questions got worse.
 
 **An example from daily life:** a practice exam with a marking guide. You do not judge a student by the one question they answered well in class. You mark the same paper every term.
 
-The comparison is not exact. Students do not change the exam. Your users do: new products, new questions, new wording. The paper needs new questions every month.
+But students don't change the exam. Your users do: new products, new questions, new wording. The paper needs new questions every month.
 
 **A real example.** A golden set (checked test questions) of five questions, after a chunking change (illustrative):
 
@@ -335,12 +341,16 @@ In **retrieval** (or in the documents). High faithfulness means the model stayed
 
 ## Running it on Azure
 
-Now you see the same pipeline built from Azure services. Treat the diagram as a simple picture, not a finished design.
+"It runs on my laptop," says Nikhil.
+
+"Good," says Manoj. "And who starts it there when a new manual arrives on Sunday?"
+
+That's the real change on Azure. The steps stay the same, but nobody starts them by hand. Treat the diagram as a simple picture, not a finished design.
 
 > [!WARNING]
 > This simple design does not filter by who is asking. A removed user could still get answers from documents they lost access to.
 
-Here is the same pipeline on Azure services. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
 flowchart TB
@@ -361,9 +371,9 @@ flowchart TB
 - The cold room keeps everything with labels (Azure AI Search).
 - The cooks prepare each order (the RAG API and chat model).
 
-The comparison is not exact. A restaurant inspector visits once a year. Your monitoring must check every plate.
+But a restaurant inspector visits once a year. Your monitoring must check every plate.
 
-**A real example.** Each line of the prototype, on Azure:
+**A real example.** Each line of the small code above, on Azure:
 
 | Prototype line | Azure service | What changes |
 |---|---|---|
@@ -397,7 +407,9 @@ Yes, until something removes or relabels those chunks. Nothing in the diagram co
 
 ## Checklist
 
-Use this list to check your own pipeline before you share it.
+"Can I show it to a customer on Thursday?" asks Sunita.
+
+"If all five boxes are ticked," you say. "Not four."
 
 - [ ] Source files cleaned (signatures, legal footers and quoted replies removed)
 - [ ] Chunking tuned on real questions
@@ -458,6 +470,8 @@ RAG. The knowledge changes every week, and only retrieval can show which article
 </details>
 
 ## Where to go next
+
+This page gave you the first step of each topic. Pick the row that sounds like your next question:
 
 | You want to… | Read |
 |---|---|

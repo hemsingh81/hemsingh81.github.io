@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The premise, cast, crisis map and platform behind a story-driven RAG and LLM applications masterclass, plus a map of what the Azure AI Playbook teaches beginners and what this track adds in depth.
 ---
 
-This page tells the story behind the RAG track and maps every chapter. Read it first to see the problems you'll learn to solve and where to start.
+Somebody builds a bot in one weekend. It's quick, it's polite, and everybody loves it. Then the first customer leans forward and looks closely. After this page, you know the people and the problems of the RAG track, and you can choose the chapter that you need first.
 
 ## Learning objectives
 
@@ -73,7 +73,7 @@ At the end, you can design a retrieval pipeline (the steps that find text) in a 
 
 ## Week 1: the demo, the invoice and the missing clause
 
-This story shows how a demo went wrong in front of a customer. Each problem returns in a later chapter.
+Take a chair in the demo room and count along. Every answer that you hear returns in a later chapter.
 
 ### Thursday, 14:00: the demo
 
@@ -185,7 +185,7 @@ timeline
 
 ## The premise
 
-Here you meet the company, its products and its numbers. The numbers are all illustrative.
+Who pays DocuMind, and for what? First the products, then the size of the problem.
 
 ### What DocuMind AI is
 
@@ -205,6 +205,10 @@ The company is in the UK and serves UK and EU customers. So it must follow UK GD
 | **Support bot** | Answers product questions from DocuMind's customers. Pankaj's own team of about 60 uses it. So do contact-centre agents at customers (1,400 at the biggest support customer by month 10). | Exact error codes, SKUs (product codes) and firmware (device software) versions. Answers must not change. Traffic is highest at 09:00. |
 | **Tenant admin** | Upload, permissions, how long to keep data, audit logs (records of who did what) | Documents carry access rights from SharePoint and file shares. There are GDPR requests to delete data. |
 
+"It's always the same search and the same model," you say to Vikram. "So why four products?"
+
+"Because a mistake doesn't cost the same," he says. "Bring a wrong page in knowledge search, and somebody searches again. Bring a wrong clause in contract analysis, and Rekha's phone rings."
+
 DocuMind's numbers, all illustrative:
 
 | Measure | Value |
@@ -216,6 +220,8 @@ DocuMind's numbers, all illustrative:
 | Questions per working day | About 20,000 in month 1 (440,000 a month), about 120,000 by month 10 |
 | Monthly model and search bill | £18,000 at the start, £54,000 at its worst in month 10, about £16,000 after the fixes |
 | AI engineers | Nikhil, Anjali, and two more by month 4 |
+
+For example, 40 million chunks from 50,000 PDFs is about 800 chunks for each document. That's why the size of the index gets a chapter of its own.
 
 The Azure resources you'll see in every chapter:
 
@@ -236,9 +242,19 @@ Before this track, RAG on this site was spread across several places:
 - the prompt injection chapter in the Security track;
 - the Cosmos DB partitioning page in the Databases track.
 
-Each one is right for its own topic. DocuMind's code had the same problem. One team wrote the chunker, another wrote the prompt, and a third decided what "relevant" means. **This track explains the retrieval pipeline once, as one system.** It explains the *why* and the *which*, and it links to the rest.
+DocuMind's code had the same problem. One team wrote the chunker, another wrote the prompt, and a third decided what "relevant" means. So who looks at a wrong answer?
+
+"Our chunks are fine," says the first team. "Our prompt is fine," says the second. The third says that the results are relevant.
+
+"Wonderful," says Vikram. "Then only the answer is wrong."
+
+**This track explains the retrieval pipeline once, as one system.** It explains the *why* and the *which*, and it links to the rest.
 
 ### What this track is not
+
+"So after this track, I don't need to ask Shweta anything about security?" asks Divya.
+
+"You do," you say. "But you'll know what to ask." The track has three borders:
 
 - **It is not an introduction for beginners.** If "token" or "embedding" are new words, start with the Playbook's [How AI actually thinks](#azure-how-ai-thinks) and [Giving AI your data](#azure-rag-search).
 - **It is not an evaluation course.** You learn enough measurement to make decisions: a golden set (checked test questions), recall@k and MRR (two search quality scores). The rest is in the [LLMOps and AI Evaluation track](#llmops-story).
@@ -246,9 +262,9 @@ Each one is right for its own topic. DocuMind's code had the same problem. One t
 
 ## Meet the cast
 
-These are the people you'll follow. Come back here when you forget who does what.
+Read the last column first. What people care about explains most of their arguments. For example, Shweta wants every permission checked, and Manoj wants every answer in under 4 seconds. Both are right, and a check takes time.
 
-Each person has one fixed role on every page of this track.
+Each person has one fixed role on every page of this track. Come back here when you forget who does what.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
@@ -275,9 +291,9 @@ And these are the people outside DocuMind. They are known only by their role:
 
 ## The crisis map
 
-This table lists the failure that starts each chapter. Use it to find the problem that looks like yours.
+Every chapter starts with a failure in production. You don't have to read the list from top to bottom. Look for the problem that looks like yours. For example, if your users say "it never finds the product code", go to month 6.
 
-Every chapter starts with a failure of the AI system in production. Here is the whole list, in story order:
+The whole list, in story order:
 
 | Ch | Stage | The production AI failure | What it forces |
 |---|---|---|---|
@@ -312,7 +328,11 @@ timeline
   Month 10 : 15-second p95, 09.00 429 storms, a tripled bill
 ```
 
-In week 1, you and Vikram put every known failure on one chart. The two scales are your own estimates: how often users meet the problem, and how much harm a wrong answer does. You fix everything in the top right first.
+Which one do you repair first? "The frozen stream," says Vikram in week 1. "The customer saw that."
+
+"And nobody saw that clause 14.4 was missing," you say. "Which one is worse?"
+
+So you put every known failure on one chart. The two scales are your own estimates: how often users meet the problem, and how much harm a wrong answer does. You fix everything in the top right first.
 
 ```mermaid
 quadrantChart
@@ -339,8 +359,6 @@ quadrantChart
 
 ## DocuMind's platform, before and after
 
-You'll see the first weak design and then the stronger one. The charts also show what happened to cost and trust.
-
 **Think of it like this:** the first design is a shed built in a weekend. It stands, but each weak joint needs work before many people use it.
 
 This is the Friday whiteboard from week 1, drawn neatly. Every weak arrow on it becomes a chapter.
@@ -365,7 +383,9 @@ flowchart LR
   app --> user
 ```
 
-This is a sensible prototype. Now read it as a list of problems:
+"Every box in it is sensible," says Vikram. "So where's the problem?"
+
+"Mostly on the arrows," you say. "And in what nobody has drawn." For example, there's no box that asks who may read a document. Now read the picture as a list of problems:
 
 | Finding | Where you can see it | Chapter |
 |---|---|---|
@@ -411,7 +431,7 @@ flowchart LR
   orch --> cosmos
 ```
 
-This table shows what changed:
+Look for "a bigger model" in the third column. You won't find it. What changed is the system around the model:
 
 | Concern | Before | After | Taught in |
 |---|---|---|---|
@@ -524,7 +544,11 @@ stateDiagram-v2
 
 ### Where the money went
 
-In month 10, the CFO sends Manoj the invoice: £54,000. This is three times the £18,000 of month 1. Use had grown about six times, but nobody could say where the money went. Here is Manoj's breakdown, with illustrative numbers:
+In month 10, the CFO sends Manoj the invoice: £54,000. This is three times the £18,000 of month 1. Use had grown about six times.
+
+"So each question costs only half as much as before," says Sunita. "Why is nobody happy?"
+
+"Because nobody could tell me where the money goes," says Manoj. "So I counted." Here is Manoj's breakdown, with illustrative numbers:
 
 ```mermaid
 pie showData
@@ -541,7 +565,7 @@ Half the bill was input tokens (the text sent to the model). There were three re
 
 - 40 chunks for each question;
 - a system prompt (fixed instructions) that changed on every request, so the prompt cache never worked;
-- the full chat history sent again on every turn.
+- the full chat history sent again on every turn. For example, turn 10 pays once more for turns 1 to 9.
 
 [Chapter 11](#rag-multimodal-latency), with changes from Chapters 3, 7 and 10, cut the bill to about £16,000, even with more use:
 
@@ -554,7 +578,11 @@ Half the bill was input tokens (the text sent to the model). There were three re
 | Summarised memory | A short running summary instead of the full chat | Long chats stop growing at a steady rate |
 | Reasoning effort (how much the model thinks) | `low` or `none` for simple questions, where the model allows it | Fewer hidden thinking tokens, which are billed as output |
 
-> **Watch out!** These effects are illustrative. Your savings depend on your traffic, models and prices. So change one thing at a time and measure it. Basic pricing is in the Playbook's [Tokens and cost engineering](#azure-tokens-cost).
+"Six good ideas," says Vikram. "All of them this week?"
+
+"Then the bill falls, and I can't tell you why," says Manoj. "One at a time, please."
+
+> **Watch out!** These effects are illustrative. Your savings depend on your traffic, models and prices. So measure each change on its own. Basic pricing is in the Playbook's [Tokens and cost engineering](#azure-tokens-cost).
 
 ### What it felt like from the support desk
 
@@ -653,7 +681,7 @@ This track has one main rule: **explain the RAG system once, here, and link to t
 
 > 🔗 **Deep dive:** How does Entra send a user's groups inside the token (sign-in proof)? What happens when a user is in too many groups to fit? See [Security Ch 3 · Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat). [Chapter 10](#rag-memory-security) uses it to find the group IDs for the access filter.
 
-This diagram shows which tracks support which parts of this one:
+Follow an arrow from the track that helps to the chapters that need it:
 
 ```mermaid
 flowchart LR
@@ -878,8 +906,6 @@ flowchart TB
 | **Golden set** | A small list of questions with their correct passages and answers, checked by hand | Every chapter |
 
 ## A promise before you begin
-
-This section says what the track will be honest about, and what to ask of any LLM app.
 
 Many guides say that RAG "grounds the model" and stop there. This track shows you where grounding fails:
 

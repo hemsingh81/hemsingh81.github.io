@@ -1,32 +1,36 @@
 LabFilm.kit("rag-hybrid-rerank", `
 # rag-hybrid-rerank | 💊 | Almost / the right medicine
 @title 💊 🤏
-- At the chemist, almost the right medicine is the wrong medicine. {shake 1}
+- Almost the right medicine is the wrong medicine. {shake 1}
 @stall
-r: A program stopped with the error ERR-9042B. The support bot said: install it again. {sign ERR-9042B}
-r: But that deleted people's drafts. The right article said: don't do that! {sign 11 customers lost drafts}
-j: The bot searches by meaning. That's the clever way, no?
-p: The chemist also understood me. I got something similar, with a similar name! {table 💊🤒}
-@map q 🙋 Question > v 🧠 Meaning > l 📋 One list ; q > +w 🔤 Words > l
-- Searching by meaning finds texts that say it in other words. {q>v error} {v>l similar}
-- But a code has almost no meaning. The right article was only in place 9. {num 9 | only the first 5 count}
-- So a second search looks for the exact words. {show w} {q>w ERR-9042B} {w>l exact!}
-- Then both lists become one. A page that's high in both goes up. {ok l}
-@place 1 | 📋 First 50 | 🧐 Careful look | 🏅 Best 5
-- After that, a careful reader looks at the first 50. {1>2 50 pages}
-- It keeps the best 5 for the bot. This is called reranking. {2>3 best 5}
-@decide The right page isn't among the first 50 | 🔎
-- Now you. The right page isn't even in the first 50. What helps?
-A* Repair the first search = Good choice! For example, keep each code as one whole word. Then the search finds it.
-B A better careful reader = It only sorts what it gets. The page isn't there. A is better: repair the first search.
-C Ask the user again = The user gave the exact code already. A is better: repair the first search.
-@compare 👍 You get | 🧾 You pay
-- Now the bot finds meaning and codes. {left Finds meaning} {left Finds codes}
-- But two searches and a careful look take more time. {right More time}
-- So measure every step with real questions. {right More to measure} {rule Meaning finds the topic, | words find the code.}
-@lesson 💊 | Search by meaning, and by words. | Then look carefully at the best. | A code must be exact
-r: Search by meaning and by exact words, together.
-j: Then let a careful reader choose the best few.
+p: I asked for a medicine with a long name. I got one with a similar name. And a smile! {table 💊🙂}
+r: One Monday, our support bot did the same.
+@scene desk | Pankaj, customer support ; Anjali, search engineer
+- An update is out. A customer types one exact code. {sign ERR-9042B}
+Pankaj: The bot says: install it again. With links to three real articles. {table 💻📄📄📄}
+Anjali: And the article about this code?
+Pankaj: Here. The first line is in bold. "Do not reinstall. It deletes your drafts." {look pankaj}
+- By three o'clock, 11 customers have lost their work. {num 11 | customers without their drafts}
+- Every source was real. {dark}
+@compare 🧠 By meaning | 🔤 By words
+- The bot searched by meaning. That's good when people use other words. {left Other words: fine}
+- But two codes look like twins to it. The right page was ninth. The bot read five. {left Codes: all the same}
+- Search by words understands nothing. But it finds the exact code. {right Meaning: no idea} {right Exact code: found}
+@map q 🙋 Question > m 🧠 Meaning > l 📋 One list > r 🧐 Second look ; q > w 🔤 Words > l
+- So now both search, and two lists become one. {q>m} {q>w} {hot l}
+- Then a careful reader looks at the first 50 again, and keeps five. {l>r 50 pages} {ok r}
+@decide The right page isn't among the 50 | 🔎
+- Now you. The page isn't in the first 50 at all. What helps?
+A A better second look = It only sorts what it gets. B is better: repair the first search.
+B* Repair the first search = Good choice! Keep each code as one whole word. Then the search can find it.
+C Ask the customer again = They gave the exact code already. B is better: repair the first search.
+@bars Right page in the first five (1 = always) | Only meaning = 0.62 = 0.62 | +Both, then sorted = 0.88 = 0.88
+- Anjali tests it with real questions. Before, about six of ten were fine. {hot 1}
+- Now it's nearly nine. But every question waits a little longer. {show 2} {sign 🧾 The price: more time}
+- {rule Meaning finds the topic, | words find the code.} You need both of them.
+@lesson 💊 | Search by meaning and by words. | Then look at the best again. | The exact name, please
+r: Search by meaning and by words, together.
+j: Then a careful reader sorts the best ones.
 p: And I write the name of my medicine on paper! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, you calculate why one rare code counts more than the word "error".
 `);

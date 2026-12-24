@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Sixteen basic questions. They cover tokens, maths failures, context windows and the KV cache, sampling and embeddings. They also cover basic RAG, chunking, metadata, prompts and structured outputs. The last ones cover grounding, streaming, vector indexes and invented facts. Each is answered using DocuMind's first test version, with follow-up questions.
 ---
 
-This page gives you sixteen basic questions about tokens, embeddings, chunking, prompts and simple RAG. Use it to practise saying how each part works and how it can fail.
+An easy one first: "What is RAG?" The candidate smiles. "Basically, it's a search and a chatbot." The interviewer waits for the rest, and there is no rest. After this page, you can answer sixteen basic questions about tokens, embeddings, chunking, prompts and simple RAG without the word "basically". You say how each part works, how it fails and what you'd do.
 
 ## Learning objectives
 
@@ -22,7 +22,7 @@ This is part 1 of the RAG and LLM Applications interview bank: **Q1–Q16**. (RA
 
 **Do you know what the model and the retriever (search part) really do, well enough to say how they will fail?**
 
-These are not quiz questions. Each one matches a problem that Nikhil's weekend test version hit in DocuMind's first month:
+These are not quiz questions. Each one matches a problem that Nikhil's weekend test version hit in DocuMind's first months:
 
 - the bot that counted invoice lines wrongly;
 - the answer that changed every time at temperature 1.0 (a randomness setting);
@@ -57,6 +57,8 @@ This part shows how answers are scored and how to build one. Read it before the 
 | **Measurement** | You name a number you would watch: recall@k (share of right results in the top k), token counts, `finish_reason`, `cached_tokens`. |
 | **Current platform facts** | You know the v1 API, the Responses API and the current model families. You say clearly what changes every month. |
 | **Proportionality** (right-sized answer) | You don't jump to fine-tuning (extra training) or a graph database when a better chunk or a filter is enough. |
+
+For example, "the totals are better now" gives the interviewer nothing to write down. "We check 30 invoices with known totals after every change" does.
 
 ### The answer framework
 
@@ -218,6 +220,10 @@ Carrying digits needs exact step-by-step memory, which the model doesn't keep re
 **DocuMind's week-1 crisis:** in the demo, the possible customer's finance lead asked "How many line items are on invoice 4471, and what's the total?". The bot said 21 line items and £48,317.50. The invoice has 23 line items and a total of £48,371.50.
 
 Two rows were lost and two digits were swapped. The PDF had the correct total printed at the bottom, but the model added the lines itself.
+
+> **Interviewer:** "Two digits changed places. Is that so bad?"
+>
+> **Candidate:** "Yes, because it looks right. Read £48,317.50 and £48,371.50 quickly, and you see the same number. So I want code to compare them, not a tired person."
 
 Why it happened:
 
@@ -651,7 +657,7 @@ Store the embedding model and dimension count on each chunk, and alert if a batc
 - **access-controlled**: each user gets only what they may see;
 - **cheap per question**: 5 chunks, not 50,000 PDFs.
 
-Fine-tuning teaches style and format, not reliable facts. A 1M-token prompt is slow and costly, and can't apply each user's permissions across all documents.
+Fine-tuning teaches style and format, not reliable facts. For example, a fine-tuned model can sound exactly like Rekha and still name the wrong notice period. A 1M-token prompt is slow and costly, and can't apply each user's permissions across all documents.
 
 **Full answer:**
 
@@ -940,6 +946,10 @@ Answer in the user's language.
 ```
 
 `{tenant_display_name}` is the only part that changes per tenant. It is near the top only because it's short. DocuMind later moved it below the tool definitions, so the long fixed start could be cached ([Q36](#rag-interview-tier2)).
+
+> **Interviewer:** "Your prompt says: use only this tenant's documents. Why isn't that enough?"
+>
+> **Candidate:** "Because it's a request, and the model can be talked round. With a filter in the search, the other tenant's text never reaches the model."
 
 **Why it's not a security wall:**
 
@@ -1451,6 +1461,10 @@ pie showData
   "Arithmetic or counting" : 6
 ```
 
+> **Interviewer:** "100 bad answers. Would a better model have fixed them?"
+>
+> **Candidate:** "In 14 of them, the model invented something. In 34, the right chunk never arrived. No model can quote a page that it never got."
+
 **The decision tree DocuMind now uses for every reported bad answer:**
 
 ```mermaid
@@ -1483,7 +1497,7 @@ flowchart TB
 
 **What great candidates add:**
 - **Log the proof.** Without found chunk IDs, prompt version and model version for each answer, every hallucination review is guessing.
-- Separate **faithfulness** (does the answer match the found text?) from **correctness** (is it true?). A faithful answer from an old chunk is wrong for a different reason.
+- Separate **faithfulness** (does the answer match the found text?) from **correctness** (is it true?). A faithful answer from an old chunk is wrong for a different reason. For example, it quotes the notice period perfectly, from the contract version before the change.
 - Track **context recall** (was the needed chunk found?) as its own metric. It limits everything after it. Full scoring methods are in the [LLMOps and AI Evaluation track](#llmops-story).
 - Users can cause hallucination with leading questions ("What does clause 14.2 say?" about a 13-clause contract). The grounding prompt should allow "there is no clause 14.2".
 

@@ -2,31 +2,34 @@ LabFilm.kit("rag-ingestion", `
 # rag-ingestion | 🐐 | The goat called / Headmaster
 @title 🐐 🏫
 - Under an old school photo are the names. But they moved by one place. Now the goat is called Headmaster. {hop 1}
+@scene desk | Pankaj, customer support ; Anjali, search engineer
+- The bot answers a question about holidays. {table 💻📄}
+Pankaj: Listen. "You may carry over five days claims within 30 of unused leave." {sign ❓ Five days claims?}
+Anjali: Is that a language?
+Pankaj: My team stopped asking it. That was weeks ago. {look pankaj}
+- Weeks. And nobody told her. {dark}
 @stall
-r: Our assistant gave a price, with a link to the real page. {sign 🔗 Real page, real link}
-r: But the price belonged to another year. {sign ❌ Wrong year}
-j: So the model made it up?
+j: So the model can't speak properly?
 p: Or did somebody write the names under the wrong faces? {table 🐐📸}
-@map a 📄 PDF > b 👓 Reader > c 🗂️ Index > d 🤖 Model
-- Gopal is right. First, a reader program turns each file into text. {a>b page} {hot b}
-- But a PDF is like a drawing. It only says where each letter stands. {sign PDF = a drawing of letters}
-- So a table can lose its labels. The model gets numbers without years. {b>c numbers} {c>d which year?} {no b}
-@place 📰 Headings | +📊 Tables | +🖼️ Scans
-- A better reader looks at the layout first: what is a heading, what comes next? {ok 1}
-- In a table, every row keeps its labels. {show 2} {bubble 2 Year and price}
-- A scan is only a picture. There, a tool must read the letters first. {show 3} {bubble 3 Read me!}
-@decide The program says: no error | 📄
-- Now you. A file is loaded without an error, but it gave no text. What do you do?
-A* Count it as failed = Good choice! No error isn't success. An empty file must go to a person or a second try.
-B Count it as done = Then nobody can find that file, and nobody knows. A is better: empty means failed.
-C Wait until a user complains = That can take months. A is better: check what comes out, every time.
-@compare ✅ You check | 🧾 It costs
-- Now you see mistakes before the users do. {left Mistakes show early} {left Rows keep labels}
-- But good readers cost more. Use them for difficult files, not for simple text. {right Heavy tools cost more} {right Only for hard files}
-- Remember this. {rule Search can't repair | what the reader broke.}
-@lesson 🐐 | Look at the layout first. | Every row keeps its labels. | Check the names
-r: Look at the layout, and keep the labels with the numbers.
-j: Then check what comes out. No error isn't enough.
-p: And please ask the headmaster, before you give him grass! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+@map a 📄 PDF > b 👓 Parser > c 🗂️ Index > d 🤖 Model
+- A PDF is a drawing. It only knows where each letter stands. {hot a} {sign PDF = a drawing of letters}
+- The parser, the program that reads it, went straight across two columns. {a>b mixed} {no b}
+- In another file, a price lost its year. The model couldn't know. {b>c numbers} {c>d which year?}
+@bars 500 files, checked by hand | No mistake = 252 = 252 | +With mistakes = 248 = 248
+- Anjali compares 500 files with the real pages. It takes two days. {hot 1}
+- Almost half have mistakes. And the log shows no error at all. {show 2} {sign Errors in the log: 0}
+@decide A scan gave no text, and no error | 📄
+- Now you. The log says: success. But the search has nothing from this file. What do you do?
+A Count it as done = Then nobody can find it, and nobody knows. B is better: empty means failed.
+B* Stop it and look = Good choice! No error isn't success. An empty file waits for a person.
+C Wait for a complaint = That can take months. B is better: check what comes out, every time.
+@scene desk | Pankaj, customer support ; Anjali, search engineer
+Anjali: The new parser looks at the layout first. It costs something for every page. {sign 🧾 Paid by the page}
+Pankaj: "Up to five days, with your manager's written approval." That's a sentence! {hop pankaj}
+- {rule Search can't repair | what the parser broke.} So they check every file before it goes in.
+@lesson 🐐 | Look at the layout first. | Keep the number with its label. | Check the names
+r: First the layout: columns, headings, tables.
+j: And every number keeps its label.
+p: Please ask the headmaster, before you give him grass! {hop thing}
+- On the page, you get nine prices without labels. Can you find the right one?
 `);

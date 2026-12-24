@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Eighteen architect-level RAG and LLM design cases, each with diagrams, warning signs and hard follow-up questions. They start with designing DocuMind for 500 tenants and 40 million chunks. They cover GraphRAG costs, proving tenant separation, indirect prompt injection, MCP permissions and GDPR deletion. They also cover the 09:00 429 storm, changing the embedding model with no downtime, a 70% token-bill cut and the o-series retirement.
 ---
 
-This page gives you eighteen architect-level cases about owning an LLM platform that other companies depend on. Use it to practise saying what can fail, what it costs to stop it and how you'd prove it.
+There's one box on the whiteboard, and it says "RAG". "500 companies will use it," the interviewer says. "You have forty minutes." Then nobody speaks. After this page, you know how to begin. The eighteen cases are about owning an LLM platform that other companies depend on. You say what can fail, what it costs to stop it and how you'd prove it.
 
 ## Learning objectives
 
@@ -28,6 +28,8 @@ A top AI architect, a senior LLM engineer or an AI platform lead gets these 18 q
 - what you choose not to build;
 - how you prove something (like tenant separation), not just claim it;
 - how you would know you were wrong.
+
+For example, "no GraphRAG in the chat path" is a good answer in Q39, if you also say why.
 
 Every answer uses **DocuMind AI**, the UK company from this track. It is a company platform for knowledge search, contract analysis and customer-support AI. It serves EU and UK tenants (customer companies) under GDPR (EU privacy law), with 50,000 PDFs and about 40 million chunks (text pieces) at peak.
 
@@ -87,6 +89,8 @@ Interviewers at this level usually look for four things:
 2. **Detail when asked.** When asked about one box, can you go down to the index field, the header, the policy setting or the token count?
 3. **Honest trade-offs.** Did you say what your design can't do, and what it costs per month?
 4. **Communication.** Could Sunita, the CEO, follow your summary? Could Nikhil build from your detail?
+
+For example, "we offer a dedicated stamp" doesn't help Sunita. "The bank gets its own copy of the system, at a higher price" does. Now Sunita can decide.
 
 Each question below has a **Short answer**, a **Full answer** with DocuMind diagrams, **What great candidates add** and **Red flags** (warning signs). It ends with two or three **Interviewer follow-up** questions with answers.
 
@@ -876,6 +880,10 @@ flowchart LR
 
 *Search is one of seven paths. Most real leaks between tenants come from the other six.*
 
+> **Interviewer:** "Your search has a tenant filter. Why do you show me six other paths?"
+>
+> **Candidate:** "Because the same text is also in the cache, the chat memory and the logs. If one of them doesn't ask who's there, the filter in the search can't help."
+
 The proof pack has four layers:
 
 **1. Design.** The tenant ID comes from DocuMind's member store, looked up from the checked token's user (subject) and issuer. It's never read from a web address, body or header. Every store is split by it:
@@ -1289,7 +1297,7 @@ The changes, in the order Manoj's team released them, with the reason for the or
 6. **Shorten the output.** `verbosity: low`, a length limit per route, and reasoning effort `none` or `low` where the model supports it.
 7. **Stream with status messages.** Agents feel TTFT. A status line appears within 300 ms.
 
-Set two separate time targets (SLOs, service level objectives): **p95 TTFT under 1.5 s** and **p95 total under 4 s** for the look-up route. The analysis route gets different, looser targets. One number for everything hides which route is slow.
+Set two separate time targets (SLOs, service level objectives): **p95 TTFT under 1.5 s** and **p95 total under 4 s** for the look-up route. The analysis route gets different, looser targets. One number for everything hides which route is slow. For example, a long contract analysis can make a quick look-up route seem slow, too.
 
 **What great candidates add:**
 - They protect quality while cutting delay. Each change is released only after a golden-set run, and the small-model route has its own accuracy target.
@@ -1455,6 +1463,10 @@ The maths decides the schedule (illustrative):
 | Indexing speed, 1,000 documents per batch, limited by partitions | often the real limit. Measure it. |
 | Realistic time with retries and checks | 1 to 2 weeks |
 
+> **Interviewer:** "The embedding takes two days. Why do you tell Sunita one to two weeks?"
+>
+> **Candidate:** "Because after the embedding come the indexing, the retries and the checks. And I don't switch before the new index is at least as good as the old one."
+
 Practical points:
 
 - **Embed again from stored text, not by reading the PDFs again.** The chunk text and metadata are already in the index (or a chunk store). Reading PDFs again would also change the chunks and confuse the comparison. Change one thing at a time.
@@ -1559,6 +1571,10 @@ quadrantChart
   PTU commitment: [0.6, 0.4]
   Fine-tune a small model: [0.9, 0.3]
 ```
+
+> **Interviewer:** "Why not the cheapest model for every question? That's one line in the config."
+>
+> **Candidate:** "Then the bill looks good on Monday, and Rekha gets the wrong clause on Tuesday. I send only the simple questions there, and the golden set tells me if that was right."
 
 The details that make the numbers real:
 
@@ -1769,8 +1785,6 @@ If a move isn't in shadow testing 90 days before, it goes on Vikram's risk list.
 ## Rapid-fire round
 
 These are quick questions with one-line answers. Use them to warm up.
-
-Short answers you should be able to say in one breath.
 
 | Question | One-line answer |
 |---|---|

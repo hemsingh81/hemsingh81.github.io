@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Twenty-two practical questions. They cover BM25 vs vectors, RRF maths, rerankers, HyDE, multi-query, step-back, parent-child, contextual retrieval and late chunking. They also cover HNSW tuning, quantisation, embedding again, tool calling, parallel tools, MCP, Text-to-SQL safety, memory, security trimming, caching and 429 errors. Each is answered with DocuMind's production fixes, with follow-up questions.
 ---
 
-This page gives you twenty-two practical questions about building a RAG system and running it with real users. Use it to practise explaining how to tune it and keep it safe and affordable.
+The candidate has an answer to everything. Hybrid search? Of course. A reranker? Since last year. "And how did you measure that?" the interviewer asks, and it gets very quiet. After this page, you can answer twenty-two practical questions about a RAG system with real users. For each choice, you name the setting, what it costs and the number that proves it.
 
 ## Learning objectives
 
@@ -70,6 +70,8 @@ flowchart TB
   E["5 · Evidence<br/>The metric before and after"]
   P --> M --> F --> T --> E
 ```
+
+For example, "we added a reranker" stops at step 2. "Recall@5 rose from 0.75 to 0.88, and each question waits a little longer" gets to step 5 ([Q19](#rag-interview-tier2)).
 
 ### The three parts of the bank
 
@@ -720,6 +722,10 @@ Use the road example from [Tier 1 Q15](#rag-interview-tier1). `m` is how many ro
 | `efConstruction` | Build | Graph quality, so recall at a given `efSearch` | Indexing time |
 | `efSearch` | Query | Recall | Query delay and CPU |
 
+> **Interviewer:** "Why don't you set all three to the maximum? Then you're safe."
+>
+> **Candidate:** "Then I pay with memory, build time and slower queries, and I don't know for what. I raise `efSearch` first, measure recall@50, and stop where it no longer helps."
+
 **DocuMind's tuning loop (month 5):**
 
 ```mermaid
@@ -1361,6 +1367,10 @@ On Azure AI Search, built-in ACL checks are GA in REST `2026-10-01`, using the u
 
 The citation disappeared, but the reworded content did not. Three users saw restricted HR content over nine days. Shweta treated it as a data breach.
 
+> **Interviewer:** "But nobody opened the HR document. They only read a few sentences. Is that really a leak?"
+>
+> **Candidate:** "Yes. The sentences were the secret. If you hide the link, the manager has still read about the plan."
+
 ```mermaid
 flowchart TB
   subgraph Wrong["Month 9: trimmed after retrieval"]
@@ -1391,7 +1401,7 @@ flowchart TB
 - The tenant and ACL filters are **required and built by code** from the checked token. A request without them fails closed (is refused).
 - Every store **made from** the documents needs the same trimming: semantic caches, memories, summaries, contextual text and test logs.
 - Removing access is delayed. If someone loses access at 10:00, a copied ACL may still allow it until the next refresh. For sensitive sources, refresh more often or add a live check on the final top 5.
-- Test **refusals**: a golden set of questions each user must **not** be able to answer.
+- Test **refusals**: a golden set of questions each user must **not** be able to answer. For example, the regional manager asks about the restructuring plan, and the test passes only if no HR chunk comes back.
 
 **Red flags:**
 - Filtering results after search, or only on the screen.
@@ -1489,7 +1499,7 @@ They were prompt caching, reranking that allowed 5 chunks instead of 40, and a s
 - **near-miss answers**: similar questions with different right answers ("Acme notice period" vs "Borealis notice period");
 - **leaks between tenants or users**, if the cache key ignores who asks;
 - **old answers** after documents change;
-- **permission drift**, if access changes after the answer was stored.
+- **permission drift**, if access changes after the answer was stored. For example, somebody left the HR team yesterday, and the cache still answers as before.
 
 In APIM, `llm-semantic-cache-lookup` uses a `score-threshold` where **lower is stricter**. Start around 0.05; above 0.2, wrong matches are a risk. **`vary-by`** splits the cache, for example by tenant.
 
@@ -1507,6 +1517,10 @@ flowchart TB
   C -->|"Yes"| A["Serve cached answer<br/>and log a cache hit"]
   G --> S["Store answer with<br/>cited doc versions"]
 ```
+
+> **Interviewer:** "Your cache has a high hit rate. Isn't that good news?"
+>
+> **Candidate:** "Not yet. The wrong Acme answer was a hit, too. So I read a sample of the hits and ask: was this the right contract?"
 
 **Where it's safe, and where it isn't:**
 

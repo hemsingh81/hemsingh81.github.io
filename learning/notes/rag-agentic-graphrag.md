@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why one retrieval per question fails on multi-hop, corpus-wide and low-confidence questions, how to route between Text-to-SQL, vector search and web search, how agentic retrieval in Foundry IQ (Azure AI Search) plans and runs subqueries, how corrective RAG and Self-RAG grade evidence and fall back, how to cap an agent's retrieval budget, how GraphRAG builds entity graphs and community summaries for global, local and DRIFT search, what its indexing really costs, and how to build it with Microsoft Agent Framework 1.0 or LangGraph 1.x.
 ---
 
-One search per question is not enough for some questions. This chapter shows you when to let the system search more than once, check what it found or use a graph.
+You ask a friend which train to take. The friend checks every timetable, twice, and gives you the right answer. The train left four minutes ago. After this chapter, you can decide which questions deserve more than one search, how to check what came back, and where the searching must stop.
 
 ## Learning objectives
 
@@ -55,7 +55,7 @@ Each one needs a different fix, and each fix costs more than one-shot RAG (one s
 
 ## The production AI failure
 
-This story shows answers that are correct but arrive far too slowly. It also shows questions that one search cannot handle.
+Three weeks, three failures. The first one begins with a loading circle that turns and turns.
 
 ### Month 7, week 1: the 15-second answers
 
@@ -145,8 +145,6 @@ flowchart TB
 
 Here you learn to route a question, plan several searches and grade the results. **GraphRAG** builds a map of the things in your documents and how they link.
 
-**Think of it like this:** a librarian may answer a simple question from one shelf. A harder one needs a plan, a few shelves and a check that the pages really answer it.
-
 > [!IMPORTANT]
 > Give every agent a search budget. Without a limit, it can keep searching while the user waits.
 
@@ -160,9 +158,7 @@ GraphRAG is like an **analyst** who read every document months ago and wrote a n
 
 All three are useful. The research assistant is slower and more expensive than the librarian. The analyst's notes cost a lot to write and go out of date. The design question is always the same: **which questions are worth which helper?**
 
-**In plain English:** some questions need one search. Some need several searches one after another. Some can only be answered by someone who has already read everything. Each kind needs a different helper. Call the expensive helpers only when the cheap one cannot do the job.
-
-Where this picture is wrong: a human assistant notices a wasted afternoon and stops. A loop run by a model has no sense of time or money. It stops only when your code makes it stop. Also, the analyst's notes do not update themselves when a new contract arrives.
+A human assistant notices a wasted afternoon and stops. A loop run by a model has no sense of time or money. It stops only when your code makes it stop. Also, the analyst's notes do not update themselves when a new contract arrives.
 
 **A real example.** Three questions from month 7, matched to their helper (example times):
 
@@ -172,7 +168,7 @@ Where this picture is wrong: a human assistant notices a wasted afternoon and st
 | "For each 2024 MSA supplier, is the 2026 amendment's cap lower?" | Research assistant: plan and fan out | 1 plan, then parallel subqueries | About 5 s |
 | "Top five themes across 10,000 contracts?" | Analyst: GraphRAG reports | None at question time | Seconds from cache; hours to build |
 
-> **Where this stops:** the ladder is about cost, not quality. A higher step is not "better RAG". On a one-fact question, an agent is slower and more expensive. It can also be less accurate, because each extra search brings in more believable but wrong text.
+> **Where this stops:** the ladder is about cost, not quality. A higher step is not "better RAG". On a one-fact question, an agent is slower and more expensive. It can also be less accurate, because each extra search brings in more believable but wrong text. For example, the notice period in the Acme MSA stands in one clause. Four more searches can only bring other companies' notice periods.
 
 ### Query routing
 
@@ -199,13 +195,19 @@ Three rules make routing safe:
 2. **Text-to-SQL never writes SQL against raw tables with a powerful login.** It runs as a read-only role over prepared views. It has row-level security per tenant, a time limit and a row limit. In [Chapter 9](#rag-tool-calling), DocuMind's Text-to-SQL writes a dangerous query, and the full defences are there. Do not release this route before you read it.
 3. **Web search is off unless a tenant turns it on, and it is never mixed silently with private documents.** Answers that use web results must say so. On Azure, web search is usually a tool in Foundry Agent Service or a remote web knowledge source in agentic retrieval. Availability, data rules and regions differ, so check the current docs before you turn it on for EU and UK customers.
 
-**In plain English:** a router is like a person at reception. It reads the question and sends it to the right desk before anyone does expensive work.
+"So the router answers the easy ones?" Divya asks.
+
+"It answers nothing," you say. "It has never seen a contract. It only knows which desk is the right one."
+
+"And it costs us a model call, every time?"
+
+"Yes. A small one, so that four of five questions don't pay for a big one."
 
 **An everyday picture:** the nurse at the front of a hospital emergency room who sorts patients. She spends two minutes with each and decides: a doctor, an X-ray or the emergency team. She does not treat anyone.
 
 She sends them. Send a twisted ankle to the emergency team and you waste an expensive team. Send a heart attack to the waiting room and the result is much worse.
 
-Where this picture is wrong: a nurse asks a follow-up question naturally. The router can only ask when `clarify` is one of its choices, so make sure it is.
+But a nurse asks a follow-up question naturally. The router can only ask when `clarify` is one of its choices, so make sure it is.
 
 **A real example.** Five questions reach the contract route in one minute on a Monday morning (example data):
 
@@ -267,13 +269,13 @@ The model chose a value; your code decided what the value meant.
 
 ### Agentic retrieval in Foundry IQ (Azure AI Search)
 
-You could build the plan-and-split loop yourself, and section 5 of the code part shows how. But Azure AI Search, now **Foundry IQ (Azure AI Search)**, has it built in as **agentic retrieval**.
+You could build the plan-and-split loop yourself, and section 4 of the code part shows how. But Azure AI Search, now **Foundry IQ (Azure AI Search)**, has it built in as **agentic retrieval**.
 
 **In plain English:** agentic retrieval is one search request that makes its own plan. A model cuts your question into smaller searches and runs them at the same time. It returns one joined, ranked set of evidence with a log of what it did.
 
 **An everyday picture:** a head chef in a restaurant kitchen. A table orders six dishes. The chef does not cook them one by one.
 
-She calls them to the grill, fry and pastry stations at once, and one tray comes back. Where this picture is wrong: the head chef tastes every plate before it goes out. The knowledge base does not judge if its joined results answer the question.
+She calls them to the grill, fry and pastry stations at once, and one tray comes back. But the head chef tastes every plate before it goes out. The knowledge base does not judge if its joined results answer the question.
 
 That grading is still your job, in the next two sections.
 
@@ -385,7 +387,7 @@ It is like a junior lawyer who brings a pile of files. Before writing the memo, 
 
 CRAG makes that check a step in the pipeline. It does not hope that the model notices.
 
-Where this picture is wrong: the senior lawyer knows the client and sees a wrong company by name. A reranker score only measures if the topic matches. So an assignment clause from the wrong supplier can score as high as one from the right supplier.
+But the senior lawyer knows the client and sees a wrong company by name. A reranker score only measures if the topic matches. So an assignment clause from the wrong supplier can score as high as one from the right supplier.
 
 That is why the middle band below asks a question that checks the company, and why company names are matched before search.
 
@@ -451,7 +453,7 @@ The model writes these marks itself. So it can decide when to search, write answ
 
 **An everyday picture:** video review in cricket. The umpire on the field gives a decision. A third umpire checks the video and changes it only with clear proof.
 
-The groundedness check is the third umpire for every claim in the answer. Where this picture is wrong: the third umpire has a camera that recorded what really happened. Your grader is another model reading the same text, and it can also be wrong. It is a second opinion, not the sure truth.
+The groundedness check is the third umpire for every claim in the answer. But the third umpire has a camera that recorded what really happened. Your grader is another model reading the same text, and it can also be wrong. It is a second opinion, not the sure truth.
 
 You cannot use the paper's trained model on an Azure OpenAI deployment, because the main models do not write Self-RAG's reflection tokens. Production systems copy the **structure** of Self-RAG: decide whether to search, grade relevance, check that the answer is supported, and check that it answers the question.
 
@@ -527,7 +529,7 @@ Two exits matter as much as the normal path:
 
 **In plain English:** you do not tell a model "keep going until you're done". You draw the agent as a flowchart with named boxes, fixed arrows and a counter on every loop. Then you write code that can only move along those arrows.
 
-**An everyday picture:** railway signals. Trains run only on built track, signals decide which way they go, and a train can go round a loop only as many times as the timetable allows. Where this picture is wrong: a signal worker can stop everything by hand in an emergency.
+**An everyday picture:** railway signals. Trains run only on built track, signals decide which way they go, and a train can go round a loop only as many times as the timetable allows. But a signal worker can stop everything by hand in an emergency.
 
 Your graph has no person at the switch, so the emergency exits (Abstain, Clarify) must be drawn in from the start.
 
@@ -545,7 +547,7 @@ Your graph has no person at the switch, so the emergency exits (Abstain, Clarify
 
 Seven steps, two searches, no answer writing, and every step is in the trace (step log) with its counter. When Rekha asks "why did it say not found?", the answer is a table, not a guess.
 
-> **Where this stops:** a state machine makes failures visible and limited. It does not make the graders correct. Every new arrow is also a new path to test. Each one needs a golden-set question that uses it, or it will run for the first time in production.
+> **Where this stops:** a state machine makes failures visible and limited. It does not make the graders correct. Every new arrow is also a new path to test. Each one needs a golden-set question that uses it, or it will run for the first time in production. For example, the arrow from LlmGrade to Abstain needs a question where every middle-band chunk gets a "no".
 
 **Edge cases and exceptions:**
 
@@ -573,7 +575,11 @@ Nikhil's 15-second loop had no budget. The model kept calling `search_contracts`
 | Tokens added to context from search | 6,000 | 16,000 | Bigger context costs more and spreads the model's attention (things in the middle get lost) |
 | Real time for search | 2 s | 6 s | Fits the p95 target including writing |
 
-When a budget runs out, the agent does not fail. It **answers with what it has and says what is missing** ("I compared 14 of the 17 suppliers; 3 amendments weren't found"). A partial, honest answer is better than a timeout.
+When a budget runs out, the agent does not fail. It **answers with what it has and says what is missing** ("I compared 14 of the 17 suppliers; 3 amendments weren't found").
+
+"Fourteen of seventeen?" Divya says. "A customer will call that half an answer."
+
+"A customer called 38 seconds a crash," Manoj says. "This one comes in time, and it says which three to look for."
 
 Three methods brought the multi-step p95 from 15 s to about 5 s (example numbers from DocuMind's tests):
 
@@ -604,11 +610,7 @@ gantt
 
 > **Aha!** Most of the time in an agent loop is **the model thinking between tool calls**, not the tools. A few big steps at the same time are better than many small steps one after another. That is why one planning call followed by parallel subqueries is the default shape for multi-step search.
 
-**In plain English:** a budget is a hard stop written in code: this many searches, this many tokens, this many seconds. When it is reached, the agent answers with what it has and says what it could not do.
-
-**An everyday picture:** a builder's fixed price with a maximum. When the money is used up, the work stops and you get a list of what was not done, not a surprise bill. Where this picture is wrong: a builder can phone you to ask for more.
-
-The agent cannot, so the "here's what's missing" sentence in its answer is that phone call.
+**An everyday picture:** a builder's fixed price with a maximum. When the money is used up, the work stops and you get a list of what was not done, not a surprise bill. But a builder can phone you to ask for more. The agent cannot, so the "here's what's missing" sentence in its answer is that phone call.
 
 **A real example.** The 17-supplier comparison under the multi-step budget from section 4 of the code part: 8 tool calls, 6 seconds, 16,000 context tokens. Each search counts as 4,000 tokens and each list call as 500.
 
@@ -648,7 +650,7 @@ A comparison: one-shot RAG is searching a library for the right page. GraphRAG i
 
 When someone asks "what are the big themes?", you read the reports, not the books.
 
-**In plain English:** GraphRAG reads every document first with an LLM. It writes down who and what is connected, groups those links into topics, and writes a summary of each topic. Then it answers questions about the whole collection from the summaries. Where this picture is wrong: real analysts notice when a new book arrives. GraphRAG's notes do not change until the next build, and you pay the analysts by the page every time you rebuild.
+But real analysts notice when a new book arrives. GraphRAG's notes do not change until the next build, and you pay the analysts by the page every time you rebuild.
 
 #### The indexing pipeline
 
@@ -752,9 +754,11 @@ For Sunita's question, global search returns themes. Examples are "data-protecti
 
 Rekha checks the themes against some contracts and agrees with four of the five. The fifth mixes two different ideas, a known weakness of making summaries of summaries.
 
+"Four out of five," Sunita says. "I had worse marks at school."
+
 #### The indexing cost, with illustrative maths
 
-This is where the argument in week 2 became strong. Here is the maths Manoj wrote on the whiteboard. Every number is an **example**: token counts depend on your prompts, chunk size, entity types and model, and this site does not quote prices.
+"It's an index," Sunita says in week 2. "How expensive can an index be?" Manoj picks up a pen. Here is the maths from the whiteboard. Every number is an **example**: token counts depend on your prompts, chunk size, entity types and model, and this site does not quote prices.
 
 **Document set:** 10,000 contracts × 25 pages × 500 tokens per page = **125 million tokens**.
 
@@ -790,7 +794,7 @@ And time: take an example quota of 2 million tokens per minute. Then 1.59 billio
 
 The first build is not the only cost:
 
-- **Updates.** New contracts arrive every day. The library can update in parts, but new entities can change communities, and changed communities need new reports. Before you plan around it, check the current docs for how this works in 3.x.
+- **Updates.** New contracts arrive every day. The library can update in parts, but new entities can change communities, and changed communities need new reports. For example, one contract with a new supplier adds points to the graph, and the reports around them change. Before you plan around it, check the current docs for how this works in 3.x.
 - **Prompt tuning.** The default extraction prompts are general. Contract entities need adjusted prompts (the library has an auto-tuning step), and every prompt change means extracting again.
 - **Model changes.** A new extraction model means a new graph.
 - **Query cost.** Global search reads many community reports. At level 1 with, say, 1,200 reports of about 1,000 tokens each, one question reads more than a million tokens. That is fine for a weekly board report and far too much for a chat box with thousands of users.
@@ -826,7 +830,7 @@ Measure how many on the 5% pilot before you decide.
 - **Most questions are single look-ups.** "What's the notice period in this contract?" is cheaper, faster and better cited with hybrid search plus a reranker.
 - **The documents change daily** and answers must show today's documents.
 - **You need exact quotes.** Community reports are rewordings of rewordings. Legal answers must cite the clause, not a summary of a group.
-- **Permissions differ inside the document set** and you cannot afford a graph for each permission group.
+- **Permissions differ inside the document set** and you cannot afford a graph for each permission group. For example, if only some lawyers may open the dispute files, those files need a graph of their own.
 - **Your entity types are unclear.** If you cannot say which entities and relationships matter, extraction makes a noisy graph, and the summaries are noisy too.
 - **The budget cannot pay for rebuilds.** Before you commit, run a pilot on 5% of the documents, with the real prompts. It shows you the real cost per million tokens of source text.
 
@@ -866,9 +870,17 @@ quadrantChart
 
 ## Boundaries, trade-offs and anti-patterns
 
-This section says when these extra steps pay off. Most simple questions don't need them.
+Every step up the ladder costs seconds or tokens. So ask first what the step buys.
 
 ### When to use it
+
+"So we switch the agent on for everybody?" Divya asks.
+
+"For one question in five," you say.
+
+"And the other four?"
+
+"They keep their answer in under 3 seconds, with one search."
 
 - **A router: almost always,** once you have more than one kind of question. It is one fast call, and it stops expensive paths from running on easy questions.
 - **Agentic retrieval (plan and split)** when many questions compare, list then check, or follow references across documents. Start with Foundry IQ knowledge bases at `low` effort before you write your own loop.
@@ -878,7 +890,7 @@ This section says when these extra steps pay off. Most simple questions don't ne
 
 ### When NOT to use it
 
-- **Do not make every question agentic.** At DocuMind, 80% of contract questions were single-step. An agent loop would have tripled their time and token cost.
+- **Do not make every question agentic.** At DocuMind, 80% of contract questions were single-step. An agent loop would have tripled their time and token cost. For example, "What's the notice period in the Acme MSA?" would wait three times as long for the same clause.
 - **Do not let the model control the loop budget.** "Stop when you have enough" in a prompt is not a budget. Counters in code are.
 - **Do not use the public web for private questions.** CRAG's web step is right for open public questions and wrong for "what does my contract say?".
 - **Do not use GraphRAG as a better vector index.** For single look-ups, hybrid search with a reranker is cheaper, more up to date and better cited.
@@ -915,9 +927,13 @@ Then a hybrid search for the fix, filtered by firmware version. The router keeps
 
 ## Architecture decision matrix
 
-Use these tables to match a type of question to a method.
+Two tables. The first one asks what the question needs, the second one asks who builds the loop.
 
 ### Which pattern for which question
+
+Rekha puts a finger on the row "Weak or missing evidence". "Four of these six *answer anyway*?"
+
+"Yes," you say. "They don't know that they found nothing. Only the checks know it. That's why the checks sit on top of every route."
 
 | | One-shot hybrid RAG | Agentic retrieval | CRAG and Self-RAG checks | GraphRAG global | GraphRAG local or DRIFT | RAPTOR |
 |---|---|---|---|---|---|---|
@@ -932,6 +948,10 @@ Use these tables to match a type of question to a method.
 | DocuMind use | Default | `multi` route | All routes | Weekly insights job | Pilot only | Not adopted |
 
 ### Build vs buy for the loop
+
+"If I take the first column, I never build a loop again?" Nikhil asks.
+
+"You never build the planning again," you say. "But read the row about grading. It says *yours*, three times."
 
 | | Foundry IQ knowledge base | Microsoft Agent Framework 1.0 | LangGraph 1.x |
 |---|---|---|---|
@@ -1099,7 +1119,7 @@ def kb_retrieve(messages: list[dict], user_token: str, effort: str = "low") -> d
     return result
 ```
 
-Log the activity log with every request. It is the only way to see which subqueries the planner wrote when an answer goes wrong.
+Log the activity log with every request. It is the only way to see which subqueries the planner wrote when an answer goes wrong. For example, it showed Anjali why a list of 17 suppliers came back with 15.
 
 ### 3. CRAG and Self-RAG checks as a LangGraph 1.x graph
 
@@ -1175,7 +1195,7 @@ The counters are the budget. `recursion_limit` is the safety belt in case a late
 
 ### 4. The same agent with Microsoft Agent Framework 1.0
 
-DocuMind's production agent is .NET. The search tools force the budget themselves, so the model cannot talk its way past it. Agent Framework type and method names below are **shape only — check the current docs**. The framework's API became stable at 1.0, but extension method names have changed between releases.
+DocuMind's production agent is .NET. The search tools force the budget themselves, so the model cannot talk its way past it. Agent Framework type and method names below are **shape only — check the current docs**. The framework's API became stable at 1.0, but extension method names have changed between releases. Look at what `Check` returns: sentences that the model can read, not errors.
 
 ```csharp
 using System.ComponentModel;
@@ -1306,9 +1326,13 @@ graphrag query --root ./tenant-0042 --method global "What are the top five recur
 graphrag query --root ./tenant-0042 --method drift "Which suppliers have unusual liability terms, and how do they differ?"
 ```
 
-Before the first full build, run the whole pipeline on a 5% sample. Record total tokens per million tokens of source text. Multiply by the full document set and how often you rebuild. Put that number, not a guess, into the business case.
+"What will the insights page cost us?" Sunita asks. "Ask me after the 5% sample," Manoj says.
+
+Before the first full build, run the whole pipeline on that sample. Record total tokens per million tokens of source text. Multiply by the full document set and how often you rebuild. Put that number, not a guess, into the business case.
 
 ### Production checklist
+
+"Which of these points stops the Norrvik answer?" Rekha asks. Three of them do: the company table, the evidence grade, and "not found" as a normal result. Find them first.
 
 - [ ] A router with a fixed list of routes sits before search. Unknown or failed decisions go to the single-step route.
 - [ ] Self-query returns values only for approved fields. Code builds every filter and always adds the tenant and permission limits.
@@ -1328,7 +1352,7 @@ Before the first full build, run the whole pipeline on a 5% sample. Record total
 
 ## War stories
 
-These stories show agents and graphs going wrong in ways a demo would not show.
+A short demo would have hidden all three of these problems.
 
 > [!WARNING]
 > A summary built from many customers' documents can leak one customer's facts to another. Filtering the search alone does not stop this.

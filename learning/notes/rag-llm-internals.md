@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why the DocuMind prototype miscounted invoice lines, lost an answer in the middle of a 40-chunk prompt, gave different answers on every run, silently cut a termination clause and froze behind a proxy, and the mechanics that explain all five, from BPE tokenisation, logits and self-attention to the KV cache, lost in the middle, sampling, reasoning effort and SSE streaming.
 ---
 
-A model that answers well in a demo can still miscount, forget or change its mind. This chapter shows you how a model works inside, so you can see why, and fix your design.
+Ask a child how many r's there are in "strawberry". A finger goes along the word, and the answer is three. A model that can write a whole poem about that strawberry may still get the number wrong. After this page, you can say why a model miscounts, forgets and changes its mind. And you can build your system so that a small mistake stays small.
 
 ## Learning objectives
 
@@ -61,7 +61,7 @@ Key facts, as of December 2026:
 
 ## The production AI failure
 
-This story shows five failures in one demo. Keep them in mind, because the chapter explains each one.
+Count the failures while you read. The rest of the chapter explains each one.
 
 ### Week 1, Thursday 14:00: the demo
 
@@ -182,7 +182,7 @@ A rare word is several pieces. A new word still works. In the worst case you spe
 
 A tokenizer does this. It turns text into a list of **token IDs** from a fixed vocabulary (word list). Modern models often have around 100,000 to 200,000 entries. The model only ever sees those IDs.
 
-The comparison is not exact. A traveller with such a book can still read out the letters when needed. The model cannot look inside a token. It had to learn the letters in `berry` from its training text, and it can be wrong.
+But a traveller with such a book can still read out the letters when needed. The model cannot look inside a token. It had to learn the letters in `berry` from its training text, and it can be wrong.
 
 #### Byte-pair encoding, worked by hand
 
@@ -321,9 +321,7 @@ Set chunk size in tokens, not characters, so every language gets the same room.
 
 **An example from daily life:** a print shop charges per page. Pages you bring to be read are cheap. Pages it already scanned this morning are cheaper still.
 
-Pages it writes for you cost several times more. The comparison is not exact. The print shop gives you every page it wrote.
-
-A reasoning model charges you for pages you never see.
+Pages it writes for you cost several times more. But the print shop gives you every page it wrote. A reasoning model also charges you for pages that you never see.
 
 #### The rules of thumb
 
@@ -363,7 +361,11 @@ pie title One demo question, about 10,300 input tokens
 
 *88% of the input was found text, and most of it was not useful. Better search is the biggest way to save money in RAG.*
 
-The model wrote an answer of 140 tokens. The prices here are illustrative, **not real**: input £2.00 per million tokens, output £8.00 per million. At these prices, one question costs about **2.2p**. DocuMind's first large customer expects 20,000 questions each working day. So:
+The model wrote an answer of 140 tokens. The prices here are illustrative, **not real**: input £2.00 per million tokens, output £8.00 per million. At these prices, one question costs about **2.2p**.
+
+"2.2p? That's nothing," says Sunita.
+
+"Our first large customer expects 20,000 questions each working day," says Manoj. "Please read the last column."
 
 | Design | Input tokens per question | Illustrative cost per question | Per day at 20,000 | Per 22-day month |
 |---|---|---|---|---|
@@ -392,7 +394,7 @@ When search gets only the needed text, the 140 output tokens are a fifth of the 
 
 **Edge cases and exceptions:**
 
-- **Tokens you did not write.** Tool definitions and JSON schemas are sent on every call. An agent with many tools can use thousands of input tokens before it reads the question. Send only the tools that one type of request needs ([Where the tokens went](#rag-tool-calling/h-where-the-tokens-went)).
+- **Tokens you did not write.** Tool definitions and JSON schemas are sent on every call. An agent with many tools can use thousands of input tokens before it reads the question. For example, somebody only wants a new password, and the request carries the descriptions of all the contract tools. Send only the tools that one type of request needs ([Where the tokens went](#rag-tool-calling/h-where-the-tokens-went)).
 - **Retries are charged twice.** A request that timed out on your side may still have finished, and been charged, on the provider's side. Log request IDs and compare your usage with the bill.
 
 > **Mini-challenge:** another company's model has input and output prices that are both 30% lower. You test it on DocuMind's golden set (checked test questions). It needs the top 10 chunks (about 6,000 input tokens) to be as accurate as the current model. The current model needs only the top 5 (3,600 tokens). Use the illustrative prices above, with no cache. Is it cheaper per question?
@@ -422,7 +424,7 @@ People who are new to LLMs often mix up two different things that are both calle
 
 **An example from daily life:** a library has a person who files books and a storyteller. The first files every book by subject, so you can find similar ones. The storyteller reads what you give them and tells you what comes next.
 
-You would not ask the filer for a story. The comparison is not exact: at DocuMind they are not one person with two jobs. `text-embedding-3-large` and the GPT-6.x chat model are separate models, trained separately.
+You would not ask the filer for a story. And at DocuMind they are not one person with two jobs. `text-embedding-3-large` and the GPT-6.x chat model are separate models, trained separately.
 
 They have the same kind of design, but not the same learned values (weights).
 
@@ -497,7 +499,7 @@ Think of a meeting where each person (a token) has three cards:
 
 Every person compares their query with everyone's keys. They decide how much attention to give each person, and leave with a mix of their values, weighted by that attention. In a generative model there is one rule: **you can only look at people who spoke before you** (this is called causal masking). That is self-attention.
 
-The comparison is not exact. In a real meeting you choose whom to listen to, and you can change your mind. In the model, the cards come from learned matrices (tables of numbers) that are fixed at training time. Many of these meetings (called heads) run at the same time in every layer.
+In a real meeting you choose whom to listen to, and you can change your mind. The model can't: the cards come from learned matrices (tables of numbers) that are fixed at training time. Many of these meetings (called heads) run at the same time in every layer.
 
 #### The maths, small enough to do by hand
 
@@ -594,13 +596,15 @@ Making the prompt 65% shorter cuts the attention calculation by about 88%. Optim
 - Plating (decode) is one dish at a time from the prepared trays.
 - The trays on the counter are the KV cache. Counter space is limited, so one very big order leaves less room for others.
 
-The comparison is not exact. A kitchen can use cut onions in any dish. Prompt caching only reuses the *start* of a prompt. From the first difference onwards, nothing is reused.
+But a kitchen can use cut onions in any dish. Prompt caching only reuses the *start* of a prompt. From the first difference onwards, nothing is reused.
 
 #### The context window is a budget, not a container
 
 A model's **context window** is the largest number of tokens it can handle in one request: input, output and hidden reasoning together. On GPT-6.x the total is about 1,050,000 tokens, with at most 922,000 input and 128,000 output. You cannot use both maximum values at once.
 
-Teams often forget three things about the window:
+"A million tokens! Then we can send everything," says Divya.
+
+"You can send it," you say. "But the answer and the hidden thinking need room in the same window." Teams often forget three things about it:
 
 1. **It is shared.** A 900,000-token prompt leaves little room for output and reasoning.
 2. **It is a strict check.** Too much input fails with a 400 error. If the output budget runs out, the Responses API can return HTTP 200 (success) with `status: "incomplete"`. Your code must check.
@@ -652,7 +656,7 @@ Memory per token is:
 | 100,000 tokens | about 33 GB |
 | 900,000 tokens | about 295 GB |
 
-That is for **one** request, on GPUs that also hold the model itself. Providers use smaller number formats, move data between memory types and use many GPUs to make million-token windows possible. But a 900,000-token prompt still uses much more hardware, for much longer, than a 4,000-token one.
+That is for **one** request, on GPUs that also hold the model itself. Providers use smaller number formats, move data between memory types and use many GPUs to make million-token windows possible. But look at the last row again. In this imagined model, that one request fills as much memory as 225 requests of 4,000 tokens each.
 
 So answers are slower, there are limits on tokens per minute, and you pay per token.
 
@@ -674,7 +678,9 @@ Here is the 14:20 request, with an illustrative limit of 8,000 tokens in the saf
 2. It removes 2,300 tokens. Each chunk is about 226 tokens (9,050 ÷ 40), so that is about the last ten chunks, including the end of the termination section.
 3. The model summarises what it got. The answer reads well and looks complete, but clause 14.4 is missing. Nothing is logged.
 
-The new `fit_chunks` step gets the same 8,000 tokens. It keeps whole chunks, best reranker score first, and logs about ten dropped IDs. One of them belongs to the MSA that the user named. So the answer says that it could not fit the whole agreement, and does not pretend.
+The new `fit_chunks` step gets the same 8,000 tokens. It keeps whole chunks, best reranker score first, and logs about ten dropped IDs. One of them belongs to the MSA that the user named. So the answer says that it could not fit the whole agreement.
+
+"I can work with that," says Rekha. "If you tell me that a page is missing, I go and read it. If you don't, I never look."
 
 > **Limits of a big window:**
 >
@@ -702,11 +708,9 @@ On GPT-5.6 and later, explicit breakpoints let you choose where the cached part 
 
 **In plain English:** models do not read long prompts evenly. They use what is at the start and end of the context more reliably than what is in the middle. So *where* you put a fact affects whether the model uses it.
 
-**An example from daily life:** a juror (a member of a court jury) is at a three-day trial. The juror remembers the first and last speeches well. But they remember little of the witness on Tuesday afternoon. The comparison is not exact.
+**An example from daily life:** a juror (a member of a court jury) is at a three-day trial. The juror remembers the first and last speeches well. But they remember little of the witness on Tuesday afternoon.
 
-The juror forgets over time. The model has every token in front of it at once, with nothing lost. It is not forgetting.
-
-It is how its attention gets spread, and experts still argue about the cause.
+The juror forgets over time. The model doesn't: it has every token in front of it at once, with nothing lost. The problem is how its attention gets spread, and experts still argue about the cause.
 
 #### The research
 
@@ -820,7 +824,7 @@ flowchart LR
 
 *The sampler runs once for every output token. Penalties and temperature change the scores, top-p removes the unlikely ones, and then a random draw picks the token.*
 
-The comparison is not exact. A raffle happens once. The model draws for every token, and each draw changes the next one. If one early pick is odd, "thirty" instead of "ninety", the rest of the sentence follows it smoothly.
+But a raffle happens once. The model draws for every token, and each draw changes the next one. If one early pick is odd, "thirty" instead of "ninety", the rest of the sentence follows it smoothly.
 
 #### Temperature
 
@@ -840,7 +844,7 @@ An example with three possible tokens after "terminate on" and their logits: `90
 
 At 1.0, about one run in three picks something other than `90`. That is the 14:15 failure: the right answer was the favourite, but the draw was very open.
 
-Pankaj's Friday printout comes from the same table. His agents ask one question three times. The chance that all three answers say `90` is:
+On Friday, Pankaj puts a printout on your desk. "My agents asked one question three times," he says. "Why can't they get one answer three times?" The reason is in the same table. The chance that all three answers say `90` is:
 
 - 0.63 × 0.63 × 0.63, about **0.25**.
 
@@ -861,7 +865,7 @@ Both reduce repetition. They lower the scores of tokens that are already in the 
 - **Presence penalty** takes a fixed amount from any token that has appeared at least once. It pushes the model towards new topics.
 - **Frequency penalty** takes an amount based on how many times the token has appeared. It stops the same word being used again and again.
 
-For reading out facts and for RAG answers, keep both at 0. A penalty for repeating can stop the model from repeating the exact clause number or product code that it should quote.
+For reading out facts and for RAG answers, keep both at 0. A penalty for repeating can stop the model from repeating the exact clause number or product code that it should quote. For example, a good answer needs "14.2" three times, and the penalty makes the third one less likely.
 
 > **Limits of temperature:** low temperature makes answers vary less. It does not fix a wrong favourite. If search missed the clause, temperature 0 gives the same wrong answer every time. Some models do not accept temperature. Then your tools are effort, structured outputs and the prompt itself.
 
@@ -893,9 +897,7 @@ So **temperature 0 does not promise identical output**. Plan for differences: lo
 
 **An example from daily life:** asking a receptionist or a senior lawyer. "Where's the lift?" gets a quick answer from the receptionist. Ask the lawyer, and they open a file, think about three meanings of "lift" and charge you for an hour.
 
-Choosing the reasoning effort is choosing who answers. The comparison is not exact. You can tell a lawyer to be brief, and they will.
-
-Effort is only a hint, not a limit. The amount of thinking changes from question to question. So `max_output_tokens` is your only hard limit on the bill.
+Choosing the reasoning effort is choosing who answers. But you can tell a lawyer to be brief, and they will. Effort is only a hint, not a limit. The amount of thinking changes from question to question. So `max_output_tokens` is your only hard limit on the bill.
 
 #### What changes
 
@@ -943,7 +945,7 @@ stateDiagram-v2
 
 *A reasoning request can use all its output budget before it writes even one word you can see. It still returns HTTP 200. So check `status` and the output, not only the HTTP code.*
 
-> **War story:** in month 2, DocuMind's support bot answers "How do I reset my password?" with a reasoning model at `high` effort. Each answer takes 9 seconds and is charged for about 1,800 output tokens, of which 1,700 are hidden reasoning. [Chapter 3](#rag-context-engineering) tells the story and the routing fix (send each question to suitable settings). How to prompt reasoning and chat models differently is in [Prompting reasoning models vs chat models](#azure-prompt-engineering/h-part-3-prompting-reasoning-models-vs-chat-models).
+> **War story:** in month 2, DocuMind's support bot answers "How do I reset my password?" with a reasoning model at `high` effort. Each answer takes about 11 seconds and is charged for about 1,800 output tokens, of which 1,700 are hidden reasoning. [Chapter 3](#rag-context-engineering) tells the story and the routing fix (send each question to suitable settings). How to prompt reasoning and chat models differently is in [Prompting reasoning models vs chat models](#azure-prompt-engineering/h-part-3-prompting-reasoning-models-vs-chat-models).
 
 #### A real-life worked example: the password reset, priced
 
@@ -951,7 +953,7 @@ Now price the month 2 story above at this chapter's illustrative output price of
 
 | Setting | Output tokens | Illustrative output cost per answer | Per 1,000 FAQ answers | Time to answer |
 |---|---|---|---|---|
-| `high` effort | about 1,800 (1,700 hidden) | £0.0144 | £14.40 | about 9 seconds |
+| `high` effort | about 1,800 (1,700 hidden) | £0.0144 | £14.40 | about 11 seconds |
 | `none` effort, same answer text | about 100 to 150 | about £0.001 | about £1 | a second or two (illustrative) |
 
 The answer is the same, but the output costs about fifteen times more. [Chapter 3](#rag-context-engineering) sends easy questions to a lower effort.
@@ -983,7 +985,7 @@ The screen must never show an incomplete response as a finished review. An empty
 
 **An example from daily life:** waiters pass soup from the kitchen, one bowl at a time, from hand to hand. If one waiter waits to fill a big pot before moving on, the guest gets everything at once, at the end, and it is cold.
 
-The comparison is not exact. Waiters get tired, but an open connection does not. Still, load balancers and proxies do close quiet connections after a time. That is why we send heartbeats.
+Waiters get tired, and an open connection doesn't. But load balancers and proxies close a connection that is quiet for too long. That is why we send heartbeats.
 
 #### What SSE is
 
@@ -1002,14 +1004,16 @@ data: {"type":"response.completed","response":{"status":"completed","usage":{...
 
 This shows the shape only. The Responses API streams typed events, such as text pieces (deltas) and a final "completed" event. Chat Completions streams `data:` chunks and ends with `data: [DONE]`. Check the current docs for the full list of events. Two details matter for production:
 
-- **Errors can arrive inside a 200.** A stream can start with HTTP 200 and later send an `error` event. Your client must handle errors in the middle of the stream, not only when it connects.
+- **Errors can arrive inside a 200.** A stream can start with HTTP 200 and later send an `error` event. For example, half a sentence about a notice period is already on the screen, and then the error comes. Your client must handle errors in the middle of the stream, not only when it connects.
 - **Usage arrives at the end.** Token counts come with the last event. If the client disconnects early, log what you can and check against the billing numbers.
 
 The beginner guide is in [Part 5: Streaming, so users see words immediately](#azure-api-calls/h-part-5-streaming-so-users-see-words-immediately).
 
 #### Why the demo froze: buffering between the model and the browser
 
-SSE only works if **every step on the path** (hop) passes the data on as soon as it arrives.
+"But I turned streaming on," says Nikhil.
+
+"You did, and it worked," says Manoj. "Follow event 1 in the picture. It leaves the model after 1.2 seconds. Then see where it stops." SSE only works if **every step on the path** (hop) passes the data on as soon as it arrives.
 
 ```mermaid
 sequenceDiagram
@@ -1075,13 +1079,15 @@ The long loading wait comes back. A rule that reads the whole body makes the gat
 
 ### 10. The current model landscape, as of December 2026
 
-Model names on Microsoft Learn change every month. So this table shows one moment, December 2026. Check the models page before you choose.
+"So which model is the best one?" asks Sunita.
+
+"In December 2026? I can show you a table," says Vikram. "Next month, please ask again." So check the models page on Microsoft Learn before you choose.
 
 **In plain English:** model names, limits and supported settings change every few months. Treat any table of models as a picture of one date. Keep your model choice in settings that you test, not fixed in code.
 
 **An example from daily life:** a train timetable is right on the day it is printed. Later, some trains are removed. Check the live departure screen, not last year's paper.
 
-The comparison is not exact. A replacement train still goes to the same station. A new model can answer the same prompt differently under the same deployment name.
+But a replacement train still goes to the same station. A new model can answer the same prompt differently under the same deployment name.
 
 | Family | Examples | Context window | Notes |
 |---|---|---|---|
@@ -1179,10 +1185,12 @@ This section says when these ideas matter, and what goes wrong at the limits.
 
 ### When to use it
 
-Use what you learned in this chapter whenever you design or debug anything that calls a model:
+"Do I need all this for one small feature?" asks Nikhil.
+
+"Does it call a model?" you ask. "Then yes." In practice, it means six habits:
 
 - **Plan in token counts**: budgets, limits, delay and cost, measured with the model's own tokenizer.
-- **The model for language, code for maths**: the model reads, extracts and explains. Code adds, counts and compares dates.
+- **The model for language, code for maths**: the model reads, extracts and explains. Code adds, counts and compares dates. For example, the model finds the 23 lines on invoice 4471, and code adds them up.
 - **Low temperature (0 to 0.3) for answers based on sources, and for extraction**, where supported. Use higher values only for drafting.
 - **Choose reasoning effort per feature**: `none` or `low` for FAQs, `medium` or `high` for analysis with several steps, `xhigh` and `max` offline.
 - **Prompt caching for any unchanging start of 1,024+ tokens** that is reused before the cache expires.
@@ -1190,14 +1198,20 @@ Use what you learned in this chapter whenever you design or debug anything that 
 
 ### When NOT to use it
 
+"The window holds a million tokens, and we send 3,600," says Sunita. "Isn't that a waste?"
+
+"We pay for what we send, not for what fits," says Vikram. More things that look clever and aren't:
+
 - **Do not fill the context just because the window is big.** A 1M-token window is a top limit, not a goal ([Chapter 2](#rag-vs-long-context)).
 - **Do not ask the model to do sums with a prompt.** For invoices, totals and dates, a check in code is cheaper and correct.
 - **Do not treat temperature 0 as a promise of the same output**, and do not compare outputs byte by byte.
 - **Do not use high reasoning effort by default.** It multiplies cost and delay.
 - **Do not read NIAH results as proof** that the model can reason over long text.
-- **Do not stream to a program** that needs the whole JSON. Use structured output.
+- **Do not stream to a program** that needs the whole JSON. For example, a payment system can do nothing with half an invoice. Use structured output.
 
 ### Hard boundaries and failure modes
+
+Read the third column first: how do you notice it? In the second row, the honest answer is "you don't". That row took clause 14.4 away.
 
 | Boundary | What fails | How you notice | Mitigation |
 |---|---|---|---|
@@ -1227,6 +1241,10 @@ These tables help you choose settings and designs. Start with the row closest to
 
 ### Prompt size: how much context to send
 
+"More chunks, better answers. Isn't it so?" asks Divya.
+
+"Until the right chunk gets lost between them," says Anjali. "Look at the risk column. It's lowest in the second row."
+
 | Option | Input tokens per question (DocuMind, illustrative) | TTFT | Lost-in-the-middle risk | Cost | When to choose |
 |---|---|---|---|---|---|
 | 40 raw chunks (prototype) | about 10,300 | Medium | High | High | Never in production |
@@ -1247,6 +1265,8 @@ This needs two things: nothing personal or time-based before the document, and q
 
 ### Sampling settings by task
 
+The lower the row, the more freedom the model gets. A notice period needs none. A list of new ideas can have a lot.
+
 | Task | Temperature (where supported) | Top-p | Penalties | Reasoning effort | Structured output |
 |---|---|---|---|---|---|
 | Answers from sources, with citations | 0–0.2 | default | 0 | `low` or `none` | Recommended, to link citations |
@@ -1256,6 +1276,8 @@ This needs two things: nothing personal or time-based before the document, and q
 | Finding ideas and rewriting | 0.8–1.0 | 0.9–0.95 | optional | `none` | No |
 
 ### Streaming transport
+
+Who is waiting? If it's a program, take the first row. If it's a person in a chat, take the second.
 
 | Option | Pros | Cons | Use when |
 |---|---|---|---|
@@ -1351,7 +1373,7 @@ public static class AiClients
 
 ### 2. Count tokens and never truncate silently
 
-The fix for clause 14.4 is a budget step that **drops whole items by priority and reports what it dropped**. It does not cut text at some random token.
+The fix for clause 14.4 is a budget step that **drops whole items by priority and reports what it dropped**. It does not cut text at some random token. In the code, look for the list `dropped`: the demo had nothing like it.
 
 **Python** (`tiktoken`; `o200k_base` is the encoding for recent OpenAI models, but check which one your model uses):
 
@@ -1678,6 +1700,10 @@ By default, never log the text of prompts or answers. The reasons are in [Part 1
 
 ### Production checklist
 
+"Twelve points. Where do I start?" asks Nikhil.
+
+"With the second one," you say. "The other mistakes in the demo, we could see. That one, nobody saw."
+
 - [ ] Tokens are counted with the model's tokenizer. Every prompt has a budget with space for output and reasoning.
 - [ ] No silent cutting: whole chunks are dropped by priority, and logged.
 - [ ] `status` or finish reason is checked on every response. Incomplete answers are never shown as complete.
@@ -1693,7 +1719,7 @@ By default, never log the text of prompts or answers. The reasons are in [Part 1
 
 ## War stories
 
-This story shows a check that seemed to work and did not. The model kept agreeing with the written total.
+Three short stories. In each of them, somebody was sure that it worked.
 
 > **War story:** *The invoice check that always agreed.* A finance team asked a chat model to "check the total" on supplier invoices. It agreed with the written total almost every time, even on invoices with errors added on purpose. The most likely words after "The stated total of £12,480.00 is" were "correct". They moved the sum into code and asked the model only to explain differences. This caught every added error. **Lesson:** a model that is asked to check a number it has just seen tends to agree. Calculate first, then explain.
 

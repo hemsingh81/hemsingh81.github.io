@@ -1,31 +1,39 @@
 LabFilm.kit("rag-interview-tier2", `
 # rag-interview-tier2 | 📬 | The letter for / the other Sharma
 @title 📬 🙎
-- Two people in one house have the same name. Who gets the letter? {shake 1}
+- Our postman is the fastest in town. He gives every letter to the first Sharma. {hop 1}
+@compare 📄 Acme MSA | 📄 Acme DPA
+- Two contracts. Both have the name Acme on them. {hot left} {hot right}
+- What's the notice period? You can ask that about both. {left Notice period?} {right Notice period?}
+- For a computer, the two questions sound almost the same. {sign Almost the same}
+@scene office | Kavita, interviewer ; Neha, candidate
+Neha: We save each answer, and use it again. Fast and cheap! {sign 🗃️ Saved answers}
+Kavita: And how did you measure that?
+Neha: Very many questions get a saved answer! {hop neha}
+Kavita: And how many get the right one? {look kavita}
+- Neha has an answer to everything. But not to this. {dark}
+@scene desk | Rekha, legal expert
+Rekha: I asked about the MSA. Why do I read about the DPA? {table 📄💻}
+- The bot was very fast. It took the letter for the other Sharma. {sign ❌ The other contract}
 @stall
-r: Interviewers like this one. A bot saves its answers, to be faster. When is that dangerous? {sign Saved answers}
-j: Never! The same question gets the same answer. That's quick and cheap.
-p: Two Sharmas live above my stall. One opened the other's letter. Now everybody knows his salary! {table 📬😳}
-@map a 👩 Sharma 1 > c 🗃️ Saved > b 📄 Papers ; o 👨 Sharma 2 > c
-- The first Sharma asks: what does my contract say? The bot reads her papers. {a>c my contract?} {c>b read}
-- It saves the answer for the next time. {hot c}
-- Now a second Sharma, from another company, asks nearly the same. {o>c my contract?}
-- The quick bot gives the answer of the first one. {c>o not yours!} {no o}
-@decide Quick answers, but everyone sees only their own | 🗃️
-- Now you. How do you keep saved answers safe?
-A Tell the bot to be discreet = A rule in the prompt is only a wish. C is better: the label says who may see it.
-B Hide it on the screen = Then the wrong answer already left the store. C is better: the label says who may see it.
-C* Put the owner on the label = Good choice! The label has the company and the permissions. The second Sharma's search doesn't find the first one's answer.
-@map q 🙋 Question > f 🛂 Who asks? > s 🔍 Search > a 💬 Answer
-- It's the same for every search. Your code first checks who's asking. {q>f who?} {hot f}
-- Then it searches only what this person may read. {f>s only theirs} {s>a answer} {ok a}
-@compare 👍 You get | 🧾 You pay
-- So nobody reads a stranger's papers. {left Private stays private}
-- But fewer saved answers fit, so it's a little slower. {right Fewer quick answers}
-- And you test what each person must not see. {right More tests} {rule First ask who it is, | then search.}
-@lesson 📬 | Check who asks before you search. | Saved answers need an owner, too. | Same words, other person
-r: Check who's asking, before you search.
-j: And saved answers need the same check.
-p: So now I read the first name on the letter, too! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: Two Sharmas live above my stall. One opened the other's letter! {table 📬😳}
+r: Same house, same name. And still another person. {sign Almost the same isn't the same}
+@decide Support hears the same questions daily | 🗃️
+- Now you. For contracts, they stop it. But support questions come again and again. What do you do?
+A Save them, and hope = Then a quick answer can be the wrong one. C is better: compare first.
+B Save nothing at all = That's safe, but you pay for the same answer every time. C is better: compare first.
+C* Compare names and people = Good choice! Same names, same codes, same rights? Only then use it again.
+@map q 🙋 Question > c 🏷️ Compare > s 🗃️ Saved ; c > +n ✍️ New answer
+- Code compares the names, the codes, and who asks. {q>c who? what?} {hot c}
+- All the same? Then the saved answer is fine. {c>s yes} {ok s}
+- One thing is different? Then the bot searches again. {show n} {c>n no}
+@scene office | Kavita, interviewer ; Neha, candidate
+Kavita: So, how do you measure it now? {sign ❓ How do you measure it?}
+Neha: I read some of the saved answers. Was each one right? {table 📄🔍}
+- This time, Kavita writes something down. {rule Don't count the quick answers. | Count the right ones.}
+@lesson 📬 | Almost the same isn't the same. | Check the names, and who asks. | Read the first name, too
+r: Almost the same isn't the same.
+j: So check the names, and who asks. Then measure it!
+p: Now the postman reads the first name, too. The second Sharma finally gets letters! {hop thing}
+- On the page, 22 answers wait, and each one needs its number.
 `);

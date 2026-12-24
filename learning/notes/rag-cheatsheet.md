@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: One page to keep open in design reviews and interviews, with token rules, the RAG vs long context vs fine-tuning decision, choosers for chunking, vector stores, indexes, query transformations and agentic patterns, RRF worked by hand, the reranker pipeline, tool-calling and security-trimming checklists, memory patterns, latency levers, current Azure model and API facts, and 34 rules of thumb.
 ---
 
-This page helps you make quick design choices for RAG and LLM apps. Keep it open in design reviews and interviews, and follow the links when you need the reason.
+A design review, ten people, one slide. Somebody asks: "How many chunks?" It gets quiet, and everybody looks at you. Keep this page open, and you find the number, the reason and the right chapter before anybody coughs.
 
 ## Learning objectives
 
@@ -25,7 +25,7 @@ Four things on this page settle most arguments:
 1. **The pipeline numbers.** (A pipeline is a set of steps in order.) Take the top 50 candidates from hybrid search (word search plus meaning search). Merge the lists with RRF (reciprocal rank fusion) with k = 60. Rerank (sort again) with a cross-encoder or the semantic ranker (scores 0–4). Send the top 5 to the model. Change a number only after you measure recall@k (how often the right passage is in the top k).
 2. **The strategy table.** Use RAG (find text first, then answer) for knowledge that changes, needs citations or needs access control. Use long context (a very large prompt) for close reading of one document. Use fine-tuning (extra training) for format, tone and narrow skills, almost never for facts.
 3. **The security-trimming rule.** (Security trimming means keeping only what the user may read.) Filter by tenant (customer company) and permissions *inside* the query, never after it.
-4. **The rules of thumb.** About thirty short sentences that DocuMind's design reviews now repeat.
+4. **The rules of thumb.** More than thirty short sentences that DocuMind's design reviews now repeat.
 
 The facts were checked in early December 2026 against Microsoft Learn, the MCP specification and the papers in Sources. They change every month, so check the current docs before you deploy. All money and savings are illustrative.
 
@@ -53,7 +53,7 @@ Start with your question in the first column. Then jump to the section it points
 
 ## Token rules of thumb
 
-A token is the small unit a model reads, writes and charges for. If tokens are new to you, start with the Playbook's [How AI actually thinks · Tokens](#azure-how-ai-thinks/h-2-tokens-the-currency-of-ai) and [Tokens and cost engineering · What a token really is](#azure-tokens-cost/h-part-1-what-a-token-really-is). The numbers below are the ones an architect works with.
+A token is the small unit a model reads, writes and charges for. If tokens are new to you, start with the Playbook's [How AI actually thinks · Tokens](#azure-how-ai-thinks/h-2-tokens-the-currency-of-ai) and [Tokens and cost engineering · What a token really is](#azure-tokens-cost/h-part-1-what-a-token-really-is). The numbers below are the ones an architect works with. For example, take a contract of 44 pages with 500 words on each page. That's 22,000 words, so about 29,000 tokens.
 
 | Rule | Value | Why it matters | Chapter |
 |---|---|---|---|
@@ -89,7 +89,7 @@ The prototype sent about 10,300 input tokens per question: 40 chunks in order of
 
 ## RAG vs long context vs fine-tuning
 
-This table answers Sunita's question from month 1. You can use more than one option. DocuMind uses RAG for knowledge and long context for close reading of one contract.
+Sunita asked it in month 1: why don't we train a model on everything? Read the last row first. You can use more than one option. For example, "What does our travel policy say about trains?" goes to RAG. "Which clauses in this one contract depend on each other?" goes to long context.
 
 | Dimension | RAG | Long context (send whole documents) | Fine-tuning |
 |---|---|---|---|
@@ -127,7 +127,7 @@ flowchart TB
 
 ## Chunking strategies
 
-A chunk is the piece of text that search returns. A chunk that is too big gives a blurred embedding (the numbers that stand for its meaning) and wastes the budget. A chunk that is too small loses the context needed to answer. The Playbook's [chunking step](#azure-rag-search/h-step-2-chunking-how-to-cut-the-cake) covers the basics. This table helps you choose.
+A chunk is the piece of text that search returns. A chunk that is too big gives a blurred embedding (the numbers that stand for its meaning) and wastes the budget. A chunk that is too small loses the context needed to answer. The Playbook's [chunking step](#azure-rag-search/h-step-2-chunking-how-to-cut-the-cake) covers the basics. Read the last column first, because it says what breaks. For example, cut a price table in the middle of a row, and the model gets a price without its product.
 
 | Strategy | How it cuts | Use when | Avoid when |
 |---|---|---|---|
@@ -141,7 +141,7 @@ A chunk is the piece of text that search returns. A chunk that is too big gives 
 | **Late chunking** | Embeds the whole document with a model that takes long input, then combines the token vectors for each chunk | Chunks that depend on the context of the whole document | Embedding models that cannot take long input. Documents longer than the model's window. |
 | **Page or image level** | One chunk per page image, for visual search | Diagrams, forms, slides, scanned pages | Pages that are mostly text, where text reading works |
 
-These are starting values. Tune all of them on your golden set (checked test questions):
+So how many tokens? These are starting values. Tune all of them on your golden set (checked test questions):
 
 | Setting | Illustrative starting point | What moves it |
 |---|---|---|
@@ -175,7 +175,7 @@ flowchart LR
 
 ## Vector stores on Azure
 
-The Playbook's [vector store tour](#azure-semantic-search/h-8-vector-stores-on-azure-which-home-for-your-vectors) explains each one. (A vector store holds embeddings and searches them.) This table compares them for an architect, as of December 2026.
+The Playbook's [vector store tour](#azure-semantic-search/h-8-vector-stores-on-azure-which-home-for-your-vectors) explains each one. (A vector store holds embeddings and searches them.) No store wins every column, so start with the last two. For example, DocuMind keeps its contract chunks in Azure AI Search, but the chat memory in Cosmos DB, next to the user's data. As of December 2026:
 
 | Store | Index types | Max dimensions | Hybrid and reranking | Security trimming | Best for | Watch out for |
 |---|---|---|---|---|---|---|
@@ -206,7 +206,7 @@ quadrantChart
 
 ## Index types and compression
 
-How you search the vectors matters more than where you keep them. (Recall here means how many of the true nearest matches the search finds.)
+How you search the vectors matters more than where you keep them. (Recall here means how many of the true nearest matches the search finds. For example, it finds 9 of the 10 nearest chunks: recall is 90%.)
 
 | Index | How it works, in one line | Recall | Memory | Where on Azure |
 |---|---|---|---|---|
@@ -257,7 +257,7 @@ So the prototype's settings could not work after month 5. That is why DocuMind u
 
 ## Query transformations
 
-Users do not type the way documents are written. A query transformation changes the question before the search. Most of them cost one LLM call. Use one only when the golden set shows that it helps.
+Users do not type the way documents are written. A query transformation changes the question before the search. For example, "and the second one?" is clear in a chat, but a search can't do anything with it. Most of them cost one LLM call. Use one only when the golden set shows that it helps.
 
 | Transformation | What it does | Helps when | Hurts when |
 |---|---|---|---|
@@ -375,6 +375,8 @@ sequenceDiagram
   M-->>O: Answer citing chunk IDs
 ```
 
+Your store decides a part of this for you. For example, Azure AI Search has its ranker built in. If your vectors are in PostgreSQL, you need one of the other three.
+
 | Reranker | What it is | Strengths | Limits | Status, December 2026 |
 |---|---|---|---|---|
 | **Azure AI Search semantic ranker** | A built-in second-stage (L2) reranker, for many languages, based on Bing's | No extra service. Captions (key lines) and answers. `rerankerScore` from 0 to 4. | Top 50 only. Text only. Summarises about 2,000 tokens per document. Limits on parallel requests per unit. | GA, a premium feature with a free monthly amount |
@@ -396,7 +398,7 @@ What the semantic ranker scores mean:
 
 ## Agentic RAG patterns chooser
 
-Most questions need one good search. Some need a plan. Choose the cheapest pattern that answers that type of question, and send each question to the right pattern. The Playbook's [Agentic RAG](#azure-rag-patterns/h-part-5-rag-that-thinks-agentic-rag) and [GraphRAG](#azure-rag-patterns/h-part-7-rag-that-sees-the-whole-forest-graphrag) sections introduce them.
+Most questions need one good search. Some need a plan. For example, "What does `ERR-9042B` mean?" needs one search. "Who signed the contract that replaced the old one?" needs two, one after the other. Choose the cheapest pattern that answers that type of question, and send each question to the right pattern. The Playbook's [Agentic RAG](#azure-rag-patterns/h-part-5-rag-that-thinks-agentic-rag) and [GraphRAG](#azure-rag-patterns/h-part-7-rag-that-sees-the-whole-forest-graphrag) sections introduce them.
 
 | Pattern | What it does | Use for | Latency and cost, relative | Failure mode |
 |---|---|---|---|---|
@@ -439,7 +441,7 @@ stateDiagram-v2
 
 ## Tool-calling checklist
 
-Tools let the model ask your code to do something: look up an order, run a query, create a ticket. The Playbook's [tool-calling round trip](#azure-api-calls/h-part-7-the-tool-calling-round-trip) shows how it works. This is the list for production. Tick every line before you release a tool.
+Tools let the model ask your code to do something: look up an order, run a query, create a ticket. The Playbook's [tool-calling round trip](#azure-api-calls/h-part-7-the-tool-calling-round-trip) shows how it works. This is the list for production. Tick every line before you release a tool. For example, a tool that reads a ticket passes quickly. A tool that closes one also needs a person who says yes.
 
 **The API**
 
@@ -494,6 +496,8 @@ stateDiagram-v2
 An LLM is stateless: it remembers nothing between calls. "Memory" is what your app chooses to send again each turn. DocuMind's bot forgot after six turns because the prototype kept `history[-12:]`.
 
 This means the last 12 messages, about six turns. It kept them in the memory of the API process. So a chat was also lost when the next turn went to a different replica (copy of the server).
+
+In the table, look for what each pattern loses. For example, a summary keeps "the customer has a sync error" and drops `ERR-9042B`. That's the one word that the next search needs.
 
 | Pattern | What it keeps | Good for | Cost per turn | Watch out for |
 |---|---|---|---|---|
@@ -561,7 +565,7 @@ sequenceDiagram
   A-->>U: Answer from permitted chunks only
 ```
 
-There are two ways to do it in Azure AI Search:
+There are two ways to do it in Azure AI Search. Read the row "Freshness" twice. For example, somebody loses access to a folder at noon. Both ways can still show its documents until the new permissions are in the index.
 
 | | Classic security filters | Native document-level access control |
 |---|---|---|
@@ -572,7 +576,7 @@ There are two ways to do it in Azure AI Search:
 | **Freshness** | As fresh as your last load | Copies taken when indexing. ADLS ACLs update about once a day or on resync. Removing access does not work instantly. |
 | **Chunked indexes** | You copy the ACL fields to every chunk | Index projections (rules that build chunk records) must put the ACL fields on every chunk |
 
-Ways to separate tenants, side by side:
+Ways to separate tenants, side by side. For example, DocuMind has about 120 tenants. With one index each, that's too many for S1, but it fits on S2:
 
 | Model | Isolation | Cost and limits | Use when |
 |---|---|---|---|
@@ -592,7 +596,7 @@ Security-trimming checklist:
 
 ## Latency and cost levers
 
-In month 10, DocuMind's p95 was 15 seconds and the bill was £54,000. This chart shows where the 15 seconds went on a typical support question, before the fixes. [Chapter 11](#rag-multimodal-latency) traced it. All numbers are illustrative:
+In month 10, DocuMind's p95 was 15 seconds and the bill was £54,000. Before you look, guess: how much of the 15 seconds was only waiting? [Chapter 11](#rag-multimodal-latency) traced a typical support question, before the fixes. The third slice is time in retries and queues, where nothing happened at all. All numbers are illustrative:
 
 ```mermaid
 pie showData
@@ -610,7 +614,7 @@ pie showData
 
 After the fixes, p95 is about 3 seconds from start to end. The p95 time to first token (first piece of the answer) is about 1.1 seconds (illustrative).
 
-These are the levers (things you can change). The effects are **illustrative**. Measure each change on its own.
+These are the levers (things you can change). The effects are **illustrative**. Measure each change on its own. For example, 50 agents of one tenant ask the same thing during the morning. With a semantic cache, the model may have to answer it only once.
 
 | Lever | What to do | Latency effect, illustrative | Cost effect, illustrative |
 |---|---|---|---|
@@ -659,8 +663,6 @@ These APIM facts matter at 09:00, at the time of writing:
 
 ## Current model and API facts, as of December 2026
 
-These facts change often. Check them again before you deploy.
-
 These facts were checked against Microsoft Learn and the official specs in early December 2026. They change every month: check before you deploy.
 
 | Area | Fact | Date or version |
@@ -702,7 +704,7 @@ timeline
 
 ## Rules of thumb
 
-These are the short lessons from the whole track, grouped by topic.
+Two minutes left before the review? Then read only this list. It holds the lessons of the whole track, grouped by topic.
 
 **Strategy and context**
 

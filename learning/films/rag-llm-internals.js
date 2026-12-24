@@ -1,32 +1,37 @@
 LabFilm.kit("rag-llm-internals", `
 # rag-llm-internals | 🎲 | One question, / three answers
 @title 🎲 🎲 🎲
-- You throw a dice three times. Do you get the same number? Not often. {hop 1 2 3}
+- Throw a dice three times. Will you get the same number? Probably not. {hop 1 2 3}
+@scene desk | Pankaj, head of support ; Nikhil, AI engineer
+Pankaj: My agents asked the bot one question. Three times. {table 📄📄📄}
+Pankaj: Here it says 90 days. And here, 30 days! {sign 90 days? 30 days?}
+Pankaj: Nikhil, what do I tell the customer? {look pankaj}
+- They both look at the paper. Nobody says a word. {dark}
+Nikhil: But it's the same contract. Nothing has changed. {dark off} {sign Nothing has changed}
+@map p 📝 Text > m 🤖 Model > d 🎲 Lucky draw > w 💬 Next word
+- So what happened? The bot writes one small piece after the other. {p>m text so far}
+- For each next piece, it knows the chances. {m>d chances}
+- Then comes a lucky draw. {hot d} {d>w 90}
+- One odd winner, and the rest of the sentence follows it. {d>w 30} {shake w}
 @stall
-r: At a demo, somebody asked about the notice period in a contract. The bot said 30 days. {sign 30 days}
-r: They asked the same question again. Now it said 90 days. {sign 90 days}
-j: So the bot is broken. Or somebody changed the contract?
-p: Or it plays a game! My uncle also decides with a dice. {table 🎲🤔}
-@map p 📝 Text > m 🤖 Model > d 🎲 Lucky draw > w 💬 Next piece
-- Nothing is broken. A model writes one small piece of text after the other. {p>m text so far}
-- For every possible piece, it gives a chance. {m>d chances}
-- Then comes a lucky draw. Likely pieces have more tickets. {hot d} {d>w winner}
-- One odd winner early, and the rest of the sentence follows it. {shake w}
-@compare 🧊 Low setting | 🔥 High setting
-- You can set how wild this draw is. The setting is called temperature.
-- Low means the favourite nearly always wins. That's good for facts. {left Favourite wins} {left Good for facts}
-- High means more surprises. In the demo, it was too high for facts. {right More surprises}
+j: Then I'll just tell it: be sure!
+p: My uncle is always sure. And he decides with a dice! {table 🎲🤔}
+@bars Chance of three equal answers | High = 0.25 = 0.25 | +Low = 0.97 = 0.97
+- The draw has a setting: the temperature. At a high one, you get three equal answers one time in four. {hot 1}
+- At a low one, they come nearly always. {show 2} {hot 2}
+- Nearly. {rule Nearly always | is not always.}
 @decide A bot answers questions about contracts | 📜
-- Now you. How do you make its answers steadier?
-A* Low setting, and test several times = Good choice! The answers get steadier. And several tests show you what still changes.
-B Low setting, and test once = One good answer can be luck. A is better: test several times.
-C Ask it to be sure = The draw stays the same, only the tone changes. A is better: a low setting and several tests.
-@place 1 | 🧪 First test | 🧪 Second test | 🧪 Third test
-- Even with a low setting, nobody promises you the same words. {hot 1} {hot 2} {hot 3}
-- So more tests cost time and money. But you know what you have. {ok 1 2 3} {rule One good answer | proves nothing.}
-@lesson 🎲 | Every word is a small lucky draw. | For facts, use a low setting. | Test it several times
+- Now you. How do you get steady answers?
+A Tell it to be sure = Now it sounds sure, and it still draws. C is better: a low setting and many tests.
+B Low setting, test once = One good answer can be luck. C is better: test it many times.
+C* Low setting, test many times = Good choice! And where the answers still change, you look closer.
+@scene desk | Nikhil, AI engineer ; Pankaj, head of support
+Nikhil: Now each test question runs five times, before you see it. {table ✅✅✅✅✅}
+Pankaj: Five times the work? {look pankaj}
+Nikhil: For us, yes. But not for your agents. {hop pankaj}
+@lesson 🎲 | Every word is a lucky draw. | For facts, use a low setting. | Test it many times
 r: Every piece of the answer is a small lucky draw.
-j: For facts, I turn the setting down, and test several times.
+j: For facts, I turn the setting down, and I test many times.
 p: And my uncle may keep his dice. But not for my rent! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, a whole demo goes wrong in 20 minutes. Count the mistakes.
 `);

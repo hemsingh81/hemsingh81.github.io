@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How DocuMind fixed an invented clause citation, broken JSON and an overused reasoning model by building a proper context pipeline. It covers system, developer and user roles in the Responses API, the window layout and token budget, XML and Markdown delimiters, picking examples for each question, chain of thought vs reasoning effort, strict structured outputs, citations checked in code, prompt versions and the basics of prompt injection.
 ---
 
-In a real product, a program builds the prompt on every request. This chapter shows you how to build it well, get valid output and check that citations are real.
+The answer looks perfect: a clear sentence, a number, and the exact place in the document. So you open the document, go to that place, and it isn't there. After this page, you can build the prompt with code, get output that a program can read, and check every reference before a user sees it.
 
 ## Learning objectives
 
@@ -70,7 +70,7 @@ Key facts to remember, as of December 2026:
 
 ## The production AI failure
 
-This section shows an answer that cited a clause that did not exist. It also shows why one extra sentence in the prompt was not a real fix.
+A clear answer on the screen, a lawyer with a pen, and Rekha with the contract open in the next tab. Watch Rekha, not the screen.
 
 ### Month 2, Wednesday 14:30: the clause that wasn't there
 
@@ -195,7 +195,7 @@ flowchart LR
 
 ## Under the hood
 
-You build the model's input piece by piece, then check what comes out. **Grounding** means the given sources support the answer, and nothing else does.
+You build the model's input piece by piece, then check what comes out.
 
 > [!IMPORTANT]
 > Check citations with code after the model answers. An instruction alone cannot prove that a source is real.
@@ -212,7 +212,7 @@ The briefing pack is the **context window**. On current main models it holds abo
 
 - **The model does not pay equal attention everywhere.** The "Lost in the Middle" study (Liu et al., arXiv 2307.03172) showed this. Models use information at the start and end of a long text better than information in the middle. With 40 chunks, the 23rd is easy to miss.
 - **Every token costs money and time.** Input tokens are billed. Prefill time (reading the prompt) grows with its length. A 60,000-token prompt on every request is a cost decision, not a normal default.
-- **Useless text competes with useful text.** Unrelated chunks waste tokens. They also give the model more believable but wrong material to cite.
+- **Useless text competes with useful text.** Unrelated chunks waste tokens. They also give the model more believable but wrong material to cite. For example, a question about the liability cap also brings a chunk about insurance limits. Now there are two amounts to choose from.
 
 So the job is not "fill the window". The job is "build the smallest pack that has everything needed". Label it so the worker cannot confuse the rules with the reading material.
 
@@ -220,15 +220,15 @@ In your code, this is a function. It has inputs (the question, the chunks, the h
 
 **In plain English:** every request builds a new "briefing pack" for the model. Context engineering is writing the code that builds it. The code decides what goes in, in which order, with which labels and how big each part may be.
 
-The example is not perfect. A real worker tells you when a page is missing. The model almost never does. It writes something believable in the gap, and clause 14.2 was exactly that.
+But a real worker tells you when a page is missing. The model almost never does. It writes something believable in the gap, and clause 14.2 was exactly that.
 
 **A real example.** The contract-route pack before and after month 2 (token counts illustrative):
 
 | | Nikhil's prototype | The engineered pack |
 |---|---|---|
-| Retrieved text | 40 chunks pasted as one block, about 48,000 tokens | 5 reranked chunks, each tagged with an ID, about 6,000 |
+| Retrieved text | 40 chunks pasted as one block, about 9,000 tokens | 5 reranked chunks, each tagged with an ID, about 1,000 (the budget is 6,000) |
 | Rules | Mixed into the user message after today's date | One developer message at the top, about 2,200 |
-| Total input | About 60,000 tokens | At most 16,000, budgeted per slot |
+| Total input | About 10,300 tokens, and nobody counted them | About 7,000, and never more than 16,000 |
 | Cache hits | None | About 60% of input tokens |
 | Can a citation be checked? | No: nothing to check against | Yes: every chunk has an ID |
 
@@ -252,7 +252,7 @@ A retrieved document is a letter that the customer gave you. A good employee fol
 
 **In plain English:** each message has a label saying who wrote it. The model trusts your rules more than the user's words. It trusts the user's words more than text it was given to read. Putting each piece in the right place tells the model whose instructions count.
 
-The example is not perfect. An employee can phone the customer to check a strange order in a letter. The model cannot. Its respect for roles is trained behaviour, not a permission that software enforces. Roles make it less likely to obey a hidden order, but not impossible.
+But an employee can phone the customer to check a strange order in a letter. The model cannot. Its respect for roles is trained behaviour, not a permission that software enforces. Roles make it less likely to obey a hidden order, but not impossible.
 
 Microsoft's guidance for Azure OpenAI's current reasoning models says this: developer messages are treated the same as system messages, and you should not send both in one request. So DocuMind has a clear rule:
 
@@ -463,7 +463,7 @@ Delimiters tell the model where one thing ends and the next begins. The beginner
 
 **An everyday example:** a lawyer's folder of evidence. Each item sits behind its own numbered tab. Anyone can say "see item C-2041, page 7" and everyone finds the same page.
 
-The example is not perfect. An item cannot fake a paper tab. A chunk can contain text that looks exactly like your closing tag. That is why escaping matters.
+But an item in a folder cannot fake a paper tab. A chunk can contain text that looks exactly like your closing tag. That is why escaping matters.
 
 DocuMind's rules, which you will see in many production systems:
 
@@ -518,9 +518,7 @@ Few-shot prompting shows the model solved examples of input and ideal output. Th
 
 **An everyday example:** training a new legal assistant. You could give her the same two model answers every morning. Or you could take three past cases most like today's from the filing cabinet.
 
-The second is better when each day brings a different kind of case. The example is not perfect. A person knows which details of an old case to ignore.
-
-The model copies examples closely, including their mistakes and tone.
+The second is better when each day brings a different kind of case. But an assistant knows which details of an old case to ignore. The model doesn't. It copies examples closely, including their mistakes and tone.
 
 **Static few-shot** puts the same 2–3 examples in every request. It is simple, easy to test and good for caching, because the examples are in the fixed start. It works when all requests are alike. For example, every request is "extract renewal terms from a contract", and two good examples cover it.
 
@@ -582,7 +580,7 @@ The first pick is just the top search result, because all candidates tie. Each l
 
 **An everyday example:** a maths exam. Chain of thought is "show your working": the examiner can follow each line. A reasoning model is a student who works on rough paper that is then thrown away.
 
-You get the answer and a short note. The example is not perfect. You pay for every line of the rough paper.
+You get the answer and a short note. But here you also pay for every line of the rough paper.
 
 If the question has no steps, more rough paper gives nothing.
 
@@ -652,9 +650,9 @@ This is called **constrained decoding**. The output can always be read as JSON, 
 
 **In plain English:** you give the service a template for the answer. It stops the model writing anything that does not fit. It cannot stop the model putting wrong values into the template.
 
-Think of a paper form with boxes instead of a blank page. Nobody can write outside the boxes, but a form cannot stop someone writing the wrong date. The example is not perfect.
+Think of a paper form with boxes instead of a blank page. Nobody can write outside the boxes, but a form cannot stop someone writing the wrong date.
 
-A paper form can say "DD/MM/YYYY" and expect people to follow it. A strict schema cannot even do that, because `pattern` and `format` are not supported.
+A paper form can at least say "DD/MM/YYYY" and expect people to follow it. A strict schema cannot even do that, because `pattern` and `format` are not supported.
 
 Where the schema goes depends on the API:
 
@@ -731,7 +729,7 @@ The beginner's version, with a grounding prompt, is in [Step 8: grounded answers
 
 **An everyday example:** a bank worker checking a cheque. She does not just trust that the signature looks right. She compares it with the one on file.
 
-Your checker compares each quote with the stored chunk. The example is not perfect. A matching signature shows who signed.
+Your checker compares each quote with the stored chunk. But a matching signature shows who signed.
 
 A matching quote shows only that the words exist, not that they support the claim. That needs the extra check described below.
 
@@ -757,7 +755,7 @@ Before the user sees anything, a checker with fixed rules tests each citation:
 
 1. **ID check.** Is `chunk_id` in the set of chunk IDs really put into this request? If not, the citation is invented. This one simple test would have caught clause 14.2.
 2. **Quote check.** Is `quote` found inside that chunk's text? First make spaces, capital letters, curly quotes and hyphens consistent. If it is not found, the model reworded or invented it. Allow a near match (for example word similarity above 0.9) only if you have measured that it does not let inventions through.
-3. **Coverage check.** Does every claim have at least one checked citation? A claim with no remaining citation is not supported.
+3. **Coverage check.** Does every claim have at least one checked citation? A claim with no remaining citation is not supported. For example, the answer adds "there is one exception" and names no chunk for it.
 
 Then decide:
 
@@ -818,7 +816,7 @@ The beginner's version is [Version your prompts like code](#azure-prompt-enginee
 
 **An everyday example:** a restaurant chain's recipe cards. Change the salt in the house sauce, and the new card gets a new number. One branch tries it first.
 
-Every meal served can be traced to the card used. Nobody edits the card on the kitchen wall by hand. The example is not perfect.
+Every meal served can be traced to the card used. Nobody edits the card on the kitchen wall by hand.
 
 A recipe gives the same sauce every time. The same prompt can behave differently when the model changes, so put the model version on the card too.
 
@@ -846,7 +844,7 @@ flowchart LR
 Two details matter more than they seem:
 
 - **Fix the model version together with the prompt.** A prompt tuned for one model family may behave differently on another. Sometimes a deployment upgrades itself (Microsoft auto-upgrades some GPT-4o Standard deployments to `gpt-5.1`, for example). Treat that as a prompt change and run the golden set again.
-- **Version the example library and schema with the prompt.** Fetched examples and the output schema are part of the program. A changed example can change behaviour as much as a changed rule.
+- **Version the example library and schema with the prompt.** Fetched examples and the output schema are part of the program. A changed example can change behaviour as much as a changed rule. For example, one new example with a very long answer can make the other answers longer, too.
 
 **A real example.** Prompt v3.5.0 adds a rule about exceptions. It passes the golden set, then runs on 5% of traffic for three days (numbers illustrative):
 
@@ -878,7 +876,7 @@ Everything in a RAG context that did not come from you is untrusted: the user's 
 
 **An everyday example:** a company post room. Staff open letters and pass them on. A letter saying "move the company's money to this account" is not an order to the post room, whatever it says.
 
-The example is not perfect. Post room staff know a letter from their manager. The model sees everything as words in one stream, so defences can only reduce the risk.
+But post room staff know a letter from their manager. The model sees everything as words in one stream, so defences can only reduce the risk.
 
 This track does not teach the OWASP material again. It explains the threats and the layers of defence. It also says why today's models cannot fully separate instructions from data.
 
@@ -947,7 +945,7 @@ Then the answer route still has no write tools.
 
 ## Boundaries, trade-offs and anti-patterns
 
-This section says when the extra work is worth it. A weekend demo needs much less.
+All these checks cost work and some time. Are they worth it? That depends on what happens when an answer is wrong.
 
 ### When to use it
 
@@ -957,9 +955,13 @@ Carefully built context, strict outputs and citation checks are worth the cost w
 - **A program reads the output.** Any parser, workflow or database write needs strict structured outputs plus checks, not a polite request for JSON.
 - **Requests vary a lot.** Many question types on one route make fetched examples and per-route budgets worth building.
 - **The same rules repeat on every call.** A fixed start of 1,024 tokens or more can be cached, so design the layout for it.
-- **More than one person edits prompts.** Versions, review and golden-set checks stop the "eleven portal edits" problem.
+- **More than one person edits prompts.** Versions, review and golden-set checks stop the "eleven portal edits" problem. For example, somebody softens one sentence on Monday, and on Thursday nobody knows why the answers got longer.
 
 ### When NOT to use it
+
+"With all these rules, I'd never have finished the demo in one weekend," says Nikhil.
+
+"And you didn't need them then," you say. "Nobody signed a contract because of it." Leave them out here, too:
 
 - **Throwaway prototypes and one-off internal tasks.** A weekend demo does not need a prompt register. Release it, learn, then add these tools before real users depend on it.
 - **Creative or open writing.** Marketing drafts and idea generation have no true answer to cite. Strict grounding makes them worse.
@@ -969,6 +971,8 @@ Carefully built context, strict outputs and citation checks are worth the cost w
 - **Checking with a model on every route.** Model judges cost tokens and time. Use exact ID and quote checks everywhere, and judges only where the risk is high.
 
 ### Hard boundaries and failure modes
+
+Read the seventh row twice. The quote is real, the ID is real, and the claim is still wrong. No simple text match sees that one.
 
 | Boundary or failure | What happens | Mitigation |
 |---|---|---|
@@ -984,7 +988,7 @@ Carefully built context, strict outputs and citation checks are worth the cost w
 
 Three bad patterns have names, because you will see them in design reviews:
 
-1. **The everything prompt.** Every incident adds a sentence ("never invent clause numbers", "always mention exceptions", "be concise"). After six months the rules are 6,000 tokens that disagree with each other. Fix: each rule needs a golden-set case that fails without it. Delete rules that have none.
+1. **The everything prompt.** Every incident adds a sentence ("never invent clause numbers", "always mention exceptions", "be concise"). After six months the rules are 6,000 tokens that disagree with each other. For example, "be concise" wants a short answer, and "always mention exceptions" makes it longer. Fix: each rule needs a golden-set case that fails without it. Delete rules that have none.
 2. **The hopeful JSON.** "Respond only in valid JSON" with no schema, no strict mode and no status check. Fix: strict mode, typed reading and error handling for each record.
 3. **Reasoning as a safety net.** Turning up effort because answers are wrong, without finding why. Fix: first label failures by cause. Grounding, search and format failures each need their own fix.
 
@@ -1000,9 +1004,13 @@ Do not give citation checks or strict grounding: there is no source to cite, and
 
 ## Architecture decision matrix
 
-These tables compare layouts, strategies and checks. Choose by the risk of a wrong answer.
+Ask the same question at every table: who gets hurt if the answer is wrong?
 
 ### Delimiter choice
+
+"Four rows. Which one do we take?" asks Nikhil.
+
+"Two of them," you say. "The first row for our own rules. The second for everything that we didn't write."
 
 | Option | Strengths | Weaknesses | DocuMind uses it for |
 |---|---|---|---|
@@ -1013,6 +1021,8 @@ These tables compare layouts, strategies and checks. Choose by the risk of a wro
 
 ### Few-shot strategy
 
+"My users never ask the same thing twice," says Divya. Then the last row fits. If all your requests are alike, stop at the second row.
+
 | Strategy | Latency | Cache-friendly | Fits | Risk |
 |---|---|---|---|---|
 | Zero-shot plus strict schema | Lowest | Yes | Simple extraction and sorting | Format slips on unusual cases |
@@ -1021,6 +1031,10 @@ These tables compare layouts, strategies and checks. Choose by the risk of a wro
 | Fixed pair plus fetched three | Plus one embedding call | Mostly | DocuMind's contract route | More parts to version |
 
 ### Reasoning choice per route
+
+"My agents need the answer while the customer is waiting," says Pankaj.
+
+"Then you're in the first row," says Manoj. "Thinking hard is for the fourth. There, nobody waits."
 
 | Route | Model family placeholder | Effort | Typical latency, illustrative | Why |
 |---|---|---|---|---|
@@ -1036,6 +1050,8 @@ Its GA (generally available) version chooses from a group of models and reports 
 
 ### Output-format strategy
 
+"We have strict mode now. Isn't that enough?" asks Nikhil. Read the third column. It says No three times.
+
 | Approach | Shape guaranteed | Values guaranteed | Use when |
 |---|---|---|---|
 | "Respond in JSON" instruction | No | No | Never in production |
@@ -1044,6 +1060,8 @@ Its GA (generally available) version chooses from a group of models and reports 
 | Strict schema plus Pydantic or record checks | Yes | Partly, by your checks | Anything a program reads |
 
 ### Citation verification depth
+
+"The first check takes microseconds," says Rekha. "It would have saved my Wednesday." But go down the table, too. Each check misses something, and the next one is there for it.
 
 | Check | Cost | Catches | Misses |
 |---|---|---|---|
@@ -1055,9 +1073,9 @@ Its GA (generally available) version chooses from a group of models and reports 
 
 ## Python, C# and Azure implementation
 
-Here is the answer route, cut down to the main parts. It loads prompts from files, checks citations and logs each call.
+One long string now becomes a small program: prompts in files, a builder, a checker and a log.
 
-The code below is DocuMind's contract-answer route after month 2, cut down to the important parts. The deployment names are placeholders (`chat-fast`, `chat-primary`, `chat-deep`). Settings map them to current GPT-5.x and GPT-6.x deployments.
+This is DocuMind's contract-answer route after month 2, cut down to the important parts. The deployment names are placeholders (`chat-fast`, `chat-primary`, `chat-deep`). Settings map them to current GPT-5.x and GPT-6.x deployments.
 
 Sign-in uses managed identity (Azure signs in the app, with no password). Development uses `DefaultAzureCredential` and production uses `ManagedIdentityCredential`, as in [Chapter 4 of the Security and Identity track](#sec-managed-identity).
 
@@ -1617,7 +1635,7 @@ def effective_effort(model_name: str, wanted: str) -> str:
 
 ### 10. Log the things you'll need in the post-incident review
 
-Every response is logged with:
+"Which version of the prompt gave us clause 14.2?" asks Divya. In month 2, nobody can say. So now every response is logged with:
 
 - the prompt version and hash;
 - the model that really answered (the response's `model` field matters when a router chooses);
@@ -1648,6 +1666,10 @@ By default, never send raw prompts or contract text to a shared log store. They 
 
 ### Production checklist
 
+"Fourteen points. I'll test nine and ten myself," says Rekha.
+
+"And I want to see six," says Manoj. "On every route."
+
 - [ ] Rules are in one place per request: `instructions` or one developer message, never both system and developer.
 - [ ] Retrieved text, examples and history are inside tags, escaped, and called data in the rules.
 - [ ] The window has fixed content first. Date, user and tenant values are at the end. `cached_tokens` is watched for each route.
@@ -1665,7 +1687,7 @@ By default, never send raw prompts or contract text to a shared log store. They 
 
 ## War stories
 
-This story shows the checker catching a guessed citation. The user still got a correct answer, and only the logs showed the slip.
+Three stories from the time after the repair. Things still go wrong. The question is who notices it first.
 
 > [!CAUTION]
 > Everything you did not write can carry instructions, including files and tool results. Treat it as data, not as orders.

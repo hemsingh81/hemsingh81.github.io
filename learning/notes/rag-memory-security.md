@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How to give an LLM application short-term memory (sliding windows, summarisation and token budgets in Azure Managed Redis) and long-term memory (semantic user profiles in Cosmos DB) that can also forget under GDPR, how to choose between index-per-tenant, shared-index and hybrid multi-tenancy, why security trimming after retrieval leaks, how to filter by Entra group IDs safely (including group overage), how AI Search's built-in document-level access control works since REST 2026-10-01, and how to prove it with leak tests, access-aware citations and audit logs.
 ---
 
-An assistant must remember the conversation, but must never show one person another person's secrets. This chapter shows you how to do both.
+You have a friend with two bad habits. They forget what you told them an hour ago, and they tell you what somebody else told them in secret. A chat assistant can have both habits in the same week. After this chapter, you can build a memory that keeps the right things, and a search that never finds what this person may not see.
 
 ## Learning objectives
 
@@ -60,7 +60,7 @@ Finally, **prove it**. Plant canary (marker) documents. Run leak tests in CI (th
 
 ## The production AI failure
 
-This story shows a manager reading about secret store closures. It also shows a bot that forgets after a few turns.
+First comes a phone call. Then come the two weeks before it.
 
 Tuesday, 10:05. Vikram's phone lights up with a number he does not know. It is Tenant A's security lead, and she goes straight to the point.
 
@@ -185,13 +185,17 @@ Here you build memory first, then access control. A **tenant** is one customer o
 
 ### Memory is three different things
 
-**In plain English:** the model remembers nothing between requests. "Memory" is your code choosing, on every turn, what to put back into the prompt. That is this request's working material, this conversation's notes, and a few durable facts about the user.
+"It remembers nothing at all?" Pankaj asks. "But it writes *as you said earlier*."
+
+"It says that very politely," Nikhil says. "But only because our code put your earlier words back into the prompt."
+
+So "memory" is your code choosing, on every turn, what goes back in. That is this request's working material, this conversation's notes, and a few durable facts about the user.
 
 Picture a solicitor (lawyer) in a long client meeting. On the desk is a **whiteboard**: what they are looking at right now. In their hand is a **notepad** with notes from this meeting: the last few points word for word, and a summary of the first hour at the top.
 
 In the office is a **filing cabinet** with the client's file from past years: preferences, past cases, standing instructions. The solicitor never copies the whole cabinet onto the whiteboard. They take out the one or two sheets that matter.
 
-Where the picture is wrong: the solicitor cleans the whiteboard between meetings and still *remembers* the meeting. The model does not. Between requests it keeps nothing at all. So anything not written in the notepad or the cabinet is gone.
+But the solicitor cleans the whiteboard between meetings and still *remembers* the meeting. The model does not. Between requests it keeps nothing at all. So anything not written in the notepad or the cabinet is gone.
 
 An LLM application works the same way:
 
@@ -257,7 +261,7 @@ Before: nothing. History lived in replica 2's process memory, so replica 7 saw a
 
 **The everyday analogy:** a note-taker sits in a long board meeting. They write the last few exchanges word for word. They keep a list of decisions and actions at the top of the page. They underline the one thing everyone keeps mentioning: "the Halden deal".
 
-Where the picture is wrong: a human note-taker knows what is important. You have to tell the summary model. Its instructions and the pinned-state schema must say which values it must never reword.
+But a human note-taker knows what is important. You have to tell the summary model. Its instructions and the pinned-state schema must say which values it must never reword.
 
 #### Sliding window
 
@@ -293,7 +297,7 @@ Summaries can fail in ways you should plan for:
 
 - **Summary drift** (slow change). Each merge rewrites the text and loses a little. After many merges, small errors add up. Keep the summary structured (names, decisions, open questions), not free text. For long conversations, rebuild it from the full chat now and then.
 - **Lost exact values.** Summaries reword things. Pin a clause number, an amount or an error code like `ERR-9042B` in the structured state. Do not trust a summary with it.
-- **Leaking across permissions.** A summary is made from other data. If a turn used a restricted document, the summary may now contain restricted content. Tag each summary with the strictest access label of anything it was built from, and rebuild it if a user's access changes.
+- **Leaking across permissions.** A summary is made from other data. If a turn used a restricted document, the summary may now contain restricted content. Tag each summary with the strictest access label of anything it was built from, and rebuild it if a user's access changes. For example, the summary of a chat about the restructuring plan is as secret as the plan.
 
 The Responses API has a server-side option. You link turns with `previous_response_id`, and the service shortens long conversations (`responses.compact`, or a `context_management.compact_threshold`). That is easy, but the model provider stores the conversation for 30 days by default.
 
@@ -374,7 +378,7 @@ Sometimes DocuMind must keep chat copies (for audit or for the user's history sc
 
 **In plain English:** long-term memory is a short list of facts about a user, such as their role or a preference. It is saved after one conversation and brought back in later ones. It is chosen on purpose, kept with a note of where it came from, and can be deleted.
 
-**The everyday analogy:** a good hotel concierge (helper at the desk) remembers that you like a quiet room and an early breakfast. They do not keep a recording of every talk you had at the desk. Where the picture is wrong: nobody can trick a concierge into "remembering" a lie by putting a note in your bag. A model that reads a document can be tricked like this, so memory is never taken from document text.
+**The everyday analogy:** a good hotel concierge (helper at the desk) remembers that you like a quiet room and an early breakfast. They do not keep a recording of every talk you had at the desk. But nobody can trick a concierge into "remembering" a lie by putting a note in your bag. A model that reads a document can be tricked like this, so memory is never taken from document text.
 
 Long-term memory makes an assistant feel like it knows you: "Last time you asked about the Halden contracts; the renewal is now 30 days away." It is also personal data under GDPR. And it is a target for prompt injection (planted instructions). An attacker who can write a memory can steer every future conversation.
 
@@ -483,9 +487,13 @@ If they cannot open an HR document in SharePoint, no memory item makes it findab
 
 ### Forgetting: GDPR by design
 
-**In plain English:** when someone asks you to delete their data, you must find every copy your system made, including the copies people forget. Then delete them, and keep a record that you did it.
+"A user wants to be forgotten," Pankaj says. "So we delete the chat. Done?"
 
-**The everyday analogy:** moving house. Telling the post office is not enough. There is also the gym, the dentist, the magazine and the friend who still has your old address in their phone. You need the full list before you start. Where the picture is wrong: when you move, old post is only annoying. Here, a forgotten copy breaks the law.
+"Which copy?" Shweta asks. "The one in Redis, in Cosmos DB, in the stored responses, in the cache or in the logs?"
+
+You must find every copy your system made, delete it, and keep a record that you did it.
+
+**The everyday analogy:** moving house. Telling the post office is not enough. There is also the gym, the dentist, the magazine and the friend who still has your old address in their phone. You need the full list before you start. But when you move, old post is only annoying. Here, a forgotten copy can break the law.
 
 DocuMind's customers are in the UK and EU, so UK GDPR and EU GDPR apply. Three principles shape memory design. This is engineering advice, not legal advice; Shweta and Rekha own the legal reading.
 
@@ -546,7 +554,7 @@ Practical rules:
 
 Think of tenants as businesses in a building. You can give each its own building (**index per tenant**). You can put everyone on one open floor with locked filing cabinets (**shared index with a filter**). Or you give the big tenants their own floors and share an open floor for the small ones (**hybrid**).
 
-Where the picture is wrong: in a real building, anyone walking past can see an unlocked door. In a shared index, a missing filter cannot be seen. Nothing looks different until another tenant's text appears in an answer.
+But in a real building, anyone walking past can see an unlocked door. In a shared index, a missing filter cannot be seen. Nothing looks different until another tenant's text appears in an answer.
 
 ```mermaid
 flowchart TB
@@ -582,8 +590,8 @@ flowchart TB
 
 - Cheapest and simplest to run: one schema, one indexing pipeline, one set of settings.
 - Grows to thousands of small tenants.
-- Isolation depends completely on the filter being there and correct on **every** query, including autocomplete, suggestions, facets (result counts by type) and debugging tools. A missing filter is a cross-tenant breach.
-- Ranking numbers are shared. BM25 (keyword scoring) counts words across the whole index, so one huge tenant's words shift everyone's scores a little.
+- Isolation depends completely on the filter being there and correct on **every** query, including autocomplete, suggestions, facets (result counts by type) and debugging tools. A missing filter is a cross-tenant breach. For example, somebody types three letters, and autocomplete offers the title of another customer's document.
+- Ranking numbers are shared. BM25 (keyword scoring) counts words across the whole index, so one huge tenant's words shift everyone's scores a little. If a small tenant's results get worse after a big one joins, this is the likely cause.
 - Deletion is a delete-by-filter job, and busy neighbours share the same replicas.
 
 **Hybrid.** Dedicated indexes (or services) for large or regulated tenants, or those whose contract requires separation. One shared, filtered index (the pool) for the rest. Most business platforms end up here, and DocuMind is here too.
@@ -626,7 +634,6 @@ The third row matters most: an unknown tenant is never "the default tenant".
 
 - **Tenants merge or split.** A customer buys another company, and two tenant IDs need to see each other's documents. Make it a clear sharing rule that is recorded in the audit log. Never edit `tenantId` values in place.
 - **Moving out of the pool.** A small tenant grows and moves to a dedicated index. Copy, check the counts, change the routing entry, then delete from the pool. If you forget the delete, a second copy stays that erasure will not find.
-- **Shared BM25 numbers.** In the pool, one huge tenant's words change everyone's keyword scores. If a small tenant's results get worse after a big one joins, this is the likely cause.
 
 > **Mini-challenge:** a developer adds an admin "search all tenants" page for support staff that queries `support-kb` without a tenant filter. Is that acceptable?
 
@@ -642,7 +649,7 @@ If it shares code with the customer path, one wrong setting turns it into a leak
 
 **In plain English:** every search must carry the user's permissions inside the query. So the search service only ever returns chunks that this user may open. Nothing restricted is fetched first and removed later.
 
-**The everyday analogy:** two libraries with a restricted archive. In the first, the archivist only takes boxes from the shelves your reader's card allows. In the second, the archivist brings every matching box to your desk and then tries to remember which to take back. Where the picture is wrong: in the second library you would at least see the boxes. In a RAG system the "desk" is the model's prompt. Whatever reaches it can appear in the answer with no trace.
+**The everyday analogy:** two libraries with a restricted archive. In the first, the archivist only takes boxes from the shelves your reader's card allows. In the second, the archivist brings every matching box to your desk and then tries to remember which to take back. But in the second library you would at least see the boxes. In a RAG system the "desk" is the model's prompt. Whatever reaches it can appear in the answer with no trace.
 
 #### The classic pattern: group IDs as a filter
 
@@ -658,7 +665,7 @@ The top-5 that go to the model come from them.
 
 Three details decide if this is safe:
 
-- **Every chunk carries the ACL.** If a document is split into 40 chunks, all 40 need the `groupIds`. Treat a chunk with no ACL fields as "nobody", not "everybody". Use a marker value such as `"none"` rather than an empty list, and never write a filter that matches empty lists.
+- **Every chunk carries the ACL.** If a document is split into 40 chunks, all 40 need the `groupIds`. Treat a chunk with no ACL fields as "nobody", not "everybody". For example, if chunk 17 of 40 loses its `groupIds`, search must hide it. Use a marker value such as `"none"` rather than an empty list, and never write a filter that matches empty lists.
 - **The ACL follows the document.** When a SharePoint folder's permissions change, every chunk from that folder needs indexing again. Track ACL change events, or run a frequent refresh of ACLs only.
 - **Group IDs, not group names.** Names change and can be the same; object IDs do not.
 
@@ -698,7 +705,7 @@ For security trimming, the safe design is:
 
 - **Do not depend on the `groups` claim at all** for trimming. Read every user's groups on the server from Graph, and cache the result for a short time (DocuMind uses 10 minutes in Redis, keyed by tenant and user). Then keep only the groups that really appear in the index's ACLs, so the `search.in` list stays short.
 - **Fail closed.** If Graph cannot be reached and nothing is cached, search with a filter that matches only documents marked public for the tenant. Tell the user that restricted content is not available for now. Never "skip trimming".
-- **No unnamed "service" path through the user-facing API.** Batch jobs get their own identity, their own endpoint and a clear, audited scope.
+- **No unnamed "service" path through the user-facing API.** Batch jobs get their own identity, their own endpoint and a clear, audited scope. For example, the nightly batch job signs in as itself, and it can't come in through the chat.
 - **Watch the cache time.** With a 10-minute cache, a removed user keeps access for up to 10 minutes after Graph shows the change. Choose that time on purpose, with the tenant.
 
 Here's the regional manager's request after the fix:
@@ -777,7 +784,7 @@ Not until the indexed ACL snapshot refreshes. This is not instant and has no pro
 
 **In plain English:** plant harmless, unique marker text in restricted documents. Then ask the system for it as people who should not see it. If a marker ever appears for the wrong person, you have a leak, and you found it first.
 
-**The everyday analogy:** a bank's dye pack. It sits among real banknotes and looks like money. When it leaves the safe through the wrong door, it bursts and everyone can see it. Where the picture is wrong: a dye pack only works if someone takes it. A canary only catches leaks on the paths and questions you test. So the table of tests is the real control.
+**The everyday analogy:** a bank's dye pack. It sits among real banknotes and looks like money. When it leaves the safe through the wrong door, it bursts and everyone can see it. But a dye pack only works if someone takes it. A canary only catches leaks on the paths and questions you test. So the table of tests is the real control.
 
 > **Interview tip:** you may be asked "how do you secure a multi-tenant RAG system?" Do not stop at the filter. Interviewers listen for three more things. What happens when group lookup fails (fail closed)? How long does it take to remove access (ACL snapshots and caches)? How would you prove it (canaries in CI)? These separate people who have run it from people who have read about it.
 
@@ -822,7 +829,7 @@ It must use the same trimmed context. It must not include titles of sources the 
 
 **In plain English:** a citation is a link to evidence, and links live longer than the moment they were made. Only cite what the model was really given, and check the reader's access again when they click.
 
-**The everyday analogy:** a footnote in a board paper points to an appendix. If the appendix is later made secret, the footnote stays but the appendix is locked. Where the picture is wrong: a reader can see a locked appendix's title on its cover. DocuMind must hide even the title.
+**The everyday analogy:** a footnote in a board paper points to an appendix. If the appendix is later made secret, the footnote stays but the appendix is locked. But a reader can see a locked appendix's title on its cover. DocuMind must hide even the title.
 
 Citations are a second way for leaks and confusion to happen. DocuMind's rules:
 
@@ -851,7 +858,7 @@ The model made up or wrongly remembered an ID: a hallucinated (invented) citatio
 
 **In plain English:** for every answer, record who asked, which access rule applied and which chunks were used, as IDs only. When someone asks "who saw this document?", you can answer in minutes.
 
-**The everyday analogy:** a hospital's records system logs every time anyone opens a patient's file, not what they read. When a patient asks "who looked at my notes?", you run a query; you do not start an investigation. Where the picture is wrong: a person opens a hospital file on purpose. A chunk can reach an answer without anyone choosing it. So the log records what was *found*, not only what was cited.
+**The everyday analogy:** a hospital's records system logs every time anyone opens a patient's file, not what they read. When a patient asks "who looked at my notes?", you run a query; you do not start an investigation. But a person opens a hospital file on purpose. A chunk can reach an answer without anyone choosing it. So the log records what was *found*, not only what was cited.
 
 When Tenant A's security lead asked "who else saw it?", the answer took a day, and only because chunk IDs happened to be logged. Do this on purpose. For every answer, write one structured audit record:
 
@@ -919,14 +926,22 @@ journey
 
 ## Boundaries, trade-offs and anti-patterns
 
-This section says where each design stops working and what to do then.
+Every memory costs something, and so does every wall. First the cases that are worth it.
 
 ### When to use it
+
+"So every customer gets their own index now?" Vikram asks.
+
+"The large and the regulated ones do," you say. "A legal firm with 40 seats shares one, behind a filter that is always there."
+
+"And if the small firm's contract says *separate*?"
+
+"Then the contract wins, not the size."
 
 - **Sliding window plus pinned state** for every chat app; it is the basic setup.
 - **Running summaries** when conversations often go over the recent-turns budget (support cases, contract reviews).
 - **Azure Managed Redis** for short-term memory whenever the app has more than one replica, which is always in production.
-- **Long-term memory** when users return often and repeat the same context (preferences, roles, the same names), with consent and an edit screen.
+- **Long-term memory** when users return often and repeat the same context (preferences, roles, the same names), with consent and an edit screen. For example, the manager who asks about the Halden contracts every week doesn't have to say so every Monday.
 - **Index per tenant** (or service per tenant) for large or regulated tenants, those whose contract requires separation, and when tenants need different word rules or models.
 - **Shared index with a required tenant filter** for many small tenants.
 - **Group-ID security filters** when content comes from many sources or you need full control of the access rules.
@@ -934,7 +949,11 @@ This section says where each design stops working and what to do then.
 
 ### When NOT to use it
 
-- **Do not keep everything in the prompt** just because the window is 1M tokens. Cost, delay and attention all get worse.
+"The window takes 1M tokens," Nikhil says. "Why don't we just keep everything?"
+
+"Because we pay for everything again on every turn," Manoj says.
+
+- **Do not keep everything in the prompt** just because it fits. Cost, delay and attention all get worse.
 - **Do not store full chats as long-term memory.** Extract small, typed facts with provenance.
 - **Do not use long-term memory for regulated or very sensitive conversations** (HR cases, legal matters). The exception is when the tenant clearly wants it and has agreed how long it is kept.
 - **Do not rely on Responses API server-side state** for customer conversations if you need control over keeping, pinning and erasing. Use `store: false` and your own memory.
@@ -951,7 +970,7 @@ This section says where each design stops working and what to do then.
 - **Every chunk needs its ACL.** Index projections must copy permission fields onto every chunk. A chunk without them must match nobody.
 - **Removing access takes time.** Graph caches, indexed ACL snapshots (about once a day for ADLS unless you resync), token lifetimes and answer caches all delay it. Measure your real window.
 - **Data made from restricted data is restricted.** This covers summaries, memories, caches and test sets built from restricted chunks.
-- **Erasure needs a list of stores.** If you cannot list every store that holds conversation data, you cannot meet Article 17.
+- **Erasure needs a list of stores.** If you cannot list every store that holds conversation data, you cannot meet Article 17. For example, a golden set with real customer questions is on nobody's list until somebody looks.
 - **Side channels exist.** Counts, facets, suggestions, captions, timing and shared BM25 numbers can show that restricted documents exist. Test them.
 - **Limits are real and differ.** Some limits depend on tier, region and the age of the service. These include indexes per service, vector index size per partition and SharePoint group lookup limits. Check the current docs before you choose index-per-tenant for many tenants.
 
@@ -974,7 +993,7 @@ Tag every item with the conversation's access label, let the firm turn memory of
 
 ## Architecture decision matrix
 
-Use these tables to choose how to store memory and separate tenants.
+Four tables, and Shweta starts with the last one. "Read the row *Model ever sees restricted text*," Shweta says. "One column says *possible*. That column is out."
 
 **Short-term memory strategies**
 
@@ -1031,7 +1050,7 @@ Responses API server-side chaining. For internal tools, 30-day default storage a
 
 ## Python, C# and Azure implementation
 
-The code keeps conversation history, stores profiles, builds permission filters and tests for leaks.
+The code follows the story: first memory (1 to 3), then permissions (4 to 6), then erasure and proof (7 to 9).
 
 All services sign in with managed identity (`ManagedIdentityCredential` in production, `DefaultAzureCredential` on a developer's computer), as in the Security track's [managed identity chapter](#sec-managed-identity). Deployment names are placeholders: `<chat-deployment>` is a GPT-5.6 or GPT-6.x family deployment, `<small-deployment>` a small GPT-5.x model for summaries and extraction, and `<embedding-deployment>` is `text-embedding-3-large` at 1,024 dimensions. Anything marked **shape only — check the current docs** shows the shape of a call, not a sure signature.
 
@@ -1638,6 +1657,8 @@ A second saved query raises an alert on any sudden rise in `acl_mode == "fail_cl
 
 ### Production checklist
 
+Two of these points would have stopped the leak on their own: trimming in the query, and *fail closed*. Find them first.
+
 - [ ] Conversation state lives in **Azure Managed Redis** (a non-Flash tier if you need vector search). It is keyed by tenant and conversation, with a TTL. Nothing is in process memory.
 - [ ] Recent turns are kept by **token budget**, not message count; the conversation's subject and exact values are **pinned** in structured state.
 - [ ] Turns that no longer fit are added to a structured **running summary** that never quotes document text and gets the strictest access label.
@@ -1660,7 +1681,7 @@ A second saved query raises an alert on any sudden rise in `acl_mode == "fail_cl
 
 ## War stories
 
-These stories show leaks that came through summaries, caches and old permissions.
+In all three stories, the search filter did what it was told. The secret came out through another door.
 
 > [!WARNING]
 > A cache can hand one person's answer to another. Split it by tenant and by permissions.
@@ -1673,7 +1694,7 @@ These stories show leaks that came through summaries, caches and old permissions
 
 ## Interview corner
 
-These questions cover memory and access control. Explain how you would prove your design is safe.
+The hardest question here is also the shortest: "How do you know your trimming works?" Read Q5 twice.
 
 **Q1. Why is security trimming after retrieval unsafe, even if the filter function is correct?**
 

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How tool calling really works on the Responses API (JSON schemas, tool_choice, parallel calls, call IDs and error recovery), the loop guards every agent needs, what changed in the stateless MCP spec 2026-07-28 and how to run MCP on Azure with OAuth 2.1, APIM and Foundry Agent Service, how to make Text-to-SQL safe with a read-only identity, views, a parser and human approval, and when a fixed Agent Framework workflow beats a free-form agent.
 ---
 
-Users don't only want answers. They want the assistant to check, list and open things for them. This chapter shows you how to let a model use tools without giving it too much power.
+Imagine a very polite helper at work. They never say no, they never get tired, and somebody has given them a key to every room. What could go wrong? After this chapter, you can give a model tools, check every call before it runs, and decide which doors stay locked.
 
 ## Learning objectives
 
@@ -56,7 +56,7 @@ And one design rule above all: **if you can draw the steps on a whiteboard, writ
 
 ## The production AI failure
 
-This story shows three incidents in one week, including a database delete nobody meant to happen. The tools were built for the normal case only.
+Three incidents, one week. The first one arrives as a short question in an email.
 
 Wednesday, 09:00, month 8. Divya sends you an email from a customer's contract manager, with one line on top: "Their 90-day renewal reminder never fired. Did we lose it?" Whole runs of that customer's reminder rows are missing.
 
@@ -154,7 +154,17 @@ timeline
 
 ### What the review found
 
-You run the review with Vikram, Shweta (security), Manoj (platform), Divya and Pankaj. You start by saying what is true. Nikhil built exactly what the test version needed. The system gave him no guard rails. Every one of these failures could happen to anyone. The question is what the platform should make impossible.
+You run the review with Vikram, Shweta (security), Manoj (platform), Divya and Pankaj.
+
+"I wrote that check," Nikhil says.
+
+"You wrote exactly what a test version needs," you say. "The system gave you no guard rails. This could happen to anyone."
+
+"So we write a stricter prompt?" Divya asks.
+
+"A prompt is a request," Shweta says. "What did the login allow?"
+
+Nobody answers. So that's the question for the table: what should the platform make impossible?
 
 | Failure | Immediate cause | What should have made it impossible |
 |---|---|---|
@@ -186,13 +196,15 @@ Think of a restaurant. The waiter (the model) never cooks. They listen to the cu
 
 The kitchen (your code) reads the slip, decides if it can make that dish, cooks it, and passes the plate back with the same table number. The waiter then tells the customer what arrived.
 
-This picture explains most tool-calling bugs in three points:
+Most tool-calling bugs are a problem with one of these three:
 
 - **The slip can be wrong.** The waiter can hear wrong, invent a dish that is not on the menu, or write "no parmesan" on the wrong line. The kitchen must check every slip. A model's tool call is untrusted input, just like a form sent by a stranger on the internet.
 - **The kitchen decides what is possible.** If the kitchen has no knives, no slip can produce a steak. If the SQL login cannot write, no SQL can delete rows. Permissions (access rights) are the only control that the model cannot argue with.
 - **Every slip needs a plate back.** If table 7 ordered three dishes and only two arrive, the waiter is stuck. If the model asked for three calls and gets two outputs, the API refuses to continue.
 
-**In plain English:** "tool calling" sounds as if the model runs code. It does not. It writes a structured request: which function it wants run, with which arguments. Then it stops. Your program decides whether to run it, runs it, and returns the result.
+"So on Monday, the model deleted nothing?" Divya asks.
+
+"No," you say. "It wrote a slip and stopped. Our kitchen read the slip, and cooked it."
 
 **An example.** One of Pankaj's agents asks the support bot "What's happening with T-88121?"
 
@@ -268,7 +280,7 @@ With more than a couple of dozen tools, the model chooses less accurately. So sh
 
 "Do not write outside the boxes" is `additionalProperties: false`. The clerk still checks that the address exists. That is your check.
 
-Where this picture is wrong: a person reads the small print once. The model reads your description again on every request, and you pay for it in input tokens every time.
+But a person reads the small print once. The model reads your description again on every request, and you pay for it in input tokens every time.
 
 **An example: a better description beat a better model.** This is example data. In testing, Nikhil's first `get_contract_clause` description was "Gets a clause from a contract." Then someone asked "which of my supplier contracts have no liability cap?" The model called it once per contract, dozens of times.
 
@@ -333,13 +345,13 @@ The important fields:
 - **`previous_response_id`.** Links the turn to the last response, so you do not send the whole history again. Stored responses are kept for 30 days by default. If you set `store: false` (common where data location rules or GDPR data limits matter), you must send the earlier output items yourself. This includes reasoning items, which then carry `encrypted_content`, so the model can keep its thinking across tool calls without you seeing it.
 - **Reasoning items.** With a reasoning model, the output can contain reasoning items before the function calls. When you manage history yourself, send them back unchanged with the function call outputs. If you drop them, the model thinks again from the start on every step, which is slower and more expensive.
 
-**In plain English:** one user question can need several round trips. On each trip the model asks, your code answers, and the model reads the answers and asks again or replies. The call ID connects each answer to its question.
+"My agent asked one question," Pankaj says. "Why do I see three model calls?"
+
+"The model asks, your code answers, and the model reads it and asks again," you say. "The call ID tells it which answer belongs to which question."
 
 **An everyday picture:** a family doctor ordering tests. The doctor fills in forms for blood tests and an X-ray, each with a sample number. The lab runs them and returns results with the same numbers.
 
-If the X-ray machine is broken, the lab still sends a note saying "not done". A doctor who waits for a result that never comes cannot finish. Where this picture is wrong: the doctor remembers the patient between visits.
-
-The model remembers only what is in its context (the text it can see). That is why `previous_response_id`, or sending the items yourself, matters.
+If the X-ray machine is broken, the lab still sends a note saying "not done". A doctor who waits for a result that never comes cannot finish. But the doctor remembers the patient between visits. The model remembers only what is in its context (the text it can see). That is why `previous_response_id`, or sending the items yourself, matters.
 
 **An example: what the diagram costs.** The turn above makes three model calls. Each one reads everything before it (example sizes):
 
@@ -391,11 +403,9 @@ Keep the **tools list** stable. Change `tool_choice` instead of adding and remov
 
 With `parallel_tool_calls: true`, the model can return several function calls in one response. That saves time when the calls are independent (three contracts, three clauses). It is a risk when they are not (create a ticket, then attach a file to it).
 
-**In plain English:** parallel tool calls let the model ask for several things at once. Your code still decides whether to really do them at once.
-
 **An everyday picture:** a kitchen with three order tickets. The starters can cook side by side, but you cannot serve the cake before it comes out of the oven. The head chef, not the waiter, decides what cooks together.
 
-Where this picture is wrong: your code knows only what your tool list says. So a write tool wrongly marked read-only will happily run at the same time as others.
+But the head chef can see the oven. Your code knows only what your tool list says. So a write tool wrongly marked read-only will happily run at the same time as others.
 
 **An example: Wednesday, before and after.** "Compare the SLA, liability cap and termination notice in my three supplier contracts" (example times):
 
@@ -504,7 +514,7 @@ The model should retry something different: **its own mistakes**. If the argumen
 
 **An everyday picture:** a hospital lab. "Bad blood sample, please take it again" is a message for the nurse, who made a mistake they can fix. "Machine down for repairs" is a message for the lab manager.
 
-Telling the nurse to "try again" just sends more samples into a broken machine. Where this picture is wrong: a nurse treats "try again" as advice. A model obeys it every time, with no idea how many times it already has.
+Telling the nurse to "try again" just sends more samples into a broken machine. But a nurse treats "try again" as advice. A model obeys it every time, with no idea how many times it already has.
 
 **An example: who acts on which error.**
 
@@ -554,7 +564,9 @@ The Assistants API, which some older samples still use for tools, is retired. It
 
 > **Watch out!** Setting `reasoning_effort: none` just to make tools work on Chat Completions quietly turns a reasoning model into a model that does not reason. If your agent got worse at multi-step tool use after a "harmless" API change, check that setting first.
 
-**In plain English:** both APIs can call tools. But the newest reasoning models do tools properly only on Responses, and Responses can keep the turn's state (history) for you.
+"All our samples use Chat Completions," Nikhil says. "Can't we stay there?"
+
+"Find the cell that says *Request fails*," you say. "That's the newest models with tools. And Responses can keep the history of the turn for you."
 
 **An everyday picture:** briefing a temporary doctor. With Chat Completions you hand over the whole paper file at every visit. With Responses you give them access to the shared record and point to today's page.
 
@@ -601,17 +613,13 @@ The guards, and DocuMind's starting values (examples; tune them from your own tr
 
 When a guard stops the loop, do not show the user an error. Make one last model call with `tool_choice: "none"` and an instruction such as "You've reached the step limit. Summarise what you found and what you couldn't complete." This turns a crash into a useful partial answer, and the trace (step log) shows exactly which guard fired.
 
-Guards belong in the platform, not in each agent. DocuMind puts them in one shared loop runner that every agent uses. It also adds an outer layer at the gateway.
+Guards belong in the platform, not in each agent. DocuMind puts them in one shared loop runner that every agent uses. For example, the support bot and the contract analyst share the runner, but the analyst gets 15 rounds and not 8. It also adds an outer layer at the gateway.
 
 API Management's `llm-token-limit` policy limits tokens per minute and per quota period for each tenant's counter key. It returns 429 for the rate and 403 for the quota. That is the backup if some code path forgets its own budget.
 
 [Chapter 11](#rag-multimodal-latency) covers the gateway, 429s and token cost fully.
 
-**In plain English:** a guard is a limit that your code forces on every agent turn, however sure the model sounds. When one fires, the turn ends politely with what it has.
-
-**An everyday picture:** think of a taxi with a meter, an agreed maximum price and a limit on driving hours. A controller also notices when the same taxi goes round the same roundabout three times. Where this picture is wrong: a lost taxi driver knows they are lost.
-
-A looping model usually does not. That is why the controller (repeat detection) matters more than the meter.
+**An everyday picture:** think of a taxi with a meter, an agreed maximum price and a limit on driving hours. A controller also notices when the same taxi goes round the same roundabout three times. But a lost taxi driver knows they are lost. A looping model usually does not. That is why the controller (repeat detection) matters more than the meter.
 
 **An example: Tuesday, run again.** Same outage, same conversation, with the token maths from [Where the tokens went](#rag-tool-calling/h-where-the-tokens-went) below (example figures):
 
@@ -653,11 +661,9 @@ The fix is an **idempotency key**: an ID that is always the same for "this inten
 
 The Playbook covers the same trap for payments in [Idempotency: the double-charge trap](#azure-api-calls/h-idempotency-the-double-charge-trap). For agents it matters even more, because the thing that decides to retry does not always behave the same way.
 
-**In plain English:** an idempotent tool can be called twice by mistake, and the world ends up exactly as if it was called once.
-
 **An everyday picture:** a coat check ticket. You hand in your coat and get ticket 47. Try to hand in the same coat again and the attendant says "that's 47 already", and does not use a second hook.
 
-Where this picture is wrong: your key store remembers only until the key expires, so a retry after that looks completely new.
+But the attendant remembers you all evening. Your key store remembers only until the key expires, so a retry after that looks completely new.
 
 **An example: the regenerate button.** One of Pankaj's agents asks the bot to open a follow-up for T-88121.
 
@@ -696,9 +702,11 @@ An MCP server can offer three kinds of thing:
 
 DocuMind's four separate adapters become four MCP servers: tickets, CRM, contract metadata and an operations server for Azure. Every agent, now and later, uses the same four.
 
-**In plain English:** MCP is a standard way for a system to say "here are my tools, here is how to call them, and here is who may". So any agent can use them without special glue code.
+"And the new customer with their own document system?" Vikram asks.
 
-Where the USB picture is wrong: plugging in a USB stick cannot persuade your laptop to email your files to a stranger. But the model reads an MCP server's tool descriptions and results as text, so a bad server can steer the agent.
+"They offer their tools the same way," you say. "They bring the socket. We already have the plug."
+
+But a USB stick cannot persuade your laptop to email your files to a stranger. Here, the model reads an MCP server's tool descriptions and results as text, so a bad server can steer the agent.
 
 > **Where this stops:** MCP makes finding, calling and authorisation (access control) standard. It does not make a tool safe, idempotent or well described. It also adds a network step, a server to run and a spec to follow. For one tool used by one agent, a direct function tool is simpler.
 
@@ -786,7 +794,7 @@ The old **HTTP+SSE** transport (separate `/sse` and `/messages` addresses) has b
 
 **An everyday picture:** stdio is the intercom inside your own house: only people already inside can use it. Streamable HTTP is a phone line: anyone with the number can call, so you need to know who is calling.
 
-Where this picture is wrong: the intercom feels safe. But a stdio server runs with **your** user rights on your computer. Anything that can start it gets those rights too.
+The intercom feels safe. But a stdio server runs with **your** user rights on your computer. Anything that can start it gets those rights too.
 
 #### Authorisation: OAuth 2.1, done properly
 
@@ -837,7 +845,7 @@ For stdio servers, the spec says to read login details from the environment inst
 
 **An everyday picture:** hotel key cards. A card made for room 312 opens room 312 and nothing else. When cleaning staff need the store cupboard, they ask reception for a cupboard card.
 
-They do not borrow a guest's card. Where this picture is wrong: key cards are physical, but tokens are text that can be copied. So the server must ask "is this card for me?" on every request.
+They do not borrow a guest's card. But key cards are physical, and tokens are text that can be copied. So the server must ask "is this card for me?" on every request.
 
 > **Where this stops:** limiting the audience limits **where** a stolen token works. It does not stop misuse inside that server's own rights while the token lives. Short life and narrow rights cover the rest.
 
@@ -965,7 +973,7 @@ Where the tier supports it (Business Critical, Premium or Hyperscale), also conn
 
 **In plain English:** let the model write the query, but run it where it cannot do damage. That means read-only, approved views only, this tenant's rows only, small results and short time.
 
-Where the bank safe picture is wrong: a safe stops theft, but not a cashier who reads out every balance to anyone who asks. A read-only identity stops writes, not sharing too much. Row-level security and the view list do that part.
+A safe stops theft. It does not stop a cashier who reads out every balance to anyone who asks. A read-only identity stops writes, not sharing too much. Row-level security and the view list do that part.
 
 **An example: Monday's CTE, run again.** Take the same `WITH dupes AS (...) DELETE FROM dupes WHERE rn > 1`. It meets the six layers, in the order the code checks them:
 
@@ -1032,17 +1040,15 @@ If no (open research, investigating an incident across unknown systems), use an 
 
 Workflows give three production benefits that free agents find hard to match:
 
-1. **Predictable cost and time.** You know the number of model calls on each path, so you can budget and set SLOs (service targets).
+1. **Predictable cost and time.** You know the number of model calls on each path, so you can budget and set SLOs (service targets). For example, the ticket-status workflow makes one model call at most, also on the next bad Tuesday.
 2. **Save and continue.** A workflow can save its state after each step. It can then continue after a crash, or after an approval that takes a day. It does not run earlier steps again. It also does not repeat changes, if the steps are idempotent.
 3. **Testing.** You can unit-test each step and every branch. Testing a free agent means sampling its behaviour, which the [LLMOps and AI Evaluation track](#llmops-story) covers.
 
 > **Interview tip:** if asked to "design an agent" for a business process, first ask which steps are fixed. Saying "most of this is a workflow, and here's the one step where a model chooses" shows real production experience. It is much stronger than a diagram of a planner agent with twelve tools.
 
-**In plain English:** a workflow is a fixed route that you program. An agent is a model that chooses the route as it goes. Choose the fixed route whenever you already know it.
-
 **An everyday picture:** a train and a taxi. A train runs on tracks you built: cheap per passenger, on time, and it cannot take a wrong turn, but it only goes where there is track.
 
-A taxi goes anywhere, but you pay by distance and trust the driver. Where this picture is wrong: an agent that wanders does not notice that it wandered. That is why every taxi in this chapter has a meter.
+A taxi goes anywhere, but you pay by distance and trust the driver. A driver notices a wrong turn. An agent that wanders does not notice that it wandered. That is why every taxi in this chapter has a meter.
 
 **An example: ticket status, both ways.**
 
@@ -1098,12 +1104,12 @@ The base part grows in a straight line. The growth part grows with *n*². At 41 
 
 ## Boundaries, trade-offs and anti-patterns
 
-This section says when a tool or an agent is the right choice, and when a fixed flow is better.
+A tool is a key. Before you hand out one more, ask which door it opens.
 
 ### When to use it
 
 - **Tool calling** when the answer depends on live or structured data that the index cannot hold: ticket status, account rights, contract data, prices, today's date. Search answers "what does the document say?". Tools answer "what is true right now?".
-- **Tool calling for actions** (create a ticket, set a reminder) when the action is narrow, can be undone or is approved, and is idempotent.
+- **Tool calling for actions** (create a ticket, set a reminder) when the action is narrow, can be undone or is approved, and is idempotent. For example, `propose_reminder_cleanup` shows the rows first, and a person clicks.
 - **Parallel calls** for independent reads where speed matters: comparing several contracts, getting several records.
 - Use **MCP** when more than one agent or team needs the same system. Also use it when you want a catalogue of approved tools, or need other companies' tools without writing adapters.
 - **Text-to-SQL** for analysis questions over well-designed, read-only data, with a chosen set of views and a subject small enough to describe in the prompt.
@@ -1112,8 +1118,12 @@ This section says when a tool or an agent is the right choice, and when a fixed 
 
 ### When NOT to use it
 
+"One general `run_sql` tool, and we never have to build another one," Vikram says.
+
+"One general `run_sql` tool, and we never know what it does next," Shweta says. The second point below explains why.
+
 - **Do not use a tool for what search or the prompt already does.** A tool that returns a fixed policy document is just slow search. Put it in the index.
-- **Do not give a customer-facing model a general `run_sql`, `http_request` or `execute_python` tool.** General tools give maximum power. Build narrow tools with typed inputs, or Text-to-SQL with all six layers.
+- **Do not give a customer-facing model a general `run_sql`, `http_request` or `execute_python` tool.** General tools give maximum power. For example, on Monday one open way to the database turned "tidy up" into a delete. Build narrow tools with typed inputs, or Text-to-SQL with all six layers.
 - **Do not use Text-to-SQL for writes**, for questions over messy live databases with hundreds of tables, or where a fixed report would work. A dashboard with five filters is better than an LLM for a question asked a thousand times a day.
 - **Do not build a free agent for a fixed process.** If you can draw it, write it as a workflow.
 - **Do not put an MCP server in front of one internal function** that only one agent uses. For one caller, a direct function tool is simpler.
@@ -1122,12 +1132,12 @@ This section says when a tool or an agent is the right choice, and when a fixed 
 
 ### Hard boundaries and failure modes
 
-- **The model's output is untrusted input.** Arguments can be badly formed, out of range, for another tenant, or caused by a prompt injection in a found document. Check the schema, ownership and policy on every call. (OWASP LLM05.)
-- **Permissions are the only strong control.** Prompts, descriptions and checkers reduce risk. Identity and access rights remove it. Give each tool its own identity with only the rights it needs. (OWASP LLM06.)
+- **The model's output is untrusted input.** Arguments can be badly formed, out of range, for another tenant, or caused by a prompt injection in a found document. For example, somebody types T-88121, and that's another customer's ticket. Check the schema, ownership and policy on every call. (OWASP LLM05.)
+- **Permissions are the only strong control.** Prompts, descriptions and checkers reduce risk. Identity and access rights remove it. Give each tool its own identity with only the rights it needs. For example, the nightly job may write and the bot may only read, so they never share a login. (OWASP LLM06.)
 - **Loop cost grows with the square.** Every round sends the conversation again. Limit rounds, tokens and money per turn and per tenant. (OWASP LLM10.)
 - **Tool results and MCP descriptions can carry prompt injection.** The model cannot reliably tell "data that says do X" from "an instruction to do X". Private data, untrusted content and a way to send data out together are what the Agentic SDLC track calls [the lethal trifecta](#agentic-security/h-the-lethal-trifecta). Never give one agent all three without a person in the loop.
 - **The MCP spec forbids passing tokens on,** for good reason: it creates a confused deputy. Swap tokens on behalf of the user, for a new audience.
-- **Cached logins delay removal.** Foundry caches MCP connection login details for 120 seconds, and Entra access tokens work until they expire. In an incident, plan to isolate the system, not only to remove access.
+- **Cached logins delay removal.** Foundry caches MCP connection login details for 120 seconds, and Entra access tokens work until they expire. For example, you remove a login at 10:00, and it can still work until 10:02. In an incident, plan to isolate the system, not only to remove access.
 - **Text-to-SQL can be legal and very harmful.** A valid `SELECT` with a cross join over 40 million rows can still block the service. Time limits, row limits, read copies and resource limits are part of safety.
 
 > **How to choose:** start from the job, not the technology.
@@ -1147,7 +1157,7 @@ This section says when a tool or an agent is the right choice, and when a fixed 
 
 ## Architecture decision matrix
 
-These tables compare the ways to run tools and workflows.
+Four tables, four decisions: how to connect a tool, which API to call, how to protect the database, and workflow or agent.
 
 **Tool integration style**
 
@@ -1199,9 +1209,9 @@ These tables compare the ways to run tools and workflows.
 
 ## Python, C# and Azure implementation
 
-The code shows the loop, its guards, an MCP server and a safe SQL path.
+"Which part would have helped on Monday?" Divya asks. Section 4. For Tuesday and Wednesday, it's section 2.
 
-The code below is DocuMind's rebuilt tool layer. It uses the OpenAI v1 client against Azure OpenAI. It gets Entra tokens from a managed identity (`ManagedIdentityCredential` in production, `DefaultAzureCredential` only on a developer's computer). Model deployment names are placeholders: `<reasoning-deployment>` is a GPT-6.x or GPT-5.6 family deployment.
+This is DocuMind's rebuilt tool layer. It uses the OpenAI v1 client against Azure OpenAI. It gets Entra tokens from a managed identity (`ManagedIdentityCredential` in production, `DefaultAzureCredential` only on a developer's computer). Model deployment names are placeholders: `<reasoning-deployment>` is a GPT-6.x or GPT-5.6 family deployment.
 
 SDKs change fast. Some method or property names are marked **shape only — check the current docs**. Treat these as the shape of the call, not code that is sure to run.
 
@@ -1256,7 +1266,7 @@ var responses = new OpenAIResponseClient(
 
 ### 2. The guarded tool loop
 
-This is the shared loop code that every DocuMind agent uses. It forces the guards from the state diagram. These are maximum rounds, a token budget, repeat detection and a time limit. It also checks every call and gives one output per call ID.
+This is the shared loop code that every DocuMind agent uses. It forces the guards from the state diagram. These are maximum rounds, a token budget, repeat detection and a time limit. It also checks every call and gives one output per call ID. Look for `REPEATED_CALL`: that's the answer that Tuesday was missing.
 
 **Python**
 
@@ -1992,6 +2002,10 @@ An Azure Monitor alert on this query would have called Manoj in the first two mi
 
 ### Production checklist
 
+"Seventeen points," Pankaj says. "Which one saves my Tuesday?"
+
+"The sixth stops the loop," Manoj says. "And with the fifth, the loop never starts."
+
 - [ ] Every agent and tool loop uses the **Responses API** on the v1 endpoint. No tool loops on Chat Completions for GPT-6.x or GPT-5.6 models.
 - [ ] Every tool has a verb-noun name and a description that says when **not** to use it. It uses enums for fixed lists and `strict: true` (with `parallel_tool_calls: false` where strict schemas are required).
 - [ ] Every call's arguments are checked against the schema **and** against tenant ownership and policy before it runs.
@@ -2012,7 +2026,7 @@ An Azure Monitor alert on this query would have called Manoj in the first two mi
 
 ## War stories
 
-These stories show small settings and messages that caused large trouble.
+Three small things that looked harmless: a friendly message, an empty list, and one word inside a `SELECT`.
 
 > [!WARNING]
 > Check what an empty allow list means before you use one. In one story, it allowed every tool.

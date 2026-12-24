@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why simple PDF text extraction mixed up DocuMind's pricing tables, joined two-column policies line by line, returned nothing for scanned invoices and lost every chart. The fix uses OCR, the Document Intelligence Layout model, Content Understanding, vision descriptions of figures, planned ways to write tables as text, and a safe-to-repeat pipeline from Blob to Event Grid to parser to chunker to index, with reprocessing, versions, dead letters and quality checks.
 ---
 
-A RAG system can only answer from what it managed to read. This chapter shows you how to turn messy PDFs, scans and tables into clean text without losing their meaning.
+A customer checks an answer from DocuMind. The link opens the right contract, the quote is exact, and the price is £8,820 too high. After this chapter, you can turn messy PDFs, scans and tables into text that keeps its meaning. And you can stop a badly read file before a customer sees it.
 
 ## Learning objectives
 
@@ -56,7 +56,7 @@ The main ideas of this chapter:
 
 ## The production AI failure
 
-This story shows an answer with a real citation and a wrong price. The mistake happened when the file was read, not when the model answered.
+Stop at the first grey box in this story, before you read on. Which price would you take for Tier 2 in year 3?
 
 ### Month 3, Monday 09:40: the price that belonged to another year
 
@@ -200,8 +200,6 @@ Here you see what is really inside a PDF, and the tools that rebuild its structu
 
 A Word file knows it has a heading, three paragraphs and a table. A PDF does not. A PDF page is more like instructions for a drawing machine with a pen. Pick this font and size. Move to this point. Draw these letters. Move again, and draw a line.
 
-The page *looks* like paragraphs, columns and tables because the ink is in the right places. The structure exists only in the reader's eye.
-
 **In plain English:** a PDF records where to put ink, not what the ink means. **You** see columns, tables and paragraphs. The file only knows "these letters, at these points". Any tool that takes text out must guess the structure.
 
 Here is a simplified part of a page's **content stream** (the list of drawing commands inside the PDF):
@@ -235,8 +233,6 @@ Other ways the content stream misleads a simple extractor:
 - **Hyphens are fixed in the text.** "termin-" at the end of one line and "ation" on the next.
 - **Repeated headers, footers and page numbers** are ordinary text on every page.
 - **A scan has no text commands at all.** The page is one image, drawn with one `Do` command. There is nothing to extract.
-
-The drawing-machine example is not perfect. A real machine would at least draw in a sensible order. A PDF tool can draw the footer first, a table column by column, or each word separately, and the page still looks perfect.
 
 **A real example.** Why Schedule 2 came out column by column. The contract's writing tool drew the price table one **column** at a time (illustrative command order):
 
@@ -294,7 +290,7 @@ flowchart LR
 
 **An everyday example:** a pharmacist reading a handwritten prescription. Most words are clear, but one is not. A good pharmacist knows **which one** and phones the doctor instead of guessing.
 
-OCR's confidence per word is that "I'm not sure about this word" signal. The example is not perfect. The pharmacist knows medicine and can spot a silly dose.
+OCR's confidence per word is that "I'm not sure about this word" signal. But the pharmacist also knows medicine and can spot a silly dose.
 
 OCR only knows which letters usually follow which. So "£13,230" misread as "£18,230" looks perfectly normal to it.
 
@@ -383,7 +379,7 @@ sequenceDiagram
 
 > **Watch out!** Do not delete the analysis JSON after chunking. DocuMind stores every result under `parsed/{docId}/{versionHash}/layout.json` in Blob Storage. In month 4, the chunker from Chapter 5 changed. Making 50,000 documents into chunks again took an hour and cost almost nothing, because nothing had to be parsed again.
 
-**An everyday example:** a newspaper editor with a red pen marking a page before printing: "headline", "column one", "column two", "caption", "table, three rows". The example is not perfect. The editor knows the story.
+**An everyday example:** a newspaper editor with a red pen marking a page before printing: "headline", "column one", "column two", "caption", "table, three rows". The editor knows the story, though.
 
 Layout only sees shapes and looks. So a bold sentence inside a paragraph may be tagged as a heading, and a table with no borders may look like three paragraphs.
 
@@ -469,7 +465,7 @@ DocuMind's decision has three parts:
 
 **An everyday example:** a typist and a legal assistant. The typist copies every page exactly, quickly, the same way every time. The assistant reads the contract and fills in a summary sheet: parties, start date, renewal terms, with a note on anything unclear.
 
-The example is not perfect. A person who is unsure says so in words. Content Understanding gives a number from 0 to 1, and you decide which number means "ask a person".
+A person who is unsure says so in words. Content Understanding gives a number from 0 to 1, and you decide which number means "ask a person".
 
 **A real example.** Contract details for Divya's product, from one supplier agreement (fields and scores illustrative):
 
@@ -517,7 +513,7 @@ The cost is image tokens. Each image is cut into tiles and billed as input, as e
 
 **An everyday example:** describing a chart to a colleague on the phone. You do not read every point. You say "temperature up the side, load along the bottom, a line falling from about 55 to about 40".
 
-The example is not perfect. Your colleague can ask "where does it cross 45?". The description is written once, during loading, so it must expect the questions.
+Your colleague can still ask "where does it cross 45?". The index can't call you back. The description is written once, during loading, so it must expect the questions.
 
 That is why the prompt asks for axes, series and key points.
 
@@ -564,9 +560,9 @@ Every parser produces the same **normalised document** (standard form): Markdown
 
 This standard form is the agreement between parsing and chunking. The chunker never needs to know whether a heading came from a Word style, an HTML `h2` or a Layout `sectionHeading` role.
 
-**An everyday example:** getting a recipe as a typed card instead of a photo of handwriting. Everything is readable; you only need to ignore the advert printed on the back. The example is not perfect.
+**An everyday example:** getting a recipe as a typed card instead of a photo of handwriting. Everything is readable; you only need to ignore the advert printed on the back.
 
-A Word file can carry **invisible** extras (deleted text, comments, hidden text) that a reader never sees but a parser reads by default.
+But a Word file can carry **invisible** extras (deleted text, comments, hidden text) that a reader never sees but a parser reads by default.
 
 > **Boundary check:** "structure in the file" is only as good as the author's habits. If every heading in a Word file is just bold text, there are no `Heading1` styles, and it becomes one flat section. Look for documents with no headings at all and send them to Layout, which finds headings by how they look.
 
@@ -589,7 +585,7 @@ Not by default: comments often hold negotiation positions and personal remarks n
 
 **An everyday example:** reading a train timetable to someone on the phone. "08:12, 08:42, 09:12" is useless. "The 08:12 from Leeds arrives in York at 08:37" works, because each time has its labels.
 
-The example is not perfect. On the phone you choose which train to read. During loading you do not know the question yet, so every row must explain itself.
+On the phone, you know which train your friend wants. During loading you do not know the question yet, so every row must explain itself.
 
 A table has two dimensions, but an embedding model and a language model read one. **Serialisation** is how you turn the grid into text. Decide it per table type, not once for all. Take Schedule 2's price table:
 
@@ -668,9 +664,9 @@ The production design is an event-driven pipeline (each step starts when an even
 
 **An everyday example:** a parcel sorting office. Parcels arrive at the door (the landing container). Each gets a tracking number (document and version IDs).
 
-Belts carry them between stations (the queue). Damaged parcels go to a separate cage with a note saying why (quarantine and dead letters). The example is not perfect.
+Belts carry them between stations (the queue). Damaged parcels go to a separate cage with a note saying why (quarantine and dead letters).
 
-A parcel exists once. An event can arrive **twice**, so every station must recognise a parcel it already handled.
+A parcel comes only once. But an event can arrive **twice**, so every station must recognise a parcel it already handled.
 
 ```mermaid
 flowchart LR
@@ -701,7 +697,7 @@ Each part has a job:
 
 #### Idempotency: the same event twice must do nothing new
 
-Event Grid and Service Bus deliver **at least once**. A worker may crash after indexing but before finishing the message, so the message comes back. A customer may upload the same file twice.
+Event Grid and Service Bus deliver **at least once**. A worker may crash after indexing but before finishing the message, so the message comes back. Or the page is slow, and a customer clicks "Upload" twice.
 
 The pipeline must make repeats harmless. This is idempotency. The general pattern is in [Idempotent consumers: the inbox](#services-resilience/h-idempotent-consumers-the-inbox). For documents it looks like this:
 
@@ -733,7 +729,7 @@ Parsers improve, table rules change and new embedding models arrive. Reprocessin
 
 #### Dead letters: failures you can see and replay
 
-There are two kinds of failure, and they need different handling. The grouping is taught in [Transient vs permanent: the classification table](#messaging-failures/h-transient-vs-permanent-the-classification-table). Transient means it will probably work later. Permanent means it will not.
+There are two kinds of failure, and they need different handling. The grouping is taught in [Transient vs permanent: the classification table](#messaging-failures/h-transient-vs-permanent-the-classification-table). Transient means it will probably work later. Permanent means it will not. For example, waiting never opens a PDF with a password. After five tries it's still locked, and you've lost five tries.
 
 | Failure | Class | Handling |
 |---|---|---|
@@ -848,7 +844,7 @@ It runs a **skillset** (a list of processing steps) and writes into the index. W
 
 **An everyday example:** a set meal versus cooking to order. The set meal is quick, the same every time and needs no cook of your own. But you cannot ask for changes.
 
-The example is not perfect. A restaurant tells you when something has run out. A skill that times out at 5 minutes still charges you, and the document just does not arrive.
+And a restaurant tells you when something has run out. A skill that times out at 5 minutes still charges you, and the document just does not arrive.
 
 The skill you need is the **Document Layout skill** (`Microsoft.Skills.Util.DocumentIntelligenceLayoutSkill`). It calls Document Intelligence v4.0 (`2024-11-30`) and returns either Markdown sections or chunked text:
 
@@ -900,7 +896,7 @@ On the indexer's next scheduled run after the edit, when change detection sees t
 
 **An everyday example:** the quality check at the end of a bottle factory line. Nobody tastes every bottle, but every bottle is weighed and its cap checked. Underfilled ones are removed.
 
-The example is not perfect. A bottle is full or not. A parsed document can be completely "full" of smooth text in the wrong order. That is why there is a reading-order score.
+But a bottle is full or not. A parsed document can be completely "full" of smooth text in the wrong order. That is why there is a reading-order score.
 
 The month-3 failures were silent. Quality checks make them visible. They run after parsing and before chunking, cost almost nothing, and catch most of what Anjali found:
 
@@ -969,12 +965,16 @@ This section says when the heavier parsing is worth it, and where it fails.
 Parsing that understands layout, plus a managed loading pipeline, is worth it when:
 
 - **Documents have tables, columns, forms or figures.** That means almost every company contract, policy, invoice, manual and report.
-- **Any part of the documents is scanned.** Even 5% scans means 5% of your knowledge is invisible without OCR.
+- **Any part of the documents is scanned.** Even 5% scans means 5% of your knowledge is invisible without OCR. For example, 68 of Anjali's 500 files were scans with little or no text, and no alarm rang.
 - **Answers must cite pages or highlight text.** Positions and page numbers make "open page 7 with clause 11.4 highlighted" possible.
 - **The documents change.** New versions, deletions and erasure requests need a safe-to-repeat pipeline with a manifest, not a one-off script.
 - **You will change the parser, chunker or embedding model later.** You will. Saved raw results and a manifest make that an afternoon of work, not three months.
 
 ### When NOT to use it
+
+**Vikram** likes simple rules. "Layout can read everything. So why don't we send everything through it?"
+
+**Anjali** opens one of the support articles in Markdown. "Here, the headings are marked already. We'd pay for every page to learn what the file tells us for free."
 
 - **Clean, born-digital, single-column text.** A set of Markdown articles or plain HTML does not need Layout. A normal parser is faster, cheaper and exact.
 - **Structured data.** Do not turn a CSV, database table or price spreadsheet into text for vector search. Query it with SQL or a tool call (see [Chapter 9](#rag-tool-calling)). RAG over a spreadsheet is a common and expensive mistake.
@@ -983,6 +983,10 @@ Parsing that understands layout, plus a managed loading pipeline, is worth it wh
 - **A custom pipeline for a small, simple set.** Integrated vectorization with an indexer has fewer parts. Build your own only when you need what it adds.
 
 ### Hard boundaries and failure modes
+
+**Manoj** reads the table with one question: which of these would wake me at night? It's the empty documents. "This one is logged as a success. How do I set an alarm on a success?"
+
+"Count the chunks," says Anjali. "Zero is never a success."
 
 | Boundary or failure | What happens | Mitigation |
 |---|---|---|
@@ -1011,6 +1015,8 @@ These tables help you pick a parser, a host and a way to write tables as text.
 
 ### Parser by document type
 
+Read the last row first, because it surprises people. For example, **Pankaj** has a price list in Excel and asks: "Which parser do I take?" The answer is none. A query reads the exact cell.
+
 | Document type | First choice | Fallback or addition | Why |
 |---|---|---|---|
 | Born-digital PDF, simple text | Layout (one pipeline for all) or a PDF library | Layout if quality checks fail | Libraries are cheaper; Layout is consistent |
@@ -1025,6 +1031,10 @@ These tables help you pick a parser, a host and a way to write tables as text.
 
 ### Document Intelligence vs Content Understanding vs a vision model
 
+"The vision model can do nearly all of this," says **Divya**. "Why do we pay for three tools?"
+
+Anjali points to the row "Same result each time". "Because tomorrow it may read the same page a little differently. Do you want a contract that changes overnight?"
+
 | Need | Document Intelligence Layout | Content Understanding | Vision-capable LLM |
 |---|---|---|---|
 | Reading order, tables, sections | Yes, predictable | Yes | Rough |
@@ -1037,6 +1047,8 @@ These tables help you pick a parser, a host and a way to write tables as text.
 
 ### Pipeline hosting
 
+Ask first how long your longest document takes. For example, Layout can need minutes for a 300-page contract. A short support article is done quickly, so it can live almost anywhere.
+
 | Option | Strengths | Weaknesses | Fits |
 |---|---|---|---|
 | Indexer with skillset | Built-in scheduling, change and delete detection, little code | Less control; skill limits; table and figure rules fixed by skills | `support-kb`, simple sets |
@@ -1045,6 +1057,8 @@ These tables help you pick a parser, a host and a way to write tables as text.
 | Batch jobs, for example Container Apps jobs | Good for backfills and reprocessing | Not started by events by default | Reprocessing 50,000 documents |
 
 ### Table serialisation
+
+Find your table in the first column. For example, Schedule 2 has three rows of prices and no merged cells, so it belongs in the first row.
 
 | Table | Strategy | Embedded text | Sent to the model |
 |---|---|---|---|
@@ -1057,7 +1071,7 @@ These tables help you pick a parser, a host and a way to write tables as text.
 
 The code parses a document, writes its tables and runs the loading workers. It also checks the quality of what came out.
 
-The code below is DocuMind's contracts pipeline, shortened. The worker signs in to every service with a managed identity (no passwords). Its user-assigned identity has these roles:
+You'll read DocuMind's contracts pipeline, shortened. The worker signs in to every service with a managed identity (no passwords). Its user-assigned identity has these roles:
 
 - **Storage Blob Data Contributor** on the storage account;
 - **Cognitive Services User** on Document Intelligence and Azure OpenAI;
@@ -1135,7 +1149,7 @@ public sealed class LayoutParser(DocumentIntelligenceClient client)
 
 ### 3. Tables: from Layout cells to the three serialisations
 
-Layout returns each table as cells with row and column numbers, spans and a `kind` (`columnHeader`, `rowHeader` or `content`). These functions build a grid and write it as text.
+Layout returns each table as cells with row and column numbers, spans and a `kind` (`columnHeader`, `rowHeader` or `content`). These functions build a grid and write it as text. While you read, look for one moment: where does a price get its year back?
 
 ```python
 from dataclasses import dataclass
@@ -1482,6 +1496,8 @@ The indexer that runs this skillset signs in to Blob Storage and Azure OpenAI wi
 Check the current docs for the exact output names of the layout skill in Markdown mode. They have changed between preview API versions.
 
 ### Production checklist
+
+**Nikhil** reads the list and stops at the quality checks. "With this one point, we'd have seen the empty invoices in the first week." So if you have time for only one point, start there.
 
 - [ ] Upload only stores the file. Workers behind a queue do the parsing, started by events.
 - [ ] Event Grid filters to the landing container, sends to Service Bus, and has a dead-letter destination with an alert.
