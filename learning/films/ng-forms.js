@@ -1,32 +1,36 @@
 LabFilm.kit("ng-forms", `
-# ng-forms | 👩‍🏫 | Wrong! But I haven't / finished speaking
-@title 🙋 👩‍🏫 ❌
-- My name is El… Wrong! How can it be wrong? I haven't finished! {shake 3}
+# ng-forms | 🥛 | One glass of sugar. / But which glass?
+@title 🥛 🎂
+- Grandma's recipe says: one glass of sugar. My glass is bigger than hers. What a cake! {big 1} {shake 2}
+@scene home | Lata, seller in Munich
+- Her first day in the new shop. She sells an espresso machine. {table ☕💻}
+Lata: The price, with a dot and a comma. As we all write it here. {sign 1.299,00}
+- No red message. The form is happy. {sign 1.299,00 ✅}
+@bars One espresso machine, in euros | Her price = 1299 = 1,299 | +In the shop = 1.30 = 1.30
+- She wants 1,299 euros. {hot 1}
+- The shop sells it for 1.30. {show 2} {shake 2}
+- In half an hour, 23 people buy one. {sign 23 machines sold}
+@scene office | Anjali, payments lead ; Rohan, junior developer
+Anjali: 23 refunds, one by one. What did the seller do wrong? {look anjali}
+Rohan: Nothing. We read her price the English way. {sign 1.299 ✋ ,00}
+- At the comma, our form stopped reading. {dark}
 @stall
-r: On the first day, 1,840 sellers started our form. Only 312 finished it. {sign 1,840 started, 312 finished}
-j: Maybe they had no time.
-r: Look here. A woman types the name of her shop. After each letter, the form asks the server. {sign E? El? Ele? Elek?}
-r: 41,000 questions in one hour! And one old answer came last: name is taken. {sign 41,000 questions an hour}
-p: My old teacher was like that. I said one word, and she shouted: wrong! {table 👩‍🏫📏}
-@map a ⌨️ Letters > b ⏳ Pause > c 🖥️ Server
-- So wait a little after each letter. {a>b E} {a>b El} {hot b}
-- Does the next letter come? Then forget the old question. {a>b Ele} {sign Next letter? Start again}
-- Only when she stops, ask the server. {b>c free?} {before 19 questions} {after 2}
-@place ✍️ She types | 👉 Next field | 💬 Message
-- And the red message? Not while she types. {hot 1} {hide 3}
-- When she goes to the next field, then show it. {hot 2} {show 3}
-- Say it kindly, next to the field. {hot 3} {rule Let people finish. | Then tell them.}
-@decide The form says: all fields are fine | 📋
-- Now you. The form has checked everything. Now the data goes to the server. What does the server do?
-A Trust the form = Then a wrong price can still come in from somewhere else. B is better: check again.
-B* Check everything again = Good choice! The form helps people. The server protects the shop.
-C Check only the name = Then a wrong price goes on sale. B is better: check everything again.
-@compare ✅ You get | 🧾 It costs
-- People stay calm, and more of them finish. {left Calm people} {left Few questions}
-- But you write the rules in two places: in the form, and on the server. {right Rules in two places} {right Test the pauses, too}
-@lesson 👩‍🏫 | Wait for the pause, then ask. | The server checks again. | Let me finish, please!
-r: Wait until people stop typing, and then check.
-j: And the server checks everything again.
-p: I met my old teacher today. I said hello, and she said: wr… {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: Grandma's glass is tiny. She never told me. I never asked! {table 🥛🎂}
+@map a ✍️ She types > b 🌍 Her country > c 🧾 Cents > d 🏪 Shop
+- So first the form asks: how do people write prices there? {a>b 1.299,00} {hot b}
+- Then it keeps whole cents. No dot, no comma. {b>c 129900} {ok c}
+- And it shows her the price once more. {c>d 129900} {ok d}
+@decide She types 1,299. Is that small or big? | ❓
+- Now you. She types one, comma, two nine nine. In Germany, that's unclear. What does the form do?
+A* Ask her to check = Good choice! One short question, and the price is right.
+B Take 1.30 = Then we sell it for 1.30 again. A is better: ask her.
+C Take the big price = Perhaps that's right. But you're guessing with her money. A is better: ask her.
+@scene office | Anjali, payments lead ; Rohan, junior developer
+Anjali: And the server? Does it believe the form?
+Rohan: No. It checks everything again. {rule Read it the way she writes it. | If you're not sure, ask.}
+@lesson 🥛 | She typed it right. | We read it wrong. | Whose glass is it?
+r: The seller did nothing wrong. We read it with our own glass.
+j: So I ask how she writes it, and I keep whole cents.
+p: Now I bake with Grandma's glass. And she wants it back! {hop thing}
+- On the page, people type six prices, and you guess what the form reads.
 `);

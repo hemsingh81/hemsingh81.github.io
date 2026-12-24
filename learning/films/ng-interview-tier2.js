@@ -1,31 +1,35 @@
 LabFilm.kit("ng-interview-tier2", `
 # ng-interview-tier2 | 🏋️ | The gym / that nobody visits
-@title 🏋️ 💸
+@title 🏋️ 🧾
 - One visit in January. And he still pays, every month. {hop 2}
-@stall
-r: Here's an interview question from real life. A staff page is open all day. After six hours, it crashes. {sign 💥 After six hours}
-j: Then we close it at lunch, and open it again!
-r: That helps today. But what fills the memory? {sign What fills the memory?}
-p: My brother joined a gym. He went once. He still pays, because he never said stop! {table 🏋️💸}
-@map a 📡 News > b 🖼️ Screen 1 ; a > +c 🖼️ Screen 2 ; a > +d 🖼️ Screen 3
-- A screen says: tell me when there's something new. That's called subscribing. {a>b news}
-- The user closes it, and opens the next one. {show c} {a>c news}
-- But the first screen never said stop. It stays in memory, and still listens. {show d} {a>b news} {hot b}
-@place 🖼️ Open | 🚪 Close | +🛑 Say stop
-- A screen opens, and later it closes. Something is missing. {hop 1 2}
-- When it closes, it must say: stop, I'm gone. Angular can do that for you. {show 3} {sign takeUntilDestroyed} {ok 3}
-@decide Why does the page crash? | 🎓
-- Now you. The interviewer asks this. What do you say first?
-A* What goes wrong = Good choice! Closed screens still listen. Then you give the fix, and its price.
-B The name of a command = Then they ask why, and you stand there. A is better: first say what goes wrong.
-C Buy more memory = Then it crashes a bit later. A is better: find out what goes wrong.
-@compare 🛑 With a stop | 🧾 It costs
-- Now the page can stay open all day. {left Memory stays small} {left Open all day}
-- It's one more line each time, and it's easy to forget. {right One more line} {right Easy to forget}
-- It's true for screens, and for gyms. {rule What you start, | you must also stop.}
-@lesson 🏋️ | Say what goes wrong. | Then the fix, and its price. | Leave the gym
-r: Say what goes wrong. Then the fix, and what it costs.
-j: And every screen says stop before it goes.
+@scene warehouse | Pankaj, operations manager
+Pankaj: Open an order, check it, close it. And the next one. {sign 📦 40 orders in an hour}
+- He has done that since six in the morning. And the page gets slower and slower. {table 💻🐌}
+- Then it's noon. {dark}
+Pankaj: Gone! Just like yesterday. What am I doing wrong? {dark off} {sign 💥 The page is gone}
+@scene office | Neha, candidate
+- "This man calls you," says the interviewer. "What do you tell him?" {table 📞} {sign 📞 What do you tell him?}
+Neha: Close the page at lunch, and open it again?
+- "And tomorrow?" {look neha}
+@decide Why does it crash at noon? | 🎤
+- Now you. The interviewer wants more than a trick. What comes first?
+A The name of a command = Then they ask why, and you stand there. B is better: first what goes wrong.
+B* What goes wrong = Good choice! He closes the orders, but something stays open.
+C A bigger computer = Then it crashes a bit later. B is better: first what goes wrong.
+@map a 📡 News > b 📦 Order 1 ; a > +c 📦 Order 2 ; a > +d 📦 Order 3
+- Every order that he opens says: send me the news. {a>b news}
+- He closes it, and opens the next. {show c} {a>c news}
+- But the first one never said stop. It's gone from the screen, and it still listens. {show d} {a>b news} {hot b}
+@bars After six hours | Orders he sees = 1 = 1 | +Still listening = 240 = 240
+- Pankaj sees one order. {hot 1}
+- 240 are listening. {show 2} {hot 2}
+@scene warehouse | Pankaj, operations manager
+- One new line in the code. An order that closes now says: stop. {sign 🛑 Stop, I'm closed}
+Pankaj: Two o'clock. Four o'clock. It still works! {sign 🕓 Still open}
+Pankaj: Now I've got no excuse for a break. {rule What you start, | you must also stop.}
+@lesson 🏋️ | Say what goes wrong. | Then the repair, and its price. | Leave the gym
+r: Say what goes wrong. Then the repair, and what it costs.
+j: It costs one line each time. And you mustn't forget it!
 p: My brother left the gym at last. It was his second visit! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, 22 things break. You say why, before you say how.
 `);

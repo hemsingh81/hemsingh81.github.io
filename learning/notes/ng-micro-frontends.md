@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Nine teams fought over one code repository and builds took 28 minutes. QuickCart moved to an Nx workspace with strict boundaries and cached builds of only what changed. Then, only where it paid off, it used a shell with Checkout and Catalog micro-frontends.
 ---
 
-When many teams share one codebase, builds get slow and changes get stuck. This chapter shows how to set clear boundaries and speed up builds. Only then does it ask if you need micro-frontends.
+Four lines of code are finished and tested on Monday morning. They repair card payments, and customers need them now. They can leave on Thursday. After this chapter, you can say what really holds such a fix back, and choose the cheapest way to let it go.
 
 ## Learning objectives
 
@@ -52,7 +52,7 @@ For QuickCart the answer is "two of them": a shell plus Checkout and Catalog rem
 
 ## The crisis
 
-Nine teams share one app, and a tiny fix has to wait. The story shows why.
+Nine teams share one app, and every team does good work. Still, everybody waits for somebody.
 
 **Year 4, week 11. Monday, 09:12.**
 
@@ -126,7 +126,7 @@ Boundaries and ownership fix this, not joining apps at run time.
 
 ## How it works in plain English
 
-This section fixes boundaries first, then speed. Micro-frontends come last, with their full cost.
+Boundaries come first, then speed. Micro-frontends come last, with their full cost.
 
 > [!IMPORTANT]
 > Fix boundaries and build speed first. Add micro-frontends only when teams really need separate release times.
@@ -142,11 +142,19 @@ Think of a restaurant kitchen:
 
 The fix has a name: the **inverse Conway manoeuvre** (turning Conway's law around). Choose team boundaries on purpose, draw code boundaries along the same lines, and let a tool enforce them.
 
-The kitchen example is not perfect: chefs stay at their stations for years, but teams change. So name boundaries after **business domains** (checkout, catalog), not after today's team names. Then a team change only moves ownership lines in CODEOWNERS (a file that says who reviews what), not code.
+But chefs stay at their stations for years, and teams change. So name boundaries after **business domains** (checkout, catalog), not after today's team names. Then a team change only moves ownership lines in CODEOWNERS (a file that says who reviews what), not code.
 
 **A worked example.** QuickCart's nine teams do not get nine tags. They get one `scope:` for each business domain: `checkout`, `catalog`, `storefront` (the shell and the libraries it holds), `admin`, and `shared` for the few things everyone needs.
 
-Several Admin teams share `scope:admin` because they release together and sit together. That is Conway's law working *for* you.
+> **Divya:** "We're several teams in Admin. Doesn't each of us get a label?"
+>
+> **You:** "Do you ever release apart?"
+>
+> **Divya:** "No. Every week, all together. We even sit together."
+>
+> **You:** "Then you're one domain, and `scope:admin` is enough."
+
+That is Conway's law working *for* you.
 
 > **Boundary check:** Conway's law is a strong tendency, not a law of nature. It says that the code will drift towards the company chart. It does not say the chart is right. If two teams always need each other's changes, fix the team boundary before you put it into tools ([Services: Conway's Law](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart)).
 
@@ -156,7 +164,11 @@ Several Admin teams share `scope:admin` because they release together and sit to
 - **Polyrepo:** each project in **its own repository**.
 - **Monolith:** the app is **one deployable unit**.
 
-Repository layout and release layout are **separate** choices. A monorepo is not a monolith. And eight repositories that must release together are a monolith with extra steps.
+> **Catalog lead:** "So we split the repository, and then everybody can release alone."
+>
+> **Pooja:** "Those are two choices: where the code lives, and what must leave together. Eight repositories that must release together are still a monolith, with extra steps."
+
+Repository layout and release layout are **separate** choices. A monorepo is not a monolith.
 
 **The everyday analogy:** one large central library or twelve small branch libraries. In the central one, a new edition replaces the old on every shelf at once. With branches, each one updates when it has time. So a reader can find three editions of the same book across town.
 
@@ -168,7 +180,7 @@ Repository layout and release layout are **separate** choices. A monorepo is not
 | **Access control** | Less fine-grained. Use CODEOWNERS and boundary rules | Natural permissions for each repo |
 | **Failure mode** | Slow, tangled builds without boundaries | Old copies and clashing dependency versions |
 
-QuickCart's problem was not the monorepo. It was a monorepo **with no boundaries and a simple-minded build**.
+QuickCart's problem was not the monorepo. It was a monorepo **with no boundaries and a simple-minded build**. For example, Rohan's change to `price.ts` reached the shop and Admin at the same time. But nothing told him that Admin's export was there.
 
 **Edge cases and exceptions:**
 
@@ -246,7 +258,7 @@ Now you can see Rohan's bug **before** it happens. `util-money` is used in two s
 
 Think of **Lego**: util libraries are bricks, ui and data-access are small builds, features are finished models, and apps are the display shelf. A brick never depends on a finished model.
 
-Every library also gets a **scope**: the team or domain that owns it (`scope:checkout`, `scope:admin`, `scope:shared`). **Type** keeps layers clean. **Scope** keeps teams out of each other's work. You may depend on your own scope and on `shared`, nothing else.
+Every library also gets a **scope**: the team or domain that owns it (`scope:checkout`, `scope:admin`, `scope:shared`). **Type** keeps layers clean. **Scope** keeps teams out of each other's work. You may depend on your own scope and on `shared`, nothing else. For example, an Admin screen may use `shared/util-money`, but not Checkout's cart line.
 
 **A worked example: sorting Checkout's code.**
 
@@ -270,7 +282,7 @@ As written, it is a **feature** component, because it fetches data. Here is a cl
 
 ### Public APIs: `index.ts` is the shop counter
 
-Each library shares what others may use from one file, `src/index.ts`. Customers buy at the **counter**. They do not walk into the **storeroom**, so the shop can reorganise the storeroom freely.
+Each library shares what others may use from one file, `src/index.ts`. Customers buy at the **counter**. They do not walk into the **storeroom**, so the shop can reorganise the storeroom freely. For example, Checkout can rename its retry helper today, and no other team has to change a line.
 
 ```ts
 // libs/checkout/data-access/src/index.ts
@@ -339,7 +351,7 @@ flowchart LR
 
 A change only in Checkout now touches 4 projects, not 31. A change to `util-money` still affects half the graph. That is right: that change *is* risky, and now everyone can see it.
 
-**The everyday analogy:** after a plumber changes one pipe, the building inspector checks that pipe and every flat below it, not the whole block. The example is not perfect: if you change the main water pipe (the lockfile, `tsconfig.base.json`, `nx.json`), every flat is below it.
+**The everyday analogy:** after a plumber changes one pipe, the building inspector checks that pipe and every flat below it, not the whole block. But if you change the main water pipe (the lockfile, `tsconfig.base.json`, `nx.json`), every flat is below it.
 
 **Edge cases and exceptions:**
 
@@ -379,7 +391,17 @@ sequenceDiagram
   N-->>D: restore dist and replay logs in seconds
 ```
 
-The **local cache** helps when you switch branches. The **remote cache** is shared by every CI machine and, if you want, every laptop. Nx's hosted product, **Nx Cloud**, offers remote caching and sharing tasks across machines.
+The **local cache** helps when you switch branches. The **remote cache** is shared by every CI machine and, if you want, every laptop.
+
+> **Rohan:** "The log says that the build is done. But my laptop has done nothing!"
+>
+> **Manoj:** "That's an old log. A CI machine has already built exactly these files, and you get its result."
+>
+> **Rohan:** "And if I change one line?"
+>
+> **Manoj:** "Then the fingerprint is new, and your laptop has to work."
+
+Nx's hosted product, **Nx Cloud**, offers remote caching and sharing tasks across machines.
 
 Nx also documents options you host yourself. The packages and licences have changed over time, so check the Nx remote cache docs for the current ones.
 
@@ -403,7 +425,11 @@ This is a normal pull request from one team, before and after. The numbers are i
 | Production builds | 8 min, both apps | 2 min, one app, libraries cached |
 | **Total median** | **28 min** | **about 6 min** |
 
-Same tests, same safety. CI simply stopped redoing work when it already knew the answer.
+> **Meera:** "Six minutes. And which tests did you throw away?"
+>
+> **Manoj:** "None. This change can reach 180 spec files. The other 2,420 can't notice it."
+
+CI simply stopped redoing work when it already knew the answer.
 
 The `app.routes.ts` conflicts disappeared for a different reason. The shell's route file shrank from 640 lines to 31: **one line per domain**. Each line lazy-loads that domain's own routes file, which that team owns in CODEOWNERS. Nine teams stopped sharing one busy file.
 
@@ -480,7 +506,7 @@ There are five ways to join frontends together: packages at build time, federati
 
 An import map is a JSON object that the browser understands by itself: "when code imports `@angular/core`, fetch it from *this* URL". If everyone uses the same entry, Angular loads **once**.
 
-**The everyday analogy:** a hotel desk with one printed list of addresses. Every guest who asks for "the station" is sent to the same station, so nobody goes to a different one. The example is not perfect. Two guests may insist on different stations (versions that do not fit). Then the desk must refuse one (`strictVersion`) or quietly send them to two places (a second copy).
+**The everyday analogy:** a hotel desk with one printed list of addresses. Every guest who asks for "the station" is sent to the same station, so nobody goes to a different one. But two guests may insist on different stations (versions that do not fit). Then the desk must refuse one (`strictVersion`) or quietly send them to two places (a second copy).
 
 1. **Build.** Each project has a `federation.config.js` that lists what it **exposes** (a remote's routes) and what it **shares**. The build creates normal bundles plus `remoteEntry.json`, which describes the exposed modules and shared package versions.
 2. **Start-up.** The shell's `main.ts` calls `initFederation('federation.manifest.json')` **before** it starts Angular. The manifest links remote names to `remoteEntry.json` URLs.
@@ -537,14 +563,20 @@ Signal inputs and outputs work with Elements in current versions. Check the Elem
 
 Think of an Angular Element as a vending machine in someone else's lobby. It is complete in itself, with its own power supply (its own copy of Angular). The building only gives a plug.
 
-The example is not perfect: every extra machine brings its own power supply. So three Angular parts on one CMS page can mean three copies of Angular, unless they are built into one element bundle.
+But every extra machine brings its own power supply. So three Angular parts on one CMS page can mean three copies of Angular, unless they are built into one element bundle.
 
-**Iframes** (a page inside a page) give the strongest separation: a separate document, JavaScript, CSS and even origin. They are perfect for **untrusted or outside** screens such as PayGate's hosted card fields, where QuickCart must never touch the card number. They are painful for your own screens:
+**Iframes** (a page inside a page) give the strongest separation: a separate document, JavaScript, CSS and even origin. They are perfect for **untrusted or outside** screens such as PayGate's hosted card fields. They are painful for your own screens:
 
 - unknown content height;
 - direct links and the Back button must be kept in step by hand;
 - harder focus and screen reader flow;
 - every `postMessage` needs an origin check.
+
+> **Catalog lead:** "Iframes have the strongest walls. Then why don't we use them everywhere?"
+>
+> **Simran:** "Because a shopper presses Back, and we must repair by hand what the browser normally does."
+>
+> **Anjali:** "But around PayGate's card fields, I want exactly this wall. We must never touch the card number."
 
 **Server or edge composition** splits the site **by URL** before JavaScript runs: a CDN sends `/checkout/*` to one app and everything else to another. There is no joining while running, so it is the simplest choice. The price is a full page load between sections and a header and footer built twice.
 
@@ -613,6 +645,8 @@ QuickCart's rules fit on one card:
 - The contracts library only **adds** things. Removing a field takes two releases.
 - Dependency bots group all `@angular/*` packages into one update.
 - Each remote publishes its build version, and the shell records it with every error.
+
+The third rule needs patience. For example, a field gets a better name. The first release sends both names. The second drops the old one, when nobody reads it any more.
 
 **The everyday analogy:** an orchestra tunes to one note before the concert. Each player can practise alone all week. But on the night everyone plays at the same pitch, and the leader tunes last.
 
@@ -688,7 +722,7 @@ Better options, in order:
 
 ## Modern vs legacy, and the trade-offs
 
-These tables compare the options and say when not to use micro-frontends.
+Every option here has a price. If you read only one table, take the last one: it says when one app is enough.
 
 ### Nx monorepo, boundaries and caching vs a plain workspace
 
@@ -703,6 +737,10 @@ These tables compare the options and say when not to use micro-frontends.
 > **Legacy vs modern:** Older Angular monorepos used a CLI workspace with **ng-packagr** libraries published to a private registry ("publish, then raise the version in N apps"). There was also a `SharedModule` that declared 140 things, and everything imported it ([Chapter 1](#ng-mental-model)). Nx libraries are used **from source**, so a change and all its users move in one PR. Standalone imports take exactly one thing from one public API. Turborepo, Bazel, Rush and npm workspaces are other options. Nx has the strongest Angular support.
 
 ### Micro-frontends vs a modular monolith
+
+> **Catalog lead:** "So with enough teams, micro-frontends are simply better?"
+>
+> **Suresh:** "They're one more thing that can fail at night. Read the row about not using them first."
 
 | | |
 |---|---|
@@ -723,7 +761,11 @@ These tables compare the options and say when not to use micro-frontends.
 | **Best for** | Angular shell, Angular remotes | Companies already on webpack or Rspack | Hosts that are not Angular | Untrusted screens | Splits by whole path |
 | **Main risk** | Shared version differences | Same, plus bundler settings | Bundle size, string attributes | User experience and accessibility | Full page loads |
 
-The same options on two scales, with plain build-time libraries added to compare. The positions are judgement calls:
+> **Simran:** "And which of these does the shopper notice?"
+>
+> **Pooja:** "A full page load, or a page inside a page. In the picture, those two are at the bottom right."
+
+Plain build-time libraries are added to compare. The positions are judgement calls:
 
 ```mermaid
 quadrantChart
@@ -749,6 +791,8 @@ quadrantChart
 Svelte and Solid compile to very small runtimes, so their web components are cheap to include. Angular Elements carry Angular's runtime and are heavier for each part.
 
 ### When NOT to use micro-frontends: the decision table
+
+Find your own complaint on the left. For example, "we wait 28 minutes for every check" is the second row, and the answer there is not a micro-frontend.
 
 | Your situation | Recommendation |
 |---|---|
@@ -1434,6 +1478,8 @@ The CLI creates file names with a hash. So publish the element in a **versioned 
 
 ### Production guardrails
 
+Most of these lines were learned the hard way. For example, nobody had planned a backup page for Checkout, until one night at 02:50.
+
 - [ ] Every project has one `type:` and one `scope:` tag. `@nx/enforce-module-boundaries` runs as an **error**, and exceptions need platform review.
 - [ ] Every library has a small `index.ts`. CODEOWNERS covers every app, library and workspace config file.
 - [ ] CI runs `nx affected` with the correct base and head commits. Release builds build the whole releasable app.
@@ -1449,7 +1495,7 @@ The CLI creates file names with a hash. So publish the element in a **versioned 
 
 ## War stories
 
-This incident shows how two copies of one library can break injection.
+In the first story, an error says that something is missing. Everybody can see that it is there.
 
 > **Production war story:** **One token, two identities.** In week 19, Swati's E2E run on staging failed on the first checkout page. The error was `NullInjectorError: No provider for InjectionToken SESSION_CONTEXT`, although the shell clearly provided it. The Checkout remote had an older hand-written `share({...})` list that left out `@quickcart/shared/contracts`. So it loaded its **own** copy of the library, and with it a second token object. Injection tokens match by **identity**, not by name ([Chapter 4](#ng-di)'s lesson in a new form).
 >

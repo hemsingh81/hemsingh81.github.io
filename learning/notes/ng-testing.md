@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A broken coupon box got past 2,400 passing unit tests and a slow, unreliable 70-minute E2E suite. QuickCart rebuilt its tests around the testing trophy with Vitest, zoneless TestBed, Angular Testing Library, harnesses, HttpTestingController, Playwright and contract checks against the .NET API.
 ---
 
-A good test fails when something is really broken, and passes when it works. This chapter shows how thousands of passing tests still missed a checkout bug. You'll learn which tests to write and how.
+"Two thousand four hundred tests say yes." On the same evening, about 1,900 shoppers read that their good coupon isn't valid. Both numbers are true, and they belong to the same release. After this page, you know what a test must look at to notice such a thing, and which tests to write, and how many.
 
 ## Learning objectives
 
@@ -19,18 +19,16 @@ After reading this page, you'll be able to:
 
 ## In short
 
-The goal is confidence, not a high test count. Here is the plan for getting it.
-
 A set of tests is not useful because it is big or passes. It is useful when it fails for real bugs and passes for working code, quickly and reliably.
 
-This chapter shows how 2,400 tests that faked everything missed a checkout bug. Any shopper would have found it in ten seconds. Then it shows how to rebuild the tests around the **testing trophy** (a shape that says how many tests of each kind to write):
+At QuickCart, 2,400 tests that faked everything missed a checkout bug. Any shopper would have found it in ten seconds. So the team rebuilds its tests around the **testing trophy** (a shape that says how many tests of each kind to write):
 
 - types and lint (code checks) at the base;
 - small unit tests for pure logic;
 - many **integration tests**: real components and services, with only the network faked;
 - a few fast, stable **Playwright** (browser test tool) journeys on top.
 
-It also covers Vitest, zoneless TestBed, Angular Testing Library, harnesses, `HttpTestingController`, signals, resources, SignalStore, guards, interceptors and contract tests with the .NET API.
+You'll also meet Vitest, zoneless TestBed, Angular Testing Library, harnesses, `HttpTestingController`, signals, resources, SignalStore, guards, interceptors and contract tests with the .NET API.
 
 ## Words you need
 
@@ -52,13 +50,13 @@ It also covers Vitest, zoneless TestBed, Angular Testing Library, harnesses, `Ht
 
 ## The crisis
 
-A broken coupon box gets past a large test set. The review asks what those tests were really checking.
+Everybody in this story does what the process asks for. Keep that in mind when the first chat message arrives.
 
 ### Tuesday, two weeks before the Christmas sale
 
 It is year 3, a grey Tuesday afternoon. The Checkout corner smells of reheated biryani, and people are nervous because it is release week. Rohan watches the CI circle next to his pull request turn green.
 
-"Ship it?" he asks (release it). Pooja is walking past with a mug and looks at the tick. "Two thousand four hundred tests say yes," she says. Nobody knows what will happen by evening. About 1,900 shoppers will be told that their good coupons are fake.
+"Ship it?" he asks (release it). Pooja is walking past with a mug and looks at the tick. "Two thousand four hundred tests say yes," she says. Nobody has a reason to doubt them.
 
 The EU launch went well, and the Checkout team is cleaning up before the sale. One small pull request moves the coupon box in the order summary to the new design system components from [Chapter 13](#ng-a11y-i18n).
 
@@ -163,7 +161,7 @@ About **9%** of runs fail for no real reason. So retries are set to 3, and devel
 
 ## How it works in plain English
 
-This section starts with which tests to write. Then it shows the tools for each layer, from small functions to whole journeys.
+First decide which tests are worth writing. The tools come after that, from small functions to whole journeys.
 
 > [!IMPORTANT]
 > A test that only repeats how the code works can't catch wrong code. Check what the user sees.
@@ -179,9 +177,9 @@ This section starts with which tests to write. Then it shows the tools for each 
 - **Testing that doors, wires and pipes work together in each flat** (integration tests) catches most real problems.
 - A **full fire drill** (end-to-end tests) proves the building works for the people in it. But it is slow, and you cannot do one every hour.
 
-The example is not perfect: a building stays the same after the check, but your code changes forty times a day. So the cost of running tests again matters as much as the cost of writing them.
+But a building stays the same after the check, and your code changes forty times a day. So the cost of running tests again matters as much as the cost of writing them.
 
-Every test has two numbers. One is how much **confidence** it gives (would it catch a real bug that a user would meet?). The other is how much it **costs** (time to write, time to run, time to maintain, and how often it fails for no reason). The goal is the most confidence for each minute.
+Every test has two numbers. One is how much **confidence** it gives (would it catch a real bug that a user would meet?). The other is how much it **costs** (time to write, time to run, time to maintain, and how often it fails for no reason). For example, a test that fails every Monday for no reason costs more than its run time. Somebody has to stop working and look at it. The goal is the most confidence for each minute.
 
 One idea from the Testing Library project guides most good choices. Make a test as much like the real use of your software as you can. Then it can give you more confidence. Shoppers do not call `couponApi.apply()`. They type in a box and press a button, and the browser sends JSON to a server.
 
@@ -208,7 +206,7 @@ The middle row is the best deal. It gives nearly all the confidence of the brows
 - The pyramid says: taste every ingredient alone, many times.
 - The trophy says: check the menu for spelling (static). Taste the tricky sauces alone (unit). Mostly cook whole dishes and taste the plate (integration). Run one full evening before opening (E2E).
 
-The example is not perfect: in a kitchen, cooking a whole dish is costly. In Angular, rendering a whole tree of components costs milliseconds. That is exactly why the shape changed.
+In a kitchen, cooking a whole dish is costly. In Angular, rendering a whole tree of components costs milliseconds. That is exactly why the shape changed.
 
 The classic **test pyramid** says: many unit tests at the bottom, fewer integration tests, very few screen tests at the top. This is because higher tests used to be slow and fragile. The **testing trophy** (made popular by Kent C. Dodds) changes the shape for modern frontends. It has a wide base of **static analysis** (checking code without running it). Above that is a small layer of unit tests. Then comes the **biggest layer of integration tests**, and a small top of E2E tests.
 
@@ -236,7 +234,7 @@ The trophy works for Angular because integration tests became cheap. Vitest runs
 | **Integration** | A component with its real children and services, with only HTTP faked. A store with a fake API. Guards and interceptors with the real router or `HttpClient` | Vitest, TestBed, Angular Testing Library, harnesses, `HttpTestingController` | Type a coupon, click Apply, check the request body and what the shopper sees for 200, 422 and 500 |
 | **E2E** | Important journeys in a real browser against a real build and a real (staging) API | Playwright | Add to cart, apply a coupon, pay with a test card |
 
-> **Watch out!** "Integration" does not mean "slow" or "needs a database". In a frontend, it means several real pieces of *our* code working together, with fakes only at the edge we do not own.
+> **Watch out!** "Integration" does not mean "slow" or "needs a database". In a frontend, it means several real pieces of *our* code working together, with fakes only at the edge we do not own. For example, the coupon field, its button and `CouponApi` are all real. Only the server's answer is written by the test.
 
 **QuickCart's tests, before and after.** The E2E numbers come from the rebuild below. The other "after" numbers are illustrative:
 
@@ -280,7 +278,7 @@ The safe way to rename is expand and contract: add `percentOff`, release both, m
 
 ### Vitest and the Angular CLI
 
-**The everyday analogy:** jsdom is a flight simulator. You can practise every step quickly and safely, crash as often as you like, and restart in a second. But you never feel real rough air. The example is not perfect: a simulator copies physics roughly, but jsdom does not do layout at all. Sizes are not roughly right. They are zero.
+**The everyday analogy:** jsdom is a flight simulator. You can practise every step quickly and safely, crash as often as you like, and restart in a second. But you never feel real rough air. A simulator copies physics roughly, but jsdom does not do layout at all. Sizes are not roughly right. They are zero.
 
 **Vitest** is a fast test runner from the Vite family of tools. It is the **default unit test runner for new Angular CLI projects**. `ng test` uses the `@angular/build:unit-test` builder.
 
@@ -294,6 +292,10 @@ flowchart LR
   V --> J["jsdom<br/>the default"]
   V -.->|"optional"| BR["Browser mode<br/>real Chromium"]
 ```
+
+"Then why don't we run everything in a real browser?" asks Rohan.
+
+"Because most of our tests ask two things," says Swati. "What stands on the screen, and what was sent? For that, jsdom is enough, and you don't have to wait."
 
 jsdom is fast but not a real browser. It has no layout (all sizes are zero), and APIs such as `IntersectionObserver` are missing. For the few tests that need real drawing, the builder can run tests in a real browser (check the unit testing guide for the current options).
 
@@ -328,7 +330,7 @@ In jsdom every width is 0, so the component always thinks it is narrow. The test
 
 ### Zoneless TestBed and whenStable
 
-**The everyday analogy:** Zone.js was a manager watching every door and phone. Zoneless is staff ringing a bell whenever an order changes. `whenStable()` means you ask the head waiter, "tell me when every table is served". The example is not perfect: the head waiter only knows about orders that Angular was told about. A dish cooked on a camping stove at the back (a plain `setTimeout`) is invisible to him.
+**The everyday analogy:** Zone.js was a manager watching every door and phone. Zoneless is staff ringing a bell whenever an order changes. `whenStable()` means you ask the head waiter, "tell me when every table is served". But the head waiter only knows about orders that Angular was told about. A dish cooked on a camping stove at the back (a plain `setTimeout`) is invisible to him.
 
 In the Zone.js days, tests used `fakeAsync` to control time, and `fixture.detectChanges()` to push updates to the DOM. New Angular apps are zoneless, and **TestBed is zoneless by default**. Angular schedules change detection for the same reasons as in the app:
 
@@ -387,13 +389,13 @@ sequenceDiagram
 
 ### Services with signals, computed and effects
 
-**The everyday analogy:** a `computed` is a formula cell in a spreadsheet: change an input, and the answer is there when you look. An effect is a macro that emails the sheet after you finish typing. The example is not perfect: many macros run on every edit, but Angular groups effects together. So a test must run them.
+**The everyday analogy:** a `computed` is a formula cell in a spreadsheet: change an input, and the answer is there when you look. An effect is a macro that emails the sheet after you finish typing. Many macros run on every edit, but Angular groups effects together. So a test must run them.
 
 A `computed` works at once and only when read: set the source signal, read the computed, check. Nothing else to do.
 
 **Effects** are different. They are planned and run later, as part of Angular's change detection cycle. In a test, run them yourself with `TestBed.tick()` (older versions called this `TestBed.flushEffects()`; check the API name for your version).
 
-Then check the **side effect itself**: what was written to storage, or what was logged. That is the right way anyway, because effects exist to keep non-signal APIs in step with signals.
+Then check the **side effect itself**: what was written to storage, or what was logged. For example, don't ask if the effect ran. Look into the storage: is the product there? That is the right way anyway, because effects exist to keep non-signal APIs in step with signals.
 
 **Edge case:** effects are grouped. Several changes before one run give one run with the last value. So check the end state, not the number of calls for each change.
 
@@ -415,6 +417,10 @@ Once, with `["a","b"]`. The effect's first run is planned when the service is cr
 2. `getByLabelText('Coupon code')`: for form fields.
 3. `getByText(...)`: for content you cannot click.
 4. `getByTestId(...)`: the last choice, for things with nothing accessible to hold on to.
+
+"It doesn't find my button," says Rohan. "I'll take the CSS class."
+
+"Wait," says Simran. "Then a screen reader doesn't find it either. Your test has just found a bug."
 
 `getBy...` throws if nothing matches. `queryBy...` returns `null` (to check that something is missing). `findBy...` waits for something to appear, which is what you want after an async answer.
 
@@ -444,6 +450,10 @@ Angular Material includes harnesses for its components (`MatButtonHarness`, `Mat
 
 The Angular way to fake the network in unit and integration tests is to keep the **real** `HttpClient` and replace only its backend (the part that sends). `provideHttpClient()` followed by `provideHttpClientTesting()` adds a backend that records requests and does not send them.
 
+"Isn't that a fake again?" asks Amit.
+
+"Only the very last step," says Swati. "Your code writes the real request. Nobody sends it, but the test can read it. And `couponCode` stands there in plain letters."
+
 `HttpTestingController` then lets the test find a request, look at it and answer it.
 
 ```mermaid
@@ -464,7 +474,7 @@ sequenceDiagram
 
 `expectOne` fails if there is not exactly one matching request, which catches double submits. `verify()` in `afterEach` fails if anything was requested and never answered. Interceptors added with `withInterceptors([...])` really run, so the same setup tests them too.
 
-**The everyday analogy:** a phone switchboard operator takes every outgoing call. The operator notes the number and what you said, and lets the test decide the reply. The example is not perfect: a real network can change the order, repeat or lose replies. The testing backend only does what you tell it. So race tests must answer requests in a chosen order.
+**The everyday analogy:** a phone switchboard operator takes every outgoing call. The operator notes the number and what you said, and lets the test decide the reply. But a real network can change the order, repeat or lose replies. The testing backend only does what you tell it. So race tests must answer requests in a chosen order.
 
 > **Boundary check:** it only sees requests made through Angular's `HttpClient`. A direct `fetch()`, an outside SDK or a web worker goes straight past it. Use MSW or Playwright's `page.route()` for those.
 
@@ -531,7 +541,7 @@ QuickCart's rule: **use the real code for everything we own, and fake only at th
 
 QuickCart writes its handlers to **check requests the way the real API does**. Send `couponCode` and not `code`, and the fake answers 400, just like Vivek's API. A fake that copies the contract can catch contract bugs.
 
-> **Boundary check:** a fake is only as honest as its last check against the real thing. Give it types from the contract, and run the same cases against the fake and the real API where you can.
+> **Boundary check:** a fake is only as honest as its last check against the real thing. For example, the API starts to refuse a second coupon on one order. A fake from last year still says yes. Give it types from the contract, and run the same cases against the fake and the real API where you can.
 
 > **Mini-challenge:** marketing wants proof that applying a coupon fires a `coupon_applied` analytics event. Stub, mock, fake or network-level fake?
 
@@ -567,6 +577,10 @@ After four weeks: **96 E2E tests** (the rest moved down to integration tests), *
 - **Outside frames** such as the PayGate card form are out of your control. Replace them in most tests. Keep one journey for the real connection.
 
 ### Retries and the flaky-test quarantine policy
+
+"It was red, so I ran it again," says Rohan. "Now it's green."
+
+"And which of the two was true?" asks Swati.
 
 A **flaky test** passes and fails on the same code. Flaky tests are poison. When people learn that red sometimes means nothing, they stop believing red at all. That is how a real failure gets skipped.
 
@@ -609,7 +623,7 @@ With three retries, and nobody reading the flaky column, all four tries fail abo
 - let Playwright **turn off animations** (it does this by default for screenshots);
 - **render in the same setup every time**, such as Playwright's official Docker image, because fonts look different on each operating system.
 
-QuickCart takes screenshots of a component gallery page for each design system component in both themes. So a token change shows as a reviewed difference, not a surprise.
+QuickCart takes screenshots of a component gallery page for each design system component in both themes. So a token change shows as a reviewed difference, not a surprise. For example, somebody makes the blue a little darker. The pictures of all the buttons change, and a person says yes or no.
 
 Accessibility checks run axe-core inside the same Playwright tests through `@axe-core/playwright`, as [Chapter 13](#ng-a11y-i18n) showed. Here they block CI on key pages.
 
@@ -676,7 +690,13 @@ flowchart LR
 
 The order matters: the cheapest and most likely to fail go first. A type error fails in 40 seconds, not after 11 minutes of browsers.
 
-**Coverage** measures which lines ran during tests, not whether anything was checked. The 2,400 empty tests had 84% line coverage. QuickCart's goals:
+**Coverage** measures which lines ran during tests, not whether anything was checked.
+
+"But those 2,400 tests had 84% coverage!" says Amit.
+
+"So 84% of the lines ran," says Swati. "And nobody looked at what they did."
+
+QuickCart's goals:
 
 - **A minimum, not a target**: about 70 to 80% line coverage overall, mostly to find folders with no tests. When a measure becomes a target, people cheat it (Goodhart's law), and `should create` tests are what cheating looks like.
 - **Coverage of changed lines** on pull requests: tests should run the new and changed code.
@@ -703,7 +723,7 @@ Make `items` a signal or a signal `input()`. Change it the way the app does (`fi
 
 ## Modern vs legacy, and the trade-offs
 
-These tables compare tools and help you decide where to spend your effort.
+A new tool doesn't help a test that looks at the wrong thing. So if you have time for only one table, take the last one: **Where to spend effort**.
 
 ### Test runners
 
@@ -787,7 +807,7 @@ Not all at once. Protractor has not been maintained for a long time. So first wr
 
 ## The production code
 
-Here are complete test examples, one for each kind of thing you'll need to test.
+The coupon box comes back, this time with tests that can fail. After it, there is one example for each kind of thing that you'll test.
 
 > [!TIP]
 > Generate API types from the backend's description. A renamed field then fails the build.
@@ -2168,6 +2188,10 @@ On the API side, Vivek's pipeline adds one step before release. It compares the 
 
 ### Production guardrails
 
+"Which three do we start with on Monday?" asks Meera.
+
+"One, five and thirteen," says Swati. "Types from the API, a test for every bad answer, and nothing skipped in silence."
+
 - [ ] Request and response types are generated from the API's OpenAPI document. Hand-written API types are banned.
 - [ ] The API pipeline fails on breaking contract changes before release.
 - [ ] Components are tested through the DOM by role and name, with real child components and real services. Only HTTP is faked.
@@ -2187,7 +2211,7 @@ On the API side, Vivek's pipeline adds one step before release. It compares the 
 
 ## War stories
 
-These incidents show tests that looked fine but protected nothing.
+The first two stories are green from beginning to end. In the third one, everybody waits.
 
 > **Production war story:** *The fake that agreed with everyone.* Here is the coupon incident in one sentence. A unit test faked `HttpClient` and checked that `post` was called with `{ couponCode }`. Someone changed that test in the same commit as the bug.
 >
@@ -2202,6 +2226,10 @@ These incidents show tests that looked fine but protected nothing.
 > **Lesson:** never wait for time. Wait for a condition.
 
 ## Interview corner
+
+"What's your test coverage?" asks the interviewer.
+
+"It was 84%, and it told us nothing," you say. "Ask me what our tests would notice."
 
 Practise explaining the testing trophy. Say what goes at each level and why.
 

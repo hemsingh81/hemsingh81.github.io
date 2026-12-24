@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The story, the people, the list of crises, reading paths and practice setup for a full course told as a story. It takes QuickCart's Storefront and Admin from a broken tutorial prototype to large-company Angular 22 on Azure.
 ---
 
-This page introduces the story behind the whole Angular course. You'll meet QuickCart, its two apps and the people, and pick a way to read. Spend a few minutes here and every chapter will make more sense.
+The TV on the wall is white. One second, two seconds, six seconds. Then the new shop appears, and the price of one product is "NaN". After this page, you know the shop, its two apps and its people, and you know which chapter you need first.
 
 ## Learning objectives
 
@@ -18,9 +18,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This section tells you what the course teaches and how it teaches it.
-
-This section teaches **modern Angular**. That means Angular 22, written the way a principal engineer (very senior engineer) would write it in December 2026.
+You learn **modern Angular** here. That means Angular 22, written the way a principal engineer (very senior engineer) would write it in December 2026.
 
 It teaches through one story. You join **QuickCart**, the same online shop as in the [Messaging track](#messaging-story). You are its **principal frontend architect** (lead designer of the browser side) in launch month.
 
@@ -56,7 +54,7 @@ Four interview pages and a [cheat sheet](#ng-cheatsheet) complete the set.
 
 ## Launch month: the demo that fell over
 
-The course opens with a failure. It shows you why the old tutorial style stops working.
+Watch the TV, not the code.
 
 It is 4:02 p.m. on a Thursday. QuickCart's storefront should go live in eleven days. The team is in a small meeting room.
 
@@ -121,8 +119,6 @@ You are the second new hire.
 
 ## Monday morning
 
-Here you see where your work starts, and what the team finds in the code.
-
 You and Pooja start on the same morning. The whole engineering team still sits at one long desk. The backend people are already busy with their own crisis. That is the [Messaging story](#messaging-story), at the same time, in the same building.
 
 Pooja clones (copies) the code repository. She opens `app.module.ts` and scrolls for a long time. Then she opens `shared.module.ts`.
@@ -147,7 +143,7 @@ Pooja explains. "We change one thing at a time, and only when something causes a
 
 The whole section follows this rule. You meet each Angular idea when QuickCart needs it, and not before. You also see what it costs, not only what it fixes.
 
-This is what goes on the whiteboard that morning. It lists each launch-month problem and the modern default that removes it.
+Soon the whiteboard is full. Pick one problem on the left and follow its arrow. On the right stands the modern default that removes it.
 
 ```mermaid
 flowchart LR
@@ -189,8 +185,6 @@ You learn each lesson the way real teams do: at the worst time, while someone im
 
 ## The premise
 
-This section describes the business and its two frontend apps. The apps ask for very different things.
-
 **Think of it like this:** a shop window and a stock room belong to one shop. But you design them for different people.
 
 QuickCart sells electronics and home goods. It starts in one city. Then it expands into the EU, the US and APAC (Asia and the Pacific). Its busiest day of the year is **Black Friday**.
@@ -211,7 +205,11 @@ The frontend is two apps. They share a framework, a design system and later one 
 - **Open for a long time.** **Pankaj** is an operations manager in a fulfilment centre (warehouse that ships orders). He keeps the app open ten hours a day on a shared PC. A small memory leak (memory that is never freed) becomes a crash by mid-afternoon.
 - **High risk.** A double-click on **Refund** costs real money. A lost form is forty minutes of someone's work.
 
-This table shows where the chapters come from. Each feature has a hidden frontend problem, and each problem gets a chapter.
+"A cart badge?" asks Seema. "That's one small number."
+
+"Three places on the screen show that number," says Pooja. "Which one is right when they disagree?"
+
+Every feature hides a question like this, and every question gets a chapter.
 
 | App | Feature | The frontend problem hiding inside it | Chapter |
 |---|---|---|---|
@@ -232,7 +230,7 @@ This table shows where the chapters come from. Each feature has a hidden fronten
 | Both | Releases several times a week, in several regions | Azure hosting, runtime config, real-user monitoring, rollback | [Ch 16](#ng-azure-deploy) |
 | Admin | NorthStar's old warehouse portal | Upgrading an Angular 8 app one major version at a time and moving it in step by step | [Ch 17](#ng-migration) |
 
-The two apps use the same framework in very different ways:
+The two apps use the same framework in very different ways. Read the row **Worst failure** first. It explains most of the others:
 
 | | Storefront | Admin |
 |---|---|---|
@@ -245,7 +243,7 @@ The two apps use the same framework in very different ways:
 | **Worst failure** | A slow or empty page, so the shopper leaves | Lost work, a leak, or a double refund |
 | **Where it runs on Azure** | Node SSR on App Service or Container Apps, behind Front Door | Static Web Apps, behind Front Door |
 
-> **Aha!** "Which is the right Angular architecture?" has no single answer, even inside one company. The Storefront and the Admin make **opposite** choices on rendering, caching and bundle size. A principal architect must know *why* each app chooses what it does.
+> **Aha!** "Which is the right Angular architecture?" has no single answer, even inside one company. The Storefront and the Admin make **opposite** choices on rendering, caching and bundle size. For example, Google must find a TV in the shop, but nobody searches for a refund screen. A principal architect must know *why* each app chooses what it does.
 
 Every page keeps three promises:
 
@@ -255,12 +253,16 @@ Every page keeps three promises:
 
 ## Why Angular for QuickCart
 
-This section explains a technology choice the honest way. It gives reasons for Angular, and cases where you shouldn't use it.
-
 > [!TIP]
 > When you defend a framework choice, give reasons about your own project. Speed tests of tiny apps tell you very little.
 
-On Friday, you give Meera one page. It has no benchmarks (speed tests). Speed tests of "hello world" apps tell you almost nothing about a shop with nine teams and a Black Friday. The page has a table instead.
+On Friday, you give Meera one page.
+
+"Where are the benchmarks?" she asks. (Benchmarks are speed tests.)
+
+"I left them out," you say. "They test tiny apps. A tiny app has no Black Friday."
+
+The page has a table instead. Start with the last two rows.
 
 | | Angular | React | Vue | Svelte |
 |---|---|---|---|---|
@@ -273,11 +275,17 @@ On Friday, you give Meera one page. It has no benchmarks (speed tests). Speed te
 | **Best at** | Large teams, apps with many forms and much data, long-life products | A very large set of libraries, React Native, maximum freedom | Easy to learn, can be added step by step | Very small bundles, content sites, small widgets |
 | **Weak at** | A harder first week. More ideas to learn at the start | Too many choices. Nine teams can build nine different setups | Fewer built-in rules for very large teams | Fewer libraries and fewer experienced people to hire |
 
+"React has the largest hiring pool," says Meera. "Isn't that the safe choice?"
+
+"It's easier to find people, yes," says Pooja. "Then each team picks its own tools, and nobody can help the team next door."
+
+Amit points at the last row. "And Angular has a harder first week. I can confirm that."
+
 > **Watch out!** Framework details change fast. Read the React, Vue and Svelte columns as a general picture only. Check their own docs for current versions and features before you quote them in a design review.
 
 ### What "batteries included" actually means
 
-People say Angular is "batteries included" (the parts you need come with it). It sounds like it is only about comfort. For QuickCart, it means something more exact: **the questions that teams would argue about are already answered.**
+People say Angular is "batteries included" (the parts you need come with it). It sounds like it is only about comfort. For QuickCart, it means something more exact: **the questions that teams would argue about are already answered.** For example, nobody at QuickCart needs a meeting about which router to use.
 
 - **Routing, forms and HTTP** come from the same team. They are released and tested together. You do not need to check that six libraries work with each other.
 - **Dependency injection** (DI) is built in. A component *asks* for a `CartStore` and Angular *gives* it one. ASP.NET Core works the same way. This matters because backend engineers will one day review frontend code.
@@ -292,13 +300,17 @@ The cost is real. You must learn more before you are useful, and you have less f
 
 Your Friday page has a section that surprises Meera: when you **would not** choose Angular.
 
+"You want Angular, and you write down when it's wrong?" she asks.
+
+"If I show you only the good side, you can't trust the page," you say.
+
 - **A mostly static content site** (content that rarely changes: a blog, docs, a marketing page). A static site generator or an islands framework such as Astro sends less JavaScript with less work. (Islands: only small parts of the page run JavaScript.)
 - **A team that already knows React well** and has a working React setup. Changing frameworks costs months of slow work. The gain rarely pays for that.
 - **You need to share code with a React Native mobile app.** React is strong there.
 - **A tiny widget inside other people's pages**, where every kilobyte matters. Svelte, Preact or plain web components are lighter. (Angular Elements can do it, as [Chapter 15](#ng-micro-frontends) shows, but it is not the lightest choice.)
 - **A hackathon prototype** (a quick build over a day or two) by someone who knows another framework well. Use what you know.
 
-Here is the same section as a decision tree:
+Now try it with your own project. Start at the top, and stop at the first "yes":
 
 ```mermaid
 flowchart TB
@@ -333,7 +345,7 @@ Three years later, QuickCart buys NorthStar Logistics. It finds that NorthStar's
 
 ## Meet the cast
 
-These are the people you'll work with. Knowing what each one cares about helps you follow their questions.
+Don't learn the names now. Look at what each person cares about. For example, Seema asks what a slow page costs, and Pankaj wants a tab that survives a ten-hour shift.
 
 Meera, Amit, Anjali, Suresh, Arjun, Seema, Geeta, Raju and Sonu are **the same people as in the [Messaging track](#messaging-story)**. While you fix the frontend, they live through the backend story at the same time. Each person has the same role in both tracks.
 
@@ -342,7 +354,7 @@ Meera, Amit, Anjali, Suresh, Arjun, Seema, Geeta, Raju and Sonu are **the same p
 | **Meera** | Co-founder and CTO | Before the story starts. She hires you | Keeping the shop running and the company alive. Asks "what does it cost?" and "what happens at 3 a.m.?" |
 | **Amit** | Engineer #1, a .NET developer. Later leads Checkout | Before the story starts. His prototype opens [Ch 1](#ng-mental-model) | Delivering. He built the first storefront from an old tutorial. He learns modern Angular with you |
 | **Anjali** | Payments lead | Launch month. Important in [Ch 6](#ng-rxjs) | Never charging or refunding a customer twice. Has strong views about double-clicks |
-| **Suresh** | SRE lead (keeps systems running) | Year 3, when nobody can trace failures ([Ch 9](#ng-http)) | Alerts, runbooks (fix-it guides) and dashboards that people really read |
+| **Suresh** | SRE lead (keeps systems running) | Year 2, when Admin gets slow ([Ch 5](#ng-signals)). Important in [Ch 9](#ng-http) | Alerts, runbooks (fix-it guides) and dashboards that people really read |
 | **Seema** | CFO | Launch month demo | What a slow page, a hosting bill or a lost sale costs |
 | **Arjun** | NorthStar Logistics' last platform engineer | Year 3, when NorthStar is bought. Important in [Ch 17](#ng-migration) | The old warehouse portal, which he knows best. The warehouses must keep working while it moves |
 | **Pooja** | Senior Angular developer, first frontend hire. Later leads the Storefront team | Launch month, the same day as you | Calm and practical. Dislikes over-engineering (making things too complex). "What problem does this solve?" |
@@ -353,12 +365,12 @@ Meera, Amit, Anjali, Suresh, Arjun, Seema, Geeta, Raju and Sonu are **the same p
 | **Pankaj** | Operations manager in a QuickCart fulfilment centre | Year 2, when Admin launches ([Ch 5](#ng-signals), [Ch 6](#ng-rxjs)) | An Admin tab that stays fast and stable through a ten-hour shift on a shared PC |
 | **Radha** | A shopper with a cheap Android phone and weak mobile data | Year 3, when QuickCart expands into APAC ([Ch 11](#ng-change-detection), [Ch 12](#ng-ssr)) | Seeing the product before she gives up. She stands for the Core Web Vitals user |
 | **Swati** | QA (quality testing) and test automation engineer | Year 3–4 ([Ch 14](#ng-testing)) | Tests that catch real bugs, run fast and are not flaky (random failures) |
-| **Manoj** | Platform engineer on Suresh's team. Owns frontend builds, CI/CD (automatic build and release) and deploys | Year 4 ([Ch 15](#ng-micro-frontends), [Ch 16](#ng-azure-deploy)) | Builds that take minutes, no deploys by hand, and rollbacks (going back) that take seconds |
+| **Manoj** | Platform engineer on Suresh's team. Owns frontend builds, CI/CD (automatic build and release) and deploys | Year 3 ([Ch 14](#ng-testing)). Important in [Ch 15](#ng-micro-frontends) and [Ch 16](#ng-azure-deploy) | Builds that take minutes, no deploys by hand, and rollbacks (going back) that take seconds |
 | **Geeta** | A loyal customer | Launch year | Her order **QC-20417**, which turns up in more incidents than she'd like |
 | **Raju** and **Sonu** | Customers | Launch year | Ordinary shoppers in examples: browsing, comparing, buying |
 | **You** | QuickCart's principal frontend architect | Launch month | Every decision about how QuickCart's frontends are built, and owning the consequences |
 
-Here is when each person joins. The cast grows as the apps grow:
+In launch month, everybody fits around one table. By year 4, they don't:
 
 ```mermaid
 timeline
@@ -367,10 +379,9 @@ timeline
   Launch month : You and Pooja, the first frontend hires : Anjali and Seema, at the demo
   Month 3 : Rohan, junior Angular developer
   Month 5 : Simran, UX and accessibility
-  Year 2 : Divya, Admin product manager : Vivek, the APIs and the BFF : Pankaj, fulfilment centre operations
-  Year 3 : Suresh, SRE lead : Arjun, with the NorthStar acquisition : Radha, the budget-phone shopper
-  Year 3 to 4 : Swati, QA and test automation
-  Year 4 : Manoj, frontend builds and deploys
+  Year 2 : Divya, Admin product manager : Vivek, the APIs and the BFF : Pankaj, fulfilment centre operations : Suresh, SRE lead
+  Year 3 : Arjun, with the NorthStar acquisition : Radha, the budget-phone shopper
+  Year 3 to 4 : Swati, QA and test automation : Manoj, frontend builds and deploys
 ```
 
 Some other names that come back often are not people:
@@ -383,16 +394,14 @@ Everyone else is called only by role: "an on-call engineer", "a seller in Lyon",
 
 ## The growth timeline and crisis map
 
-This map shows which problem each stage of growth brings, and which chapter solves it.
-
-Each stage of QuickCart's growth breaks something new in the frontend. Here is the whole map.
+Each stage of QuickCart's growth breaks something new in the frontend. For example, nobody notices when Angular builds 40 rows again. With 2,000 rows, everybody sees it. If one of these crises is yours today, start with its chapter.
 
 | Stage | Scale | The crisis | Chapter |
 |---|---|---|---|
-| Launch month | One SPA (single-page app), about 3,000 products, three people working on the frontend | One huge `AppModule`, a `SharedModule` with 140 declarations, "NaN" on 300 prices, 4-minute builds | [Ch 1 · The modern Angular mental model](#ng-mental-model) |
+| Launch month | One SPA (single-page app), about 1,100 products, three people working on the frontend | One huge `AppModule`, a `SharedModule` with 140 declarations, "NaN" on 300 prices, 4-minute builds | [Ch 1 · The modern Angular mental model](#ng-mental-model) |
 | Month 3 | 2,000 products on one category page | Every "Add to cart" builds every row again. Images flicker and the scroll jumps. Rohan's quantity buttons show a different number from the cart | [Ch 2 · Templates, control flow and component communication](#ng-templates) |
 | Month 5 | The first marketplace sellers write their own descriptions | A zoom directive that leaks listeners, a pipe that runs \~40,000 times a minute, and a script hidden in a product description | [Ch 3 · Directives, pipes and safe DOM work](#ng-directives-pipes) |
-| Year 2 | EU and US launches are planned | The header badge says 0 but the cart page shows 3 items. Services create their own dependencies with `new`. Each region needs different config (settings) | [Ch 4 · Dependency injection in depth](#ng-di) |
+| Year 2 | EU and US launches are planned | The header badge says 1 but the cart page shows 4 items. Services create their own dependencies with `new`. Each region needs different config (settings) | [Ch 4 · Dependency injection in depth](#ng-di) |
 | Year 2 | QuickCart Admin launches. Pankaj's dashboard has 300 widgets | Every mouse move checks the whole component tree. INP (delay after a click) is about 600 ms. Totals in getters are calculated thousands of times | [Ch 5 · Signals, the new reactive core](#ng-signals) |
 | Year 2 | A live order feed, open for whole shifts | Search shows results for "head" after you typed "headphones". Pankaj's tab crashes after 6 hours. One double-click sends two refunds | [Ch 6 · RxJS mastery and signal interop](#ng-rxjs) |
 | Year 2–3 | Storefront and Admin still ship as one 4.8 MB app | A curious shopper opens `/admin/refunds` by typing the URL. Divya loses 40 minutes of edits by pressing Back by mistake | [Ch 7 · Routing, guards and lazy loading](#ng-routing) |
@@ -415,9 +424,7 @@ Each stage of QuickCart's growth breaks something new in the frontend. Here is t
 
 ## How the architecture evolves
 
-Here you see how the design grows step by step. Each change happens because something forced it.
-
-Here is the journey in one picture. A crisis forces each step. A conference talk never does.
+Read the words on the arrows first. Each arrow is a crisis. None of them is a conference talk.
 
 ```mermaid
 flowchart TB
@@ -440,6 +447,10 @@ By the EU and US launch, there are two separate apps, and each has the right hom
 
 - The Storefront renders on the server. So crawlers, link previews and Radha's phone get real HTML first.
 - The Admin stays a single-page app (SPA: one HTML page, and JavaScript changes the content as you move around). Nobody needs Google to read a refund screen.
+
+"So the Admin shows an empty page while it loads?" asks Divya.
+
+"For a moment, yes," you say. "Pankaj opens it once and works in it for ten hours. A shopper doesn't wait like that."
 
 ```mermaid
 flowchart LR
@@ -506,15 +517,17 @@ flowchart TB
   SSR -.->|"telemetry"| AI
 ```
 
-Notice what is *not* in that picture: one micro-frontend for every team. The Storefront is still one server-rendered app. It is built from libraries that different teams own. [Chapter 15](#ng-micro-frontends) explains where QuickCart uses micro-frontends, and why it uses so few. [Chapter 16](#ng-azure-deploy) explains how to deploy it all.
+"Nine teams, and only one warehouse remote?" asks Manoj. "Where are the other micro-frontends?"
 
-> **Watch out!** This diagram is where you **end**, not where you start. If three people build it in launch month, they spend a year building a platform instead of a shop. Pooja's rule: add a box only for a crisis you have really had.
+"There are none," you say. "The Storefront is still one server-rendered app. It's built from libraries that different teams own."
+
+[Chapter 15](#ng-micro-frontends) explains where QuickCart uses micro-frontends, and why it uses so few. [Chapter 16](#ng-azure-deploy) explains how to deploy it all.
+
+> **Watch out!** You **end** with this diagram. You don't start with it. If three people build it in launch month, they spend a year building a platform instead of a shop. Pooja's rule: add a box only for a crisis you have really had.
 
 ## What "modern Angular" means in December 2026
 
-This section lists the defaults you get in Angular 22, and what each one replaced.
-
-"Modern Angular" is not a version number. It is a set of defaults (what you get without choosing). You can write 2019-style code in an Angular 22 app, and many teams do. The table shows what a new Angular 22 project gives you, and what each default replaced.
+"Modern Angular" is not a version number. It is a set of defaults (what you get without choosing). You can write 2019-style code in an Angular 22 app, and many teams do. For example, a new component with `@Input` runs in Angular 22, but it's still old Angular. Look for a word that you know in the column **Replaces**. Its row tells you what a new project gives you today.
 
 | Default in Angular 22 | In plain English | Since | Replaces | Chapter |
 |---|---|---|---|---|
@@ -559,7 +572,11 @@ Angular changed its release schedule with v22. Before, it released a major versi
 | **v20** | **Out of support** | Left LTS on 28 November 2026 |
 | **v23** | Planned | Expected around June 2027 |
 
-From v22, every major version gets 12 months of active support and then 12 months of LTS. (v20 and v21 came from the older six-month cycle.) The lowest allowed Node.js and TypeScript versions change between releases.
+"So we have to upgrade every year?" asks Meera.
+
+"From v22, every major version gets 12 months of active support and then 12 months of LTS," says Pooja. "You can wait. But then two upgrades wait for you."
+
+(v20 and v21 came from the older six-month cycle.) The lowest allowed Node.js and TypeScript versions change between releases.
 
 So **check the version compatibility table on angular.dev**. Do not trust a number from a blog post. (v22 works with TypeScript 6.)
 
@@ -578,9 +595,7 @@ The danger is code that the migration cannot change: **compiled third-party libr
 
 ## How every chapter works
 
-Every chapter from 1 to 17 has the same shape. Learn it once and you can find things quickly.
-
-Chapters 1 to 17 all follow the same steps, problem first. Once you know them, you can find anything quickly.
+Chapters 1 to 17 all follow the same steps, problem first. For example, you see Anjali's double refund before you see the code that stops it.
 
 1. **The crisis.** A real incident at QuickCart, with times, numbers and people. This shows why you should care.
 2. **How it works in plain English.** How Angular solves the problem inside, with everyday examples, steps and diagrams. This comes *before* the code.
@@ -621,8 +636,6 @@ Watch for these boxes:
 
 ## Choose your reading path
 
-You don't have to read everything in order. Pick the path that matches you today.
-
 You do not need to read every page in order. Pick the path that fits you now.
 
 If you are not sure which path, start here:
@@ -662,7 +675,7 @@ You know NgModules, Zone.js and `@Input` well. You want to know what changed and
 4. [Ch 8](#ng-forms) (Signal Forms and the compat layer) and [Ch 14](#ng-testing) (Karma to Vitest).
 5. [Ch 17](#ng-migration), the full step-by-step plan, using Arjun's Angular 8 portal as the example.
 
-Plan about a week of evenings. As you read, run each migration on a separate branch of your own app.
+Plan about a week of evenings. As you read, run each migration on a separate branch of your own app. If something breaks there, no customer sees it.
 
 ### Path 3: Interview in two weeks
 
@@ -691,8 +704,6 @@ You already write good Angular. You want the decisions that shape all the fronte
 In each chapter, first read the "Modern vs legacy, and the trade-offs" section. The architecture is explained there.
 
 ## Your lab kit
-
-This section helps you set up your laptop, so you can try the code yourself.
 
 > [!IMPORTANT]
 > Each Angular version supports certain Node.js versions. Check the compatibility table on angular.dev before you install.
@@ -746,7 +757,7 @@ The Angular CLI includes an **MCP server**. MCP (Model Context Protocol) is a st
 - list the projects in your workspace;
 - help with OnPush and zoneless migrations.
 
-So it does not have to guess from old blog posts. Its tools include `get_best_practices`, `search_documentation`, `onpush_zoneless_migration` and `list_projects`.
+So it does not have to guess from old blog posts. For example, ask it for a product list. You want to see `@for` in its answer, not the old `*ngFor`. Its tools include `get_best_practices`, `search_documentation`, `onpush_zoneless_migration` and `list_projects`.
 
 Many MCP clients accept this format in their configuration file:
 
@@ -763,7 +774,7 @@ Many MCP clients accept this format in their configuration file:
 
 The file name and the top key are different between editors. For example, VS Code reads `.vscode/mcp.json` with a `servers` key. So check your editor's MCP docs and the Angular CLI MCP guide on angular.dev.
 
-> **Watch out!** An AI assistant that knows Angular's best practices is much better than one that does not. But it does not replace a review. Read every line it writes as if Rohan wrote it on his first day. It is probably fine, but sometimes wrong and very sure of itself.
+> **Watch out!** An AI assistant that knows Angular's best practices is much better than one that does not. But it does not replace a review. Read every line it writes, as you do with a colleague's code. It is probably fine, but sometimes it's wrong and very sure of itself.
 
 ### A free mock API
 
@@ -845,7 +856,7 @@ These take about twenty minutes. They teach more than an hour of reading.
 
 ## The master table of contents
 
-Use this table to jump to any page. It shows the problem each page solves.
+Perhaps your own last bad week is in the middle column. Then start there. If not, go from top to bottom.
 
 | Page | The crisis | What you'll own afterwards |
 |---|---|---|
@@ -854,7 +865,7 @@ Use this table to jump to any page. It shows the problem each page solves.
 | [Ch 1 · The modern Angular mental model](#ng-mental-model) | A 140-declaration `SharedModule`, NaN prices, 4-minute builds | Standalone components, `bootstrapApplication`, strict mode, the modern CLI and a sane project structure |
 | [Ch 2 · Templates, control flow and component communication](#ng-templates) | 2,000 flickering rows and a drifting quantity stepper | `@if`, `@for` with `track`, `@switch`, `@let`, `input()`, `output()`, `model()`, content projection and queries |
 | [Ch 3 · Directives, pipes and safe DOM work](#ng-directives-pipes) | A directive that leaks, a pipe with 40,000 calls a minute, a script in a description | Attribute and structural directives, `host`, `Renderer2`, pure pipes, `afterNextRender` and SSR-safe DOM work |
-| [Ch 4 · Dependency injection in depth](#ng-di) | A badge that says 0 while the cart says 3 | `inject()`, hierarchical injectors, `InjectionToken`, factory and multi providers, route-level injectors |
+| [Ch 4 · Dependency injection in depth](#ng-di) | A badge that says 1 while the cart says 4 | `inject()`, hierarchical injectors, `InjectionToken`, factory and multi providers, route-level injectors |
 | [Ch 5 · Signals, the new reactive core](#ng-signals) | A 300-widget dashboard with 600 ms INP | `signal`, `computed`, `effect`, `linkedSignal`, `untracked` and fine-grained reactivity |
 | [Ch 6 · RxJS mastery and signal interop](#ng-rxjs) | A search race, a 6-hour memory leak and a double refund | The four flattening operators, `takeUntilDestroyed`, `toSignal`, `resource`, `httpResource` and `rxResource` |
 | [Ch 7 · Routing, guards and lazy loading](#ng-routing) | A 4.8 MB bundle, an exposed admin route, 40 minutes of lost edits | Lazy routes, functional guards, resolvers, component input binding, preloading, `@defer` and view transitions |
@@ -875,9 +886,11 @@ Use this table to jump to any page. It shows the problem each page solves.
 
 ## Vocabulary
 
-Come back here when a word is new to you. Each entry points to the chapter that teaches it.
+"Hydration?" asks Seema. "Is that something with water?"
 
-You need about thirty words. Here are honest meanings, with the chapter that teaches each one fully.
+"Almost," says Pooja. "The page comes from the server dry. You can read it, but the buttons don't work yet. Hydration makes them work."
+
+You need about thirty words like this one. Come back here when one of them is new to you.
 
 | Term | What it really means | Chapter |
 |---|---|---|
@@ -920,8 +933,6 @@ You need about thirty words. Here are honest meanings, with the chapter that tea
 
 ## A promise before you begin
 
-A short note to calm your nerves. The core of Angular is smaller than it looks.
-
 People say Angular is big. It is, like a kitchen with many drawers. You will not open most of them on the first day. You will be happy they exist on the day you need them.
 
 The core is small:
@@ -930,6 +941,10 @@ The core is small:
 - A signal is a value that knows who reads it.
 - Dependency injection means asking for a thing instead of building it.
 - Change detection keeps the screen the same as the data.
+
+"Four ideas?" asks Amit. "Then why was my tutorial so long?"
+
+"It opened every drawer," says Pooja. "We open one when we need it."
 
 Almost everything else here is these four ideas, under real traffic, with real teams and real deadlines.
 

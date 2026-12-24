@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Amit's first storefront had one giant AppModule, a SharedModule with 140 declarations, strict mode off and a 4-minute build. This chapter turns it into a standalone, strictly typed Angular 22 app, and teaches the four-tree picture that explains the rest of Angular.
 ---
 
-This chapter gives you a simple picture of how a modern Angular app works. You'll see why QuickCart's first app was hard to work with, and how to set up a clean one. Every later chapter builds on this picture.
+Pooja can open the file. She can read every line of it. And Angular says that it does not exist. After this chapter, you know where to look when Angular and your own eyes disagree. And you can set up a new app where the answer stands in the file in front of you.
 
 ## Learning objectives
 
@@ -17,8 +17,6 @@ After reading this page, you'll be able to:
 - Set up a strict, standalone app with a clear folder structure
 
 ## In short
-
-Start here to see the whole chapter on one screen. It says what Angular is and what "modern" means in version 22.
 
 Angular is not a small library that you add to a page. It is a **platform** (a full set of tools that work together). The router, forms, HTTP, dependency injection, testing, server-side rendering and i18n (many languages) are all included. They share one version number.
 
@@ -53,7 +51,7 @@ This chapter gives you a simple picture that explains all of this: **four trees*
 
 ## The crisis
 
-This story shows the problem before the answer. You'll see what goes wrong when an app is built from an old tutorial.
+In seven days, the first customers come.
 
 ### Monday, launch month, 09:05
 
@@ -177,13 +175,13 @@ No. `noImplicitAny` only complains about an `any` that the compiler had to *gues
 
 ## How it works in plain English
 
-This section explains the ideas one at a time: the platform, the four trees, app start-up, strict mode and the build tools.
+If you keep only one thing from this part, keep the four trees.
 
 ### Angular is a platform, not a library
 
 A library is like a power drill. It does one job very well, and you choose the other tools yourself. Angular is like a full workshop: drill, saw, table, safety rules and one manual for all of it.
 
-This is what Angular includes:
+Without Angular, you'd look for each of these yourself:
 
 | You need | Angular's answer | Package |
 |---|---|---|
@@ -205,7 +203,7 @@ For an architect, two results are important:
 - **One answer to common questions.** There is one router, one HTTP client and one DI system. A new person can find their way in any Angular code.
 - **Everything moves together.** All `@angular/*` packages share one version number. `ng update` upgrades them together and runs **migrations** (small programs that rewrite your code when an API changes) ([Chapter 17](#ng-migration)).
 
-The workshop example is not perfect. A workshop may have one brand for every tool, but Angular does not include every tool. You still choose state libraries, UI kits other than Material, charts and analytics. Each of these upgrades on its own schedule.
+But some tools are missing in this workshop. You still choose state libraries, UI kits other than Material, charts and analytics. Each of these upgrades on its own schedule.
 
 **A worked example: one upgrade, one command.** In month 9, QuickCart moves to a newer minor version.
 
@@ -251,7 +249,11 @@ flowchart LR
   SG -.->|"marks views to refresh"| CT
 ```
 
-Think of QuickCart's storefront as a large department store.
+"Four trees?" asks Amit. "I see one page."
+
+"The customer sees only that too," says Pooja. "The floor plan and the wires are behind the wall."
+
+So think of QuickCart's storefront as a large department store.
 
 **1. The component tree is the floor plan.** `App` contains `Header` and the page that the router shows. `CategoryPage` contains 48 `ProductCard`s. It shows who contains whom, as you wrote in your templates.
 
@@ -263,7 +265,7 @@ Think of QuickCart's storefront as a large department store.
 
 It is like asking your team lead for a stapler, then the floor manager, then head office. The first one who answers wins. So one `providers` entry in the wrong place can give a component its *own private* cart. [Chapter 4](#ng-di) is all about this tree.
 
-**3. The signal graph is the light wiring.** A **signal** is a value that tells its readers when it changes. Signals are like switches. `computed` values are circuits built from switches. Templates are light bulbs. When you press a switch, only the bulbs wired to it turn on.
+**3. The signal graph is the light wiring.** A **signal** is a value that tells its readers when it changes. Signals are like switches. `computed` values are circuits built from switches. Templates are light bulbs. When you press a switch, only the bulbs wired to it turn on. For example, the quantity in the cart is a switch, the total is a circuit, and the price that you read is a bulb.
 
 This is **fine-grained reactivity**. It is how modern Angular knows exactly which views to update. [Chapter 5](#ng-signals) explains it fully.
 
@@ -276,12 +278,12 @@ This is **fine-grained reactivity**. It is how modern Angular knows exactly whic
 
 > **Aha!** When you name the right tree, the bug is half solved.
 >
-> - "The badge says 0 but the cart page says 3" is an **injector tree** problem.
+> - "The badge says 1 but the cart page says 4" is an **injector tree** problem.
 > - "Every row flickers on click" is a **component tree versus DOM** problem.
 > - "This total does not update" is a **signal graph** problem.
 > - "It updates on click but not on a timer" is a **change detection** problem ([Chapter 11](#ng-change-detection)).
 
-**A worked example: naming the tree.** The cart badge shows 0, but the cart page shows 3.
+**A worked example: naming the tree.** The cart badge shows 1, but the cart page shows 4.
 
 1. Ask one question first: "Which tree?"
 2. The DOM matches what Angular drew, and the signals are connected.
@@ -381,7 +383,7 @@ These are the real dates:
 
 **Why standalone became the default:**
 
-- **Locality.** Angular's compiler, **Ivy** (default since v9), follows a *locality principle*: it compiles each component by looking only at the component and the things it imports directly. NgModules worked against this. Standalone fits it. Rebuilds get faster and tools get simpler.
+- **Locality.** Angular's compiler, **Ivy** (default since v9), follows a *locality principle*: it compiles each component by looking only at the component and the things it imports directly. For example, for `ProductCard` it needs that one file and its imports, not a list with 140 names. NgModules worked against this. Standalone fits it. Rebuilds get faster and tools get simpler.
 - **A simpler picture.** There is one idea (the component) instead of two (the component and a module that controls it from outside).
 - **Cleaner lazy loading.** The router can lazy-load one component with `loadComponent`, with no module around it.
 - **Easier tree-shaking (removing unused code) and code splitting.** Every dependency is a clear `import`. So the bundler sees exactly what each lazy chunk (separately loaded file) needs.
@@ -538,7 +540,9 @@ Look at the file names. Since v20, the official style guide and the CLI removed 
 - The root component is `app.ts` with a class `App`, not `app.component.ts` with `AppComponent`.
 - `ng generate service catalog/product-api` creates `product-api.ts` with a class `ProductApi`.
 
-**Older projects use `.component.ts`, `.service.ts` and so on.** Both work. You do not need to rename a large codebase for this. Choose one style for each repository and keep it.
+"So I have to rename all my files?" asks Amit.
+
+"No," says Pooja. "Older projects use `.component.ts`, `.service.ts` and so on. Both work. But choose one style for each repository and keep it."
 
 > **Boundary check:** `ng new` gives a good default for **one** app. It does not choose your folder structure, state management, design system or deployment. Its questions change between versions. So create projects with a script that uses a fixed CLI version, not from wiki screenshots.
 
@@ -585,7 +589,7 @@ Four rules keep it clean:
 
 When QuickCart has nine teams, these folders become libraries with enforced boundaries ([Chapter 15](#ng-micro-frontends)). If you start by feature, that change is cheap.
 
-The meal kit example is not perfect. Some ingredients really are shared. Catalog, cart and checkout all need QuickCart's `Money` type and its formatting helper. This is not a dumping folder. It is a small **domain** (business area) folder, `pricing/`, with an owner and a clear purpose. That is different from `utils/`.
+But some ingredients belong in every box. Catalog, cart and checkout all need QuickCart's `Money` type and its formatting helper. This is not a dumping folder. It is a small **domain** (business area) folder, `pricing/`, with an owner and a clear purpose. That is different from `utils/`.
 
 **Edge cases and exceptions:**
 
@@ -660,7 +664,7 @@ With `strictTemplates`, the same checks run in templates. If a template writes `
 
 > **Aha!** Strict mode cannot catch a false type. Suppose the model says `price: number`, but the API sometimes leaves it out. The compiler believes the model. Strict mode **enforces what you write down**. So describe the data honestly, and check it where JSON enters your app ([Chapter 9](#ng-http)).
 
-> **Boundary check:** strict mode checks your code against your types at **build time**. It cannot see the JSON that arrives while the app runs. It believes every `as` cast and `!` assertion (your own promise about a type) that you write. It says nothing about wrong logic that has correct types.
+> **Boundary check:** strict mode checks your code against your types at **build time**. It cannot see the JSON that arrives while the app runs. It believes every `as` cast and `!` assertion (your own promise about a type) that you write. It says nothing about wrong logic that has correct types. For example, somebody writes `0.09` instead of `0.9`. The earbuds are almost free, and the compiler is happy.
 
 **Edge cases and exceptions:**
 
@@ -703,7 +707,11 @@ flowchart LR
 
 AOT has been the default since v9.
 
-**Ivy** is the name of Angular's compiler and drawing engine. Ivy turns each template into a small function with two passes. The **creation** pass builds the DOM once. The **update** pass refreshes the values. Here is a simple, illustrative form:
+"Like my C# code," says Amit. "The build finds the mistake, not the customer."
+
+"Yes," says Pooja. "And the customer doesn't have to download our compiler."
+
+**Ivy** is the name of Angular's compiler and drawing engine. Ivy turns each template into a small function with two passes. The **creation** pass builds the DOM once. The **update** pass refreshes the values. For example, a product gets a new name. Its heading is already on the page, so only the second pass runs and writes the new text. In a simple, illustrative form:
 
 ```ts
 // Illustrative only. Roughly what the compiler emits for: <h2>{{ name() }}</h2>
@@ -766,6 +774,10 @@ Here is Pooja's whiteboard calculation again, with the new numbers.
 
 Also, most edits now need only the one-second rebuild. That gives a three-person team about four hours a day back in launch week.
 
+"Four hours a day!" says Meera. "And what does it cost?"
+
+"About an hour of work," says Pooja. "And one path in the deploy script. If we forget that path, we have no website."
+
 > **Watch out!** The application builder writes browser files to `dist/<project>/browser`, not directly to `dist/<project>`. A deploy script that copies `dist/quickcart-storefront` uploads a folder with a `browser` folder inside, and the site shows 404 (page not found). Change the path in the same pull request as the builder. One of the war stories below is about this.
 
 For an existing project, the CLI has an optional `ng update` migration. The angular.dev build-system migration guide lists the renamed options (for example, `main` becomes `browser`). For a small app like Amit's, changing the `builder` lines by hand and fixing a few warnings takes an hour.
@@ -801,6 +813,8 @@ For an existing project, the CLI has an optional `ng update` migration. The angu
 - a **profiler** (speed recorder) that records change detection and shows which components took time;
 - an injector view to debug the injector tree.
 
+For example, the badge shows 1 and the cart page shows 4. In the injector view, you find `CartStore` in two places. Now you know what to delete.
+
 Recent versions add more views (signals, router). Check the DevTools guide for your version. You will use the profiler a lot in [Chapter 11](#ng-change-detection).
 
 **The Angular CLI MCP server** gives AI coding assistants tools that know Angular. (MCP, the Model Context Protocol, is a standard way for an assistant to call outside tools.) It runs with `npx @angular/cli mcp`. Add it to your editor's MCP settings. The file name and place depend on the editor:
@@ -826,7 +840,11 @@ Its tools include `get_best_practices` (current Angular advice, so the assistant
 
 From v22, Angular releases **one major version every 12 months**, with 4 to 6 minor releases in between. (Before v22, it was every 6 months.) Each major version gets **12 months of active support plus 12 months of long-term support (LTS)**. LTS means only serious fixes and security patches.
 
-**An everyday example:** a phone's operating system. A new version comes once a year. The old one gets security updates for a while. Then one day it stops, and the banking app will not install. Nobody notices the day support ends. They notice the first security attack after it.
+**An everyday example:** a phone's operating system. A new version comes once a year. The old one gets security updates for a while. Then one day it stops, and the banking app will not install.
+
+"And what happens in our shop on the day the support ends?" asks Meera.
+
+"Nothing at all," says Pooja. "That's the problem. We'd notice it at the first security attack after that day."
 
 | Version | Released | Status in December 2026 |
 |---|---|---|
@@ -871,7 +889,7 @@ Pooja writes this rule in the README: **stay on a supported major version, upgra
 
 ## Modern vs legacy, and the trade-offs
 
-This section compares the new way with the old way. For each choice, you'll see why and when to use it.
+Each choice below has a price. Read the row **Cons** first, while you're still critical.
 
 ### Standalone components versus NgModules
 
@@ -929,7 +947,9 @@ This section compares the new way with the old way. For each choice, you'll see 
 
 (Commands for other frameworks change. Check their official docs.)
 
-None of these is "better" in every case. React gives a very good core and freedom to choose the rest. Angular gives the full set, and everything works the same way.
+"So which column wins?" asks Meera.
+
+"None of them wins every time," says Pooja. "React gives a very good core and freedom to choose the rest. Angular gives the full set, and everything works the same way."
 
 QuickCart has a .NET backend team that likes one way of doing things, many future developers and a long-life admin app full of forms. So the platform wins.
 
@@ -953,11 +973,9 @@ Pooja makes one more clear decision in launch month: **no SSR yet**. The shop op
 
 ## The production code
 
-Here you see the ideas working together in real files. Follow how they connect, from the URL to the cart badge.
-
 This is the QuickCart storefront starting app after Pooja's week: a strict, standalone, zoneless Angular 22 app. File names use the v20+ style (`product-card.ts`, not `product-card.component.ts`). No component sets `changeDetection`, because OnPush is the v22 default.
 
-This is how the files below connect while the app runs, from the URL to the cart badge:
+Before you read the files, follow the arrows once, from the URL to the cart badge:
 
 ```mermaid
 flowchart LR
@@ -1524,7 +1542,7 @@ The schematic (automatic code tool) did about 80% of the work. The rest needed h
 
 ## War stories
 
-These short incidents show how things go wrong in real teams. Read each lesson.
+Three good ideas. Each of them broke something that nobody was watching.
 
 > [!IMPORTANT]
 > A change to the build tool can also change the deploy. Test the deploy, not only the build.
@@ -1537,7 +1555,7 @@ These short incidents show how things go wrong in real teams. Read each lesson.
 
 ## Interview corner
 
-Practise saying these answers out loud. Start with the main point, then give the reason.
+Practise saying these answers out loud. Start with the main point, then give the reason. For example, an interviewer asks about standalone components. Your first word is "Locality". Then tell them about the pipe that Pooja could read and Angular couldn't find.
 
 **Q: Why did Angular make standalone components the default?**
 Locality. An NgModule decided what a component could use, from a different file. This caused "not a known element" and "pipe not found" errors far from the cause, confusing tests and providers loaded early by mistake. Standalone components list their own `imports`. This matches Ivy's locality principle, makes lazy loading simpler with `loadComponent`, and shows the bundler each dependency clearly. More in [Tier 1](#ng-interview-tier1).

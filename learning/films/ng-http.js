@@ -1,32 +1,35 @@
 LabFilm.kit("ng-http", `
 # ng-http | 🧅 | Everybody / buys onions
 @title 🧅 🧅 🧅
-- The onions are finished. In the evening, there are onions everywhere. {hop 1 2 3}
+- No onions at home! Three people run out, and nobody asks the others. {hop 1 2 3}
 @stall
-r: Monday morning, just after nine. Suddenly many users were logged out. {sign 🔒 Logged out}
-j: Was their sign-in too old?
-r: Yes. A sign-in pass, called a token, works only for a short time. {sign Token: a short pass}
-j: Then every request should get a new one!
-p: Our onions were finished. My wife bought some, my son too, and so did I. Now we cry until summer! {table 🧅🧅🧅}
-@place 📨 Request | 📨 Request | 📨 Request | 🔑 New passes
-- The pass gets old, and many requests fail at the same moment. {no 1 2 3}
-- Now each one runs for a new pass. They get in each other's way. {1>4 new pass!} {2>4 new pass!} {3>4 new pass!}
+r: One Monday, all the lights at work were green. And our best customers were thrown out. {sign 🟢 All green}
+p: Both on the same morning? How?
+@scene home | Radha, customer
+- Radha opens her new page: orders, coupons, wishes. {table 📱}
+Radha: It was here a second ago. Now it says: sign in. {sign 🔒 Please sign in}
+Radha: Again? What did I do? {look radha}
+- By eleven o'clock, 380 people have asked that. {num 380 | people ask for help}
+@place 📨 Orders | 📨 Coupons | 📨 Wishes | 🔑 New pass
+- Her page sends 14 requests at once. And her login pass is too old. {no 1 2 3}
+- So each one runs for a new pass. {1>4 new!} {2>4 new!} {3>4 new!}
+@scene office | Vivek, API developer ; Pooja, Angular developer
+Vivek: The first one gets it. The other 13 look like a thief. {sign 1 ✅ · 13 ❌}
+- So the server closes the door, to protect her. {alarm}
+Pooja: Then only one may go. {alarm off} {look pooja}
 @map a 📨 Requests > b 🚧 Checkpoint > c 🔑 New pass ; b > +d 🗄️ Server
-- So all requests go through one checkpoint. Angular calls it an interceptor. {a>b all} {sign Interceptor: one checkpoint}
-- Only one goes for the new pass. The others wait a moment. {b>c only one} {hot b}
-- Then they all go on, with the same new pass. {show d} {b>d all} {ok d}
-@decide Weak network on the train | 🚆
-- Now you. On the train, some calls get lost. Which ones may the app send again by itself?
-A All of them = Then a refund could be paid twice. B is better: only what's safe to repeat.
-B* Only the safe ones = Good choice! Reading a page twice hurts nobody. Paying twice does.
-C None of them = Then every short break shows an error. B is better: repeat what's safe.
-@compare 🚧 One checkpoint | 🧾 It costs
-- Sign-in, errors and repeats are all in one place. {left One place for all} {left One new pass}
-- But the order of the steps matters. And what if the new pass doesn't come? {right The order matters} {right Plan for failure}
-- At home and in the app, it's the same. {rule One goes for the new pass, | the others wait.}
+- All requests go through one place. Angular calls it an interceptor. {a>b 14}
+- One goes for the pass. The others wait. {b>c only one} {hot b}
+- Then all of them go on, with the same new pass. {show d} {b>d all 14} {ok d}
+- Radha sees her orders. {rule One goes for the new pass. | The others wait.}
+@decide In the tunnel, calls get lost | 🚆
+- Now you. Radha's train has weak network. What may the app send again by itself?
+A Everything = Then an order could be placed twice. B is better: only what's safe to repeat.
+B* Only what's safe to repeat = Good choice! Reading a page twice hurts nobody. Paying twice does.
+C Nothing = Then every short break shows an error. B is better: repeat what's safe.
 @lesson 🧅 | One checkpoint for all. | One goes, the others wait. | Who buys onions?
-r: One checkpoint for all requests.
-j: One goes for the pass, and the others wait.
-p: And now we have a list at home. Today everybody forgot the salt! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+r: Every part was fine. They only didn't talk to each other.
+j: So one goes, and the others wait.
+p: Now we have a list at home. Today everybody forgot the salt! {hop thing}
+- On the page, you follow the 14 requests, second by second.
 `);

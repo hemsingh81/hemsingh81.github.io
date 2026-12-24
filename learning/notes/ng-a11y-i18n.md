@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A check before launch, three new languages and three different buttons pushed QuickCart to plain HTML elements, focus control, live regions, Angular Aria and the CDK, design tokens with one shared component library, and translation at build time with @angular/localize.
 ---
 
-A good app works for everyone, in more than one language, and looks the same across teams. This chapter covers accessibility, translation and design systems. You'll see the problems QuickCart faced before its EU launch.
+Somebody presses **Add to cart** and listens. Silence. They press again. There is no error and no alarm, and nobody at QuickCart knows that anything is wrong. After this page, you can build screens that answer a keyboard and a screen reader. All your teams can share one button, and the shop is ready for new languages.
 
 ## Learning objectives
 
@@ -19,9 +19,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Here are the three problems and what you'll learn to fix them.
-
-Some apps only work with a mouse, only speak English and have three different "Buy" buttons. Such an app is not ready for Europe. This chapter fixes all three.
+Some apps only work with a mouse, only speak English and have three different "Buy" buttons. Such an app is not ready for Europe. You'll repair all three.
 
 ## Words you need
 
@@ -44,7 +42,7 @@ Some apps only work with a mouse, only speak English and have three different "B
 
 ## The crisis
 
-Three problems arrive before launch: an accessibility check, new languages and too many button styles.
+It starts with a video call. Read it slowly, and listen for what is missing.
 
 ### Monday, six weeks before the EU launch
 
@@ -141,7 +139,7 @@ mindmap
 
 ## How it works in plain English
 
-This section covers accessibility first, then design systems, then languages and formats.
+First, every shopper must be able to use the shop. Then all teams build the same button. And then that button learns German.
 
 > [!IMPORTANT]
 > Use a real button or link when you can. ARIA changes what is announced, but it adds no keyboard support.
@@ -150,7 +148,7 @@ This section covers accessibility first, then design systems, then languages and
 
 **In plain English:** accessibility means anyone can use your shop, whatever their body, senses or situation. "It works for me" covers only one kind of shopper.
 
-**The everyday analogy:** ramps in the pavement at road crossings. Wheelchair users fought for them. Now prams, suitcases and delivery trolleys use them all day. The example is not perfect: everyone can see a missing ramp. A missing accessible name cannot be seen by any sighted person on your team. That is why nobody at QuickCart noticed for three years.
+**The everyday analogy:** ramps in the pavement at road crossings. Wheelchair users fought for them. Now prams, suitcases and delivery trolleys use them all day. But everyone can see a missing ramp. A missing accessible name cannot be seen by any sighted person on your team. That is why nobody at QuickCart noticed for three years.
 
 **People.** The World Health Organization estimates that about one in six people worldwide live with a serious disability. Add short-term cases: a broken wrist, a phone in bright sunlight, a parent holding a baby. Accessible design helps all of them.
 
@@ -170,7 +168,7 @@ In the **US**, courts and the Department of Justice have treated shop websites a
 
 ### The accessibility tree: what assistive technology actually sees
 
-**The everyday analogy:** a waiter reads the menu aloud to a guest who cannot see it. The waiter reads what is *written*: dish names, prices, "contains nuts", never the photos. The example is not perfect: a waiter can make things up. The browser cannot. If the tree says "button" with no name, that is all the shopper hears.
+**The everyday analogy:** a waiter reads the menu aloud to a guest who cannot see it. The waiter reads what is *written*: dish names, prices, "contains nuts", never the photos. But a waiter can make things up, and the browser cannot. If the tree says "button" with no name, that is all the shopper hears.
 
 Your browser builds two trees from your HTML. One is the DOM. The other is the **accessibility tree**. There, every useful node has:
 
@@ -232,7 +230,7 @@ The `<div>` *looks* like a button. To the accessibility tree it is just text tha
 
 **ARIA** (Accessible Rich Internet Applications) is a set of attributes such as `role`, `aria-expanded` and `aria-label`. They change the accessibility tree by hand. It is a promise: if you write `role="button"`, you must add focus, Enter, Space and a name yourself. ARIA changes what the tree *says*. It never adds behaviour.
 
-The W3C's *Using ARIA* note starts with **the first rule of ARIA**. If a plain HTML element already has the meaning and behaviour you need, use it. Do not change another element with ARIA.
+The W3C's *Using ARIA* note starts with **the first rule of ARIA**. If a plain HTML element already has the meaning and behaviour you need, use it. Do not change another element with ARIA. For example, "standard or express delivery" is a choice between two radio buttons. HTML already has them, so nobody has to write a `role`.
 
 The Authoring Practices say it directly: no ARIA is better than bad ARIA, because wrong ARIA lies to the user. The other rules, in plain words:
 
@@ -356,7 +354,7 @@ Without this rule, focus falls to `<body>`, and her next Tab starts at the top o
 
 **In plain English:** sometimes the screen changes without the user moving there. Sighted people notice it from the side of their eye. A live region gives screen reader users the same side view.
 
-**The everyday analogy:** a station loudspeaker. "The next train on platform 2 is the 10:15" waits for a quiet moment: **polite**. "Stand clear, this train does not stop here" cuts across everything: **assertive**. The example is not perfect: a station repeats itself, but a live region says each message once.
+**The everyday analogy:** a station loudspeaker. "The next train on platform 2 is the 10:15" waits for a quiet moment: **polite**. "Stand clear, this train does not stop here" cuts across everything: **assertive**. A station repeats itself, but a live region says each message once.
 
 The silent cart is a **status message** problem (WCAG 4.1.3): something changed without moving focus. A **live region** is an element the screen reader watches. When its text changes, the reader speaks it. `aria-live="polite"` (or `role="status"`) waits for a pause, which suits "Added to cart". `aria-live="assertive"` (or `role="alert"`) interrupts, which suits "Payment failed".
 
@@ -403,7 +401,7 @@ Now she *knows* she has two pairs. The message did not stop the double add. It l
 
 | Check | WCAG 2.2 AA target | QuickCart fix |
 |---|---|---|
-| Normal text contrast | at least **4.5:1** | "Was" prices changed from `#9ca3af` (about 2.5:1) to `#4b5563` (about 7.5:1) |
+| Normal text contrast | at least **4.5:1** | "Was" prices changed from `#9ca3af` (about 2.5:1) to `#4b5563` (about 7.6:1) |
 | Large text, about 24px, or 18.66px bold | at least **3:1** | Headings checked in both themes |
 | Focus rings, control borders, meaningful icons | at least **3:1** (1.4.11) | A 3px focus-token outline with offset |
 | Focus visible and not hidden (2.4.7, 2.4.11) | Always visible, never fully covered | Removed `outline: none`. Added `scroll-padding-block-end` under the fixed banner. |
@@ -437,7 +435,7 @@ Think of furniture.
 - **Angular Aria** is ready-built, unpainted cabinets: the doors open correctly, and you choose the paint.
 - **Angular Material** is a finished kitchen in Material Design style.
 
-The example is not perfect: kitchen cabinets do not change after fitting, but these libraries release new versions. Your design system gets their changes, good and bad, every time you upgrade.
+Kitchen cabinets do not change after fitting, but these libraries release new versions. Your design system gets their changes, good and bad, every time you upgrade.
 
 | Layer | What it gives you | Styling | Use it for |
 |---|---|---|---|
@@ -542,7 +540,7 @@ Four of the six needed a person. Tool sellers' own studies say automatic checks 
 
 ### Design systems: tokens, theming and one Button
 
-A **design system** is a shared language for the screen: named design decisions, the components that use them, and the docs and rules that keep everyone the same. The seventeen blues happened because nobody had decided, in one place, what "the brand blue" was.
+A **design system** is a shared language for the screen: named design decisions, the components that use them, and the docs and rules that keep everyone the same. For example, "the main button" is one decision: one colour, one height, one focus ring. The seventeen blues happened because nobody had decided, in one place, what "the brand blue" was.
 
 **The everyday analogy:** a paint shop's colour cards. "Harbour Blue 700" means the same paint in every branch. So two painters working on two halves of one hall still match. Seventeen blues is what happens when every painter mixes by eye.
 
@@ -617,7 +615,7 @@ Docs live in a component gallery. Storybook supports Angular and is the usual ch
 
 Angular's built-in tool, `@angular/localize`, works at **build time**:
 
-**The everyday analogy:** you print a guidebook in separate language editions. You do not hire a translator to stand next to every reader. Each edition is fast to read and cannot miss a page. But changing one sentence means printing every edition again. The example is not perfect: for QuickCart, "printing again" is a CI run of a few minutes.
+**The everyday analogy:** you print a guidebook in separate language editions. You do not hire a translator to stand next to every reader. Each edition is fast to read and cannot miss a page. But changing one sentence means printing every edition again. For QuickCart, "printing again" is a CI run of a few minutes.
 
 1. **Mark** text with `i18n` attributes in templates and `$localize` tagged strings in TypeScript.
 2. **Extract** (collect the text) with `ng extract-i18n` into a standard format such as XLIFF, an XML format that translation tools understand.
@@ -653,9 +651,11 @@ Translations are built in, so there is **no lookup while running** and no flash 
 - Paths that start with `/de/`, `/fr/`, `/ja/` or `/en/` go straight to the origin and are cached by path.
 - Only the plain root `/` is redirected. A `qc_locale` cookie comes first (the shopper's own choice wins). Then the `Accept-Language` header. If neither, `/en/`.
 
+For example, a French speaker in Germany chooses French once. The cookie remembers it, and on the next visit, `/` leads to `/fr/`.
+
 Front Door rule sets support conditions on cookies and request headers with a URL redirect action. Check Microsoft Learn for the exact setup. Direct links are never redirected: a German shopper who opens a shared `/fr/` link gets French, plus a visible language switcher.
 
-> **Boundary check:** `@angular/localize` translates what is in your **code and templates**. Product names, descriptions and delivery messages come from the API. So they need translated data from the product list, chosen by the shopper's locale. Seema's 3,100 strings were the easy half.
+> **Boundary check:** `@angular/localize` translates what is in your **code and templates**. Product names, descriptions and delivery messages come from the API. So they need translated data from the product list, chosen by the shopper's locale. For example, every button on the page is German, and the product is still called "Noise-cancelling headphones". Seema's 3,100 strings were the easy half.
 
 > **Watch out!** Never choose the language from the IP address location alone. A French speaker in Germany, a tourist in Japan and a VPN user would all get the wrong language, with no easy way out.
 
@@ -711,6 +711,12 @@ The `currency`, `number`, `percent` and `date` pipes format by the active `LOCAL
 1. **Locale is not currency.** A Japanese speaker in Germany pays in euros. The API returns each price with its currency code. The locale only decides how it is *written*. The `currency` pipe uses each currency's normal decimals, so JPY shows none.
 2. **Never format by hand.** `'€' + price.toFixed(2)` is wrong in French and German.
 3. **Time zones are data.** Angular's `date` pipe takes a fixed offset such as `'+0900'` (plus a few short names). This ignores daylight saving (summer clock change). Check the DatePipe docs for your version. For named zones such as `Europe/Berlin` or `Asia/Tokyo`, use `Intl.DateTimeFormat` with `timeZone`, wrapped in a small pure pipe (below).
+
+For example, a sale starts at 09:00 in Berlin, in January and again in July. One fixed offset can't be right for both days, because the clocks moved in between.
+
+"So if the page is in Japanese, the price is in yen?" asks Seema.
+
+"No. The language decides how a price is written," says Pooja. "It never decides the price."
 
 | Value | `en-US` | `de` | `fr` | `ja` |
 |---|---|---|---|---|
@@ -789,9 +795,13 @@ Japanese can use only `other`. Polish can add `few` and `many`.
 
 ## Modern vs legacy, and the trade-offs
 
-These tables compare your options for controls, styles and translation.
+Every option here looks good in its **Pros** row. The **Cons** row tells you what somebody has to look after next year.
 
 ### Native HTML vs ARIA on generic elements
+
+"My dropdown looked the same on Windows and Mac," says Rohan.
+
+"It did," says Simran. "Now read the last row. That's what we took on for it."
 
 | | Native element (`<button>`, `<select>`, `<dialog>`) | `<div>` plus ARIA plus scripts |
 |---|---|---|
@@ -802,6 +812,10 @@ These tables compare your options for controls, styles and translation.
 | **Cons** | Some are hard to style | You own every key press and screen reader oddity forever |
 
 ### Angular Aria vs CDK vs Material vs hand-rolled
+
+"Which one do we take?" asks Meera.
+
+"Angular Aria for the shop, because it must look like us," says Simran. "And Material for Admin. Pankaj wants a table that works, not a brand."
 
 | | Angular Aria | CDK primitives | Angular Material | Hand-rolled |
 |---|---|---|---|---|
@@ -839,6 +853,10 @@ quadrantChart
 
 ### @angular/localize vs runtime i18n
 
+"My support agents switch languages in the middle of a call," says Divya.
+
+"With the shop's way, that's a new page load," says Pooja. "So for Admin, we're testing the other one."
+
 | | `@angular/localize` | Runtime library (Transloco and others) |
 |---|---|---|
 | **Why** | Translations built in at build time | One build, language chosen while running |
@@ -850,6 +868,10 @@ quadrantChart
 React's versions (react-intl, i18next) and Vue I18n are libraries that work while the app runs. Angular is unusual because it offers its own build-time choice.
 
 ### Legacy vs modern code
+
+"Which old line do I look for first?" asks Rohan.
+
+"The last one," says Simran. "With it, nobody who uses a keyboard can see where they are."
 
 | Legacy | Modern Angular 22 |
 |---|---|
@@ -879,7 +901,7 @@ A runtime library. The main reason is that the **text changes more often than th
 
 ## The production code
 
-Here are working examples, from a combobox to the build settings for translation.
+The country picker comes first, because it closed the shop for one customer. Notice how much of it is about keys, and how little about looks.
 
 > [!TIP]
 > Give translators a description with each marked text. It tells them where the words are used.
@@ -1576,6 +1598,10 @@ ng build --configuration production # dist/storefront/browser/en, de, fr, ja
 
 ### Production guardrails
 
+"Can't a robot tick these boxes for us?" asks Meera.
+
+"Some of them," says Simran. "A robot sees that a button has a name. It doesn't notice when the name makes no sense."
+
 - [ ] No clickable `<div>` or `<span>`. angular-eslint template accessibility rules run in CI.
 - [ ] Every interactive element has a role, a name and keyboard support. Buttons with only an icon have an `aria-label`.
 - [ ] No `outline: none` without a `:focus-visible` replacement. Focus never hides under fixed elements.
@@ -1595,7 +1621,7 @@ ng build --configuration production # dist/storefront/browser/en, de, fr, ja
 
 ## War stories
 
-This incident shows why keyboard handling also matters for other languages.
+In the first story, every word is translated correctly, and orders still go to the wrong region.
 
 > **Production war story:** *The Enter key that chose for you.* Two weeks after the Japan launch, support sees orders going to the wrong prefecture (region). The prefecture combobox in the address form acted on Enter. But Japanese shoppers press Enter to *confirm* characters in their IME. So the first Enter picked whatever option happened to be active. One `if (event.isComposing) return;` fixed it.
 >
@@ -1629,6 +1655,10 @@ sequenceDiagram
 > **Lesson:** test layouts with your longest language, or with pseudo-localised text made a third longer on purpose. Use `min-inline-size` and not fixed widths.
 
 ## Interview corner
+
+"Your scan is green, so your shop is accessible?" asks the interviewer.
+
+"It means that no rule fired," you say. "I'd still like to know if somebody can buy a kettle."
 
 Practise these answers. Say what the user experiences, then how you fix it.
 

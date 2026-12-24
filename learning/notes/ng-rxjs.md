@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How a search race, a six-hour memory leak and a double refund taught QuickCart to think in time and lifetime, with the four flattening operators, error and retry placement, leak hunting, takeUntilDestroyed, toSignal and toObservable, the stable resource APIs in Angular 22, and a clear rule for when to use signals and when to use observables.
 ---
 
-RxJS is a library for values that arrive over time, like key presses and server messages. This chapter uses three real QuickCart bugs to show how to handle them. You'll also learn when to use a signal instead.
+What do a headboard, a crashed browser tab and a refund that came twice have in common? On Monday morning, nobody at QuickCart can say. Read the three stories and try to find the question that nobody asked. Afterwards you can choose the right RxJS operator, put retries in the right place and find a memory leak. You can also say when a signal is enough.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Choose between signals and observables for a job
 
 ## In short
-
-Keep two questions in mind: what is the value now, and what happens over time?
 
 Signals answer "what is the value **now**?". RxJS answers "what happens **over time**?". For example: what should happen when a new key press arrives while the last search is still running? When a WebSocket (a live connection) drops? When a nervous support agent double-clicks **Refund**?
 
@@ -52,13 +50,13 @@ This chapter:
 
 ## The crisis
 
-Three problems arrive at once: a wrong search result, a crashing tab and a double refund. The story shows what they share.
+Three messages reach the team on one morning. Don't solve them one by one. Look for what they share.
 
 It is Monday, 09:12, one week later. Seema's reconciliation spreadsheet (the sheet that checks money records match) arrives in the engineering channel with one red row. **QC-20417** was refunded twice: €498 paid out for a €249 pair of headphones.
 
 By 09:30, the incident channel has more. There is a search ticket about headboards. There is also a photo of Pankaj's warehouse PC. It shows "Aw, Snap!" (Chrome's crash page) for the third time this month. Meera reads all three and asks for one post-mortem, not three.
 
-One week in year 2. Three problems, three teams, one root cause.
+One week in year 2. Three problems and three teams. Can you find the link before Meera asks for it?
 
 ### Monday, 10:14: "head" after "headphones"
 
@@ -92,6 +90,12 @@ Rohan repeats the problem with Chrome's Performance monitor. He switches between
 | 6 hours | **1.9 GB** | **410,000** |
 
 A heap snapshot (a picture of everything in memory) shows **91 instances** of `CarrierPanel`. There is one on screen.
+
+"And the other 90?" Pooja asks.
+
+"Closed," Rohan says. "I closed them myself."
+
+"On the screen, yes. But did anybody tell the live feed?"
 
 ```ts
 // carrier-panel.component.ts — as it was (not yet moved to the Chapter 5 store)
@@ -136,7 +140,7 @@ The code never answered these questions, so JavaScript answered them by accident
 
 ## How it works in plain English
 
-This section starts with what an observable is. Then it covers operators, errors, memory leaks and the link with signals.
+We begin at a moving belt in Pankaj's warehouse, and we end where RxJS should stop.
 
 > [!CAUTION]
 > Don't use `switchMap` for writes. Cancelling happens only in the browser, so the server may still do the work.
@@ -187,7 +191,7 @@ const sub = ticks$.subscribe((n) => console.log(n));
 sub.unsubscribe();                       // the interval is cleared
 ```
 
-The example is not perfect in one way. A real belt runs even if nobody stands at the end. An observable's belt is built **for each subscriber**, and only when someone subscribes (unless you share it, see below).
+But a real belt runs even if nobody stands at the end. An observable's belt is built **for each subscriber**, and only when someone subscribes (unless you share it, see below).
 
 Observables are **lazy**: nothing runs until someone subscribes. That is why `this.http.get(...)` alone sends no request.
 
@@ -199,6 +203,8 @@ Observables are **lazy**: nothing runs until someone subscribes. That is why `th
 - **Subscribing inside `subscribe`** creates another subscription each time, and nobody manages it. All three problems have this shape. A flattening operator replaces it.
 
 ### Cold vs hot
+
+For example, two widgets ask for the same product with `HttpClient`: that's two requests. The same two widgets listen to one shared live feed: that's one connection.
 
 | | Cold | Hot |
 |---|---|---|
@@ -238,6 +244,10 @@ To turn a cold observable into a hot, shared one, use a **multicasting** operato
 - **`shareReplay({ bufferSize: 1, refCount: true })`** also **repeats the latest value** to late subscribers. `refCount: true` unsubscribes from the source when the number of subscribers reaches zero.
 
 > **Watch out!** `shareReplay(1)` (the short form) keeps `refCount` **off**. Then the source subscription stays alive **for ever**, even after every subscriber has gone. On an HTTP call that finishes, that does no harm. On a WebSocket or a `timer`, it is a leak that runs as long as the browser tab is open. Always write the object form.
+
+"But a new widget needs the last message at once," Rohan says. "So I took the short form."
+
+"You need the last message *and* somebody who turns off the light when the last one leaves," Pooja says. "That's `refCount: true`."
 
 **A worked example: three ways to share Pankaj's live feed.** Two widgets subscribe at 09:00 and both leave at 09:05:
 
@@ -397,7 +407,7 @@ switchMap save 3         333333           (c)
 (c) the only save you know finished
 ```
 
-If each `PATCH` changes different fields, the price change may simply disappear. With `POST`, you may get a duplicate *or* a missing record. Even a `PUT` with the full document is not safe: a "cancelled" request can still be processed **after** the newer one.
+If each `PATCH` changes different fields, the price change may simply disappear. For example, Divya changes a price and then a description. The next day, the new description is there. So is the old price. With `POST`, you may get a duplicate *or* a missing record. Even a `PUT` with the full document is not safe: a "cancelled" request can still be processed **after** the newer one.
 
 > **Key idea:** The rule is short: **use `switchMap` for reads, never for writes.** For writes, use `concatMap` when order matters. Use `exhaustMap` to ignore repeats. Use `mergeMap` for separate jobs in parallel.
 
@@ -405,7 +415,7 @@ If each `PATCH` changes different fields, the price change may simply disappear.
 
 ### Where to catch errors
 
-Remember the belt rule: after `error`, nothing else ever arrives. If the error reaches the **outer** stream, that stream is **dead**. This is the common bug "search works until the first 500 error, then never again".
+Remember the belt rule: after `error`, nothing else ever arrives. If the error reaches the **outer** stream, that stream is **dead**. This is the common bug "search works until the first 500 error, then never again". For example, one search for "lamp" fails. Then the shopper types "kettle", and nothing happens at all.
 
 ```text
 outer catchError  --a--b--X|
@@ -449,7 +459,7 @@ Put error handling **as close to the failing job as possible**. Turn the failure
 
 ### Retry with exponential backoff and jitter
 
-Some failures are worth a second try: a lost connection (status 0), "too many requests" (429), or a short gateway problem (502, 503, 504). RxJS's `retry` accepts a settings object:
+Some failures are worth a second try: a lost connection (status 0), "too many requests" (429), or a short gateway problem (502, 503, 504). For example, Radha's phone loses its connection for a second, and the next try works. RxJS's `retry` accepts a settings object:
 
 ```ts
 retry({
@@ -487,6 +497,10 @@ And two rules make them correct:
 - **Retrying a failed request also sends its body again.** That is fine for JSON. For a `FormData` upload built from a stream, check that the body can be sent twice.
 
 ### The everyday operators
+
+"Do I have to know all of these by heart?" Rohan asks.
+
+"No," Pooja says. "Know the question. Do I want to wait, to drop, to combine or to collect? Then look up the name."
 
 | Operator | What it does | QuickCart use |
 |---|---|---|
@@ -542,9 +556,11 @@ flowchart LR
 
 **The everyday example:** a library card that never expires. While a former employee's card is still on file, the library keeps their reserved books on a shelf. The employee left months ago, and the books are still reserved. Unsubscribing is giving the card back.
 
-The feed service lives as long as the browser tab, and it holds its subscribers. Each subscriber holds your callback. The callback uses `this`, so it holds the component, and the component holds its DOM and data.
+"Angular removed the panel," Rohan says. "So who still wants it?"
 
-Angular removed the component from the page. But the garbage collector (the automatic memory cleaner) cannot free anything that something still points to. A **detached DOM node** is exactly that: not on the page, but JavaScript still points to it.
+"Follow the chain," Pooja says. "The feed service lives as long as the browser tab, and it holds its subscribers. Each subscriber holds your callback. The callback uses `this`, so it holds the component. And the component holds its DOM and data."
+
+The garbage collector (the automatic memory cleaner) cannot free anything that something still points to. A **detached DOM node** is exactly that: not on the page, but JavaScript still points to it.
 
 `HttpClient` calls finish after one answer, so they free themselves. **Endless** sources never finish, so they leak unless you unsubscribe: WebSockets, `interval`, router events, `Subject`s in long-living services, and DOM events through `fromEvent`.
 
@@ -653,7 +669,7 @@ Search is a **read that depends on state**. You could go signal, then observable
 
 **The everyday example:** a parcel tracking page. You type the parcel number (the parameters), and the page shows "in transit", "delivered" or "problem with delivery". Type a different number, and it forgets the old parcel and tracks the new one.
 
-The example is not perfect: a tracking page cannot change the parcel. A resource only reads. You change data through a method on a service.
+And like that page, a resource only reads. You can't move a parcel by looking at it. You change data through a method on a service.
 
 **`resource`** is the general form:
 
@@ -718,6 +734,10 @@ readonly refunds = rxResource({
 
 ### The rule: signals for state, observables for events over time
 
+"Pankaj's filters change all the time," Rohan says. "So they're a stream?"
+
+"Ask if there's a value *right now*," Pooja says. "The filters have one. A key press doesn't. It happens, and it's gone."
+
 | It's... | Use | QuickCart example |
 |---|---|---|
 | A value with a "current" state | `signal`, `computed`, `linkedSignal` | Cart count, filters, selected order |
@@ -725,7 +745,7 @@ readonly refunds = rxResource({
 | Events where **timing** matters | RxJS | Debounced keystrokes, WebSocket messages, retries, drags |
 | A command that **writes** | A method returning an observable, plus `exhaustMap` or `concatMap` | Refund, autosave, bulk upload |
 
-Cross between the two **on purpose**: use `toObservable` when a signal needs a time-based operator, and `toSignal` when the result of a stream becomes state. Code that goes signal, observable, signal, observable works against itself.
+Cross between the two **on purpose**: use `toObservable` when a signal needs a time-based operator, and `toSignal` when the result of a stream becomes state. For example, the search term is a signal. It becomes a stream for the pause of 300 ms, and then a signal again. Code that goes signal, observable, signal, observable works against itself.
 
 > **Small test:** put each of these four in one group (signal, resource, RxJS or command). The four are: the cart count in the header; the live order feed; the **Refund** button; the product details for the name in the URL.
 
@@ -740,7 +760,7 @@ Cross between the two **on purpose**: use `toObservable` when a signal needs a t
 
 ## Modern vs legacy, and the trade-offs
 
-This section compares the tools side by side. It ends with a short rule for choosing.
+In each table, read the column "When NOT to use" first. That's where data gets lost.
 
 ### The flattening operators
 
@@ -1325,6 +1345,10 @@ export class ProductAutosave {
 
 ### Production guardrails
 
+"Which line is for my double refund?" Anjali asks.
+
+"The second one," you say. "The sixth is for Pankaj, and the first is for the headboard."
+
 - [ ] **Reads** use `switchMap` or `httpResource`. **Writes** never use `switchMap`.
 - [ ] Every write that would cause harm if repeated (refunds, payments, orders) sends an **idempotency key**. Its button is disabled while waiting and after success.
 - [ ] Pipelines with several subscribers and side effects use **`share()`**. `shareReplay` always uses `{ bufferSize: 1, refCount: true }`.
@@ -1340,7 +1364,7 @@ export class ProductAutosave {
 
 ## War stories
 
-This incident shows how one sharing setting can keep a connection open after nobody needs it.
+In both stories, everybody has already left the room, and something keeps running.
 
 > **Production war story:** *The socket that lived longer than Admin.* After the leak fix, Suresh saw a problem with the live feed servers. They held about twice as many connections as there were Admin users. Someone had added `shareReplay(1)` to the feed "so new widgets get the last message". The short form keeps `refCount` off. So the socket stayed open after every widget unsubscribed. It stayed open even after the user had left Admin for the Storefront preview. The fix was to change to `share()` (the feed sends a fresh snapshot anyway). This halved the number of connections in one night.
 

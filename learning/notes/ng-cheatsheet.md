@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A packed, easy-to-scan Angular 22 reference. It has an old-to-new table, one-line API examples, decision trees, simple rules, folder layouts, checklists and the CLI commands you will really use.
 ---
 
-This page is a quick reference for modern Angular. Use it when you're writing code and need a fast reminder. For the reasons behind each rule, follow the chapter links.
+Your hands are on the keyboard, and you stop. Signal or stream? You knew it last week. On this page, you find the answer in a few seconds, go on typing, and follow a link when you want the reason.
 
 ## Learning objectives
 
@@ -26,7 +26,7 @@ New to Angular? Read [the QuickCart frontend story](#ng-story) first. Upgrading 
 
 ## Legacy to modern in one table
 
-Use this table when you read old code. It shows what to write instead today.
+Old code is not wrong code. It was the right way in its time, and a lot of it still works.
 
 The left column is what you find in most real code, such as Amit's launch-month prototype and NorthStar's Angular 8 portal. Legacy means old. The right column is what you write today.
 
@@ -93,7 +93,7 @@ The left column is what you find in most real code, such as Amit's launch-month 
 
 ## Core APIs in one line each
 
-This section is a memory aid. Each line shows one API in its shortest form.
+One line for each API, in its shortest form. For example, look here when you have forgotten if it was `set` or `update`.
 
 > [!NOTE]
 > Some snippets are marked "shape only". Check the exact names in the docs for your version.
@@ -227,6 +227,8 @@ export class ProductCard {
 
 ### @defer and incremental hydration
 
+`@defer` is for parts that nobody needs in the first second. For example, the reviews far below a product can wait until the shopper scrolls to them.
+
 - `@defer (on viewport) { }`: download and show a block only when a trigger (condition) happens. Triggers: `on idle`, `on viewport`, `on interaction`, `on hover`, `on immediate`, `on timer(500ms)`, `when cond`, plus `prefetch on …`.
 - Sub-blocks: `@placeholder (minimum 300ms)`, `@loading (after 100ms; minimum 500ms)` and `@error`.
 - With SSR, `hydrate on …` decides when server-built HTML becomes clickable: `hydrate on viewport`, `interaction`, `hover`, `idle`, `immediate`, `timer(…)`, `hydrate when cond` and `hydrate never`.
@@ -250,6 +252,8 @@ export class ProductCard {
 ```
 
 ### Dependency injection
+
+The first two lines cover most days. For example, the cart badge and the cart page must show the same number. So they ask for the same `CartService`, provided in `'root'`.
 
 - `inject(Token)`: get a dependency inside an injection context (class field start values, constructors, provider factories, guards, interceptors).
 - `@Injectable({ providedIn: 'root' })`: one shared instance for the whole app. It is removed from the build if unused (tree-shaking).
@@ -435,7 +439,15 @@ sequenceDiagram
 - `rxResource({ params, stream })` from `@angular/core/rxjs-interop`: the same idea with an Observable (shape only).
 - Members: `value()`, `hasValue()`, `error()`, `isLoading()`, `status()` and `reload()`. Statuses: `'idle'`, `'loading'`, `'reloading'`, `'resolved'`, `'error'` and `'local'`.
 
-The diagram shows how a resource moves between those six statuses. From any of them, new `params` start a new load. `undefined` params send it back to idle:
+> **Rohan:** "`resource` or `httpResource`? They look the same to me."
+>
+> **Pooja:** "Do you only read something from a URL? Then take `httpResource`."
+>
+> **Rohan:** "And for everything else that loads and takes time?"
+>
+> **Pooja:** "`resource`, with your own loader. And if the button changes something, like a refund, take neither."
+
+A resource moves between those six statuses. From any of them, new `params` start a new load. `undefined` params send it back to idle:
 
 ```mermaid
 stateDiagram-v2
@@ -614,6 +626,14 @@ Follow the questions from the top. The answer at the end is a good starting choi
 
 ### Signal or Observable?
 
+> **Rohan:** "Pankaj scans a parcel. Is that a signal or a stream?"
+>
+> **Pooja:** "Does it stay, or does it happen?"
+>
+> **Rohan:** "The scan happens. The number of parcels stays on the screen."
+>
+> **Pooja:** "Then the scans are a stream, and the number is a signal."
+
 ```mermaid
 flowchart TB
   Q1{"Is it a value that exists right now<br/>and the template reads it?"}
@@ -630,6 +650,8 @@ flowchart TB
 ```
 
 ### Which flattening operator?
+
+Ask what should happen to the first request when a second one comes. For example, an old search may be dropped. A refund that has started must never be started a second time.
 
 ```mermaid
 flowchart TB
@@ -721,7 +743,7 @@ flowchart TB
 
 ## Rules of thumb
 
-These short rules cover most daily choices.
+If you only remember three of them, take 1, 2 and 5.
 
 1. **Signals for state, RxJS for events over time.** If the template reads it, it is probably a signal ([Ch 5](#ng-signals), [Ch 6](#ng-rxjs)).
 2. **Calculate with `computed`. Never copy values in an `effect`.** An effect that writes a signal usually means a `computed` is missing ([Ch 5](#ng-signals)).
@@ -759,7 +781,7 @@ These short rules cover most daily choices.
 
 ## Folder structure blueprint
 
-Here you see two ways to arrange files, for one app and for many teams.
+One app and nine teams need different folders. Both ways are here.
 
 ### A standalone app (the Storefront in year 2)
 
@@ -878,7 +900,7 @@ flowchart TB
 
 ## Performance checklist
 
-Go through this list before a release to check speed.
+Do not start at the top with every small problem. First ask what is slow. For example, if the first picture comes late, look under Loading. If typing feels heavy, look under Rendering.
 
 **Loading**
 
@@ -915,9 +937,11 @@ Go through this list before a release to check speed.
 
 ## Security checklist
 
-Use this list to check that unsafe content and access rules are handled.
+> **Rohan:** "The guard hides the refund page from everybody else. So it's safe?"
+>
+> **Anjali:** "It's hidden. It's safe when the API says no as well."
 
-This diagram shows where each check happens:
+Every check has its place:
 
 ```mermaid
 flowchart LR
@@ -957,7 +981,7 @@ flowchart LR
 
 ## Accessibility checklist
 
-These checks help people who use a keyboard or a screen reader.
+Some shoppers use only a keyboard, and some listen to the page. For example, "Added to cart" helps them only if the screen reader says it.
 
 - Use a `button` for actions and an `a` with `href` (or `routerLink`) for moving to a page. Never a clickable `div` ([Ch 13](#ng-a11y-i18n)).
 - Every input has a visible `label`. Errors are linked with `aria-describedby`, and invalid fields set `aria-invalid` ([Ch 8](#ng-forms), [Ch 13](#ng-a11y-i18n)).
@@ -1032,7 +1056,7 @@ npx @angular/cli mcp
 
 ## Angular 22 defaults at a glance
 
-This table shows what you get without choosing, and how to change it.
+You get all this without choosing anything. The last column is for the day when you need something else.
 
 | Setting | Angular 22 behaviour | How to opt out, or back in |
 |---|---|---|

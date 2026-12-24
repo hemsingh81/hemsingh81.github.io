@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How a 401 storm logged out hundreds of QuickCart shoppers, and how functional interceptors, the fetch backend, single-flight token refresh, correlation IDs, safe retries, caching, sanitisation, CSP, Trusted Types, XSRF and the BFF pattern fixed it in Angular 22.
 ---
 
-Almost every screen asks a server for data. This chapter shows how to handle those calls in one place, and how to keep them safe. A real incident logs out hundreds of shoppers, and you'll learn why.
+Every dashboard is green. And QuickCart's most loyal customers are being logged out of their accounts, one after the other. After this chapter you can explain how both can be true at the same time. You can also follow one request to the server and back, say what may be sent twice, and choose a safe place for login tokens.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Choose a safe place for login tokens
 
 ## In short
-
-Calls to the server can fail in many ways. This page handles them all through one short chain.
 
 Every QuickCart screen talks to the backend through `HttpClient`. In year 3, this becomes dangerous:
 
@@ -54,7 +52,7 @@ This chapter builds QuickCart's production chain. It also explains why the safes
 
 ## The crisis
 
-One hard week brings five problems: logouts, unknown errors, weak networks and two security risks.
+The week begins with a release that everybody likes. It ends with five lines on a whiteboard.
 
 ### Monday 09:00, year 3: the 401 storm
 
@@ -149,7 +147,7 @@ It only delays the storm. Fourteen 401 errors at the same time still race at hou
 
 ## How it works in plain English
 
-This section starts with `HttpClient` and interceptors. Then it covers tokens, errors, retries, caching and security.
+We follow one request from the screen to the server and back. Then we ask who else could use it.
 
 > [!WARNING]
 > Never trust seller or user content. Bypassing the sanitiser for it can run an attacker's script.
@@ -163,6 +161,10 @@ This section starts with `HttpClient` and interceptors. Then it covers tokens, e
 - **The type is a promise, not a check.** `http.get<Product>(url)` tells the compiler "trust me". If Vivek renames `price`, your code still compiles and shows `undefined`. At important boundaries, check the data. `httpResource` has a `parse` option that works well with Zod.
 - **`HttpParams` cannot be changed** (`params.set()` returns a new object).
 - Angular 22.3 added `HttpClient.query()` for the new HTTP `QUERY` method, a safe request that can carry a body.
+
+"I only renamed one field," Vivek says. "And your build was green."
+
+"The compiler believed what I had written," Rohan says. "Nobody asked your server."
 
 **A worked example: the rename that compiled.** On a Tuesday, Vivek renames `price` to `unitPrice` in the product data object. The Storefront still declares `http.get<Product>(url)` with `price: number`. The build passes, because the compiler only compared your *declaration* with your *template*. In production, `{{ p.price | currency }}` gets `undefined`, and the currency pipe shows an empty string. There is no error and no NaN, just a product box with no price. A `parse` function where the data enters (or a contract test, [Chapter 14](#ng-testing/h-contract-tests-with-the-net-api)) turns this silent gap into a clear error on the day Vivek's change arrives.
 
@@ -195,7 +197,7 @@ An interceptor is a function that every request goes through on the way out, and
 - send them through again (retry);
 - change their boarding pass and send them again (refresh a token).
 
-The example is not perfect in one way. A retry only sends the passenger back through the lanes *after* the retry lane, not the whole airport. This is exactly why the order in the array matters.
+But a retry only sends the passenger back through the lanes *after* the retry lane, not the whole airport. This is exactly why the order in the array matters.
 
 ```ts
 export const helloInterceptor: HttpInterceptorFn = (req, next) =>
@@ -237,7 +239,7 @@ With auth *outside* retry, auth adds the token once, and retry sends that same r
 
 </details>
 
-> **Limits:** interceptors only see traffic that goes through `HttpClient`. A direct `fetch()` call, an `<img src>`, the network code of another company's library and the requests of a service worker all skip the chain. So "every request gets a trace ID and a token" really means "every `HttpClient` request does".
+> **Limits:** interceptors only see traffic that goes through `HttpClient`. A direct `fetch()` call, an `<img src>`, the network code of another company's library and the requests of a service worker all skip the chain. For example, a map widget from another company loads its pictures without your trace ID. So "every request gets a trace ID and a token" really means "every `HttpClient` request does".
 
 **Special cases:**
 
@@ -256,7 +258,7 @@ http.get<Coupon>('/api/coupons/WELCOME10', { context: new HttpContext().set(SILE
 // in an interceptor:  if (req.context.get(SILENT_ERRORS)) { ... }
 ```
 
-The context **can be changed and is shared** with copies of the request. So one interceptor can leave a note for another. QuickCart's tracking interceptor writes the trace ID on the way out, and the error interceptor reads it when an error comes back.
+The context **can be changed and is shared** with copies of the request. So one interceptor can leave a note for another. QuickCart's tracking interceptor writes the trace ID on the way out, and the error interceptor reads it when an error comes back. For example, the coupon field says "unknown code" by itself, so its request carries the note "silent errors".
 
 > **Limits:** a context token can change what *your* interceptors do and nothing else. If the server must behave differently (a different API version, a test run), use a real header or query parameter, written in the API contract.
 
@@ -303,7 +305,11 @@ This is the dashboard load from 09:15:02, before and after the fix:
 | Repeated API calls | 1 | 14, all with the new token |
 | What the shopper sees | Signed out | A dashboard that is slightly slower than usual |
 
-The key code example is not perfect in one way. The office has one front desk, but a browser has as many as the shopper has **tabs**. Each tab has its own memory, so each tab runs its own single flight.
+"So thirteen requests now do nothing?" Rohan asks.
+
+"They wait for one answer," Pooja says. "Then all fourteen go out again, with the same new pass."
+
+The office has one front desk. But a browser has as many as the shopper has **tabs**. Each tab has its own memory, so each tab runs its own single flight.
 
 ```mermaid
 sequenceDiagram
@@ -459,6 +465,10 @@ For everything else, HTTP caching with `Cache-Control` and `ETag` is free and sh
 
 **A worked example.** On a category page, five widgets ask for `/api/catalog/categories` within one second. The first request goes to the network, the next four wait for it, and for 30 seconds memory answers. When an admin renames a category with a `PATCH` to `/api/catalog/categories/42`, its success deletes every saved `/api/catalog...` read.
 
+"I've renamed it, and my phone still shows the old name," Divya says.
+
+"Your phone has its own memory," Pooja says. "It forgets after 30 seconds. Then it asks again."
+
 **Special cases:**
 
 - **A read that finishes after a write.** A `GET` may already be running when the `PATCH` succeeds. It can finish later and store the old data for another 30 seconds. Where this matters, keep a version number for each group. Refuse to store a response that started before the last delete.
@@ -468,7 +478,7 @@ For everything else, HTTP caching with `Cache-Control` and `ETag` is free and sh
 
 When the server draws a product page ([Chapter 12](#ng-ssr)), it calls the product API. Without help, the browser would call it again during hydration. The **HTTP transfer cache** is part of `provideClientHydration()` and is set with `withHttpTransferCacheOptions(...)`.
 
-It puts the server's responses inside the HTML and uses them to answer the browser's identical requests. By default it caches `GET` and `HEAD` and skips requests with an `Authorization` header. A single request can turn it off with `transferCache: false`.
+It puts the server's responses inside the HTML and uses them to answer the browser's identical requests. For example, the server has already asked for the headphones, so the phone finds the answer inside the page. By default it caches `GET` and `HEAD` and skips requests with an `Authorization` header. A single request can turn it off with `transferCache: false`.
 
 > **Watch out!** The transfer cache puts response data *inside your HTML*. If Azure Front Door (a CDN) caches that HTML, every visitor gets the same data. Filter out `/api/me` and `/api/cart` on any page that a CDN may cache.
 
@@ -486,6 +496,10 @@ For reads inside a component, `httpResource` (stable in v22) loads again when it
 | **Resource URL** | `[src]` on an `iframe` or `script` | Cannot be cleaned, so untrusted values are refused with an error |
 
 Templates are code, so never build one from user input. Some APIs **skip Angular completely**: `nativeElement.innerHTML = ...`, `Renderer2.setProperty(el, 'innerHTML', ...)`, `document.write`, and widgets from other companies that do the same. That is exactly how the Admin hole happened.
+
+"So the sanitiser failed?" Meera asks.
+
+"No," you say. "It never saw that text. The widget went around it."
 
 **The everyday example:** a museum lets visitors pin notes on a public board. Angular is the guard who reads each note and removes anything that could act and not just be read. The Admin preview widget was a side door where notes went straight onto the board.
 
@@ -511,7 +525,7 @@ This is the seller description from 16:30, through each path:
 - do it only for values *you* built from checked parts, in one small reviewed function;
 - use an ESLint `no-restricted-syntax` rule to flag `bypassSecurityTrust`.
 
-Angular only protects Angular. The seller description is also used in emails, the mobile app and a data feed to partners. So Vivek's API cleans it **when it is saved**, with an allow-list sanitiser. Only listed tags pass. For .NET, use a library such as HtmlSanitizer; check that it fits your needs.
+Angular only protects Angular. The seller description is also used in emails, the mobile app and a data feed to partners. For example, an email program has never heard of Angular's sanitiser. So Vivek's API cleans it **when it is saved**, with an allow-list sanitiser. Only listed tags pass. For .NET, use a library such as HtmlSanitizer; check that it fits your needs.
 
 New features accept Markdown instead of HTML. With two separate layers, one mistake does not become a data breach.
 
@@ -553,7 +567,13 @@ Angular includes its own policies. Turn them on with `require-trusted-types-for 
 
 ### CSRF and XSRF tokens: the secret handshake
 
-Admin logs in with a **session cookie**, and browsers attach cookies by themselves, *even when another site starts the request*. This is **cross-site request forgery (CSRF)**, which Angular calls XSRF. Two layers stop it:
+Admin logs in with a **session cookie**, and browsers attach cookies by themselves, *even when another site starts the request*. This is **cross-site request forgery (CSRF)**, which Angular calls XSRF.
+
+"The agent didn't click on anything," Anjali says. "How can the refund look real?"
+
+"The browser adds the cookie by itself," Vivek says. "So the server must ask for one more thing, and only our own page can read it."
+
+Two layers stop it:
 
 - **`SameSite=Lax` or `Strict`** cookies are not sent on most requests from other sites (the security test only worked because of `SameSite=None`).
 - An **anti-forgery token**: the server sets an `XSRF-TOKEN` cookie that JavaScript can read, and Angular's built-in XSRF interceptor copies it into an `X-XSRF-TOKEN` header. An attacker's page can make the browser *send* cookies but cannot *read* them, so it cannot create the header.
@@ -587,7 +607,7 @@ That is one more reason to keep Admin's API on the same origin. Also, `HttpClien
 
 ### Where tokens should live, and the BFF
 
-A token works for whoever holds it: **whoever holds it is you**. So "where do we store it?" means "who could steal it?"
+A token works for whoever holds it: **whoever holds it is you**. For example, somebody who has Radha's token *is* Radha, until the token expires. So "where do we store it?" means "who could steal it?"
 
 | Storage | Readable by injected script? | Survives reload? | CSRF risk? | Verdict |
 |---|---|---|---|---|
@@ -621,7 +641,7 @@ The browser holds only a cookie with no readable information. The BFF signs in, 
 
 **The everyday example:** a safe at a hotel reception. You do not carry your passport around the city. You carry a room key that is useless outside the hotel.
 
-The example is not perfect: anyone already inside your room (an XSS on your origin) can still ask reception for things in your name. The 16:30 attack did exactly that.
+But anyone already inside your room (an XSS on your origin) can still ask reception for things in your name. The 16:30 attack did exactly that.
 
 > **Limits:** with a BFF, tokens cannot be stolen from the browser. But it does not make the browser trustworthy. Injected script can still call the BFF as the user while the page is open. The BFF is also in the path of every request, so it needs the health checks and on-call support of any API.
 
@@ -670,7 +690,7 @@ Finally, the **supply chain** (the code that you take from others). Popular npm 
 
 ## Modern vs legacy, and the trade-offs
 
-This table says why and when to use each tool, and what it costs.
+The last column is the bill. Read it before you like the column "Pros" too much.
 
 | Concept | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
@@ -713,7 +733,7 @@ Here is QuickCart's HTTP layer in small files, one job each. The order of the in
 > [!IMPORTANT]
 > Retry only requests that are safe to repeat. A repeated order or payment can charge a customer twice.
 
-This is QuickCart's HTTP layer for Angular 22. File names use the CLI's style from v20 (`auth-interceptor.ts`). Older projects use endings such as `.interceptor.ts` and `.component.ts`.
+Everything here is for Angular 22. File names use the CLI's style from v20 (`auth-interceptor.ts`). Older projects use endings such as `.interceptor.ts` and `.component.ts`.
 
 **`src/app/core/http/http-context.ts`**
 
@@ -1219,6 +1239,10 @@ Then Angular needs no `AuthSession`, no refresh queue and no `Authorization` hea
 
 ### Production guardrails
 
+"Which line helps me at 3 a.m.?" Suresh asks.
+
+"The fifth," you say. "Every error that a customer sees has a reference. You can search for it."
+
 - [ ] **One interceptor array**, in order and with comments: tracking, error, cache, retry, auth.
 - [ ] **No `withFetch()`** in v22 code. Use `withXhr()` only for upload progress.
 - [ ] **No tokens in `localStorage`**: at most short-lived access tokens in memory, and a BFF cookie by default.
@@ -1235,7 +1259,7 @@ Then Angular needs no `AuthSession`, no refresh queue and no `Authorization` hea
 
 ## War stories
 
-These incidents show what happens when a safety rule is skipped.
+The first and the third happened in other shops. Both could have happened at QuickCart.
 
 > **Production war story:** *The retry that placed two orders.* This is a well-known case in mobile shopping apps. An app retries every request when it times out. On a slow network, `POST /orders` succeeds but the response is lost. So the app places a second order, and customers see two charges. **Lesson:** retry only idempotent requests, and give write retries that you cannot avoid an idempotency key. Rohan's pull request was blocked for exactly this, and he now explains the rule to new team members.
 
@@ -1245,7 +1269,7 @@ These incidents show what happens when a safety rule is skipped.
 
 ## Interview corner
 
-Practise explaining the order of interceptors and the refresh problem. Both are common questions.
+Practise the second question with a pen. Draw twenty requests and one refresh, and the answer is almost there.
 
 **Q: In what order do functional interceptors run?**
 They run in array order on the way out, and in reverse order on the way back. Things that wrap everything go first. Things done on each try (auth) go last, so retries get new tokens. More in the [Tier 2 bank](#ng-interview-tier2).

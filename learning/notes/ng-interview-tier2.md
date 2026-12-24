@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Twenty-two intermediate-to-senior Angular questions on signals, RxJS, async resources, enterprise forms, interceptors, rendering and performance, each with a QuickCart answer, red flags and the hard follow-ups interviewers use to find the edges of your knowledge.
 ---
 
-This page holds 22 questions on signals, RxJS, forms, HTTP and speed. They ask where things break, not just how they work. For each one, practise naming the failure and the fix.
+Pankaj has opened one order after another since six in the morning. Around noon, the tab with QuickCart Admin crashes, just like yesterday. "What did you do?" asks the helpdesk. "My job," says Pankaj. After these 22 questions, you can say what goes wrong in a case like this, how you repair it, and what the repair costs.
 
 ## Learning objectives
 
@@ -32,7 +32,7 @@ Interviewers love these, because a memorised definition does not survive the sec
 
 ## How to use this tier
 
-Read this first. It shows what interviewers listen for at this level.
+At this level, the name of the right function is only the beginning of an answer.
 
 [Tier 1](#ng-interview-tier1) explains the scoring and the five-step answer method (clarify, mechanism, modern vs legacy, trade-offs and failures, proof). In this tier, interviewers focus more on two of them:
 
@@ -138,7 +138,7 @@ This can show a wrong total for a moment. "Glitch-free" means this cannot happen
 **Short answer:**
 
 - `computed` builds **read-only** state from other signals. It is lazy (calculated when read) and remembers its result.
-- `linkedSignal` gives a **writable** value that **resets** when its source changes. Use it for "a default that the user can change".
+- `linkedSignal` gives a **writable** value that **resets** when its source changes. Use it for "a default that the user can change". For example, the shop suggests normal delivery, and the shopper takes express. With a new address, the suggestion starts again.
 - `effect` runs **side effects** (actions on the outside world): storage, logging, a canvas, a third-party widget.
 
 The docs call effects "the last API you reach for". If you copy one signal into another inside an effect, you really wanted `computed` or `linkedSignal`.
@@ -441,6 +441,8 @@ Each save sends the **full** draft as an idempotent PUT, so it is then fine to s
 - An `AsyncSubject` sends only the last value, when it completes.
 - `shareReplay` shares **one** subscription to a source among many subscribers and replays recent values. For anything that lives long, use `shareReplay({ bufferSize: 1, refCount: true })`.
 
+For example, somebody joins a group chat late. With a `Subject`, they see only new messages. With a `BehaviorSubject`, they also see the last one, and with a `ReplaySubject(3)` the last three.
+
 **Full answer:**
 
 In year 3, QuickCart's "god service" (one service that does everything) held 40 `BehaviorSubject`s. Each had a public `next`, so any component could change any state ([Chapter 10](#ng-state)). The modern split is: **state in signals, events in subjects**, and subjects stay private.
@@ -491,6 +493,10 @@ export class OrderFeed {
 **Red flags:**
 - `subject.value` read everywhere, as a global variable.
 - `shareReplay(1)` on an infinite stream in a component.
+
+"I always write `shareReplay(1)`," says the candidate. "It's shorter."
+
+"Pankaj closes the last screen with the live feed," says the interviewer. "Who tells the feed to stop?"
 
 **Follow-up:** *What's the difference between `shareReplay(1)` and `shareReplay({ bufferSize: 1, refCount: true })`?*
 
@@ -632,7 +638,7 @@ protected readonly product = toSignal(
 // Type: Signal<Product | null | undefined>
 ```
 
-For this case, `httpResource` (Q26) is simpler. And `toObservable` joins fast changes into one:
+For this case, `httpResource` (Q26) is simpler. And `toObservable` joins fast changes into one. For example, a test sets "h", "he" and "hea" in a row, and only "hea" comes out:
 
 ```ts
 const step = signal(1);
@@ -641,6 +647,12 @@ step.set(2);
 step.set(3);
 // Logs 3 once the effect runs, not 1, 2, 3.
 ```
+
+"The list comes in a moment, so I don't need a first value," says the candidate.
+
+"And what does the template get in that moment?" asks the interviewer.
+
+It gets `undefined`, the second line here:
 
 | Pitfall | Symptom | Fix |
 |---|---|---|
@@ -769,6 +781,10 @@ stateDiagram-v2
 **Red flags:**
 - `httpResource` for POSTs.
 - Reading `value()` with no `hasValue()` or error handling.
+
+"It's so short, I'd use it for the order too," says the candidate.
+
+"The shopper changes the address while it runs," says the interviewer. "What happens to the order?"
 
 **Follow-up:** *Why not use `httpResource` for "Place order"?*
 
@@ -1374,6 +1390,10 @@ stateDiagram-v2
 - Deferring above-the-fold content, which makes LCP worse.
 - Placeholders with no saved height.
 
+"I'd also defer the big photo at the top," says a candidate. "Then the start is lighter."
+
+"And what does Radha look at until it comes?" asks the interviewer.
+
 **Follow-up:** *Reviews matter for SEO, and you wrapped them in `@defer (on viewport)`. What did the crawler see?*
 
 **Answer:** The placeholder: an empty skeleton, because plain `@defer` renders the placeholder on the server. If the content must be in the server HTML, render it on the server and delay only its **hydration**: `@defer (hydrate on viewport)`.
@@ -1468,6 +1488,12 @@ The lesson: run the upgrade on a branch, with a list of third-party components a
 
 Measure with the Angular DevTools profiler and the browser's performance panel before and after.
 
+"Virtual scrolling," says the candidate at once.
+
+"Every row still calls a slow method," says the interviewer. "What does scrolling feel like now?"
+
+That's why cheap rows come first in the list.
+
 **Full answer:**
 
 QuickCart Admin's order table can hold 50,000 orders, and Pankaj scrolls through it all day. Drawing 50,000 rows would create hundreds of thousands of DOM nodes. The CDK's virtual scroll keeps only the visible rows (and a few extra) in the DOM:
@@ -1544,6 +1570,10 @@ Do not sort the whole list on every update. Sort less often, or only when the so
 **Short answer:** In development mode, after a change detection pass, Angular runs a second pass to check that no binding changed. If one changed, it throws NG0100. That means data went **backwards** during drawing.
 
 Usually a child changed parent state in a lifecycle hook, or a getter returned a new value on every call. Fix the data flow, not the error message: calculate the value earlier or use `computed`. `setTimeout` only hides it.
+
+"With `setTimeout`, the red line is gone," says the candidate.
+
+"From the console," says the interviewer. "And what does the user see before the timer runs?"
 
 **Full answer:**
 
@@ -1729,6 +1759,10 @@ When QuickCart launched in APAC (year 3), LCP on Radha's cheap phone was **5.8 s
 - `priority` on 20 images (then nothing is a priority).
 - Lazy-loading the LCP image.
 
+"All our photos are important, so they all get `priority`," says a candidate.
+
+"Then which one does the phone load first?" asks the interviewer.
+
 **Follow-up:** *LCP is still 4 s after adding `priority`. What do you check next?*
 
 **Answer:** Break LCP into parts:
@@ -1772,6 +1806,12 @@ Incremental hydration also helps, because less JavaScript is hydrating on the ma
 - Classic NgRx Store and Effects when many teams need a strict event-based flow and its tools.
 
 Keep **server state** (cached API data) separate from **client state** (screen state). Put shareable state in the URL.
+
+"I'd start with the classic NgRx Store," says the candidate. "Then we're ready for later."
+
+"How many screens are there today?" asks the interviewer.
+
+"Three."
 
 **Full answer:**
 
@@ -1860,6 +1900,10 @@ Client state (an open panel, a draft) belongs to the screen and is always curren
 - Provide `provideHttpClient()` and then `provideHttpClientTesting()`. Use `HttpTestingController` to expect and answer requests.
 - Run change detection and effects with `TestBed.tick()`, and wait with `await fixture.whenStable()`.
 - Check the **DOM**, not private fields. Call `verify()` to catch unexpected requests.
+
+"My test is green: the private signal says 3," says the candidate.
+
+"And what does the page say?" asks the interviewer.
 
 **Full answer:**
 
@@ -1952,7 +1996,7 @@ A change in the API's error format broke the real path. The fix: component tests
 - `ComponentRef.setInput` is called;
 - a dirty view is attached.
 
-Zoneless is the default for new apps since v21. `provideZonelessChangeDetection()` is stable since v20. Code that changes plain fields in timers or promises, or waits for `NgZone.onStable`, must change.
+Zoneless is the default for new apps since v21. `provideZonelessChangeDetection()` is stable since v20. Code that changes plain fields in timers or promises, or waits for `NgZone.onStable`, must change. For example, a timer changes a plain field from 10 to 9. The field says 9, and the screen still says 10.
 
 **Full answer:**
 

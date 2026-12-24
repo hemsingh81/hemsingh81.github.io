@@ -1,31 +1,36 @@
 LabFilm.kit("ng-ssr", `
 # ng-ssr | 🪛 | The cupboard / in a flat box
 @title 📦 🪛
-- You buy a cupboard. You get a flat box, and a lot of screws. {hop 2}
-@stall
-r: Somebody sent a link to our product. The preview was empty. And cheap phones waited long. {sign 🔗 Empty preview}
-j: Those phones are too slow!
-r: Half right. We sent them an empty page, and a lot of work. {sign Empty page + much work}
-p: I bought a cupboard. A flat box came. My shirts are still on the chair! {table 📦🪛👕}
-@map a 🗄️ Server > b 📱 Phone > c 📄 Page
-- The old way: the server sends an empty page, and all the code. {a>b empty + code}
-- The phone must build everything itself. On a cheap phone, that's slow. {b>c building…} {shake b}
-@map a 🗄️ Server > b 📱 Phone > c 👆 Buttons
-- The new way: the server builds the page, and sends it ready. {a>b ready page} {sign Server-side rendering}
-- You can read at once. Then the code comes, and the buttons wake up. {a>b code} {b>c wake up} {sign Hydration: buttons wake up}
-- And link previews find real words on the page. {ok b}
-@decide The page: my orders | 🧾
-- Now you. This page shows the orders of one customer. Where do you build it?
-A Once, for everybody = Then other people could see her orders. C is better: only in her browser.
-B On the server, and keep it = A kept page could go to the next person. C is better: only in her browser.
-C* In her own browser = Good choice! Private things are built only for her, and nobody else gets them.
-@place 📖 Help page | 🏷️ Product | 🔐 My orders
-- So choose for each page. Help rarely changes. Build it before anybody comes. {bubble 1 Built before}
-- Products change often, so the server builds them fresh. Private pages wait for the browser. {bubble 2 On the server} {bubble 3 In the browser}
-- One price: server and browser must draw the same thing. {rule Choose for each page | where it's built.}
-@lesson 🪛 | Send something real first. | Private pages in the browser. | Ready, please!
-r: Send people something real first.
-j: And I choose for each page where it's built.
-p: My cupboard is ready now. Only the door opens to the wall! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- You buy a cupboard. A flat box comes, with a lot of screws. And where do your shirts sleep tonight? {hop 2}
+@scene station | Radha, customer
+- Radha's train comes soon. She only wants to buy the headphones. {table 📱🎧}
+Radha: The page is empty. All right, I'll wait. {sign ⬜ An empty page}
+Radha: There's the button! {clear} {hop radha}
+- Her thumb comes down, and the whole page jumps. {shake radha}
+Radha: No, not the wish list! Come back, button! {look radha}
+@time 0.9 s ⬜ Empty page | +4.3 s 📋 The text | +5.8 s 🎧 The photo
+- What did we send her? An empty page, and a lot of code. {hot 1}
+- Her phone had to build the shop alone. That takes time. {show 2}
+- After nearly six seconds, the photo pushes everything down. {show 3} {shake 3}
+@scene office | Seema, CFO ; Pooja, developer
+Seema: On my laptop, it's quick. {table 💻}
+Pooja: Your laptop is good at building cupboards. Her phone isn't. {sign 📦 Build it yourself}
+Seema: Then let's build it for her. But not for every page. Servers cost money! {look seema}
+@decide Raju's cart: who builds this page? | 🛒
+- Now you. The cart shows Raju's name, and what he wants to buy. Where do you build it?
+A* On his own phone = Good choice! It's only for him, and nobody else ever gets it.
+B On the server, with a copy = Then the next visitor reads: Hi, Raju! A is better: on his own phone.
+C Once, for everybody = But no two people have the same cart. A is better: on his own phone.
+@place 1 | 🏠 Home page | +🎧 Product | +🛒 Cart
+- So each page gets its own way. The home page is ready before anybody comes. {bubble 1 Ready}
+- The server builds the product, and the cart waits for your phone. {show 2 3} {bubble 2 Fresh}
+@scene station | Radha, customer
+- Six weeks later. The same platform, the same phone. {table 📱🎧}
+Radha: The photo is there. And the button stays where it is! {sign 🎧 2.2 seconds} {hop radha}
+- {rule Send a real page first. | Then wake up its buttons.}
+@lesson 🪛 | Send a real page first. | Choose for each page. | Ready, please!
+r: Send people something real, not a box of parts.
+j: And choose for each page who builds it.
+p: My cupboard stands! Only the door opens to the wall. {hop thing}
+- On the page, a shopper named Sonu opens the shop, and it says hello to Raju.
 `);

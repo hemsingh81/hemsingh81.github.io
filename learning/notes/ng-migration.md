@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How QuickCart climbed NorthStar's Angular 8 warehouse portal to Angular 22 one major at a time with no feature freeze, using ng update and the official schematics, RxJS 7, ESLint, Playwright and Vitest, the v22 OnPush default, a zoneless checklist and a strangler fig into QuickCart Admin.
 ---
 
-Old apps slowly become hard to build and risky to change. This chapter shows how to move an Angular 8 app to Angular 22 while work carries on. The secret is small, safe steps.
+Dock door 6, 02:47 at night. A supervisor holds a new label under the scanner, and the light is red. The next parcel: red again. After this chapter, you can bring an Angular app that is many years old up to version 22, while people keep working with it.
 
 ## Learning objectives
 
@@ -52,7 +52,7 @@ You keep shipping features all the time.
 | Strangler fig | Build new parts beside the old app and move routes over |
 ## The crisis
 
-A night-shift failure shows that only one old machine can still build an important system.
+In the office, few people think about this app. It simply prints the labels, night after night.
 
 ### 02:47, a Tuesday in year 4
 
@@ -143,7 +143,7 @@ That afternoon you give Seema a number: **two developers for about five months**
 
 ## How it works in plain English
 
-This section explains why apps age, how to assess one and how each upgrade step works.
+Why do apps age, although nobody touches them? That comes first. Then come the check, the steps and the plan.
 
 > [!IMPORTANT]
 > Build a safety net of tests first. Then upgrade one major version at a time.
@@ -158,7 +158,7 @@ If you go up one step at a time, you hold the handrail all the way. If you jump 
 
 The v9 migrations expect v8 code. The v15 migrations expect v14 code. If you skip the middle, nobody changes your code into the form that the next migration expects.
 
-The example is not perfect: real stairs do not move. Angular adds new steps at the top (one new major a year from v22). The bottom steps break as Node versions and build images move on. So if you stand still, you slowly fall behind. Arjun's build machine showed this at 03:05.
+But real stairs do not move. Angular adds new steps at the top (one new major a year from v22). The bottom steps break as Node versions and build images move on. So if you stand still, you slowly fall behind. Arjun's build machine showed this at 03:05.
 
 > **Aha!** `ng update` does not only "change the version numbers". It changes the version numbers **and runs the code changes that the Angular team wrote for exactly this hop**. If you skip a hop, you skip its code changes.
 
@@ -180,7 +180,7 @@ The first two fail with clear errors at build time. The third fails without any 
 
 **An everyday example:** a surveyor (building inspector) checks an old house before you buy it. They do not fix anything. They check the walls and floors and give you a list: damp here, bad wiring there, roof fine.
 
-The example is not perfect: a house is checked once. You check an upgrade again at every hop, because each step shows new problems.
+But a house is checked once. You check an upgrade again at every hop, because each step shows new problems.
 
 You cannot plan a climb if you do not know how high the stairs are and which steps are broken. A good assessment (check) answers five questions:
 
@@ -220,7 +220,7 @@ They run on the current Angular 8 portal and they pass. Now every hop must keep 
 
 **An everyday example:** a car's yearly service with the maker's recall list (known faults). The mechanic does not only add oil. They check every recall for your exact model and year, and fix each one.
 
-The example is not perfect: recalls only cover the maker's parts. Your third-party libraries (made by others) get no recalls. The next section is about that.
+But recalls only cover the maker's parts. Your third-party libraries (made by others) get no recalls. The next section is about that.
 
 When you run `ng update @angular/core@9 @angular/cli@9`, the CLI:
 
@@ -241,6 +241,10 @@ flowchart TB
   G -.->|"red"| F
   H --> A
 ```
+
+> **Manoj:** "It ran without an error. So version 9 is done?"
+>
+> **Arjun:** "No. It has changed our code as well. Now we read what it changed, and then the 25 tests click through the warehouse work."
 
 Three habits keep each hop boring. That is exactly what you want:
 
@@ -273,7 +277,11 @@ That is rung 6 below. Add an `overrides` entry for that one package, with a reas
 
 **An everyday example:** you move house and you have a piano. Most boxes go in the van with no thought. The piano needs a plan. Do you take it, sell it, buy a keyboard instead, or leave it? Your code is the boxes. The abandoned library is the piano.
 
-Your own code is rarely the problem. The problem is a library that nobody has updated since its author changed jobs. When a library blocks a hop, go down this ladder. Stop at the first step that works:
+> **Divya:** "We write our own code. What can stop us?"
+>
+> **Arjun:** "A library for barcodes. Its author changed jobs, and nobody has updated it since."
+
+When a library blocks a hop, go down this ladder. Stop at the first step that works:
 
 1. **Upgrade it** to a release that supports your target version.
 2. **Replace it** with a maintained alternative or the platform: `@angular/flex-layout` becomes CSS flexbox and grid.
@@ -305,7 +313,7 @@ Rung 3 is the frontend version of [branch by abstraction](#dp-strangler-acl/h-pa
 
 ### The landmarks between v8 and v22
 
-You do not need to remember every release. You need to know which hops need extra work. You and Arjun put this map on the wall. Use it to know where to look, then check the update guide for each hop.
+You do not need to remember every release. You need to know which hops need extra work. For example, 12 → 13 ends the support for an old browser, IE11. So before that hop, somebody must ask which browsers the warehouses use. You and Arjun put this map on the wall. Use it to know where to look, then check the update guide for each hop.
 
 | Hop | What changes that matters for a legacy app |
 |---|---|
@@ -348,9 +356,9 @@ timeline
 
 ### "Get current, then get modern"
 
-This rule saves the most time. **First upgrade the versions, with the smallest changes that keep each hop passing. Then modernise the code on the latest version**, where the schematics are best.
+This rule saves the most time. **First upgrade the versions, with the smallest changes that keep each hop passing. Then modernise the code on the latest version**, where the schematics are best. For example, an old `*ngIf` in the pick list may stay during the whole climb. It still works in v22.
 
-**An everyday example:** you move house. First you move the boxes. Then you unpack and decorate in the new place. Painting the old flat in your last week is wasted work. The example is not perfect: some furniture does not fit through the new door. That is the list of exceptions below.
+**An everyday example:** you move house. First you move the boxes. Then you unpack and decorate in the new place. Painting the old flat in your last week is wasted work. But some furniture does not fit through the new door. That is the list of exceptions below.
 
 There are exceptions. Anything that **blocks a later hop** must be fixed before that hop:
 
@@ -402,6 +410,12 @@ The pack screen waits forever. `lastValueFrom` waits for the stream to **complet
 
 An upgrade is not only about `@angular/core`. Three tools in the portal are dead or dying, and each has a clear replacement.
 
+> **Swati:** "First, I write the clicks of the night shift again, in Playwright."
+>
+> **Divya:** "Before the upgrade? Then you test an app that we want to replace."
+>
+> **Swati:** "Yes. If a test is green on version 8 and red on version 9, we know which step did it."
+
 **TSLint → ESLint.** The TSLint authors deprecated it, and Angular did the same. The replacement is **angular-eslint**. It has Angular rules for TypeScript and templates, including accessibility checks.
 
 Older angular-eslint versions could convert TSLint config; current ones cannot. So on a modern app you add it new (`ng add angular-eslint`) and move your own rules by hand. Check its README for the current command.
@@ -428,9 +442,13 @@ It finds them by role and label, as users do. A test with `getByRole('button', {
 
 **An everyday example:** find-and-replace versus a human editor. Find-and-replace changes "colour" everywhere, even inside a quote that should not change. A human editor reads each sentence and leaves the quote alone.
 
-The example is not perfect: an editor asks when not sure. A schematic skips without telling you, unless you ask it to leave a note.
+But an editor asks when not sure. A schematic skips without telling you, unless you ask it to leave a note.
 
-When you are on a recent version, the Angular team gives you **migration schematics**. These programs change your code from the old style to the new one, safely and in large amounts. Run each one on its own branch, read the changes, run the tests and merge.
+> **Divya:** "A program changes hundreds of places in our code? And we trust it?"
+>
+> **Arjun:** "We trust it, and we read every change. And we tell it to leave a note wherever it skips something."
+
+When you are on a recent version, the Angular team gives you these **migration schematics**. Run each one on its own branch, read the changes, run the tests and merge.
 
 Each release adds more, so run `ng generate @angular/core:` to see what your version has.
 
@@ -472,7 +490,7 @@ Each release adds more, so run `ng generate @angular/core:` to see what your ver
 
 **An everyday example:** hotel cleaning. `Eager` cleans every room every day. OnPush cleans only rooms with a "please clean" sign on the door.
 
-That is much less work, if people put the sign up. The example is not perfect: in Angular, inputs, events and signals put up the sign for you. Only code that changes data without telling Angular forgets it.
+That is much less work, if people put the sign up. In Angular, inputs, events and signals put up the sign for you. Only code that changes data without telling Angular forgets it.
 
 An example is a `setInterval` that writes a plain field.
 
@@ -532,7 +550,7 @@ A board that is stuck on its first view. Without Zone.js, the `setInterval` does
 
 ### The zoneless readiness checklist
 
-**An everyday example:** you remove the building's main smoke alarm because every room now has its own sprinkler. Before you remove it, check every room. The example is not perfect: a missing sprinkler means a fire. A missing signal means a screen that does not update, with no error. That is much harder to notice.
+**An everyday example:** you remove the building's main smoke alarm because every room now has its own sprinkler. Before you remove it, check every room. But a room without a sprinkler is easy to see. A missing signal means a screen that does not update, with no error. That is much harder to notice.
 
 Zone.js is a library that changes the browser's async functions (work that finishes later). So Angular knows "something may have changed". Zoneless Angular removes it.
 
@@ -564,7 +582,7 @@ A component is ready for zoneless if it would also work correctly as OnPush. So 
 
 ### Replacing removed and legacy APIs
 
-Each of these v8-time APIs has a direct replacement. The production code shows them before and after.
+Each of these v8-time APIs has a direct replacement. For example, the swipe that confirms a pick used HammerJS. Now it is a small directive with pointer events. The production code shows them before and after.
 
 | Legacy API | Status | Modern replacement |
 |---|---|---|
@@ -654,7 +672,7 @@ In both cases, start with the same Playwright safety net. It does not care which
 
 Fourteen hops with no feature freeze is a **programme** (a large planned project). It needs several teams and months of work, and it has real risk. Manage it like one.
 
-**An everyday example:** you renovate a hotel while guests keep arriving. You do one floor at a time, the lifts always work, every door has a notice, and there is no drilling at night. The example is not perfect: a hotel can close a floor, but a warehouse cannot stop for an afternoon.
+**An everyday example:** you renovate a hotel while guests keep arriving. You do one floor at a time, the lifts always work, every door has a notice, and there is no drilling at night. A hotel can close a floor, but a warehouse cannot stop for an afternoon.
 
 So every hop is first practised at one site on a quiet shift.
 
@@ -712,7 +730,7 @@ No. At v17, control flow was still in developer preview, and `*ngIf` and similar
 
 ## Modern vs legacy, and the trade-offs
 
-These tables compare the techniques and the three main strategies.
+Two choices are waiting here: which technique, and which strategy. In both tables, look first at what goes wrong.
 
 ### The migration techniques
 
@@ -725,6 +743,10 @@ These tables compare the techniques and the three main strategies.
 | **Tool swaps** | The old tools are dead | Playwright first, ESLint early, Vitest with zoneless | Rewriting 500 Karma specs for fun | Maintained and faster | Porting custom rules and specs |
 
 ### The strategies
+
+> **Seema:** "A rewrite gives us a clean, new app. Why isn't that the best one?"
+>
+> **Meera:** "Look at the row for first value to users. I don't want to wait until the very end to learn what we forgot."
 
 | | Big-bang rewrite | Incremental upgrade | Strangler fig |
 |---|---|---|---|
@@ -1285,6 +1307,8 @@ QuickCart did not need it. On v22, the portal's features moved into Admin's Nx m
 
 ### Production guardrails
 
+Each line prevents one bad night. For example, think of that Tuesday with the first line in place. Arjun finds the bug in four minutes, and CI builds the fix.
+
 - [ ] The app builds and deploys from CI in a pinned container, never from a laptop.
 - [ ] A Playwright smoke suite covers the main user tasks **before** the first hop, and every hop must pass it.
 - [ ] One major per branch, `--create-commits`, Node pinned per hop, merged within two days.
@@ -1298,7 +1322,7 @@ QuickCart did not need it. On v22, the portal's features moved into Admin's Nx m
 
 ## War stories
 
-These incidents show why shortcuts and hidden habits cause long problems.
+In the first story, a team wants to save time. In the second, a printer stops without a single error.
 
 > **Production war story:** *The thirteen-version jump.* A team set every `@angular/*` package straight to the latest major and forced the install. After two weeks of fixes it compiled. But none of the in-between migrations had run: the typed forms rename, the router changes, the builder config. Runtime bugs kept appearing for months. They went back and upgraded one hop a week. That finished sooner than the "shortcut". **Lesson:** the handrail exists only one step at a time.
 
@@ -1306,7 +1330,7 @@ These incidents show why shortcuts and hidden habits cause long problems.
 
 ## Interview corner
 
-Practise these answers. Give the safe order of steps and the reason.
+Give the safe order of steps, and the reason. A small case helps. For example, tell the interviewer about the one laptop that could still build the app.
 
 **Q: Why can't you jump from Angular 8 straight to 22?**
 Each major's migrations expect the previous major's code. And `ng update` moves `@angular/core` one major at a time. More in the [Tier 3 bank](#ng-interview-tier3).

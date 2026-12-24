@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How one line in a component's providers array split QuickCart's cart in two, and how injector hierarchies, inject(), InjectionToken, provider recipes, multi providers, initialisers, route-level injectors and the injection context fix it, with region config, feature flags, analytics sinks, a swappable payment provider and tests that override them.
 ---
 
-Dependency injection is how Angular hands your code the things it needs. Where you register a service decides how many copies exist. Get this wrong and two parts of one screen can show different data.
+It's Friday evening, and one test is still red. Rohan adds one line. The test is green, a colleague approves it, and there's pizza. After this chapter, you can say what such a line really changes: how many copies of a service exist, and who shares them.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Replace a dependency in a test
 
 ## In short
-
-The short version is here. The key idea is that the place you register a service decides who shares it.
 
 **Dependency injection (DI)** means a class *asks* for what it needs. It does not build it. Angular finds the answer in a **tree of injectors** (objects that create and hold services). The place where you register something in that tree decides **how many copies exist and who shares them**.
 
@@ -49,7 +47,7 @@ This chapter is about choosing the right place on purpose, every time.
 
 ## The crisis
 
-This story starts with a test that passes and ends with a cart that shows the wrong number. Watch for the one line that causes it.
+Read the next part as if you were the reviewer. Would you approve it?
 
 ### Year 2, Friday evening: a green test
 
@@ -140,7 +138,7 @@ The name for the answer is **dependency injection**. That is this chapter.
 
 ## How it works in plain English
 
-This section explains the injector tree first. Then it shows the tools: tokens, recipes, initialisers and scopes.
+The tree comes first. Without it, the tools after it look like magic.
 
 ### What DI is, and why you want it
 
@@ -158,7 +156,7 @@ If the restaurant changes supplier, the chef's recipe does not change. In tests,
 
 The code that **uses** the dependency stays exactly the same.
 
-The example is not perfect in one way. A wall socket gives every lamp its own fresh current. An injector gives everyone who asks the **same saved object**. That sharing is the main point of DI. It is also why Saturday's bug could happen.
+But a wall socket gives every lamp its own fresh current. An injector gives everyone who asks the **same saved object**. That sharing is the main point of DI. It is also why Saturday's bug could happen.
 
 This is how Angular sees the plug, the socket and the wiring:
 
@@ -269,7 +267,7 @@ What happened on Saturday:
 | `qc-checkout-page` | Root injector | 1 | 1 |
 | `qc-cart-page`, opened again | A new element injector | 3 | 1, until refreshed |
 
-> **Limits:** the search happens **once for each `inject()` call, when the object is created**. It does not keep watching. A provider may appear later, for example when a lazy route loads or a parent is drawn again. Objects that already have their answer keep it.
+> **Limits:** the search happens **once for each `inject()` call, when the object is created**. It does not keep watching. A provider may appear later, for example when a lazy route loads or a parent is drawn again. Objects that already have their answer keep it. For example, the badge asked once, when the header was created. Whatever the cart page provides later, the badge never hears about it.
 
 **Special cases:**
 
@@ -288,6 +286,10 @@ This registers the service in the **root** injector without listing it anywhere.
 - **One instance for the whole app.** It is created **lazily**, the first time someone injects it.
 - **Tree-shakable.** If nothing ever injects it, the build leaves it out. If only a lazy route uses it, its code goes into that route's chunk (file).
 - **Tests just work.** TestBed's root injector finds it with no setup. This would have fixed Rohan's test with zero new lines.
+
+"Zero lines," says Rohan. "And I added one."
+
+"The service never said where it lives," says Pooja. "So every page had to say it. One line in the service ends that."
 
 You can also list a service in the `providers` of `app.config.ts`. That puts it in root too. But then it is **always** included in the build. Also, a test that does not load the app config cannot see it. So:
 
@@ -323,7 +325,9 @@ flowchart TB
   BADGE -.->|"nothing nearby, uses"| ROOT
 ```
 
-Geeta's three extra items went into **instance 2**. The badge and the checkout page read **instance 1**. When she left the cart page, instance 2 was destroyed with it.
+"I put four things on that page," Geeta writes to the support team. "Why can I only buy one?"
+
+The other three went into **instance 2**. The badge and the checkout page read **instance 1**. When she left the cart page, instance 2 was destroyed with it.
 
 So when she came back, a new **instance 3** was created, and it had not loaded anything new. First two carts, then three, and no error anywhere.
 
@@ -432,7 +436,7 @@ A provider is `{ provide: token, use…: recipe }`. There are four kinds of reci
 
 Writing only `CartService` in a `providers` array is a short form of `{ provide: CartService, useClass: CartService }`. Older factories listed their dependencies in a `deps` array. Modern factories just call `inject()` inside.
 
-> **Watch out!** `useClass` and `useExisting` look similar but work differently. Suppose you provide `FakePaymentProvider` and also `{ provide: PaymentProvider, useClass: FakePaymentProvider }`. You get **two** fakes. The test checks one while the code charges the other. `useExisting` makes `PaymentProvider` point to the **same** instance.
+> **Watch out!** `useClass` and `useExisting` look similar but work differently. Suppose you provide `FakePaymentProvider` and also `{ provide: PaymentProvider, useClass: FakePaymentProvider }`. You get **two** fakes. The test checks one while the code charges the other. `useExisting` makes `PaymentProvider` point to the **same** instance. For example, a person with a nickname has two names, but is one person. That's `useExisting`. With `useClass`, you get twins.
 
 > **Limits:** `useValue` gives out **the exact object you passed in**. If anyone changes it, everyone sees the change, so give config the type `Readonly`. `useFactory` runs **once for each injector**, not once for each `inject()` call. So it cannot give each caller a new object.
 
@@ -475,7 +479,7 @@ This is how a list of plugins works: "every analytics sink (a place events are s
 
 **The everyday example:** a shared dinner where guests bring food. Normally only one dish is served for each course, and the last dish brought replaces the first. With `multi: true`, every guest's dish goes on the same table.
 
-The example is not perfect: a dinner in the back garden (a child injector) starts a new table, and nobody moves dishes between the tables.
+But a dinner in the back garden (a child injector) starts with an empty table, and nobody carries dishes from one table to the other.
 
 **A real example:** the Admin route adds `{ provide: ANALYTICS_SINKS, useClass: AuditSink, multi: true }`. Components under Admin that inject `ANALYTICS_SINKS` get a list with **one item**, `[AuditSink]`, not three sinks. The child list starts empty. It does not receive the root's two. The root `Analytics` service still sends only to `BeaconSink` and `ConsoleSink`.
 
@@ -497,7 +501,7 @@ provideEnvironmentInitializer(() => inject(Analytics).track('checkout_loaded')),
 
 > **Watch out!** An app initialiser that waits for the network **blocks the whole app**. Nothing is shown until it finishes. Always add a timeout and a safe default. Ask: "What happens at 3 a.m. when the flags service is down?" The answer should be "the app starts with every flag off", not "a white screen".
 
-> **Limits:** an initialiser is for **small, essential** work. Everything it waits for adds to the time before the first screen appears. That happens for every visitor, and on the server for every request.
+> **Limits:** an initialiser is for **small, essential** work. Everything it waits for adds to the time before the first screen appears. That happens for every visitor, and on the server for every request. For example, if the flags take 300 ms, Geeta waits 300 ms longer, even on a page without a single flag.
 
 **Special cases:**
 
@@ -538,6 +542,10 @@ The return type, `EnvironmentProviders`, gives safety. You can put it in `app.co
 - anything you run with `runInInjectionContext(injector, fn)`.
 
 It is **closed** in lifecycle hooks like `ngOnInit`, in event handlers, in `setTimeout` callbacks and after an `await`. If you call `inject()` there, it throws the error `NG0203`.
+
+"Why doesn't Angular just remember who I am?" asks Rohan.
+
+"The timer rings, and there are 48 cards on the page," says Pooja. "Which one of them is asking?"
 
 The same rule as a diagram:
 
@@ -607,6 +615,8 @@ export class LiveOrderFeed {
   }
 }
 ```
+
+For example, Pankaj leaves the dashboard at noon. The live order feed closes at noon too, and not at the end of his shift.
 
 > **Limits:** the `DestroyRef` of a root service runs only when the whole app is destroyed. In a browser, that almost never happens. So do not use it to clean up things for one page. Registering a callback on an injector that is already destroyed throws an error. So do not register cleanup from a late async callback without checking.
 
@@ -695,7 +705,9 @@ There is no `if` anywhere in the product tile. It reads `pricesIncludeTax` and `
 
 ### `inject()` vs constructor injection
 
-Both work, and Angular still supports constructor injection. The style guide prefers `inject()`, for these reasons:
+"My C# classes take everything in the constructor," says Amit. "Is that wrong here?"
+
+"No, both work, and Angular still supports it," says Pooja. "But the style guide prefers `inject()`. Compare the last lines of the two halves."
 
 ```ts
 // Constructor injection: every subclass repeats its parent's dependencies.
@@ -717,6 +729,8 @@ class OrdersPageModern extends BaseListPageModern {
   private readonly orders = inject(OrdersApi);
 }
 ```
+
+With `inject()`, four things get easier:
 
 - **Inheritance** (one class building on another) without long `super(a, b, c)` calls.
 - **Field starting values** can use injected values directly. For example, `CartService` below builds its API URL from `inject(REGION_CONFIG).apiBaseUrl` in a field.
@@ -755,8 +769,6 @@ Fix: never provide an app-wide singleton again below root. Add the "same instanc
 
 ## Modern vs legacy, and the trade-offs
 
-This section compares old and new ways to register and request services.
-
 > [!TIP]
 > Use `providedIn: 'root'` by default. Make the scope smaller only when you need more instances or a shorter life.
 
@@ -788,7 +800,7 @@ This section compares old and new ways to register and request services.
 | `InjectionToken` | DI for values that are not classes | Config, flags, functions, signals | When a class would do | Typed, can be swapped, can have a default | One more name to import |
 | Abstract class token | Contract and token in one | Versions you can swap | Plain config | No extra token; works with `useClass` | Only methods and fields, no checks when running |
 | Multi providers | Lists of plugins | Sinks, validators, startup tasks | When there is one answer | Easy to add more | Child lists do not combine with parent lists |
-| App initialisers | Work before the first screen | Small, fast, essential config | Anything slow or optional | Simple, ordered | Blocks the screen; needs a timeout |
+| App initialisers | Work before the first screen | Small, fast, essential config | Anything slow or optional | Simple, done before the first screen | Blocks the screen; needs a timeout |
 | `inject()` | DI in fields and functions | Everywhere | Outside an injection context | Works well with inheritance, typed | `NG0203` after `await` or in hooks |
 
 > **Small test:** choose the scope. QuickCart Admin needs:
@@ -817,7 +829,7 @@ Use a `createEnvironmentInjector` scope if the drawer needs providers that only 
 
 ## The production code
 
-These examples show injection used for real jobs: config, flags, analytics, payments and tests.
+Seven real jobs. At each `providers` line, stop and guess: how many copies does this make?
 
 > [!IMPORTANT]
 > Code that runs in the browser can be read by users. Feature flags hide unfinished work, but they don't protect it.
@@ -1678,7 +1690,11 @@ describe('injectFlag', () => {
 
 > **Limits:** TestBed builds a new root injector for each test, so root singletons do not carry over between tests. Module-level variables do. A counter declared at the top of a file keeps counting for the whole test run.
 
-Anjali's result for the new checkout tests: **1.8 seconds**, zero sandbox payments. When you need to replace a provider that a component declares itself, use `TestBed.overrideComponent` or `TestBed.overrideProvider`. [Chapter 14](#ng-testing) covers the full testing plan.
+"And how many payments did your tests create this time?" asks Anjali.
+
+"Zero," says Rohan. "And they take **1.8 seconds**, not 9 minutes."
+
+When you need to replace a provider that a component declares itself, use `TestBed.overrideComponent` or `TestBed.overrideProvider`. [Chapter 14](#ng-testing) covers the full testing plan.
 
 ### Production guardrails
 
@@ -1697,7 +1713,7 @@ Anjali's result for the new checkout tests: **1.8 seconds**, zero sandbox paymen
 
 ## War stories
 
-These incidents show a shared service that was not really shared.
+A login that forgot people, a white page, and an error that came only sometimes.
 
 > **Production war story:** *The singleton that was not one.* This was common in older Angular apps. A lazy-loaded NgModule imported a shared module that listed `AuthService` in its `providers`. Each lazy module got its **own** child injector, and so its own `AuthService`. Users signed in on one page and appeared signed out on another. That is why `forRoot()` existed. **Lesson:** the place where a provider is **registered** decides the scope, not the place where the class is written. `providedIn: 'root'` removes the trap.
 
@@ -1707,7 +1723,7 @@ These incidents show a shared service that was not really shared.
 
 ## Interview corner
 
-Practise explaining the search order clearly. Say each step in turn.
+Practise explaining the search order aloud, one step at a time. For example, take the badge in the header. Where does it ask first, and where does its search end?
 
 **Q: Explain step by step how Angular finds the answer for `inject(X)`.**
 It starts at the injector of the element that asks. It goes up the element tree to the root component. If nothing matches, it switches to the environment injector that was used to create the view (for routed components, the route's injector). Then root, then platform. Finally the NullInjector throws `NG0201`. The first match wins, and each provider makes one instance for each injector. More in [Tier 2](#ng-interview-tier2).

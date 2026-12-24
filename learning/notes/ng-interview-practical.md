@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Ten Angular 22 live-coding drills with complete solutions, six debugging scenarios from symptom to fix, and three worked frontend system design rounds, each with the follow-ups interviewers ask next and how to answer them.
 ---
 
-In a practical interview, you write code, find bugs or design a system while someone watches. This page gives you drills, debugging cases and design rounds to practise. A simple solution that you can explain is a strong start.
+An office, a laptop, two people. One of them has been typing for ten minutes and hasn't said a word. The other one has a sheet for notes, and it's still empty. After this page, you can build a feature, hunt a bug and design a frontend while somebody watches.
 
 ## Learning objectives
 
@@ -17,8 +17,6 @@ After reading this page, you'll be able to:
 - Lead a frontend system design discussion
 
 ## In short
-
-This section says what the page covers and how each drill is laid out.
 
 This is the hands-on part of the Angular interview bank. The other three pages test what you **know**. This one tests what you can **do** while an interviewer watches:
 
@@ -32,7 +30,7 @@ Every drill (practice task) uses QuickCart and Angular 22. Each one has a comple
 
 ## How frontend interview loops run
 
-Here you learn what each round is for, and how to talk while you code.
+You prepare better when you know what each round is looking for.
 
 ### The rounds
 
@@ -49,9 +47,15 @@ Most senior frontend interviews have five or six rounds. The names differ, but t
 
 Some companies add a **code review round** or a **take-home** task. Treat a code review like a debugging round, but with kinder words.
 
+"I've read everything about signals," says a candidate. "I'm ready."
+
+"Good. Then tell me about a day when two teams disagreed," says the interviewer.
+
+That's another round, and no signal will answer it. Prepare one story for each line of the table.
+
 ### How to think aloud in live coding
 
-Interviewers cannot score what they cannot hear. Use the same five steps every time:
+Interviewers cannot score what they cannot hear. For example, you stop typing because you're thinking about the late answer for "head". That's a good thought. But the interviewer only sees somebody who looks stuck. Use the same five steps every time:
 
 ```mermaid
 flowchart LR
@@ -291,6 +295,10 @@ export class OrderTicker {
 }
 ```
 
+"I've added `takeUntilDestroyed`," says the candidate. "So it's fixed."
+
+"How do you know?" asks the interviewer.
+
 **How to prove it:** In Chrome DevTools' **Memory** panel:
 
 1. Take a heap snapshot (memory picture).
@@ -323,7 +331,7 @@ If it has none, keep one instance and give it new data instead of creating new o
 
 **Hint:** Build `ControlValueAccessor` (the form connector) first. Read the number on input, format it when the user leaves the field, and never reformat while the user types.
 
-**Short answer:** Store whole cents (integer minor units). Read the text with the locale's decimal sign, using `Intl.NumberFormat`. Implement `ControlValueAccessor` for reactive and template-driven forms. For Signal Forms, implement `FormValueControl` with a `value` model.
+**Short answer:** Store whole cents (integer minor units). For example, a seller in Munich types 12,99, and the form holds 1299. Read the text with the locale's decimal sign, using `Intl.NumberFormat`. Implement `ControlValueAccessor` for reactive and template-driven forms. For Signal Forms, implement `FormValueControl` with a `value` model.
 
 ```ts
 // money-format.ts
@@ -639,7 +647,7 @@ Adding a **new** line is not optimistic on purpose. You need the server's price 
 
 **What great candidates add:**
 - Every view reads the same `computed` values. So the badge, mini-cart and cart page cannot disagree: the bug from [Chapter 10](#ng-state) cannot happen.
-- Optimism is for cheap changes that you can undo. Never for payments or refunds.
+- Optimism is for cheap changes that you can undo. Never for payments or refunds. A quantity that goes back from 3 to 2 is a small surprise. A "Refund sent" that disappears again is a phone call to Anjali.
 
 **Follow-up:** *Radha taps + twice quickly: quantity 2, then 3. The responses arrive 3 first, then 2. What does she see, and is the server right?*
 
@@ -1155,6 +1163,10 @@ In a debugging round, the interviewer cares more about your **method** than the 
 
 **Symptoms:** Only in development, the console shows NG0100: a value changed after Angular checked it, for example from `'0 items'` to `'3 items'`. Production shows no error, but the header sometimes shows the wrong count.
 
+"It's only in development," says the candidate. "Can't we ignore it?"
+
+"The header says 0 items, and the cart holds 3," says the interviewer. "Which one does the shopper believe?"
+
 **Short answer:** In development, Angular checks bindings a second time after each pass. A different value on the second check means something changed state **during** drawing. Find what writes state in the middle of drawing, and move that calculation into a `computed`.
 
 **Diagnosis steps:**
@@ -1175,7 +1187,7 @@ If you must measure the DOM first, do it in `afterNextRender` and write a signal
 **Diagnosis steps:**
 1. The error names the component and shows the expected and real node. Start there.
 2. View the page source (the server HTML) and compare it with the live DOM in Elements.
-3. Usual causes: invalid nesting that the browser "fixes" (a `<div>` inside a `<p>`), and dates formatted in different time zones on server and browser. Also `Math.random()` IDs, content for one user and direct `document` access. Also an edge HTML optimiser that removes the comment nodes that hydration needs.
+3. Usual causes: invalid nesting that the browser "fixes" (a `<div>` inside a `<p>`), and dates formatted in different time zones on server and browser. For example, 23:30 on 4 May on a UTC server is already 5 May on a phone in Berlin. Also `Math.random()` IDs, content for one user and direct `document` access. Also an edge HTML optimiser that removes the comment nodes that hydration needs.
 
 **Fix:**
 
@@ -1184,6 +1196,12 @@ If you must measure the DOM first, do it in `afterNextRender` and write a signal
 - Move browser-only work into `afterNextRender`.
 - Turn off comment removal in any edge optimiser.
 - As a last choice for a component that you cannot fix yet, put `ngSkipHydration` on its host. Angular then draws it again in the browser instead of hydrating it. Record it as debt.
+
+"I'd take the last one," says the candidate. "One word, and the error is gone."
+
+"And the next component with this error?" asks the interviewer. "One more word?"
+
+Soon the server draws half the page, and the browser draws it again. So say the cause first, and this way out last.
 
 [Chapter 12](#ng-ssr) explains hydration in detail.
 
@@ -1253,6 +1271,10 @@ effect(() => {
 });
 ```
 
+"It only takes out the empty lines," says the candidate. "After one run, there are none left. Where's the loop?"
+
+"What does `filter` give back?" asks the interviewer. "The same array, or a new one?"
+
 **Short answer:** The effect reads `items` (so it depends on it) and then writes a **new** array to `items`. That runs the effect again, forever. Calculated state belongs in a `computed`. Effects are the last API you reach for.
 
 **Diagnosis steps:** Record a Performance profile: the same effect function repeats. Add `console.count('cart effect')` to confirm. Then look in every effect for a signal that is both read and written.
@@ -1284,7 +1306,13 @@ Do not rely on a global opt-out. Check the v22 update guide, and report it to th
 
 **Symptoms:** After going zoneless, some storefront routes take too long on the server. Front Door returns a gateway timeout after 30 seconds, and the SSR logs show renders that never finish. Other routes are fine.
 
-**Short answer:** Without Zone.js, the server decides that the page is ready when Angular's **pending tasks** are done. Something on those routes starts async work that never ends. It can be a live stock stream, an `rxResource` stream, or a `pendingUntilEvent()` on an endless observable. It can also be a `PendingTasks` entry that is never removed.
+"On my laptop, that route opens at once," says the candidate.
+
+"Did you click a link in the app, or load the address fresh?" asks the interviewer.
+
+A click inside the app doesn't ask the server for a drawing. Only the fresh load shows the trouble.
+
+**Short answer:** Without Zone.js, the server decides that the page is ready when Angular's **pending tasks** are done. Something on those routes starts async work that never ends. It can be a live stock stream, an `rxResource` stream, or a `pendingUntilEvent()` on an endless observable. It can also be a `PendingTasks` entry that is never removed. For example, a stock stream sends 14, then 13, then 12, and never says "that was the last one". So the server waits.
 
 **Diagnosis steps:**
 1. Narrow it down: which routes hang? Which components do they share?
@@ -1319,7 +1347,13 @@ These rounds ask you to design a whole screen or platform. Think about the brows
 
 ### The framework
 
-Frontend system design is not backend design with buttons. The interviewer wants to see you think about the **browser**: drawing, state, network, devices and people. Use five steps, and watch the clock.
+Frontend system design is not backend design with buttons. The interviewer wants to see you think about the **browser**: drawing, state, network, devices and people.
+
+"I'd use SSR and NgRx," says a candidate after one minute.
+
+"For whom?" asks the interviewer. "A shopper on a weak phone, or staff who keep one tab open for ten hours?"
+
+The tools may even be right. But nobody can know that yet. Use five steps, and watch the clock.
 
 | Step | Time in a 45-minute round | What to cover |
 |---|---|---|
@@ -1457,7 +1491,7 @@ The buy box and reviews are in the server HTML (good for SEO) but cost no JavaSc
 **Cross-cutting:**
 - **SEO:** send real HTML from the server. Use `Title` and `Meta` for title, description and Open Graph tags (link previews). Add a canonical URL (the main address), `hreflang` for EU locales and Product structured data. Return a real 404 status for missing products (check the SSR guide for how your version sets the response status).
 - **Core Web Vitals** are good at the 75th percentile when LCP is within 2.5 s, INP within 200 ms and CLS within 0.1. Use `NgOptimizedImage` with `priority` for the LCP image. Use HTML from the edge and critical CSS in the page. Give images and placeholders fixed sizes for CLS. Use incremental hydration for INP.
-- **Traffic:** cache anonymous HTML briefly per locale at the edge. Use origin autoscaling and warm-up before midnight. Run a load test at three times the forecast. Use App Configuration flags to switch off reviews and recommendations if the origin struggles. Checkout capacity is the backend's job ([flash sale case study](#sd-case-flash-sale)).
+- **Traffic:** cache anonymous HTML briefly per locale at the edge. Use origin autoscaling and warm-up before midnight. Run a load test at three times the forecast. Use App Configuration flags to switch off reviews and recommendations if the origin struggles. For example, reviews get slow at ten past midnight. One flag hides them, and people can still buy. Checkout capacity is the backend's job ([flash sale case study](#sd-case-flash-sale)).
 
 **Follow-up:** *Prices change at midnight. How do you avoid showing a stale price?*
 
@@ -1476,6 +1510,10 @@ Put it all on one dashboard, with alert limits agreed with Suresh's team before.
 ### Design 3 · A multi-team micro-frontend platform
 
 **The prompt:** *"Nine teams work on QuickCart's frontends. Checkout wants to deploy daily, Catalog weekly. Design a platform where teams ship independently but users see one app."*
+
+"Nine teams, so nine apps," says the candidate.
+
+"What do they need?" asks the interviewer. "Separate code, or separate deploys?"
 
 **Short answer:** First, question the starting idea. An Nx monorepo (one shared repository) with lazy-loaded libraries, module boundaries and builds of only changed parts gives most of the independence with no runtime cost. If separate **deploys** are a firm requirement, use a shell (main app) plus Native Federation remotes (separately deployed parts).
 

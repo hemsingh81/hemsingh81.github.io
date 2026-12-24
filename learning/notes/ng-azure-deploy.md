@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How QuickCart replaced hand-built, per-environment deploys with one immutable build promoted through GitHub Actions to Static Web Apps and Container Apps behind Azure Front Door, with runtime config, chunk-error recovery, safe rollbacks and real-user monitoring.
 ---
 
-A deploy puts your new version in front of real users. This chapter shows how to make it safe and boring on Azure. You'll also learn why old browser tabs break after a release.
+"Order confirmed", says the page, in a friendly green. The shopper closes the laptop and is happy. But nothing will ever ship. After this chapter, you can release an Angular app on Azure so that such a message is true. Old tabs keep working, and the way back is short.
 
 ## Learning objectives
 
@@ -48,7 +48,7 @@ A deploy should be a **boring button**, not a 14-step wiki page. In this chapter
 | Canary | Send a small part of the traffic to the new version first |
 ## The crisis
 
-A release day with a long manual list goes wrong. The story shows where each mistake came from.
+It is an ordinary release day. Manoj has a list, and he follows it step by step.
 
 **Year 4, week 30. Thursday, 15:30. Release day.**
 
@@ -116,7 +116,7 @@ You write five problems on the whiteboard:
 
 ## How it works in plain English
 
-This section starts with what a build produces. Then it covers hosting, caching, the pipeline and monitoring.
+First comes what a build produces. Then come hosting, caching, the pipeline and monitoring.
 
 > [!IMPORTANT]
 > Files with a hash in the name can be cached for a long time. Files that keep the same name, such as `index.html`, must not.
@@ -156,7 +156,7 @@ Think of a library. Nobody edits a book that is already there. A new edition get
 
 The **card catalogue** (`index.html`) is rewritten every day to point to the current editions. You may copy a book and keep the copy forever. You must never copy the catalogue and trust it next month.
 
-The example is not perfect: a library keeps every old edition on the shelf. A web host keeps only your last deploy, unless you make it keep more.
+But a library keeps every old edition on the shelf. A web host keeps only your last deploy, unless you make it keep more.
 
 ```mermaid
 flowchart LR
@@ -194,9 +194,11 @@ QuickCart has two very different frontends:
 
 **An everyday example:** one shop sells ready-made sandwiches from a fridge. This is the SPA: any shelf will do. A kitchen makes each order fresh.
 
-This is SSR: you need cooks at work. The example is not perfect. Prerendering is a kitchen that makes every sandwich at 6 a.m. and puts them in the fridge.
+This is SSR: you need cooks at work.
 
-That works until the price on the label changes at noon.
+> **Vivek:** "And prerendering? Is that a fridge or a kitchen?"
+>
+> **You:** "Both. The kitchen makes every sandwich at 6 a.m. and puts them in the fridge. That works until the price on the label changes at noon."
 
 | Option | Serves | Runs Node SSR? | Best for |
 |---|---|---|---|
@@ -257,7 +259,7 @@ An Azure Storage account can serve a container named `$web` as a **static websit
 
 Its big strength is that uploads **add** files. Upload release 42, and release 41's chunks are still there unless you delete them. So Blob is a great home for files that must live longer than one release. An example is the Checkout and Catalog **micro-frontend remotes** (separately deployed app parts) from [Chapter 15](#ng-micro-frontends).
 
-**An everyday example:** a self-storage room. You keep adding boxes, and nothing is thrown away unless you do it. The example is not perfect: a storage room has a fixed size. A container just grows. So give it a lifecycle rule (automatic cleanup) that deletes hashed files older than your longest-open tab.
+**An everyday example:** a self-storage room. You keep adding boxes, and nothing is thrown away unless you do it. But a storage room has a fixed size, and a container just grows. So give it a lifecycle rule (automatic cleanup) that deletes hashed files older than your longest-open tab.
 
 > **Boundary check:** adding files protects *old* tabs. It does not make a release atomic (all at once). During a large upload, a new `remoteEntry.json` can point to chunks that are not uploaded yet. Upload hashed files first and the unhashed entry files last.
 
@@ -311,13 +313,21 @@ The `--max-replicas 40` limit leaves spare room for slower responses under load.
 - **Traffic is split for each request, not for each shopper.** HTML from revision 42 can ask for a chunk that only revision 42 has. The next request may go to revision 41. Serve hashed files from a store that every revision can read (Blob behind Front Door, uploaded before traffic moves). Check the docs before you rely on session affinity (one user stays on one server) with multiple revisions.
 - **Cold replicas.** A new replica must start Node and load the server bundle before it is useful. So add replicas early (use a lower limit), not late.
 
-QuickCart chose Container Apps for the storefront for two reasons. Black Friday needs fast and strong scale-out. And revision-based canaries fit how Amit's team wants to release. App Service with slots is an equally good choice. The comparison table in the trade-offs section shows when each one wins.
+> **Meera:** "App Service or Container Apps. Which one is better?"
+>
+> **You:** "Both are good. We took Container Apps for two reasons. On Black Friday, we need many more copies quickly. And Amit's team wants to give a new version 10% of the traffic first."
+>
+> **Meera:** "And without these two reasons?"
+>
+> **You:** "Then App Service with slots is an equally good choice."
+
+The comparison table in the trade-offs section shows when each one wins.
 
 ### Azure Front Door: one front door for everything
 
 **An everyday example:** a chain of local post office counters. You give your parcel to the nearest counter. The counter keeps popular items in stock.
 
-Everything else travels in the company's own vans to the right depot. The example is not perfect: each counter keeps its own stock. So the first shopper who asks one edge location for a new `main` file must wait for the trip to the origin (your server).
+Everything else travels in the company's own vans to the right depot. But each counter keeps its own stock. So the first shopper who asks one edge location for a new `main` file must wait for the trip to the origin (your server).
 
 **Azure Front Door** (Standard or Premium) is a global entry point. DNS sends each shopper to a nearby Microsoft edge location (a point of presence). Front Door ends the TLS (HTTPS) connection there. It serves cached files from the edge. It sends other requests to your origins over Microsoft's network. It adds:
 
@@ -413,7 +423,15 @@ The wrong-API incident happened because **every environment had its own build**.
 - every release needs several builds;
 - one wrong terminal tab ships the wrong config.
 
-The fix: build **once**. Then add the config for each environment at **deploy time** or **run time**.
+> **Manoj:** "But we have four environments, and each one calls another API. How can that be one build?"
+>
+> **Vivek:** "Is anything different, except the address and a few settings?"
+>
+> **Manoj:** "No."
+>
+> **Vivek:** "Then take them out of the build. Put them in a small file next to it."
+
+That is the fix: build **once**. Then add the config for each environment at **deploy time** or **run time**.
 
 **An everyday example:** a restaurant chain prints one menu for every branch. Each branch writes the day's specials on a board by the door. Nobody prints the menu again because the Leeds branch has no more soup.
 
@@ -441,7 +459,7 @@ How the config reaches the app depends on the host:
 
 Now the JavaScript in staging and in the US is exactly the same. Only the JSON is different. The pipeline writes it from the GitHub environment, not from a terminal tab.
 
-What may go in that config? Only things that are **public anyway**: API base URLs, the Application Insights connection string, the build version, region, and feature flags that are already decided. Anyone with browser DevTools can read anything sent to a browser.
+What may go in that config? Only things that are **public anyway**: API base URLs, the Application Insights connection string, the build version, region, and feature flags that are already decided. Anyone with browser DevTools can read anything sent to a browser. For example, the address of the orders API may go in. The key for PayGate may not.
 
 **Edge cases and exceptions:**
 
@@ -455,6 +473,10 @@ What may go in that config? Only things that are **public anyway**: API base URL
 The pipeline replaces the wiki page. It does the same thing every time, on a clean machine, and keeps logs.
 
 **An everyday example:** reception prints a visitor badge for one building and one day. That is much better than a copy of the master key in someone's drawer.
+
+> **Manoj:** "So where do I store the password for Azure?"
+>
+> **Suresh:** "Nowhere. For each run, the workflow gets a badge that is valid for a short time. Then there's no password to steal, and none to forget."
 
 ```mermaid
 flowchart LR
@@ -491,7 +513,7 @@ Key ideas:
 | Container Apps | New revision at 0%, smoke-test its label URL, shift 10% then 100% | Move traffic back to the previous revision: seconds |
 | Front Door | Two origins with weights, for whole-stack blue-green | Change the weights back |
 
-A code rollback is instant with slots and revisions. Data is not. A release may change an API contract or a database schema. Then the old frontend must still work with it. This is called expand-and-contract (add the new first, remove the old later). See [Zero-downtime deployments](#services-deployments).
+A code rollback is instant with slots and revisions. Data is not. A release may change an API contract or a database schema. Then the old frontend must still work with it. For example, release 42 uses a new name for a field in the refunds API. After the way back, release 41 asks for the old name again. So for a while, the API must know both names. This is called expand-and-contract (add the new first, remove the old later). See [Zero-downtime deployments](#services-deployments).
 
 > **Boundary check:** a rollback is also a deploy. If you deploy release 41 to SWA again, it replaces the site. Then tabs that already run release 42 lose *their* chunks. So also keep the newest release's hashed files in your store. Then a rollback does not break shoppers who already have the new version. The general methods are in [Services · Strategy 3: Blue-green](#services-deployments/h-strategy-3-blue-green).
 
@@ -642,9 +664,11 @@ Then clear the edge cache once (`az afd endpoint purge` with the affected paths)
 
 ## Modern vs legacy, and the trade-offs
 
-These tables compare hosting, config and deploy methods.
+There is more than one good answer here. Each table shows when an answer fits, and when it does not.
 
 ### Hosting options
+
+Read the row "When NOT to use" first. For example, it rules out Static Web Apps for the storefront at once, because the storefront needs Angular SSR.
 
 | | Static Web Apps | Blob static website + Front Door | App Service (Linux, Node) | Container Apps |
 |---|---|---|---|---|
@@ -668,6 +692,10 @@ These tables compare hosting, config and deploy methods.
 
 ### Deploy mechanics
 
+> **Manoj:** "The left column is my Thursday."
+>
+> **Suresh:** "The left column is 14 steps and four builds for one person. Sooner or later, that goes wrong for everybody."
+
 | | Legacy | Modern |
 |---|---|---|
 | **Who builds** | A person's laptop | A clean CI runner, every time |
@@ -677,6 +705,8 @@ These tables compare hosting, config and deploy methods.
 | **Edge** | Front Door (classic) or older CDN offerings | Front Door Standard or Premium with rule sets and WAF |
 
 ### Keeping old tabs alive
+
+You do not choose one of these. You add them up. For example, the storefront uses the first two. Admin uses all three, because Pankaj keeps one tab open for ten hours.
 
 | | Keep old assets | Router and `@defer` recovery | Service worker + `SwUpdate` |
 |---|---|---|---|
@@ -1987,6 +2017,8 @@ In Front Door routing, the most exact pattern wins, so `/api/*` and `/remotes/*`
 
 ### Production guardrails
 
+If this list is new for your team, start at the top. For example, the first line alone, one build per commit, would have saved the 58 orders of that Thursday.
+
 - [ ] **One build per commit.** The same browser folder or image goes to every environment. Nothing specific to one environment is built in.
 - [ ] `config.json` (or the SSR server's env vars) is **checked at startup**. A missing or wrong value fails fast and with a clear error.
 - [ ] **No secrets in the bundle or in `config.json`.** Server secrets live in Key Vault, accessed by managed identity.
@@ -2008,7 +2040,7 @@ In Front Door routing, the most exact pattern wins, so `/api/*` and `/remotes/*`
 
 ## War stories
 
-This incident shows how a monitoring tool can break payments.
+The first story begins on Anjali's dashboard. Payments fail for some shoppers, and never for the others.
 
 > **Production war story:** **The header PayGate did not expect.** A week after RUM went live, Anjali's dashboard showed a problem. Card payments failed for every shopper in the 25% sample, and only for them. The Application Insights SDK added correlation headers to **every** call to another origin, including PayGate's tokenisation (card-to-token) endpoint. PayGate's CORS preflight did not allow `traceparent` or `Request-Id`. So the browser blocked the request before it left. Because of sampling, it looked random.
 >

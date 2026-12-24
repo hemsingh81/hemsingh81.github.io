@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How Pankaj's 300-widget live dashboard hit a 600 ms INP under Zone.js and template getters, how signals build a lazy, memoised, glitch-free reactive graph, when to reach for signal, computed, linkedSignal, effect and untracked (and when not to), and the strictly typed Angular 22 store that fixed it.
 ---
 
-A signal is a value that knows who is reading it. So when it changes, Angular redoes only the work that depends on it. This chapter shows how that fixed a frozen live dashboard at QuickCart.
+"It's fine when I don't touch it," says a man on the phone. He's calling from a warehouse, and his screen is no use to him if he can't touch it. After this chapter you can explain that strange sentence. You can also say, for each value on a screen, who needs it and which signal tool it deserves.
 
 ## Learning objectives
 
@@ -17,8 +17,6 @@ After reading this page, you'll be able to:
 - Fix a slow dashboard by replacing getters with computed values
 
 ## In short
-
-Here is the chapter on one screen: the problem, the idea and the tools you'll use.
 
 A **signal** is a value in a box that knows who is reading it. When the value changes, Angular knows *exactly* which calculations and views depend on it. It redoes only those. It no longer checks the whole tree on every mouse move "just in case".
 
@@ -50,7 +48,7 @@ This chapter:
 
 ## The crisis
 
-This story shows a screen that freezes when the user moves the mouse. A recording of where time goes reveals the cause.
+Ten hours a day is a long time to look at one screen. This one needs only 35 minutes to go wrong.
 
 ### Year 2, fulfilment centre, 06:40
 
@@ -107,7 +105,15 @@ get lateCount(): number {
 }
 ```
 
-After one minute of moving the mouse, the console says `lateCount: 69120`. That is 48 tiles × about 24 change-detection passes a second × 60 seconds. And this is only *one* getter on *one* kind of tile. Here is the old tile. Nothing in it looks unusual, and that is the worrying part:
+After one minute of moving the mouse, the console says `lateCount: 69120`. That is 48 tiles × about 24 change-detection passes a second × 60 seconds. And this is only *one* getter on *one* kind of tile.
+
+"But no order has changed," Rohan says. "I only moved the mouse."
+
+"Then who asked for the count?" Pooja asks.
+
+"Nobody. And we answered 69,120 times."
+
+Here is the old tile. Nothing in it looks unusual, and that is the worrying part:
 
 ```ts
 // zone-tile.component.ts — as it was (legacy decorators, check-always change detection)
@@ -177,7 +183,7 @@ So the saved count is old within a second. And Zone.js still checks all 300 comp
 
 ## How it works in plain English
 
-This section starts with one signal and builds up to the whole graph. Each tool gets a small example.
+We start with one cell of a spreadsheet and end with Pankaj's whole dashboard.
 
 > [!IMPORTANT]
 > A signal only notices a different object. Replace arrays and objects instead of changing them inside.
@@ -215,7 +221,7 @@ const latePercent = computed(() => Math.round((lateOrders() / openOrders()) * 10
 
 You cannot write to `latePercent`. A computed is a `Signal<number>`, with no `set`. It recalculates when `lateOrders` or `openOrders` changes, and only then.
 
-The example is not perfect in one way. A spreadsheet recalculates `C1` as soon as you type into `A1`. A `computed` waits until somebody reads it. The next sections show this.
+But a spreadsheet recalculates `C1` as soon as you type into `A1`. A `computed` is lazier: it waits until somebody reads it.
 
 **In the warehouse:** at 07:20, order QC-20417 passes its promised dispatch time. The late count of zone A3 goes from 12 to 13. Two things read that value: the A3 tile and the KPI header (the summary numbers at the top).
 
@@ -232,7 +238,7 @@ So Angular updates those two. It does not even look at the other 299 widgets.
 
 **In plain English:** Angular keeps a map of who reads what. It builds the map from real reads while the app runs, so you never write a dependency list by hand.
 
-**The everyday example:** a library's waiting list. To borrow a book, you leave your name card with it. When a new edition arrives, the librarian calls only the names on the cards. The example is not perfect: Angular throws away a reader's cards and writes new ones **every time the reader runs**.
+**The everyday example:** a library's waiting list. To borrow a book, you leave your name card with it. When a new edition arrives, the librarian calls only the names on the cards. But Angular throws away a reader's cards and writes new ones **every time the reader runs**.
 
 Inside, Angular builds a graph (points joined by lines).
 
@@ -240,7 +246,11 @@ Inside, Angular builds a graph (points joined by lines).
 - A **consumer** is something that reads producers and wants to know when they change: a `computed`, an `effect`, or a **component template**.
 - A `computed` is both. It reads its inputs and produces its result.
 
-How does Angular know who reads what, with no dependency arrays? While a consumer runs, Angular marks it as the **active consumer**. Every signal read during that run records a link to it. When the run finishes, these links *are* the dependency list.
+"And where do I write the list of dependencies?" Rohan asks.
+
+"Nowhere," Pooja says. "While a consumer runs, Angular marks it as the **active consumer**. Every signal that it reads in that run records a link to it. When the run ends, these links *are* the list."
+
+For example, the KPI header reads `totals()` while Angular draws it. From that moment, `totals` has the header's name card.
 
 This is Pankaj's rebuilt dashboard as a graph:
 
@@ -287,7 +297,7 @@ flowchart LR
 
 **The everyday example:** a hospital ward. When the lab has a new result, it does not rewrite every patient file in the building. It puts a flag on one patient's file, and the doctor reads the result on the morning visit.
 
-The example is not perfect: a `computed` whose reader has left the screen is never read again, even with a flag.
+But the doctor visits every patient. A `computed` whose reader has left the screen is never read again, even with a flag.
 
 This is why signals are fast. When a signal changes, Angular does **not** recalculate everything that depends on it. It splits the work into two parts.
 
@@ -373,7 +383,13 @@ Look at the checkout total:
 
 Imagine a simple system that pushes each new value immediately. Changing `qty` updates `subtotal`, which goes straight to `total` while `tax` is still the *old* tax. For a moment, `total` is the new subtotal plus the old tax.
 
-Then `tax` updates and `total` calculates again. That short wrong value is a **glitch**. An analytics event sent at that moment would record a total that never existed.
+Then `tax` updates and `total` calculates again. That short wrong value is a **glitch**.
+
+For example, a lamp costs 100 euros plus 20 euros tax, so the total is 120. Now the shopper takes two. The right total is 240. But for one moment, the simple system says 220: two lamps, and the tax for one.
+
+"Who paid 220?" Seema, the CFO, would ask.
+
+Nobody did. But an analytics event sent at that moment would record a total that never existed.
 
 With signals, changing `qty` only *marks* things as dirty. When something reads `total`, it pulls `subtotal` and `tax`, and both are updated first. `total` runs **once**, with inputs that agree. No glitch.
 
@@ -504,7 +520,7 @@ const label = computed(() =>
 );
 ```
 
-While `showDetails` is `false`, `label` depends only on `showDetails` and `orderId`. A change to `zone` does not even mark it dirty. Set `showDetails` to `true`, and the next run picks up `zone` and `carrier` too.
+While `showDetails` is `false`, `label` depends only on `showDetails` and `orderId`. A change to `zone` does not even mark it dirty. For example, an order gets a new carrier while its details are closed. The label doesn't care. Set `showDetails` to `true`, and the next run picks up `zone` and `carrier` too.
 
 **Formulas must be pure and synchronous** (no outside changes, and finished at once). Inside a computed:
 
@@ -513,6 +529,14 @@ While `showDetails` is `false`, `label` depends only on `showDetails` and `order
 - do not return promises. Data that arrives later belongs in `resource` or `httpResource` ([Chapter 6](#ng-rxjs)).
 
 If a computed throws an error, Angular saves the error and throws it again to each reader. This lasts until a dependency changes and the formula gets another chance.
+
+"My countdown says 12 minutes," Rohan says. "It has said 12 minutes since breakfast."
+
+"What does your formula read?" Pooja asks.
+
+"The computer's clock."
+
+"That's not a signal. So nobody tells your formula that a minute has passed."
 
 > **Limits:** a `computed` can only depend on **signals**. `computed(() => Date.now())` runs once and returns that time for ever. This is why the store keeps the time in a `#now` signal that a timer updates. The same is true for plain fields, `window.innerWidth` and `localStorage`.
 
@@ -603,7 +627,7 @@ What goes wrong:
 - **It costs an extra pass**, because the effect writes a signal that the template reads.
 - **It can cause loops.** The docs warn about circular updates, extra change-detection rounds and, in older setups, `ExpressionChangedAfterItHasBeenChecked` errors.
 
-Here is the gap where the value is old, next to the computed version that has no gap:
+For example, the basket already holds two lamps, and the total still shows the price of one. Here is that gap, next to the computed version that has none:
 
 ```mermaid
 sequenceDiagram
@@ -765,6 +789,10 @@ effect(() => {
 
 Without `untracked`, the effect would also depend on `filteredOrders`. It would write a log line on every order change: about 125,000 lines during Pankaj's working day.
 
+"I only want to know when the *filter* changes," Rohan says.
+
+"Then read the filter openly, and the count in secret," Pooja says.
+
 It has a less obvious use too. It protects against **dependencies added by accident** in code that you call. If `this.#log.info()` reads a signal inside (for example, the current user), that read silently becomes a dependency of your effect. It does not if the call is inside `untracked`.
 
 > **Limits:** if you use `untracked` to hide a **real** dependency, the screen shows old data with no error. Every `untracked` needs a reason that a reviewer can check. Writes inside it are still writes; it only affects reads.
@@ -790,7 +818,7 @@ flowchart TB
 
 In the crisis, *every* event checked *every* widget again. With signals and OnPush (the default in v22), the work depends on **what changed**, not on **how big the page is**. In a zoneless app (without Zone.js), a change to a signal in a template is also what *starts* change detection. [Chapter 11](#ng-change-detection) explains how this works in detail.
 
-> **Key idea:** Calling a signal in a template (`{{ totals().late }}`) looks just like the getter calls that we told you not to use. The difference: a getter is *calculated* again on every check. Reading a signal just returns a saved value, and it also tells Angular *when* to check.
+> **Key idea:** Calling a signal in a template (`{{ totals().late }}`) looks just like the getter calls that we told you not to use. The difference: a getter is *calculated* again on every check. Reading a signal just returns a saved value, and it also tells Angular *when* to check. For example, when the feed loses its connection, only the small status badge is refreshed. The 48 tiles stay as they are.
 
 > **Limits:** this targeted update only works for state that Angular can see. In an OnPush component, a **plain field** changed by a `setTimeout` does not appear on screen until something else marks the view. Make it a signal.
 
@@ -809,7 +837,7 @@ With the newer signal-based component APIs, everything a component receives is a
 - `model()` for two-way bindings;
 - `viewChild()`, `viewChildren()`, `contentChild()` and `contentChildren()` for queries.
 
-So you can calculate values from inputs with `computed`, with no `ngOnChanges`:
+So you can calculate values from inputs with `computed`, with no `ngOnChanges`. For example, a tile gets a summary with one late order, and its `health` follows by itself:
 
 ```ts
 export class ZoneTile {
@@ -827,13 +855,17 @@ export class ZoneTile {
 
 ### Debugging signals
 
+"One of my formulas runs too often," Rohan says. "I think I know which one."
+
+"Don't think," Pooja says. "Let it count for you."
+
 - **Angular DevTools.** The component inspector shows the current values of a component's signals and inputs. The profiler shows which components were checked in each change-detection pass. Recent DevTools versions can also draw a component's **signal dependency graph**. It started as an experimental feature, so look for it in the settings of your DevTools version. Feature names change between releases, so check the DevTools guide on angular.dev.
 - **Name your signals.** Recent versions accept a `debugName` option on `signal`, `computed` and `effect`, which DevTools can show. Check the API reference for your version.
 - **The `console.count` trick.** Put `console.count('totals')` at the top of a computed. If the number goes up on every mouse move, something writes to a dependency far too often.
 
 ## Modern vs legacy, and the trade-offs
 
-This section helps you pick the right tool. Try `computed` before anything more complex.
+Try `computed` before anything more complex. It already replaces getters, `ngOnChanges` and most effects.
 
 ### The primitives, one by one
 
@@ -847,6 +879,8 @@ This section helps you pick the right tool. Try `computed` before anything more 
 | `untracked()` | Reads without depending | Logging inside effects | Hiding a real dependency | Exact dependency lists | Too much use means old UI |
 
 ### Legacy Angular vs modern Angular
+
+Read the last column first. It says what you stop paying for. For example, Rohan's tile was the first row: a getter in a template.
 
 | Job | Legacy | Modern | What you gain |
 |---|---|---|---|
@@ -875,6 +909,10 @@ Solid is the most similar: it has the same style of getter functions and the sam
 There is an early TC39 proposal (TC39 is the group that designs JavaScript) to add signals to the language. Do not plan around it yet.
 
 ### How to choose
+
+"I'd start with `effect`," Rohan says. "It can do everything."
+
+"That's why it's only number 4," Pooja says. "Most of your values stop at number 2."
 
 1. **Is it a value that changes?** Use `signal`.
 2. **Can it be calculated from other signals?** Use `computed`. Always try this first.
@@ -1486,6 +1524,10 @@ Two days later, Pankaj said: "I forgot the dashboard existed. That's a complimen
 
 ### Production guardrails
 
+"Which of these do people forget first?" Meera asks.
+
+"The read-only types," Pooja says. "A `push` looks so harmless. With the type, the compiler says no, and nobody has to remember it."
+
 - [ ] State is **private and writable**, and shared with **`asReadonly()`**. All writes go through named methods.
 - [ ] Signal state has **read-only** types (`readonly Order[]`, `ReadonlyMap`), and every update is **immutable**.
 - [ ] Calculated values are **`computed`**, never getters or methods in templates.
@@ -1500,7 +1542,7 @@ Two days later, Pankaj said: "I forgot the dashboard existed. That's a complimen
 
 ## War stories
 
-This incident shows why effects that copy values are risky.
+Two different bugs, and both times it's Pankaj who sees them first.
 
 > [!CAUTION]
 > Two effects that write to each other can loop for ever and freeze the page.
@@ -1511,7 +1553,7 @@ This incident shows why effects that copy values are risky.
 
 ## Interview corner
 
-These questions compare the signal tools. Say when you'd use each one.
+If you only list the tools, the interviewer has a second question: "And when would you *not* use it?" Have that answer ready too.
 
 **Q: What's the difference between `computed` and `effect`?**
 A `computed` *produces a value*. It is pure, lazy, memoised and read-only. An `effect` *does something* when signals change. It is scheduled, runs at least once, and talks to APIs that do not use signals, such as storage or logging. An effect that only calls `.set()` on another signal should be a `computed` or `linkedSignal`. More in [Interview bank · Tier 2](#ng-interview-tier2).

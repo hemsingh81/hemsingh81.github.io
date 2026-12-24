@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Why QuickCart's cart badge, cart page and mini-cart showed three different numbers. The fix in Angular 22 used kinds of state, a single source of truth, service-with-signals, NgRx SignalStore, classic NgRx, optimistic updates, cross-tab sync and the URL as state.
 ---
 
-State is what your app remembers right now. This chapter shows why one cart can show three different numbers, and how to stop it. The main idea is simple: keep one copy of each fact, with one owner.
+*"Your cart said 2, then 1, then 3. Which one is real?"* Geeta sends this question to QuickCart's support, with three screenshots. It's a fair question, and nobody in the building can answer it at once. After this page, you can say for every value on a screen who owns it, who may change it, and where it should live.
 
 ## Learning objectives
 
@@ -19,13 +19,11 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Read this first. It tells you the two questions behind most state bugs.
-
 State bugs are rarely caused by the *library*. They come from two questions: **how many copies of the truth do you keep, and who may change them?**
 
-This chapter sorts state (what the app remembers) into five kinds. Each kind gets its own home.
+State is what the app remembers right now. It comes in five kinds, and each kind gets its own home.
 
-It builds QuickCart's cart in three ways:
+You'll see three ways to share state:
 
 - a **service with signals**;
 - an **NgRx SignalStore**;
@@ -60,7 +58,7 @@ It also covers:
 
 ## The crisis
 
-One cart shows three numbers. The story finds how many copies of the truth were hiding in the code.
+While you read, count with Pooja: in how many places does this one cart live?
 
 ### Saturday 10:12, year 3: three numbers, one cart
 
@@ -68,7 +66,7 @@ It is the first weekend of the EU launch sale. Geeta is one of QuickCart's most 
 
 She still checks out and pays for three cables. Then she emails support three screenshots: *"Your cart said 2, then 1, then 3. Which one is real?"*
 
-By Monday, support has marked **214 tickets** as "cart count wrong". Seema, the CFO (finance head), sees another problem. Cart abandonment (people leaving without buying) on the EU sale is **11 points** higher than at home.
+By Monday, support has marked **190 tickets** as "cart count wrong". Seema, the CFO (finance head), sees another problem. Cart abandonment (people leaving without buying) on the EU sale is **11 points** higher than at home.
 
 Anjali leads payments. She tells Seema, "We charged correctly. Only the cart page showed the truth. The other two screens were guessing."
 
@@ -137,7 +135,7 @@ Pooja counts on the whiteboard: `cartCount$`, `cart$`, the cart page's own field
 
 ## How it works in plain English
 
-This section starts with the kinds of state and three simple rules. Then it moves to stores, updates and saved data.
+First comes the question that ends most arguments: what kind of state is this? The stores come later, and you need them less often than you think.
 
 > [!IMPORTANT]
 > Make a new copy instead of editing shared data in place. Then Angular can see that something changed.
@@ -166,7 +164,7 @@ Most arguments about state stop when you see that "state" means five different t
 | **URL state** | Category, search text, filters, sort, page | The address bar | Route and query params, bound to inputs |
 | **Session state** | Signed-in user, currency, locale (language and region), feature flags (on/off switches) | Login and preferences | A root service with signals: set rarely, read everywhere |
 
-The god service mixed all five. Filters are **URL state**. They belong in the address bar. Then they survive a refresh and you can share them. Only "is the mini-cart open?" was ever really client state.
+The god service mixed all five. Filters are **URL state**. They belong in the address bar. Then they survive a refresh and you can share them. For example, you send a friend the link to "TVs, cheapest first", and your friend sees the same list. Only "is the mini-cart open?" was ever really client state.
 
 > **Aha!** The cart is **server state** that only looks like client state. The browser never *owns* it. It holds a *cache* (saved copy) of it. So do not ask "which store library?" Ask "how do I keep one copy correct?"
 
@@ -191,7 +189,7 @@ flowchart TB
   STORE -.->|"snapshot"| LS["localStorage"]
 ```
 
-The airport example is not perfect. Airport screens may be a few seconds late. A badge that is later than the cart page looks like a lie. So every reader must update in the same render (screen update).
+An airport screen may be a few seconds late, and nobody minds. But a badge that is later than the cart page looks like a lie. So every reader must update in the same render (screen update).
 
 > **Boundary check:** "single source of truth" is **for each piece of state**. It does not mean "one global store". `CartStore`, `SessionStore` and `OrdersStore` each own their own facts. Across tabs and devices, the browser copy is only a cache of the server.
 
@@ -216,7 +214,11 @@ flowchart LR
   SERVER -->|"new cart"| METHODS
 ```
 
-There is no `setCart()` and no public `.next()`. To know who can change the cart, you read one file.
+"And if I only need to change the count quickly?" asks Rohan.
+
+"Then you ask the store," says Pooja. "There is no `setCart()` and no public `.next()`. To know who can change the cart, you read one file."
+
+"One file," says Rohan. "Last week it was 61."
 
 > **Boundary check:** one-way flow is about **shared** state. A text box can be two-way inside one component, using `model()` or a form control. Nothing else depends on it. If you move it into a store, it follows the one-way rules.
 
@@ -282,7 +284,11 @@ When several components need the same state, put it in a service. Build it like 
 - **The till is the only way to change stock.** Public methods named after what you *want to do* (`add`, `remove`), not setters.
 - **Every change is a new object**, through `update()`.
 
-That is the whole pattern. For most Angular apps it is enough. It needs no extra library, it is easy to test, and it reads like plain TypeScript. The production code below builds QuickCart's `CartStore` this way.
+For example, the "Frequently bought together" box calls `add`. It can't reach the number on the badge, and it doesn't have to.
+
+"That's all?" asks Rohan. "No library?"
+
+"That's all," says Pooja. "For most Angular apps it's enough. It's easy to test, and it reads like plain TypeScript. Our `CartStore` below is built this way."
 
 > **Legacy vs modern:** the old `BehaviorSubject` version of this pattern needed:
 >
@@ -325,7 +331,7 @@ Facades make migration (moving to new code) easy. You can change a service into 
 
 **The everyday analogy:** a note passed through five pupils gets read and dirty on the way. The teacher's intercom reaches the one desk that needs the message.
 
-Angular already has a way to give something to any component, however deep: **dependency injection** (DI: the component asks, Angular supplies) ([Chapter 4](#ng-di)). `PriceTag` does not need `currency` passed through five parents. It asks for the session:
+Angular already has a way to give something to any component, however deep: **dependency injection** (DI: the component asks, Angular supplies) ([Chapter 4](#ng-di)). `PriceTag` does not need `currency` passed through five parents. It asks for the session, and the five parents never hear about it:
 
 ```ts
 @Component({
@@ -340,6 +346,12 @@ export class PriceTag {
 ```
 
 The rule: **use inputs for data that belongs to this instance (this one copy). Use injection for context (the surroundings).** Sometimes you need one store for each part of the page, such as one for each comparison panel. Then put the store in that component's `providers`. Every child inside gets the same instance.
+
+"So I inject everything from now on?" asks Rohan. "No more inputs!"
+
+"Look at two price tags on one page," says Pooja. "One belongs to a TV, one to a cable. Who tells them which product they show?"
+
+"An input," says Rohan. "And the currency is the same for both, so they inject it."
 
 > **Boundary check:** injection hides a dependency inside the component. That makes it harder to reuse where the store does not exist. Some components are shared with Admin, or shown alone in a component catalogue. These should usually take **inputs**. Components used only in this app can inject.
 
@@ -373,7 +385,7 @@ Hand-written services are great at first. Then you write the same "loading, erro
 - **`getState(store)`** and **`watchState(store, fn)`** are useful for logging and debugging.
 - **The Events plugin** (`@ngrx/signals/events`) adds Redux-style events and reducers to SignalStore. It first appeared as experimental in NgRx 19.2/20. Check its current status before your team depends on it.
 
-The real skill is choosing the operator inside `rxMethod` ([Chapter 6](#ng-rxjs)):
+You can look up every name in that list. What you can't look up is which operator belongs inside `rxMethod` ([Chapter 6](#ng-rxjs)). Read the middle row twice, because it has a story further down:
 
 | Job | Operator | Why |
 |---|---|---|
@@ -452,7 +464,11 @@ You really need it when you have:
 - **time-travel debugging** of complex flows;
 - **many effects** across the app that react to the same events, such as analytics, undo/redo and websocket sync.
 
-QuickCart uses it for exactly one area: Admin's refunds and disputes process.
+"Then let's use it everywhere," says Rohan. "One pattern for the whole company!"
+
+"I need to know who refunded what, and in which order," says Anjali. "Do you need that for an open mini-cart?"
+
+So QuickCart uses it for exactly one area: Admin's refunds and disputes process.
 
 > **Boundary check:** the history is only as good as your actions. `Set Refund Status` says *how* the data changed, not *what happened*. It is useless to an auditor. Name actions as events, and keep them easy to save as text.
 
@@ -490,7 +506,7 @@ protected readonly orders = injectQuery(() => ({
 
 > **Boundary check:** stale-while-revalidate shows old data on purpose. That is fine for a product list. It is not fine for the last item in stock, or a price at payment. The server must check those again.
 
-**Edge case:** **after a write, mark the old data invalid.** When you mark an order as packed, refresh or update every saved list that contains it. If not, the list shows "picking" until its stale time ends.
+**Edge case:** **after a write, mark the old data invalid.** When you mark an order as packed, refresh or update every saved list that contains it. If not, the list shows "picking" until its stale time ends. And somebody may go and look for a parcel that is already packed.
 
 ### Optimistic updates with rollback
 
@@ -522,7 +538,7 @@ sequenceDiagram
 
 Two small points separate a demo from real production code:
 
-1. **Undo by doing the opposite, not by restoring an old copy.** Restoring "the cart before this add" also removes a *second* add made in the meantime. Undo *only this change* (subtract the quantity you added). Then undo stays correct even when changes overlap.
+1. **Undo by doing the opposite, not by restoring an old copy.** Restoring "the cart before this add" also removes a *second* add made in the meantime. For example, the cable fails and the charger works, but the old copy knows neither of them. Undo *only this change* (subtract the quantity you added). Then undo stays correct even when changes overlap.
 2. **Do not jump to an old server answer.** Two adds are on the way, and the first answer arrives. It does not include the second add yet. If you show the server's cart now, the badge jumps 3, 2, 3. Instead, **count the writes still on the way**. Keep the newest server cart (by `version`). Apply it when the count reaches zero.
 
 **A worked example**, using `settle` from the production code. Geeta's cart is version 17 with one cable. She taps Add twice, quickly.
@@ -577,7 +593,7 @@ Tab B reloads to 18 and announces 18. Tab A ignores it, because it is not newer.
 
 **The everyday analogy:** the contacts in your phone. Messages do not each save a copy of your friend's name. They keep a link to the contact. Rename the contact once, and every chat shows the new name.
 
-Pankaj, an operations manager, watches Admin's live orders screen for ten hours a day. The same customer and the same product appear in dozens of orders.
+Pankaj, an operations manager, watches Admin's live orders screen for ten hours a day. The same customer and the same product appear in dozens of orders. For example, one TV stands in 40 of them, and somebody corrects its name.
 
 - If you store them **nested** (one inside another), updating a product's stock means searching every order.
 - If you store them **normalised** (each item once, by ID), an update changes one place:
@@ -597,7 +613,11 @@ products:  { p-42: { name: 'USB-C cable',
                      stock: 18 } }
 ```
 
-`withEntities` gives you this for each list. But do not normalise without thinking. Sometimes the server returns data shaped for one screen, and nothing else shares it. Then keep it as it is.
+"So how many places do I change for that TV?" asks Rohan.
+
+"With nested orders, 40," says Pooja. "With this, one. And `withEntities` gives it to you for each list."
+
+But do not normalise without thinking. Sometimes the server returns data shaped for one screen, and nothing else shares it. Then keep it as it is.
 
 **Edge case:** **ids that point to nothing.** If you remove a customer, an order may still point at `c-7`. That now points at nothing. Handle the `undefined` where your `computed` joins the data. Or remove the dependent items in the same update.
 
@@ -607,7 +627,11 @@ products:  { p-42: { name: 'USB-C cable',
 
 **The everyday analogy:** a page number in a recipe book. Tell a friend "page 112" and they see exactly what you see. If you only remember your place in your head, it is lost when you close the book.
 
-Filters, sort order, search text and page number belong in the **URL**. Then refresh keeps them, Back works, you can share links, and search engines can see them.
+Filters, sort order, search text and page number belong in the **URL**. Then refresh keeps them, Back works, and search engines can see them.
+
+"I sent a customer our TV page, already sorted by price," says a support agent. "The customer saw something else."
+
+"Your link only said 'TVs'," says Pooja. "The sorting stayed behind in your browser tab."
 
 With `withComponentInputBinding()` ([Chapter 7](#ng-routing)), query params arrive as **signal inputs**. Pass those into `httpResource`. You then have a complete search page that reacts to changes, **with no store at all**: URL to input, input to resource, resource to view. Change a filter by *navigating*, not by setting state.
 
@@ -636,7 +660,7 @@ With `withComponentInputBinding()` ([Chapter 7](#ng-routing)), query params arri
 
 ## Modern vs legacy, and the trade-offs
 
-This table compares the ways to hold state. Start with the simplest one that works.
+Start at the top and stop at the first row that works for you. Most people stop earlier than they expected.
 
 | Approach | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
@@ -698,9 +722,7 @@ Put filters in the URL. Keep the selected row as a local signal or a `linkedSign
 
 ## The production code
 
-Here is the cart built in three ways, with one shared set of rules.
-
-The code shows the cart in three ways, with one shared set of rules and three screens reading one source. File names use the CLI's v20+ style (`cart-store.ts`). Older projects use endings like `.service.ts` and `.component.ts`.
+Look for two things: the rules stand in one file, and three screens read one source. The same cart comes as a service and as a SignalStore. File names use the CLI's v20+ style (`cart-store.ts`). Older projects use endings like `.service.ts` and `.component.ts`.
 
 **`src/app/cart/cart-models.ts`**
 
@@ -1120,7 +1142,7 @@ function write(cart: Cart): void {
 
 Start it once in `app.config.ts`: `provideAppInitializer(() => { inject(CartSync); })`.
 
-This is what `CartSync` does when a shopper comes back. It also shows how a second tab hears about it without an endless echo:
+A shopper comes back, and a second tab is open. Watch how the tabs talk to each other without an endless echo:
 
 ```mermaid
 sequenceDiagram
@@ -1299,6 +1321,10 @@ The six-hour leak. A root store is never destroyed. So the `EventSource` feed op
 
 ### Production guardrails
 
+"Eleven boxes?" asks Meera. "Which one would have saved us those 190 tickets?"
+
+"The first," says Pooja. "The cart had six homes and no owner. The second box keeps it that way."
+
 - [ ] **Every piece of state has one owner.** Name the owner before writing code: server, client UI, form, URL or session.
 - [ ] **No public writable state.** Private writable signals, public `asReadonly()` and `computed`. No `setX()` methods, no public subjects.
 - [ ] **Immutable updates only**, with `readonly` models, so the compiler rejects `push`.
@@ -1313,7 +1339,7 @@ The six-hour leak. A root store is never destroyed. So the `EventSource` feed op
 
 ## War stories
 
-This incident shows why cancelling a request doesn't cancel the work on the server.
+Two of these carts did exactly what the code said. That was the trouble.
 
 > [!CAUTION]
 > Don't use `switchMap` for add-to-cart or other writes. The server may already have handled the request.
@@ -1351,7 +1377,11 @@ sequenceDiagram
 
 ## Interview corner
 
-Practise naming the kind of state first, then its home.
+"Which store library do you like best?" asks the interviewer.
+
+"First I'd like to know what kind of state it is," you say. "Maybe it needs no store at all."
+
+Practise that order: name the kind of state first, then its home.
 
 **Q: What are the different kinds of state in a frontend app, and where should each live?**
 Server state is a cache: use resources, a store over the API, or a query library. The other kinds are client UI state (local signals) and form state (forms). Then there is URL state (route and query params) and session state (a root service). Most bugs come from storing one kind as if it were another. More in the [Tier 2 bank](#ng-interview-tier2).

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A zoom directive that leaked memory, a pipe that ran 40,000 times a minute and one trusted seller description teach QuickCart to write attribute and structural directives, combine behaviour with hostDirectives, keep pipes pure, touch the DOM only in SSR-safe render hooks, and let Angular's sanitiser do its job.
 ---
 
-This chapter is about two small tools: directives, which add behaviour to an element, and pipes, which change how a value is shown. Used badly, they cause leaks, slow pages and security holes. You'll learn the rules that keep them safe.
+A page shows 48 prices. None of them changes. So why does the page calculate forty thousand prices in one minute? After this chapter, you can answer that question. You can also write directives and pipes that do only their own job, and show a stranger's text without danger.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Explain why you should not bypass Angular's sanitiser
 
 ## In short
-
-These four rules are the heart of the chapter. Read them first, then see where each one comes from.
 
 Three bugs from QuickCart's fifth month teach four rules:
 
@@ -48,7 +46,7 @@ Three bugs from QuickCart's fifth month teach four rules:
 
 ## The crisis
 
-Two incidents start this chapter. One makes pages slow, and one puts users at risk.
+Tuesday is the harmless part of this week.
 
 ### Month 5, Tuesday: the page that got slower the longer you browsed
 
@@ -124,7 +122,7 @@ It is not.
 
 The image fails to load, so `onerror` runs. A script from an outside server draws a realistic sign-in box. Whatever you type goes to that server.
 
-**14:51.** Rohan finds the binding. It is his own code, from month 4:
+**14:51.** Rohan finds the binding. It is his own code, from the week before:
 
 ```ts
 // seller-description.ts — the month-4 version. Do not copy.
@@ -135,7 +133,7 @@ protected readonly description = computed(() =>
 
 He explains quietly. Simran's size chart tables had coloured cells. With plain `[innerHTML]`, the colours disappeared, and the console said `WARNING: sanitizing HTML stripped some content`. A popular forum answer said to use `bypassSecurityTrustHtml`. The colours came back.
 
-**15:03.** Vivek removes the description through the API. Someone had taken over the seller's account using a password that the seller also used elsewhere. The fake box was live for **3 hours and 10 minutes**.
+**15:03.** Amit removes the description through the API. Someone had taken over the seller's account using a password that the seller also used elsewhere. The fake box was live for **3 hours and 10 minutes**.
 
 QuickCart's logs show **37 customers** who saw the page and then had an unusual sign-in. All of them must reset their password, and each gets a personal email.
 
@@ -152,8 +150,6 @@ Pooja writes three lines on the whiteboard:
 Rohan looks at the floor. Pooja does not leave him like that. "Each of those is the top answer somewhere on the internet. So we will learn how these things work inside. Then the next top answer cannot fool any of us."
 
 ## How it works in plain English
-
-This section explains directives first, then pipes, then safe DOM work and security.
 
 > [!WARNING]
 > Turning off the sanitiser for content from other people can let their script run inside your site.
@@ -176,13 +172,15 @@ flowchart LR
   S --> S1["*qcHasPermission<br/>built-in: at-if, at-for"]
 ```
 
-The sticker example is not perfect. You can put any number of stickers on a box. An element can have only **one component**, but as many attribute directives as you like.
+"So a component is a directive too?" asks Rohan.
+
+"Yes, one with its own furniture," says Pooja. "That's why an element can have only **one component**, but as many attribute directives as you like. Two sets of furniture don't fit into one room."
 
 > **Aha!** Since Angular 17, the common structural jobs are part of the template language: `@if`, `@for` and `@switch` ([Chapter 2](#ng-templates)). So you write far fewer structural directives than old tutorials suggest. You write far more attribute directives, because they are the cleanest way to share behaviour.
 
 A directive finds its elements with a **selector**, like in CSS. `[qcTooltip]` matches any element with that attribute. `img[qcZoomOnHover]` matches only images, so nobody can zoom a `<div>`. The style guide asks you to add a **prefix** to selectors (QuickCart uses `qc`). Then they never clash with HTML or library attributes.
 
-> **Boundary check:** (where this stops) a selector is matched **when the template is compiled**, against the HTML you wrote. A directive never attaches to HTML added while the app runs through `[innerHTML]` or a third-party widget. Also, `[attr.qcTooltip]` does not match `[qcTooltip]`: it is a plain attribute binding, not the directive's input.
+> **Boundary check:** (where this stops) a selector is matched **when the template is compiled**, against the HTML you wrote. A directive never attaches to HTML added while the app runs through `[innerHTML]` or a third-party widget. For example, a photo inside a seller's description never gets Rohan's zoom. Also, `[attr.qcTooltip]` does not match `[qcTooltip]`: it is a plain attribute binding, not the directive's input.
 
 ### Attribute directives: you own your host, and only your host
 
@@ -256,7 +254,7 @@ The rules are short:
 - They run **before** the host that includes them: constructors, lifecycle hooks and host bindings.
 - The host can `inject()` them. A host directive can also have its own `hostDirectives`. That is how `Tooltip` gets hover and focus tracking from a tiny `FocusHover` brick.
 
-The LEGO example is not perfect. You can see LEGO bricks on the model, but you cannot see host directives. Nothing in the template tells a reader that `qcInfoButton` also brings a tooltip, focus tracking and their listeners. Write this down on the component.
+On a LEGO model, you can see every brick. Here you can't. Nothing in the template tells a reader that `qcInfoButton` also brings a tooltip, focus tracking and their listeners. Write this down on the component.
 
 > **Boundary check:** composition shares **behaviour**, not **HTML**. A host directive cannot add elements to the template. If the brick needs its own DOM, make it a component. Or it can add nodes itself and remove them itself, as `Tooltip` does.
 
@@ -288,7 +286,9 @@ A structural directive gets two things through `inject()`:
 | A signal that has nothing to do with this changes | same `Grant` object | Nothing: the result did not change |
 | A support lead removes the permission | `null` | Clears, then shows `askLead` again |
 
-It is important to draw again only when the result changes. A button that is created on every check would lose focus and any half-typed refund note.
+"It's one small button," says Rohan. "Why not build it again at every check?"
+
+"Because Pankaj is working with it," says Pooja. "A new button loses the focus, and his half-typed refund note too. So draw again only when the result changes."
 
 ```mermaid
 flowchart LR
@@ -364,7 +364,7 @@ sequenceDiagram
   Pipe-->>Slot: 159.20
 ```
 
-The fridge example is not perfect: there is not one fridge. Every place where a pipe appears in a template, and every row of a `@for`, has its **own** note. Forty-eight cards mean 48 notes. The same arguments used in two places are calculated twice.
+But there isn't only one fridge. Every place where a pipe appears in a template, and every row of a `@for`, has its **own** note. Forty-eight cards mean 48 notes. The same arguments used in two places are calculated twice.
 
 An **impure** pipe (`pure: false`) has no note. Angular calls it **every time it checks that view**. This caused the 40,000 calls.
 
@@ -480,11 +480,17 @@ Most DOM changes should be **bindings**: `[class.x]`, `[style.y]`, `[attr.z]`, `
 3. **The `DOCUMENT` token**: inject the document instead of using the global one. The server gets a server document. Tests can replace it.
 4. **`PLATFORM_ID` with `isPlatformBrowser()`**: skip browser-only work on the server.
 
-Why does direct DOM access break **server-side rendering (SSR)**? On the server, your app runs in Node.js. There is no `window`, no global `document` and no layout engine. So:
+"On my laptop, `document` was always there," says Rohan.
+
+"Because there was always a browser," says Pooja. "On the server, your app runs in Node.js. There's no `window`, no global `document` and no layout engine."
+
+So with **server-side rendering (SSR)**, three things go wrong:
 
 - **Globals throw errors.** `document.querySelector` gives `ReferenceError: document is not defined`. This stopped Pooja's test.
 - **Layout does not exist.** `getBoundingClientRect()` has nothing to measure.
 - **Nothing ends.** A `setInterval` or global listener started on the server keeps running for nobody, for every request.
+
+For example, Geeta opens a page with a countdown and closes it a minute later. If the server started that countdown too, it still counts for her at midnight.
 
 ```mermaid
 flowchart TB
@@ -592,7 +598,11 @@ flowchart TB
 
 The warning Rohan saw was not a bug. The bouncer was **doing its job**. The coloured cells were lost as a side effect, because the sanitiser removes `style` attributes together with everything dangerous.
 
-The bouncer example is not perfect. A bouncer checks only people who come through **his** door. Angular's sanitiser checks only Angular's bindings. HTML written through `nativeElement.innerHTML`, `Renderer2.setProperty`, or a third-party library that sets `innerHTML` itself comes in through a side door.
+"So my size chart must stay grey?" asks Simran.
+
+"No," says Pooja. "But the colour has to come from our own CSS, not from a stranger's HTML."
+
+But this bouncer stands at only one door: Angular's bindings. HTML written through `nativeElement.innerHTML`, `Renderer2.setProperty`, or a third-party library that sets `innerHTML` itself comes in through a side door.
 
 > **Aha!** A `<script>` tag added through `innerHTML` **never runs**. The HTML standard says so, and this fact makes people relax. But `<img src="x" onerror="…">` runs its code as soon as the image fails to load. That was the attack on the wall mount page.
 
@@ -644,7 +654,7 @@ The URL sanitiser changes it to `unsafe:javascript:alert(document.cookie)` and l
 
 ## Modern vs legacy, and the trade-offs
 
-This section helps you choose the right tool for a job. Start with the simplest one that works.
+Start with the simplest tool that works.
 
 ### Side by side
 
@@ -663,6 +673,10 @@ This section helps you choose the right tool for a job. Start with the simplest 
 | Rich text | `bypassSecurityTrustHtml` "to make it work" | Structured content, or `[innerHTML]` with the sanitiser on |
 
 ### Why, when, pros and cons
+
+"Seven tools," says Rohan. "Which column do I learn first?"
+
+"**When NOT to use**," says Pooja. "All our trouble in month 5 came from there."
 
 | Concept | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
@@ -683,7 +697,7 @@ This section helps you choose the right tool for a job. Start with the simplest 
 | Display transforms | Pipes | Functions plus `useMemo` | Functions or computed (Vue 3 removed filters) | Functions |
 | Raw HTML | `[innerHTML]`, **sanitised** | `dangerouslySetInnerHTML`, **not sanitised** | `v-html`, **not sanitised** | `{@html}`, **not sanitised** |
 
-All four escape text by default. Only Angular also cleans its raw HTML binding for you. If you bypass it, you throw away a real advantage.
+All four escape text by default. Only Angular also cleans its raw HTML binding for you. For example, with `v-html` in Vue, nobody has to switch a guard off, because there is no guard. If you bypass Angular's, you throw away a real advantage.
 
 ### How to choose
 
@@ -709,7 +723,7 @@ flowchart TB
 
 ## The production code
 
-Here are seven small, complete examples. Each one fixes a real problem from the story.
+Seven small, complete examples. Behind each one, somebody had a bad day.
 
 > [!IMPORTANT]
 > Hiding a button with a permission directive is not security. The API must still check the permission.
@@ -1232,11 +1246,15 @@ The component provides `protected readonly promoIndex = inject(PromoStore).index
 > - `Math.round` rounds halves up. .NET's `Math.Round` rounds halves to the even number by default.
 > - Here both give 7,608. But at 7,606.5 they differ (7,607 against 7,606).
 >
-> A one-cent difference between the card and the basket is the kind of bug that reaches the CFO. The rounding modes are compared in the [Fintech cheat sheet — Rounding modes](#fin-cheatsheet/h-rounding-modes).
+> The rounding modes are compared in the [Fintech cheat sheet — Rounding modes](#fin-cheatsheet/h-rounding-modes).
+
+"The card and the basket differ by one cent," says Rohan. "Does anybody care?"
+
+"One cent, times how many orders?" asks Seema.
 
 ### 5. Relative time: a pure pipe with a clock, or a `computed()`
 
-The tempting version reads the clock inside an impure pipe (`transform(at) { return format(Date.now() - at); }` with `pure: false`). It runs on every check. Under zoneless it can **freeze**, because nothing tells Angular that time has passed. The fix is to make time an **input**: one shared clock signal ticks every 30 seconds.
+The tempting version reads the clock inside an impure pipe (`transform(at) { return format(Date.now() - at); }` with `pure: false`). It runs on every check. Under zoneless it can **freeze**, because nothing tells Angular that time has passed. For example, the page says "5 minutes ago" through the whole lunch break. The fix is to make time an **input**: one shared clock signal ticks every 30 seconds.
 
 **`src/app/shared/clock.ts`**
 
@@ -1550,7 +1568,7 @@ const clean: string = sanitizer.sanitize(SecurityContext.HTML, untrustedHtml) ??
 
 ## War stories
 
-These incidents show what happens when something is left behind after a page is gone.
+A bubble, a clock and a link. Three small things, until somebody looked closely.
 
 > **Production war story:** *The tooltips that lived longer than their pages.* A team added tooltip bubbles to `<body>` to get around `overflow: hidden`. That is the right idea. They removed them on `mouseleave` but not on **destroy**. If the page changed while a tooltip was open, the bubble stayed over the next page for ever. **Lesson:** anything you add outside your host needs `DestroyRef` cleanup. "The user always moves the mouse away first" is not a cleanup plan.
 
@@ -1560,7 +1578,7 @@ These incidents show what happens when something is left behind after a page is 
 
 ## Interview corner
 
-Use these to practise explaining pipes, directives and security in a few sentences.
+A few sentences are enough for each answer. Start with a number or a person. For example, begin the first one with 48 prices and forty thousand calculations.
 
 **Q: Pure vs impure pipes: what's the difference, and why do impure pipes hurt?**
 A pure pipe runs only when its arguments change (by value for simple types, by reference for objects). Angular saves the last result for each place. An impure pipe runs on every check of its view. This multiplies with the number of rows and how often checks happen. An old value in a pure pipe means something changed an object in place earlier. Replace it, do not change it. More in [Tier 1](#ng-interview-tier1).

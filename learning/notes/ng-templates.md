@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A category page with 2,000 products rebuilt every row on each Add to cart. Quantity buttons showed a different number from the cart. A filter object was shared by mistake. These bugs teach QuickCart built-in control flow, keyed lists with track, signal inputs, outputs and model, content projection, queries and typed template outlets.
 ---
 
-This chapter is about what appears on the screen, and how components pass data to each other. Three real QuickCart bugs show why these rules matter. Once you know who owns the data, many bugs disappear.
+"I love you guys, but each time I buy something, your page runs away from me." Geeta writes this to the support team, and she is one of the shop's best customers. After this chapter, you can say why a page jumps, why a button shows a wrong number, and whose job it is to repair it.
 
 ## Learning objectives
 
@@ -17,8 +17,6 @@ After reading this page, you'll be able to:
 - Build reusable components with content projection and template outlets
 
 ## In short
-
-This is the short version of the chapter. Keep the one question at the end in mind as you read.
 
 A template is like a recipe. Angular compiles it into code. Every binding (link between data and screen) is a promise: "keep this part of the screen the same as this value".
 
@@ -50,7 +48,7 @@ One question is behind all of it: **who owns this data, and how does everyone el
 
 ## The crisis
 
-The story shows three bugs that users can see. Try to guess the cause of each one before you read on.
+Three bugs in one day. Try to guess the cause of each one before you read on.
 
 ### Month 3, a Tuesday
 
@@ -69,7 +67,7 @@ Rohan, QuickCart's new junior Angular developer, had a busy first week. He is ke
 - Every image on the page flashes white. The page jumps about **3,000 pixels** back up.
 - She scrolls down again, finds the speaker, adds a second one, and it happens again.
 
-"I love you guys," she writes, "but your website is having a seizure."
+"I love you guys," she writes, "but each time I buy something, your page runs away from me."
 
 **11:05.** Pooja records the click with the browser's performance profiler (speed recorder). One tap on Add to cart:
 
@@ -182,7 +180,7 @@ The child changed an object that it had only borrowed.
 - The parent's "current filters" and the "defaults" were the same object. So the defaults themselves were now "Under 100".
 - Reset put the object into itself.
 
-**16:00.** Rohan looks at the list. "Three bugs in one day. All mine."
+**16:00.** Rohan looks at the list. "Three bugs in one day. And two of them are mine."
 
 "You found three bugs that the old patterns make easy to write," Pooja says. "And they are really one lesson in three forms: **who owns this data, and how does everyone else learn that it changed?**
 
@@ -201,8 +199,6 @@ That's this chapter.
 
 ## How it works in plain English
 
-This section goes from the basics of a template to communication between components. Each part builds on the one before.
-
 **Think of it like this:** a parent hands a child a note, and the child rings a bell to answer. Data goes down, and events come up.
 
 > [!IMPORTANT]
@@ -215,7 +211,7 @@ As you saw in [Chapter 1](#ng-mental-model), the compiler turns each template in
 - The **creation pass** builds the DOM once.
 - The **update pass** runs every time the view is checked. For each binding, it compares the new value with the last value. It changes the DOM only if they differ.
 
-The comparison uses `Object.is`. For objects, this asks "is it the same object?", not "does it look the same?".
+The comparison uses `Object.is`. For objects, this asks "is it the same object?", not "does it look the same?". For example, two red kettles from one box look the same, but they are two kettles.
 
 > **Aha!** This one comparison explains two of today's three bugs.
 >
@@ -289,7 +285,7 @@ These names work only inside the template, not in the component class. For the c
 }
 ```
 
-`@if` adds its content to the DOM or removes it. It does not hide it with CSS. When the condition is false, the content and any components inside do not exist.
+`@if` adds its content to the DOM or removes it. It does not hide it with CSS. When the condition is false, the content and any components inside do not exist. For example, a shopper types half a review into a panel, closes it and opens it again. If only the panel knew the text, the text is gone.
 
 The `as` form calculates an expression once and gives the result a name:
 
@@ -427,7 +423,11 @@ A long main-thread task like 2.9 seconds makes a page feel frozen after a tap. T
 
 ### When 2,000 is still too many: virtual scrolling
 
-Even with perfect tracking, 2,000 cards means 2,000 components and tens of thousands of DOM nodes in memory.
+"Now nothing flickers," says Rohan. "So can all 2,000 stay on the page?"
+
+"The phone still has to carry them," says Pooja. "2,000 cards are 2,000 components, and tens of thousands of DOM nodes in memory."
+
+Nobody looks at 2,000 speakers at once. So don't build them all at once:
 
 - For the **storefront**, Pooja shows 48 products per page. Each page has its own URL, which is good for sharing and for search engines.
 - For **long admin tables** (Pankaj's order lists in year 2), the answer is **virtual scrolling**. Only the rows on screen (plus a few extra) exist in the DOM. They are reused as you scroll.
@@ -477,6 +477,10 @@ Cases are compared with `===`. There is **no fall-through** (one case running in
 
 It helps you avoid repeating code and narrow types (like `as`). It also works well with the async pipe: `@let user = user$ | async;`.
 
+"Then I can add up the whole cart in a `@let`," says Rohan.
+
+"You can," says Pooja. "And Angular adds it up again at every check."
+
 > **Watch out!** Do not put business logic in `@let`. If a value needs real work (filtering 2,000 products, adding up a cart), put it in a `computed()` in the class. There it is saved, testable and shared.
 
 ### Component communication: data down, events up
@@ -503,6 +507,8 @@ flowchart TB
 - A **model** is an input and an output together, for real two-way binding.
 - Exactly **one** component **owns** each piece of state, and only the owner changes it.
 
+For example, the cart page owns the number of kettles. The plus button doesn't change that number. It says: "Raju would like one more."
+
 ### `input()`: data down, as a signal
 
 ```ts
@@ -516,7 +522,11 @@ export class ProductCard {
 }
 ```
 
-Things to know:
+"Why can't I change an input?" asks Rohan. "It's my component."
+
+"It's your component," says Pooja. "But it's the parent's product."
+
+That's one of five things to know:
 
 - `input()` returns an **input signal**. You read it by calling it: `this.product()`. So you can build `computed()` values from inputs. They update by themselves when the parent passes something new. You do not need `ngOnChanges`.
 - `input.required<T>()` means the parent **must** bind it. The build fails if a template forgets. Do not read inputs in the constructor, because the value arrives later. Read them in templates, `computed()` and event handlers.
@@ -547,7 +557,7 @@ export class ProductCard {
 
 `output()` gives an emitter (sender) with one job: `emit(value)`. In the parent, `$event` has the type `CartRequest`. Two facts surprise people:
 
-- Outputs **do not bubble** (travel up) like DOM events. Only the direct parent can listen.
+- Outputs **do not bubble** (travel up) like DOM events. Only the direct parent can listen. For example, a card says "add to cart", and the list hears it. The page hears nothing until the list passes it on.
 - An output is **not** a signal or an Observable.
 
 To turn an RxJS stream into an output, use `outputFromObservable` ([Chapter 6](#ng-rxjs)).
@@ -695,7 +705,9 @@ export class ProductGrid {
 }
 ```
 
-People mix up "view" and "content".
+"I wrote the tabs myself," says Rohan. "So they're the view, right?"
+
+"You wrote them in the product page," says Pooja. "For the tabs component, they come from outside. So they're content."
 
 - **View** is what *you* wrote in *your* template.
 - **Content** is what *your parent* wrote between *your* tags.
@@ -807,7 +819,11 @@ sequenceDiagram
 
 ### Template outlets with a typed context
 
-With content projection, a parent gives **content**. Sometimes it must give a **recipe**, which the child runs many times with different data. A table is the usual example. The table owns the rows, the loop and the empty state. The parent decides what the cells of each row look like.
+With content projection, a parent gives **content**. Sometimes it must give a **recipe**, which the child runs many times with different data. A table is the usual example.
+
+"So I give the table my finished cells?" asks Rohan.
+
+"For every order that a customer will ever have?" asks Pooja. "No. Give it one recipe. The table owns the rows, the loop and the empty state. You only decide what the cells of a row look like."
 
 This is done with `ngTemplateOutlet` and a **context**: an object whose fields become variables in the template.
 
@@ -870,7 +886,7 @@ The Angular style guide recommends class and style bindings instead of `NgClass`
 
 ## Modern vs legacy, and the trade-offs
 
-This section compares the new template features with the older ones. The tables help you pick.
+In real apps, you'll meet both the old and the new way. The row **Cons** tells you what your team will complain about.
 
 ### Built-in control flow versus `*ngIf`, `*ngFor` and `*ngSwitch`
 
@@ -943,7 +959,13 @@ This section compares the new template features with the older ones. The tables 
 | Slots | `ng-content` with `select` | `children` and element props | Named slots | Snippets |
 | Recipe slots | `ngTemplateOutlet` with a context | Render props | Scoped slots | Snippets with parameters |
 
-(Check each framework's docs for current syntax.) The ideas are the same everywhere. Use **stable keys for lists** and **one owner for each value**. Send **data down and events up**, and use **slots for layout**. If you learn them in one framework, you know them in all four.
+(Check each framework's docs for current syntax.)
+
+"So with React, I'd have made the same mistakes?" asks Rohan.
+
+"The very same," says Pooja. "Only the words are different."
+
+Use **stable keys for lists** and **one owner for each value**. Send **data down and events up**, and use **slots for layout**. If you learn them in one framework, you know them in all four.
 
 > **How to choose:**
 >
@@ -956,7 +978,7 @@ This section compares the new template features with the older ones. The tables 
 
 ## The production code
 
-Here are the ideas in complete files. Notice which component owns each value.
+In each file, ask one question: who owns this value?
 
 > [!CAUTION]
 > Don't share one object that both a parent and a child can change. It is a very common team bug.
@@ -1576,7 +1598,7 @@ With `strictTemplates`, `order` is an `OrderSummary` and `i` is a `number`. If y
 
 ## War stories
 
-This section shows a small change that looked safe and broke the screen.
+Three times, the code looked harmless in the review.
 
 > **Production war story:** *The quantity that moved.* (QuickCart, month 4.) Someone made a well-meant code change to a cart list. It now used `track $index` "because the ids were strings and it looked simpler".
 >
@@ -1593,7 +1615,7 @@ This section shows a small change that looked safe and broke the screen.
 
 ## Interview corner
 
-These questions check the ideas you just learned. Answer each one in your own words first.
+Answer each one in your own words first, and begin with a customer. For example, tell them about Geeta's page before you say the word `track`.
 
 **Q: Why does `@for` require `track`, and what should you track by?**
 So Angular can match old rows to new items by identity. It can then reuse their DOM and component state, and does not destroy and create them again. Track by a stable, unique id from the data. Object identity fails when you fetch or rebuild data again. `$index` fails when the list changes order, adds items or filters, because state stays with positions. More in [Tier 1](#ng-interview-tier1).

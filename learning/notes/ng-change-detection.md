@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A Black Friday countdown timer checked the whole shop page dozens of times a second, and CarouselKit froze after the v22 OnPush default. Signals give targeted refresh. See how QuickCart moved to zoneless Angular without breaking code that waited on NgZone.onStable.
 ---
 
-Change detection is how Angular keeps the screen matching your data. If it runs too often or checks too much, the page feels slow. This chapter explains what starts it, what it checks and how to make it do less.
+71 times in one second, the browser checks a whole shop page. Almost every time, one small label has changed, and nothing else. Meanwhile a shopper presses a button, and nothing happens. After this page, you can say what starts a check in Angular, what it looks at, and how to make it look at much less.
 
 ## Learning objectives
 
@@ -19,8 +19,6 @@ After reading this page, you'll be able to:
 
 ## In short
 
-The whole chapter is about one question. Has anything on screen changed?
-
 Change detection is Angular asking one question: "has anything shown on screen changed since last time?" Where the answer is yes, it updates the DOM.
 (The DOM is the page in the browser.)
 
@@ -29,7 +27,7 @@ For years, Zone.js (a library that watches async work) made Angular ask that que
 - New apps have **no Zone.js**.
 - **Signals** tell Angular exactly which views to refresh.
 
-This chapter shows how it works inside, and what breaks when the defaults change. It also follows QuickCart's Black Friday shop page. It goes from about 70 full-app checks a second down to one small, targeted check.
+New defaults also break old code, and you'll see which code, and why. QuickCart's Black Friday page is the test. It starts at about 70 full-app checks a second, and the goal is one small, targeted check.
 
 ## Words you need
 
@@ -52,7 +50,7 @@ This chapter shows how it works inside, and what breaks when the defaults change
 
 ## The crisis
 
-A countdown timer makes a shop page work far too hard. A carousel also freezes after an upgrade.
+On the big screen, everything moves as it should. So watch the thumb of somebody who only wants to buy a TV.
 
 ### Black Friday year 3, nine days out
 
@@ -66,7 +64,7 @@ Above the tiles is the home page hero (the large top banner). It is a CarouselKi
 
 Rohan says, "Each tile has its own `setInterval`. One for the countdown, every second. One asks the stock API for news, every two seconds. And I clear both in `ngOnDestroy`, like you taught me."
 
-The code is neat. By Friday it will be a small disaster.
+It's neat code, and nobody in the room has another question.
 
 **Tuesday 10:40.** The wall is released to a 5% canary (a small group of users first).
 
@@ -114,7 +112,7 @@ Rohan adds a `markForCheck()` call to the parent component. Nothing happens.
 
 Both waited for `NgZone.onStable` before touching the DOM. Without Zone.js, `onStable` never fires.
 
-**Friday 17:45.** "Nine days left," says Meera. "Can we release this?"
+**Friday 17:45.** "One week left," says Meera. "Can we release this?"
 
 "Yes," says Pooja. "But only if we stop guessing and understand exactly what Angular is doing."
 
@@ -134,7 +132,7 @@ timeline
 
 ## How it works in plain English
 
-This section builds up from one pass to zoneless apps. Then it covers common errors and tools for measuring.
+Two questions run through this whole part. Who starts a check? And how much does it look at?
 
 > [!NOTE]
 > From v22, a component with no `changeDetection` setting is OnPush. Older libraries are not changed for you.
@@ -148,7 +146,7 @@ Think of a shop worker counting stock with a list. Every shelf has a label: "Hea
 - If it matches the label, the worker moves on.
 - If not, the worker prints a new label and writes down the new number.
 
-The example is not perfect. A real worker learns to skip shelves that never change. Angular's worker checks every label on every shelf it visits, every time, unless you tell it what to skip.
+But a real worker soon learns to skip shelves that never change. Angular's worker checks every label on every shelf it visits, every time, unless you tell it what to skip.
 
 That is change detection:
 - The **labels** are your template **bindings**, such as `{{ deal.title }}` or `[disabled]="soldOut"`.
@@ -185,7 +183,7 @@ Three comparisons and one DOM write. Multiply by 312 components and you get the 
 
 ### The view tree, and what Angular keeps for each view
 
-Each component instance gets a **view**: its own piece of rendered template. Each `@if` branch and each `@for` row gets an **embedded view** (a view inside a view). Views are nested like your templates, so together they form a tree.
+Each component instance gets a **view**: its own piece of rendered template. Each `@if` branch and each `@for` row gets an **embedded view** (a view inside a view). Views are nested like your templates, so together they form a tree. For example, a price tag sits in a tile, the tile sits in the wall, and the wall sits in the app.
 
 It is like a company chart. Every manager passes news down to their own team, and nobody skips a level:
 
@@ -295,7 +293,11 @@ Learn this list by heart. An OnPush view is refreshed on the next pass when:
 
 There are smaller cases too. For example, a `@defer` block changes state, or you attach a view that is already dirty.
 
-It is just as important to know what does **not** mark an OnPush view:
+"I pushed a new deal into the array," says Rohan. "Something *has* changed. Why doesn't it see that?"
+
+"It looks at the address, not into the box," says Pooja. "It's the same array, so for Angular nothing happened."
+
+So learn a second list too. These things do **not** mark an OnPush view:
 - **Changing an input where it is**, such as `deal.price = 99` or `slides.push(s)`.
 - **Setting a plain field** from a `setTimeout`, a `Promise` or a `subscribe()` callback. This is true **even with Zone.js**. Zone.js starts a pass, and the pass skips the clean view.
 - **Calling `markForCheck()` in the parent.** It marks *upward*, never down into children.
@@ -349,7 +351,15 @@ this.autoplayTimer = setInterval(() => {
 }, 5000);
 ```
 
-On top of that, QuickCart's CMS service added new slides into the array it had already passed in. Under OnPush, neither change marks the carousel's view. Zone.js still rang the bell every five seconds, and every pass skipped the clean carousel. Rohan's `markForCheck()` marked the parent and the views above it, but never the child.
+On top of that, QuickCart's CMS service added new slides into the array it had already passed in. Under OnPush, neither change marks the carousel's view.
+
+"But Zone.js still rings the bell every five seconds," says Rohan.
+
+"It does," says Pooja. "And every pass walks past the clean carousel."
+
+"And my `markForCheck()`?"
+
+"It marked the parent and the views above it. Never the child."
 
 > **Watch out!** Whether a library breaks depends on how, and with which Angular version, it was compiled. Its release notes for v22 give the true answer. After every major upgrade, quickly test any outside component that updates itself: carousels, tickers, charts and date pickers.
 
@@ -413,7 +423,7 @@ About 150 bindings instead of 6,100. That is the "work per clock tick" row in th
 
 Without Zone.js, nothing patches the browser. A `setTimeout` is just a `setTimeout`. So how does Angular know when to check?
 
-**The everyday analogy:** the building removes every door bell. Instead, each person in a flat phones the front desk when something changes there. It is quieter and cheaper. It works well as long as everyone remembers to phone.
+**The everyday analogy:** the building removes every door bell. Instead, each person in a flat phones the front desk when something changes there. It is quieter and cheaper. It works well as long as everyone remembers to phone. For example, a new stock number arrives and lands in a plain field. Nobody phones, so the tile still shows the old number.
 
 **Angular tells itself.** Every place in the framework that can change the screen sends a message to a **scheduler**:
 - `markForCheck()`, which is also what the `async` pipe calls;
@@ -439,7 +449,11 @@ flowchart LR
   P --> R["Render hooks run"]
 ```
 
-Some things **no longer** start a pass on their own:
+"So zoneless is just faster," says Rohan.
+
+"It does less, and it forgives less," says Pooja. "These bells are gone."
+
+On their own, these things **no longer** start a pass:
 - `setTimeout`, `setInterval` or `Promise` callbacks that set plain fields;
 - `subscribe()` callbacks that set plain fields;
 - reactive forms' `setValue()` and `patchValue()`. The input's own DOM value still updates. But other bindings that depend on the form wait until something else starts a pass.
@@ -510,7 +524,7 @@ Render hooks **never run on the server**. So in an SSR app, they are the safe pl
 | Products arrive, list renders | `onStable` never fires | Effect runs after this render |
 | Scroll position | Top of the page | Item 1,412, centred |
 
-The fix did not add a delay or a timer. It tied the scroll to the one moment that matters: the new list is on screen.
+Nobody added a delay or a timer. The scroll now waits for the one moment that matters: the new list is on screen.
 
 Two other jobs now have their own tools:
 - In **tests**, wait with `await fixture.whenStable()`.
@@ -525,7 +539,11 @@ Two other jobs now have their own tools:
 
 In a zoneless app, you can still inject `NgZone`. But `runOutsideAngular(fn)` just calls `fn`, because there is no zone to leave. Old calls are harmless if you keep them. This helps libraries that support both modes.
 
-The rule for very frequent events changes, though:
+"It's one small 'Back to top' button," says Simran. "How can that be expensive?"
+
+"The button is cheap," says Pooja. "Listening to every bit of scrolling isn't."
+
+So the rule for very frequent events changes:
 - **Template and host listeners ask for a pass on every event.** A `(scroll)` or `(mousemove)` listener in a template asks for dozens of passes a second.
 - **For events that fire very often, use a plain `addEventListener`** inside `afterNextRender`. Write a signal only when the visible value changes.
 
@@ -717,6 +735,10 @@ INP is the Core Web Vital (a main Google speed score) for response time. "Good" 
 | Presentation delay | 70 ms | 40 ms |
 | **Total** | **610 ms** | **160 ms** |
 
+"So her tap was never slow?" asks Suresh.
+
+"The tap itself took 160 milliseconds," you say. "But before that, it stood in a queue for 380."
+
 The biggest win was not a faster click handler. It was emptying the queue in front of it.
 
 This is where the Doorbuster Wall ended up. The numbers are illustrative but realistic, and before and after were measured the same way:
@@ -731,7 +753,7 @@ This is where the Doorbuster Wall ended up. The numbers are illustrative but rea
 
 ## Modern vs legacy, and the trade-offs
 
-This section compares the old defaults with the new ones, and shows ways to tell Angular about a change.
+The old defaults forgive more, and the new ones cost less. So read the **Cons** rows first. They tell you what will hurt on the way.
 
 ### Eager vs OnPush
 
@@ -766,6 +788,10 @@ timeline
 ```
 
 ### How to notify Angular
+
+"Four ways to say that something changed," says Rohan. "Which one do I learn first?"
+
+"The first row," says Pooja. "You'll meet the others in streams, in old code and in libraries."
 
 | Approach | How it notifies | What gets refreshed | Use it for |
 |---|---|---|---|
@@ -806,8 +832,6 @@ Switch to zoneless after Black Friday, with a canary release ([Services · Strat
 </details>
 
 ## The production code
-
-Here are the fixes that went live, shown before and after.
 
 > [!IMPORTANT]
 > Pass a new array or object to an OnPush child. Changing the old one in place won't update it.
@@ -853,7 +877,7 @@ export class DealTileComponent implements OnInit, OnDestroy {
 }
 ```
 
-It cleans up after itself and it is easy to read. Its only real fault is that it needs Zone.js to ring the bell and the whole tree to be checked. Under OnPush or zoneless rules, `remaining` and `stockLeft` would never reach the screen.
+It cleans up after itself, it is easy to read, and many of us have written it. Its only real fault is that it needs Zone.js to ring the bell and the whole tree to be checked. Under OnPush or zoneless rules, `remaining` and `stockLeft` would never reach the screen.
 
 ### After: one clock for the whole app
 
@@ -1017,12 +1041,16 @@ export class StockBadge {
 }
 ```
 
+"So one TV is sold, and 48 badges are drawn again?" asks Rohan.
+
+"No badge changes its words," says Vivek. "So no badge is drawn again."
+
 > **Aha!** Each batch replaces the whole map. So the `left` computed values for all 48 badges run again. That costs microseconds. But a TV going from 214 to 213 units still says "In stock". The badge's `label` and `tone` are equal strings, so its view is not refreshed. A `computed` that returns a simple value is a free filter.
 
 **Edge cases and exceptions:**
 
 - **Proxies and idle timeouts.** An SSE response is a long HTTP response. Anything on the way that holds back responses, or closes quiet connections, breaks it. Have the server send a comment line every few seconds as a heartbeat (sign of life). Check your gateway's timeout settings.
-- **Reconnecting loses the gap.** `EventSource` reconnects by itself. But updates sent while it was disconnected are lost, unless the server can continue from the `Last-Event-ID` that it sends. Fetch a fresh copy after each reconnect.
+- **Reconnecting loses the gap.** `EventSource` reconnects by itself. But updates sent while it was disconnected are lost, unless the server can continue from the `Last-Event-ID` that it sends. Fetch a fresh copy after each reconnect. For example, a phone loses the network in a tunnel for 20 seconds, and in that time the last headphones are sold.
 
 **`src/app/deals/deal-tile.ts`**
 
@@ -1350,6 +1378,10 @@ describe('DealCountdown', () => {
 
 ### Production guardrails
 
+"Which of these would have saved the canary?" asks Meera.
+
+"The second one," says Rohan. "One timer for each job. I had 96."
+
 - [ ] **No new `Eager`.** Code review flags any new `ChangeDetectionStrategy.Eager`. The ones added by the migration are on a list, to remove over time.
 - [ ] **One timer for each job, not for each component.** Shared clocks and feeds live in root services and offer signals.
 - [ ] **Fast-changing signals are read in small components at the bottom of the tree.** The `computed`s used by templates return simple values.
@@ -1364,7 +1396,7 @@ describe('DealCountdown', () => {
 
 ## War stories
 
-This incident shows how one outside script can keep Angular busy all day.
+In the first story, nobody touches the page, and the page is busy all day.
 
 > **Production war story: the analytics script that never slept.** For weeks, QuickCart Admin felt slow all day on Pankaj's warehouse PC. Angular DevTools showed about ten passes a second on a page where nothing was happening. The cause was a session analytics script. It was loaded inside the Angular zone and checked the DOM every 100 ms, so Zone.js rang the bell every time. The quick fix was to load the script inside `runOutsideAngular()`. The lasting fix was zoneless, where nobody can ring the bell by accident. This kind of zone pollution is well known with maps, chart libraries, chat windows and analytics SDKs.
 
@@ -1373,6 +1405,10 @@ This incident shows how one outside script can keep Angular busy all day.
 > **Production war story: the removed price panel.** Earlier that year, an engineer made the Admin pricing screen faster. They called `detach()` on a side panel and refreshed it by hand when the selected product changed. Months later, someone else added a signal-driven "bulk discount applied" banner to the same panel. Signals do not refresh a detached view. For 40 minutes on a sale day, sellers saw old prices (before discount) in the panel. The table next to it showed the new, discounted ones. The fix was to delete the `detach()`. With OnPush and signals, the panel was already cheap. `detach()` is a promise to manage a view by hand **forever**, also for people who never knew about the promise.
 
 ## Interview corner
+
+"Angular re-renders when something changes, right?" asks the interviewer.
+
+"It doesn't know what changed until it looks," you say. "So first I ask who sends it to look, and how far it walks."
 
 Practise the one-minute explanation. It is a very common opening question.
 

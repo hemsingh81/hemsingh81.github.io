@@ -2,30 +2,35 @@ LabFilm.kit("ng-rxjs", `
 # ng-rxjs | 🌳 | Stop! / The tree is down
 @title 🪓 🌳
 - Stop, don't cut the tree! Too late. It's already down. {shake 2}
+@time Mon 🛏️ A headboard | +Wed 💥 A dead tab | +Fri 💳 Paid twice
+- Somebody looks for headphones. The screen shows a headboard. {hot 1}
+- In a warehouse, a browser tab crashes at lunchtime. {show 2}
+- And a customer gets her money back twice. {show 3} {sign What do they share?}
+@scene desk | Rohan, junior developer ; Anjali, payments lead
+- Somebody at the support desk clicked Refund. Nothing moved. So they clicked again. {sign Refund! Refund!}
+Anjali: Both went out. 249 euros became 498. {num 498 | euros, instead of 249}
+Rohan: Easy. The second click cancels the first! {look rohan}
+Anjali: Does it? {dark}
+@map a 👆 Click > b 🗄️ Server > c 💳 Paid
+- The first click is already on its way. {a>b refund} {b>c paid}
+- Now we cancel. The server doesn't hear it. {cut a>b} {hot c}
+- We only stopped listening. {sign You only stopped listening}
 @stall
-r: A colleague clicked Refund two times. The customer got her money back twice. {sign 💳 Refund! Refund!}
-j: Easy. The second click cancels the first!
-r: That's good for a search. For a refund, it isn't. {sign Search or refund?}
 p: I called the gardener: please don't cut my tree! He said: which tree? {table 🪓🌳}
-@map a ⌨️ Typing > b 🔍 Search > c 📋 List
-- In a search, somebody types "head", and then "headphones". {a>b head}
-- We drop the old search. Only the new answer counts. That's fine. {a>b headphones} {b>c headphones} {sign switchMap: drop the old one}
-@map a 🖱️ Click > b 🗄️ Server > c 💳 Refund
-- But a refund changes something. The first click is already on its way. {a>b refund} {b>c paid}
-- Now you cancel. The server doesn't hear it. {cut a>b} {hot c}
-- You only stopped listening. The tree is down. {sign You only stopped listening}
-@decide A second click on Refund | 🖱️
-- Now you. The first refund is still running. What should the second click do?
-A Cancel the first one = It may already be paid, and then you pay again. B is better: do nothing.
-B* Nothing at all = Good choice! While the first one runs, the app doesn't listen to more clicks.
-C Wait, and then run too = Then she gets her money twice again. B is better: do nothing.
-@compare 📱 The screen | 🗄️ The server
-- The screen stops most double clicks. But not all of them. {left Ignores more clicks} {left Helps, not always}
-- So each refund has its own number. The server pays each number only once. {right One number for each} {right Pays it only once}
-- Two kinds of work, two rules. {rule You can cancel a question. | You can't cancel a change.}
-@lesson 🌳 | Old search? Drop it. | Refund? One number, paid once. | The tree is down
-r: An old search, you can drop.
-j: But a refund gets its own number, and it's paid only once.
-p: And I planted a new tree. The gardener isn't allowed to know where! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: So for a search, cancel is fine. Nothing falls down.
+@decide A refund runs. A second click comes | 💳
+- Now you. What does the second click do?
+A Cancel the first one = Perhaps that one is paid already. Then you pay again. B is better: do nothing.
+B* Nothing at all = Good choice! While the first one runs, more clicks are ignored.
+C Wait, then run too = Then she gets her money twice again. B is better: do nothing.
+@place 🔍 Search | 💥 Old screens | 💳 Refund
+- Three bugs, one forgotten question. Something new starts. What about the old? {hot 1 2 3}
+- The old search: cancel it. The old screen: stop listening. {ok 1 2}
+- The refund: ignore more clicks, and give it its own number. {ok 3}
+- The server pays each number once. {rule Cancel a question. | Never cancel a change.}
+@lesson 🌳 | Something new starts. | What happens to the old? | The tree is down
+r: Always ask it: what happens to the old one?
+j: A search, I drop. A refund, I never cancel.
+p: I planted a new tree. The gardener doesn't know where! {hop thing}
+- On the page, four small words answer that question.
 `);

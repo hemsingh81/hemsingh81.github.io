@@ -2,30 +2,35 @@ LabFilm.kit("ng-micro-frontends", `
 # ng-micro-frontends | 🧦 | Socks everywhere? / Don't buy a house
 @title 🧦 🏠
 - Socks in the kitchen, socks on the lamp. Do we need a second house? {hop 1}
+@scene office | Amit, leads Checkout ; Manoj, builds and releases ; Anjali, payments lead
+Amit: Some card payments fail. My repair has four lines, and it's tested. {sign ✅ Four lines, tested}
+Manoj: Good. It can leave on Thursday.
+Amit: Thursday? Today is Monday! {shake amit}
+Manoj: Catalog's new filter is half finished. If your lines go out, the filter goes too. {sign 🔗 All or nothing}
+Anjali: And please, no secret repair at midnight again. {look anjali}
+@time Monday ✅ Tested | +Tuesday 💳 Payments fail | +Thursday 🚆 It leaves
+- Four lines are ready, and they wait. {hot 1}
+- Shoppers press Pay, and some of them get an error. {show 2} {shake 2}
+- Three days later, everything leaves together. {show 3}
 @stall
-r: Nine teams worked in one app. A tiny change had to wait 28 minutes. {sign ⏳ 28 minutes}
-j: Then cut the app into nine pieces!
-r: Perhaps later. First we asked why it was so slow. {sign Why is it so slow?}
+j: Nine teams in one app? Cut it into nine pieces!
 p: My wife found socks in every room. We didn't buy a second house. We bought a box! {table 🧦📦}
-@place 📦 Products | 📦 Checkout | 📦 Account
-- First, every team got its own box in the code. {hop 1 2 3}
-- Each box says who may use it. A check stops everybody else. {2>1 may I?} {sign 🛑 Not your box}
-@map a ✏️ Change > b 📦 Checkout > c ✅ Tests ; a > d 📦 Products
-- Second, check only what a change can break. {a>b small change} {cut a>d}
-- And what was built before isn't built again. {b>c only these} {ok c}
-- Now it takes about 6 minutes, and no test was thrown away. {num 6 | minutes instead of 28}
-@decide Who gets an app of their own? | ✂️
-- Now you. Everything is quick again. Which teams should still get their own small app?
-A* Only who really needs it = Good choice! Here it was two teams. The others stayed together.
-B All nine, that's fair = Then you have nine versions, and phones load things twice. A is better: only real need.
-C The team that shouts most = Shouting isn't a reason. A is better: who must release alone?
-@compare ✂️ Own small app | 🧾 It costs
-- A team can release alone, on its own day. {left Release alone} {left More freedom}
-- But versions drift apart, and a mistake is harder to find. {right Different versions} {right Mistakes hide better}
-- So keep the order. {rule First clear borders, then speed. | Cut only if you must.}
-@lesson 🧦 | First clear borders. | Then only check what changed. | Buy a box
+@place 📦 Catalog | 📦 Checkout | 📦 Admin
+- So first, each team gets its own box. A check stops everybody else. {2>1 may I?} {bubble 1 No!}
+- And only the box that changed is tested. {clear} {hot 2} {num 6 | minutes instead of 28}
+@decide The checks are quick now | ✂️
+- Now you. The checks are quick. But the four lines still wait for Thursday. Who gets an app of their own?
+A All nine, that's fair = Then you look after nine apps, and phones may load things twice. B is better: only who must go alone.
+B* Only who must go alone = Good choice! Here it was two teams. The other seven stay together, and it's fine.
+C Nobody, just wait = Then the next urgent repair waits, too. B is better: Checkout must be able to go alone.
+@scene office | Amit, leads Checkout ; Manoj, builds and releases ; Meera, CTO
+Amit: Tested this morning. And the shoppers already have it! {sign ⏱️ Under 2 hours}
+Meera: And if Checkout doesn't load, at 3 a.m.? {look meera}
+Manoj: Then Amit's team wakes up. That's the price. {hop manoj}
+- The order matters. {rule First boxes, then speed. | Cut only if you must.}
+@lesson 🧦 | First clear borders. | Then check only what changed. | Buy a box
 r: First clear borders, then speed.
-j: And I cut the app only for a team that really needs it.
+j: And I cut the app only for a team that must go alone.
 p: The box is full now. My wife says: one more sock, and you get your own house! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, one table tells you when the answer is no.
 `);

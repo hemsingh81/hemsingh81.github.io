@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Eighteen core Angular and TypeScript interview questions, from standalone components and control flow to dependency injection, routing, forms, the compiler and security, each with a short answer, a full QuickCart answer, red flags and realistic follow-ups.
 ---
 
-This page holds 18 core Angular and TypeScript interview questions. Every Angular interview starts near here, so clear answers build trust early. Practise saying each short answer out loud.
+"Why does a list in Angular need `track`?" - "Because without it, there's an error." That's true. But the interviewer writes nothing down, and waits. After these 18 questions, you can give a short answer in 20 seconds. And you still have something to say when somebody asks "why?".
 
 ## Learning objectives
 
@@ -32,7 +32,7 @@ Each question gives you:
 
 ## How to use this bank
 
-This section shows how answers are judged and how to shape yours. Read it before the first question.
+Two people can know the same facts and still get different scores. The difference is in how they answer.
 
 ### How answers are scored
 
@@ -45,6 +45,12 @@ Interviewers at this level rarely check if you can repeat a definition. They lis
 | **Modern vs legacy** | You answer in Angular 22 terms (standalone, signals, built-in control flow, `inject()`), and you know what the old way was and why it changed. |
 | **Trade-offs and failure modes** | You say when you would not use it, and what breaks if you get it wrong. |
 | **Real-world proof** | You can point at a real bug or design decision, not just the docs. |
+
+"OnPush is the default in v22," says a candidate. That's clear and correct.
+
+"And what stopped working in your app because of it?" asks the interviewer.
+
+The candidate has the first line of the table. The question asks for the last two.
 
 ### The answer framework
 
@@ -63,6 +69,12 @@ flowchart TB
 In this bank, "proof" means QuickCart: its public **Storefront** and its internal **Admin** app. The whole story is in [The QuickCart frontend story](#ng-story). The one-page syntax reminder is the [Modern Angular cheat sheet](#ng-cheatsheet).
 
 ### The four pages of the bank
+
+"I'm going for architect, so I'll start with Tier 3," says a candidate.
+
+"And if they begin with `track`?" asks a friend.
+
+They often do. So start here, also when you've used Angular for years.
 
 | Page | Questions | What it tests |
 |---|---|---|
@@ -396,7 +408,7 @@ If Pooja deletes row 3 of a list tracked by index, every row after it is "the sa
 
 **Answer:** `@if` removes the DOM and destroys the components inside. So their state is lost, but nothing inside is checked while hidden. Use it for content that is mostly hidden or is expensive.
 
-`[hidden]` keeps the DOM and component state, so switching is instant. But Angular still checks the hidden part, and a CSS rule that sets `display` can override `hidden` without you noticing. For a tab with a half-filled form that the user switches to and from, `[hidden]` keeps their input.
+`[hidden]` keeps the DOM and component state, so switching is instant. But Angular still checks the hidden part, and a CSS rule that sets `display` can override `hidden` without you noticing. For example, Divya fills in half of a product form, opens another tab on that page and comes back. With `[hidden]`, her text is still there.
 
 For a heavy chart that nobody has opened yet, use `@if` or `@defer`.
 
@@ -939,6 +951,12 @@ It is acceptable for styling the inside of a third-party component that you cann
 
 There is one shared instance, created at first use. It is removed from the bundle if nothing injects it (tree-shaking). DI makes code easy to swap, configure for each environment, and test.
 
+"So DI means one object for everybody," says the candidate.
+
+"And in a test?" asks the interviewer. "Do you want the real payment client there?"
+
+No. The test hands over a fake one, and the class that asked for it doesn't notice.
+
 **Full answer:**
 
 In year 2, QuickCart's services created their own helpers with `new` (`new PriceCalculator()`, `new CartApi()`) in their constructors. Tests could not replace anything, and the EU and US builds needed different config. See [Chapter 4](#ng-di).
@@ -1028,7 +1046,7 @@ A lookup goes up the element injectors first, then the environment injectors, an
 
 **Full answer:**
 
-**The QuickCart bug (year 2).** The header badge said "0 items" while the cart page listed 3. The cause: the cart page component had `providers: [CartService]` in its decorator. Someone thought this is how you "use" a service.
+**The QuickCart bug (year 2).** The header badge said "1 item" while the cart page listed 4. The cause: the cart page component had `providers: [CartService]` in its decorator. Someone thought this is how you "use" a service.
 
 The header got the root instance; the cart page created its own private one. Two carts for one customer. See [Chapter 4](#ng-di).
 
@@ -1104,7 +1122,7 @@ Check for a micro-frontend that starts its own app (with its own root injector).
 - Utility types (`Partial`, `Pick`, `Omit`, `Readonly`, `Record`).
 - **Discriminated unions**, which describe UI states that templates can narrow with `@switch`.
 
-Remember that types disappear at runtime, so data from the network still needs checking.
+Remember that types disappear at runtime, so data from the network still needs checking. For example, the type says number, but the API sends the text "5". Then 10 + "5" gives "105", and nothing warns you.
 
 **Full answer:**
 
@@ -1293,6 +1311,10 @@ Anyone can read what is sent to the browser. A guard decides what to show, not w
 
 **Full answer:**
 
+"I always take reactive forms," says the candidate. "They're better."
+
+"Also for a box with one email address?" asks the interviewer.
+
 QuickCart's newsletter box is a two-line template-driven form:
 
 ```ts
@@ -1393,6 +1415,10 @@ export class CatalogApi {
 }
 ```
 
+"This method sends the request," says the candidate.
+
+"I call it, and the network tab stays empty," says the interviewer. "Why?"
+
 Calling `getCategory('headphones')` does **nothing** yet. It returns a description of a request. The request starts on `subscribe` (or when `AsyncPipe` or `toSignal` subscribes). Because it is lazy, operators such as `switchMap` can cancel old requests (Tier 2 Q22).
 
 | Situation | What you see |
@@ -1423,7 +1449,7 @@ For **reads** inside components, modern code often uses `httpResource()`. It giv
 
 **Follow-up:** *Do you need to unsubscribe from `HttpClient` calls?*
 
-**Answer:** Not to stop a memory leak: the observable completes after one response, and the subscription closes itself. But unsubscribing when the component is destroyed still matters. It **cancels** a slow request, so the callback does not run for a dead component and the browser stops downloading. `takeUntilDestroyed()`, `AsyncPipe`, `toSignal` and `httpResource` all do this.
+**Answer:** Not to stop a memory leak: the observable completes after one response, and the subscription closes itself. But unsubscribing when the component is destroyed still matters. It **cancels** a slow request, so the callback does not run for a dead component and the browser stops downloading. For example, Radha opens a long category and goes back after two seconds. Nobody needs that list now, and she pays for her mobile data. `takeUntilDestroyed()`, `AsyncPipe`, `toSignal` and `httpResource` all do this.
 
 **Follow-up:** *How would you retry a failed GET on Radha's flaky network?*
 
@@ -1512,7 +1538,7 @@ All of these would otherwise fail silently or at runtime.
 
 **Follow-up:** *If there's no virtual DOM, how does Angular know what to update?*
 
-**Answer:** The update part compares each binding's new value with the value it saved last time. It changes the DOM only where they differ. With signals, Angular also knows **which views** read a changed signal, so it can skip the others. This is the base of OnPush by default and zoneless change detection ([Chapter 11](#ng-change-detection)).
+**Answer:** The update part compares each binding's new value with the value it saved last time. It changes the DOM only where they differ. For example, a price goes from 20 to 18. Angular writes one new text, and the photo and the name stay as they are. With signals, Angular also knows **which views** read a changed signal, so it can skip the others. This is the base of OnPush by default and zoneless change detection ([Chapter 11](#ng-change-detection)).
 
 ---
 
@@ -1586,6 +1612,10 @@ You can change the names with `withXsrfConfiguration`. Same-site cookies add ano
 
 **Follow-up:** *Angular sanitises `[innerHTML]`. Why do you still need a Content Security Policy?*
 
+"Angular cleans everything, so we're safe," says the candidate.
+
+"Who cleans what the chart library writes?" asks the interviewer.
+
 **Answer:** Because the sanitiser covers only the bindings that Angular controls. A weak third-party script, a direct DOM write or a hacked dependency can still inject code. A strict CSP limits where scripts may come from and blocks inline scripts.
 
 So even a successful injection cannot easily run. Trusted Types go further: the browser refuses raw strings at dangerous places in the DOM. Use layers, not a single wall.
@@ -1593,6 +1623,8 @@ So even a successful injection cannot easily run. Trusted Types go further: the 
 ---
 
 ## Rapid-fire round
+
+Cover the right side with your hand and answer aloud. Where you have to stop and think, go back to that question.
 
 | Question | One-line answer |
 |---|---|
@@ -1603,7 +1635,7 @@ So even a successful injection cannot easily run. Trusted Types go further: the 
 | Can a child write to an `input()`? | No; use `model()` or `linkedSignal` |
 | Where do browser-only DOM calls go? | `afterNextRender` |
 | What does `providedIn: 'root'` give you? | One lazy, tree-shakable app-wide instance |
-| Why did the badge show 0? | A component-level provider created a second `CartService` |
+| Why did the badge show the wrong number? | A component-level provider created a second `CartService` |
 | What does `{{ }}` do with HTML? | Escapes it |
 | Is a route guard a security boundary? | No; the API is |
 | Is zone.js in a new v22 app? | No; zoneless is the default since v21 |

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Eighteen principal and architect Angular questions, from change detection internals and a zoneless migration to micro-frontends, security, observability and upgrade governance, each with a QuickCart answer, red flags and hard interviewer follow-ups.
 ---
 
-This page holds 18 questions for principal and architect roles. They ask if a company can trust you with its whole frontend. A good answer covers cost, risk and many teams, not only code.
+The drawing on the whiteboard is finished, and every arrow is right. A director has watched without a word. "What does it cost us?" the director asks. "And what would you *not* do?" After these 18 questions, you can answer both: with a decision, its price, and a number that shows if it worked.
 
 ## Learning objectives
 
@@ -28,7 +28,7 @@ Behind both is an ASP.NET Core BFF (a backend for the frontend) on Azure. The cu
 
 ## How principal-level answers differ
 
-Start here. It shows how these answers differ from senior ones.
+The questions often sound the same as in the other tiers. But now somebody else is asking, with a budget in mind.
 
 At this level, **knowing how Angular works is only the entry ticket, not the answer**. The real test is this. Nine teams disagree, the migration cannot stop feature work, and the CFO wants to know what the business gets. Can you make a good decision?
 
@@ -46,7 +46,11 @@ Meera, QuickCart's CTO, said it clearly when she hired her first principal front
 
 ### The answer shape that works
 
-Use this order for every question on this page. It works for a 5-minute answer and for a 45-minute design discussion.
+"I'll draw the solution," says a candidate and takes the pen.
+
+"Wait," says the interviewer. "How many teams have to change something? And who feels the problem today?"
+
+So the drawing isn't the beginning. Use this order for every question on this page. It works for a 5-minute answer and for a 45-minute design discussion.
 
 ```mermaid
 flowchart LR
@@ -462,6 +466,10 @@ Warn about too many cache copies: two variants times ten locales is twenty cache
 
 Never cache HTML that differs by user. Put locale and market in the URL, so the cache key is honest.
 
+"I'd prerender all 50,000 product pages," says a candidate. "Then everything is fast."
+
+"And how long does each deploy take?" asks the interviewer.
+
 **Full answer:**
 
 | Route | Render mode | Edge caching | Why |
@@ -585,6 +593,10 @@ flowchart TB
   ]
 }]
 ```
+
+"So what would you *not* do?" asks the interviewer.
+
+"I wouldn't split the app because the build is slow," says the candidate. "First I'd build only what changed, and measure again."
 
 At QuickCart, the Storefront stays one app to deploy, because joining parts at runtime costs LCP on Radha's phone. The one real micro-frontend case is NorthStar's warehouse portal joining Admin ([Chapter 17](#ng-migration)). Manoj's result: the typical PR build went from 28 minutes to 7 ([Chapter 15](#ng-micro-frontends)).
 
@@ -713,7 +725,7 @@ flowchart TB
   LIB --> A["Admin and remotes"]
 ```
 
-**Tokens in three levels.** Reference tokens (`blue-600`) feed meaning tokens (`--qc-color-action`), which feed component tokens (`--qc-button-bg`). Feature code may only use meaning tokens. A style lint rule bans raw colour codes outside the design system library. Brand themes, dark mode and high contrast are token changes, not copies of components.
+**Tokens in three levels.** Reference tokens (`blue-600`) feed meaning tokens (`--qc-color-action`), which feed component tokens (`--qc-button-bg`). Feature code may only use meaning tokens. A style lint rule bans raw colour codes outside the design system library. Brand themes, dark mode and high contrast are token changes, not copies of components. For example, a partner wants green buttons. One token changes, and nobody copies a button.
 
 **Behaviour, not only looks.** The custom dropdown that failed the year-3 audit ([Chapter 13](#ng-a11y-i18n)) is rebuilt on an Angular Aria pattern. Listbox, combobox, tabs and menus are among the patterns; check the Angular Aria docs for the current list.
 
@@ -923,6 +935,12 @@ If a remote cannot share the instance, the server is the truth, and an event tel
 
 > **The idea:** Check speed in two places: before the code is merged, and on real users' devices afterwards.
 
+"The average is fine," says the candidate.
+
+"Is Radha average?" asks the interviewer.
+
+She isn't, with her cheap phone and weak mobile data. An average hides her. That's why the charts here show the 75th percentile.
+
 **Short answer:** Run two loops.
 
 - The **lab loop** stops things from getting worse before merge: CLI bundle budgets, JavaScript budgets per route, and Lighthouse CI on preview environments.
@@ -980,7 +998,7 @@ customMetrics
 **Rules that work with nine teams:**
 - **Budgets only get smaller.** `angular.json` budgets (`initial`, `anyComponentStyle`) start at today's measured size and only shrink. CODEOWNERS puts `angular.json` under platform review, so raising a budget is a visible decision.
 - **Owners per route.** Product pages belong to Catalog, checkout to Amit's team, the order board to Admin Orders.
-- **Error budget rule.** If a route's p75 is outside "good" for seven days, its team's next sprint includes the fix. Suresh's monthly review shows the chart.
+- **Error budget rule.** If a route's p75 is outside "good" for seven days, its team's next sprint includes the fix. For example, product pages stay at an LCP of 2.9 s for a week. Then Catalog repairs that before it builds something new. Suresh's monthly review shows the chart.
 - **Different apps, different priorities.** For the Storefront, LCP and CLS drive search ranking and sales. For Admin, INP is what Pankaj feels ten hours a day.
 
 **What great candidates add:**
@@ -1245,7 +1263,7 @@ export class TelemetryErrorHandler implements ErrorHandler {
 
 **Source maps.** Build with `"sourceMap": { "scripts": true, "hidden": true }`: the maps are created, but the bundle does not point to them. Upload them per build id to a private Blob Storage container. Link it to Application Insights' source map support, so the portal shows readable stacks. Never publish them.
 
-**Alerting:** errors per 1,000 page views by `application_Version`, compared with the previous build. A new build with twice the old rate pages (alerts) Suresh's on-call engineer. Raw counts only follow the amount of traffic.
+**Alerting:** errors per 1,000 page views by `application_Version`, compared with the previous build. A new build with twice the old rate pages (alerts) Suresh's on-call engineer. Raw counts only follow the amount of traffic. For example, 50 errors in 10,000 page views are 5 per 1,000. On a busy day, 500 errors in 200,000 are only 2.5 per 1,000. The count is ten times higher, and the app is in better shape.
 
 **What great candidates add:**
 - Build id on every signal: telemetry, HTML, `version.json`.
@@ -1373,6 +1391,12 @@ Use versions in browser storage with readers that accept differences. Use expand
 
 The team rule: new features go in the new code; the old code only gets fixes. Track progress by the share of traffic on new routes, not by tickets closed.
 
+"I'd write it new, in six months," says a candidate.
+
+"And what does the warehouse have after three?" asks the interviewer.
+
+With a rewrite, nothing. With one route at a time, people can already work in the first new pages.
+
 **Full answer:** Spend two weeks checking everything with Arjun. Check the size (say 180 components, 40 routes, 12 NgModules) and test health (Karma at 20% coverage, Protractor broken). Check for dead libraries (a UI kit that stopped at Angular 8) and which routes the warehouses really use.
 
 | Option | Pros | Cons |
@@ -1445,6 +1469,10 @@ React would win in some cases. The programme is a separate organisation with Rea
 | Hiring pool | Medium | Good | Larger in many markets; check yours |
 | Rendering | Low here | SSR, incremental hydration, per-route modes | Server Components through frameworks such as Next.js |
 | Upgrades | Medium | Yearly major, LTS windows, `ng update` migrations | Library by library |
+
+"I'd take the faster one," says a candidate.
+
+"Faster at what?" asks the interviewer. "These people fill in forms all day."
 
 The portal needs sign-in, so search ranking matters less than easy forms. Seema's cost question has a clear answer. React means building the component library again (only the CSS variable tokens carry over). It means a second set of tools for Manoj's team, and less movement of people between teams.
 
@@ -1533,7 +1561,7 @@ npx nx affected -t lint test build e2e
 Measure it: days behind the latest major, apps on a supported version (target 100%), uses of deprecated APIs, and person-days for each upgrade.
 
 **What great candidates add:**
-- `ng update` moves one major at a time. So falling two majors behind more than doubles the work.
+- `ng update` moves one major at a time. So falling two majors behind more than doubles the work. For example, an app on v20 goes to v21 first and then to v22, with a full round of tests each time.
 - The upgrade is planned around the business calendar: finished before the peak freeze, never during it.
 
 **Red flags:**
@@ -1556,6 +1584,12 @@ Then plan the upgrade so it lands well before the peak freeze. If it cannot land
 ---
 
 ## How to practise this page
+
+"I've read all 18 answers, and I knew every one," says a candidate.
+
+"Then close the page and explain Q44 to me," says a friend.
+
+That's the difference between knowing an answer again and giving it. So practise aloud:
 
 - **One question a day.** Answer out loud in five minutes using the answer order. Then try every follow-up before you read the model answer.
 - **Draw the diagram.** If you cannot draw the hydration sequence or the strangler routing from memory, you cannot explain it under pressure.
