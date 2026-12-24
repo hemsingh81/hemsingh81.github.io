@@ -1,32 +1,35 @@
 LabFilm.kit("win-orals", `
 # win-orals | 🍲 | Let the cook / answer the question
 @title 🍲 🎤 👨‍🍳
-- You want to cater a village festival. A man in a fine jacket talks. Who will really cook? {hop 3}
+- A man in a fine jacket praises the soup. For 31 minutes! The cook may only wave. {hop 3}
+@scene office | Sandeep, head of sales ; Arjun, architect ; Anita, plays the client
+- A rehearsal. Anita plays the client. Sandeep shows offices and awards. {sign 🎭 Anita plays the client}
+Sandeep: And now, to the solution! {sign ⏱️ Minute 31}
+Anita: My billing system goes down every second Sunday. What does a customer see? {look anita}
+Arjun: That's a very good question. We'd look at that later. {look arjun}
+Anita: You wrote the answer on page 3. Why don't you know it? {sign 📄 Page 3}
+- It's very quiet. {clear} {dark}
 @stall
-r: A city asked us to present. 45 minutes, then 30 minutes of questions. {sign ⏱️ 45 + 30 minutes}
-j: The sales head talks best. Let him do all of it!
-r: The city wants to hear the people who will do the work. {sign 👷 Who will do it?}
-p: When you ask about my ginger, does my cousin answer? {table 🫚🗣️}
-@map a 🧾 Score sheet > b 💬 Message > c 🔎 Proof > d 👤 Speaker
-- Build the hour from the client's score sheet. {hot a}
-- Each point gets one message and one proof. {a>b point} {b>c show it} {hot c}
-- And one speaker, mostly somebody who will do the work. {c>d who?} {ok d}
-@place ❓ Hard question | 🧪 Small test | 📅 End date
-- Rehearse the questions you fear most, with short answers. {hot 1}
-- If words can't remove a doubt, show a demo or a small test. {hot 2}
-- A test needs one question and an end date. {hot 3} {ok 3}
-@decide Make it cheaper, please | 💰
-- Now you. The client says: lower your price today. What do you answer?
-A Yes, five percent less = Then your first price looks untrue. B is better: trade something.
-B* Less price, less scope = Good choice! Something changes with the price, so both stay honest.
-C No, and walk out = You lose a talk that could end well. B is better: trade something.
-@compare 🔁 Trade | 🎁 Give
-- A trade changes scope, time or risk along with the price. {left Fair to both} {left Price stays true}
-- A gift is quick, but the client will ask again. {right Looks padded} {right Asks again}
-- Let the doers speak, and trade, don't give. {rule Trade, | don't give.}
-@lesson 🍲 | Let the doers speak. | Practise the hard questions. | The cook brings a spoon
-r: The people who will do the work should do the talking.
-j: And write down every promise that was spoken aloud.
-p: My cousin is silent now. I explain the ginger myself! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: But Sandeep speaks so well!
+p: When my roof leaks, I don't call the man with the nice voice. I call the man with the ladder. {table 🪜🏠}
+@bars Who speaks for how long? | Sandeep, before = 31 = 31 min | Mohan, before = 2 = 2 min | +Mohan, new = 12 = 12 min
+- Mohan will lead the project. But Mohan had two minutes. {hot 2}
+- In the new plan, Mohan has 12. And they practise the hard questions first. {show 3} {hot 3}
+@decide The real day. The demo stops! | 📡
+- Now you. The network in the room is down, and the client looks at you. What do you do?
+A* Say it, show the recording = Good choice! Clients know that systems fail. They watch how you react.
+B Try until it works = The minutes run away, and everybody gets nervous. A is better: show a recording.
+C Say it worked yesterday = Nobody can check that. A is better: say it, and show a recording.
+@scene office | Jennifer, city IT director ; Arjun, architect ; Mohan, project manager
+Arjun: This is the Sunday that we talked about. Here's a recording. {sign 🎞️ A recording}
+Jennifer: Fine. And my billing system? What does a customer see? {look jennifer}
+Arjun: The balance of last night, with the time. {sign 🌙 Balance of last night}
+- This time, the answer needs 40 seconds. {num 40 | seconds}
+- And Jennifer smiles for the first time. {look jennifer}
+- Nobody needed a slide. {rule Let the people speak | who will do the work.}
+@lesson 🍲 | The doers speak. | Practise questions more than slides. | Give the cook the microphone!
+r: The people who'll do the work should speak.
+j: And practise the questions more than the slides.
+p: Now the cook talks, and the man in the jacket washes the pots! {hop thing}
+- On the page, the city wants 10 percent off. Sandeep waits a moment, then answers.
 `);

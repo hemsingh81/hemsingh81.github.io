@@ -1,32 +1,32 @@
 LabFilm.kit("win-promises", `
 # win-promises | 🍞 | Bread by seven, / unless it snows
 @title 🍞 ⏰ ❄️
-- The bakery promises bread by seven. Which days? What if it's late? And if it snows? {hop 2}
-@stall
-r: A city copied three lines from an old phone contract. {sign 📄 Old promises}
-j: 99.5% sounds nearly perfect. Sign it!
-r: Turn it into minutes first. It's 3.6 hours down in a month. {num 3.6 | hours down a month}
-p: Fresh tea, you say. Fresh until when? {table 🫖🕖}
-@place 🌡️ Measure | 🎯 Target | 🤝 Promise
-- First you measure how the service really does. {hot 1}
-- Your own target is what you aim for, and it's stricter. {hot 2} {bubble 2 99.7%}
-- The promise in the contract costs something if you miss it. {hot 3} {bubble 3 99.5%}
-@map a 🌐 Portal > b ☁️ Cloud > c 💳 Payment > d 👤 Customer
-- To pay a bill, many systems must work at the same time. {a>b works?} {b>c works?}
-- Their percentages multiply. So the chain is weaker than its weakest part. {hot c} {c>d weaker}
-- Never promise for a system that you can't touch. {no c} {sign Not our promise}
-@decide Four hours to solve it | 🕓
-- Now you. The draft says: solved within four hours. What do you ask first?
-A* Which faults, which clock = Good choice! Also ask what solved means.
-B Ask for five hours = You still don't know what you promise. A is better: ask what it means.
-C Sign, four is plenty = At night on Sunday it may not be. A is better: ask which clock.
-@compare 📊 Good number | 🎭 Number that lies
-- Pay for closed tickets, and tickets get closed. {right Tickets closed} {right Problems stay}
-- A good number is one you can measure and change. But each costs night work. {left We can change it} {left Client feels it}
-- A consequence makes it a contract promise. {rule Count the minutes. | Then sign.}
-@lesson 🍞 | Turn percent into minutes. | Multiply the whole chain. | Ask who bakes on snow days
-r: Change every percentage into minutes before you agree.
-j: And multiply all the systems that must work together.
-p: Fresh until ten. I wrote it on my stall! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- Your bread comes by seven, says the baker. Then the baker sees the snow, and coughs. {hop 3} {shake 1}
+@scene office | James, city procurement ; Jennifer, city IT director ; Suresh, operations lead ; Arjun, architect
+- A video call. James reads from an old contract for phones. {sign 📞 A contract for phones}
+James: The portal works 99.9 percent of the time. That's standard, isn't it? {sign 99.9%}
+Suresh: Then it may be down 43 minutes a month. What if it breaks at three in the morning? {look suresh}
+Arjun: And who pays when your own billing system is down? {sign 🧾 Who pays?}
+Jennifer: It was down for five hours last month. {look jennifer}
+@bars Allowed minutes down in a month | 99.9 percent = 43 = 43 | +99.5 percent = 216 = 216
+- 99.9 and 99.5 look almost the same. But 99.9 means 43 minutes. {hot 1}
+- And 99.5 means 216. That's more than three hours! {show 2} {hot 2}
+@map p 🌐 Portal > c ☁️ Cloud > s 🔑 Sign-in > y 💳 Payment
+- To pay one bill, four systems must work at the same time. {p>c} {c>s} {s>y}
+- Each one is nearly perfect. But their gaps add up, to 194 minutes a month. {num 194 | minutes a month} {shake y}
+@decide The city still asks for 99.9 | 🤝
+- Now you. James wants 99.9 percent. The payment system isn't yours. What do you do?
+A Sign it and hope = The first bad month brings a fight. B is better: a number you can keep.
+B* Offer 99.5 with clear rules = Good choice! You also write down what doesn't count.
+C Promise no number = Then nobody can check your work. B is better: a number you can keep.
+@scene control night | Suresh, operations lead ; Arjun, architect
+- Months later, late in the evening. {sign 🎯 Our own target: 99.7%}
+Suresh: We're close to our own target. So no new release tonight! {look suresh}
+Arjun: But the promise to the city is still safe. {sign 🤝 The promise: 99.5%}
+Suresh: Yes. That's why our target is stricter. It wakes me first! {rule Count the minutes. | Then promise less than you aim for.}
+@lesson 🍞 | Turn percent into minutes. | Keep your own target stricter. | And say what happens with snow
+r: Turn every percentage into minutes before you sign.
+j: And aim for more than you promise.
+p: My stall opens at seven. Unless my wife hides the alarm clock! {hop thing}
+- On the page, the portal is down for 250 minutes. How many of them count?
 `);

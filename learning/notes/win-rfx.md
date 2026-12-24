@@ -5,7 +5,9 @@ date: 2026-12-24
 summary: What each buying paper asks for, what you send back, how the buyer picks a winner, and which papers come between a proposal and the first working day. With a one-page card to copy.
 ---
 
-This page explains the papers that clients use when they buy IT work. If you know which paper is on your desk, you know what to send back, and what not to send.
+Your car makes a strange noise. You can ask a garage: "What could it be?" Or: "How would you repair it, and for how much?" Or only: "What do four new tyres cost?" Three questions, and each one needs a different answer.
+
+Companies buy IT work in the same way, only with longer names. After this page, you know which question is on your desk, what to send back, and what not to send.
 
 ## Learning objectives
 
@@ -73,7 +75,7 @@ It's quiet for a moment. Everybody remembers the small city bid in spring. One f
 
 ## Five papers that ask you for something
 
-This part compares the papers that come from the buyer. Think of a family that plans a wedding dinner. First they ask three cooks what is possible. Then they ask for menus with prices. If they already know the menu, they only ask for the price.
+Think of a family that plans a wedding dinner. First they ask three cooks what is possible. Then they ask for menus with prices. If they already know the menu, they only ask for the price.
 
 | Paper | What the buyer knows | What you send back | What usually comes next |
 |---|---|---|---|
@@ -83,7 +85,11 @@ This part compares the papers that come from the buyer. Think of a family that p
 | **RFP** | "We know the problem" | Solution, team, plan, proof, price | Questions, talks, a choice |
 | **ITT / tender** | "This is a formal competition" | A complete bid in the asked form | A choice by published rules |
 
-The names are not used in the same way everywhere. This picture helps when the title and the content don't match.
+The names are not used in the same way everywhere.
+
+"And if the title is wrong?" asks Neha.
+
+"Then ignore the title," says Arjun. "Look at what they want to get back." The picture starts there:
 
 ```mermaid
 flowchart TB
@@ -97,13 +103,15 @@ flowchart TB
 ```
 
 - The first question separates learning from buying.
-- The last question separates "how much?" from "how?".
+- The last question separates "how much?" from "how?". For example, "40 laptops of this type" needs a price. "Help our staff to work from home" needs a solution.
 
-**Use the RFI well.** Lakeview had sent an RFI in spring. NeemTree answered with its standard brochure. A better answer names two or three ways to solve the problem, says what each one needs, and warns about one risk. Honest advice at this moment can help the buyer to write a clearer RFP.
+**Use the RFI well.** Lakeview had sent an RFI in spring. NeemTree answered with its standard brochure. "It's a very nice brochure," says Sandeep. "Did they ask for one?" asks Arjun.
+
+A better answer names two or three ways to solve the problem, says what each one needs, and warns about one risk. Honest advice at this moment can help the buyer to write a clearer RFP.
 
 > **Limit:** help at the RFI stage must stay fair. In the UK, a buyer must exclude a supplier if early talks gave it an unfair advantage that can't be avoided [1]. Share your advice openly, and never ask for secret information.
 
-**Is your bid an offer?** This is general knowledge, not legal advice. In English law, the call for tenders is normally only an invitation. Your tender is the offer, and the buyer can accept it [2]. US federal buying treats a quotation differently: it isn't an offer. The government's order is the offer, and you accept it [3]. In practice: never send a number that you can't stand behind.
+**Is your bid an offer?** This is general knowledge, not legal advice. In English law, the call for tenders is normally only an invitation. Your tender is the offer, and the buyer can accept it [2]. US federal buying treats a quotation differently: it isn't an offer. The government's order is the offer, and you accept it [3]. In practice: never send a number that you can't stand behind. For example, "about 500 credits" in a quick mail is still a number, and the client will remember it.
 
 > **Mini-challenge:** a paper is called "RFQ". It says: "Describe your approach for moving our customer data, name your team and give a price." What is it really, and what do you do?
 
@@ -115,7 +123,7 @@ It works like an RFP, because the solution is open. Answer the approach and the 
 
 ## The papers between "you won" and the first working day
 
-The choice of a winner isn't the start of the work. This picture shows a typical order in private buying. Public buyers follow their own fixed steps.
+The choice of a winner isn't the start of the work. Count the steps between the proposal and the last line: that's how far "we won" is from "we start". The order is typical for private buying. Public buyers follow their own fixed steps.
 
 ```mermaid
 sequenceDiagram
@@ -133,7 +141,9 @@ sequenceDiagram
   Note over B,V: Work starts after signatures
 ```
 
-This table shows what each contract paper is for, and the question to ask about it.
+"Which of these can I skip?" asks Neha.
+
+"None," says Prakash. "But for each one, I ask only one question first." These are the questions, in the last column:
 
 | Paper | What it settles | Question to ask |
 |---|---|---|
@@ -143,7 +153,7 @@ This table shows what each contract paper is for, and the question to ask about 
 | **SOW** | Scope, results, acceptance, dates, price | "Is every assumption from our proposal in here?" |
 | **Work order** | A small job under the MSA or SOW | "Who can sign it, and up to what amount?" |
 
-**Be careful with the letter of intent.** Under UK law it can be binding. That needs an offer with the main terms, acceptance, a price, and the will to be bound [4]. So Prakash reads it before anybody books people. Say this to the client:
+**Be careful with the letter of intent.** Under UK law it can be binding. That needs an offer with the main terms, acceptance, a price, and the will to be bound [4]. So Prakash reads it before anybody books people. For example, two developers who start three weeks too early are 30 person-days that perhaps nobody pays. Say this to the client:
 
 > "Thank you for the letter. We're happy to prepare. Our people can start when the SOW is signed. They can also start earlier, if you confirm in writing that these days are paid, up to an agreed limit."
 
@@ -153,9 +163,13 @@ You'll find contract models and liability in [Contract models and change](#win-c
 
 ## Read an RFP in the right order
 
-Most people begin with the requirements, because that's the interesting part. Begin with the lines that can stop you. This order works for one hour of first reading:
+Most people begin with the requirements, because that's the interesting part. Begin with the lines that can stop you.
 
-1. **Dates and time zone.** When do questions close? When is the last minute, and in whose time?
+"So we read the boring part first," says Neha.
+
+"The expensive part," says Arjun. This order works for one hour of first reading:
+
+1. **Dates and time zone.** When do questions close? When is the last minute, and in whose time? For example, 12:00 in a US city is already late evening or night in Jaipur.
 2. **What puts you out.** Look for "must", "shall", "mandatory", "will be rejected". Mark each one.
 3. **Points.** What is scored, how, and by whom?
 4. **Contact rules.** Who may you talk to?
@@ -175,7 +189,7 @@ Today, before anybody writes a solution. It may stop the bid, or change the team
 
 ## How the buyer picks a winner
 
-This part shows why the points matter more than the feeling. There are three common ways:
+Can the best solution lose? Yes, and nobody has to cheat. There are three common ways to choose:
 
 - **Lowest price among the good ones.** Bids must pass a minimum. Then price decides. The new text for US federal buying says to avoid this for most knowledge work outside defence [5].
 - **Trade-off.** The buyer may pay more if the extra benefit is worth it [5].
@@ -195,11 +209,15 @@ Let's follow bid B in small steps:
 2. Price: 900 ÷ 1,000 = 90 points.
 3. Total: 94.4 × 0.7 + 90 × 0.3 = 93.1.
 
-The bids are the same, but the winner changes with the weights. If price counts 30 of 100, a very low price can't save a weak answer. The best solution doesn't win alone either: C is best and most expensive, and loses.
+The bids are the same, but the winner changes with the weights. If price counts 30 of 100, a very low price can't save a weak answer.
+
+"But C had the best solution!" says Neha.
+
+"And the highest price," says Arjun. "The buyer told everybody the weights. C didn't do the calculation."
 
 ## Public and private buyers follow different rules
 
-The same word can hide different rules. This table gives a first orientation, not legal advice.
+The same word can hide different rules. For example, a private company may talk about the price with one bidder only. In an "open" procedure in the UK, nobody negotiates. Use the table for a first orientation, not as legal advice.
 
 | Buyer | What to know |
 |---|---|
@@ -211,7 +229,11 @@ The same word can hide different rules. This table gives a first orientation, no
 
 ## A worked example: the card for Lakeview Water
 
-On Tuesday afternoon, Arjun and Neha fill in one page. Copy it, and replace the answers (numbers of the story).
+On Tuesday afternoon, Arjun and Neha fill in one page.
+
+"One page for seven files?" asks Neha.
+
+"One page that people will really read," says Arjun. Copy it, and replace the answers (numbers of the story).
 
 ```text
 RFx CARD                      Filled by: Arjun, Neha      Day 2
@@ -239,9 +261,11 @@ Three things change because of this card:
 - Neha's price sheet isn't thrown away. It waits for the estimate.
 - Prakash asks for the signatures now, because Rajesh, the CEO, travels from day 22.
 
-It still isn't perfect. The answer in spring was a brochure, so the RFP was written without NeemTree's advice. Other bidders may know Lakeview much better. Whether it makes sense to bid is the next question: [Bid or no bid?](#win-qualify)
+One thing can't be repaired now. The answer in spring was a brochure, so the RFP was written without NeemTree's advice. Other bidders may know Lakeview much better. Whether it makes sense to bid is the next question: [Bid or no bid?](#win-qualify)
 
 ## What goes wrong
+
+Sandeep reads the list and counts quietly. "I've made four of these six," says Sandeep. "The brochure was the most expensive one."
 
 | Mistake | What you see | What to do |
 |---|---|---|

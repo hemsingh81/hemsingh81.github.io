@@ -1,33 +1,36 @@
 LabFilm.kit("dl-arch-review", `
 # dl-arch-review | 📐 | Move the kitchen wall / while it's on paper
 @title 📐 🧱
-- The family sees the new kitchen. Grandma asks: where does the fridge go? The walls are built. {hop 2}
-@stall
-r: NeemTree built reports for five weeks, and only then showed the design. {sign 🗓️ Shown in week 5}
-j: And then everybody clapped?
-r: No. A question on day 3 costs an hour. In week 5 it costs weeks. {sign Day 3: an hour}
-p: So ask about the fridge before the bricks. {table 🧱🧊}
-@map a 📄 One page > b 📬 Read alone > c 🗣️ One hour
-- The author writes one page: goal, options, picture, open questions. {hot a}
-- A few reviewers read it alone and send questions. {a>b read it} {ok b}
-- Then they meet for one hour, on the hard questions. {b>c ask} {hot c}
-- It ends with a decision, a name and a date. {ok c} {sign ✍️ Decision, name, date}
-@compare 😕 A wish | ⏱️ A scenario
-- The system must be reliable. Nobody can check that. {left Be reliable} {no left}
-- The data comes two hours late. What happens then? {right 2 hours late?} {ok right}
-- Now people talk about numbers, not tastes. {sign Numbers, not tastes}
-@decide Which choice needs a meeting? | 🤔
-- Now you. Which choice deserves the full review?
-A* Hard to undo, many touched = Good choice! That is where an early question saves the most.
-B Every small choice = Then people hate reviews and skip them. A is better: only the big ones.
-C Only after it's built = Then it's too late to change. A is better: ask before the code.
-@compare 📐 Early review | 🧾 It costs
-- You find the mistake while it's only a drawing. {left Cheap to change} {left Shared decision}
-- But somebody must write the page, and others must read it. {right Writing hours} {right Reading hours}
-- Keep it simple. {rule Question the design | before it becomes code.}
-@lesson 📐 | Review it early. | Talk with numbers. | Then build the wall
-r: Review while a change is still cheap.
-j: Talk about scenarios with numbers, and decide with a name.
-p: Grandma's fridge is in the bathroom. Cold showers for free! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- The new kitchen is built. Then Grandma asks: and where does the fridge go? {shake 2}
+@scene office | John, client ; Sarah, compliance ; Anjali, senior developer ; Arjun, architect
+- The team has built for five weeks. Now Anjali shows the plan. {num 62 | slides}
+John: Impressive! {hop john}
+Sarah: Somebody checks us, and asks about a report from last June. Can I see its data? {look sarah}
+Anjali: No. The data is gone after one day. {look anjali}
+Sarah: Then we can't use it. I'm sorry. {dark}
+@bars The price of one question | On day 3 = 1 = 1 hour | +In week 5 = 120 = 3 weeks
+- On day 3, Sarah's question costs one hour. {hot 1}
+- In week 5, the same question costs three weeks. {show 2} {hot 2}
+@scene office night | Anjali, senior developer ; Arjun, architect
+Anjali: 62 slides! And that question wasn't on any of them. {table 📚}
+Arjun: The question was fine. The day was wrong. And I set the day. {look arjun}
+@decide The next big plan | 📄
+- Now you. The next plan: what happens when the data comes late? How do you begin?
+A Build it, then show it = Then the walls stand again. B is better: one page first.
+B* One page, before any code = Good choice! Sarah reads it alone first, and sends questions.
+C Make nicer slides = Then the hour is over before the first question. B is better: one page first.
+@time 4:20 💥 It breaks | +5:30 💾 Saved steps | +6:00 ⏰ Deadline | +6:30 🔁 From zero
+- Suresh asks: the job breaks at 4:20. What do I do? {hot 1}
+- Start again from zero? Then it's 6:30. Too late! {show 3 4} {no 4}
+- With saved steps, only the last part runs again. Ready at 5:30! {show 2} {ok 2}
+@scene office | John, client ; Sarah, compliance ; Arjun, architect
+Sarah: One page. And this time, my question is on it! {table 📄}
+Arjun: So this time, nobody gets a surprise in week five.
+John: Then I decide. We take the saved steps. {sign ✍️ After 58 minutes}
+- Keeping the old data costs storage. But Sarah can answer now. {rule Ask while it's only paper, | not when it's built.}
+@lesson 📐 | One page, before the code. | Ask about bad days, with numbers. | First the fridge, then the wall
+r: Write one page, and show it before the code.
+j: Ask about the bad day, and use numbers.
+p: Grandma's fridge is on the balcony now. The birds love it! {hop thing}
+- On the page, the job gets slower. Can you still make it by six?
 `);

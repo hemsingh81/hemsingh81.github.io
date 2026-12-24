@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: What the architect brings to a bid. A one-page solution outline, honest lists of assumptions, dependencies and exclusions, questions to the client that change the design, numbers for quality, and proof.
 ---
 
-This page shows what a solution architect writes in a proposal. Your part decides whether the price has a solid basis. It also prevents many arguments after the signature.
+"Integrate with billing." Three words in a request, one thin line on a whiteboard. Nobody in the room asks about them, because everybody thinks that they understand. After this page, you can find the words that decide about price, risk or date. And you can write down what you don't know, so that both sides read the same thing.
 
 ## Learning objectives
 
@@ -75,7 +75,9 @@ It's quiet in the room. Nobody had asked one question about these three words.
 
 ## Five things the architect delivers
 
-Think of a doctor before an operation. The doctor explains the plan, the risks, and what the patient must do.
+"Only five things?" asks Ashok. "I expected eighty pages from you."
+
+"In eighty pages, nobody finds the line that can ruin us," says Arjun.
 
 | You deliver | It answers the client's question | Size |
 |---|---|---|
@@ -85,13 +87,13 @@ Think of a doctor before an operation. The doctor explains the plan, the risks, 
 | Risks with actions | "What can go wrong, and who acts?" | Top 5 |
 | Proof | "Can they really do it?" | 2 or 3 points |
 
-Your outline also feeds the [estimate](#win-estimate). If you can't size a line, it's a question or an assumption.
+Your outline also feeds the [estimate](#win-estimate). If you can't size a line, it's a question or an assumption. For example, nobody can say how many days "integrate with billing" takes, so it can't stay three words.
 
 > **Limit:** don't solve everything in the bid. If the client doesn't yet know what they need, offer a paid discovery (a short study) first. A detailed design on unknown ground only looks safe.
 
 ## The outline on one page
 
-Begin with a picture that the client's IT director can explain to their boss. Use at most ten boxes and the client's words.
+Begin with a picture that the client's IT director can explain to their boss. Use at most ten boxes and the client's words. Here is Arjun's second try. This time the lines have words on them, and those are worth more than the boxes.
 
 ```mermaid
 flowchart TB
@@ -106,8 +108,8 @@ flowchart TB
   W --> A["App for field teams<br/>works without network"]
 ```
 
-- The old billing system isn't changed. The portal works with a copy of its data.
-- Card data never enters our system.
+- The old billing system isn't changed. The portal works with a copy of its data. So during the day, the two can say different things.
+- Card data never enters our system. So we can't lose it, for example in a log file that somebody forgot.
 
 Then write the page. Copy this form, and replace the content:
 
@@ -127,7 +129,11 @@ Order         First: sign-in, bills, payment, outage messages, moving house.
 Open          Two questions to the client: Q-01 and Q-03.
 ```
 
-The line "Rejected" shows that you thought about other ways. The order can still change: in the last round of talks, moving house went into the second release. [Chapter 10](#win-orals) shows this trade.
+"Why do you write down what we're not building?" asks Ashok.
+
+"Because somebody at the city will ask," says Arjun. "For example: why don't you simply change the old system? Then the answer is already there."
+
+The order can still change: in the last round of talks, moving house went into the second release. [Chapter 10](#win-orals) shows this trade.
 
 **About card payments.** Even if a payment provider does the payment, the client keeps some duties under the card security standard PCI DSS [1]. So don't write "no card duties". Write "fewer card duties".
 
@@ -141,7 +147,7 @@ The line "Rejected" shows that you thought about other ways. The order can still
 
 ## Three lists that protect both sides
 
-The three lists sound alike, but they differ.
+The three lists sound alike. The difference is who has to act.
 
 - **Assumption:** "We think that it's like this." If it's wrong, the price or date changes.
 - **Dependency:** "You, or another vendor, must do this by day X." If it's late, we're late.
@@ -160,11 +166,17 @@ Good wording has four parts: the fact, the number, the owner, and what happens i
 
 NeemTree keeps assumptions and dependencies in one numbered list. That's fine, if owner, date and effect are there.
 
-The bad lines look like protection, but they only start an argument. "Good quality" means something different to each reader.
+The bad lines look like protection. Then Divya tests one of them in the room. "Good quality. How many wrong phone numbers in a hundred is that?"
+
+"Five," says Amit.
+
+"Twenty," says Ashok. "It's an old company."
+
+"And what does Lakeview think?" Nobody knows. So the line protects nobody. It only moves the argument to a later month.
 
 This is general knowledge, not legal advice: ask your legal team how the lists become part of the contract.
 
-An assumption also needs work after the signature. Somebody must check it by a date:
+An assumption also needs work after the signature. Somebody must check it by a date. Most teams forget the branch "wrong", and they miss it in the first bad week:
 
 ```mermaid
 flowchart TB
@@ -189,7 +201,9 @@ For example: "A6: Lakeview gives six named people access to the test systems wit
 
 ## Questions that change the design
 
-Ask these before you price. If both answers lead to the same design, don't ask.
+Ask these before you price. If both answers lead to the same design, don't ask. Divya doubts Q-04 at first. "Why do we ask how long? No network is no network."
+
+"If it's five minutes, the app waits and tries again," says Amit. "If it's a whole day, two people can change the same work order. Then we need a rule for who wins."
 
 | # | Question to the client | If yes, or A | If no, or B |
 |---|---|---|---|
@@ -204,7 +218,7 @@ All bidders see the questions and answers, so keep the wording neutral. [Chapter
 
 ## Numbers in place of nice words
 
-"The system must be fast" can't be built, tested or priced. Ask for numbers. If you get none, write your own assumption.
+"The system must be fast" can't be built, tested or priced. Fast for whom? A bus is fast if you usually walk. Ask for numbers. If you get none, write your own assumption.
 
 **How to find a number: outage messages** (numbers of the story). The RFP says "within 10 minutes". Lakeview has 90,000 households.
 
@@ -214,7 +228,11 @@ All bidders see the questions and answers, so keep the wording neutral. [Chapter
 4. 40,000 ÷ 600 = about 67 messages per second.
 5. If the whole city is affected: 180,000 ÷ 600 = 300 per second.
 
-Now you can ask the sending service: "Is 67 per second allowed for our account? And 300?"
+"Who told you 20,000?" asks Ashok.
+
+"Nobody," says Arjun. "If it's wrong, the city will correct it. People correct a wrong number. They don't fill an empty line."
+
+Now you can also ask the sending service: "Is 67 per second allowed for our account? And 300?"
 
 | Nice word | Number to ask for or assume |
 |---|---|
@@ -241,7 +259,7 @@ More about targets and penalties is in [Promises you can measure](#win-promises)
 - **ISO/IEC 27001** is a standard with a certificate. Certificates for the 2013 edition ended on 31 October 2025, so check for the 2022 edition [4].
 - **CAIQ** is a question list of the Cloud Security Alliance. Version 4.1 from January 2026 has 283 questions [5].
 
-Read the scope before you say "we're certified". Does it cover the team and the office that will do this work?
+Read the scope before you say "we're certified". For example, a certificate for one office says nothing about a team in another city.
 
 **Dates and promises need a basis.** In a UK case, a manager of EDS told the broadcaster Sky that a system could go live in 9 months. In 2010, a court found that there was no proper basis for this, and that the statement was fraudulent. Four other claims failed. The contract's limit on damages didn't protect against fraud [6]. So write down how you got each date: who estimated, on which day, with which assumptions. If somebody wants a "nicer" date, say:
 
@@ -267,7 +285,11 @@ Back to the line "integrate with billing". Here is what the team does with it (n
 
 **What else changed.** Because of Q-03, the team in Jaipur works with made-up data. Work with real data must happen inside the country. Arjun tells Ashok the same day, because it changes the team and the price. The numbers of the whole bid are in [One estimate from start to end](#win-estimate-case).
 
-**What still isn't perfect.** The balance is one day old, and some customers won't like it. The proposal says so openly on page 3. Jennifer, the IT director, will surely ask about it in the talk.
+"So nobody pays twice any more?" asks Ashok.
+
+"Only somebody who really wants to," says Amit.
+
+**What Arjun still worries about.** The balance is one day old, and some customers won't like it. The proposal says so openly on page 3. Jennifer, the IT director, will surely ask about it in the talk.
 
 Before the text goes to the review, check your own part with this list. Copy it:
 

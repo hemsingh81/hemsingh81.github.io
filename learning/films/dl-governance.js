@@ -1,33 +1,34 @@
 LabFilm.kit("dl-governance", `
 # dl-governance | 🍉 | Green outside, / red inside
-@title 🍉 ❓
-- A watermelon is all green outside. You cut it open. Inside, it's red everywhere! {hop 1}
-@stall
-r: A project report can be like that. Green for weeks, then red overnight. {sign 🟢 Then suddenly 🔴}
-j: But the team closed all its tasks!
-r: Closed tasks aren't working results. Count what works. {sign ✅ Count what works}
-p: With melons I tap first. How do you tap a project? {table 🍉👆}
-@compare 📋 Counts tasks | ✅ Counts results
-- One report says: most tasks are done. {left Tasks closed} {left Looks green}
-- The other report says: how much really works for the client. {right Results that work} {right The true colour}
-- Write the rule for each colour before you start. {hot right}
-@map a 👷 Team > b 🧑‍💼 Lead > c 🏛️ Steering
-- Small choices stay in the team. {hot a}
-- A problem moves up only when this level can't solve it. {a>b can't solve} {hot b}
-- The steering group meets to decide, not to hear stories. {b>c decide} {hot c}
-- Each risk has one owner, one next step and one date. {sign ⚠️ Owner, step, date}
-@decide One small extra, please! | 🙋
-- Now you. The client asks for one extra screen. It seems small. What do you do?
-A* Show the price, get a yes = Good choice! Time and money are visible, and someone chooses in writing.
-B Just do it quietly = Ten quiet favours move the date. A is better: show the price.
-C Say no, always = Then the client can't learn and change. A is better: show the price.
-@compare 👍 Honest status | 🧾 It costs
-- Nobody is surprised, and help arrives early. {left No surprise} {left Early help}
-- But you must say red, and write changes down. {right Say red aloud} {right More writing}
-- Keep this. {rule Report facts, | not hope.}
-@lesson 🍉 | Report facts. | Give each risk an owner. | Tap before you cut
-r: Report facts that somebody can check.
-j: Give each risk an owner, and show each change's price.
-p: A report I can't tap, I don't buy! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+@title 🍉 🔪
+- What a beautiful watermelon, green all around! Then somebody cuts it. Red! For a melon, that's good. {shake 1}
+@scene office | Robert, head of completions ; Mohan, project manager ; Arjun, architect
+Robert: Twelve weeks green, Mohan. But vendor 3 says you don't have one record from them. {sign 📞 Green for 12 weeks?}
+Mohan: 78 percent of all tasks are closed. {num 78% | of the tasks closed}
+Robert: I didn't ask about tasks. {look robert}
+- Nobody speaks. Arjun knows the answer. {look arjun}
+@bars Vendor connections, month five | Should work now = 3 = 3 | +Really work = 1 = 1
+- Five vendors send their data into one system. By now, three should work. {hot 1}
+- One works. Our own. {show 2} {hot 2}
+@scene office | Mohan, project manager ; Arjun, architect
+Mohan: But I wrote it in the report! Page four, line nine. {sign 📄 Page 4, line 9}
+Arjun: Why not on page one? {look arjun}
+Mohan: I thought: next week, it's fixed. It was always next week. {look mohan}
+@decide What stands in the next report? | 📄
+- Now you. In nine weeks, the first part must be handed over. What do you write?
+A Yellow, and wait a week = Next week was always the plan. C is better: say red, and bring options.
+B Every task, on five pages = Then Robert must search for the problem again. C is better: one page with options.
+C* Red, with three options = Good choice! One page: what's wrong, what's possible, and what you advise.
+@compare 🟢 Old report | 🔴 New report
+- The old report counted tasks, and hid the problem on page four. {left 78% of tasks closed} {left Bad news: page 4}
+- The new one counts what works. And it asks for a decision. {right 1 of 3 works} {right Choose: A, B or C}
+@scene office | Robert, head of completions ; Mohan, project manager
+Robert: This is the first report that I can use. {sign 🔴 And useful!}
+Mohan: Even in red? {look mohan}
+Robert: Because it's red. Now I can help. {rule Count what works, | not what is closed.}
+@lesson 🍉 | Count what works. | Write the colour rules early. | Cut the melon before the party
+r: Count what works, not what is closed.
+j: And write the rule for each colour before you start.
+p: Cut the melon before the party. Then you can still buy another one! {hop thing}
+- Then Robert wants 12 forms in a second language. The page shows what this really means.
 `);

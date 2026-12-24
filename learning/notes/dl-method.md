@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: Waterfall, Scrum, Kanban, hybrid and scaled methods, explained by the problem each one solves. Five questions help you choose, part by part, and explain your choice to a client.
 ---
 
-This page helps you choose a way of working for a project, and for each part of it. It matters because a method that doesn't fit makes good people look slow.
+Forty people are on a ship, and in week 30 the ship arrives. No method in the world can move that week. May a team still work in short cycles and learn on the way? After this page, you can choose a way of working for each part of a project, and explain it to a client who wants a date.
 
 ## Learning objectives
 
@@ -82,9 +82,15 @@ Start with the work, not with the method. Ask these five questions about each wo
 | 4. How does the work arrive? | As one large, known package | Piece by piece |
 | 5. Who can decide, and how fast? | A board, once a month | One person, within a day |
 
-If most answers are A, plan first. If most are B, use short cycles. If the work of question 4 arrives every day without warning, think of Kanban.
+Divya tries it on the certificates. "Do we know the need? I say A. We have the list of all 60 types."
 
-The diagram shows the same choice as a path.
+"We know their names," says Arjun. "Do we know how an inspector fills one in, standing outside in the wind?"
+
+"No," says Divya. "So for the app, it's B."
+
+If most answers are A, plan first. For example, a steel pipe with the wrong length can cost months. If most are B, use short cycles. A wrong word on a screen costs an hour. If the work of question 4 arrives every day without warning, think of Kanban.
+
+Here is the same choice as a path. Look how many questions you must pass before you reach "Scrum".
 
 ```mermaid
 flowchart TB
@@ -106,13 +112,13 @@ flowchart TB
 ```
 
 - How work arrives comes first, because it decides the rhythm.
-- Client projects often have dates or approvals around them. That's why many end at "hybrid".
+- Client projects often have dates or approvals around them. That's why many end at "hybrid", also the ones that call themselves agile.
 
-> **Limit:** the diagram gives a first idea, not a decision. Question 5 can change everything. Without a person who decides within a day or two, even a perfect Scrum team waits.
+> **Limit:** the diagram gives a first idea, not a decision. Question 5 can change everything. Without a person who decides within a day or two, even a perfect Scrum team waits. For example, a question from Monday waits for a board that meets on the last day of the month.
 
 ## What each method is good at
 
-Here are the three basic methods.
+"Explain it so that I can repeat it to Linda," says Mohan. So Arjun leaves out the foreign words, and takes a bridge, a kitchen and a repair shop.
 
 **Waterfall** is like building a bridge. You calculate, draw, get approval, then build. Its strength is a clear order and early agreement. Its weakness is late feedback: you learn at the end if people can use the result.
 
@@ -128,7 +134,7 @@ Here are the three basic methods.
 | **Good question to ask** | "Are we on plan?" | "Did we reach the goal?" | "What is stuck, and since when?" |
 | **Fits well** | Hardware, permits, moves with one try | A new product with real users | Support, small changes, operations |
 
-Which one is "best"? A 2024 survey by the Project Management Institute reported about equal performance for predictive, hybrid and agile teams. These are the answers of project people about their own work, so it isn't proof. But it's a good reason to argue less about names.
+Which one is "best"? A 2024 survey by the Project Management Institute reported about equal performance for predictive, hybrid and agile teams. Project people spoke about their own work there, so it isn't proof. But it's a good reason to argue less about names.
 
 > **Limit:** "we do a bit of everything" is not hybrid. If nobody can say which part follows which rules, you have the disadvantages of all methods.
 
@@ -145,9 +151,9 @@ Plan first: the need is clear, the date is fixed, and a late change is expensive
 Hybrid works when you decide clearly **what is fixed and what may move**. In most projects with a hard date, this is a good rule:
 
 - **Fixed:** the date, the budget range, safety, legal rules, the interfaces between vendors.
-- **May move:** the number of features, their order, the details on the screen.
+- **May move:** the number of features, their order, the details on the screen. For example, if a list is sorted by date or by name.
 
-Then place **gates**. A gate is a decision with proof. It costs one hour, not one month. A good gate asks for something that works:
+Then place **gates**. A gate is a decision with proof. It costs one hour, not one month. A good gate asks for something that works. Everything in the left column can be true, and still nobody can use anything:
 
 | Weak gate | Strong gate |
 |---|---|
@@ -169,12 +175,12 @@ When three or more teams build one product, they wait for each other. Frameworks
 
 So go in this order:
 
-1. **Cut dependencies.** Let one team deliver a whole user result. Agree interfaces early and give everybody a test version.
+1. **Cut dependencies.** Let one team deliver a whole user result. For example, the team that builds the search screen may also change the search data. Agree interfaces early and give everybody a test version.
 2. **Add one short meeting** of team representatives, two or three times a week. People call it Scrum of Scrums. Topic: who waits for whom?
 3. **Use one backlog and one product owner** for one product.
 4. **Only then** think about a framework.
 
-This table compares three well-known frameworks.
+If you still need one, read the middle column first. It says how big you must be.
 
 | Framework | Made for | Main idea |
 |---|---|---|
@@ -234,7 +240,7 @@ Then they count back from Robert's red line. The rule is: keep a reserve before 
 | **4. Go/no-go** | 27 | All types for the first system ready, paper way tested as well | Use paper for the missing types |
 | **First handover** | 30 | | The test crew arrives |
 
-The diagram shows what happens between the gates.
+In this picture, the boxes with a week should stay where they are. What happens in the boxes between them may change.
 
 ```mermaid
 flowchart TB
@@ -251,9 +257,15 @@ flowchart TB
 ```
 
 - Between gate 1 and gate 3 there are 18 weeks, so nine sprints of two weeks.
-- The gates stay where they are. The content of the sprints may change.
+- In the last three weeks, nothing new is planned. They're for the problem that nobody has thought of yet.
 
-And the scope? Of the 60 certificate types, Divya asks Robert only one thing: "Which ones do you need for the first system?" Robert's team counts **22**. The other 38 come later, in the order of the next systems. This one question makes the project possible.
+And the scope? Of the 60 certificate types, Divya asks Robert only one thing: "Which ones do you need for the first system?" Robert's team counts **22**. The other 38 come later, in the order of the next systems.
+
+"Why didn't you tell us?" asks Arjun.
+
+"All five of you talked about 60," says Robert. "Nobody asked."
+
+This one question makes the project possible.
 
 On Thursday, Arjun shows no slides. Arjun writes the four gates on Robert's paper plan, by hand, and says:
 
@@ -263,7 +275,7 @@ Robert looks at the wall for a long time. "This I can explain to my boss."
 
 **What happened.** Gate 1 was one week late, because the fifth vendor had not signed. Robert made the call, as agreed. In the site trial, the inspectors couldn't use the small buttons with gloves on. That took one sprint to repair. A specification would never have shown it. In week 27, 20 of the 22 types were ready. For the other two, the team used paper.
 
-**What still isn't perfect.** Two paper types meant double work for the document office for five weeks. And the fifth vendor still answers slowly. [Teams far apart and many vendors](#dl-distributed) looks at that problem.
+**Two notes stay on Robert's wall.** The two paper types meant double work for the document office for five weeks. And the fifth vendor still answers slowly. [Teams far apart and many vendors](#dl-distributed) looks at that problem.
 
 ## What goes wrong
 

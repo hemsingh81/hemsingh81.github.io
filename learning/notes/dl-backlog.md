@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How to turn a big wish into small stories that people can use, test and accept. With nine ways to cut a story, a card to copy, and a real definition of done for a feature with AI.
 ---
 
-This page shows how a big wish becomes small pieces of work that a user can see and check. It matters because "done" means something different to every person, until you write it down.
+Order "a nice cake" from three bakers, and you get three different cakes. All three bakers did what you said. With software it's the same, but this cake takes three weeks. After this page, you can cut a big wish into small pieces that a user can try, and agree what "done" means before the work starts.
 
 ## Learning objectives
 
@@ -82,7 +82,7 @@ A popular form is: *As a [person], I want [result], so that [reason].* The form 
 | **What** | "AI fills in the form" | "See a draft of the medicine list from my note" |
 | **Why** | "To save time" | "So that I only check it, and don't type it again" |
 
-"A doctor between two patients" tells you a lot. This person has one minute, is tired and may be interrupted. Now the team can make good small decisions without asking.
+"A doctor between two patients" tells you a lot. This person has one minute, is tired and may be interrupted. Now the team can make good small decisions without asking. For example, they choose one big button and no second window.
 
 Bill Wake wrote a checklist in 2003 that is still useful. It is called **INVEST**:
 
@@ -95,13 +95,15 @@ Bill Wake wrote a checklist in 2003 that is still useful. It is called **INVEST*
 | **S** Small | A few days of work is a good aim | Can we finish it well inside one sprint? |
 | **T** Testable | You can check it | What would we show in the review? |
 
-The story of the demo fails at three letters. It isn't small, it isn't really testable, and nobody could judge its size.
+Nikhil holds the card from the demo next to this list. "It fails at three letters," says Nikhil. "It isn't small, nobody could really test it, and nobody could judge its size."
+
+"The V was good," says Divya, to be friendly.
 
 > **Limit:** not all work is a user story. "Renew the certificate of the server" is a task. Write it as a simple task with a date. "As a server, I want..." helps nobody.
 
 ## Acceptance criteria that everybody reads the same way
 
-A criterion is good when two people check it separately and come to the same answer. "Fast" isn't a criterion. "The draft appears in under 5 seconds for a note of one page" is one.
+A criterion is good when two people check it separately and come to the same answer. For example, "fast" isn't a criterion. "The draft appears in under 5 seconds for a note of one page" is one.
 
 A helpful form is **Given, When, Then**:
 
@@ -116,7 +118,7 @@ Then   the field "Allergies" is empty and marked "Not in the note"
 And    the form cannot be signed until the doctor has filled it in
 ```
 
-These four lines could have saved most of the three weeks. They need no technical word, so Lisa can read them and correct them.
+These four lines could have saved most of the three weeks. They need no technical word, so a doctor can correct them. Lisa changes one thing at once: "Write *not in the note*. If you write *none*, I'll read it as *no allergies*."
 
 Always ask for four kinds of examples:
 
@@ -135,13 +137,13 @@ Say this in the talk with the client:
 
 <details><summary>Answer</summary>
 
-For example: "Given a file over 20 MB, when the doctor uploads it, then the page says that the file is too large and names the limit, and the text that was already typed is still there." Now both testers can check the same three things. The word "clear" was the problem.
+For example: "Given a file over 20 MB, when the doctor uploads it, then the page says that the file is too large and names the limit. The text that was already typed is still there." Now both testers can check the same three things. The word "clear" was the problem.
 
 </details>
 
 ## Cut the story: slices, not layers
 
-The diagram shows two ways to cut the same feature.
+Here is one feature, cut in two ways. Ask at each box: could Lisa do something with it?
 
 ```mermaid
 flowchart TB
@@ -157,7 +159,7 @@ flowchart TB
 ```
 
 - On the left, the doctor sees nothing until all three layers are ready. Mistakes come out late.
-- On the right, the first slice already helps, and you learn from it.
+- On the right, the first slice is the slowest, because it touches everything. Some teams give up exactly there and go back to layers.
 
 The website Humanizing Work describes nine patterns for cutting stories. Here they are with our example.
 
@@ -173,7 +175,7 @@ The website Humanizing Work describes nine patterns for cutting stories. Here th
 | 8. Performance later | First right, then fast? | 15 seconds is fine in the pilot |
 | 9. Spike | Do we know too little? | Two days: can we find the source sentence? |
 
-Which cut is best? Choose the one that lets you **leave something out**. If one slice turns out to be unimportant, you've saved real work. Slices of similar size also help, because the product owner can move them more easily.
+Which cut is best? Choose the one that lets you **leave something out**. For example, if doctors are happy with typed notes, nobody has to build the voice part. Slices of similar size also help, because the product owner can move them more easily.
 
 > **Limit:** pattern 8 is for speed. Don't use it to move safety, privacy or access control to "later" when real patient data is involved. Those belong in the first slice.
 
@@ -187,7 +189,7 @@ Cut by use: first search by the patient's name, from the screen to the data, wit
 
 ## Ready is a talk, done is a rule
 
-People mix up three things. This table keeps them apart.
+People mix up three things. If you remember only one row, take the first.
 
 | | Acceptance criteria | Definition of Done | Definition of Ready |
 |---|---|---|---|
@@ -199,7 +201,7 @@ People mix up three things. This table keeps them apart.
 
 **Done** is a rule. The Scrum Guide says that work which misses the Definition of Done can't be released or shown in the review. So the list must be honest and short enough to use every day.
 
-**Ready** is a talk. As a checklist it's helpful: "Did we ask a doctor? Do we have five example notes?" As a strict gate it hurts. The team begins to send stories back, and the product owner begins to fill in forms.
+**Ready** is a talk. As a checklist it's helpful: "Did we ask a doctor? Do we have five example notes?" As a strict gate it hurts. For example, the team sends a story back because a picture is missing. The doctor waits two more weeks, for a picture that nobody needed.
 
 Say it like this:
 
@@ -207,7 +209,7 @@ Say it like this:
 
 ## A refinement that ends with decisions
 
-Refinement is preparing the next stories. In many teams it's a slow hour in which one person reads cards aloud. Try this plan for 45 minutes, once a week:
+Refinement is preparing the next stories. In many teams, one person reads cards aloud for an hour, and the others read their mail. Try this plan for 45 minutes, once a week:
 
 | Minutes | What | Result |
 |---|---|---|
@@ -217,9 +219,17 @@ Refinement is preparing the next stories. In many teams it's a slow hour in whic
 | 35 to 40 | Size, roughly. Large differences? Talk, don't vote again | Shared understanding |
 | 40 to 45 | Open questions with a name and a day | No question without an owner |
 
-Invite a real user for the first 25 minutes if you can. Lisa comes every second week.
+Invite a real user for the first 25 minutes if you can. Lisa comes every second week, and the talk changes:
 
-**What the architect does here.** You bring the quality needs, because the product owner often doesn't think of them. Four questions are usually enough: How fast? How many at the same time? Who may see it? What do we log? Put the answers into the criteria, or into the Definition of Done if they're true for every story. For the bigger decisions, use [the architecture review](#dl-arch-review).
+"What's the strange case?" asks Swati.
+
+"Two medicines with almost the same name," says Nikhil. "The AI can tell them apart."
+
+"Can I?" asks Lisa. "At six in the evening? Please show me the sentence from my note next to the name."
+
+Nobody had written that on a card.
+
+**What the architect does here.** You bring the quality needs, because the product owner often doesn't think of them. Four questions are usually enough: How fast? How many at the same time? Who may see it? What do we log? Put the answers into the criteria, or into the Definition of Done if they're true for every story. For example, "no patient data in the logs" is true for every story. For the bigger decisions, use [the architecture review](#dl-arch-review).
 
 ## A worked example
 
@@ -281,14 +291,14 @@ flowchart TB
   D --> S
 ```
 
-- Both ways go through the doctor. Nothing is signed without a click.
+- Both ways go through the doctor. Nothing is signed without a click, even when the AI is right.
 - The share of right fields went *down* a little, and still the feature is better. An empty field costs the doctor five seconds. An invented allergy can hurt a person.
 
 Mary asks: "So we show 89%, not 90%?" Divya answers: "We show both numbers, and we explain which mistake disappeared."
 
 In the next review, Lisa scrolls to the allergies again. The field is empty. Next to it stands *Not in the note*. "Good," says Lisa. "Now it's honest."
 
-**What still isn't perfect.** 120 notes without an invented allergy don't prove that it never happens. That's why the click of the doctor stays. But a tired doctor may click without reading. So the team also counts how often doctors correct a draft. And the test notes are made up, so real notes will bring new surprises. The team checks 20 real drafts a week with a doctor, inside CarePetal's own system. How to build such sets is explained in [What makes a set "golden"](#llmops-golden-datasets).
+**What Swati still worries about.** 120 notes without an invented allergy don't prove that it never happens. That's why the click of the doctor stays. But a tired doctor may click without reading. So the team also counts how often doctors correct a draft. And the test notes are made up, so real notes will bring new surprises. The team checks 20 real drafts a week with a doctor, inside CarePetal's own system. How to build such sets is explained in [What makes a set "golden"](#llmops-golden-datasets).
 
 ## What goes wrong
 

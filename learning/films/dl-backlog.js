@@ -1,32 +1,35 @@
 LabFilm.kit("dl-backlog", `
-# dl-backlog | 🍛 | A small thali / you can really eat
-@title 🍛 🤔
-- You ask for dinner. The cook brings only dry flour. Next week, the vegetables! {hop 1}
+# dl-backlog | ✈️ | Every box is filled in. / Grandpa is a pilot now
+@title 👴 ✈️
+- A school form asks: what was Grandpa's job? The boy doesn't know. So he writes: pilot! {hop 2}
+@scene office | Mary, VP product ; Lisa, doctor ; Nikhil, AI engineer
+- AI reads a doctor's note, and fills in the form. In four seconds! {sign 📝 4 seconds}
+Mary: Beautiful!
+Lisa: Here it says: no known allergies. Where did I write that? {sign 📝 No known allergies}
+- Nikhil searches in the note. There's nothing about it. {look nikhil}
+Lisa: So the software made it up. And when I'm tired, I click on save. {look lisa}
+- Nobody speaks. {dark}
+@scene office | Swati, testing ; Divya, product owner
+Swati: Our card says: all fields are filled. And all fields are filled! {sign ✅ All fields are filled}
+Divya: Then we don't need better AI first. We need a better sentence. {look divya}
 @stall
-r: Software gets built like that, one layer at a time. {sign Layer 1: only the database}
-j: But the database must come first!
-r: Alone, nobody can use it. Cut a thin slice through all layers.
-p: So a small plate with a bit of everything? That I understand. {table 🍛}
-@place 🗄️ Database | ⚙️ Rules | 📱 Screen
-- CarePetal wants forms filled from a doctor's note. {sign 📝 Note to form}
-- Layers mean the doctor sees nothing until all three are ready. {no 3} {bubble 3 Nothing yet}
-- A slice takes one small thing through all three. {ok 1} {ok 2} {ok 3} {bubble 3 Medicine list!}
-@map a 🧑‍⚕️ Story > b 📏 Criteria > c ✅ Done
-- A story is a small promise: who needs what, and why. {hot a}
-- Criteria say how we check this one story, so two people agree. {a>b check how?} {sign ⏱️ Under 5 seconds}
-- Done is the quality rule for every story. {b>c every time} {ok c}
-@decide How do you cut a big wish? | 🔪
-- Now you. The wish is too big for two weeks. How do you cut it?
-A By layers: database first = The doctor waits a long time to see anything. C is better: thin slices.
-B By developer = Then each part waits for the others. C is better: thin slices.
-C* Thin, useful slices = Good choice! Each slice gives the user something real, and you learn early.
-@compare 🍛 Slices give | 🧾 It costs
-- Early answers from real users, while change is cheap. {left Early feedback} {left Useful at once}
-- But you must talk more, and cut with care. {right More talking} {right Careful cutting}
-- With AI, write what must never happen. {rule Cut through all layers, | and give something useful.}
-@lesson 🍛 | A card starts a talk. | Cut thin, useful slices. | Then someone can eat
-r: A story card is an invitation to talk.
-j: Cut thin slices that somebody can really use.
-p: A small plate today beats a sack of flour next month! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: But an empty box looks so unfinished!
+p: Grandpa sold tea, like me. Empty is better than pilot! {table 👴🫖}
+@decide The note says nothing about it | 📝
+- Now you. The doctor's note doesn't mention allergies. What should the form show?
+A* Empty: not in the note = Good choice! The doctor sees it, and asks. That takes five seconds.
+B No known allergies = The next doctor believes it. A is better: leave it empty, and say so.
+C The most likely answer = A guess looks like a fact. A is better: leave it empty, and say so.
+@map a 📝 Note > b 🤖 AI > c 🔎 Proof > d 🩺 Doctor
+- Now each value needs its sentence from the note. No sentence, no value. {a>b text} {b>c sentence?} {hot c}
+- And the doctor confirms it with a click. {c>d check} {ok d}
+@bars Wrong values in 600 fields | Before = 9 = 9 | +Now = 3 = 3
+- Before, nine were wrong. Two of them were invented allergies. {hot 1}
+- Now it's three. And no invented allergy! {show 2} {cool 1} {sign 0 invented allergies}
+- More boxes stay empty now. That's the price. {rule Write down what must work. | And write down what must never happen.}
+@lesson ✈️ | Write down what must work. | And what must never happen. | An empty box is honest
+r: Write down what must work, so that two people can check it.
+j: And write down what must never happen.
+p: Grandpa a pilot? He gets dizzy on a chair! {hop thing}
+- On the page, Lisa looks at the allergies again. What does the form say now?
 `);

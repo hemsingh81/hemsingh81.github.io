@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: One line of the opportunity log becomes a paid project. You measure the cost today, calculate return and payback in three cases, run a pilot with a stop rule, and check the benefit afterwards.
 ---
 
-This page follows one small sign until there is money for it. It matters because a good idea without a calculation usually waits for ever. A calculation that is too nice does more harm.
+"This could save us so much time!" Everybody in the room nods. Then somebody at the end of the table asks, very friendly: "How much, and how do you know?" And the idea goes no further. After this page, you can answer: with a measured cost, three cases, a small test and a rule for stopping.
 
 ## Learning objectives
 
@@ -107,13 +107,19 @@ At SteppeStar, Arjun and Robert's team measure for two weeks (numbers of the sto
 3. They write down the time for 40 returns. The average is **50 minutes** of SteppeStar's own time.
 4. They note the reason for each return. Most reasons are an empty field or a wrong equipment number.
 
-So in a normal week:
+"Only 28%?" asks Robert. "It feels like half."
+
+"Which day are you thinking of?" asks Arjun.
+
+"Monday," says Robert, and has to smile.
+
+That's why you count, and don't ask for a feeling. So in a normal week:
 
 - 300 certificates × 28% = 84 returned certificates.
 - 84 × 50 minutes = 4,200 minutes = **70 hours**.
 - 70 hours ÷ 8 = 8.75 person-days a week.
 
-The reasons matter as much as the count. An automatic check can find an empty field. It can't find a test that was done badly.
+The reasons matter as much as the count. An automatic check can find an empty field. It can't find a test that was done badly. For example, it sees that the pressure value is missing. It doesn't see that somebody guessed it.
 
 Now write the value hypothesis:
 
@@ -156,7 +162,7 @@ Now the benefit and the cost. In this story SteppeStar's finance team counts one
 - **ROI** = (2,450 − 1,496) ÷ 1,496 = 954 ÷ 1,496 = **64%**.
 - **Payback**: the one-time costs are 420 + 540 + 200 = 1,160 credits. Each week brings 43.75 credits and costs 6 credits of support, so 37.75 remain. 1,160 ÷ 37.75 = about **31 weeks** after the rollout.
 
-Both numbers are needed. ROI says how much comes back. Payback says how long the money is at risk. Here it is 31 of 56 weeks. That is acceptable, but not very comfortable.
+Both numbers are needed. ROI says how much comes back. Payback says how long the money is at risk. Here it is 31 of 56 weeks. That is acceptable, but not very comfortable. For example, if the certificates ended 25 weeks after the rollout, the same good idea would lose money.
 
 **When the benefit lasts for years,** also use NPV. Money next year is worth less than money today. Example: something costs 1,200 credits and saves 600 credits a year for three years. The simple ROI is (1,800 − 1,200) ÷ 1,200 = 50%. With a discount rate of 10%, the three savings are worth about 1,492 credits today. The NPV is about 292 credits. Ask the client's finance team for their rate. Never choose it yourself.
 
@@ -177,7 +183,13 @@ One number is easy to attack. Three cases show that you have thought about it. O
 | Benefit minus cost | **−376** | **+954** | **+2,704** |
 | ROI | −25% | 64% | 181% |
 
-In the low case, SteppeStar **loses** money. A nervous seller hides this column. A good architect puts it on the first page, because it tells everybody what to test.
+In the low case, SteppeStar **loses** money.
+
+"Can we put this column on the last page?" asks Sandeep.
+
+"Linda starts reading on the last page," says Arjun.
+
+It goes on the first one. That isn't only honest. This column tells everybody what to test.
 
 **The break-even point.** What must happen for benefit and cost to be equal?
 
@@ -208,7 +220,7 @@ A pilot is a decision that you prepare. You agree on the rule before you see the
 | Compare with | The other four vendors, without the check, in the same weeks |
 | Largest loss | 420 credits for the pilot, and part of SteppeStar's own 20 days |
 
-Two lines need attention. The **comparison** protects you from a false success. Perhaps all vendors get better in these weeks, for another reason. The **second check** protects the vendor. A check that moves work from Robert's team to somebody else is not a saving.
+Two lines need attention. The **comparison** protects you from a false success. Perhaps all vendors get better in these weeks for another reason, for example a new manual. The **second check** protects the vendor. For example, 10 more minutes for each of 60 certificates are 10 hours a week. Then the work has only moved from Robert's team to somebody else, and that's not a saving.
 
 Also ask the gatekeepers early. The check reads the list of equipment numbers through the shared integration. So the integration owner must agree before the build starts.
 
@@ -224,7 +236,7 @@ Be glad with Robert, and keep the end date. Three weeks can be luck, or the vend
 
 ## Get to the "yes"
 
-Numbers don't decide. People do. Before the meeting, each important person should already know the page. This is how Arjun, Robert and Sandeep share the talks.
+Numbers don't decide. People do. Before the meeting, each important person should already know the page. In the picture, look who asks Linda for the money in the end. It isn't Arjun:
 
 ```mermaid
 sequenceDiagram
@@ -252,7 +264,7 @@ sequenceDiagram
 
 ## A worked example: the one-page case
 
-This is the page that Linda gets the second time. You can copy the headings for your own case.
+This is the page that Linda gets the second time. The words "up to" are gone. You can copy the headings for your own case.
 
 ```text
 CHECK CERTIFICATES BEFORE THEY ARE SENT
@@ -297,7 +309,7 @@ Linda reads it and points at the minus sign. "You show me that I can lose 376."
 
 **The result of the pilot.** In six weeks the vendor sends 360 certificates. 50 come back. That is 50 ÷ 360 = **13.9%**, below the 15% rule and far below this vendor's 30%. The other four vendors move only from 27.5% to 26.9% in the same time. The extra time for the vendor is two minutes for each certificate. The rule says "go".
 
-**What isn't perfect.** After the rollout, the share for all vendors stays at **17%**, not 14%. Two vendors still use paper in an area without a network. Mohan, the project manager, asks for a new calculation instead of a nicer sentence:
+**The number that nobody liked.** After the rollout, the share for all vendors stays at **17%**, not 14%. Two vendors still use paper in an area without a network. Mohan, the project manager, asks for a new calculation instead of a nicer sentence:
 
 - 28% − 17% = 11 points, so 33 fewer returns a week.
 - 33 × 50 minutes = 27.5 hours = 34.4 credits a week.
@@ -310,7 +322,7 @@ Arjun sends this to Linda without being asked:
 
 Linda answers with one line: "Thank you. I believe your next page."
 
-**Check the benefit on fixed dates.** Agree on them at the start: after 3, 6 and 12 months, with an owner at the client. When the work ends earlier, as here, choose earlier dates.
+**Check the benefit on fixed dates.** Agree on them at the start, when nobody is afraid of the answer: after 3, 6 and 12 months, with an owner at the client. When the work ends earlier, as here, choose earlier dates.
 
 | Date | Question | Who answers |
 |---|---|---|

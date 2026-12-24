@@ -1,33 +1,38 @@
 LabFilm.kit("win-estimate", `
 # win-estimate | 🚗 | We forgot / the ferry
 @title 🚗 ⛴️ ⏱️
-- How long is the family trip? You add up every road. Then you reach the water. {hop 2}
-@stall
-r: A client wants a new approval page. How much work is it? {sign 📄 A new page}
-j: Easy. Ten days!
-r: Ten days for what? Tests? Data? The talks with the client? {sign ❓ What is inside?}
-p: My tea takes five minutes. With the milk boy's trip, or without? {table 🫖🥛}
-@compare 🔮 Estimate | 🎯 Target
-- An estimate is what you predict. A target is what somebody wishes. {left I predict} {right I wish}
-- Mix the two, and the wish becomes a promise. {right Becomes promise} {no right}
-- So first write down what is included. {left Scope written} {ok left}
-@map a 📋 Scope ; b 🕰️ Past job > d ⚖️ Compare ; c 🧩 Parts > d
-- No method is right alone. Take two that work differently. {hot a}
-- One looks at a finished job like this one. {b>d past} {hot b}
-- One splits the work into parts: low, likely and high. {c>d parts} {hot c}
-- If the two answers differ, one saw something the other missed. {hot d} {sign 🔎 Find the gap}
-@decide The client names a budget | 💰
-- Now you. The client wants to tell you the budget. You haven't estimated yet. What do you do?
-A Listen, then estimate = The first number you hear pulls yours towards it. C is better: estimate first.
-B Say one bare number = One number sounds like a promise. C is better: estimate first, then give a range.
-C* Estimate before hearing it = Good choice! Your number comes from the work, not from his wish.
-@place 📉 Low | 📊 Likely | 📈 High
-- Give a range, never one bare number. {hot 1} {hot 3}
-- Say why it could be high, and when you'll know more. {hot 3} {bubble 3 Old system?}
-- Say what's inside, use two methods, give a range. {rule Say what is inside. | Then give a range.}
-@lesson 🚗 | Say what is included. | Use two methods and compare. | And don't forget the ferry!
-r: Say what is included before you say a number.
-j: And check it with a second method that works differently.
-p: Five minutes for tea. Plus the milk boy! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- Four hours by car, says Dad. Then the road ends at the water. {hop 2} {shake 1}
+@scene office | Sandeep, head of sales ; Arjun, architect
+- Tuesday, four in the afternoon. A client wants one small page. {sign 📄 One approval page}
+Sandeep: John needs a number by five. Just a rough one!
+Arjun: Give me a minute. I'll ask four people. {look arjun}
+@bars Days of work, for the same page | Amit = 20 = 20 days | +Karan = 28 = 28 days | +Anjali = 38 = 38 days | +Swati = 60 = 60 days
+- Amit says twenty. {hot 1}
+- Karan says more, and Anjali even more. {cool 1} {show 2 3}
+- And Swati? Sixty. {show 4} {hot 4}
+@scene office | Amit, developer ; Karan, developer ; Anjali, developer ; Swati, testing
+Amit: I counted my own code.
+Karan: I counted the screens too.
+Anjali: And the list: who approved what, and when? {look anjali}
+Swati: And who tests all this? {look swati}
+- Everybody was right. They answered four different questions. {sign ❓❓❓❓ Four questions}
+@map a 📋 Same list > b 🕰️ Old job > d ⚖️ Compare ; a > c 🧩 All parts > d
+- So first, they agree what's included. {hot a}
+- Then they estimate in two ways: from an old job, and from all the parts. {b>d 46 days} {c>d 44 days}
+- The answers are close now. That's a good sign. {hot d} {sign Only 2 days apart}
+@decide The client's number is on the way | 🤫
+- Now you. Before you estimate, Sandeep says: I know what John has in mind! What do you do?
+A* Estimate first, hear it later = Good choice! A number in your ear pulls yours along.
+B Listen, it saves time = Then your number moves to John's wish. A is better: estimate first.
+C Take John's number = That's a wish, not the work. A is better: estimate first.
+@scene office | John, client ; Arjun, architect
+- Wednesday, a video call. Arjun gives a range, with the reason. {sign 📞 44 to 62 days}
+John: Clear. Go ahead! {hop john}
+- It took 53 days. They had all forgotten one monthly list. {num 53 | days, inside the range}
+- The range had room for it. {rule Say what's included. | Then give a range.}
+@lesson 🚗 | What's in, and what's out? | Two ways, one range. | And how do we cross the water?
+r: First say what's included.
+j: Then look at it in two ways.
+p: Four hours, Dad? With the ferry, or without? {hop thing}
+- Seven methods look at this small page. See on the page which one came closest to 53.
 `);

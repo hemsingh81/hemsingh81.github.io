@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How person-days become a price. Cost for each role, utilisation, team mix, reserve, other costs and margin, with the full price sheet for Lakeview Water and an honest look at discounts.
 ---
 
-This page shows how a number of person-days becomes a price that the client can accept and your company can live with. It matters for architects, because your choice of team changes the price more than most discounts do.
+A painter gives you a price for your cellar wall, and it's high. "My best people will do it," says the painter, and is proud of it. Would you pay for that? A software price often raises the same question, but nobody asks it aloud. After this page, you can turn person-days into a price and explain each part of it. And you'll have something better to offer than a discount.
 
 ## Learning objectives
 
@@ -80,7 +80,7 @@ They have until Monday. (Numbers of the story.)
 
 ## What one day really costs
 
-A person costs money every working day, but works for clients only on some of them. The rest is training, holidays, bids and waiting for the next project. **Utilisation** is the part of the available days that a client pays for.
+A person costs money every working day, but works for clients only on some of them. **Utilisation** is the part of the available days that a client pays for.
 
 This is the formula, with a developer at NeemTree as example:
 
@@ -88,9 +88,13 @@ This is the formula, with a developer at NeemTree as example:
 - Utilisation is 80%.
 - 19.2 ÷ 0.8 = **24 credits** for each day on a project.
 
+"Where do the other 4.8 credits go?" asks Arjun.
+
+"Into the days that no client pays for," says Ashok. "For example training, holidays, bids. And this meeting."
+
 If utilisation falls to 70%, the same day costs 27.4 credits. Nobody got a pay rise, and still the project became 14% more expensive. That is why management asks about "the bench" (people without a project).
 
-This table shows the cost rates for the Lakeview roles, in credits for each project day.
+Now compare the architect with the tester. The same day costs more than twice as much. These are the cost rates for Lakeview, in credits for each project day:
 
 | Role | Cost rate | Role | Cost rate |
 |---|---|---|---|
@@ -107,7 +111,11 @@ These two words are often mixed, also by managers. Take a cost of 60 and a price
 - Margin = (100 − 60) ÷ 100 = **40%**
 - Markup = (100 − 60) ÷ 60 = **67%**
 
-If you want a margin, divide. For a margin of 25%, the price is cost ÷ 0.75. If you add 25% to the cost, you get a margin of only 20%.
+"So we add 25% to the cost, and we have a margin of 25%," says Sandeep.
+
+"You have 20," says Ashok. "For example, 60 becomes 75. The 15 on top are a fifth of the price, not a quarter."
+
+If you want a margin, divide. For a margin of 25%, the price is cost ÷ 0.75.
 
 > **Mini-challenge:** the cost is 800 credits. Your manager wants a margin of 20%. A colleague calculates 800 + 20% = 960. What is right?
 
@@ -119,7 +127,7 @@ If you want a margin, divide. For a margin of 25%, the price is cost ÷ 0.75. If
 
 ## The four layers of a price
 
-This diagram shows how the layers build on each other, and who answers for each one.
+Look at the dotted lines first. They tell you who must answer when somebody asks about a layer.
 
 ```mermaid
 flowchart TB
@@ -137,7 +145,13 @@ flowchart TB
 - Layers 1 to 3 are facts and estimates. Layer 4 is a decision.
 - The margin is not all profit. It also pays for sales, offices and people without a project.
 
-Go through this list for layer 3, because something is usually missing:
+Layer 3 is the one with the holes. "Two people travel to the city," says Ashok. "Where do I find that?"
+
+"In the work," says Arjun.
+
+"Their days, yes. Not their plane."
+
+So go through this list each time, because something is usually missing:
 
 - Travel, visas and work at the client's place
 - Test systems, cloud, licences and AI tokens
@@ -147,13 +161,21 @@ Go through this list for layer 3, because something is usually missing:
 - Late payment: you pay salaries each month, but the client may pay after 60 days
 - Changes in exchange rates, when costs and price are in two currencies
 
-> **Limit:** this way starts from your cost. But the client doesn't pay for your cost. Clients pay for what the result is worth to them, and they compare you with others. So use the cost to find your lowest price, and look at value and market for the final one.
+> **Limit:** this way starts from your cost. But the client doesn't pay for your cost. Clients pay for what the result is worth to them, and they compare you with others. For example, outage messages take 32 days to build, but they can save the city hundreds of angry calls in one night. So use the cost to find your lowest price, and look at value and market for the final one.
 
 ## Change the team, not the estimate
 
 Back to Friday evening. The first plan had 342 days of senior developers and 126 days of developers. Arjun and Amit go through the parts again. They ask one question for each: *does this work need a senior person, or a senior review?*
 
-Simple screens, lists and forms need a review. The billing interface, payments and the field app need a senior. So they move 90 days.
+"The list of old bills," says Amit. "I've built twenty lists like that. I'd be bored by noon."
+
+"And we'd pay a senior rate for a bored person," says Arjun.
+
+"And the payments?"
+
+"Nobody gets bored there. One small error costs real money."
+
+So simple screens, lists and forms get a review. The billing interface, payments and the field app keep a senior. That moves 90 days.
 
 | Role | First plan, days | Final plan, days | Cost rate | First cost | Final cost |
 |---|---|---|---|---|---|
@@ -165,7 +187,7 @@ Simple screens, lists and forms need a review. The billing interface, payments a
 - This saves 1,080 credits of work. The reserve gets cheaper too, because its days cost the average rate.
 - Architect, project lead, product owner and senior developers now do 50% of the days. Before it was 59%.
 
-There is a border. If you go too far, the few seniors only review and answer questions. Then the work slows down, and you pay the saving back.
+There is a border. For example, one senior with six juniors reads code all day and builds nothing. The juniors wait for answers, and you pay the saving back.
 
 | Sign that the mix is wrong | What you see | What to do |
 |---|---|---|
@@ -186,9 +208,11 @@ A discount comes from the price, but the cost stays. So it is paid completely fr
 | 55,550 | −6% | 20.2% | 11,200 | −24% |
 | 53,190 | −10% | 16.6% | 8,840 | −40% |
 
-A price that is 10% lower costs 40% of the profit. Show this table to everybody who says "just a little discount".
+Sandeep reads the last line twice. "We give away a tenth of the price, and 40% of the profit is gone?"
 
-And what does the discount bring? At Lakeview, price counts for 30 of 100 points. Assume a common formula: lowest price ÷ own price × 30. Assume also that the lowest rival asks 52,000 credits.
+"The salaries don't get a discount," says Ashok.
+
+And what does the discount bring in points? At Lakeview, price counts for 30 of 100 points. Assume a common formula: lowest price ÷ own price × 30. Assume also that the lowest rival asks 52,000 credits.
 
 - With 59,100 we get 26.4 points.
 - With 55,550 we get 28.1 points.
@@ -213,7 +237,7 @@ sequenceDiagram
   S->>B: If this changes, the price is this
 ```
 
-The limit is agreed **before** the talk. And each lower price has a change next to it. Say it like this:
+The limit is agreed **before** the talk. If you ask Rajesh while the buyer waits on the phone, the answer is usually too friendly. And each lower price has a change next to it. Say it like this:
 
 > "We can lower the price, if something else changes too. We can move a function to the second release, or you can take over one of the risks. Which of the two fits you better?"
 
@@ -243,7 +267,7 @@ So long contracts need a rule. UK government guidance describes two ways. With *
 What does this mean for your price?
 
 1. Measure your own team first, on real work, from start to release.
-2. Offer to share a measured gain. Don't promise a gain that you hope for.
+2. Offer to share a measured gain. Don't promise a gain that you hope for. For example, a screen took 10 days and now takes 8. Then there are 2 days to share.
 3. Add the cost of AI tools and tokens to layer 3.
 
 You can say:
@@ -296,7 +320,7 @@ Was that a good trade? The first release is calmer, and money comes earlier. But
 
 **After six months.** The team now expects 1,174 days, less than the 1,200 in the offer. The city also paid 924 credits for a change. So Ashok expects a margin of about 23%. The reserve did its job: without it in the price, the 98 extra days would come out of the profit.
 
-**What still isn't perfect.** The cost rates come from last year. If salaries rise in spring, the margin falls below 23%. The contract runs for less than a year, so there is no rule for inflation in it.
+**What Ashok wrote on a yellow note.** The cost rates come from last year. If salaries rise in spring, the margin falls below 23%. The contract runs for less than a year, so there is no rule for inflation in it.
 
 ## What goes wrong
 

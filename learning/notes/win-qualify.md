@@ -5,7 +5,9 @@ date: 2026-12-24
 summary: How to decide in one hour if a bid is worth the work. Stop signs first, then a score with evidence, the real cost of a bid, and a kind way to say no.
 ---
 
-This page shows how to decide whether you answer an RFP. A bid costs weeks of your best people. So a clear "no" on day 3 is worth more than a tired proposal on day 25.
+Open your calendar and look at the last month. How many days went into work that nobody had ordered: a proposal, a demo, a quick estimate? And how many of those days brought a contract?
+
+After this page, you can decide in one hour if a bid is worth your days. And you can say no early, so that the client still wants to call you next time.
 
 ## Learning objectives
 
@@ -69,7 +71,9 @@ Rajesh closes the laptop. "Then we don't decide by feeling today. Show me the st
 
 ## Three gates, not one big moment
 
-This part shows when to decide. Shipley is a well-known training firm for bids. It suggests at least three decision points: go after it, bid, and check again before the full writing starts [1].
+"We have one gate," says Sandeep. "It's called the deadline."
+
+Three are better. Shipley, a well-known training firm for bids, suggests at least these decision points: go after it, bid, and check again before the full writing starts [1].
 
 Think of buying a house. First you ask if you want to live in this town. Then you visit the house. Before you sign, you check the roof.
 
@@ -88,7 +92,7 @@ flowchart TB
 
 - Gate 1 is cheap. It needs ten minutes and one honest person from delivery.
 - Gate 2 needs the one-page card and one hour.
-- Gate 3 is the one that most teams forget. After the client's answers, you know more than on day 3.
+- Gate 3 is the one that most teams forget. After the client's answers, you know more than on day 3. For example, one answer may say that nobody outside the country can work on the project.
 
 If the first time you hear about a bid is the RFP itself, you missed gate 1. That's not a stop sign, but it's a warning. Someone else may have talked to this client for a year.
 
@@ -108,9 +112,13 @@ A stop sign is a fact that ends the bid, or stops it until it's solved. Check th
 | Nobody owns the money | No budget, no sponsor, no date |
 | We can't earn anything, even if all goes well | A first look at price level and payment dates |
 
+Sandeep points at the fifth line. "We can still hire these people."
+
+"Good," says Anita. "Then write their names here."
+
 **The fair play rule.** Never use inside facts about a tender. If somebody sends you such facts, stop, don't pass them on, and tell your legal team. The rule differs by country, so this is general knowledge, not legal advice.
 
-A stop sign can sometimes be solved. A missing certificate may be fine if a partner has it. But solve it with a written answer, not with hope.
+A stop sign can sometimes be solved. For example, a missing certificate may be fine if a partner has it. But solve it with a written answer, not with hope.
 
 > **Mini-challenge:** your colleague worked for the client until last month and offers "a look at the budget notes". The bid has no other problem. What do you do?
 
@@ -142,7 +150,13 @@ Now you give points. Each line has a weight from 1 to 3 and a score from 0 to 3.
 
 The weights add up to 20. So the best result is 20 × 3 = 60 points.
 
-This picture shows how stop signs, points and borders work together. The borders of 65% and 45% are NeemTree's own rule. Choose yours from your own past bids.
+"Line 2, do we know Lakeview? Three points," says Sandeep.
+
+"What is their IT director worried about?" asks Anita.
+
+Sandeep thinks for a while. "One point."
+
+The points come second. A bid with a wonderful score can still end at the first question of this picture. The borders of 65% and 45% are NeemTree's own rule. Choose yours from your own past bids.
 
 ```mermaid
 flowchart TB
@@ -158,15 +172,17 @@ flowchart TB
 
 An open stop sign always becomes a condition, even when the points are high.
 
-**Let two people score alone.** Sales and delivery often know different facts. A big difference on one line shows you where to look.
+**Let two people score alone.** Sales and delivery often know different facts. For example, sales gives 3 points for free people. Delivery gives 0, because two of them start another project on Monday. A big difference on one line shows you where to look.
 
 > **Limit:** a score looks exact, but it's an opinion with numbers. If the team changes the weights until the answer is yes, throw the sheet away. Fix the weights once a year, not during a bid.
 
 ## The real cost of a bid
 
-"These people have no project now, so the bid is free." You'll hear this often, and it isn't true. This part shows a small calculation with your own history (numbers of the story).
+"These people have no project now, so the bid is free," says Sandeep.
 
-NeemTree looks back at 20 bids. Each took about 40 person-days.
+"Free?" asks Ashok from finance. "I pay them every month."
+
+So NeemTree looks back at its last 20 bids. Each took about 40 person-days (numbers of the story).
 
 | Kind of bid | Sent | Won | Win rate | Bid work for one win |
 |---|---|---|---|---|
@@ -177,7 +193,7 @@ What does this say?
 
 1. One win from a "cold" RFP costs four times more bid work.
 2. This work must be paid from the margin of the contract you win.
-3. Ten bids are a small number. So treat 10% as "low", not as an exact chance.
+3. Ten bids are a small number. So treat 10% as "low", not as an exact chance. For example, one more lucky win would make it 20%.
 
 **Be careful with averages from outside.** Loopio, which sells RFP software, reports an average win rate of 45% [2]. That comes from teams in its own yearly report. It says little about your market. Count your own bids.
 
@@ -187,7 +203,7 @@ Say it to a manager like this:
 
 ## Questions that make the yes honest
 
-Good questions turn a zero into real knowledge. Two short lists are common in sales. Use them as a reminder, not as an interview.
+Good questions turn a zero into real knowledge. For example, you ask which date can't move, and you learn that the old contract ends in June. Now you also know why they buy. Two short lists are common in sales. Use them as a reminder, not as an interview.
 
 - **BANT:** budget, authority (who decides), need, timeline.
 - **MEDDIC:** metrics (what result do they count?), economic buyer, decision criteria, decision process, identify pain, champion (a person inside who wants you). It comes from the software company PTC in the 1990s [3].
@@ -212,7 +228,9 @@ You lose 3 points: 38 of 60 = 63%. The clear yes becomes a yes with conditions. 
 
 ## A good no keeps the door open
 
-Silence is the worst answer. The buyer waits, and remembers it. A good no has four parts: thanks, the decision, one honest reason, and what you can do.
+"In nine days they'll see that we sent nothing," says Sandeep. "That's an answer too."
+
+"It's the worst one," says Rajesh. The buyer waits, and remembers it. A good no has four parts: thanks, the decision, one honest reason, and what you can do.
 
 ```text
 Subject: Your RFP for the online shop: our decision
@@ -280,9 +298,11 @@ Signed         Rajesh
 
 Sandeep isn't happy about the retailer. But the letter goes out the same day, and Susan answers: "Thank you for being so clear. We'll call you earlier next time." Perhaps they will, perhaps not.
 
-What still isn't perfect: point 2 stays at 1. Nobody can repair a missing year of talks in five weeks. The team can only write an answer that shows it has listened. That's [Chapter 3](#win-response).
+One number worries Arjun: point 2 stays at 1. Nobody can repair a missing year of talks in five weeks. The team can only write an answer that shows it has listened. That's [Chapter 3](#win-response).
 
 ## What goes wrong
+
+Rajesh reads the second line twice. "I'd never do that," says the CEO. For a moment, everybody looks at the table.
 
 | Mistake | What you see | What to do |
 |---|---|---|

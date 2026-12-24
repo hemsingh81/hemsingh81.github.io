@@ -1,33 +1,36 @@
 LabFilm.kit("win-business-case", `
 # win-business-case | ☕ | Borrow the machine, / count the queue
 @title ☕ 🚶 ⏱️
-- A new coffee machine will save time, says the office. How much? Nobody has counted. {shake 2}
+- A new coffee machine will save us hours! How many? Everybody looks at the ceiling. {hop 3}
+@scene plant | Linda, contracts ; Robert, head of completions ; Arjun, architect
+- A gas plant. For every tested part, somebody sends a paper. Many papers come back with mistakes. {sign 📄 300 papers a week}
+Arjun: Our automatic check saves up to 96 hours a week! {sign ⏱️ Up to 96 hours!}
+Robert: Wonderful! When can you start? {hop robert}
+Linda: Up to? What's the lowest number? {look linda}
+Linda: And how can I stop it if it doesn't work? {sign ✋ How can I stop it?}
+- Arjun has no answer. {look arjun}
 @stall
-r: A gas plant gets about 300 certificates a week. Many come back with mistakes. {num 300 | certificates a week}
-j: A tool that checks them will save a fortune!
-r: Maybe. What does the problem cost today? {sign ❓ Cost today}
-p: You say a second stove saves time. How long do people wait now? {table 🫖⏳}
-@map a 📏 Measure > b 🎯 Change > c ⚖️ Costs > d 📄 Decide
-- First measure the cost today, together with the client. It's called a baseline. {hot a}
-- Say what will change, by how much, and until when. {a>b goal} {hot b}
-- Compare that with all costs, also the client's own time. {b>c add all} {hot c}
-- Then people decide, and the client's owner presents it. {c>d one page} {ok d}
-@place 📉 Low | 📊 Likely | 📈 High
-- One number is easy to attack. Show three cases. {show 1}
-- The low case can even lose money. {no 1} {bubble 1 We could lose}
-- It shows what must be true for the idea to work. {hot 1}
-@decide Before you spend it all | 🧪
-- Now you. The idea looks good, but one part is risky. What do you do?
-A Build it all now = If it fails, all the money is gone. B is better: test a small part.
-B* Pilot with a stop rule = Good choice! You agree when to stop before you see the result.
-C Promise the high case = The client will ask for it later. B is better: test first.
-@compare 🧪 A pilot | 🏗️ Build all
-- A pilot costs little, and it can stop early. {left Cheap stop} {left Real numbers} {right One big step}
-- But it takes weeks before the big gain starts. {left Takes weeks} {right Big risk}
-- Measure first, count every cost, test cheaply. {rule Measure first. | Then test cheaply.}
-@lesson ☕ | Count before you promise. | Test the risky part small. | Borrow the machine first
-r: Without a baseline, nobody can prove a benefit.
-j: And count every cost, also the client's own time.
-p: I borrowed a stove for a month. The queue hardly moved! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: Then we guess a better number!
+p: Guess? I put one bean in a jar for each guest. In the evening, I count beans. {table 🫘🫙}
+@bars Hours in one week | The guess = 96 = up to 96 | +Counted: lost today = 70 = 70 | +Perhaps saved = 35 = 35
+- So Robert's team counts for two weeks. The problem costs 70 hours a week. {show 2} {hot 2}
+- The check may save half of that. {show 3} {hot 3}
+@scene office | Linda, contracts ; Arjun, architect
+Linda: Here's a minus. You show me that I can lose 376! {sign ➖ 376 in the low case}
+Arjun: Yes. If too few mistakes disappear, you lose. I want you to know it. {look arjun}
+- Linda puts down the pen, and reads the page again. {look linda}
+@decide The idea can win or lose | ⚖️
+- Now you. The likely case is good, the low case isn't. What do you ask Linda for?
+A The money for everything = If it fails, all of it is gone. C is better: a small test first.
+B Nothing, it's too risky = Then the 70 hours stay. C is better: a small test first.
+C* A small test, with a stop = Good choice! You agree on the stop rule before you see the result.
+@bars Papers that come back, of 100 | Before = 30 = 30 | The rule: go = 15 = 15 or less | +In the test = 13.9 = 13.9
+- One vendor tests it for six weeks. The rule says: 15 or less, and we go on. {hot 2}
+- 13.9! {show 3} {hot 3}
+- It's a yes, and Linda trusts it. {rule Count first. | Then test the risky part.}
+@lesson ☕ | Count the problem first. | Show the low case, too. | One bean for each guest
+r: Count what the problem costs today.
+j: And show the case where you lose.
+p: Yesterday I had 60 beans. Then my goat found the jar! {hop thing}
+- On the page, the real gain is smaller than planned. And Linda says thank you.
 `);

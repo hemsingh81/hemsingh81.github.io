@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: Seven contract models, who carries the risk in each one, and how to handle change without fights. With the same project calculated in four models and a complete change request.
 ---
 
-This page explains the usual contract models and a fair way to handle change. It matters because most fights with clients are not about bad work. They are about work that nobody wrote down.
+"Sure, it's small." It's a friendly sentence, and everybody in the call likes you for it. The bill comes months later, and often it goes to a person who wasn't in the call. After this page, you can choose a contract model that fits the risk. And you can say something that is just as friendly, and much cheaper.
 
 This is general knowledge, not legal advice. For a real contract, ask your legal team.
 
@@ -80,7 +80,7 @@ Mohan looks at the box on the screen. This time, the answer is not "sure". (Numb
 
 ## Seven models and their risks
 
-This table gives you a first overview. "Main risk" means: who pays when the work is larger than expected.
+Think of a taxi. With a meter, a traffic jam costs you: that's time and materials. With an agreed price to the airport, the same jam costs the driver: that's a fixed price. So read the third column first. "Main risk" means: who pays for the jam, when the work is larger than expected.
 
 | Model | Good when | Main risk on | Watch out for |
 |---|---|---|---|
@@ -94,7 +94,7 @@ This table gives you a first overview. "Main risk" means: who pays when the work
 
 CarePetal is an example of the capacity model: it has its own engineers and releases every two weeks. A fixed scope for a year would only slow it down.
 
-This path helps you to find a first candidate:
+To find a first candidate, answer one question honestly: is the scope clear? "We'll see on the way" means no.
 
 ```mermaid
 flowchart TB
@@ -110,7 +110,7 @@ flowchart TB
 
 You can also mix models. A common way is discovery on time and materials, and then a fixed price for each release.
 
-> **Limit:** an outcome contract sounds modern, but be careful. If the goal is "20% fewer calls" and the city raises the water price, calls go up. Accept it only when you can influence the result, and when the start value is measured.
+> **Limit:** an outcome contract sounds modern, but be careful. For example, the goal is "20% fewer calls". Then the city raises the water price, and calls go up. Your work was good, and you don't get paid for it. Accept it only when you can influence the result, and when the start value is measured.
 
 ## One project in four models
 
@@ -133,7 +133,15 @@ In each field you see what the city pays in credits, and NeemTree's margin.
 | 1,300 days | 55,550 · 14.2% | 59,722 · 20.2% | 55,550 · 14.2% | 57,216 · 16.7% |
 | 1,450 days | 55,550 · 5.2% | 65,980 · 20.2% | 55,550 · 5.2% | 59,714 · 11.8% |
 
-Read it line by line:
+"Say we finish early, with 1,000 days," says Mohan. "Which model do I want then?"
+
+"The fixed price," says Arjun. "32.2% margin in place of 20.2."
+
+"And with 1,450 days?"
+
+"Then you want time and materials. But you must choose before you know."
+
+That's the whole problem of this table. Now column by column:
 
 - **Fixed price** rewards good work and punishes a bad estimate. The city has a safe number, but it pays the reserve even if nothing goes wrong.
 - **T&M** gives the supplier the same margin always. So the client asks: "Why should you hurry?" Show progress often.
@@ -148,15 +156,19 @@ Not really. You carry the full risk above the cap, but you lose the reward below
 
 </details>
 
-**Look at the cash too.** Lakeview pays for each accepted release. By the end of month 5, NeemTree has worked 576 days. That is about 19,200 credits of cost. Until then, only 10% of the price has arrived, 5,555 credits. So NeemTree pays more than 13,600 credits in advance. Tell finance early.
+**Look at the cash too.** Lakeview pays for each accepted release. By the end of month 5, NeemTree has worked 576 days. That is about 19,200 credits of cost. Until then, only 10% of the price has arrived, 5,555 credits. So NeemTree pays more than 13,600 credits in advance. The project is healthy, and the bank account is not. Tell finance early.
 
 ## Agile work inside a contract
 
 Many clients want a fixed price *and* a flexible backlog. This can work with three ideas.
 
-**1. Fix time, cost and quality. Let the functions move.** The DSDM method does this with four groups: must, should, could, and won't this time. Its guidance says that must-haves typically take no more than 60% of the effort, and could-haves around 20%. If all is a "must", nothing can move.
+**1. Fix time, cost and quality. Let the functions move.** The DSDM method does this with four groups: must, should, could, and won't this time. Its guidance says that must-haves typically take no more than 60% of the effort, and could-haves around 20%. For example, paying a bill is a must. Choosing a colour for the page is a could.
 
-**2. Swap for free.** Jeff Sutherland, one of the authors of Scrum, calls it "change for free". The client may put in something new if something of the same size goes out that hasn't started yet. In the same idea, the client may stop early and pays a fee. The often named 20% of the remaining price comes from one example. It isn't a standard.
+"One of my clients had forty wishes," says Mohan, "and forty musts."
+
+"Then nothing could move," says Arjun. "Except the date."
+
+**2. Swap for free.** Jeff Sutherland, one of the authors of Scrum, calls it "change for free". The client may put in something new if something of the same size goes out that hasn't started yet. It works like a full suitcase: the second coat goes in when the boots come out. In the same idea, the client may stop early and pays a fee. The often named 20% of the remaining price comes from one example. It isn't a standard.
 
 **3. Pay for working releases, not for sprints.** UK government guidance on agile contracts says this clearly. It also says that the client keeps the backlog, and that the contract should allow an exit after a sprint cycle without high cost.
 
@@ -164,7 +176,7 @@ Many clients want a fixed price *and* a flexible backlog. This can work with thr
 
 ## Change control that people accept
 
-A **change request** is not a weapon. It's a decision paper. This is the path:
+A **change request** is not a weapon. It's a decision paper. Look where the word "work starts" stands in the path: at the very end.
 
 ```mermaid
 flowchart TB
@@ -181,9 +193,9 @@ flowchart TB
 Four habits make it easy:
 
 1. **Agree it in week 1.** Show the path in the kick-off, with an invented example.
-2. **Give the client an allowance.** For example 20 days for small wishes. Use it openly, and report the rest each month.
+2. **Give the client an allowance.** For example, 20 days for small wishes. Use it openly, and report the rest each month.
 3. **Write down free work too.** "This one is on us, 2 days." Then both sides see the total.
-4. **Never blame the person who asked.** A wish is information about a need.
+4. **Never blame the person who asked.** A wish is information about a need. For example, somebody who wants an export to a spreadsheet may only miss one number on the page.
 
 Say this when somebody asks for "only a small thing" in a call:
 
@@ -201,7 +213,7 @@ Not a full one. Take it from the allowance, and write one line in the list: date
 
 ## The clauses that an architect should read
 
-You don't have to be a lawyer. But you must know the lines that your team lives with. This table shows which ones, and the question to ask.
+You don't have to be a lawyer. But you must know the lines that your team lives with. For example, the client's tester is away for three weeks. Without a time limit for acceptance, your payment is away too. Take the questions in the middle column to your legal team.
 
 | Clause | Your question | A better version |
 |---|---|---|
@@ -258,7 +270,7 @@ Robert signs option B. The box is no longer small, but everybody knows its size.
 
 **And the 46 days?** Mohan and Linda go through the nine lines. For four of them, 24 days, there are e-mails from SteppeStar that clearly ask for the work. Linda takes these to a late approval, and SteppeStar pays them. The other 22 days stay with NeemTree. Mohan writes both numbers into the monthly report.
 
-**What still isn't perfect.** The project is still two weeks behind, and one of Robert's people now says: "With you, everything needs a form." Mohan answers with the allowance: 15 days for small wishes, without a form, only with a line in the list.
+**One sentence still hurts.** The project is still two weeks behind, and one of Robert's people now says: "With you, everything needs a form." Mohan answers with the allowance: 15 days for small wishes, without a form, only with a line in the list.
 
 ## What goes wrong
 

@@ -5,7 +5,9 @@ date: 2026-12-24
 summary: The map of the track. Follow NeemTree Digital from the first sign of a need to the signed contract, see the crisis of each of the 15 chapters in one line, and choose your reading order.
 ---
 
-This page is the map of the track "Winning the work". It matters because many good engineers know how to build, but nobody has shown them how the work arrives. After this track, you can help to bring it.
+A mail arrives on Monday morning. It has seven files, a date in five weeks and one sentence from your head of sales: "Can you look at this before lunch?"
+
+Many good engineers know how to build. But nobody has shown them what happens between such a mail and a signed contract. After this page, you know the way, and you know which chapter helps you today.
 
 ## Learning objectives
 
@@ -28,9 +30,9 @@ The people and companies are invented. Public cases are marked, and they have so
 
 **Lakeview Water** is a city water company with about 90,000 households. It wants a portal for its customers: bills, payments, outage messages and moving house. It also wants work orders for its field teams. The old billing system must stay. The budget is fixed and named, and the answer is due in five weeks. Price counts 30 of 100 points.
 
-Two people there matter most. **James** works in procurement and guards the rules. Questions go to James in writing, and all bidders get the answers. **Jennifer** is the IT director and must live with the result.
+Two people there matter most. **James** works in procurement and guards the rules. "Just one quick question," says a bidder on the phone. "Of course," says James. "In writing, please. All bidders will get the answer." **Jennifer** is the IT director and must live with the result.
 
-This is how the bid moves through the chapters:
+Follow the bid from the top, and look for the place where two things happen at once:
 
 ```mermaid
 flowchart TB
@@ -45,7 +47,7 @@ flowchart TB
 ```
 
 - Chapters 3 and 4 happen at the same time. One is about the text, the other about the solution.
-- A mistake in an early box becomes expensive in a later one. Chapter 11 shows this well.
+- A mistake in an early box becomes expensive in a later one. For example, one friendly sentence in the talk of chapter 10 can cost a week of worry in chapter 11.
 
 You'll also meet the three clients of the first track again. SteppeStar Energy builds a gas plant, Harbor & Pine manages investments, and CarePetal makes software for clinics. They show the second way: finding work at a client you already have. [One company, three clients](#dl-story) introduces them.
 
@@ -94,7 +96,7 @@ Then test yourself with the [40 interview questions](#win-interview).
 
 ## The second way: RADAR
 
-Most readers of this page don't work in sales. But architects, analysts and developers hear things that sales never hears. Chapter 12 gives you a habit for this, called RADAR:
+Most readers of this page don't work in sales. But architects, analysts and developers hear things that sales never hears. For example, a nurse at a clinic tells a tester: "We print this list every evening and type it in again." That isn't a complaint. It's a sign. Chapter 12 gives you a habit for such moments, called RADAR:
 
 | Letter | Step | In one line |
 |---|---|---|
@@ -106,11 +108,11 @@ Most readers of this page don't work in sales. But architects, analysts and deve
 
 You use it again in chapters 13 and 14. If you know the page [Turning ideas into client projects](#daily-client-ideas-to-projects), you know the short version already.
 
-> **Limit:** noticing work isn't a reason to sell in every meeting. First deliver what you promised. A client with a late project doesn't want a new idea.
+> **Limit:** noticing work isn't a reason to sell in every meeting. A client with a late project doesn't want a new idea. First deliver what you promised.
 
 ## Where to begin
 
-Choose the line that fits your week. Three or four chapters are enough for one month.
+"Must I read all 15?" asks almost everybody. No. Choose the line that fits your week. Three or four chapters are enough for one month.
 
 | Your situation | Read in this order |
 |---|---|
@@ -124,7 +126,7 @@ Choose the line that fits your week. Three or four chapters are enough for one m
 
 If nothing is urgent, read from chapter 1 to 15. Two chapters a week is a good speed.
 
-While you read, keep one card for a real request or a real sign in your work:
+While you read, keep one card for a real request or a real sign in your work. A sign can be small, for example one sentence in a call: "We still do this by hand."
 
 ```text
 MY OWN CASE
@@ -138,9 +140,9 @@ What I'd do differently after this chapter:
 
 ## Three honest rules
 
-**Promise only what you believe.** A sentence in a proposal can become part of a contract. Some cases in chapter 15 began with a date that sounded nice.
+**Promise only what you believe.** A sentence in a proposal can become part of a contract. For example, "It works on every phone" is quick to write, and somebody must then test every phone. Some cases in chapter 15 began with a date that sounded nice.
 
-**Win in a fair way.** Don't use inside facts about a tender, give no gifts that break a rule, and carry no secrets from one client to another. These chapters explain legal points in a simple way. They aren't legal advice, so ask your legal team.
+**Win in a fair way.** Don't use inside facts about a tender, give no gifts that break a rule, and carry no secrets from one client to another. If you begin with "I shouldn't tell you this, but", stop there. These chapters explain legal points in a simple way. They aren't legal advice, so ask your legal team.
 
 **Be careful with popular numbers.** Win rates and "a new client costs five times more" are repeated everywhere, often without solid data. The chapters name the source, or they leave the number out. Your own past results are the best numbers that you have.
 

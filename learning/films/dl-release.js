@@ -1,33 +1,32 @@
 LabFilm.kit("dl-release", `
 # dl-release | 🚙 | Find reverse gear / before the narrow lane
-@title 🚙 🔙
-- Your uncle drives into a narrow lane. A cow sits ahead. Where is reverse? {shake 1}
+@title 🚙 🐄
+- Uncle drives into a narrow lane. There stands a cow. And now he looks for reverse gear! {shake 1}
+@scene office | Mohan, project manager ; John, investment operations ; Swati, testing lead ; Amit, senior developer
+Mohan: 96 percent of the tests pass. We are green! {num 96% | of the tests pass}
+John: Good. Our managers already know: we start on Monday. {sign 📅 Start on Monday}
+Swati: And if it fails on Monday? How long does it take to go back? {sign 🔙 How long?}
+Amit: Maybe an hour? We've never tried it. {look amit}
+John: Maybe? {look john}
+@time 2:20 🏃 Must start | +2:30 📥 Data comes | 6:00 ⏰ Reports due
+- On Friday they try it. The old way takes one person 3 hours and 40 minutes. {hot 3}
+- So that person must start at 2:20. {hot 1}
+- But the data comes at 2:30. There is no way back at all. {show 2} {no 1}
 @stall
-r: Going live can be like that. We switch users to the new system. {sign 🚀 Go live}
-j: We tested it. Why think about going back?
-r: Because a way back that nobody tried is only a hope. {sign 🔙 Tried the way back?}
-p: My uncle hoped too. The cow didn't move. {table 🐄🚙}
-@map a 🧪 Checks > b 🧑‍💼 Users > c ⚖️ Decide > d 🚀 Live
-- Quality gates come first. Each needs proof and an owner. {hot a}
-- Then users try their real work, and say yes or no. {a>b try it} {ok b}
-- One named person decides, using rules agreed weeks before. {b>c proof} {hot c}
-- Then you go live, with the way back already practised. {c>d go} {ok d}
-@place 1 | 🧑‍💻 Builders | +⏰ Reports
-- After go-live, the builders stay close and fix fast. {bubble 1 We're here}
-- Here, the reports must be ready by 6:00 each morning. {show 2} {bubble 2 By 6:00}
-- Extra care ends when agreed facts are true, not when people tire. {sign ✅ Ends on facts}
-@decide Testing was cut to keep the date | 📅
-- Now you. Time ran out, and one part isn't tested. What do you do?
-A Say nothing and hope = Then users find the fault first. B is better: name it openly.
-B* Name it, owner accepts = Good choice! The risk has a name, and the right person takes it.
-C Test it on real users = Then they pay for the surprise. B is better: name the untested part.
-@compare 🔙 Practised way back | 🧾 It costs
-- If it fails, you return calmly, and nobody panics. {left Calm return} {left Users keep working}
-- But practice takes a day that looks wasted. {right A day to practise} {right Old system stays}
-- Remember this. {rule Decide on proof, | and practise the way back.}
-@lesson 🚙 | Decide on proof. | Agree the rules early. | Know where reverse is
-r: Decide on proof, not on hope or the date.
-j: Agree the rules early, and practise the way back.
-p: My uncle found reverse. On Tuesday. The cow had gone home! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: But the new reports are good!
+p: Uncle's car is good too. The cow doesn't care. {table 🚙🐄}
+@decide Friday evening. Start on Monday? | 📅
+- Now you. The managers expect Monday. What do you tell John?
+A* One week later, old and new together = Good choice! Two people make the old reports too. Then you only send the other files.
+B Start, the tests are green = It may go well. But on a bad morning, John has nothing to send. A is better.
+C Test until everything passes = Then you still can't go back. A is better: one week, old and new together.
+@scene office | John, investment operations ; Amit, senior developer
+- One week later. They have practised the way back, twice. {before 3 h 40 min} {after 15 min}
+Amit: We need 15 minutes now. And we know when to decide: at 5:15. {hop amit}
+John: Then I say: go! {rule A way back that nobody tried | is only a hope.}
+@lesson 🚙 | Decide on proof, not on the date. | Practise the way back. | Find reverse before the cow
+r: Decide on proof, and not on the date.
+j: And practise the way back before you need it.
+p: Uncle found reverse after an hour. The cow had gone home! {hop thing}
+- On the page, a bad morning comes. The way back is ready. And somebody waits too long.
 `);

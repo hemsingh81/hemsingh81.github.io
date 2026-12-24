@@ -1,33 +1,36 @@
 LabFilm.kit("win-response", `
 # win-response | 🫙 | The perfect jam, / the missing form
 @title 🫙 📋 ❓
-- You make the best jam in town. The market says no, because one form is missing. {shake 2}
+- You make the best jam in town. But the market says no. One form is missing. {shake 2} {hop 3}
+@scene office | Anita, head of delivery ; Divya, leads the bid ; Arjun, architect
+- A long offer for a city water company. Today, Anita plays the client. {sign 📄 71 pages, 6 writers}
+Anita: We are a leading company with 400 experts. Modern cloud technology... {table 📄📄📄👓}
+Anita: Stop. My street has no water. Do I get a message or not? {look anita}
+- Nobody answers. {look divya}
+Arjun: It's on page 52. {sign 📄 See page 52}
+Anita: I'm on page 23. That's 2 points of 8. {num 2 | points of 8}
 @stall
-r: At NeemTree, six people wrote a long answer for a water company. {sign 📄 71 pages, 6 writers}
-j: Great! More pages means more points.
-r: The buyer has a score sheet. He looks for answers, not pages. {sign 🧾 Score sheet}
-p: A customer asks, is there sugar? Do you tell him your family history? {table 🍬❓}
-@map a 📋 List all > b 👤 One owner > c ✍️ Write > d 👀 Others score
-- First, list every must from the request in one table. {hot a}
-- Each line gets one owner, one name. {a>b one name} {hot b}
-- Then the writers write, each their own lines. {b>c start} {hot c}
-- People who didn't write it score the draft, twice. {c>d draft} {hot d}
-@place 1️⃣ Answer | 2️⃣ How | 3️⃣ Proof | 4️⃣ Limit
-- Every answer has the same order. Start by answering the question. {hot 1}
-- Then how you do it, and your proof. {hot 2} {hot 3}
-- Then say what you can't do. It makes the rest believable. {hot 4} {ok 4}
-@decide A reviewer finds weak text | 🌙
-- Now you. It's late, and a reviewer finds a weak answer. What should she do?
-A* Comment, don't rewrite = Good choice! The owner fixes it, and one voice stays.
-B Rewrite it all tonight = Then the owner doesn't know what changed. A is better: write a comment.
-C Say nothing, it's late = The buyer will find the weak part anyway. A is better: write a comment.
-@compare 📅 Finish early | 🔥 Last minute
-- Stop changing the text in week 4, and upload 2 days early. {left Calm checks} {left Time to fix}
-- It means less time to write. But a late upload can lose everything. {right Upload fails} {right No time left}
-- Answer first, one owner, finish early. {rule Answer the question first, | and finish early.}
-@lesson 🫙 | One owner for every line. | Answer the question first. | Don't forget the jam form!
-r: Give every requirement one owner, and let others score the draft.
-j: And answer the question in the first sentence.
-p: My sugar answer is now one word. The queue moves! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: A customer asks: is there sugar in it? Do I begin with my grandfather? {table 🍬👴}
+j: No! First say yes. Grandfather comes later.
+@compare 🥱 The old answer | 💧 The new answer
+- The old answer talks about us. {left 400 experts} {left Best practice}
+- The new one begins with the customer: you get a message within 10 minutes. {right Message in 10 minutes} {right How, and a test}
+- And it says what we can't do. The next reader gives 7 points. {right Our limits} {sign 7 points of 8}
+@decide Requirement 31 has no answer at all | 📋
+- Now you. Two people thought that the other one had it. How do you stop this?
+A Write more pages = Then the hole is only harder to find. C is better: one name for each line.
+B Tell all to be careful = Still nobody knows who writes it. C is better: one name for each line.
+C* One list, one owner per line = Good choice! Now each empty line has a name beside it.
+@time Day 20 ✋ Text stops | +Day 23 📤 Upload | +Day 24 📬 Receipt
+- After day 20, nobody changes the text. {hot 1}
+- Sandeep sends it on day 23, two days early. And then the receipt comes. {show 2} {show 3}
+@scene office night | Sandeep, head of sales ; Divya, leads the bid
+Sandeep: Divya! One form is an old version! {shake sandeep} {table 📄❗}
+Divya: And today isn't the last day. {sign 📅 One day left}
+- They send the right form, and go home. {rule Answer the question first. | And finish two days early.}
+@lesson 🫙 | One owner for each line. | The first sentence answers. | Good jam. And the form?
+r: Give each line one owner.
+j: And answer in the first sentence.
+p: The jam is good. But first, show me the form! {hop thing}
+- Read both answers on the page. Which sentence would you cut first?
 `);

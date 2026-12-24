@@ -1,32 +1,34 @@
 LabFilm.kit("dl-story", `
 # dl-story | 🚌 | Two teachers, / and no school bus
 @title 🚌 ❓
-- Forty children wait at the school gate. Two teachers smile. Where is the bus? {hop 1}
+- Forty children wait at the school gate. Two teachers smile. And where is the bus? {hop 1}
+@scene site | Robert, head of completions
+- For 12 weeks, the report was green. Then Robert talks to a supplier on the building site. {sign 🟢🟢🟢 12 green weeks}
+Robert: So nothing from you has arrived at NeemTree? Not one record? {look robert}
+@scene office | Robert, head of completions ; Mohan, project manager ; Arjun, architect
+Robert: Your report says green. The people here say no. Who is right? {sign 📞 Robert calls}
+- In Jaipur, it's very quiet. {dark}
+Mohan: But I wrote it down! Page four, line nine. {dark off} {sign 📄 Page 4, line 9}
+Arjun: Why not on page one? {look arjun}
+@map a 👷 Team > b 📄 Report > c 🏗️ Robert
+- The whole team knew about the problem. But the report hid it on page four. {a>b late} {hot b}
+- And Robert saw only the green colour. Nobody lied. {b>c green} {no c} {sign The gap is between people}
 @stall
-r: Each teacher thought the other one had booked it. {sign 🚌 Who booked it?}
 j: Then somebody was careless!
-r: No. Both were busy. One question was never asked.
-p: My milk boy and his brother once did this. Two shops, no milk. {table 🥛❓}
-@map a 🤝 Sales > b 👷 Team > c 🧑 Client
-- IT projects get into trouble the same way. The trouble sits between people. {a>b a date?}
-- A date passes from one person to another, and nobody checks it. {b>c will do} {hot b}
-- The report stays green, which means all is fine. But it isn't true. {sign 🟢 All fine?} {no c}
-@place 🛢️ Energy | 💰 Investing | 🩺 Clinics
-- Our company is NeemTree, in Jaipur. It has three very different clients. {bubble 1 Gas plant}
-- One habit helps the first client, and can hurt the next one. {ok 1} {no 2}
-- So each chapter shows one trouble, and a way to handle it. {sign One trouble, one way}
-@decide Nobody said who books the bus | 🚌
-- Now you. You see a job that two people share. What do you do?
-A Trust that someone did it = That's how the bus was missed. B is better: ask who owns it.
-B* Ask who does it = Good choice! One small question, asked early, saves the whole trip.
-C Do it silently yourself = Then you may get two buses. B is better: ask who owns it.
-@compare 🙋 Asking helps | 🧾 It costs
-- You find the gap early, when it's still small. {left Gap found early} {left Clear owner}
-- But you must ask simple questions, and may look silly. {right Feel a bit silly} {right Takes a minute}
-- So look in the places between people. {rule Look between people, | and ask who does it.}
-@lesson 🚌 | Look between people. | Ask who owns each job. | Who booked the bus?
-r: Look for trouble between people, not only inside the code.
-j: And ask who owns each job, even when it feels silly.
-p: Who booked the bus? I'm asking now. Yesterday I brought no milk! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: Two teachers, both busy. Each one thought: the other one books the bus! {table 🙋🚌🙋}
+@decide One job, two people | 🚌
+- Now you. Two people share one job, and nobody talks about it. What do you do?
+A Trust them, say nothing = Each of them trusts the other one, too. B is better: ask who does it.
+B* Ask who does it, and when = Good choice! It feels a little silly. But the bus comes.
+C Do it yourself, quietly = Then maybe two buses come. B is better: ask who does it.
+@place 🚆 Energy | 🥖 Investing | 🩺 Clinics
+- Our three clients have three favourite questions. Will it be ready? {bubble 1 Will it be ready?}
+- What can I use tomorrow? {bubble 2 And tomorrow?}
+- Can we trust it? {bubble 3 Can we trust it?}
+- Not one of them asks about technology. {rule Look between the people. | That's where the trouble starts.}
+@lesson 🚌 | Look between the people. | Ask who does it, and when. | So, who books the bus?
+r: Most projects don't fail because of technology. Look between the people.
+j: And ask aloud who does it, and when.
+p: The bus? I thought you booked it! {hop thing}
+- On the page, sixteen troubles wait. Which one is yours?
 `);

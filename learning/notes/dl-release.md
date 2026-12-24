@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How to decide that software is ready, go live without a bad surprise and look after it in the first weeks. With quality gates, user acceptance, a go/no-go sheet, a tested way back and clear rules for the end of extra support.
 ---
 
-This page takes you from "the developers are finished" to "the operations team runs it alone". Most of the pain in a project is felt in these few weeks, so a clear plan here protects everybody.
+Take ten seconds and name the person who says "go" or "stop" for your next release. One name. If your answer was "the team", or "well, usually...", you're not alone. After this page, you can decide with proof that software is ready, take it live, and hand it to the people who run it.
 
 ## Learning objectives
 
@@ -70,7 +70,7 @@ John is not happy. The senior managers expect Monday. What should the team do no
 
 ## Build quality gates that ask for evidence
 
-The diagram shows five gates between a finished change and a stable service.
+Five gates stand between a finished change and a stable service. Look at the way back: who fails at gate 4 starts again at gate 3.
 
 ```mermaid
 flowchart TB
@@ -89,7 +89,7 @@ flowchart TB
 - A tool can check most of gates 1 and 2.
 - Gates 3, 4 and 5 involve the client, so their criteria need the client's agreement.
 
-For each gate, write the three parts that the table shows.
+For each gate, write a question, the evidence and a name. The name is the part that people forget.
 
 | Gate | Question | Evidence | Who decides |
 |---|---|---|---|
@@ -99,7 +99,13 @@ For each gate, write the three parts that the table shows.
 | 4 · Go-live | Is the risk acceptable? | UAT signed, rollback time measured | Client's owner |
 | 5 · End of hypercare | Can operations run it alone? | Agreed days without a serious incident | Client's owner and operations |
 
-**A percentage is weak evidence.** "96% of tests pass" says nothing about the 4% that fail. They could be spelling mistakes, or they could be the main total on page one. Ask for the list of failures, with the damage that each one can do.
+**A percentage is weak evidence.** "96% of tests pass" says nothing about the 4% that fail.
+
+"So what are they?" asks John.
+
+"Spelling mistakes," says Swati. "Or the main total on page one. The number looks the same."
+
+Ask for the list of failures, with the damage that each one can do.
 
 > **Limit:** more gates don't always mean more safety. DORA, a research programme on software delivery, found no evidence that formal approval from outside the team lowers the share of failed changes. It advises peer review and automatic checks instead. So let tools check the routine parts, and keep people for the real risk decisions.
 
@@ -111,12 +117,12 @@ UAT often goes wrong in the same way. The users get a login and the sentence "pl
 
 1. **Choose real work, not screens.** "Produce the morning risk report for a day when one price is missing" is a good test. "Check the report page" isn't.
 2. **Agree the exit criteria** in writing before the first test.
-3. **Bring real-like data.** Ask the client which days were difficult in the last year. Remove or replace private data first, by the client's rules.
+3. **Bring real-like data.** Ask the client which days were difficult in the last year, for example the end of a quarter. Remove or replace private data first, by the client's rules.
 4. **Name the testers and free their time.** Users have a normal job too. Two people for two hours a day is better than ten people "when they can".
 5. **Meet for 20 minutes every day.** Sort each comment into one of three groups: fault, change or question.
 6. **Get a clear answer from one owner:** accepted, accepted with a list, or not accepted.
 
-This table shows how to sort the comments. It prevents most arguments.
+The word in the middle decides who pays and who waits. So agree on it on the day when the comment comes.
 
 | Comment from a user | Group | What happens |
 |---|---|---|
@@ -138,7 +144,9 @@ Not yet. "Looks fine" has no scope and no date. Thank the owner and send three l
 
 ## Choose how to go live
 
-You don't have to switch everything for everybody on one day. The table compares five ways.
+"On Monday we switch," says John. "What else can we do?"
+
+"There are four other ways," says Arjun. "None of them is free. Read the last column first."
 
 | Way | How it works | Good when | Price that you pay |
 |---|---|---|---|
@@ -148,11 +156,15 @@ You don't have to switch everything for everybody on one day. The table compares
 | Canary release | A few users first, then more | Many users, good monitoring | Two versions at the same time |
 | Feature switch | Live but switched off | You release often | Old switches must be cleaned up |
 
-A parallel run fits Harbor & Pine, because each report can be compared number by number.
+"Can we start with three reports?" asks Mohan.
+
+"My team needs all 14," says John. "Three don't help anybody at 6:00."
+
+So a pilot is out. A parallel run fits better, because each report can be compared number by number.
 
 > **Limit:** a pilot is only useful if you accept a bad result. The Canadian government cancelled the pilot of its Phoenix pay system in June 2015, because of major defects. It kept its plan and went live in 2016 without one. A parliamentary report says that 30 of 111 checked functions were missing at the start. About 20% of the others had failed a test and weren't tested again. The decision to go live wasn't documented.
 
-**Which approval does a change need?** ITIL, a widely used guide for running IT services, sorts changes into three types. A *standard* change is low-risk, repeated and approved in advance. A *normal* change gets a risk check and an approval. An *emergency* change takes a fast path and is usually reviewed afterwards. Ask early which type your releases will be. The waiting time belongs in the plan.
+**Which approval does a change need?** ITIL, a widely used guide for running IT services, sorts changes into three types. A *standard* change is low-risk, repeated and approved in advance. A *normal* change gets a risk check and an approval. An *emergency* change takes a fast path and is usually reviewed afterwards. For example, a new user is standard, a new report is normal, and a repair at 3:00 at night is an emergency. Ask early which type your releases will be. The waiting time belongs in the plan.
 
 ## Decide go or no-go with one owner
 
@@ -163,7 +175,7 @@ The meeting should take 30 minutes and hold no surprises.
 3. **One day before the meeting:** send the sheet with the evidence.
 4. **In the meeting:** go through each line, hear each owner, decide, write it down.
 
-**The way back needs four answers.** How long does it take? Who can start it? Until what time is it still possible? What happens to data that was entered in the new system? The third answer is called the *point of no return*. Write it as a clock time.
+**The way back needs four answers.** How long does it take? Who can start it? Until what time is it still possible? What happens to data that was entered in the new system? The third answer is called the *point of no return*. Write it as a clock time. "Early in the morning" isn't one.
 
 Copy this sheet and fill it in for your next release.
 
@@ -205,11 +217,11 @@ Don't count lines. Ask what the missing one means: "Without alerts, the users fi
 
 Agree three things before go-live:
 
-- **Who is there, and when.** Write names and hours in both time zones.
+- **Who is there, and when.** Write names and hours in both time zones, for example "Amit, 2:00 to 6:30 Pacific, that's 15:30 to 20:00 in India in winter".
 - **How a fault is reported.** One channel, with a severity and a time for the first answer.
 - **The exit criteria,** such as "10 good mornings in a row, no critical fault open, and operations has solved two incidents alone".
 
-This diagram shows one morning in hypercare at Harbor & Pine, in Pacific time.
+Here's a morning in hypercare at Harbor & Pine, in Pacific time. Find the minute after which nobody discusses any more.
 
 ```mermaid
 sequenceDiagram
@@ -227,12 +239,12 @@ sequenceDiagram
   J->>J: 6:00 markets team starts work
 ```
 
-- The support team sends a message every morning, also when all is well.
+- The support team sends a message every morning, also when all is well. Otherwise, John can't know if silence means "fine" or "still asleep".
 - 5:15 is the decision time. If a check has failed by then, they switch and don't discuss.
 
 **The end of hypercare is a handover.** Operations needs the runbook, the access rights, the alerts and the list of known faults. The best test is a week where operations leads and the project team only watches. More on running a service with clear targets is in [SLOs and error budgets](#sre-slos).
 
-> **Limit:** hypercare can become a habit. If the project team is still fixing things in month four, the service isn't stable, or the work was never really handed over.
+> **Limit:** hypercare can become a habit. For example, Amit's phone still rings for every alert in month four. Then the service isn't stable, or the work was never really handed over.
 
 ## A worked example
 
@@ -260,13 +272,15 @@ sequenceDiagram
 
 Decision: **go**, by John. Accepted risk: three wrong labels, to be fixed in week one.
 
-**The first weeks.** Mornings 1 to 3 were fine. On morning 4, one price file from the outside platform was incomplete, and the new service stopped. At 5:15 the old reports were ready to send. But the support person waited for the new ones, because "it's almost done". They came at 6:12. So the rule was there, but it wasn't followed.
+**The first weeks.** Mornings 1 to 3 were so quiet that Mohan checked twice if the message had really gone out. On morning 4, one price file from the outside platform was incomplete, and the new service stopped. At 5:15 the old reports were ready to send. But the support person waited for the new ones, because "it's almost done". They came at 6:12. So the rule was there, but it wasn't followed.
 
 The team did two things. The switch at 5:15 no longer needs anybody's permission. And an alert now starts when a file is incomplete or 15 minutes late. The exit rule was 10 good mornings in a row, so the count started again on morning 5. Hypercare ended after morning 14, four days later than planned.
 
-**What still isn't perfect:** the data of the outside platform can be late again. If it's very late, the old reports are late too, and NeemTree can't fix that. John now talks to the platform vendor about a promised delivery time. How to agree such promises is in [promises you can measure](#win-promises).
+**What John still worries about:** the data of the outside platform can be late again. If it's very late, the old reports are late too, and NeemTree can't fix that. John now talks to the platform vendor about a promised delivery time. How to agree such promises is in [promises you can measure](#win-promises).
 
 ## What goes wrong
+
+Some sentences in the middle column sound harmless. Listen for them in your next meeting:
 
 | Mistake | What you see | What to do |
 |---|---|---|

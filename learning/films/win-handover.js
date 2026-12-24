@@ -1,33 +1,35 @@
 LabFilm.kit("win-handover", `
 # win-handover | 👩‍⚕️ | The day nurse goes home, / the promise stays
-@title 👩‍⚕️ 🌙 📁
-- The day nurse drops a thick file on the desk and goes home. Who was promised soup? {hop 1}
+@title 👩‍⚕️ 🌙 🥣
+- The day nurse goes home. Room four was promised soup tonight. Who knows about it now? {hop 3} {shake 3}
 @stall
-r: A client signs on Friday. There's cake. On Monday, the project manager opens the folder. {sign 🎂 Signed on Friday}
-j: Good. Everything is in the folder.
-r: He knows two pages of the offer. It has 48 pages. {sign 📄 2 of 48 pages}
-p: My milk man's helper takes over tomorrow. Who tells him I pay on Sundays? {table 🥛📅}
-@map a 🧠 Bid team > b 🗣️ Meeting > c 👷 Delivery
-- Much of the story lives in a few heads. {hot a}
-- So meet before the first working day. The bid people talk. {a>b tell} {hot b}
-- The delivery people ask. A folder alone is not a handover. {c>b ask} {hot c}
-@place 💬 What was said | 📄 Where written | 👤 Who owns it
-- In the meeting you write a list of every promise. {hot 1}
-- Mark what is only spoken, and what is in the contract. {hot 2} {bubble 2 Only spoken?}
-- Each promise and each guess gets an owner and a date. {hot 3} {ok 3}
-@decide The architect of the bid | 🏗️
-- Now you. The contract is signed, and the architect from the bid wants a new job. What do you do?
-A Let him leave today = Then nobody knows why things were promised. C is better: keep him for some weeks.
-B Ask him for one document = A file can't answer a new question. C is better: keep him for some weeks.
-C* Keep him the first weeks = Good choice! His time is planned and paid, and the reasons move across.
-@map a 📅 Day 30 > b 📅 Day 60 > c 📅 Day 90
-- By day 30 you have people, access and a starting measure. {hot a}
-- By day 60, a first tested part. {a>b build} {hot b}
-- By day 90, a steady pace and a review with the client's boss. {b>c keep going} {ok c}
-- Hand over by talking, and track every promise. {rule Hand over by talking, | and track every promise.}
-@lesson 👩‍⚕️ | Meet before the first day. | Track every promise made. | Who has the soup list?
-r: Hand over in a meeting, not with a folder.
-j: And give every promise an owner and a date.
-p: I told the helper myself: I pay on Sundays. Write it! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: The contract is signed, there was cake, and everything is in the folder! {table 📁🎂}
+p: Tomorrow a new milkman comes. Does the milk can tell him that I pay on Sundays? {table 🥛❓}
+@scene office | Mohan, project manager ; Jennifer, city IT director
+- Mohan calls the new client, only to say hello. {sign 📞 Hello, Jennifer!}
+Jennifer: I'm glad that you call! When do you train my field teams? {hop jennifer}
+Mohan: Which teams? {look mohan}
+Jennifer: All of them. Your colleague promised it. And I told my people! {sign 👷👷👷 All of them!}
+- Mohan searches in 48 pages. It isn't there. {sign 📄 48 pages, no training}
+@place 🗣️ Only spoken | 📄 Page 41 | 👤 Owner
+- One promise was only spoken. {hot 1} {bubble 1 All teams!}
+- One request is written, but on page 41. Nobody told the city. {hot 2} {bubble 2 A test copy}
+- And neither of them has an owner. {no 3}
+@decide Jennifer waits for the training | 👷
+- Now you're Mohan. The training for all teams isn't in the contract. What do you do?
+A Say: it isn't written = You're right, and you lose trust in week one. C is better: talk now.
+B Say nothing, and wait = Jennifer's people wait too. C is better: talk now.
+C* Say it now, offer one group = Good choice! One pilot group first, and then the city's trainers teach the others.
+@scene office | Mohan, project manager ; Sandeep, head of sales ; Arjun, architect ; Anita, head of delivery
+Mohan: All of us, two hours, one table. What did we promise? {table 📝☕}
+Mohan: Who promised the training for all teams? {look mohan}
+Sandeep: I did. And nobody corrected me. {hop sandeep} {sign ✋ It was me}
+Arjun: I'm already busy with the next offer. {sign 📚 The next offer}
+Anita: No. You stay here for two months. {sign 📌 Arjun stays}
+- Somebody else must do the next offer. That isn't an easy talk. {rule Don't hand over a folder. | Hand over the promises.}
+@lesson 👩‍⚕️ | Meet before the first day. | Each promise gets a name and a date. | Room four gets its soup!
+r: Meet before the first working day, at one table.
+j: And give each promise a name and a date.
+p: I told the milkman myself. Now he comes only on Sundays! {hop thing}
+- On the page, the test copy comes seven weeks late. And nobody fights. Why?
 `);

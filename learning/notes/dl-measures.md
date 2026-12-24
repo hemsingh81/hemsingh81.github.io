@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: Which numbers help a team, a delivery, a client and a person, and which ones do damage. With the five DORA metrics, a full earned value calculation, a simple value check and a fair way to review people.
 ---
 
-This page shows how to measure a project so that the numbers help people to decide better. The wrong number does harm: people work for the number, and the client gets less.
+One of the numbers on this page is 1.0. It means: "We've done all the work that was planned until today." That sounds good. But a project that ends a year late shows the same 1.0 on its last day. After this page, you can tell a number that helps you decide from a number that only looks good.
 
 ## Learning objectives
 
@@ -68,7 +68,9 @@ Rajesh looks at both pages for a long time. "Then tell me which numbers I should
 
 ## Start with the question
 
-Before you collect a number, finish this sentence: "If this number goes up or down, we will ___." If you can't finish it, don't collect it.
+Anita tries a small test with the points table. "If SteppeStar has fewer points than Harbor & Pine, we will..." Anita stops. "We'll do nothing. We can't even say if it's bad."
+
+Do the same test before you collect a number. Finish this sentence: "If this number goes up or down, we will ___." If you can't finish it, don't collect it.
 
 ```mermaid
 flowchart TB
@@ -87,8 +89,8 @@ flowchart TB
 ```
 
 - The four boxes in the middle have different readers. A CEO doesn't need the team's review time.
-- People have no arrow to a number. That is on purpose.
-- The "second number" protects you. If you measure speed, also measure faults.
+- The box about people has no arrow to a second number. Rajesh asks if somebody forgot it. Nobody did.
+- The "second number" protects you. For example, a support team ends its calls faster, and more customers call again the next day. Only the second number shows that.
 
 | Question | Useful number | Second number | Harmful number |
 |---|---|---|---|
@@ -97,11 +99,15 @@ flowchart TB
 | Is the client satisfied? | A short monthly question | Repeated complaints | One score a year |
 | Is the team healthy? | A team survey, extra hours | People who leave | Points for each person |
 
-> **Limit:** some things can't be measured well, such as trust or good design. Then write one honest sentence instead. A bad number for an important thing is worse than no number.
+> **Limit:** some things can't be measured well, such as trust or good design. Then write one honest sentence instead, for example: "The client now calls us before there's a problem." A bad number for an important thing is worse than no number.
 
 ## Measure how the team works
 
-**Use velocity only inside the team.** Points are an agreement between the people who estimate. Two teams have two different agreements, so a comparison means nothing. A team can use its velocity to plan its next sprint, and that's all.
+**Use velocity only inside the team.** "But a point is a point," says Rajesh.
+
+"No," says Mohan. "For one team, a new login page is 3 points. For the other team, the same page is 8."
+
+Points are an agreement inside one team. The team can use its velocity to plan its next sprint, and that's all.
 
 **The five DORA metrics** come from a research programme on software delivery. They fit a team that runs its own service.
 
@@ -115,7 +121,11 @@ flowchart TB
 
 DORA calls the two groups *throughput* and *instability*.
 
-DORA itself warns about the traps. Don't turn a metric into a goal, don't use only one, don't compare systems that are very different, and don't start a competition between teams. For the promise about a running service, see [SLOs and error budgets](#sre-slos).
+"Five?" asks Rajesh. "I asked for one page, and I hoped for one number."
+
+"With one number, you'd get the points table again," says Anita.
+
+DORA itself warns about the traps. Don't turn a metric into a goal, and don't use only one. Don't compare systems that are very different, and don't start a competition between teams. For example, a team that must release every day can cut one change into five pieces. The number rises, and the user sees nothing new. For the promise about a running service, see [SLOs and error budgets](#sre-slos).
 
 **Look from more than one side.** The authors of the SPACE framework (2021) say that one metric can't show productivity. SPACE stands for five dimensions, which means five sides of the work:
 
@@ -135,7 +145,7 @@ The authors advise metrics from at least three dimensions, and at least one shou
 - **Cognitive load:** how much must I keep in my head to do a task?
 - **Flow state:** can I work with full attention?
 
-Every month, ask the team two questions: "What slowed you down most?" and "How easy was it to do good work, from 1 to 5?" Collect the answers without names, and show only the result for the team.
+Every month, ask the team two questions: "What slowed you down most?" and "How easy was it to do good work, from 1 to 5?" Collect the answers without names, and show only the result for the team. If four people out of seven write "the test system is slow", you know what to repair first.
 
 **AI makes this more important.** In a 2025 study by METR, experienced developers took about 19% longer with AI tools. Newer data, published in February 2026, points to a gain, but METR calls that evidence very weak. So don't report "faster with AI" from a feeling. Measure the time from idea to live, and the faults.
 
@@ -149,7 +159,13 @@ You can't know yet. Look at the change fail rate and the rework rate. If they're
 
 ## Measure if the project gives value
 
-A project can be on time and in budget and still give nothing. So agree on a value check before you build:
+"That project was on time and in budget," says Mohan about an older one.
+
+"And was it worth it?" asks Rajesh.
+
+Mohan opens three files. "I can tell you how many hours we spent."
+
+A project can keep its date and its budget and still give nothing. So agree on a value check before you build:
 
 1. **Write the promise as a result.** "Certificates are ready faster", not "the system is live".
 2. **Measure today's value** before anything changes. Later, nobody can do it any more.
@@ -157,7 +173,7 @@ A project can be on time and in budget and still give nothing. So agree on a val
 4. **Measure again** after one month and after three months.
 5. **Report it honestly,** also when other things have helped.
 
-Copy this card for each important goal.
+Copy this card for each important goal. For example, the number could be "days from the last check to the signed certificate". The second number could be "certificates that come back because of a mistake".
 
 ```text
 VALUE CARD
@@ -177,7 +193,11 @@ What we decide with it:
 
 ## Review people fairly
 
-People aren't metrics. If you count closed tickets, you get small tickets. If you count lines, you get long code. And the person who helped five others looks lazy.
+People aren't metrics. If you count closed tickets, you get small tickets. If you count lines, you get long code.
+
+"So who is my best developer?" asks Rajesh.
+
+"Perhaps somebody at the bottom of your table," says Anita. "One person helped five others last month. In points, this person looks lazy."
 
 A fair review looks at four things, with examples for each:
 
@@ -189,7 +209,7 @@ A fair review looks at four things, with examples for each:
 | Growth | What can the person do now that was hard a year ago? | One-to-one notes |
 
 - **Agree the goals at the start,** two or three, in writing.
-- **Collect examples during the year,** with dates. Otherwise only the last month counts.
+- **Collect examples during the year,** with dates. For example: "12 March, found the wrong tax rule before the release." Otherwise only the last month counts.
 - **No surprises.** The person should have heard every critical point before. How to say it is in [feedback](#daily-feedback).
 - **Look at the conditions.** A person with an unclear task and three projects can't show their best.
 - **Check the law first.** Some countries limit how a company may measure or watch single employees. Ask HR or legal before you collect numbers about a person.
@@ -210,7 +230,7 @@ Ask which decision needs it. Perhaps Anita wants to know who needs help. Then of
 
 Rajesh asked: "Will SteppeStar arrive on time, and what will it cost?" Earned value answers this. The project is planned for ten months, and month five has just ended. The budget is 1,200 credits.
 
-**Step 1: agree when something counts.** A vendor connection counts when its messages pass the agreed tests. Before that it's worth zero, even if "almost everything" is finished. The other parts count by accepted pieces.
+**Step 1: agree when something counts.** A vendor connection counts when its messages pass the agreed tests. Before that it's worth zero. "Zero? But it's almost finished!" says Mohan. Arjun nods and types the zero. The other parts count by accepted pieces.
 
 **Step 2: fill in the table.** Planned value is budget × planned share. Earned value is budget × finished share.
 
@@ -256,7 +276,11 @@ flowchart TB
   B --> D --> E
 ```
 
-The integration alone explains 62% of the missing work. The team that Rajesh wanted to push isn't the main problem. It waits for test data and formats from the vendors. One question stays open: the accounts show only the total cost. Ask for the cost of each part before you say where the extra 146 credits went. More points would never have shown this.
+The integration alone explains 62% of the missing work. The team waits for test data and formats from the vendors.
+
+"So I wanted to push the people who are waiting," says Rajesh slowly.
+
+More points would never have shown this. One question stays open: the accounts show only the total cost. Ask for the cost of each part before you say where the extra 146 credits went.
 
 **What Arjun told Rajesh:**
 
@@ -271,6 +295,8 @@ How this decision was prepared is in [status, risks, steering and change request
 > **Limit:** earned value needs a stable plan and clear pieces of work. If the scope changes every two weeks, as at CarePetal, use working features, the value card and the monthly cost instead.
 
 ## What goes wrong
+
+Rajesh recognises the last line. "We have 40 numbers on a screen in the hall," says Rajesh. "I only look at the clock next to them."
 
 | Mistake | What you see | What to do |
 |---|---|---|

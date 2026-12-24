@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: A screen is loved in the office and fails on a windy gas plant. You learn a review cycle from sketch to live use, how to rate findings, and see one real screen before and after.
 ---
 
-A UI and UX review checks if real people can do their real work with a screen, in the place where they work. This page shows how to find problems while they are still a drawing.
+You know this door. It has a handle, so you pull, but the door wants to be pushed. One day somebody puts a sign on it: PUSH. Many screens have such signs too, and we call them training. After this page, you can find the wrong handle while it's still a drawing, together with the people who must open the door.
 
 ## Learning objectives
 
@@ -66,6 +66,12 @@ The video is four minutes long. The team watches it twice, in silence. They see 
 
 ## A cycle with short looks
 
+"Seven reviews?" asks Divya. "We have a date."
+
+"Look at the times," says Simran. "The first two together take 75 minutes. How long do we need now, to clean up four certificates for one valve?"
+
+Follow the arrow that goes back from step 4. It hurts, but later it would hurt more:
+
 ```mermaid
 flowchart TB
   A["1 Sketch review<br/>is this the right task?"] --> B["2 Draft review<br/>all states are there"]
@@ -78,6 +84,8 @@ flowchart TB
   G -.-> A
 ```
 
+The time limits are short on purpose, and nobody has to sit in all seven:
+
 | Look | Who | Time limit | You get |
 |---|---|---|---|
 | 1 Sketch | Designer, product owner, one user | 30 min | The steps of the task |
@@ -88,13 +96,13 @@ flowchart TB
 | 6 Built screen | Designer and tester, before "done" | 20 min per screen | Differences fixed in the same sprint |
 | 7 After release | Product owner, support | 30 min | Topics for the next sketch |
 
-The architect helps in looks 2 and 5, because a slow service or missing offline storage is also a UX problem.
+The architect helps in looks 2 and 5. For example, the silence after Submit wasn't a mistake in the drawing. It was a slow network that nobody had planned for.
 
 > **Limit:** don't use all seven looks for a small text change. Take 2 and 6. For a new task or a new place of work, take all seven.
 
 ## Ten questions for the expert check
 
-Jakob Nielsen and Rolf Molich developed general rules for such checks in 1990. Nielsen refined them in 1994. Here are the ten rules as simple questions:
+Jakob Nielsen and Rolf Molich developed general rules for such checks in 1990. Nielsen refined them in 1994. Here are the ten rules as simple questions. The first one alone explains the four certificates from the story:
 
 | No. | Ask this about the screen |
 |---|---|
@@ -109,9 +117,15 @@ Jakob Nielsen and Rolf Molich developed general rules for such checks in 1990. N
 | 9 | Does an error say what happened and what to do? |
 | 10 | Can I find help at the moment when I need it? |
 
-This is how you do it. Each person goes through the task once to learn it. In the second pass, each writes findings. **No talking until all three are ready**, because the first voice changes the others. Then put the lists together.
+This is how you do it. Each person goes through the task once to learn it. In the second pass, each writes findings. **No talking until all three are ready**, because the first voice changes the others. For example, if Simran says "the colours are fine", nobody looks at the colours again. Then put the lists together.
 
-Write a finding like this: *place, what happens, who it hurts, which question*. For example: "With gloves, people hit Cancel in place of Submit, and the entry is lost." "Ugly button" isn't a finding.
+Write a finding like this: *place, what happens, who it hurts, which question*. For example: "With gloves, people hit Cancel in place of Submit, and the entry is lost."
+
+Karan's first finding is shorter: "The button is ugly."
+
+"Who does it hurt?" asks Simran.
+
+Karan thinks about it. "Me." It goes off the list.
 
 > **Mini-challenge:** you have only 20 minutes and one screen. What do you do?
 
@@ -123,7 +137,7 @@ Take the real device. Do the main task once, then without network, then with a w
 
 ## Give each finding a severity
 
-The scale from Nielsen Norman Group goes from 0 to 4. Ask: how often does it happen, how hard is it, and does it come back every time?
+The scale from Nielsen Norman Group goes from 0 to 4. Ask: how often does it happen, how hard is it, and does it come back every time? For example, a spelling mistake in the help text is a 1. A wrong unit next to a pressure value is a 4.
 
 | Severity | Meaning | Our rule by average |
 |---|---|---|
@@ -133,7 +147,13 @@ The scale from Nielsen Norman Group goes from 0 to 4. Ask: how often does it hap
 | 3 | Big | 2.5 to 3.4: this sprint |
 | 4 | Must be solved before release | 3.5 and more: stop the release |
 
-Three people rate alone, and you take the average. One rating alone isn't reliable.
+Three people rate alone, and you take the average.
+
+"Why three?" asks Swati, who leads the testing. "I find mistakes all day. Ask me."
+
+"That's the reason," says Simran. "For you, everything is a 4."
+
+One rating alone isn't reliable, and this is true for everybody. But one question comes before all numbers:
 
 ```mermaid
 flowchart TB
@@ -162,6 +182,8 @@ Take people who really do this work. Give them a task and not instructions. Say 
 - The task: *"This valve failed the pressure test. Please record that."* Don't say "press the red button".
 - When they stop: count to ten in silence. Then ask: *"What did you expect here?"*
 
+The silence is the hardest part. In the first test, Divya holds it for six seconds and then points at the button. "Good," says Simran. "Now we know that *you* can find it."
+
 Do you want to film, as in the story? Ask the person and the site first. Many plants don't allow cameras or normal phones in some areas. Film the hands, not the face, and say who will see the video and when you delete it.
 
 How many people? Five per round is common advice for small, repeated tests. A 2003 study compared many random groups of five. On average a group found 85% of the known problems, but the weakest group found only 55%. So plan two rounds, and fix things in between.
@@ -170,7 +192,11 @@ How many people? Five per round is common advice for small, repeated tests. A 20
 
 ## Accessibility is part of the review
 
-People see badly, can't use a mouse, or work in bright sun. The rules are in **WCAG 2.2**. Start with these five:
+"Is this for us?" asks Karan. "Our inspectors have good eyes."
+
+"Come here at noon," says Robert on the phone. "With the sun on the screen, nobody has good eyes."
+
+Some people see badly, some can't use a mouse, some stand in bright sun. The same rules help all of them. They're in **WCAG 2.2**. Start with these five:
 
 | Check | Rule of thumb | WCAG level |
 |---|---|---|
@@ -200,13 +226,15 @@ Speak about the user and the task, not about the designer:
 | "The developer ruined my design." | "Two spaces and the error text are different. Shall we go through it together?" |
 | "This is wrong for our users." | "In the video, two of three stopped here. What could we try?" |
 
-And when a powerful person wants something harmful: *"We can make the logo bigger. Then the Submit button moves off the first screen. May I show you both on the tablet, and you decide?"* More in [feedback](#daily-feedback).
+And when a powerful person wants something harmful, for example a bigger logo: *"We can make the logo bigger. Then the Submit button moves off the first screen. May I show you both on the tablet, and you decide?"* More in [feedback](#daily-feedback).
 
 ## A worked example
 
-Simran, Karan and Swati, who leads the testing, check the certificate screen. Each works alone for one hour, with a tablet, a work glove and the video.
+Simran, Karan and Swati check the certificate screen. Each works alone for one hour, with a tablet, a work glove and the video.
 
 **The screen before**
+
+Don't scroll yet. How many problems can you find alone?
 
 ```text
 +--------------------------------------------------+
@@ -258,7 +286,7 @@ The two buttons are now 64 pixels high and far apart. The hint text has a contra
 
 **The test** in week 24: five inspectors, with gloves, outside. Four finish without help. One doesn't notice the line "Saved on this tablet" and asks if it was sent. So the line gets a symbol and moves above the button.
 
-The next week the three inspectors use the app again. Robert's message is short: "For this certificate, nobody asks for paper." What still isn't perfect: at noon, the sun reflects on the tablet, and no design can solve that. Robert orders covers. And finding G is still open.
+The next week the three inspectors use the app again. Robert's message is short: "For this certificate, nobody asks for paper." Two things are left. At noon, the sun reflects on the tablet, and no design can solve that. Robert orders covers. And finding G is still open: one screen says "Remark", the next one says "Comment". Simran sees it every day.
 
 **The checklist to copy**
 
@@ -283,6 +311,8 @@ Decision by: ________   Next look: ________
 ```
 
 ## What goes wrong
+
+"We'll do accessibility at the end." It sounds like a plan, and it's line three:
 
 | Mistake | What you see | What to do |
 |---|---|---|

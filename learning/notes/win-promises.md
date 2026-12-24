@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: What SLI, SLO, SLA, OLA and KPI mean, how to calculate an availability that you can keep, and how to write service promises and service credits without traps.
 ---
 
-This page shows how to turn words like "fast" and "always available" into promises that you can measure and keep. It matters because one careless number in a contract can cost money every month, for years.
+"The portal is always available." A nice sentence, until somebody asks two questions. Also during the update on Sunday night? Also when another company's system is down? "Always" can allow more than three hours of downtime a month, or only four minutes. The price is very different. After this page, you can say which one you mean. And you can promise a number that you can keep.
 
 This is general knowledge, not legal advice. For a real contract, ask your legal team.
 
@@ -76,7 +76,7 @@ Now nobody speaks. James looks at the page again. "So what do these three lines 
 
 ## Five short words and how they fit together
 
-The words describe different levels. This diagram shows them with one Lakeview example.
+Look for two numbers in this Lakeview example, 99.7% and 99.5%. Somebody left a gap between them on purpose.
 
 ```mermaid
 flowchart TB
@@ -88,7 +88,11 @@ flowchart TB
 
 - The SLO (99.7%) is stricter than the SLA (99.5%). The space between them is your warning time.
 - The OLA makes sure that your own teams can keep the promise.
-- The KPI belongs to the client. It shows if the portal is useful, not only if it's running.
+- The KPI belongs to the client. It shows if the portal is useful, not only if it's running. For example, a portal that runs all month and that nobody uses to pay has a perfect SLI and a sad KPI.
+
+James finds the gap at once. "Your own target is higher than the one that you give me. What are you hiding?"
+
+"My alarm clock," says Suresh. "At 99.7 I get nervous. At 99.5 you get money. I want to wake up before you do."
 
 There is a simple test from Google's book on reliability. Ask: *what happens if we miss it?* If nothing is agreed, it's an SLO. More on targets inside a team is in [the chapter on SLOs](#sre-slos).
 
@@ -96,7 +100,7 @@ There is a simple test from Google's book on reliability. Ask: *what happens if 
 
 ## Availability: from percent to minutes
 
-Percentages look alike. Minutes don't. This table shows the allowed downtime in a month of 30 days.
+Percentages look alike. Minutes don't. Read the last column too, because it tells you who must be awake for each step. The month has 30 days.
 
 | Availability | Down per month | What it needs |
 |---|---|---|
@@ -105,6 +109,10 @@ Percentages look alike. Minutes don't. This table shows the allowed downtime in 
 | 99.9% | 43 minutes | People on call day and night, automatic alarms |
 | 99.95% | 22 minutes | Copies that take over without a person |
 | 99.99% | 4.3 minutes | Everything recovers by itself, also after a bad release |
+
+"From 99.9 to 99.99, that's only one more nine," says Sandeep.
+
+"It's 4.3 minutes," says Suresh. "At night I need longer than that to find my glasses."
 
 ### Systems in a row multiply
 
@@ -123,6 +131,10 @@ Now multiply:
 2. With sign-in and payment: 99.75% × 99.9% × 99.9% = **99.55%**. That is 194 minutes, more than 3 hours.
 3. If each payment also had to ask the old billing system live, and that system had 99%, the result would be about **98.6%**. That is more than 10 hours.
 
+"But every part has at least 99.8," says Sandeep. "How can the whole have less?"
+
+"Because they don't fail on the same night," says Suresh. "Each one brings its own bad minutes, and the customer gets them all."
+
 This is one reason why the portal shows the balance of last night and doesn't ask the billing system live. The design makes a better promise possible. This decision is explained in [the architect's part of a proposal](#win-architect).
 
 So 99.9% for "paying a bill" can't be kept, however good the team is. Say it like this:
@@ -133,7 +145,7 @@ So 99.9% for "paying a bill" can't be kept, however good the team is. Say it lik
 
 ## Response, repair and the clock
 
-"Solved within four hours" has three open questions. Which faults? Which hours? And what is "solved"? First, sort faults by their effect. This is an example, not a standard:
+"Solved within four hours" has three open questions. Which faults? Which hours? And what is "solved"? First, sort faults by their effect. For example, a spelling mistake on the help page is level 4, even if the mayor finds it. The levels are an example, not a standard:
 
 | Level | Effect | Somebody starts | Works again | Clock |
 |---|---|---|---|---|
@@ -142,7 +154,7 @@ So 99.9% for "paying a bill" can't be kept, however good the team is. Say it lik
 | 3 | A function fails, but there is another way | 4 hours | 3 working days | Office hours |
 | 4 | Small fault or question | Next working day | In a planned release | Office hours |
 
-- "Works again" can be a temporary way. The real repair comes later. Write this down.
+- "Works again" can be a temporary way. The real repair comes later. Write this down. For example, the team takes back the last release at night and finds the error the next day.
 - The clock stops while you wait for an answer of the client. Write this down too.
 
 **The clock changes everything.** A level 2 fault arrives on Friday at 16:30. Office hours are 9:00 to 17:00 in the city, Monday to Friday. The target is 8 hours.
@@ -154,7 +166,7 @@ It is the same "8 hours" in the contract. But the second one needs people at nig
 
 **Time zones help only partly.** Night in a US city is daytime in Jaipur, so people there can restart a service or take back a release. But Lakeview's customer data stays in the country. For faults with real data, somebody in the country must be on call. And the city's office hours are night work in Jaipur. Put both into the price.
 
-This is a level 1 fault with its two times:
+Here is one night of Suresh, with a level 1 fault. Watch the two times: when somebody answers, and when the portal works.
 
 ```mermaid
 sequenceDiagram
@@ -208,7 +220,9 @@ You can't control every phone and every mobile network. Offer a server target th
 
 ## Choose numbers that don't lie
 
-Every number changes how people behave. If you pay for closed tickets, tickets get closed, but not always solved. So check each KPI with this table.
+"In my first job, we had a target for closed tickets," says Suresh. "We were the best team of the year. Some tickets we closed four times."
+
+Every number changes how people behave. So check each KPI with these questions.
 
 | Question | Bad example | Better |
 |---|---|---|
@@ -220,7 +234,7 @@ Every number changes how people behave. If you pay for closed tickets, tickets g
 
 **Keep the list short.** The UK Sourcing Playbook warns that more than 10 to 15 KPIs for one service make a contract too complicated. For Lakeview, five are enough.
 
-**Green outside, red inside.** Sometimes all promises are kept, and the users are still unhappy. People call this the **watermelon** effect. One answer is an XLA, a target for what users feel. A simple start is one question after each solved ticket: "Did this help you?" Which numbers to use for a team is in [measure performance without harm](#dl-measures).
+**Green outside, red inside.** Sometimes all promises are kept, and the users are still unhappy. People call this the **watermelon** effect. For example, each ticket is answered in time, but the answer is "please call another number". One way out is an XLA, a target for what users feel. A simple start is one question after each solved ticket: "Did this help you?" Which numbers to use for a team is in [measure performance without harm](#dl-measures).
 
 ## A worked example
 
@@ -271,7 +285,7 @@ Jennifer decides: "Take the 99.5. I'd rather have a true number."
 - It's only just above our own target of 99.7%, which allows about 130 minutes. So Suresh stops new releases until the cause is clear.
 - Without the list of exclusions, it would be 99.42%, and NeemTree would pay back 5%.
 
-**What still isn't perfect.** For a customer who wanted to pay, all 250 minutes were bad. A kept SLA doesn't help this person. So Jennifer now shows the 70 minutes to the payment provider, and the portal gets a clear message: "Payment isn't possible at the moment. Your due date moves by one day."
+**The minutes that nobody counts.** For a customer who wanted to pay, all 250 minutes were bad. A kept SLA doesn't help this person. So Jennifer now shows the 70 minutes to the payment provider, and the portal gets a clear message: "Payment isn't possible at the moment. Your due date moves by one day."
 
 ## What goes wrong
 

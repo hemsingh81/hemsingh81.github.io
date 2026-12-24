@@ -1,33 +1,36 @@
 LabFilm.kit("dl-code-review", `
-# dl-code-review | 💌 | Read the wedding card / before you print it
-@title 💌 👀
-- Five hundred wedding cards arrive. Beautiful! And the groom's name is wrong. {shake 1}
+# dl-code-review | 🐍 | 46 bags in six minutes. / Who saw the snake?
+@title 🧳 🐍
+- At the airport, a tired man checks 46 bags in six minutes. All good! And the snake? {shake 2}
+@scene office night | Neha, junior developer ; Amit, senior developer
+- Thursday, 21:40. The new version goes out tomorrow. {sign 🌙 21:40}
+Neha: My change has been waiting since Monday. It's 46 files. {table 📄📄📄📄📄📄}
+Amit: I know. I'll look at it now.
+- Amit scrolls for six minutes, and writes: looks good to me. {sign 👍 Looks good to me}
+@scene office | David, client's CTO ; Arjun, architect
+David: I can read a patient's visit in our log file. The full text! {sign 📞 David calls on Tuesday}
+- A log is the diary of the software. Many people can open it. {table 📖}
+David: Who reviewed this? {look david}
+Arjun: One of us approved it. But I think nobody reviewed it. {look arjun}
+- It was one line, in file 31. {num 31 | of 46 files}
 @stall
-r: Code goes the same way. Another person reads it before it goes live. That's a review. {sign 👀 Review}
-j: I send 1,000 lines. Then they see all my work!
-r: Then they see very little, and write: looks good. {sign 👍 Looks good?}
-p: I read one card slowly. 500 cards, I only count them. {table 💌✅}
-@map a ✍️ Author > b 🤖 Machines > c 🧑 Reviewer
-- First the author checks the work, and writes why it exists. {hot a}
-- Machines check format, build and tests. {a>b check} {ok b}
-- Then a person reads. First the purpose, then tests, then danger. {b>c read} {hot c}
-- Keep it small. About 300 lines, with one purpose. {sign 📏 About 300 lines}
-@place 🛑 Blocker | ❓ Question | 💡 Idea
-- Each comment gets a label. A blocker must be fixed. {hot 1} {bubble 1 Must fix}
-- A question needs an answer. {hot 2} {bubble 2 Why this?}
-- An idea is free to take or leave. {hot 3} {bubble 3 Your choice}
-@decide Good change, but not perfect | ✅
-- Now you. The change makes the code better, but it isn't perfect. What do you do?
-A Hold it until perfect = Then work waits for days. C is better: approve what's better.
-B Approve without reading = Then a real error can slip in. C is better: read, then approve.
-C* Approve, it makes it better = Good choice! Better code goes in, and small ideas can wait.
-@compare 🤏 Small changes | 🧾 It costs
-- They get a real reading, and a quick answer. {left Real reading} {left Quick answer}
-- But the author must cut the work into pieces. {right Cutting takes work} {right More rounds}
-- One more thing. {rule Label each comment, | and keep changes small.}
-@lesson 💌 | Keep changes small. | Label your comments. | Then print the cards
-r: Keep changes small, so they get a real reading.
-j: And label each comment, so I know what I must fix.
-p: Wrong groom on 500 cards. The bride is still thinking! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: But Amit has so much experience!
+p: 46 bags at night? I wouldn't even see an elephant! {table 🧳🐘}
+@decide How do we find the snake? | 🔎
+- Now you. A review means: somebody really reads the change. What helps most?
+A* Cut the big change into five = Good choice! Each part has one purpose. And somebody can really read it.
+B Add two more reviewers = Then three tired people scroll. A is better: make it small.
+C Ask Amit to try harder = 1,900 lines are too many for anybody. A is better: make it small.
+@compare 👍 Before | 🔎 Now
+- Before, there were 1,900 lines and six minutes. {left 1,900 lines} {left 6 minutes}
+- Now, one part has ten lines, and gets 25 minutes. {right 10 lines} {right 25 minutes}
+@scene office | Neha, junior developer ; Amit, senior developer
+Amit: Three things must change. The snake is one of them! {sign 🛑 3 things must change}
+Neha: Five parts are more work for me. But now you really read them! {look neha}
+- One week later, both sleep better. {rule Make it small enough to read, | or nobody will read it.}
+@lesson 🐍 | Cut the change into small parts. | Say clearly what must change. | One bag, and I see the snake
+r: Cut a big change into small parts.
+j: And say clearly what must change, and what is only an idea.
+p: They checked my bag slowly. The snake was a cucumber! {hop thing}
+- On the page, ten lines of code wait for you. Can you find the three problems?
 `);

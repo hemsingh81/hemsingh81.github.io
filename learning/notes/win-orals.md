@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: What to do after the proposal is sent. Plan and rehearse the presentation, answer hard questions, choose between demo and proof of concept, and trade in a negotiation without giving your margin away.
 ---
 
-This page covers the last weeks before a client decides: the presentation, the proof and the negotiation. It matters because a good paper can lose here in one hour.
+One minute to ten. Behind the door sit the people who will choose. In the corridor stand four colleagues with one laptop, and somebody whispers: "Who says the first sentence?" After this page, you can plan that hour, answer the questions that you fear, and talk about the price without giving your margin away.
 
 ## Learning objectives
 
@@ -68,7 +68,7 @@ They have six days.
 
 ## From invitation to agreement
 
-These are the steps after the invitation.
+Two boxes in this picture are easy to forget: the question about the one big risk, and the very last one.
 
 ```mermaid
 flowchart TB
@@ -92,7 +92,7 @@ flowchart TB
 
 ## Plan the hour from the score sheet
 
-Take the client's criteria and give each one a message, a proof and a speaker. This is the plan for Lakeview after the bad rehearsal.
+Take the client's criteria and give each one a message, a proof and a speaker. This is the plan for Lakeview after the bad rehearsal. Look at the last column: Sandeep has one line left.
 
 | What the city wants to be sure about | Our message in one sentence | Proof | Speaker |
 |---|---|---|---|
@@ -107,7 +107,7 @@ Take the client's criteria and give each one a message, a proof and a speaker. T
 1. **Start with their day, not with your company.** They have read who you are.
 2. **Four speakers at most.** Each one has a real role in the project later.
 3. **One idea on a slide.** The title is the message.
-4. **Leave 10% of the time empty.** Someone will come late or ask in the middle.
+4. **Leave 10% of the time empty.** In 45 minutes, that's four or five. Someone will come late or ask in the middle.
 
 US Army guidance for such presentations says the same: the key people who will do or manage the work should present.
 
@@ -123,7 +123,13 @@ Keep the real architect in the room and give them a smaller part that they know 
 
 ## Answer hard questions
 
-Prepare a list of the 15 questions that you fear most. Give each one an owner and an answer of at most 45 seconds.
+Prepare a list of the 15 questions that you fear most. After half an hour, Mohan's list has 14.
+
+"Number 15 is the one that nobody wants to write down," says Anita.
+
+Mohan sighs and writes: *Why should we believe your date?*
+
+Give each question an owner and an answer of at most 45 seconds.
 
 A good answer has up to four parts: the **answer** in one sentence, the **proof**, the **limit**, and the **next step**.
 
@@ -142,7 +148,15 @@ When you don't know something, say it well:
 
 ## Prove it: demo, proof of concept, reference or pilot
 
-Choose the cheapest proof that removes the doubt.
+"Let's offer a proof of concept in every bid," says Sandeep. "It sounds strong."
+
+"Which question does it answer?" asks Arjun.
+
+"If we are good."
+
+"For that, they can call an old client. A test is for one thing that nobody knows yet."
+
+So first name the doubt. Then choose the cheapest proof that removes it. The first line of the table helps you:
 
 | | Demo | Proof of concept | Reference | Pilot |
 |---|---|---|---|---|
@@ -150,7 +164,7 @@ Choose the cheapest proof that removes the doubt.
 | Uses | Prepared data | The client's system or real samples | A past client | A small real group |
 | Danger | Looks more finished than it is | Grows into free project work | An unprepared or tired reference | People depend on it without support |
 
-**For a demo,** follow one person through one task. Show at most three things. Record it before, because networks fail. Say clearly what is real and what is only a picture.
+**For a demo,** follow one person through one task, for example a customer who wants to pay on a Sunday. Show at most three things. Record it before, because networks fail. Say clearly what is real and what is only a picture.
 
 **For a proof of concept,** agree on one page before you start:
 
@@ -169,17 +183,25 @@ If it works:   ________        If it fails: ________
 
 In Lakeview, nobody asked for such a test. [The look back](#win-estimate-case) shows what this interface cost later.
 
-**For a reference,** ask your past client each time, and never give a name without permission.
+**For a reference,** ask your past client each time, and never give a name without permission. Tell them which doubt the new client has. For example: "They'll ask you how we handled the late data."
 
 > **Limit:** in a public tender, the buyer must often treat all bidders in the same way. Offer a test in your answer, and let the buyer decide if the rules allow it.
 
 ## Trade, don't give
 
-After the orals, the talk is often about money. Three ideas from negotiation help you to prepare.
+After the orals, the talk is often about money.
+
+"What is our limit?" asks Mohan.
+
+"I'll feel it in the meeting," says Sandeep.
+
+"At six in the evening, when you want to go home?" asks Anita.
+
+Three ideas from negotiation help you to decide it before.
 
 - **BATNA**: what will you do if there is no deal? Perhaps the team starts on another project.
 - **Reservation point**: the point where a deal is just as good as no deal for you. Below it, you walk away. Decide it before the meeting, with the person who may decide it.
-- **ZOPA**: the space between your limit and theirs. No space? Add another topic, such as payment dates.
+- **ZOPA**: the space between your limit and theirs. For example, you can't go below 940, and their budget ends at 920. Then there's no space, so add another topic, such as payment dates.
 
 For the basics, see [Influencing and negotiation](#daily-influence-negotiation). Here is what is special in our business.
 
@@ -204,7 +226,7 @@ You can say it like this:
 
 ## Stay calm with pressure
 
-Procurement people do their job when they push.
+Procurement people do their job when they push. It isn't personal, so your answer shouldn't be either.
 
 | Move | What it sounds like | Calm answer |
 |---|---|---|
@@ -227,7 +249,7 @@ sequenceDiagram
   S->>J: I write it on our shared list
 ```
 
-The shared list stops both sides from opening the same point twice.
+The hardest step is the second one: wait. For Sandeep, five silent seconds feel like a whole evening. But a fast answer is usually a fast discount. And the shared list stops both sides from opening the same point twice.
 
 > **Mini-challenge:** James says: "Give me 5%, and I'll recommend you for the next project too." What do you answer?
 
@@ -239,7 +261,7 @@ Be friendly, and don't pay for a hope. "We'd be glad about more work, and we'll 
 
 ## A worked example: 45 minutes and one hard hour
 
-This is the new plan, after two more rehearsals.
+This is the plan after two more rehearsals. In the very first one, Sandeep spoke for 31 minutes. Now it's three.
 
 | Minute | Part | Speaker |
 |---|---|---|
@@ -276,7 +298,7 @@ James writes. "Put it in the final offer," he says.
 
 NeemTree is chosen. It wasn't a perfect trade, because moving house must still be built. [From effort to price](#win-pricing) shows what is left of the margin.
 
-**What isn't perfect.** On the way home, Mohan asks: "Who said that we will train every field team before the first release?" It was Sandeep, in the question round. It isn't in the offer, and nobody corrected it. This small sentence comes back in [the next chapter](#win-handover).
+**One sentence too many.** On the way home from the presentation, Mohan had asked: "Who said that we will train every field team before the first release?" It was Sandeep, in the question round. It isn't in the offer, and nobody corrected it. This small sentence comes back in [the next chapter](#win-handover).
 
 Since then, one person in each client meeting writes the **promise list**.
 

@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: Five weeks from the RFP to the upload, day by day. With a compliance matrix, win themes, questions to the buyer, a weak and a strong answer to the same question, and the review rounds.
 ---
 
-This page takes you through the five weeks between "yes, we bid" and the upload. A good solution loses if the answer is late, incomplete or hard to score. So here you learn the craft of answering.
+It's ten minutes before the deadline. The file is too big for the upload page. One form isn't signed, and two people have two different "last versions" open. After this page, you can plan five weeks so that this moment never comes. And you can write answers that a tired reader is happy to give points for.
 
 ## Learning objectives
 
@@ -70,7 +70,7 @@ Sandeep, head of sales, looks at the calendar. Fifteen working days are left. "D
 
 ## Five weeks as a day plan
 
-This part gives you a plan for 25 working days. Day 1 is a Monday, and the bid is due on day 25 at 12:00, city time. Lakeview's own dates are fixed: questions until day 10, answers on day 13 (numbers of the story). This is how the plan should run. In the story, the matrix was missing on day 10, and the review showed it.
+Read this plan from the bottom to the top, because that's how it was made. Day 1 is a Monday, and the bid is due on day 25 at 12:00, city time. Lakeview's own dates are fixed: questions until day 10, answers on day 13 (numbers of the story). This is how the plan should run. In the story, the matrix was missing on day 10, and everybody heard it.
 
 | Days | What happens | Who leads | Result |
 |---|---|---|---|
@@ -92,7 +92,15 @@ This part gives you a plan for 25 working days. Day 1 is a Monday, and the bid i
 | 23 | Upload and written receipt | Sandeep | Done, two days early |
 | 24–25 | Empty on purpose | | Time for a surprise |
 
-Two things make this plan work. The reviews are in the calendar on day 4, with names. And the empty days stay empty.
+Sandeep finds the last line. "Two empty days! Can we use them for the text?"
+
+"No," says Divya. "They're for the problem that we don't know yet."
+
+"Which problem?"
+
+"If I knew it, it would have its own line."
+
+The reviews also need care. Put them into the calendar on day 4, with names. For example, "red review, day 16, Anita and two others" will happen. "A review when we have time" won't.
 
 ```mermaid
 flowchart TB
@@ -110,7 +118,7 @@ flowchart TB
 
 ## The matrix that forgets nothing
 
-A compliance matrix is a shopping list for the whole family. Go through the RFP line by line. Copy every sentence with "must", "shall", "should" or "describe". Give each one a number and an owner.
+A compliance matrix is a shopping list for the whole family. Without it, everybody buys bread and nobody buys milk. Go through the RFP line by line. Copy every sentence with "must", "shall", "should" or "describe". Give each one a number and an owner.
 
 Here are six lines from the matrix for Lakeview, after the first review (numbers of the story):
 
@@ -126,8 +134,8 @@ Here are six lines from the matrix for Lakeview, after the first review (numbers
 Learn three things from these lines:
 
 - "Yes, with a limit" is a proper answer. "Yes" to everything isn't believable, and it can become part of the contract.
-- A form is a requirement too.
-- An empty owner is the most expensive cell in the table.
+- A form is a requirement too. For example, one missing signature on F-03 can stop a bid with a perfect solution.
+- An empty owner is the most expensive cell in the table. R-31 nearly lost 6 points because two people were polite and waited for each other.
 
 Use four codes only: **Yes**, **Yes with a limit**, **No, but here is another way**, **No**. If a "must" gets a "No", stop and talk to Rajesh.
 
@@ -141,7 +149,11 @@ Write both lines with their pages, and ask the buyer in writing which one counts
 
 ## Questions that help you, not your rivals
 
-At Lakeview, all bidders see all questions and answers. So a question can give away your idea. Ask about the need, not about your solution.
+"Can I ask if they'd like our offline app?" says Arjun.
+
+"You can," says Sandeep. "Then on day 13 every rival knows that we have one."
+
+At Lakeview, all bidders see all questions and answers. So ask about the need, not about your solution.
 
 | Tells too much | Neutral, and just as useful |
 |---|---|
@@ -151,7 +163,7 @@ At Lakeview, all bidders see all questions and answers. So a question can give a
 
 Three rules for questions:
 
-1. Ask only if the answer changes the solution, the price or the yes.
+1. Ask only if the answer changes the solution, the price or the yes. For example, "Which colours do you like?" can wait.
 2. Give the page number, and ask one thing per question.
 3. Say what you'll assume if there's no answer.
 
@@ -161,7 +173,13 @@ The full list of questions that change a design is in [The architect's part of a
 
 ## Win themes and the first page
 
-A win theme isn't a slogan. It connects something that the client said with something that you can prove. Three are enough. A test: if a rival can write the same sentence, it isn't a theme.
+Sandeep writes the first win theme on the board: "We are reliable and experienced."
+
+"Can a rival write the same sentence?" asks Divya.
+
+Sandeep thinks about it. "All of them will." The sentence goes.
+
+A win theme connects something that the client said with something that you can prove. Three are enough.
 
 | The client's need | What we do differently | Proof |
 |---|---|---|
@@ -182,11 +200,11 @@ EXECUTIVE SUMMARY (one page)
 7. Next step        One sentence.
 ```
 
-Write it first as a sketch, and again on day 19. By then you know what you're really promising.
+For example, point 1 for Lakeview can start: "You want your customers to pay, ask and move house online, and your billing system must stay." No word about NeemTree yet. Write the page first as a sketch, and again on day 19. By then you know what you're really promising.
 
 ## Answer, how, proof, limit
 
-Every answer has the same four moves. The reader finds the points without searching:
+Remember Anita, who only wanted to know if a message comes. An answer in four moves tells it in the first line:
 
 1. **Answer:** one sentence that answers the question.
 2. **How:** two to four steps in simple words.
@@ -200,13 +218,19 @@ Every answer has the same four moves. The reader finds the points without search
 - A person who will deliver the work reads each answer.
 - Don't let it invent proof. If there's no reference, say so.
 
-This isn't theory. In 2025, Deloitte in Australia agreed to pay back the last part of a government fee. A report had contained references to papers that don't exist, and AI had been used in the work [2].
+The last rule sounds easy. Then Divya lets an assistant shorten answer 4.3. The new text is shorter, and it has a new half sentence: "as proven at three water companies".
+
+"Which three?" asks Anita.
+
+"None," says Divya. "It sounded so sure that I nearly believed it."
+
+It also happens to large firms. In 2025, Deloitte in Australia agreed to pay back the last part of a government fee. A report had contained references to papers that don't exist, and AI had been used in the work [2].
 
 > **Limit:** short answers don't win everywhere. Some RFPs ask for details, forms or a fixed number of pages. Follow the buyer's structure, numbering and order, even if yours is nicer.
 
 ## Review rounds that find problems early
 
-Many bid teams use colours for reviews, as the training firm Shipley teaches [3]. Companies use them differently, so agree on the question for each round.
+Many bid teams use colours for reviews, as the training firm Shipley teaches [3]. Companies use them differently, so forget the colours and look at the second column. Each round has only one question.
 
 | Round | The one question | Who | You get |
 |---|---|---|---|
@@ -232,7 +256,7 @@ sequenceDiagram
 ```
 
 - The reviewers read **alone**. In a group, the loudest voice decides.
-- You repair the answers that lose the most points, not those that are easy to fix.
+- You repair the answers that lose the most points, not those that are easy to fix. For example, answer 4.3 loses 6 points. A wrong comma on page 12 loses none, but it's more fun to correct.
 
 > **Mini-challenge:** on day 21, the CEO reads the text and wants a new chapter about AI. What do you say?
 
@@ -268,9 +292,11 @@ This is the answer from the story, before and after the reviews (numbers of the 
 >
 > **Limit.** We can only reach people whose phone number or email is correct. So the portal asks customers to check them twice a year."
 
-The second answer isn't about NeemTree at all. It got 7 of 8 in the check on day 19. One point is missing, because there's no reference from another water company. Divya says so openly in the text.
+Count how often the strong answer praises NeemTree: never. It got 7 of 8 in the check on day 19. One point is missing, because there's no reference from another water company. Divya says so openly in the text.
 
-**How it ended.** Sandeep uploads the bid on day 23. The first draft had 71 pages, and the offer now has 48. On day 24, the receipt shows that one form is an old version. There's still a day to replace it. Two weeks later, James invites NeemTree to present. What happens there is in [Present, prove and negotiate](#win-orals).
+**How it ended.** Sandeep uploads the bid on day 23. The first draft had 71 pages, and the offer now has 48. On day 24, the receipt shows that one form is an old version. There's still a day to replace it. "Now I know what the empty days are for," says Sandeep.
+
+Two weeks later, James invites NeemTree to present. What happens there is in [Present, prove and negotiate](#win-orals).
 
 What wasn't perfect: one more question came up on day 12. The time for questions ended on day 10, so it became an assumption. With a matrix on day 4, the team would have seen it in time. If you lose, ask for a debrief and keep the scores for the white review.
 

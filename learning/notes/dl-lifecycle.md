@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: The six phases of a client project, from the first talk to the day you leave. What each phase must answer, who leads it, what the architect does, and how to prepare the end from the first week.
 ---
 
-This page shows the whole life of a client project, from the first meeting to the handover. It matters because trouble at the end often begins at the start, with a question that nobody asked.
+Think of your last project. Who runs that system today, and on which day did you first talk to this person? If you have to think for a long time, you aren't alone. After this page, you can plan a client project in six phases, from the first meeting to the day you leave.
 
 ## Learning objectives
 
@@ -74,7 +74,7 @@ After the call, Arjun writes one line in a notebook: "We finished the build. We 
 
 ## The six phases and their questions
 
-This table is the map of the chapter. The lengths are common practice for a medium project, not a rule.
+Read the third column first. It names the proof, and that's where people disagree. The lengths are common practice for a medium project, not a rule.
 
 | Phase | The question | You're finished when | Often takes |
 |---|---|---|---|
@@ -85,7 +85,15 @@ This table is the map of the chapter. The lengths are common practice for a medi
 | **5. Hypercare** | Is it stable in real life? | The exit criteria are met | 2 to 8 weeks |
 | **6. Exit** | Can the client live without us? | The new owner has run it alone, and access is closed | 2 to 6 weeks |
 
-The diagram shows how the phases connect.
+On the day after the call, Arjun draws this table on the wall. Suresh reads it from top to bottom.
+
+"In which phase do you need me?" asks Suresh.
+
+"Until yesterday I thought, in five and six," says Arjun. "Now I think, in all of them."
+
+"Good. I heard about it at the end of three."
+
+Now the same phases as a picture. Look for the two arrows that go back to the build.
 
 ```mermaid
 flowchart TB
@@ -107,16 +115,16 @@ flowchart TB
 ```
 
 - Discovery has two good ends: go on, or stop.
-- Build and release form a loop. You release many small pieces, not one big one.
-- Hypercare can send work back to the build.
+- Build and release form a loop. After the third small release, nobody is nervous any more. After one big release, everybody is.
+- Hypercare can send work back to the build. So keep some developers free. Often they've already gone to the next project.
 
 Other organisations use other names. The UK government's service manual speaks of discovery, alpha, beta, live and retirement. It says that four to eight weeks is typical for discovery, and that it's no failure to stop after it.
 
-> **Limit:** a two-week change to a running system doesn't need six phases. Ask the six questions in one hour, write the answers on half a page, and start.
+> **Limit:** a two-week change to a running system doesn't need six phases. For a new column in a report, for example, ask the six questions in one hour, write half a page, and start.
 
 ## Who leads and what the architect does
 
-This table gives one leader for each phase, and the architect's real work.
+Most architects know what to do. The last column is harder, because it says what to leave alone.
 
 | Phase | Leads | The architect does | The architect avoids |
 |---|---|---|---|
@@ -127,7 +135,7 @@ This table gives one leader for each phase, and the architect's real work.
 | Hypercare | Project manager with operations | Finds causes, not only quick repairs | Repairing alone at night, without a note |
 | Exit | Operations, as the new owner | Explains *why* it was built so, hands over open risks honestly | Sending 200 pages and saying goodbye |
 
-A **decision record** is a one-page note: what we decided, why, and what we gave up. See [the architecture review](#dl-arch-review).
+A **decision record** is a one-page note: what we decided, why, and what we gave up. For example: "We look for the file every ten minutes. That's simple, but we can notice it ten minutes late." See [the architecture review](#dl-arch-review).
 
 One person should be there in all six phases: the person who will **own the system after you**. In the story this was Suresh, and nobody had asked Suresh.
 
@@ -145,7 +153,7 @@ Don't fight about the word "discovery". Offer something small: "Good, then it wi
 
 ## Discovery and inception: agree before you build
 
-**Discovery** looks at the problem. Talk to the people who do the work, not only to their manager. Watch one real morning. Ask for real files, including the bad ones.
+**Discovery** looks at the problem. Talk to the people who do the work, not only to their manager. Watch one real morning. Ask for real files, including the bad ones. For example, ask for the file from the last morning when the numbers were wrong.
 
 Useful questions in discovery:
 
@@ -155,7 +163,7 @@ Useful questions in discovery:
 4. "What was tried before, and why did it stop?"
 5. "Who can say no to this project?"
 
-Never skip the fourth question. Few clients talk about a bad experience if you don't ask. See [Twelve types of client](#dl-clients).
+Never skip the fourth question. Few clients talk about a bad experience if you don't ask, and then you repeat it. See [Twelve types of client](#dl-clients).
 
 **Inception** turns the problem into a plan. Five working days are often enough for a medium project, if the right people are free. This is one possible week:
 
@@ -167,7 +175,7 @@ Never skip the fourth question. Few clients talk about a bad experience if you d
 | 4 | First release and way of working | A thin slice, a calendar, a [method](#dl-method) |
 | 5 | Team, support, budget range, open points | One-page plan, read aloud and corrected together |
 
-The column "**out**" is the most useful one. People remember a talk as a promise. Write: "We talked about mobile. It is out of the first release."
+The column "**out**" is the most useful one. People remember a talk as a promise. For example, somebody says "an app would be nice" on day 2. In month three, the client asks where the app is. So write: "We talked about mobile. It is out of the first release."
 
 End day 5 with this sentence: "Please read the page and tell me what is wrong with it." It brings more answers than "Do you agree?"
 
@@ -177,7 +185,7 @@ End day 5 with this sentence: "Please read the page and tell me what is wrong wi
 
 In the build, the first goal isn't a finished feature. It's a **thin slice**: one tiny piece that goes through every system, up to the user's screen.
 
-For Harbor & Pine this was one report, with one number, for one fund (a pot of money from many investors). It looked poor. But it proved that the data file arrives, the login works and the network is open. Such things cost weeks when you find them late.
+For Harbor & Pine this was one report, with one number, for one fund (a pot of money from many investors). It looked poor. But it proved that the data file arrives, the login works and the network is open. Such things cost weeks when you find them late. For example, one closed network port can wait for the signature of a person who is on holiday.
 
 During the build, ask three questions every two weeks:
 
@@ -197,7 +205,7 @@ Say: "Much is built, little is proven. The connection to the main system is our 
 
 ## Hypercare and exit: plan the goodbye early
 
-**Hypercare** is the time straight after go-live when the project team stays close. There is no official length. One vendor guide speaks of two to eight weeks. The **exit criteria** matter more: facts that say when it's over. Without them, hypercare becomes free support without an end.
+**Hypercare** is the time straight after go-live when the project team stays close. There is no official length. One vendor guide speaks of two to eight weeks. The **exit criteria** matter more: facts that say when it's over. Without them, hypercare becomes free support without an end. For example, "when it's stable" is a feeling. "Ten working days without a late report" is a fact.
 
 Handover is training, not a folder of documents. Three steps work well:
 
@@ -218,6 +226,12 @@ sequenceDiagram
 
 - The runbook gets better in every step, because the new people find its gaps.
 - In step 3 the experienced person must keep quiet. That's difficult, and it's the point.
+
+One morning in step 3, an operator at NeemTree reads "case 4" in the runbook and opens case 5. Arjun breathes in.
+
+"Don't," says Suresh.
+
+Arjun says nothing for two long minutes. Then the operator finds the mistake alone. After that, case 4 gets a better title.
 
 Copy this one-page check. Use it at the end of any phase:
 
@@ -254,7 +268,15 @@ Decision:  we propose: go on with conditions, go-live one week later
 Decided by: John, answer needed by Tuesday
 ```
 
-First Mohan calls Anita, the head of delivery, because the extra week costs NeemTree money. Anita agrees. Then Mohan writes to John the same day, with a choice:
+First Mohan calls Anita, the head of delivery, because the extra week costs NeemTree money.
+
+"Whose mistake is it?" asks Anita.
+
+"Ours."
+
+"Then we pay for the week, and we say so in the mail."
+
+Mohan writes to John the same day, with a choice:
 
 > **Subject: Morning reports: we recommend go-live one week later**
 >
@@ -266,7 +288,7 @@ First Mohan calls Anita, the head of delivery, because the extra week costs Neem
 >
 > We recommend B, and we pay the extra effort. Could you decide by Tuesday, 10:00 your time?
 
-John isn't happy, but chooses B. Next, Arjun and Suresh look at the clock. The data file normally arrives at 2:30 in the morning Pacific time. In winter, India is 13.5 hours ahead. So 2:30 is 16:00 in Jaipur, and the 6:00 deadline is 19:30. The dangerous three and a half hours are an ordinary late shift for Suresh's team. (In summer, one hour earlier.)
+John isn't happy. "I have to tell my managers a new date," says John. "I want to do that only once. So, B." Next, Arjun and Suresh look at the clock. The data file normally arrives at 2:30 in the morning Pacific time. In winter, India is 13.5 hours ahead. So 2:30 is 16:00 in Jaipur, and the 6:00 deadline is 19:30. The dangerous three and a half hours are an ordinary late shift for Suresh's team. (In summer, one hour earlier.) "And I was already looking for people who like the night," says Suresh.
 
 They agree this plan:
 
@@ -285,7 +307,7 @@ The exit criteria are: 10 working days in a row without a late report through ou
 
 ## What goes wrong
 
-These are the usual mistakes.
+Which of these did you see last? Most of them begin months before anybody notices.
 
 | Mistake | What you see | What to do |
 |---|---|---|

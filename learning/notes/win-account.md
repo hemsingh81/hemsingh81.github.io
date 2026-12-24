@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How a good project grows into a long relationship. With a one-page account plan, a map of people, a white-space grid, a quarterly review that clients like, and clear reasons to say no.
 ---
 
-This page is about the long view: how to grow the work with one client over years, without pushing. It matters because one good project doesn't bring the next one by itself. And too much selling can end the project that you have.
+Which shop do you go back to, although another one is cheaper? And what did somebody there do or say, so that you return? Keep your answer in mind, because clients aren't so different. After this page, you can plan the work with one client on one page, hold a review that they like, and say no without losing them.
 
 ## Learning objectives
 
@@ -70,7 +70,17 @@ Arjun opens the opportunity log. It has two lines for Harbor & Pine. Neither of 
 
 ## Is the account ready? Check its health first
 
-Before you think about new work, look at the present work. This table gives you a quick test. Ask the client for the last two lines. Don't guess them.
+Before you think about new work, look at the present work. You can fill in four lines of this table at your desk. For the last two, you must ask the client.
+
+"Would John recommend us?" asks Mohan.
+
+"Of course," says Sandeep.
+
+"Did you ask?"
+
+"Not directly."
+
+"Then it's 'no answer'," says Mohan, and points at the red column.
 
 | Sign | Green | Yellow | Red |
 |---|---|---|---|
@@ -81,7 +91,7 @@ Before you think about new work, look at the present work. This table gives you 
 | The client's words | "Good that you're here" | "It's fine" | Short answers, or silence |
 | Would they recommend us? | Yes, and they say why | "Perhaps" | No, or no answer |
 
-The decision is simple:
+Now follow the arrows. Every path leads back to the check, also the good one:
 
 ```mermaid
 flowchart TB
@@ -128,12 +138,16 @@ flowchart TB
   Q -->|"new goals"| G
 ```
 
-Write it so that you could show it to the client. This keeps out sentences like "John is difficult". Better: "John needs numbers before 6:00 and wants to hear about problems first from us."
+Write it so that you could show it to the client. Sandeep's first version says: "John is difficult."
+
+"Would you show John this page?" asks Arjun.
+
+Sandeep deletes the line. The new one says: "John needs numbers before 6:00 and wants to hear about problems first from us." It's longer, and now somebody can do something with it.
 
 **Two risks belong on every plan:**
 
-- **One person.** If only one person at the client knows you, and that person leaves, you start again. The same is true for your side.
-- **One client.** If a large part of your income comes from one client, their bad year is your bad year. There is no fixed number for "too much", so speak about it with finance once a year.
+- **One person.** If only one person at the client knows you, and that person leaves, you start again. For example, the new boss brings along a firm from the old job. The same is true for your side.
+- **One client.** If a large part of your income comes from one client, their bad year is your bad year. For example, 40 of your 100 credits come from them, and they cut their budget by half. Then 20 are gone. There is no fixed number for "too much", so speak about it with finance once a year.
 
 ## Map the people, not only the services
 
@@ -146,9 +160,11 @@ A map of people is a table with two questions. How much can this person decide o
 | Portfolio managers | Influence | Numbers they can trust | They don't know our name | Nobody |
 | Internal data team | Influence | Fewer night calls | Helpful | Arjun |
 
-The empty places are the important ones. NeemTree hardly knows Sarah, and Sarah can stop everything. The next step isn't a sales talk. It is a question to John: "Could you introduce us to Sarah? We'd like to understand what compliance needs from the reports."
+"Who of us knows Sarah?" asks Mohan. Everybody looks at somebody else.
 
-A **champion** is more than a friendly contact. A champion wants the result for their own reasons, has influence, and speaks for you in meetings where you aren't. You can't make one. You can help: give them clear numbers, keep your promises, and never let them look bad.
+This is the most useful answer of the hour, because Sarah can stop everything. The next step isn't a sales talk. It is a question to John: "Could you introduce us to Sarah? We'd like to understand what compliance needs from the reports."
+
+A **champion** is more than a friendly contact. A champion wants the result for their own reasons, has influence, and speaks for you in meetings where you aren't. For example, they say in a budget talk: "These people called us before we noticed the problem." You can't make a champion. You can help: give them clear numbers, keep your promises, and never let them look bad.
 
 > **Mini-challenge:** your best contact tells you in private that their boss doesn't trust your firm. They ask you not to tell anybody. What do you do?
 
@@ -171,7 +187,11 @@ White space is a grid. The rows are areas of the client, the columns are things 
 | Portfolio managers | ? | – | – | Their own IT does this well |
 | Finance | ? | ? | ? | ? |
 
-Read the grid like this:
+Rajesh sees the grid and is happy. "So many free boxes! When do we fill them?"
+
+"They aren't free," says Arjun. "We just know nothing about them."
+
+So read the grid like this:
 
 - **A sign** comes from the opportunity log. It has an owner, or we can find one.
 - **A question mark** means: we know nothing. The next step is to ask or to listen, not to offer.
@@ -185,7 +205,7 @@ You may hear popular numbers here: "A new client costs 5 to 25 times more than a
 
 ## Hold a quarterly review that is about them
 
-A quarterly review is a meeting with the client's leaders about results and plans, not about single tickets. One hour is enough.
+A quarterly review is a meeting with the client's leaders about results and plans, not about single tickets. One hour is enough. Look who speaks first in this plan, and who has the longest talk about the future. It isn't us.
 
 | Minutes | Topic | Who speaks |
 |---|---|---|
@@ -219,7 +239,7 @@ You can grow for years with a client if they believe your "yes". They believe it
 Some limits are fixed, whatever the goal for the year is:
 
 - Tell the client what is in it for you. "This would also be more work for us, so please judge the numbers and not my enthusiasm."
-- Don't make yourself hard to replace on purpose. Keep documents, access and code in the client's hands.
+- Don't make yourself hard to replace on purpose. Keep documents, access and code in the client's hands. For example, never be the only one who knows a password.
 - Don't hire people from the client, or push them to hire yours, without a look at the contract. Rules differ from country to country.
 - Follow the stricter gift rule, yours or theirs. In the UK, sensible hospitality is allowed under the Bribery Act guidance. But the client's own rule may say "nothing at all".
 - Don't take names, numbers or screens from one client to another.
@@ -287,7 +307,7 @@ So the second line of the log moves forward by itself. Nobody had to sell it.
 
 **What changed.** From 61 to 63 days on time, one small order, and a first real talk with compliance. And fewer slides.
 
-**What isn't perfect.** Growth is slower than Rajesh had planned. The first order is small, and the goal for the year is not reached with it. Rajesh and Sandeep agree on two new measures for the account. How many clients would recommend us, and how many signs got a clear yes or no? And John's analyst is worried about the new check. Mohan plans a talk with that person before the test starts, because the person who does the work today knows the hidden cases best.
+**What Rajesh had hoped for.** More. The first order is small, and the goal for the year is not reached with it. Rajesh and Sandeep agree on two new measures for the account. How many clients would recommend us, and how many signs got a clear yes or no? And John's analyst is worried about the new check. Mohan plans a talk with that person before the test starts, because the person who does the work today knows the hidden cases best.
 
 ## What goes wrong
 

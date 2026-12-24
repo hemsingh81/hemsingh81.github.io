@@ -1,33 +1,35 @@
 LabFilm.kit("dl-rescue", `
 # dl-rescue | 🧑‍🍳 | Ten new cooks, / right at lunch time
-@title 🧑‍🍳 ⏰
-- Lunch is late. The owner sends ten new cooks. Now nobody can find the salt! {shake 1}
+@title 🧑‍🍳 🧂
+- Lunch is late. So the owner sends ten new cooks. And all ten ask the old cook: where's the salt? {shake 1}
+@scene office | John, investment operations ; Mohan, project manager
+John: Last Friday, you told me 71 percent. What can I use tomorrow? {sign 📞 John calls}
+Mohan: Seventeen reports are built. {table 📊}
+John: That was not my question. {look john}
+@bars 24 reports for John | Built = 17 = 17 | +Accepted by John's team = 8 = 8
+- Nobody lied. In the status, done meant built. {hot 1}
+- But John can use only eight. {show 2} {cool 1} {hot 2}
+@scene office | Anita, head of delivery ; John, investment operations
+Anita: I'll say it openly, John. This project is red. {alarm}
+John: And the new date?
+Anita: Not today. It would be a guess. You get one page within 24 hours. {alarm off} {sign 📄 In 24 hours}
+John: Fine. One page. Tomorrow. {look john}
 @stall
-r: A project of ours turned red. It would miss its date, and John was waiting. {sign 🔴 Red project}
-j: Then add ten developers, fast!
-r: New people need teaching. Your best people stop to teach them. {sign ⏳ Teaching first}
-p: One new boy at my stall, and I make less tea. {table 🧑‍🍳🫖}
-@map a 📣 Say it > b 🛡️ Protect > c 🔎 Look > d 🤝 Choose
-- First say red openly, with facts and the time of your next message. {hot a}
-- Then protect the daily business. Don't promise a new date yet. {a>b keep it safe} {hot b}
-- People from outside look at evidence for five days. {b>c evidence} {hot c}
-- Then the client chooses: continue, cut, re-plan or stop. {c>d options} {ok d}
-@place ✅ Accepted | ⏳ Still waiting
-- Done now means a named person accepted it. {ok 1} {bubble 1 Signed off}
-- Only 8 of 24 reports were accepted. Count those, not hopes. {sign 8 of 24 accepted}
-- A new plan needs a new approval. Without it, you're only late. {sign 📝 New approval}
-@decide Management offers ten developers | 👥
-- Now you. Ten more developers, from next week. What do you answer?
-A* Two now, with clear jobs = Good choice! Two who fit can work alone after a few days.
-B All ten, thank you = Your experts then teach all day. A is better: take two.
-C No new people at all = Then useful help is lost. A is better: take two with clear jobs.
-@compare 📣 Saying red early | 🧾 It costs
-- The client can still choose, and trust can come back. {left Still time to choose} {left Trust returns}
-- But it's an awkward talk, and the old date is gone. {right An awkward talk} {right Old date lost}
-- Say it like this. {rule Say red early, | and count only accepted work.}
-@lesson 🧑‍🍳 | Say red early. | Count only accepted work. | Then add a cook or two
-r: Say red on the day you know it, with facts.
-j: Count only accepted work, and get the new plan approved.
-p: Ten cooks, no salt. I'd have sent one cook and a map! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+r: Then our managers offer ten more developers. {sign +10 people}
+p: And who shows them the salt? The one cook who is cooking? {table 🧂🧑‍🍳}
+@decide Ten more, from next week? | 👥
+- Now you. The offer is kind, and John likes it. What do you say?
+A All ten, thank you = Then your best people teach all day. B is better: two, with a clear job.
+B* Two, each with a clear job = Good choice! One knows the data, one compares the numbers. They soon work alone.
+C Nobody, we work weekends = Tired people make new mistakes. B is better: two, with a clear job.
+@time Week 3 ✂️ Choose | +Week 7 👀 Side by side | +Week 11 🚀 Live
+- John chooses: first the nine reports that must be ready at six. {hot 1}
+- Then old and new run side by side. The rule: ten good mornings in a row. {show 2}
+- And in week 11, the nine go live. {show 3} {hot 3}
+- This time, done means: John's team said yes. {rule Count only | what the client accepted.}
+@lesson 🧑‍🍳 | Say red on the first day. | Count only what is accepted. | One cook, and a map to the salt
+r: Say red on the day you know it.
+j: And count only what the client has accepted.
+p: One new cook, and a map to the salt. Lunch is ready! {hop thing}
+- The eighth morning is twelve minutes late. Would you still go live? The page waits for your answer.
 `);

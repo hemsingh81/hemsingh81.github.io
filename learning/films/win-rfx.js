@@ -1,32 +1,38 @@
 LabFilm.kit("win-rfx", `
 # win-rfx | 🌻 | They ask a price. / Seven files want more
 @title 🌻 💬 📚
-- A neighbour asks, what does a garden cost? Then she hands you a thick bag of papers. {hop 3}
+- What does a garden cost, asks the neighbour. And puts a heavy bag of papers on your table. {hop 3}
 @stall
-r: A mail reached NeemTree from a water company. It had seven files. {sign 📎 7 files}
-j: The boss wrote: they need a quote. Let's send a price!
-r: The files ask for a plan, a team and a price. {sign Plan · Team · Price}
-p: A man asks me the price. For one cup, or for his whole shop? {table 🫖❓}
+p: A man asks me: how much? One glass, or a whole wedding? {table 🥛💒}
+j: One glass is easy. For a wedding, I have ten questions!
+@scene office | Sandeep, head of sales ; Neha, junior developer
+- Monday morning. A mail from a city water company. {sign 📎 7 files}
+Sandeep: They need a quote. Can we send a price this week?
+Neha: I can do it today! {hop neha}
+- By the evening, there's a neat price sheet. {table 🧾} {sign 🧾 Ready!}
+@scene office | Neha, junior developer ; Arjun, architect ; Sandeep, head of sales ; Prakash, legal
+- Tuesday. Arjun opens the first file. {table 📄📄📄📄📄📄📄}
+Neha: What would my price sheet get? {look neha}
+Arjun: At most 30 points. Of 100. {num 30 | points of 100}
+Sandeep: Then I'll call their IT director. Just a friendly talk! {clear}
+Prakash: Page 19. One friendly talk can put us out. {look prakash}
 @map a ❓ RFI > b 📋 RFP > c 🏷️ RFQ
-- An RFI is a request to learn what's possible. You send ideas and risks. {hot a} {a>b later}
-- An RFP asks for a solution: a plan, a team and a price. {cool a} {hot b}
-- An RFQ asks for a price only. The buyer already knows what he wants. {cool b} {b>c price only} {hot c}
-@place 📅 Dates | ⛔ Stop rules | 💯 Points | 📜 Contract
-- So read before you write. First the dates. {hot 1}
-- Then what puts you out. One missing form can cost the whole bid. {hot 2} {no 2}
-- Then how they give points, and the sample contract. The work list comes after. {hot 3} {hot 4}
-@decide The mail says quote | 📎
-- Now you. The title says quote. The files ask for a plan and a team. What do you do?
-A* Treat it as an RFP = Good choice! What the files ask for decides, not the title.
-B Send a price today = A price sheet wins only the price points. A is better: answer the whole request.
-C Send a company brochure = A brochure answers no question. A is better: give the plan, team and price.
-@compare 📖 Read first | 🏃 Price first
-- Reading takes an hour, and one page holds what you found. {left One hour} {left One page}
-- A fast price looks helpful, but it can miss a must rule. {right Missed form} {right Out of the race}
-- The name is a hint. What it asks decides. {rule The name is only a hint. | What it asks decides.}
-@lesson 🌻 | Check what they really ask. | Look for what puts you out. | Read the whole bag!
-r: The title is a hint, so check what the files ask for.
-j: And look for the rule that can put you out.
-p: Now I ask first. One cup, or the whole shop? {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- A buyer who is still learning sends an RFI. It asks: what is possible? {hot a} {sign Tell us what you know}
+- A buyer with a problem sends an RFP: show us your plan, your team and your price. {cool a} {hot b} {sign Plan, team and price}
+- Only an RFQ asks for just a price. {cool b} {hot c} {sign Only the price}
+@decide The mail says: a quote | 📎
+- Now you. The mail says quote. The files want a plan and a team. What do you send?
+A The price sheet, fast = It wins 30 points at most. C is better: answer all of it.
+B A nice company brochure = It answers none of their questions. C is better: answer all of it.
+C* A plan, a team, a price = Good choice! The files decide, not the word in the mail.
+@place 📅 Dates | ⛔ Stop rules | 💯 Points
+- So read before you write. First the last day for questions, and for the offer. {hot 1}
+- Then what puts you out. One missing signature, and nobody reads your idea. {hot 2} {no 2}
+- And then how they give points. {hot 3}
+- One hour of reading, before you write one word. {rule The name is only a hint. | Read what they ask for.}
+@lesson 🌻 | Look inside the files. | Find what puts you out. | First the bag, then the garden
+r: Look at what they ask, not at the title.
+j: And find what can put you out.
+p: First I open the bag. Then I talk about flowers! {hop thing}
+- The page has one finished card about these seven files. Copy it for your next request.
 `);

@@ -5,9 +5,9 @@ date: 2026-12-24
 summary: The complete estimate for Lakeview Water, with all numbers. From the list of parts to ranges, a simulation, risks, team and calendar, and then what really happened after six months.
 ---
 
-This page follows one real-size estimate from the first list to the promise in the offer, and then six months into the project. It matters because you'll see every number and can copy the way for your next bid.
+Take ten seconds and guess. A project has 16 parts. For each part, experienced people tell you the most likely number of days, and you add them up. How many of 100 such projects finish within this sum? Keep your guess until the end of the story. After this page, you can turn a list of parts into a range, a reserve and a date that you dare to sign.
 
-This page is long, because it shows every number. For a first reading, take steps 1, 2 and 4 and the worked example. Come back for the simulation, the team plan and the look back.
+The page is long, because it shows every number. For a first reading, take steps 1, 2 and 4 and the worked example.
 
 ## Learning objectives
 
@@ -76,7 +76,11 @@ Arjun opens the laptop. Two hours later they have an answer. The chance to finis
 
 Lakeview Water is a city water company with about 90,000 households. Its RFP asks for two things: a customer portal and work orders for field teams. The old billing system stays.
 
-Divya makes the list. What isn't clear becomes a question to the city or a written assumption.
+Divya makes the list. "Phones for the field teams?" asks Sandeep. "They didn't ask for phones. Why do you write it down?"
+
+"Because in month 8 somebody will ask where they are," says Divya.
+
+What isn't clear becomes a question to the city or a written assumption.
 
 | In the estimate | Not in the estimate |
 |---|---|
@@ -101,6 +105,10 @@ The people who know the work estimate it: developers for the portal, a tester fo
 
 The expected value is (low + 4 × likely + high) ÷ 6. The last column is the spread, (high − low) ÷ 6. All numbers are person-days.
 
+"I said 75 for the billing interface," says Anjali. "Why does your column say 87.5?"
+
+"Because you can win 25 days there, but lose 100," says Arjun. "The formula sees both sides."
+
 | # | Part | Low | Likely | High | Expected | Spread |
 |---|---|---|---|---|---|---|
 | 1 | Discovery, backlog, solution design | 45 | 60 | 95 | 63.3 | 8.3 |
@@ -124,7 +132,7 @@ The expected value is (low + 4 × likely + high) ÷ 6. The last column is the sp
 Read the table like this:
 
 - The functions that the client can see (3 to 9) are only 368 of 1,076 days, about a third.
-- Parts 9, 10, 12 and 14 have the widest ranges. Here your questions are worth the most.
+- Parts 9, 10, 12 and 14 have the widest ranges. Here your questions are worth the most. For example, one look into the billing system can tell you if part 10 is nearer to 50 or to 175.
 - 740 and 1,715 are not a useful range. All parts would have to be perfect, or terrible, at once.
 
 > **Mini-challenge:** Sandeep sees part 16 and says: "166 days for people who don't build anything? Cut it in half." What do you answer?
@@ -142,11 +150,15 @@ How far can the total be from 1,076? The simple way is to add the spreads. You c
 - The root of all squares together is **44 days**.
 - So the simple range is 1,076 ± 44, from 1,032 to 1,120.
 
-That is too good to be true. The formula expects that the parts are independent. In real life, if the city answers slowly, *every* part is late.
+That is too good to be true. The formula expects that the parts are independent. In real life, they share the same bad weeks. For example, the city's product owner goes on a long holiday. Then payments, moving house and the tests all wait at the same time.
 
 ### The simulation
 
-So Arjun writes a small program. It plays the project 20,000 times:
+"You let a computer throw dice about our project?" asks Mohan.
+
+"20,000 times," says Arjun. "We can only play it once, so I'd like to see the other endings first."
+
+One round of the game goes like this:
 
 ```mermaid
 flowchart TB
@@ -165,7 +177,7 @@ flowchart TB
 - "Shared luck" is one random number for the whole project. So good and bad parts come together.
 - The value 4 of 10 is a **judgement**, not a law. Try other values and see how the result moves.
 
-You don't need the script to understand the result. If you want to try it, open it here. It needs only Python. Put in your own numbers.
+You can skip the script and still understand the result. If you want to play with your own numbers, open it here. It needs only Python.
 
 <details><summary>Show the complete script</summary>
 
@@ -210,7 +222,7 @@ Each line at the end prints three numbers: P50, P80 and P90. You'll find them ag
 
 ## Step 4: Add the risks by name
 
-A range covers normal ups and downs. A **risk** is an event: it happens or it doesn't. Don't hide risks in the "high" numbers, or you count them twice.
+A range covers normal ups and downs. A **risk** is an event: it happens or it doesn't. For example, a slow week of a developer belongs in the range. A developer who leaves is a risk. Don't hide risks in the "high" numbers, or you count them twice.
 
 The team names five. The days are again low, likely and high.
 
@@ -225,7 +237,7 @@ The team names five. The days are again low, likely and high.
 
 "Weighted" means chance × expected extra days. The sum of 50 is only an average. That's why the simulation throws the dice for each risk.
 
-This table shows how the answer changes when we add reality step by step.
+Now read the P80 column from top to bottom. Each line adds a piece of reality, and together they cost 87 days.
 
 | Way to calculate | P50 | P80 | P90 |
 |---|---|---|---|
@@ -238,6 +250,10 @@ In the last row, only 7% of the runs need 1,000 days or less. And 29% need 1,076
 **The second method.** One method is never enough, as [the chapter on methods](#win-estimate) explains. Arjun takes ten finished projects of similar size. The middle one needed 1.08 times its estimate, and eight of ten stayed at 1.14 or below. For Lakeview that gives 1,162 and 1,227 days. That is close, and a little higher. So nobody lowers the numbers.
 
 **The decision.** They plan the work with **1,076** days. They offer with **1,200**, close to the P80. The reserve is 1,200 − 1,076 = **124 days**. That is 11.5% on top of the plan.
+
+"So the city pays 124 days for our bad dreams?" asks Sandeep.
+
+"For parts that go wrong together, and for five risks with a name," says Arjun. "Without the reserve, we'd have enough days in 29 of 100 cases."
 
 > **Limit:** a simulation only knows what you typed in. It doesn't know the part that everybody forgot. Say "about 1,200", never "1,204".
 
@@ -255,7 +271,11 @@ A month has about 21 or 22 weekdays. Minus holidays, leave, illness and training
 
 This is the plan of the final offer. Two things changed on the way to it, but the sum of days stayed the same. The team got fewer senior days ([Chapter 7](#win-pricing)). And moving house went from the first release to the second ([Chapter 10](#win-orals)).
 
-Why not 20 people for three months? Because some parts must wait for others. This is the longest chain:
+"The city is in a hurry," says Sandeep. "Why not 20 people for three months?"
+
+"Because most of them would wait for the billing interface," says Mohan. "You can send ten painters. The wall must still be there first."
+
+This is the longest chain of parts that wait for each other:
 
 ```mermaid
 flowchart TB
@@ -272,7 +292,11 @@ The chain takes 1.5 + 2.5 + 1 + 2 + 1.5 + 1.5 = **10 months**. More people don't
 
 ### The team plan
 
-The table shows full-time shares for each month (M). For example, 0.5 is half a person. M4–5 and M6–7 are two months each.
+Sandeep puts a finger on the row of the developers. "Zero in month 1? Are they on holiday?"
+
+"They're on another project," says Mohan. "Here they'd have nothing to build yet."
+
+Each number is a full-time share for a month (M). For example, 0.5 is half a person. M4–5 and M6–7 are two months each.
 
 | Role | M1 | M2 | M3 | M4–5 | M6–7 | M8 | M9 | M10 | Days |
 |---|---|---|---|---|---|---|---|---|---|
@@ -352,7 +376,9 @@ NeemTree won the contract. It is now the end of month 6. The portal is live, fou
 | 13 Platform, security, monitoring | 58 | 55 | −3 |
 | **All ten** | **529** | **588** | **+59** |
 
-Without the billing interface, nine parts needed 437 days in place of 442. But one part alone took 63 days more.
+"Nine parts needed 437 days in place of 442," reads Anjali. "We're really good!"
+
+"And number 10 needed 63 more," says Mohan. "That's half of our reserve in one line."
 
 ### Where the estimate was wrong
 
@@ -360,11 +386,19 @@ Without the billing interface, nine parts needed 437 days in place of 442. But o
 2. **A forgotten part.** Some customers have no e-mail. The city must send them a letter when they move house. No part covered it. It now has its own estimate: about 17 days.
 3. **The data move.** Many old customer records have no valid address. The team now expects 69 days in place of 58.
 
+"Who has no e-mail today?" asks Anjali about the letter.
+
+"My grandmother," says Divya. "And many people who pay their water bill on the first day."
+
 One range was right: the high number for the interface was 175, and 151 is below it. The *middle* was wrong.
 
 ### Where they stand now
 
-This table is the new forecast in person-days.
+"Are we safe?" asks Rajesh, the CEO.
+
+"Likely, but not surely," says Mohan. "We're 26 days below the offer, and the field app is still open."
+
+Compare the new total with the two limits below it. All numbers are person-days.
 
 | | Days |
 |---|---|
@@ -382,6 +416,8 @@ This table is the new forecast in person-days.
 
 ### What the team learned
 
+The team could write "estimate better" on the wall. That helps nobody. Each lesson got a habit that somebody can check.
+
 | Lesson | New habit |
 |---|---|
 | Old documents are not the system | In each bid with an old system, ask in writing for a sample of real data |
@@ -389,7 +425,7 @@ This table is the new forecast in person-days.
 | The forgotten part was a group of people, not a function | Walk through the list once for each type of user |
 | An assumption without a date is weak. A3 had a date | Each assumption has an owner, a date and a result if it fails |
 
-**What still isn't perfect.** The field app is only one third done, and its range is wide. Staying within the limit is likely, but not certain. Lakeview now asks for two small extras. How to handle that is in [contracts and change](#win-contracts).
+**What Mohan still watches every Monday.** The field app is only one third done, and its range is wide. Staying within the limit is likely, but not certain. Lakeview now asks for two small extras. How to handle that is in [contracts and change](#win-contracts).
 
 ## What goes wrong
 

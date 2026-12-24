@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: RADAR, a simple way to notice a client's problems, size them, score them and arrange a small first step. With 12 places to watch, a filled-in opportunity log and a version you can say in one minute.
 ---
 
-This page gives you RADAR, a way to find new work at clients you already have. It matters because most signs of a need are small. Without a habit, you forget them.
+On the printer in the client's office, there's a yellow note: "Press twice." Everybody presses twice, every day, and nobody asks why. You've walked past such a note too. After this page, you can notice signs like this and find out how big the problem behind them is. Then you bring the right one to the right person.
 
 ## Learning objectives
 
@@ -70,7 +70,11 @@ That evening Arjun opens an empty table with seven columns. It is the start of t
 
 ## The RADAR loop
 
-RADAR is a loop with five steps.
+"So I collect ideas, and then we sell them?" asks Arjun.
+
+"No," says Sandeep. "Most of them you throw away. That's why the D is in the middle."
+
+RADAR is a loop with five steps. In the picture, look at the box that says no. It goes on to the review too, like a yes:
 
 ```mermaid
 flowchart TB
@@ -102,7 +106,7 @@ You finish a step when you have its result:
 
 ## Read the room: 12 places to watch
 
-You don't need new meetings for this. You look at things that you already see, with one extra question in your head.
+You don't need new meetings for this. You look at things that you already see, with one extra question in your head. Many signs come when the official part is over. For example, John's fee letters came at the very end of the call, when everybody was already thinking about coffee.
 
 | # | Place | What you see there | The question to ask |
 |---|---|---|---|
@@ -128,7 +132,7 @@ Three examples of place 4:
 **Three rules for good listening**
 
 1. Use only what you see in your normal work. Don't open folders out of interest.
-2. Write the sentence, the place and the date. Leave out gossip and things told in confidence.
+2. Write the sentence, the place and the date. Leave out gossip and things told in confidence. For example, "two people type for a week" goes in, but "the boss is in a bad mood" stays out.
 3. Ask one question the same week, while people still remember.
 
 Clayton Christensen's idea of a "job to be done" is the progress that a person tries to make in a certain situation. So don't write "they need a new portal". Write "Robert wants to go home without a pile of returned papers".
@@ -151,7 +155,7 @@ A sign needs an owner and a size. Five questions are usually enough:
 4. "What happens when it goes wrong?"
 5. "Who would be happiest if it was gone?" (Often the owner.)
 
-Then calculate a low and a high end. Here is an example from SteppeStar Energy, a gas plant project (numbers of the story). Vendors send certificates that say "this system is tested". Robert is the head of completions, and Robert's team sends many back.
+Then calculate a low and a high end. For example, take SteppeStar Energy, a gas plant project (numbers of the story). Vendors send certificates that say "this system is tested". Robert is the head of completions, and Robert's team sends many back.
 
 | Question | Low | High |
 |---|---|---|
@@ -164,6 +168,8 @@ Then calculate a low and a high end. Here is an example from SteppeStar Energy, 
 Say the result as a range, and let the owner correct it:
 
 > "Returned certificates cost your team between 48 and 96 hours a week. Which end feels closer to you?"
+
+"Somewhere in the middle," says Robert. "40 minutes is a good day." Now Robert is talking about the problem, and no longer about your idea. That's the reason for a range.
 
 More on sizing, with other examples: [Turning ideas into client projects](#daily-client-ideas-to-projects).
 
@@ -186,17 +192,21 @@ Note the direction: **five points for effort means small effort**. So more point
 - **10 to 14:** not yet. Ask more, or wait for a better moment.
 - **Below 10:** no. Write the reason and close the line.
 
-Two rules are stronger than the total. One point for value or for access means "not now". And anything that isn't legal or fair is a "no" without a score.
+Two rules are stronger than the total. One point for value or for access means "not now". For example, a great idea for a person whom none of us has met stays in the log. And anything that isn't legal or fair is a "no" without a score.
 
 **Example 1, a "yes": the returned certificates.** Value 5, because the first handover date is fixed and late papers can hold it up. Fit 5, because we built the online certificates. Effort 3, because five vendors must take part. Access 5, because Robert is in the weekly call. Total: 5 + 5 + 3 + 5 = **18**.
 
 **Example 2, a "no": a new login platform for CarePetal.** Value 3. Fit 2, because we have done it only once. Effort 1, because it touches every part of the product. Access 2, because CarePetal's own engineers plan it. Total: 3 + 2 + 1 + 2 = **8**. Arjun tells the client's CTO: "Your team knows this better than we do. If it helps, we'll gladly read your design."
 
-> **Limit:** a score isn't exact. Two people should score alone and then compare. If one gives 5 and the other gives 2, talk about the difference.
+> **Limit:** a score isn't exact. Two people should score alone and then compare. If one gives 5 and the other gives 2, talk about the difference. Perhaps one of them knows that the owner leaves next month.
 
 ## Arrange a small first step
 
-A line has a good score. Now the order of the talks matters.
+A line has a good score, and Arjun already has the phone in hand to call Robert.
+
+"Me first," says Sandeep. "We talk about their contract tomorrow. You couldn't know that."
+
+So the order of the talks matters:
 
 ```mermaid
 sequenceDiagram
@@ -214,7 +224,7 @@ sequenceDiagram
   O-->>S: Agreed, send the paper
 ```
 
-1. **The account manager first.** They know the contract and other talks that you can't see.
+1. **The account manager first.** They know the contract and other talks.
 2. **The owner second.** Check the problem and the numbers, without a solution yet.
 3. **The gatekeepers third.** Ask what they need.
 4. **One page.** Problem in the client's words, cost as a range, idea, pilot, price range, who decides.
@@ -300,7 +310,7 @@ Closed on:                 reason ____
 
 **What changed.** After five months there are six lines, two pilots and one page on the way. John noticed it too. "You ask different questions now," John says. "I like it."
 
-**What isn't perfect.** The fee letters are gone, and that work won't come back. And in May the monthly half hour didn't happen at all.
+**Two things still bother Arjun.** The fee letters are gone, and that work won't come back. And in May the monthly half hour didn't happen at all.
 
 ## The one-minute version
 
@@ -329,6 +339,10 @@ Use this one when somebody says: "Tell me more." Replace the example with your o
 *This example comes from the story. Replace it with a true one of your own.*
 
 ## What goes wrong
+
+Divya looks at line 5 of the log. "You gave my idea exactly 15. Because it's good, or because 15 is the limit?"
+
+It's a fair question. Arjun and Sandeep score it again, each one alone. It stays at 15. Still, a score that is made to fit is the third mistake in this table, and it happens to everybody who likes an idea.
 
 | Mistake | What you see | What to do |
 |---|---|---|

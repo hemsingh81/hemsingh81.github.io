@@ -5,7 +5,9 @@ date: 2026-12-24
 summary: Two short cases for each client. Each one shows what happened, what the team did, the result, the lesson, and questions that you can answer first.
 ---
 
-This page gives you six small problems from daily project work, because small problems train your judgement better than big theory.
+You have ten seconds. 62 certificates are stuck, the client writes "Your system is slow", and your team wants to build reminders. Do you say yes?
+
+Keep your answer until you've read case 1. There are six such cases here. After them, you'll know which small question to ask before the first idea costs two weeks.
 
 ## Learning objectives
 
@@ -37,7 +39,7 @@ flowchart TB
 ```
 
 - The team's answer is one good answer, not the only one.
-- If your answer is different, look for the fact that would decide between them.
+- If your answer is different, look for the fact that would decide between them. Perhaps you've found something that the team didn't see.
 
 ## Words you need
 
@@ -67,13 +69,13 @@ flowchart TB
 
 **What happened.** SteppeStar builds a gas plant expansion. Each finished system needs an online certificate with several signatures. The new application works, but certificates still wait. Robert, head of completions, writes: "62 certificates are stuck. Your system is slow. We'll miss the handover."
 
-**The first idea.** The team wants to build reminders. There would be an email after one day, a second one after three days, and a red list for managers. It would take about two weeks.
+**The first idea.** "An email after one day, a second one after three days, and a red list for managers," says somebody in the team. "Then they'll sign." It would take about two weeks.
 
 **What the team did.** Before building, Arjun, the architect, exports the 62 waiting certificates. Arjun adds one column: who must sign next, and where is this person today?
 
-The answer is clear in an hour. 48 of the 62 wait for three people. All three are at home, because the site works in a rotation of four weeks on and four weeks off. No reminder can help. They rest, and some have no safe access from home.
+The answer is clear in an hour. 48 of the 62 wait for three people. All three are at home, because the site works in a rotation of four weeks on and four weeks off. "We could remind them every hour," says Mohan, the project manager. "They'd still be at home." They rest there, and some have no safe access.
 
-Arjun and Mohan, the project manager, take one page to Robert:
+Arjun and Mohan take one page to Robert:
 
 > "The system is not waiting for software. It is waiting for people who are off site. Does the contract name these persons, or does it name a role?"
 
@@ -105,13 +107,13 @@ They change three things:
 
 ## Case 2 · SteppeStar Energy: 14,000 pieces of paper
 
-**What happened.** Before the application came, the site worked on paper. There are 14,000 scanned certificates in folders. In a planning meeting Robert says: "Everything must be in the new system. All 14,000." It sounds like one line in the plan.
+**What happened.** Before the application came, the site worked on paper. There are 14,000 scanned certificates in folders. In a planning meeting Robert says: "Everything must be in the new system. All 14,000." In the plan, that's one short line.
 
 **The first idea.** Divya, the product owner on our side, asks the team for an estimate. Typing one certificate and checking it takes about 12 minutes. 14,000 × 12 minutes is 2,800 hours, or 350 person-days. Someone proposes automatic text recognition. But many pages are written by hand, and every result needs a check.
 
 **What the team did.** Divya asks a different question: "What will you do with an old certificate in the new system?"
 
-Robert thinks aloud. For systems that are not handed over yet, people must add signatures and close open points. For systems that are handed over, somebody may need to find the paper once, for a question. Nobody will change it.
+Robert thinks aloud. For systems that are not handed over yet, people must add signatures and close open points. For systems that are handed over, somebody may need to find the paper once. For example, an inspector asks in two years who tested a pump. Nobody will change that paper.
 
 So there are two needs: work with it, or find it. The team takes a random sample of 200 papers and sorts them:
 
@@ -156,7 +158,11 @@ The next day Sarah, from compliance, sees it. "Which of our reports can I trust?
 
 **The first idea.** The team can add the holiday to the code: "On this day, don't run." That takes ten minutes.
 
-**What the team did.** Arjun asks the team to describe the problem without the word "holiday". After a while they have it: *the system can't tell old data from new data.* A holiday is only one way to get there. A late file or a wrong copy would do the same.
+**What the team did.** "The job doesn't know about holidays," says a developer.
+
+"It doesn't know about yesterday either," says Arjun. "Try to describe the problem without the word 'holiday'."
+
+After a while they have it: *the system can't tell old data from new data.* A holiday is only one way to get there. A late file or a wrong copy would do the same.
 
 So they make four changes:
 
@@ -165,7 +171,7 @@ So they make four changes:
 3. A business calendar tells the job which date to expect. It also has days when the market closes early. One named person at Harbor & Pine owns it and checks it every November.
 4. The team in India puts its own holidays into the same calendar, so that everybody sees who is on duty.
 
-The next diagram shows the new check.
+Look for the box that can wake somebody up at night. It's the most important one.
 
 ```mermaid
 flowchart TB
@@ -182,7 +188,7 @@ Sarah gets a short written report: what happened, which reports were affected, w
 
 **The lesson.** Late is visible, wrong is not. When data is doubtful, a system should stop and say so.
 
-> **Limit:** stopping is not always the safe choice. For some users an old number with a clear label is better than no number. Ask the business for each report, and write the answer down.
+> **Limit:** stopping is not always the safe choice. For some users an old number with a clear label is better than no number. For example, a monthly overview doesn't need last night's prices. Ask the business for each report, and write the answer down.
 
 **Questions for you**
 
@@ -202,7 +208,7 @@ Sarah gets a short written report: what happened, which reports were affected, w
 
 There is no sign that anyone misused it. But the contract says that access must follow the need.
 
-**The first idea.** Mohan starts to write a long explanation: everybody signed a secrecy agreement, the network is safe, and nothing happened.
+**The first idea.** Mohan starts to write a long explanation: everybody signed a secrecy agreement, the network is safe, and nothing happened. After two pages, the number six still isn't in it.
 
 **What the team did.** Arjun reads the draft and says: "All true. But she asked how many need it. Let's answer that." The new email has five lines:
 
@@ -219,7 +225,7 @@ Then they build the lasting change:
 | A program used a person's account | A service account with an owner and only the needed rights |
 | People left, and access stayed | Access is on the leaving checklist, and Mohan signs it |
 
-**The result.** The next check finds seven people, and all seven need it. The masked copy costs more than planned, about 15 days, and some rare problems can't be repeated with it. For these cases a developer asks for real access for one day.
+**The result.** The next check finds seven people, and all seven need it. The masked copy costs more than planned, about 15 days, and some rare problems can't be repeated with it. For example, a very long name breaks a page, but in the masked copy all names are short. For these cases a developer asks for real access for one day.
 
 **The lesson.** When a finding is right, agree in the first line. Give facts, a time and the lasting change. Explanations come later, if somebody asks for them.
 
@@ -260,7 +266,7 @@ Divya and Arjun ask to talk to the silent clinic. It takes 20 minutes. The nurse
 The team changes how it listens:
 
 1. The wish list counts **clinics**, not messages.
-2. Each wish needs a sentence about the work: "When I..., I can't..., so I...".
+2. Each wish needs a sentence about the work: "When I..., I can't..., so I...". For example: "When a patient is in the room, I can't wait, so I type it the old way."
 3. Every two weeks somebody calls the quietest clinic.
 4. The product shows how many visits use the feature, per clinic, without patient data.
 
@@ -286,9 +292,9 @@ Then they work on the opening time of the form, which nobody had put on the list
 
 **What happened.** After 14 months, Mary calls Mohan. "Our own team has grown. We want to do this work ourselves. You did nothing wrong. The contract ends in ten weeks." For NeemTree this is lost income. For the people in the team it is worse: they like this product.
 
-**The first idea.** Somebody proposes to make CarePetal think again: show how risky a change would be. Somebody else wants to move the best developers to a new client next Monday.
+**The first idea.** "Let's show them how risky a change would be," somebody proposes. Somebody else wants to move the best developers to a new client next Monday.
 
-**What the team did.** Mohan says no to both. Fear is not a good reason to keep a client. And ten weeks of good work are promised.
+**What the team did.** Mohan says no to both. "It's only risky if we leave badly," says Mohan. "And we've promised ten weeks of good work."
 
 On the same day, Mohan tells the team, before rumours start. Everyone hears what is known, what is not known, and when they will talk about their next project.
 
@@ -326,7 +332,9 @@ Mary frees one engineer.
 
 ## What the six cases share
 
-This table puts the first idea next to the question that changed it.
+Divya reads all six cases again. "Nobody here had a stupid idea," says Divya. "But in the end, somebody always asked one more question."
+
+Cover the last column and try to remember the questions.
 
 | Case | First idea | Question that helped |
 |---|---|---|
@@ -339,7 +347,9 @@ This table puts the first idea next to the question that changed it.
 
 ## Template: your own case card
 
-Write one card after each project, while you still remember the numbers. Later you can use it in interviews and in proposals.
+"I'll write it down when there's more time," says Mohan after a project. Three months later, Mohan remembers all the trouble and not one number.
+
+So write one card at once. Later you can use it in interviews and in proposals.
 
 > - **Title:** ...
 > - **Situation (2 sentences, no client name):** ...
@@ -351,6 +361,8 @@ Write one card after each project, while you still remember the numbers. Later y
 > - **What I'd do earlier next time:** ...
 
 ## What goes wrong
+
+"Everything went very well," says a candidate in an interview. Arjun waits for the "but". It doesn't come, and Arjun stops writing.
 
 | Mistake with cases | What you see | What to do |
 |---|---|---|

@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: Forty interview questions about bids, estimates, prices, contracts, handover and finding new work with RADAR. Each has a spoken answer in simple English, a place for your own example and the weak answer to avoid.
 ---
 
-This page helps you to speak about winning work in an interview. Interviewers want to hear how you think and what you did, so each answer has a method and a place for your own example.
+You talk, and the interviewer writes. If you could read the paper, you'd find no nice sentences on it. You'd find a number, one thing that you really did, and a question mark where your example was missing. After this page, you can answer 40 questions about winning work in about a minute each, and leave no question mark.
 
 ## Learning objectives
 
@@ -87,7 +87,7 @@ I don't say "no" alone. I offer choices: bid with a smaller scope, ask two quest
 
 ### Q5. What can you do before the RFP comes out?
 
-I try to understand the problem early. I talk to the people who do the work, I read public plans and budgets, and I ask what they tried before. I offer something useful, for example a short workshop or a list of common risks.
+Before the RFP, people still like to talk. So I go to the people who do the work, I read public plans and budgets, and I ask what they tried before. I offer something useful, for example a short workshop or a list of common risks.
 
 There is a clear limit. I never ask for secret information about a tender, and I don't write rules that only we can meet. In public buying this is serious. In the UK, a supplier must be excluded if early talks gave it an unfair advantage that can't be avoided. So I share what I learn through the official way, and I ask our legal team if I'm not sure. For example, [your example].
 
@@ -167,7 +167,7 @@ I bring two or three options. One is a smaller first release. Another is a paid 
 
 ### Q14. How do you estimate something that your team has never done?
 
-I say first that we haven't done it, inside our team and also to the client. Then I split the work into known and unknown parts. The known parts get a normal estimate.
+Openly. I tell my own team and also the client that we haven't done it. Then I split the work into known and unknown parts. The known parts get a normal estimate.
 
 For the unknown parts, I look for people who have done something similar, also outside my team. I ask how long it really took, not how long they planned. Then I suggest a short, limited test, for example two weeks, with one question that it must answer. After the test, we give a smaller range. In the proposal, I show the unknown part openly, with its own risk and a point where the client can stop. An example is [your example].
 
@@ -183,7 +183,7 @@ I prefer contingency for two reasons. The client can see what they pay for, and 
 
 ### Q16. How do AI coding tools change your estimates?
 
-I'm careful, because the evidence isn't simple. One trial with 16 experienced developers in early 2025 found that they were 19% slower with AI, although they had expected to be faster. Newer data from the same group in 2026 points to some gain, but it's uncertain. Tools also change quickly.
+Less than many people hope, and I want to measure it. The evidence isn't simple. One trial with 16 experienced developers in early 2025 found that they were 19% slower with AI, although they had expected to be faster. Newer data from the same group in 2026 points to some gain, but it's uncertain. Tools also change quickly.
 
 So I don't take a general percentage. I measure our own team on similar work: time from start to release, and also defects and rework. Writing code is only one part of the effort. Meetings, tests, data and approvals stay. If a client expects a lower price because of AI, I offer to measure for two months and share a real gain. My own experience is [your example].
 
@@ -195,7 +195,7 @@ More on this group: [From effort to price](#win-pricing) and [Contract models an
 
 ### Q17. How do you get from effort to a price?
 
-I start with the plan: which roles, how many people, where, and for how long. Each role has a cost and a rate. Then I check how much of the time can really be billed. If a person costs 20 per hour and 80% of the time is billed, the real cost is 25 per billed hour.
+The price begins with the plan, not with the rate: which roles, how many people, where, and for how long. Each role has a cost and a rate. Then I check how much of the time can really be billed. If a person costs 20 per hour and 80% of the time is billed, the real cost is 25 per billed hour.
 
 Then I add what people forget: travel, tools, cloud, the overlap at the start, warranty and holidays. Risk money is shown separately. Last comes the margin, which finance and sales decide with me. I also look at the team mix. Too many seniors make the price high, and too few make the project slow. For example, [your example].
 
@@ -203,7 +203,7 @@ Then I add what people forget: travel, tools, cloud, the overlap at the start, w
 
 ### Q18. The client asks for a 10% discount. What do you say?
 
-I stay friendly, and I explain what a discount changes. Imagine a price of 100 and a cost of 60. The profit is 40. With 10% off, the price is 90, the cost is still 60, and the profit is 30. So the profit falls by a quarter, not by 10%.
+A small discount can take a big part of the profit, and I show this in a friendly way. Imagine a price of 100 and a cost of 60. The profit is 40. With 10% off, the price is 90, the cost is still 60, and the profit is 30. So the profit falls by a quarter, not by 10%.
 
 Then I trade and don't give. I might say: "If we move the reports to phase two, we can reach this price." Other options are a longer contract, earlier payment, or less overlap with the old supplier. If I just say yes, the client will ask why the first price was higher. The final decision is with sales and finance, but I bring the options. A real case is [your example].
 
@@ -219,7 +219,7 @@ Time and materials is better when we still have to learn, for example in discove
 
 ### Q20. How do you handle changes in a fixed-price project?
 
-I agree the way before the first change comes. It's simple: a written request, the effect on time, cost and risk, a signature, and then the work. I explain it in the first week, when everybody is relaxed.
+The best moment to talk about changes is before the first one comes. We agree on a simple way: a written request, the effect on time, cost and risk, a signature, and then the work. I explain it in the first week, when everybody is relaxed.
 
 When a change comes, I don't start with "this isn't in the contract". I ask what the client needs and why now. Then I show options: do it for extra money, swap it with something of equal size, or do it later. Small things can go into a budget for small changes that we agreed at the start. I also keep a list of all changes, also the free ones, so that both sides see the total. I used this in [your example].
 
@@ -247,9 +247,9 @@ A simple test is to ask: "What happens if we miss it?" If nothing happens, it's 
 
 ### Q23. The client wants 99.99% uptime. How do you answer?
 
-I ask what a stop really costs them, and at which hours. Then I translate the number. In a month of 30 days, 99.9% means about 43 minutes of downtime. 99.99% means about four minutes. In four minutes, a person can hardly open a laptop, so everything must recover by itself.
+Four minutes: that's about all the downtime that 99.99% allows in a month of 30 days. With 99.9%, it's about 43 minutes. In four minutes, a person can hardly open a laptop, so everything must recover by itself. When the client has seen this, I ask what a stop really costs them, and at which hours.
 
-That needs more copies, more tests, safer releases and more people on call. It also depends on every part in the chain, also on systems that we don't own. Often one process needs the high number and the rest doesn't. So I offer two levels with two prices. Then the client can decide with facts. This conversation took place in [your example].
+The high number needs more copies, more tests, safer releases and more people on call. It also depends on every part in the chain, also on systems that we don't own. Often one process needs the high number and the rest doesn't. So I offer two levels with two prices. Then the client can decide with facts. This conversation took place in [your example].
 
 **Weak answer:** "No problem, the cloud provider gives us that."
 
@@ -283,7 +283,7 @@ More on this group: [From signature to a running team](#win-handover)
 
 ### Q27. The contract is signed. What happens in the first 30 days?
 
-First, a real handover from the bid team to the delivery team, in a meeting and not only by email. We go through the promises, the assumptions, the price logic, the risks and the people at the client. The bid architect stays for the first weeks.
+It doesn't start with code. It starts with a real handover from the bid team to the delivery team, in a meeting and not only by email. We go through the promises, the assumptions, the price logic, the risks and the people at the client. The bid architect stays for the first weeks.
 
 Then I work on four things. People: who starts when. Access: accounts, data and test systems, which often take longest. Rules: who decides what, and in which meeting. And a baseline: how things are today, so that we can show a change later. By day 30, I want to have something small that really works. A start that taught me this was [your example]. I also read the contract again with the whole team.
 
@@ -291,7 +291,7 @@ Then I work on four things. People: who starts when. Access: accounts, data and 
 
 ### Q28. How do you take over a system from another supplier?
 
-I plan it in steps. First we collect: code, documents, access, open problems, and the names of people who know things. Then we watch while the old team works. Then we do the work, and they watch. Only then do we take the responsibility, with a date, a sign-off and a way back.
+The code is the easy part. The knowledge in people's heads is the hard part, so I move it in steps. First we collect: code, documents, access, open problems, and the names of people who know things. Then we watch while the old team works. Then we do the work, and they watch. Only then do we take the responsibility, with a date, a sign-off and a way back.
 
 The old supplier may have little reason to help, so the client must make sure that they do what their contract says. I stay respectful, because these people know a lot and had their own limits. I also look for hidden work: small scripts, manual steps, one person who does something every Friday. The most surprising thing I found was [your example].
 
@@ -311,15 +311,15 @@ More on this group: [Eyes and ears open](#win-radar) and [From a small sign to a
 
 ### Q30. How do you find new work at a client without being pushy?
 
-I use five steps, and I remember them as RADAR. Read the room: I notice signs of a need. Ask and size: I ask questions and use the client's own numbers. Decide with a score: I check value, fit, effort and whether we know the owner. Arrange a small first step: I go to our account manager first, then to the owner, with one page. Review and repeat: we look at the result and choose the next step.
+I start with their problem and not with our service. For this I use five steps, and I remember them as RADAR. Read the room: I notice signs of a need. Ask and size: I ask questions and use the client's own numbers. Decide with a score: I check value, fit, effort and whether we know the owner. Arrange a small first step: I go to our account manager first, then to the owner, with one page. Review and repeat: we look at the result and choose the next step.
 
-It isn't pushy, because I start with their problem and not with our service. And I deliver my current work well first, or nobody listens. Sometimes the best advice is "you don't need us for this". One sign that became real work was [your example].
+Before all this, I deliver my current work well, or nobody listens. Sometimes the best advice is "you don't need us for this". One sign that became real work was [your example].
 
 **Weak answer:** "In every meeting, I tell the client about our other services."
 
 ### Q31. Which signs of a need do you look for?
 
-This is the first R in RADAR, read the room. I listen for sentences like "we do this by hand every Friday" or "only one person knows this". In tickets, I look for the same problem again and again. I watch for spreadsheets that run an important process, and for waiting between two teams.
+Often it's one sentence: "We do this by hand every Friday", or "only one person knows this". This is the first R in RADAR, read the room. In tickets, I look for the same problem again and again. I watch for spreadsheets that run an important process, and for waiting between two teams.
 
 Dates are signs too: a system that loses support, a new law, an audit, or the time when next year's budget is planned. New people are another sign, because a new manager often looks at old problems again. I write each sign in an opportunity log on the same day: date, sign, where I heard it, and who owns the problem. A sign that I noticed was [your example].
 
@@ -327,7 +327,7 @@ Dates are signs too: a system that loses support, a new law, an audit, or the ti
 
 ### Q32. How do you find out how big a problem is?
 
-This is the first A in RADAR, ask and size. I ask four things: how often it happens, how long it takes, how many people it touches, and what happens if it goes wrong. I use the client's numbers, not mine, and I make a range.
+Four questions are enough for a start: how often does it happen, how long does it take, how many people does it touch, and what happens if it goes wrong? In RADAR, this is the first A, ask and size. I use the client's numbers, not mine, and I make a range.
 
 For example, six people spend two to three hours a week on a manual report. With 45 working weeks, that's 540 to 810 hours a year. Then I ask the owner which end feels right. Often they tell me something more important, for example that a late report delays a payment. I'm careful: saved hours aren't automatically saved money. Somebody must use the free time. A size that surprised us was [your example].
 
@@ -335,7 +335,7 @@ For example, six people spend two to three hours a week on a manual report. With
 
 ### Q33. You have ten ideas for a client. How do you choose?
 
-I use the D in RADAR, decide with a score. Each idea gets one to five points for four things: value for the client, fit for us, effort, and access to the person who owns the problem. I do it with the account manager, because two people see more than one.
+Ten ideas are too many for any client, so most of them must go. In RADAR, this is the D, decide with a score. Each idea gets one to five points for four things: value for the client, fit for us, effort, and access to the person who owns the problem. I do it with the account manager, because two people see more than one.
 
 Usually one or two ideas are clearly best. The others stay in the opportunity log with a date to look again. Some get a clear no, for example when another supplier can do it better. I say that openly, and it builds trust. The score isn't exact. It only makes us talk about the same things and not about the loudest idea. Something I decided not to offer was [your example].
 
@@ -343,7 +343,7 @@ Usually one or two ideas are clearly best. The others stay in the opportunity lo
 
 ### Q34. How do you turn an idea into a first paid step?
 
-This is the second A in RADAR, arrange a small first step. The order of people matters. I start with our account manager, who knows how this client buys. Then I speak to the owner of the problem. Then I go to the people who can stop it, such as security or compliance, and ask what they need.
+I ask for a small yes, not for a big one. That's the second A in RADAR, arrange a small first step, and the order of people matters. I start with our account manager, who knows how this client buys. Then I speak to the owner of the problem. Then I go to the people who can stop it, such as security or compliance, and ask what they need.
 
 After that, I write one page: the problem in the client's words, what it costs today, the idea, a pilot of a few weeks, one measure and one end date. We agree before the start what result means "go on" and what means "stop". The pilot should be small enough that the owner can approve it. This is how [your example] started, or how I would do it next time.
 
@@ -367,7 +367,7 @@ Then I explain the first step: who I spoke to first, who could have stopped it, 
 
 ### Q37. How do you build a simple business case?
 
-I build it on the first A in RADAR, ask and size, with numbers from the client. I compare three things: what the problem costs today, what the change costs, and what will be better. For example, a change costs 120 and saves 60 a year. It pays back after two years. After three years, the benefit is 180, so the gain is 60, or 50% of the cost.
+A simple case fits on one page, and its numbers come from the client. That's the first A in RADAR, ask and size. I compare three things: what the problem costs today, what the change costs, and what will be better. For example, a change costs 120 and saves 60 a year. It pays back after two years. After three years, the benefit is 180, so the gain is 60, or 50% of the cost.
 
 I also write what we can't count, such as less risk, and what happens if they do nothing. I show a careful case and a good case. The client's finance team should check it, and one person at the client should own the benefit. After the start, we measure at three, six and twelve months. I did this with [your example].
 

@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: Five vendors each say "our part works", and still nothing arrives. You learn to plan the shared hours, write handovers that save a day, and make one person responsible for each connection.
 ---
 
-Most projects today cross time zones and company borders. This page gives you the few written agreements that make distance and many vendors manageable.
+Five parts work, so the whole thing works. It sounds like simple maths, and it's wrong. After this page, you can find a fault between the parts and give each connection an owner. And you can write notes that let a team far away start without you.
 
 ## Learning objectives
 
@@ -90,15 +90,15 @@ Three fair rules:
 
 1. **Make the overlap small and fixed.** For example two evenings a week, 20:30 to 21:15 in Jaipur. That is 07:00 in winter for the client.
 2. **Share the bad hours.** Change who takes the late call, and give the time back the next morning.
-3. **Write clock changes into the plan.** The US moves its clocks on 14 March 2027. India doesn't. Write meeting times with the city.
+3. **Write clock changes into the plan.** The US moves its clocks on 14 March 2027. India doesn't. Write meeting times with the city. For example, "20:30 Jaipur" and never "20:30 our time".
 
 > **Limit:** shared hours don't help when a team can't decide anything. If each small question goes to the client, move some decisions to the team. Agree a list: "these things we decide and tell you afterwards".
 
-Does distance really cost time? One study from 2003 looked at change requests in two organisations. Requests across sites took about 2.5 times as long as similar ones at one site. One likely reason was that more people were involved. The study is old, so use it as a warning and not for planning. The lesson is still useful: **cut the work so that one place can finish it.**
+Does distance really cost time? One study from 2003 looked at change requests in two organisations. Requests across sites took about 2.5 times as long as similar ones at one site. One likely reason was that more people were involved. The study is old, so use it as a warning and not for planning. The lesson is still useful: **cut the work so that one place can finish it.** For example, Jaipur builds page 4 completely, from the data to the screen. If one city writes it and another one tests it, every small fault costs a night.
 
 ## Write so that nobody has to wait
 
-If a question goes out at 18:00 and the answer comes at night, one unclear word costs a full day. So a message across time zones must be complete. This is how a good one travels:
+If a question goes out at 18:00 and the answer comes at night, one unclear word costs a full day. For example, "please use the new format" is useless if there are two new formats. So a message across time zones must be complete. This is how a good one travels:
 
 ```mermaid
 sequenceDiagram
@@ -127,7 +127,13 @@ If no answer:    We build 2 digits, change later costs half a day
 Links:           ticket, screenshot, test data
 ```
 
-The line **"If no answer"** saves the most time. Say it word for word: *"If I don't hear from you by tomorrow, I'll continue with option A. We can change it until Friday."*
+The line **"If no answer"** saves the most time. The first time, John is surprised.
+
+"So if I sleep, you decide?" asks John.
+
+"Only small things," says Anjali. "And the note tells you what it costs to change them."
+
+Say it word for word: *"If I don't hear from you by tomorrow, I'll continue with option A. We can change it until Friday."*
 
 > **Mini-challenge:** you find this note in the morning: "Tests mostly fine, some problems with login, please check." Which four facts are missing?
 
@@ -154,7 +160,7 @@ The first interface page at SteppeStar had only the fields. That was enough to s
 | Response time | How fast does each side answer a question? |
 | Change notice | How many days before, to whom, and who must say yes? |
 
-The two last lines are the ones that people forget. The rule at SteppeStar is now: *ten working days before, to the interface channel and not to one person. The other side confirms with a test message. No confirmation, no change.*
+The third line looks boring, and it hides the most trouble. For example, "system number: a number" lets `417` through. "Text, exactly 4 digits" stops it. The two last lines are the ones that people forget. The rule at SteppeStar is now: *ten working days before, to the interface channel and not to one person. The other side confirms with a test message. No confirmation, no change.*
 
 Add a machine check. Every night a small job sends one known test certificate through all systems and compares the result. Mark it clearly as a test, so that nobody counts it as a real one. A changed field shows the next morning and not two weeks later.
 
@@ -168,7 +174,7 @@ Security updates may go faster. Ask whether the exchanged data changes. If not, 
 
 ## Name one integration owner
 
-Many companies call this field **SIAM**. There is the client, there are the providers, and between them there is an integrator who coordinates. That role can sit with the client, with an outside company, or be shared.
+Many companies call this field **SIAM**. There is the client, there are the providers, and between them there is an integrator who coordinates. That role can sit with the client, with an outside company, or be shared. In the picture, look at what is missing: no vendor has an arrow to another vendor.
 
 ```mermaid
 flowchart TB
@@ -191,9 +197,17 @@ The integration owner needs written rights, or the name is empty:
 - Stops a change that has no confirmed test message
 - Goes directly to Robert when a vendor is silent for two days
 
+For example, "Could you perhaps send us the log?" can wait for a week. With the first right on paper, it waits one day.
+
 The owner does **not** repair the parts of others, and doesn't decide about contracts and money.
 
-There is a conflict here, and you should say it openly. NeemTree is a vendor and the integrator at the same time. So all logs and test results are open to everybody, and Robert decides if NeemTree's own part is in question.
+There is a conflict here, and the first vendor says it aloud.
+
+"NeemTree is one of us five. Now NeemTree also checks us?"
+
+"You're right to ask," says Arjun. "So all logs and test results are open to everybody. And when our own part is in question, Robert decides, not me."
+
+If you're a vendor and the integrator at the same time, don't wait for this question. Say it first.
 
 A public example shows the cost of a missing owner. HealthCare.gov, the US health insurance site, opened in October 2013. On the first day, six people managed to choose a plan. The report of the Inspector General names the missing clear leader as a main cause. The agency believed that it did the integrator's job itself.
 
@@ -204,7 +218,7 @@ A public example shows the cost of a missing owner. HealthCare.gov, the US healt
 People help faster when they know each other. Put these habits into the plan:
 
 - One visit or one long video workshop at the start, with all vendors.
-- Ask each person how they like to work: *"Do you prefer a call or a text? How should I tell you when something is wrong?"*
+- Ask each person how they like to work: *"Do you prefer a call or a text? How should I tell you when something is wrong?"* For example, Robert wants a call for bad news, and no slides.
 
 A silent "yes" in a call isn't an agreement. End with: *"Can each of you say in one sentence what you will do next?"* For the harder talks, see [difficult conversations](#daily-difficult-conversations).
 
@@ -258,9 +272,11 @@ Signed:          ______            ______
 
 **What changed.** The 140 certificates are in the archive on Wednesday at noon. In week 14 the first real certificate takes the full path, as planned. In the next two months, two changes break the nightly test. Both are repaired before anybody on site notices.
 
-**What still isn't perfect.** Vendor 5 needs four weeks to name a deputy. Robert has to call twice. And the role of integration owner takes about a third of Arjun's time. Nobody had planned that, so it became a [change request](#dl-governance).
+**What Arjun would do differently.** Vendor 5 needs four weeks to name a deputy, and Robert has to call twice. "Next time I ask for the deputies on the first day," says Arjun. "Nobody is on holiday then." And the role of integration owner takes about a third of Arjun's time. Nobody had planned that, so it became a [change request](#dl-governance).
 
 ## What goes wrong
+
+Three of these five happened at SteppeStar before anybody was the owner. Can you find them?
 
 | Mistake | What you see | What to do |
 |---|---|---|

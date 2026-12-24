@@ -5,7 +5,11 @@ date: 2026-12-24
 summary: The map of the track. Meet NeemTree Digital and its three clients, see the crisis of each of the 16 chapters in one line, and choose the reading order that fits your week.
 ---
 
-This page is the map of the track "Running the project". It matters because you don't need to read 16 chapters in order. You need the one that helps you on Monday.
+"Sixteen chapters?" asks Rohan, a junior developer, on a busy Monday morning. "When should I read all that?"
+
+"You shouldn't," says Arjun, and turns the list around. "Which of these lines happened to you last month?"
+
+This page is that list. After it, you'll know which chapter helps you this week, and which ones can wait.
 
 ## Learning objectives
 
@@ -26,7 +30,7 @@ The people and companies are invented. The problems are not.
 
 ## The company: NeemTree Digital
 
-NeemTree Digital is an IT service company in Jaipur with about 400 people. It has good developers, honest managers and too many open cards on its boards. You'll meet these people most often:
+NeemTree Digital is an IT service company in Jaipur with about 400 people. It has good developers, honest managers and too many open cards on its boards. For example, 18 cards for six people in chapter 5. You'll meet these people most often:
 
 | Person | Job | What you'll learn with this person |
 |---|---|---|
@@ -43,7 +47,7 @@ Some chapters also need a specialist, such as Simran for design or Nikhil for AI
 
 ## The three clients
 
-Each client is difficult for a different reason. That's why they are here. A way of working that helps one of them can hurt the next one.
+Each client is difficult for a different reason. That's why they are here. A way of working that helps one of them can hurt the next one. For example, CarePetal is happy with a release every two weeks. At SteppeStar, a ship brings the test crew on a fixed day, and no sprint can move it.
 
 | | SteppeStar Energy | Harbor & Pine | CarePetal |
 |---|---|---|---|
@@ -53,13 +57,13 @@ Each client is difficult for a different reason. That's why they are here. A way
 | **People there** | **Robert**, head of completions. **Linda**, contracts | **John**, head of investment operations. **Sarah**, compliance | **Mary**, VP product. **David**, CTO. **Lisa**, doctor and adviser |
 | **Its favourite question** | "Will it be ready for the handover?" | "What can I use tomorrow?" | "Can we trust it?" |
 
-Look at the last line again. None of these questions is about technology. Most client questions aren't.
+Read the last line again. None of these questions is about technology. Most client questions aren't.
 
 **Think of it like this:** SteppeStar is a train. It leaves on time, with or without you. Harbor & Pine is a bakery. The bread must be ready every single morning. CarePetal is a clinic's kitchen. Things change quickly, and a small mistake can hurt someone.
 
 ## The map of the track
 
-The diagram shows how the chapters belong together.
+Don't learn this picture. Find the box where your project has trouble today, and start there.
 
 ```mermaid
 flowchart TB
@@ -79,7 +83,7 @@ flowchart TB
 ```
 
 - The upper part is about work: how it starts, flows and gets checked.
-- "Work with the client" and "Grow the team" run beside it the whole time.
+- "Work with the client" and "Grow the team" run beside it the whole time. They have no end date, so people forget them first.
 - The last two chapters use everything. They're also a good start, if your own project is in trouble now.
 
 ## The crisis of each chapter
@@ -111,6 +115,8 @@ Then test yourself with the [interview page: 40 questions on delivery and teams]
 
 ## Where to start
 
+Neha, a junior developer, wants to read everything in one weekend. "On Monday you'll remember one chapter," says Anjali. "So choose which one."
+
 Choose the line that fits your situation. Three or four chapters are enough for one month.
 
 | Your situation | Read in this order |
@@ -126,7 +132,7 @@ If you have no special problem, start with chapter 1 and read in order. Two chap
 
 ## How a chapter helps you
 
-All normal chapters have the same parts. So you can jump.
+All normal chapters have the same parts. So you can jump. For example, ten minutes before a hard call, read only the sentences to say.
 
 1. **In short** gives the whole idea in one minute.
 2. **The story** shows the problem as it feels in real life.
@@ -136,7 +142,11 @@ All normal chapters have the same parts. So you can jump.
 6. **Say it in an interview** has spoken answers. Replace our example with your own true one.
 7. **Self-check** has three questions for this week.
 
-Reading alone changes little. So use this small routine for each chapter. It takes about 15 minutes after reading.
+Reading alone changes little. So use this small routine for each chapter. It takes about 15 minutes after reading. For example, Rohan writes: "On Wednesday I ask Suresh who gets the call at night."
+
+"That's very small," says Rohan.
+
+"That's why it will happen," says Arjun.
 
 ```text
 ONE CHAPTER, ONE CHANGE
@@ -152,13 +162,13 @@ Result after one week:
 
 ## Two rules for the whole track
 
-**Nobody in these stories is stupid.** Each mistake looked sensible on the day it was made. If you read "I would never do that", stop for a moment. Ask what would have to happen on a Thursday evening, so that you do it too.
+**Nobody in these stories is stupid.** Each mistake looked sensible on the day it was made. For example, "support: later" saves ten minutes in a busy first week. If you read "I would never do that", stop for a moment. Ask what would have to happen on a Thursday evening, so that you do it too.
 
-**Advice is not law.** Some lines come from sources, such as the Scrum Guide or a published study. The page then names the source. Other lines are working practice. They helped many teams, but they are not proven rules. Your contract, your client and your common sense come first.
+**Advice is not law.** Some lines come from sources, such as the Scrum Guide or a published study. The page then names the source. Other lines are working practice. For example, the 15 minutes for the daily come from the Scrum Guide. The five days for an inception are only our experience. Your contract, your client and your common sense come first.
 
 ## The other track
 
-This track begins when the work is yours. But where does the work come from? That's the second track, [Winning the work](#win-story). It follows the same company from the first request for a proposal to the signature. There you'll also meet a fourth client, a city water company.
+This track begins when the work is yours. Soon somebody in the team asks: "Who promised the client this date?" The answer is in the second track, [Winning the work](#win-story). It follows the same company from the first request for a proposal to the signature. There you'll also meet a fourth client, a city water company.
 
 Two pages connect the tracks. [From signature to a running team](#win-handover) shows how a sold project becomes a real one. And [Eyes and ears open](#win-radar) shows how a running project can lead to the next one, in an honest way.
 

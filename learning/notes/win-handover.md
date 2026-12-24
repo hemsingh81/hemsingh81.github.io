@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How to bring the promises, assumptions and risks of a bid to the delivery team, start the first 90 days, and take over a system from another vendor without losing knowledge.
 ---
 
-This page shows what happens between the signed contract and a team that delivers in a steady rhythm. It matters because the people who sold the work know things that the delivery team doesn't. What isn't handed over comes back later as a surprise.
+"Good morning! Where shall we put your ten people?" It's the first Monday, the client is on the phone, and you've planned four. Everybody who could explain the number ten is already writing the next offer. After this page, you can bring promises, assumptions and risks to the new team before such a call comes. You can also take over a system from another vendor.
 
 ## Learning objectives
 
@@ -74,7 +74,13 @@ Arjun, the architect of the bid, is already busy with the next proposal. Nobody 
 
 ## What must move from the bid team to the delivery team
 
-A folder isn't a handover. These seven things must move, and each has a question that shows if it did.
+"But everything is in the folder," says Sandeep.
+
+"Also who had doubts about us?" asks Mohan.
+
+Sandeep laughs. "No. That's in my head."
+
+So a folder isn't a handover. Seven things must move, and each has a question that shows if it did.
 
 | What | Why delivery needs it | Test question |
 |---|---|---|
@@ -86,7 +92,7 @@ A folder isn't a handover. These seven things must move, and each has a question
 | People at the client | Who wants it, who doubts it, who decides | "Who had doubts about us, and why?" |
 | Things we removed | They come back as wishes | "What did we take out to reach the price?" |
 
-The path from bid to delivery looks like this:
+After the signature, three boxes come before the kick-off. Many teams jump over all three:
 
 ```mermaid
 flowchart TB
@@ -118,7 +124,7 @@ Two hours, one shared screen, no slides. The people from the bid talk, the peopl
 | 95–110 | People at the client | One page, written with respect |
 | 110–120 | Open points, next meeting in two weeks | Names and dates |
 
-Two rules make the meeting useful. **No blame:** the question is "What do we do now?", not "Who said that?" And **meet again after two weeks**, because by then the delivery team has the right questions.
+Two rules make the meeting useful. **No blame:** the question is "What do we do now?", not "Who said that?" And **meet again after two weeks**. By then the delivery team has better questions, for example: "Why did you plan only five days for the letters?"
 
 **Correct wrong promises early.** The best day for this is today, and next week it is harder. Mohan can say to Jennifer:
 
@@ -134,7 +140,7 @@ Don't forget it, because the client won't. Put it into the register as a spoken 
 
 ## Turn assumptions into tasks
 
-An assumption turns into a task when somebody at the client knows it and agrees to a date.
+An assumption turns into a task when somebody at the client knows it and agrees to a date. For example, "a usable test copy by the end of month 1" is only a sentence in an offer. "Jennifer's team makes the copy, and Divya asks about it every Friday" is a task.
 
 For each one, ask four questions:
 
@@ -153,7 +159,7 @@ When a date passes, send a short, friendly note on the same day: "The test copy 
 
 ## Plan the first 90 days
 
-This table shows typical goals. They are advice from practice, so change them to fit your project.
+Look at the first column. It's about people and accounts, and hardly about features. Tell the client this early, or day 30 disappoints them. The goals are advice from practice, so change them to fit your project.
 
 | | By day 30 | By day 60 | By day 90 |
 |---|---|---|---|
@@ -163,17 +169,23 @@ This table shows typical goals. They are advice from practice, so change them to
 | **Work** | First backlog, one thin slice through all parts | First tested part, or first service taken over | Steady delivery, known speed |
 | **Numbers** | Baseline measured, for example today's time to pay a bill | First comparison | First review with the sponsor |
 
-**Mobilise in the right order.** Ten people without access only sit and wait. Start with a small core: project manager, architect, product owner, designer and one developer. Add others when there is work for them.
+**Mobilise in the right order.**
+
+"Shall I tell the city that the whole team starts on Monday?" asks Sandeep. "It looks strong."
+
+"Without accounts?" asks Divya. "Then it looks like a tea party."
+
+Start with a small core: project manager, architect, product owner, designer and one developer. Add others when there is work for them.
 
 **Choose one thin slice.** The first piece of work should touch every part once. For Lakeview it is this: one test customer signs in to the new portal and sees one balance from a billing file. It looks small. But it proves access, connection, security and release in one step.
 
-**Hold a kick-off.** One hour with the client's sponsor. Four topics are enough: why we do this, who is who, how we decide, and what happens in the next 30 days.
+**Hold a kick-off.** One hour with the client's sponsor. Four topics are enough: why we do this, who is who, how we decide, and what happens in the next 30 days. "How we decide" needs a real case. For example: who says yes if a release moves by a week?
 
 For all phases, see [From first meeting to handover](#dl-lifecycle).
 
 ## Take over from another vendor
 
-Sometimes you take over a running system from another firm. The knowledge sits with people who lose this work to you.
+Sometimes you take over a running system from another firm. The knowledge sits with people who lose this work to you. In the picture, notice who speaks first and who speaks last: it's the client.
 
 ```mermaid
 sequenceDiagram
@@ -191,7 +203,17 @@ sequenceDiagram
   Note over C,N: Extra care for the first weeks
 ```
 
-A test should close each step.
+Mohan has the plan of an older takeover on the table. "Documents: received", it says, in green.
+
+"And who starts the night job again when it stops?" asks Anita.
+
+"It's in the documents."
+
+"On which page?"
+
+Mohan looks for a long time. "Then it hasn't moved yet," says Anita.
+
+So a test closes each step, not a document:
 
 | Step | Done when | Way back |
 |---|---|---|
@@ -202,7 +224,7 @@ A test should close each step.
 | Cutover | The client signs area by area | Old team stays reachable until an agreed date |
 | Extra care | Number of faults is back to normal | – |
 
-A study from 2011 looked at one large offshore takeover, with more than 25 interviews. Knowledge transfer and the steering of the transition mattered more there than the transition plan or the team that stayed at the client. It is only one case, but a useful one: a nice plan doesn't move knowledge.
+A study from 2011 looked at one large offshore takeover, with more than 25 interviews. Knowledge transfer and the steering of the transition mattered more there than the transition plan or the team that stayed at the client. It is only one case, but Anita's question fits it well: a nice plan doesn't move knowledge.
 
 **The client must lead.** The old vendor has little reason to give you their best people. You can't order them to do it. The client can, if the old contract says so. UK guidance for public contracts asks for clear exit and transition terms in the contract. It also connects the exit plan of the old supplier with the start of the new one.
 
@@ -226,7 +248,7 @@ Talk about the end now, while everybody is friendly. An exit plan needs only one
 - Who has which access, and who removes it?
 - How long do we help the next team, and at what price?
 
-The exact duties belong in the contract, so ask your legal team. This is general knowledge, not legal advice.
+Small things hurt most here. For example, a developer once ordered the web address of a portal with a private account. If that person leaves, nobody can move it. The exact duties belong in the contract, so ask your legal team. This is general knowledge, not legal advice.
 
 ## A worked example: Lakeview's two hours
 
@@ -251,7 +273,7 @@ Three lines change the next week:
 
 By day 30 the thin slice works with the sample files, and the customer records are checked. Only 92 of 100 have a valid phone number or email. The team knows it in week 2, not in month six. It goes to the steering group with two options, as in [Status, risks, steering and change requests](#dl-governance).
 
-**What isn't perfect.** The test copy comes seven weeks late, and the portal goes live four weeks later than planned. [One estimate from start to end](#win-estimate-case) shows the cost. A register doesn't keep promises. But it made the delay visible from the first week, with a name and a date. So the city accepted it as a change, without a fight.
+**What the register couldn't do.** The test copy still comes seven weeks late, and the portal goes live four weeks later than planned. [One estimate from start to end](#win-estimate-case) shows the cost. A register doesn't keep promises. But this one made the delay visible from the first week, with a name and a date. So the city accepted it as a change, without a fight.
 
 This is the form to copy:
 

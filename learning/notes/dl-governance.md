@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How to give an honest status, keep a risk list that people use, lead a steering meeting that decides, escalate without drama and handle changes in writing. With templates to copy.
 ---
 
-This page is about governance: who decides what, with which information, and when. Good governance is small and regular. It brings bad news to the right person while there's still time to act.
+Friday, almost six o'clock. A weekly report is open on a screen, and the mouse points at the small field for the colour. It moves to amber. It stays there for a while. Then it goes back to green, and the laptop closes. After this page, you can set up reports, meetings and rules that make this moment easy. That is **governance**: who decides what, with which information, and when.
 
 ## Learning objectives
 
@@ -70,6 +70,12 @@ Mohan isn't a liar. The report had no rule for the colours, no place for bad new
 
 ## Set up three levels of decisions
 
+"When would you have called me?" Robert asks a day later.
+
+"When I was sure," says Mohan.
+
+"That's too late. I don't need your courage, Mohan. I need a rule."
+
 Most projects need only three meetings. Each one has its own kind of decision, and a problem goes up only if the lower level can't solve it.
 
 ```mermaid
@@ -86,10 +92,10 @@ flowchart TB
   W --> T
 ```
 
-- The rule on each arrow is the important part. It tells people **when** to go up, so it isn't a personal question.
+- The rule on each arrow is the important part. It tells people **when** to go up, so it isn't a personal question. For example, vendor 3 sends nothing for two days. Then nobody has to be brave: the topic goes to the weekly meeting.
 - Decisions come back down in writing, on the same day if possible.
 
-Agree the limits in the first month. The table shows an example.
+Agree the limits in the first month. In this example, one small number saves many arguments: the 5 person-days.
 
 | Decision | Team | Weekly meeting | Steering group |
 |---|---|---|---|
@@ -113,9 +119,13 @@ A review of the records of 56 software project managers found that status report
 | Amber | The milestone is at risk, and we have a plan that we can carry out ourselves | Read the plan, maybe help |
 | Red | The milestone won't be met without a decision or help from outside | Decide by the date in the report |
 
-**2. Give each area its own colour.** Use scope, date, cost, quality, team and client. The total is not an average. A British government guide tells its project reviewers that the rating "is not a calculation". It's a judgement, and someone must be ready to explain it.
+**2. Give each area its own colour.** Use scope, date, cost, quality, team and client. The total is not an average. A British government guide tells its project reviewers that the rating "is not a calculation". It's a judgement, and someone must be ready to explain it. For example, five green areas and one red date aren't "almost green". The handover still fails.
 
 **3. Use facts that a visitor could check.** "One of five vendor connections passes the agreed tests" is such a fact. "Integration 60% done" isn't.
+
+"But 78% of the tasks is a fact too," says Mohan.
+
+"Can Robert see it at the site?" asks Arjun. "No? Then it's a fact about us, not about the plant."
 
 **4. Put the worst news first,** in the first three lines.
 
@@ -164,7 +174,7 @@ A useful risk has a cause, an event and an effect. "Integration risk" helps nobo
 | Issue | Vendor 5 uses an old format, and all its messages are refused | Vendor 5's lead | Deliver the new format | In 2 weeks |
 | Dependency | Linda's team confirms who may sign certificates | Linda | Send the list of names | Thursday |
 
-**To put risks in order,** ask two questions. How likely is it: low, medium or high? How much would it hurt: low, medium or high? Work on the top five. Close the others, or look at them once a month.
+**To put risks in order,** ask two questions. How likely is it: low, medium or high? How much would it hurt: low, medium or high? For example, the site has internet on most days, but one day without it stops every signature. That one stays high on the list. Work on the top five. Close the others, or look at them once a month.
 
 **A mitigation is an action, not a wish.** "Watch closely" changes nothing. "Test with a sample file by Tuesday" does.
 
@@ -199,7 +209,7 @@ More scripts for bad news are in [difficult conversations](#daily-difficult-conv
 
 ## Lead a steering meeting that decides
 
-The steering group decides on scope, date, money and big risks. It shouldn't hear a story about tasks. Send the paper two working days before, and talk to the most important person before the meeting. Then nobody has to react in public to something new.
+The steering group decides on scope, date, money and big risks. It shouldn't hear a story about tasks. "Integration topics" isn't a point for this meeting. "Do we move the handover, yes or no?" is one. Send the paper two working days before, and talk to the most important person before the meeting. Then nobody has to react in public to something new.
 
 A good agenda for 45 minutes:
 
@@ -225,9 +235,13 @@ Ask kindly what the deputy may decide today, and decide that part. For the rest,
 
 ## Handle changes in writing and without a fight
 
-Change is normal, because people learn. The danger is the silent yes. Ten small favours that nobody wrote down are called **scope creep** (the scope grows without a decision). At the end, the client sees a late project, and the team sees work that nobody paid for.
+"Can the list also show a photo of the valve?" asks Robert at the end of a call. "It's only a small thing."
 
-The way for every change is the same:
+Mohan nearly says yes. Then Mohan says: "I like it. Give me until tomorrow, and I'll tell you what it costs."
+
+Change is normal, because people learn. The danger is the silent yes. For example, ten small favours of half a day are a full week of work. If nobody wrote them down, this is called **scope creep** (the scope grows without a decision). At the end, the client sees a late project, and the team sees work that nobody paid for.
+
+The way for every change is the same. Look how late the word "start" comes:
 
 ```mermaid
 sequenceDiagram
@@ -254,7 +268,7 @@ What counts as a change depends on the contract. See [contract models and change
 
 ## A worked example
 
-**The new steering paper.** Two days after the difficult call, Arjun and Mohan sent one page to SteppeStar.
+**The new steering paper.** Two days after the difficult call, Arjun and Mohan sent one page to SteppeStar. Mohan had to search for the red in the template. Nobody had ever used it.
 
 > **Total: red** (last week: green. That was wrong, and we've changed our colour rules.)
 >
@@ -293,9 +307,11 @@ Linda signed option 2 after four days, and the baseline was updated.
 
 **What changed:** the weekly report was red for three weeks, then amber. Nobody was punished for it, and vendor 3 went online in the second week.
 
-**What still isn't perfect:** the file upload for two vendors means extra manual work and new mistakes. Vendor 5 has already missed its first new date. The project isn't safe yet. But now the people who can help know it in the same week.
+**The project isn't safe yet.** The file upload for two vendors means extra manual work and new mistakes. Vendor 5 has already missed its first new date. But now the people who can help know it in the same week.
 
 ## What goes wrong
+
+Seven mistakes. The first two come straight from Mohan's old report:
 
 | Mistake | What you see | What to do |
 |---|---|---|

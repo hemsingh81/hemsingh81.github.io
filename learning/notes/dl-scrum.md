@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: One two-week sprint at Harbor & Pine, from Monday's planning to the last retrospective. For each step you see what the Scrum Guide says, what teams commonly add, and the words people use.
 ---
 
-This page follows one realistic sprint for ten working days. It matters because many teams have all the Scrum meetings and still finish nothing.
+Ten seconds, please. Say the goal of your team's current sprint in one sentence, without looking at the board. Was that difficult? Then follow this team for ten working days. After that, you can run a sprint that ends with something a client can really open.
 
 ## Learning objectives
 
@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 In Scrum, a small team works in rounds of the same length, called **sprints**. Each sprint has one **goal**. At the end there's a result that really works. The team shows it, learns and plans the next round.
 
-The Scrum Guide is short. It doesn't mention story points, user stories, velocity or a "definition of ready". Teams add these, and some of them help. But know which is which. Then you can drop what hurts, without breaking Scrum.
+The Scrum Guide is short. It doesn't mention story points, user stories, velocity or a "definition of ready". Teams add these, and some of them help. But know which is which. Then you can stop what doesn't help, and it's still Scrum.
 
 The secret of a good sprint isn't speed. It's **finishing few things, together, around one goal**.
 
@@ -84,7 +84,13 @@ Scrum has very few parts. This is what the Scrum Guide of November 2020 says, in
 | **Scrum Master**: helps the team and the company to use Scrum well | **Sprint Planning** and **Daily Scrum** | **Sprint Backlog** with a Sprint Goal |
 | **Developers**: everybody who builds the result, testers too | **Sprint Review** and **Sprint Retrospective** | **Increment** with a Definition of Done |
 
-The diagram shows one round.
+Swati reads the last row twice. "I'm not a developer. I test."
+
+"In Scrum you are one," says Mohan. "Everybody who builds the result."
+
+"Good," says Swati. "Then I also decide how much we start."
+
+One round looks like this. Follow the three arrows with a text on them. They carry what the team has learned.
 
 ```mermaid
 flowchart TB
@@ -106,13 +112,13 @@ flowchart TB
 - The increment can go live **before** the sprint ends. The review isn't an approval gate.
 - Learning goes back to the backlog, and to the way of working.
 
-The longest times are 8 hours for planning, 4 for the review and 3 for the retrospective. They are for a sprint of one month. For two weeks, events are usually shorter. The daily is always 15 minutes.
+The longest times are 8 hours for planning, 4 for the review and 3 for the retrospective. They are for a sprint of one month. For two weeks, events are usually shorter. For example, this team plans for 3 hours. The daily is always 15 minutes.
 
 > **Limit:** for a flow of urgent tickets, [Kanban](#dl-flow) fits better. For the choice, read [Which method fits?](#dl-method)
 
 ## What the guide says and what teams add
 
-An addition isn't wrong. It's your choice, so you must be able to say why you use it.
+An addition isn't wrong. It's your choice, so you must be able to say why you use it. For example: "We use points because a big difference shows us that somebody knows more than the others."
 
 | Topic | The Scrum Guide says | Common addition | Our advice on the addition |
 |---|---|---|---|
@@ -147,7 +153,7 @@ Then count the real time. The team has six Developers, so 60 person-days in two 
 
 1. One person is away for 3 days: 60 − 3 = 57.
 2. Events cost time. Planning 3 hours, ten dailies 2.5 hours, refinement 3 hours, review 1.5 hours, retrospective 1.5 hours. Together 11.5 hours per person, or 69 hours for six people. That's about 9 days of 8 hours: 57 − 9 = 48.
-3. The team keeps about 20% for questions and surprises, here 10 days: 48 − 10 = **38 person-days**.
+3. The team keeps about 20% for questions and surprises, for example a mail with the word "urgent". Here that's 10 days: 48 − 10 = **38 person-days**.
 
 So they choose items for at most 38 days, not for 60. This sum is an addition too. The guide only says that the Developers choose how much they take, with help from past results.
 
@@ -159,7 +165,7 @@ So they choose items for at most 38 days, not for 60. This sum is an addition to
 
 **Day 1, Monday: Sprint Planning [Guide].** Three questions: why, what and how. *Why:* Divya presents the goal about the cash report. *What:* the Developers choose six items. *How:* they plan the first days in detail and the rest roughly. Amit wants to start four items at once. "Two," says Swati. "I can't test four things on day nine."
 
-**Day 2, Tuesday: Daily Scrum [Guide].** At 14:00 in Jaipur, for the Developers. They look at the board from right to left, so first at the work that is nearly finished **[Added]**. The question is: "What brings us closest to the goal today?"
+**Day 2, Tuesday: Daily Scrum [Guide].** At 14:00 in Jaipur, for the Developers. They look at the board from right to left, so first at the work that is nearly finished **[Added]**. The question is: "What brings us closest to the goal today?" For example, a report that only needs a test comes before a new alarm.
 
 **Day 3, Wednesday: an impediment.** The test file from the outside data platform has an empty currency field. Amit has already written two mails about it. Mohan takes over: "You go on with the good rows. I'll call their support today, with John's team on the line." That's the Scrum Master's work **[Guide]**.
 
@@ -201,7 +207,7 @@ Two of the three funds had a simple rounding mistake. The third fund holds forei
 
 The next sprint starts on Monday. There's no pause between sprints **[Guide]**.
 
-This diagram shows the calls with John over the two weeks. There were only three.
+In two weeks, the team needed John only three times. Each time it was about a decision or a real result, never about a percentage.
 
 ```mermaid
 sequenceDiagram
@@ -219,13 +225,13 @@ sequenceDiagram
 
 ## Product owner and Scrum Master in a client project
 
-Scrum has **one** Product Owner: one person, not a committee. In service companies there's often a "proxy" on our side who only carries messages to the client. A messenger can't decide, so the team waits.
+Scrum has **one** Product Owner: one person, not a committee. In service companies there's often a "proxy" on our side who only carries messages to the client. A messenger can't decide, so the team waits. For example, "Do we show two digits or four?" leaves on Monday and comes back on Thursday.
 
 At Harbor & Pine, one short mail from John solved it:
 
 > "Divya may decide the order of the backlog and the details of a report. I decide on new reports, on dates and on money. If Divya can't reach me within one working day, Divya decides and tells me."
 
-Mohan also has two jobs: project manager and Scrum Master. The Scrum Guide doesn't name a project manager, but in a client contract somebody must look after money and dates. If one person does both, say aloud which job is speaking. In the daily and the retrospective, it's only the Scrum Master.
+Mohan also has two jobs: project manager and Scrum Master. The Scrum Guide doesn't name a project manager, but in a client contract somebody must look after money and dates. If one person does both, say aloud which job is speaking. For example: "As project manager, I need a date for the contract. As Scrum Master, I'm quiet again." In the daily and the retrospective, it's only the Scrum Master.
 
 > **Limit:** if the client gives nobody the right to decide, don't pretend. Work in two-week rounds if you like, and raise the missing decision as a risk.
 
@@ -255,7 +261,13 @@ Goal reached?    Yes, for 11 of 12 funds. One fund still by hand.
 
 The planned items add up to 8 + 7 + 9 + 5 + 4 + 3 = 36 days, so within the 38. The sprint before had nine started items and none finished. Now five are finished, by the same people.
 
-And the retrospective? The team uses three questions: what helped, what hurt, what do we change? From eleven notes they choose **one** change:
+And the retrospective? The team uses three questions: what helped, what hurt, what do we change? There are eleven notes on the wall.
+
+"Let's do them all," says Amit.
+
+"Then in two weeks we'll have the same eleven," says Mohan. "Which one would have helped us most?"
+
+They choose **one** change:
 
 | Change | Who | How we'll see it |
 |---|---|---|
@@ -263,11 +275,11 @@ And the retrospective? The team uses three questions: what helped, what hurt, wh
 
 John's last sentence in the review is: "On Monday my people can come one hour later. Tell the team."
 
-**What still isn't perfect.** One fund is still copied by hand. The review at 20:00 costs the team a Friday evening. That's the topic for the next retrospective.
+**Two things are still open.** One fund is still copied by hand. And the review at 20:00 costs the team a Friday evening. That's the topic for the next retrospective.
 
 ## What goes wrong
 
-These problems rarely come from Scrum itself.
+These problems rarely come from Scrum itself. The team of this chapter had the first two, and all its meetings took place.
 
 | Mistake | What you see | What to do |
 |---|---|---|

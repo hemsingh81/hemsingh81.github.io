@@ -5,7 +5,11 @@ date: 2026-12-24
 summary: A project reports green until the first full rehearsal fails. Follow the rescue week by week, take three decisions yourself, and copy the one-page recovery plan.
 ---
 
-This page follows one project in trouble from the bad day to the last report. It matters because calm first steps are much easier when you have seen them once.
+Friday evening, half past eight. The guard wants to lock the building. "Is something wrong with your project?"
+
+"No," says Mohan, the project manager. "It's green." Behind Mohan, the whole team is still typing.
+
+After this page, you know what to say on the day when green turns red. You also know what to do in the weeks after it, and why a new date has to wait.
 
 ## Learning objectives
 
@@ -73,7 +77,7 @@ John is quiet. "Fine. One page. Tomorrow."
 
 ## The order of a rescue
 
-This diagram shows the main steps. The order is common working advice, not a law.
+John wants to begin with the new plan. "First we must know what we have," says Arjun. So the choice comes after two weeks, not on the first day. The order is common working advice, not a law.
 
 ```mermaid
 flowchart TB
@@ -90,7 +94,7 @@ flowchart TB
 ```
 
 - Steps 1 and 2 take days, not weeks.
-- The choice belongs to the client. You bring the options and a recommendation.
+- The choice belongs to the client. You bring the options and a recommendation. For example, you may advise to drop a report, and the client keeps it.
 - "Stop" is a real option. Leave it in, or nobody will believe your numbers.
 
 ## Week 1: say it and stop the damage
@@ -111,7 +115,7 @@ Anita's page arrives on Friday. You can copy its form:
 >
 > **Next message.** Tuesday, even if there is little news.
 
-The page says what happened, but not who pays. That is a separate talk. Ask your contracts or legal people before you write about fault or cost, and check if the contract asks for a formal notice.
+"There's nothing about money in it," says Mohan. "That's a separate talk," says Anita. Ask your contracts or legal people before you write about fault or cost, and check if the contract asks for a formal notice.
 
 Inside the team, Mohan does four things on Monday:
 
@@ -128,7 +132,7 @@ Inside the team, Mohan does four things on Monday:
 
 <details><summary>Answer</summary>
 
-Not to ten. New people need time to learn, and the people who teach them are the ones you need most. A team of 14 has 91 possible pairs of people who may need to talk. A team of 24 has 276.
+Not to ten. New people need time to learn, and the people who teach them are the ones you need most. For example, somebody asks how the old system rounds a number. Your best expert explains it for an hour, and a report waits. A team of 14 has 91 possible pairs of people who may need to talk. A team of 24 has 276.
 
 This is the idea of **Brooks's law** (1975): adding people to a late software project makes it later. Brooks himself called it a strong simplification, so use it as a warning, not as a formula.
 
@@ -149,7 +153,7 @@ Two people from another NeemTree project get five days. They don't look for a gu
 | Has the client accepted it? | A name and a date | "They saw a demo" |
 | Is it fast enough? | The finish time in the full run | The time of one report alone |
 
-They also talk to 12 people, alone, for 20 minutes each. The best question is: "What worries you that is not in the status report?"
+They also talk to 12 people, alone, for 20 minutes each. The best question is: "What worries you that is not in the status report?" One tester answers at once: "Nobody has asked me that since we started."
 
 On Friday they present five findings:
 
@@ -159,9 +163,13 @@ On Friday they present five findings:
 4. **Lost warnings.** The testers warned twice. The notes never reached the steering meeting.
 5. **Too little review time.** Harbor & Pine had planned only two hours a week to accept reports.
 
-Findings 1, 3 and 4 are NeemTree's work. Finding 5 is on the client's side. Finding 2 belongs to both. Say it that calmly.
+Findings 1, 3 and 4 are NeemTree's work. Finding 5 is on the client's side. Finding 2 belongs to both. Say it as calmly as that.
 
-Such reports are common. One study looked at records of 56 software project managers. Their status reports were biased 60 per cent of the time, more often too positive than too negative.
+"What kind of hidden rule?" asks John.
+
+"For example, the old system always rounds one fee down," says Arjun. "Nobody here knows why."
+
+A green report that hides a red project is common. One study looked at records of 56 software project managers. Their status reports were biased 60 per cent of the time, more often too positive than too negative.
 
 > **Limit:** a one-week assessment finds the big causes, not every defect. Present it with your level of confidence: "We are sure about the queue. We expect more hidden rules."
 
@@ -171,13 +179,19 @@ First comes a forecast from real pace. Harbor & Pine began to accept reports in 
 
 16 reports are open. 16 ÷ 1.25 is about 13 weeks. 16 ÷ 0.75 is about 22 weeks. Rescue week 3 is project week 21. So "everything, as planned" ends between project week 34 and week 43.
 
-Then Divya, the product owner on NeemTree's side, sits down with John's team. For each report they ask: "What happens if it comes at noon?"
+Then Divya, the product owner on NeemTree's side, sits down with John's team. For each report they ask: "What happens if it comes at noon?" About one of them, somebody says: "Then I'd finally have time to read it."
 
 - **9 reports** are needed by 6:00. Traders use them before the market opens. 5 of them are already accepted.
 - **11 reports** can come later in the day. 3 of them are already accepted.
 - **4 reports** were not opened by anybody in the last 60 days.
 
-Before anyone deletes the last four, Divya asks Sarah from compliance. Sarah finds that one of them is needed for a yearly check. So it stays: 9 early reports, 12 later ones, and 3 to retire.
+Before anyone deletes the last four, Divya shows them to Sarah from compliance.
+
+"Nobody opens this one," says Divya.
+
+"I do," says Sarah. "Once a year, for the yearly check."
+
+So it stays: 9 early reports, 12 later ones, and 3 to retire.
 
 Now the same calculation for each group, in full weeks from project week 21:
 
@@ -207,7 +221,7 @@ It is a cut and a new plan together. That is normal. The weak answer is to accep
 
 </details>
 
-This is how the choice works in general. Ask from the top.
+For your own project, ask these questions from the top. It's tempting to start with the third one.
 
 ```mermaid
 flowchart TB
@@ -232,11 +246,17 @@ John agrees and extends the support of the old system. The new plan is signed on
 
 The team changes three habits:
 
-- **Done** now means: runs with full data, matches the old system or has an explained difference, and is accepted by a named person.
-- **Status** has one main number: accepted reports. The testers write their own line, and nobody edits it.
+- **Done** now means: runs with full data, matches the old system or has an explained difference (for example, the rounded fee), and is accepted by a named person.
+- **Status** has one main number: accepted reports. The testers write their own line, and nobody edits it. For example: "Numbers right, but one report was slow on two nights."
 - **Review time** at Harbor & Pine goes from two hours a week to 30 minutes every day.
 
-In week 5 a report fails again. The outside platform sends corrected prices later in the night, and the old system always waited for them. It is another hidden rule. The team now writes each rule in one list, and John's team signs it.
+In week 5 a report fails again. The outside platform sends corrected prices later in the night, and the old system always waited for them.
+
+"Why did nobody tell us?" asks Mohan.
+
+John thinks about it. "Because we thought you knew. It has always done that."
+
+The team now writes each hidden rule in one list, and John's team signs it.
 
 By the end of week 6, all 9 early reports are accepted. The long queue is gone too: the early reports start first, and several run at the same time.
 
@@ -275,6 +295,10 @@ These two are real and well documented. They are much bigger than our story, so 
 - Then the rescue: one team of staff and contractors without company borders, one command centre, new monitoring and smaller scope. One company got the job to coordinate all suppliers (systems integrator). They repaired the code and did not start again.
 - In early November, the site worked 42 per cent of the time. At the end of the month it was over 90 per cent.
 
+"They had no full rehearsal," says Arjun. "We had one."
+
+"In week 18," says Mohan. "That was luck, not a plan."
+
 **Phoenix, the pay system of the Canadian government, 2016.** A committee of the parliament reported on the Auditor General's findings:
 
 - Of 111 functions that the auditors checked, 30 were not in the system at the start.
@@ -283,6 +307,10 @@ These two are real and well documented. They are much bigger than our story, so 
 - An outside adviser recommended a gradual start with the old system in parallel. That was not done.
 - The decision to go live was not documented.
 - On 30 September 2025, 233,653 pay transactions were still waiting. This number is from an audit report of 2026.
+
+John reads the line about the missing document twice. "Our decision will be on paper," says John. "With my name under it."
+
+For each row, ask what your own project would answer today.
 
 | Question | Harbor & Pine | HealthCare.gov | Phoenix |
 |---|---|---|---|
@@ -321,9 +349,11 @@ This is the recovery plan that John signed in week 3. Copy the form and fill in 
 
 NeemTree paid for 410 of these days, because the wrong "done" was its own mistake. Harbor & Pine accepted 180 days as a change, for the rules that no document had shown.
 
-**What still isn't perfect.** The project ended nine weeks after the first plan. The tester who had warned twice asked to move to another project. Mohan says: "We repaired the plan faster than we repaired that." And John now asks for evidence every Friday. That is fair.
+**What a plan can't repair.** The project ended nine weeks after the first plan. The tester who had warned twice asked to move to another project. Mohan says: "We repaired the plan faster than we repaired that." And John now asks for evidence every Friday. That is fair.
 
 ## What goes wrong
+
+This table now hangs next to the team's door. "I've made three of these mistakes myself," Mohan tells each new colleague. "Ask me which ones."
 
 | Mistake | What you see | What to do |
 |---|---|---|

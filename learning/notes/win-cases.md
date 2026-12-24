@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: Four bids of NeemTree (one won, one lost, one we should have refused, one small idea that grew) and four public cases from courts, an inquiry and an audit office. Each case ends with a lesson you can use this week.
 ---
 
-This page shows eight real decisions about winning work: four made-up ones from NeemTree and four public ones. One honest look at an old bid teaches more than ten new templates.
+You have ten seconds. A famous company invites you to bid. You have 15 working days, nobody lets you see the old data, and your colleagues have already started to write. Go on, or stop? Remember your answer until case 3. After this page, you can explain a won or a lost bid with facts, and you can stop a bad one early. Four of the eight cases are made up, and four are public.
 
 ## Learning objectives
 
@@ -67,7 +67,15 @@ This chapter is the result. All numbers in the NeemTree cases are invented (numb
 
 ## How to read a case
 
-A case is useful only if you separate facts from opinions. The diagram shows five steps.
+"The bus company was unfair to us," says Sandeep.
+
+"Is that a fact, or our view?" asks Arjun.
+
+"It's how I feel."
+
+"Then it goes into step 4, as our view."
+
+A case is useful only if you separate facts from opinions. Most teams jump from step 3 to step 5:
 
 ```mermaid
 flowchart TB
@@ -96,7 +104,7 @@ The table links each case to the chapter that teaches the skill.
 | 7 · Hertz and Accenture | Only alleged, case ended by agreement | [Contract models](#win-contracts) |
 | 8 · HMRC Aspire | Audit findings | [Grow an account](#win-account) |
 
-> **Limit:** a case is one example, not proof. Use a case to find a question, not a rule.
+> **Limit:** a case is one example, not proof. Use a case to find a question, not a rule. For example, not "always show a failure", but "which fear does this client name three times?"
 
 ## Four cases from NeemTree
 
@@ -126,7 +134,7 @@ John, head of investment operations, said later: "Everybody told us nothing woul
 
 **Lesson:** find the client's biggest fear and rehearse it in front of them.
 
-**Not perfect:** the lead developer spent nine days on the drill. Nobody had planned them, and a live release moved by a week.
+**The price of the drill:** the lead developer spent nine days on it. Nobody had planned them, and a live release moved by a week.
 
 > **Mini-challenge:** a colleague wants to hide the failed step: "They'll think we aren't ready." What do you answer?
 
@@ -140,7 +148,7 @@ John, head of investment operations, said later: "Everybody told us nothing woul
 
 **What we knew.** A chain of garden centres wanted a new stock app. The RFP gave 25 of 100 points to the transition from the old supplier.
 
-**What we decided.** The team wrote 22 pages on the solution. The transition got half a page on the last evening. Nobody compared pages with points.
+**What we decided.** The team wrote 22 pages on the solution. The transition got half a page on the last evening. It didn't say, for example, who counts the plants on the day when the old app stops. Nobody compared pages with points.
 
 **What happened.**
 
@@ -154,7 +162,7 @@ John, head of investment operations, said later: "Everybody told us nothing woul
 
 We were better on solution and price, together by 5 points. We lost 12 points on the transition. With 19 transition points, we would have had 88 and won.
 
-**Lesson:** plan the writing time by points. Each bid now has a table with every question, its points, its owner and a draft date.
+**Lesson:** plan the writing time by points. For example, 25 of 100 points deserve about a quarter of the pages, and not half of one. Each bid now has a table with every question, its points, its owner and a draft date.
 
 Ask for a debrief without any complaint:
 
@@ -168,7 +176,7 @@ Ask for a debrief without any complaint:
 
 **What we decided.** Sandeep said: "A name like this opens doors." The team started without a gate meeting.
 
-**What happened.** The diagram shows how late we reacted to the signs.
+**What happened.** Count how often we hear a no before somebody stops:
 
 ```mermaid
 sequenceDiagram
@@ -200,13 +208,13 @@ Rajesh stopped the bid. We never learned how the project went. So we can only sa
 
 **Lesson:** put the first gate on day 1 or 2. It costs one hour. Ours cost 52 person-days.
 
-**Not perfect:** two senior people were missing in a running project, and that team worked two weekends.
+**Who paid for it:** another team. Two senior people were missing in a running project, and that team worked two weekends.
 
 ### Case 4: A small idea that grew
 
 **What we knew.** In a planning call at CarePetal, somebody said: "Not on Thursday, on Thursdays we retype clinics." Divya, product owner on our side, wrote the sentence down.
 
-**What we decided.** Divya and Arjun used RADAR, the five steps from [Eyes and ears open](#win-radar). The table shows each step.
+**What we decided.** Divya and Arjun used RADAR, the five steps from [Eyes and ears open](#win-radar). Look at the second line: the numbers came from the client, not from us.
 
 | Step | What we did |
 |---|---|
@@ -224,7 +232,7 @@ CarePetal then ordered a project of 110 person-days, so that clinics load and co
 
 **Lesson:** the size of the first step was the reason for the yes. David could approve 30 person-days alone.
 
-**Not perfect:** our first result slide said "NeemTree cut the waiting time". But the onboarding team had written all the checking rules. Divya changed the title and said sorry to them. Read more in [From a small sign to a funded project](#win-business-case).
+**One wrong title:** our first result slide said "NeemTree cut the waiting time". But the onboarding team had written all the checking rules. Divya changed the title and said sorry to them. Read more in [From a small sign to a funded project](#win-business-case).
 
 ## Four public cases
 
@@ -319,7 +327,13 @@ This is the page that Arjun wrote for Rajesh about case 3. The team should have 
 | Can we earn money with it? | 1 | Perhaps, if nothing goes wrong |
 | **Total** | **2 of 10** | And unlimited liability alone is a stop sign |
 
-Here is the complete sheet. Copy it and replace the words after each colon.
+"Two of ten," says Rajesh. "How long did this score take you?"
+
+"Nine minutes," says Arjun.
+
+Rajesh looks at the other number, the 52 days, and says nothing.
+
+Copy the complete sheet, and replace the words after each colon.
 
 ```text
 CASE SHEET (one page)
@@ -344,7 +358,7 @@ The withdrawal email is honest and friendly:
 
 **What changed at NeemTree.** At the next review, Sandeep opened the letter before speaking. The two lower rates in the new offer went back to the calculated ones.
 
-**What still isn't perfect.** The team forgets the sheet for won bids. So nobody can yet say which habits really help.
+**What nobody does yet.** The team forgets the sheet for won bids, because after a win there's cake and no meeting. So nobody can yet say which habits really help.
 
 ## What goes wrong
 

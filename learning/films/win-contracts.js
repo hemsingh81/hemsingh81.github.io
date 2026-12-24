@@ -1,33 +1,35 @@
 LabFilm.kit("win-contracts", `
 # win-contracts | 📸 | Just one more photo, / and one more
-@title 📸 👨‍👩‍👧 ➕
-- You pay a photographer a set fee. Then come the cousins, the dog and the garden. {hop 3}
-@stall
-r: A team was three weeks late. The reason was nine small wishes. {sign 📝 9 small wishes}
-j: But each one was tiny! Who would say no?
-r: Nine tiny wishes are not tiny together. And who pays for them? {sign 💸 Who pays?}
-p: Sugar is free in my tea. But ten spoons? {table 🥄🍚}
-@compare 🔒 Fixed price | ⏱️ Time used
-- A contract model answers who pays when work takes longer. {sign ❓ Who pays extra?}
-- With a fixed price, the supplier pays. So the work must be clear. {left Supplier pays} {left Clear work}
-- With time and materials, the client pays. It fits unclear work. {right Client pays} {right Unclear work}
-@map a 📝 Write it > b 📏 Effect > c 🔀 Options > d ✍️ Sign
-- Change will come, so agree a path in week one. {hot a}
-- Write the wish down, and show what it does to time and money. {a>b wish} {hot b}
-- Offer options, such as a swap for work of equal size. {b>c days} {hot c}
-- Get a signature. Only then do you start. {c>d choose} {ok d}
-@decide A new column, please, today | ➕
-- Now you. The client asks for a small extra, and says it's urgent. What do you do?
-A Just do it quietly = Small things pile up, and the date slips. C is better: write it down.
-B Say no, not in contract = The client feels attacked, and the wish stays. C is better: offer options.
-C* Write it, offer a swap = Good choice! The client chooses, and the date stays honest.
-@place 😌 Week one | 😠 Month six
-- Agree the rule when everybody is relaxed. Then nobody feels attacked. {ok 1} {bubble 1 Sounds fair}
-- In month six, the same rule sounds like a fight. {no 2} {bubble 2 Now you ask?}
-- Write the wish, show the effect, sign, then start. {rule No signature, | no start.}
-@lesson 📸 | The model says who pays. | Every change needs a yes. | Is the dog in the fee?
-r: Know who pays for surprises before they come.
-j: And start no change without a signature.
-p: One spoon is free. The second I write on the wall! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+@title 📸 🐕 🌳
+- One family photo, for a fixed price. Now one with the dog, please. And one in the garden! {hop 2} {hop 3}
+@bars Small wishes, in days of work | A new column = 4 = 4 days | A filter = 3 = 3 days | +All nine wishes = 46 = 46 days
+- A client asks for a new column. Sure, says Mohan, it's small. {hot 1}
+- Then a filter for names. Sure! {cool 1} {hot 2}
+- Nine wishes later, the team is three weeks late. {cool 2} {show 3} {hot 3}
+@scene office | Mohan, project manager ; Linda, contracts
+- A video call. Linda must approve what the client pays. {sign 💻 Video call} {table 📝📝📝}
+Linda: I see nine changes. And not one request. {look linda}
+Linda: I can't pay for something that I never approved. Would you?
+- The line is silent for a while. {look mohan}
+Mohan: No. I wouldn't.
+@compare 🔒 Fixed price | ⏱️ Paid by the day
+- With a fixed price, the supplier pays for extra work. So the work must be clear. {left Supplier pays} {left For clear work}
+- Paid by the day, the client pays. That fits work that nobody knows well yet. {right Client pays} {right For unclear work}
+@decide Wish number ten: only a small box | ✍️
+- Now you. At the client's gas plant, two people should sign each paper now, not one. What do you say?
+A* I'll show you the effect = Good choice! First the days and the date, then the client decides.
+B Sure, it's small = The other nine were small too. A is better: show the effect.
+C No, read the contract = Then the wish stays, and so does the anger. A is better: show the effect.
+@map a 📝 Wish > b 📏 Effect > c 🔀 Options > d ✍️ Signature
+- The small box means 26 days of work. {a>b 26 days} {hot b}
+- So Mohan offers three ways: pay, swap or later. {b>c 3 ways} {hot c}
+@scene plant | Robert, operations ; Linda, contracts ; Mohan, project manager
+Robert: The second signature comes in, and the statistics wait. I'll sign that. {sign 🔁 One in, one out}
+Linda: Why didn't we always do it like this? {look linda}
+Mohan: I thought that saying yes is good service. {rule First the signature. | Then the work.}
+@lesson 📸 | Who pays for a surprise? | Write down each small wish. | The dog costs extra
+r: Know who pays before the surprise comes.
+j: And write down each small wish.
+p: The dog can come. But first we write him on the list! {hop thing}
+- One project, four contracts: the page shows who loses money when the work grows.
 `);

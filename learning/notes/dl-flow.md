@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: One team has daily support and a new project, and nothing gets finished. You learn to limit work in progress, sort urgent from loud, and give the client an honest forecast.
 ---
 
-Many teams must keep an old system alive and build a new one at the same time. This page shows how to do both without starting everything and finishing nothing.
+"It's only a small thing. Can you do it quickly?" A friendly sentence, and nobody wants to say no. When six people hear it every day, a whole project can stand still. After this page, you can run support and project work in one team, finish what you start, and give the client an honest forecast.
 
 ## Learning objectives
 
@@ -73,9 +73,13 @@ Mohan looks at the board. "Then which ones do we close?"
 
 The Kanban Guide of May 2025 names three practices: define and show the workflow, manage the items actively, and improve the workflow. Start with the first one.
 
-Follow three real items from request to finish. Write down each place where an item *waited*, and show it on the board.
+Follow three real items from request to finish. Write down each place where an item *waited*, and show it on the board. For example, one small correction needed two hours of work and nine days of waiting.
 
-This diagram shows the new board of the Harbor & Pine team:
+"Nine days where?" asks Anjali.
+
+Mohan points at the empty space between two columns. "There. It doesn't even have a name."
+
+So the new board of the Harbor & Pine team gives each place a name, and most of them a number:
 
 ```mermaid
 flowchart TB
@@ -91,7 +95,7 @@ Three points matter here:
 
 - The promise starts when an item leaves "Next". Before that it is only a wish.
 - The clock runs from "Doing" to "Finished". The three limits add up to **8 open items**.
-- A blocked item still uses a place. So somebody will go and solve it.
+- A blocked item still uses a place. That's annoying, and it should be. So somebody will go and solve it.
 
 **Everyday comparison:** think of a kitchen with four burners. A cook who puts ten pans on the floor "to start them" doesn't serve dinner earlier.
 
@@ -108,9 +112,15 @@ How to choose the first limit:
 1. Count the open items today.
 2. Start with a little more than one item per person. Six people gave 8.
 3. Don't throw work away. Finish or stop items until you are under the limit.
-4. Look at it after three weeks, and change one number at a time.
+4. Look at it after three weeks, and change one number at a time, for example "Review" from 2 to 3.
 
-What do you do when you are free and the column is full? You don't start something new. You help: review, test, or call the person who blocks an item.
+On the second day, Anjali is free at three o'clock, and "Doing" is full.
+
+"Am I on holiday now?" asks Anjali.
+
+"Nearly," says Arjun. "Look to the right. There's a review that nobody has started."
+
+That's the rule: when the column is full, you don't start something new. You help: review, test, or call the person who blocks an item.
 
 Say this to a developer who wants to start one more item: *"Which open item can we finish today if you and I look at it together?"*
 
@@ -148,7 +158,7 @@ flowchart TB
   Q3 -->|no| I["Intangible<br/>one reserved place"]
 ```
 
-The question for a client is short and polite: *"What happens on your side if we deliver this next Wednesday and not today?"* If the answer is "nothing much", it's standard work.
+The question for a client is short and polite: *"What happens on your side if we deliver this next Wednesday and not today?"* For example, one analyst answers: "Nothing. I only wanted to be sure that you read it." Then it's standard work.
 
 > **Mini-challenge:** an analyst writes: "URGENT. The logo in the monthly report is the old one." The next monthly report goes out in 12 working days. Which class is it?
 
@@ -178,11 +188,11 @@ Two habits protect the split:
 
 Say it word for word: *"We can start this today. Then the filter page waits. Which one do you want first?"* You don't say no. You show the price of yes.
 
-When support needs more than its 3 places for three weeks in a row, that is a message. Look for the cause, and take it to the [status and change talks](#dl-governance).
+When support needs more than its 3 places for three weeks in a row, that is a message. Look for the cause. For example, five faults from the same old file reader are one repair, not five tickets. Take this cause to the [status and change talks](#dl-governance).
 
 ## Use four measures every day
 
-The Kanban Guide asks for four measures. Each one answers a different question.
+The Kanban Guide asks for four measures. Each one answers a different question, and only one of them can still save an item today.
 
 | Measure | Question | How we use it |
 |---|---|---|
@@ -191,7 +201,11 @@ The Kanban Guide asks for four measures. Each one answers a different question.
 | Work item age | Which open item gets old? | Decide who to help today |
 | Cycle time | How long did items take? | Build the SLE |
 
-**Age is the best one for the daily meeting**, because you can still change it. Read the board from right to left, so that the items closest to the finish come first. Ask three questions:
+"Our average looks good," says Mohan in the first week.
+
+Suresh points at one card. "This one is three weeks old. It doesn't know your average."
+
+So **age is the best measure for the daily meeting**, because you can still change it. Read the board from right to left, so that the items closest to the finish come first. Ask three questions:
 
 1. What is blocked, and who calls whom before noon?
 2. Which item is older than 5 working days? What is the next small step?
@@ -199,7 +213,7 @@ The Kanban Guide asks for four measures. Each one answers a different question.
 
 Fifteen minutes are enough.
 
-> **Limit:** never compare people by cycle time or by number of items. They will choose easy items and hide hard ones. More on this in [measure performance without harm](#dl-measures).
+> **Limit:** never compare people by cycle time or by number of items. They will choose easy items and hide hard ones. For example, a new logo counts as much as a fault that appears only once a month. More on this in [measure performance without harm](#dl-measures).
 
 Kanban or Scrum? You may mix them. [Which method fits?](#dl-method) helps you to choose.
 
@@ -223,7 +237,7 @@ Six weeks later Mohan prepares the next call with John. All figures come from th
 - 17 of the 20 items took 7 days or less. 17 ÷ 20 = 85%.
 - So the SLE is: **"85% of standard items are finished in 7 working days or less."**
 
-The SLE says openly that about one item in seven needs more time.
+The SLE says openly that about one item in seven needs more time. An average would hide the one with 16 days.
 
 **Step 3: the forecast for the portal.** There are 40 portal items left. In the last six weeks the team finished 3 to 5 of them per week.
 
@@ -248,7 +262,7 @@ The SLE says openly that about one item in seven needs more time.
 
 John moves the audit export. "This is the first date from you that I believe," John says.
 
-What still isn't perfect? The oldest support item waits for the outside data platform. The team can't speed that up, and the item uses one of the three support places. Also, a new analyst still writes "urgent" in every mail. Suresh answers each time with the same friendly question.
+Two things still annoy Suresh. The oldest support item waits for the outside data platform. The team can't speed that up, and the item uses one of the three support places. And a new analyst writes "urgent" in every mail. Suresh answers each time with the same friendly question.
 
 **Copy this team agreement:**
 
@@ -268,6 +282,8 @@ We check these numbers again on: ________
 ```
 
 ## What goes wrong
+
+In the second week, Suresh counts 14 cards under the sign "limit 8". "Those six aren't really started," says Mohan. "They're only a little bit started." Most rows here begin with a sentence like that.
 
 | Mistake | What you see | What to do |
 |---|---|---|

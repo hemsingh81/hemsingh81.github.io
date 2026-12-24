@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: Twelve behaviours that you meet in client work, from "everything is urgent" to complete silence. For each one, the signs, what is really behind it, what to do, one sentence to say and what not to do.
 ---
 
-This page helps you to work well with clients who behave in very different ways. It matters because the same good work can feel like a success or a failure, and the relationship decides which.
+Which client's name on your phone makes you breathe in before you answer? Think of this one person for a moment. What do you really know about their day, their manager, their last bad project? After this page, you can look behind a behaviour, choose a first step and say one good sentence. Keep this person in mind while you read.
 
 ## Learning objectives
 
@@ -76,6 +76,8 @@ When a client's behaviour costs you energy, go through these steps. They take te
 4. **Check the guess with a question.** Ask the person, in a private talk.
 5. **Change one thing** for two weeks, and see if it helps.
 
+The first question in the picture is the one that nobody likes:
+
 ```mermaid
 flowchart TB
   S["Behaviour that costs energy"]
@@ -96,7 +98,7 @@ flowchart TB
   N --> P --> W
 ```
 
-**A tool for the trust question.** The book *The Trusted Advisor* describes trust with a formula. You add credibility, reliability and intimacy, and then divide by self-orientation. Credibility means "can they believe us?". Reliability means "do we keep promises?". Intimacy means "can they tell us a worry safely?". Self-orientation means that we think mostly about ourselves. The authors call it the most powerful part. It isn't a measured formula, but it gives you a good question after each meeting: "Whose problem did I talk about today?"
+**A tool for the trust question.** The book *The Trusted Advisor* describes trust with a formula. You add credibility, reliability and intimacy, and then divide by self-orientation. Credibility means "can they believe us?". Reliability means "do we keep promises?". Intimacy means "can they tell us a worry safely?". Self-orientation means that we think mostly about ourselves. The authors call it the most powerful part. It isn't a measured formula, but it gives you a good question after each meeting: "Whose problem did I talk about today?" For example, if you talked about a second phase in a week with three open faults, it was yours.
 
 > **Limit:** this page is for normal pressure. Insults, threats, or requests that are dishonest or illegal are not a "type". Tell your manager the same day, and don't handle it alone.
 
@@ -108,7 +110,7 @@ These three clients need a clear picture. One has too few details, one has many,
 
 - **Signs:** says "you're the experts", asks few questions, is surprised by testing or by the client's own tasks.
 - **What is behind it:** nobody has explained how such a project works. It feels embarrassing to ask.
-- **What to do:** draw the way from idea to go-live on one page. Mark what the client must do, with dates. Use pictures and working screens, not documents. After each meeting, write three lines: decided, open, your next step.
+- **What to do:** draw the way from idea to go-live on one page. Mark what the client must do, with dates, for example "your team tests here, five days in May". Use pictures and working screens, not documents. After each meeting, write three lines: decided, open, your next step.
 - **Say:** "Let me show you what happens in the next four weeks, and the two moments when we need you."
 - **What not to do:** don't use short forms such as API or UAT without explaining them. Don't take "yes" as "understood".
 
@@ -120,11 +122,13 @@ These three clients need a clear picture. One has too few details, one has many,
 - **Say:** "You know this system better than we do. Which three things would you never change, and why?"
 - **What not to do:** don't defend a design because it's ours. Don't hide a weak point. They will find it.
 
+David once corrected a small detail on slide 3, in front of twelve people. "Thank you," said Arjun. "Would you like to read the next slides a day earlier?" Now the corrections come the evening before, and the meetings are shorter.
+
 ### Type 3: In love with a new technology
 
 - **Signs:** the solution comes before the problem. "We need AI agents." "My friend's company did it in two weeks."
 - **What is behind it:** real hope, pressure from the top, or fear of being too late.
-- **What to do:** keep the energy and add a problem to it. Ask which work should get faster or safer, and how we'd measure it. Offer a small test with a clear limit of time. Say what the technology can't do yet. For the path from idea to project, see [turning ideas into client projects](#daily-client-ideas-to-projects).
+- **What to do:** keep the energy and add a problem to it. Ask which work should get faster or safer, and how we'd measure it, for example in minutes per form. Offer a small test with a clear limit of time. Say what the technology can't do yet. For the path from idea to project, see [turning ideas into client projects](#daily-client-ideas-to-projects).
 - **Say:** "I like it. Which task should be easier on the first Monday after we finish?"
 - **What not to do:** don't laugh at the idea, and don't promise a result to win the work.
 
@@ -144,7 +148,7 @@ These three clients look for proof. A promise that you keep helps more than kind
 
 - **Signs:** asks about contracts, penalties and people leaving in the first week. Says "the last company also said that".
 - **What is behind it:** a real loss. Perhaps they had to explain a failed project to their own managers.
-- **What to do:** ask what happened, and listen without comments about the other company. Choose two or three of those problems and show how we'd notice them early. Make small promises with dates and keep every one. Let them speak to the people who do the work.
+- **What to do:** ask what happened, and listen without comments about the other company. Choose two or three of those problems and show how we'd notice them early. Make small promises with dates and keep every one, for example "you'll have the test list on Tuesday". Let them speak to the people who do the work.
 - **Say:** "What did you see too late last time? I'd like you to see it in the first week here."
 - **What not to do:** don't say "we're different". Don't speak badly of the earlier vendor.
 
@@ -155,6 +159,10 @@ These three clients look for proof. A promise that you keep helps more than kind
 - **What to do:** be faster than the question. Send a short message at a fixed time, in a fixed form. Agree which three things they want to see every day. After some calm weeks, offer to reduce it.
 - **Say:** "Which question do you get from your side, and at what time? I'll send you the answer before that."
 - **What not to do:** don't send less information as a punishment. Don't let each team member answer in a different way.
+
+"So we send John even more?" asks Mohan.
+
+"No. We send it earlier," says Arjun. "One message before the question is cheaper than three answers after it."
 
 ### Type 6: Afraid of risk
 
@@ -168,7 +176,7 @@ These three clients look for proof. A promise that you keep helps more than kind
 
 ## When the client needs a decision
 
-Here the work stops, but nobody is against it. The way to a decision is missing. The diagram shows what to do when an answer doesn't come.
+Here the work stops, but nobody is against it. The way to a decision is missing. When no answer comes, follow the lower half of this picture. The date does the work, and nobody has to get angry.
 
 ```mermaid
 sequenceDiagram
@@ -191,7 +199,7 @@ sequenceDiagram
 ### Type 7: Silent
 
 - **Signs:** no answers to emails, camera off, meetings cancelled. Then a sudden complaint in month three.
-- **What is behind it:** too much work, a question that is too big, or bad news they don't like to say.
+- **What is behind it:** too much work, a question that is too big, or bad news they don't like to say. For example, a mail with five questions waits for a free hour, and that hour never comes.
 - **What to do:** make the answer easy: one question, two options, one date. Change the channel: a five-minute call is often better than a third email. Write what we'll do if we hear nothing. Ask in private about worries.
 - **Say:** "I need one decision by Thursday: A or B. If I don't hear from you, we'll go on with A, and we can change it until the 20th."
 - **What not to do:** don't read silence as yes for something expensive or permanent. Don't write a longer email.
@@ -199,7 +207,7 @@ sequenceDiagram
 ### Type 8: Many voices
 
 - **Signs:** two departments want opposite things. Every meeting has new people. A closed question opens again.
-- **What is behind it:** inside the client, nobody has agreed who decides. You're seeing their open question, not a problem with you.
+- **What is behind it:** inside the client, nobody has agreed who decides. For example, sales wants a shorter form, and compliance wants two more fields. You're seeing their open question, not a problem with you.
 - **What to do:** write who decides what on one page, and ask the sponsor to confirm it. Collect wishes from everybody, but take decisions from one person. Keep a decision log, and open it when a topic comes back. The tools for this are in [stakeholder management](#daily-stakeholder-management).
 - **Say:** "I've heard two good answers today, and we can only build one. Who decides this on your side, and by when?"
 - **What not to do:** don't choose a side. Don't build a bit of both.
@@ -225,6 +233,8 @@ These clients want a lot, and each wish makes sense. What is missing is an order
 - **What to do:** ask what happens on which day if we don't do it. Agree with them what "critical" means, for example "users can't work and there's no other way". Keep one ordered list, and let the client move the items. Keep a small part of the week free for real emergencies.
 - **Say:** "I can start it this afternoon. Then the export moves from Friday to Tuesday. Which one do you want first?"
 - **What not to do:** don't say yes to everything and let the team work at night. Don't answer "everybody says it's urgent".
+
+Mohan once marked all tickets of a week in red, because the client had asked for it. The client looked at the list for a while. "Fine," said the client. "And which one is first?"
 
 ### Type 11: Cost first
 
@@ -295,7 +305,7 @@ The message has the same four lines every day:
 
 **What changed after four weeks.** John's messages before 6:00 went from about 15 a week to 2. The time for answers fell from six hours a week to about two, and the morning message is part of that.
 
-**What still isn't perfect.** John still asks for the log twice a month, and that's fine. The message depends on one person, for whom 5:15 in California is already evening in India. So the team needs a second one. And the next client will need a different answer. At SteppeStar, Robert rarely writes at all. There Arjun didn't need more messages, but one clear question with a date.
+**And the crossed-out word?** Under it now stands: "Phone rings at 6:00." John still asks for the log twice a month, and that's fine. The message depends on one person, for whom 5:15 in California is already evening in India. So the team needs a second one. And the next client will need a different answer. At SteppeStar, Robert rarely writes at all. There Arjun didn't need more messages, but one clear question with a date.
 
 ## What goes wrong
 

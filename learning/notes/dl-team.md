@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How to choose people by skills, help a new team to work together, spread knowledge so that nobody is irreplaceable, and keep good people. With a skill matrix, a first-weeks plan and questions for one-to-one talks.
 ---
 
-This page shows how to build a team that works well when you're not in the room, and also when one person is away. Tools and methods help, but the client gets what the team can really do together.
+"A strong team is a team with a star in it." It sounds right, and for many months it's even true. The star is quick, the client is happy, and nobody asks more. After this page, you can build a team that also works on the other days: when you're not in the room, and when somebody is away.
 
 ## Learning objectives
 
@@ -67,14 +67,18 @@ Arjun writes one sentence in the notebook: "Amit isn't the problem. We made Amit
 
 ## Choose people by the work
 
-In a service company, the first question is often "who is free?". It comes too early. Go through these steps first:
+"Rohan is free from Monday," says Mohan.
+
+"Free for what?" asks Arjun.
+
+In a service company, "who is free?" is often the first question. It comes too early. Go through these steps first:
 
 1. **List the results** of the next three months, for example "all 14 reports ready by 6:00, every day".
-2. **List the skills** that these results need. Mark the critical ones: without them, the work stops.
+2. **List the skills** that these results need. Mark the critical ones: without them, the work stops. For example, repairing the nightly load is critical, and nicer charts aren't.
 3. **Look at people:** who has it, who wants to learn it, who is free.
 4. **Say the gaps openly** to your manager and, if it affects the client, to the client.
 
-The table shows common mistakes in the mix of a team.
+Three mixes look good in a plan and disappoint later. The first one even looks like luck.
 
 | Mix | What happens | Better |
 |---|---|---|
@@ -82,7 +86,7 @@ The table shows common mistakes in the mix of a team.
 | One senior, many juniors | The senior only answers questions | At most two or three juniors for each senior |
 | No tester until the end | Faults are found late | Testing from the first week |
 
-**Keep the team small and its job clear.** The book *Team Topologies* describes four types of teams. The main type is *stream-aligned*: such a team owns one business topic from idea to operation. The other three types help them: *platform*, *enabling* and *complicated-subsystem* teams. The question behind it is useful for everybody: how much must this team keep in its head? If it's too much, take something away.
+**Keep the team small and its job clear.** The book *Team Topologies* describes four types of teams. The main type is *stream-aligned*: such a team owns one business topic from idea to operation. The other three types help them: *platform*, *enabling* and *complicated-subsystem* teams. The question behind it is useful for everybody: how much must this team keep in its head? If it's too much, take something away, for example the login, if another team can own it.
 
 > **Limit:** you'll often get people that you didn't choose. Then don't complain in front of them. Use the same list of skills to see what is missing, and ask for training, or for two days a week from an expert.
 
@@ -105,6 +109,8 @@ Bad news goes to ___ , on the same day.
 When we disagree: talk first, then ___ decides, and we write it down.
 What we don't do (for example messages after 20:00):
 ```
+
+Rohan fills in the line "If I'm stuck". "Thirty minutes," says Rohan. "Last time I waited four days, from Friday to Tuesday." Nobody laughs. Anjali writes the number down.
 
 **A new person who joins later** needs a plan too. This one works for most projects:
 
@@ -131,9 +137,11 @@ Write the critical tasks on the left and the people at the top. Each person give
 
 Then count the people with 2 or 3. If the count is 1, the bus factor for this task is one. That is a risk, and it goes on the risk list.
 
-Don't use these numbers for salaries or reviews. Otherwise nobody will write an honest 1.
+Rohan holds the pen and waits. "Does anybody see this when we talk about my salary?"
 
-The diagram shows four steps that raise the number.
+"No," says Mohan. "If I used it for that, nobody would write an honest 1." Keep this promise, also for reviews.
+
+Four steps raise the number. The first one is the hardest for the expert, because the keyboard belongs to somebody else.
 
 ```mermaid
 flowchart TB
@@ -148,7 +156,7 @@ flowchart TB
 ```
 
 - In step 1, nothing is learned if the expert types.
-- In step 3, the learner writes, because they still know which steps are not obvious.
+- In step 3, the learner writes, because they still know which steps are not obvious. For example, the expert forgets "first ask for access", because the expert has had it for years.
 
 A sentence for the expert, who may feel that you want to replace them:
 
@@ -168,7 +176,7 @@ A sentence for the expert, who may feel that you want to replace them:
 
 Google looked at its own teams later. Safety was one of five things that counted there. The others were dependability, structure and clarity, meaning, and impact.
 
-It's often misunderstood. It doesn't mean that everybody is always nice, that every idea is accepted, or that poor work has no consequences.
+It's often misunderstood. It doesn't mean that everybody is always nice, that every idea is accepted, or that poor work has no consequences. For example, "this total is wrong, please check it again" is still a normal sentence.
 
 You build it with small reactions:
 
@@ -178,7 +186,7 @@ You build it with small reactions:
 | Somebody breaks something | "Who did this?" | "What did you see, and what would have warned you?" |
 | Nobody speaks in the meeting | "So all agree. Good" | "What could go wrong with this plan? Everyone writes one thing" |
 
-The diagram shows how the leader's reaction decides what happens to the next piece of bad news.
+The same warning can go two ways. One short reaction decides if you'll hear the next one.
 
 ```mermaid
 flowchart TB
@@ -211,9 +219,11 @@ Ask two or three of these questions:
 - "If you were the leader of this team, what would you change first?"
 - "What would make you look for another job?"
 
-Then do one small thing from the talk before the next one.
+Mohan tries the third question with Rohan. There's a long silence. "You always ask if everything is clear," says Rohan. "Then we all say yes. I'd ask what is *not* clear."
 
-People who leave a company are counted as **attrition**. The table, from practice, shows common reasons and what a project lead can do.
+Then do one small thing from the talk before the next one. For example, Mohan changes this one question in the next meeting, and gets four answers.
+
+People who leave a company are counted as **attrition**. The middle column is the useful one, because it comes months before the resignation. The list is from practice.
 
 | Reason | Early sign | What you can do |
 |---|---|---|
@@ -261,6 +271,8 @@ When Amit came back, Mohan first showed the table to Amit alone. Then Mohan and 
 | 5 | Rohan and Swati build difficult test data together | 6 new test cases |
 | 6 | Amit is "on leave" for one day | The team solves a planned fault alone |
 
+On the test day, Amit sat in the next room with a coffee, and came to the door only twice to ask if all was well.
+
 The price was about 12 person-days in six weeks. Mohan told the client openly that two small features would come two weeks later, and why. The client agreed at once: "I'd rather wait for a feature than for a report."
 
 **After six weeks,** this had changed:
@@ -275,9 +287,11 @@ The price was about 12 person-days in six weeks. Mohan told the client openly th
 
 There was also a new team rule: if you see something strange, write it in the channel, even without knowing if it's important. In the first month there were nine such messages. Seven meant nothing. Two were real faults.
 
-**What still isn't perfect.** The difficult test data still depends on Swati. Amit found it hard at first to watch somebody work slowly on something that takes ten minutes. And Anjali can now do almost everything, so the next plan must not make Anjali the new irreplaceable person.
+**Still on the whiteboard.** The difficult test data still depends on Swati. Amit found it hard at first to watch somebody work slowly on something that takes ten minutes. And Anjali can now do almost everything, so the next plan must not make Anjali the new irreplaceable person.
 
 ## What goes wrong
+
+"But the hero saved us!" somebody says after a bad night. That's true, and it's line one:
 
 | Mistake | What you see | What to do |
 |---|---|---|

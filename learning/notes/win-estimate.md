@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: Seven ways to estimate software work, shown on one small example so that you see how the answers differ. Then how to choose a method, avoid the usual traps and give a client an honest range.
 ---
 
-This page shows seven ways to estimate work, and how to say the result to a client. It matters because a wrong estimate hurts twice: once in the bid, and again in every month of the project.
+Four people look at the same small page. The first says 20 days, the second 28, the third 38 and the fourth 60. All four are good at their job. Which number do you send to the client? After this page, you can find out why such numbers differ. And you can give an answer that is still true three months later.
 
 ## Learning objectives
 
@@ -78,7 +78,7 @@ The rest of this page is that evening. (Numbers of the story.)
 
 ## Estimate, target and promise
 
-These three words are often mixed, and then people fight. This table keeps them apart.
+"John has a number in mind, we have a number, and the contract needs a number," says Sandeep. "Isn't that all the same?" It isn't. Look at who owns each one.
 
 | Word | Question it answers | Who owns it | Example |
 |---|---|---|---|
@@ -86,13 +86,13 @@ These three words are often mixed, and then people fight. This table keeps them 
 | Target | What do we want? | The client or the business | "Before the end of March" |
 | Commitment | What do we promise? | The person who signs | "Live on 27 March, with these three functions" |
 
-When somebody asks for "an estimate", they often mean a target or a promise. So ask, word for word:
+When somebody asks for "an estimate", they often mean a target or a promise. For example, "Can you estimate if we make it by March?" is a target with a question mark. So ask, word for word:
 
 > "Do you need a prediction, or a date that I promise? I can give you the prediction tomorrow. For a promise I need to know what we may leave out."
 
 You can negotiate the target and the promise. The estimate changes only when the work changes, the team changes or you learn something new.
 
-> **Limit:** for very small work, a formal estimate costs more than it brings. If a change takes less than two days, do it and write down the time.
+> **Limit:** for very small work, a formal estimate costs more than it brings. If a change takes less than two days, for example a new text on a button, do it and write down the time.
 
 ## Seven methods, one example
 
@@ -107,7 +107,7 @@ You take a similar finished job and correct for the differences. This is also ca
 - The audit log is new: plus 5 days.
 - Result: **46 person-days**.
 
-It's fast, and the old job already includes the hidden work. But it needs a real past number, not a memory.
+It's fast, and the old job already includes the hidden work. But it needs a real past number. "About a month, I think" is a memory, and memories are always faster than projects.
 
 ### Method 2: A panel of experts
 
@@ -129,7 +129,11 @@ For each part you give a low (a), a likely (m) and a high number (b). The **PERT
 - Expected = (a + 4m + b) ÷ 6
 - Spread (standard deviation) = (b − a) ÷ 6
 
-This table shows all eight parts in person-days.
+"Why is 'high' so far away and 'low' so near?" asks Sandeep.
+
+"Take the sending step," says Amit. "I say 6 days. If all goes well, I save two. If the test access comes late, I lose nine."
+
+You see it in the fifth line. All numbers are person-days.
 
 | Part | Low | Likely | High | Expected |
 |---|---|---|---|---|
@@ -143,7 +147,7 @@ This table shows all eight parts in person-days.
 | Release, guide, first two weeks | 3 | 4 | 7 | 4.3 |
 | **Sum** | 31 | **44** | 83 | **48.3** |
 
-Result: **48 person-days**. It's more than method 3, because the high side is longer than the low side. The next chapter does this with a whole project: [One estimate from start to end](#win-estimate-case).
+Result: **48 person-days**. It's more than method 3, because every part has this long high side. The next chapter does this with a whole project: [One estimate from start to end](#win-estimate-case).
 
 ### Method 5: Function points
 
@@ -158,11 +162,17 @@ Result: **48 person-days**. It's more than method 3, because the high side is lo
 | Data groups of other systems (report run) | 1 | 7 | 7 |
 | **Sum** | | | **61** |
 
-NeemTree's own past shows 6.5 hours for each point. So 61 × 6.5 = 396.5 hours, and with 8 hours a day that is **50 person-days**. With 5 hours you'd get 38 days, and with 8 hours 61. The size is a count, but the days come from **your own** history.
+NeemTree's own past shows 6.5 hours for each point. So 61 × 6.5 = 396.5 hours, and with 8 hours a day that is **50 person-days**.
+
+"I found a list with 5 hours for each point," says Karan. "Then it's only 38 days!"
+
+"And I found one with 8," says Anjali. "Then it's 61. Shall we keep looking until we like the number?"
+
+The size is a count, but the days come from **your own** history.
 
 ### Method 6: Story points and velocity
 
-The team compares user stories: "This one is twice as big as that one." In **planning poker**, everybody shows a card at the same moment, so no first number pulls the others.
+The team compares user stories: "This one is twice as big as that one." In **planning poker**, everybody shows a card at the same moment, so no first number pulls the others. For example, Amit shows a 2 and Swati an 8 for the same story. Now they talk about the tests, and that talk is the real result.
 
 - The page has eight stories with 28 points in total.
 - The team finishes about 26 points in a sprint, and one sprint costs 45 person-days.
@@ -174,11 +184,15 @@ Points belong to one team. UK government guidance says that story points are not
 
 Amit and Karan work as a pair. In the last 12 weeks they finished 2, 3, 1, 4, 2, 3, 0, 3, 2, 4, 2 and 3 items. The new page has 11 items.
 
-A small program picks random past weeks until 11 items are done. It repeats this 20,000 times and counts the weeks:
+One week has a zero. That was a real week too, so it stays in. A small program picks random past weeks until 11 items are done. It repeats this 20,000 times and counts the weeks:
 
 - Done within 4 weeks: 37% of the runs
 - Within 5 weeks: 74%
 - Within 6 weeks: 92%
+
+"So I tell John five weeks," says Sandeep.
+
+"Then in 26 of 100 cases you must call again and explain," says Arjun. "With six weeks, in 8."
 
 Result: **5 to 6 weeks** for two people. That is 50 to 60 person-days. It answers "when?", not "how much?", and it needs a stable team and similar work.
 
@@ -192,7 +206,7 @@ Two weeks tell you almost nothing. Start with comparison and work breakdown. Col
 
 ## Read the seven answers
 
-This table puts the answers next to each other.
+Don't look for the best number here. Read the last column first: each method is blind in one place.
 
 | Method | Answer in person-days | What it sees well | What it doesn't see |
 |---|---|---|---|
@@ -206,11 +220,17 @@ This table puts the answers next to each other.
 
 Six methods give 41 to 50. On Tuesday the numbers went from 20 to 60. Now everybody counts the same scope.
 
-One check is still missing. People plan too short, even when similar jobs took longer. This is the **planning fallacy**. In a study from 1994, students expected about 34 days for their thesis and needed more than 55.
+"Wonderful," says Sandeep. "They agree. Can I go home?"
+
+"One question first," says Arjun. "How did our last twelve jobs of this kind end?"
+
+People plan too short, even when similar jobs took longer. This is the **planning fallacy**. In a study from 1994, students expected about 34 days for their thesis and needed more than 55.
 
 The cure is a **reference class**: a group of similar finished jobs. NeemTree has 12 of them. This is the real effort divided by the estimate:
 
 `0.9 · 1.0 · 1.0 · 1.05 · 1.1 · 1.15 · 1.15 · 1.2 · 1.3 · 1.4 · 1.55 · 2.1`
+
+Everybody looks at the last number, and Amit looks at the ceiling. "That one had a good reason," says Amit. They all have one. That's why the job stays in the list.
 
 - The middle is 1.15. So 44 × 1.15 = **51 days**.
 - 10 of 12 jobs stayed at 1.4 or below. So 44 × 1.4 = **62 days**.
@@ -219,7 +239,7 @@ The cure is a **reference class**: a group of similar finished jobs. NeemTree ha
 
 ## Choose the method that fits
 
-This path leads to a first method. Then add a second one of another kind.
+Start with what you know today, not with the method that you like. For example, Sandeep at five o'clock on Tuesday had only an idea. So the first path was the right one. Then add a second method of another kind.
 
 ```mermaid
 flowchart TB
@@ -256,7 +276,7 @@ The formula is rarely the problem. These four habits are.
 
 **2. The loudest person wins.** Let everybody write a number before anybody speaks.
 
-**3. Hidden extra days.** Three people each add 20% in secret. Show the reserve as its own line, with the risk that it pays for.
+**3. Hidden extra days.** Three people each add 20% in secret. For example, 10 days become more than 17, and nobody can say what the extra days are for. Show the reserve as its own line, with the risk that it pays for.
 
 **4. One person estimates for another.** Ask the people who will do the work, or two people who did such work before.
 
@@ -288,13 +308,17 @@ The anchor is set for everybody in the room. Stop this question here. Use the br
 
 Two kinds of work are often estimated too low: data and AI.
 
-**Data and connections to other systems.** The code is small. The effort sits in bad data, missing access, test systems and other people's calendars. Do three things in advance:
+**Data and connections to other systems.** "The link to the report run is one small arrow," says Karan. "How long can an arrow take?"
+
+"Writing it: four days," says Amit. "Getting the password for the test system: two weeks."
+
+So the effort sits in bad data, missing access and other people's calendars. Do three things in advance:
 
 1. Count the connections. Each one gets its own three numbers.
 2. Ask for a sample of the real data, and look at it for one day.
 3. Plan trial runs of the data move.
 
-**AI work.** Estimate also the test set, tuning, safety checks, review by people, and the running cost (tokens × requests × repeats). Offer a short trial with a fixed end, and promise no accuracy before it. See [turning ideas into client projects](#daily-client-ideas-to-projects).
+**AI work.** Estimate also the test set, tuning, safety checks, review by people, and the running cost (tokens × requests × repeats). For example, you test the same 50 questions after every change, and you pay for them every time. Offer a short trial with a fixed end, and promise no accuracy before it. See [turning ideas into client projects](#daily-client-ideas-to-projects).
 
 **Work with AI tools.** The research group METR measured experienced developers. In early 2025 they were 19% slower with AI. Later results point to faster work, but they are uncertain. Measure your own team before you lower an estimate.
 
@@ -348,7 +372,7 @@ John replies in ten minutes: "Clear. Go ahead. Access is ordered."
 
 **What really happened.** The page took **53 person-days** (numbers of the story). That is inside the range, but 3 days above the middle. The panel's 41 was too low by 12. All four experts had forgotten the same thing: Sarah's team wanted a monthly list of all approvals for the auditors.
 
-**What still isn't perfect.** The list of 12 finished jobs was in Arjun's own spreadsheet, and nobody else knew it. Now each project writes down two numbers at its end: estimate and real effort.
+**The list that nobody knew.** The 12 finished jobs were in Arjun's own spreadsheet, and nobody else had ever seen it. Now each project writes down two numbers at its end: estimate and real effort.
 
 ## What goes wrong
 

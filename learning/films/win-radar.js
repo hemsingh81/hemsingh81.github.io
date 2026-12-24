@@ -1,33 +1,38 @@
 LabFilm.kit("win-radar", `
 # win-radar | 🗑️ | The neighbour sighs / about her bins
 @title 🗑️ 😮‍💨 👂
-- Your neighbour sighs: the bins overflow every week. She hasn't asked for anything. {shake 2}
+- Your neighbour sighs: my bins are full again! Everybody nods. And the bins stay full. {shake 1}
+@scene office | John, client ; Arjun, architect
+- The end of a call. The reports are good, and everybody is relaxed. {sign ✅ All reports on time}
+John: If only somebody could fix our fee letters! Two of my people type for a week. {sign ✉️✉️ Typing for a week}
+Arjun: Ha! Have a nice Thursday, John! {hop arjun}
+- Everybody laughs. And nobody writes it down. {clear}
 @stall
-r: In a status call, everybody was relaxed. At the end, the client added one more remark. {sign 📞 Now, one more thing}
-j: I'll offer our new tool right away!
-r: A sigh isn't an order yet. First find out whose problem it is. {sign ❓ Whose problem?}
-p: A man says his tea is cold every day. Do I sell him a stove? {table 🫖❄️}
-@map a 👂 Read > b 📏 Size > c 💯 Score > d 🤝 Arrange
-- The habit is called RADAR. Read the room, and write the sign the same day. {hot a}
-- Then ask how often it happens, and how long it takes. {a>b sign} {hot b}
-- Give it a score, so the best ideas rise. {b>c numbers} {hot c}
-- Then arrange a small first step. {c>d best first} {hot d}
-@place 🧑‍💼 Account lead | 👤 Owner | 🧪 Small step
-- Talk to your account manager first. That person knows the contract. {hot 1}
-- Then talk to the owner of the problem. Let their people get the credit. {hot 2} {bubble 2 Good idea!}
-- Start small, so a no costs little. {hot 3} {ok 3}
-@decide A sigh in the meeting | 😮‍💨
-- Now you. You hear a sigh about a slow report. What do you do first?
-A* Write it in their words = Good choice! Then ask who owns it and how big it is.
-B Note your own solution = Your idea changes the problem. A is better: keep their words.
-C Wait until next year = The sign is forgotten by then. A is better: write it today.
-@compare 📓 A log | 🧠 Memory only
-- A log has one line for every sign, with an owner and a size. {left One line each} {left Owner and size} {right Easy today}
-- Once a month, spend half an hour on it. Most lines go nowhere. {left Half an hour} {right Signs vanish}
-- Look for problems, and start small. {rule Look for problems, not sales. | Then start small.}
-@lesson 🗑️ | Write the sigh down today. | Give it an owner and a size. | One extra bin pickup first
-r: Write the sign the same day, in the client's words.
-j: And a clear no is fine. It frees your time.
-p: I didn't sell a stove. I moved his cup to the sun! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: One guest sighs every day: my tea is cold. Do I sell him a stove? {table 🥶}
+r: No. You ask him where he sits.
+p: In the wind! {table 🌬️🪑}
+@scene office | John, client ; Arjun, architect ; Sandeep, head of sales
+John: Good news! Our fee letters are automatic now. A small firm did it in five weeks. {sign ✉️ Done in five weeks}
+Arjun: I didn't know that you were looking for somebody. {look arjun}
+John: I wasn't. They asked what costs us the most time. I told you too, I think? {look john}
+Sandeep: Arjun, where did you write it down? {look sandeep}
+- There's no answer. {dark}
+@map a 👂 Hear > b ❓ Ask > c 💯 Score > d 👣 Small step
+- Hear the sigh. Then ask: how often, how long, and whose problem is it? {a>b sigh} {hot b}
+- Give it points. The best one gets a small first step. {b>c size} {c>d best} {hot d}
+- And always talk to your account manager first. {sign Account manager first}
+@decide On Thursdays we retype clinics | ⌨️
+- Now you. Somebody says this sentence in a call. Nobody asks for help. What do you do first?
+A* Write down these exact words = Good choice! Then you ask who owns the problem.
+B Offer them a new tool = You don't know the problem yet. A is better: write down the words.
+C Wait until they ask = Another firm will ask first. A is better: write down the words.
+@scene office | John, client ; Arjun, architect
+- Five months later, Arjun has six lines in a log. {table 📓}
+John: You ask different questions now. I like it! {look john}
+Arjun: Last time I only laughed. {rule Look for problems, | not for places to sell.}
+@lesson 🗑️ | Write the sigh down today. | Ask who owns it, and how big it is. | A sigh is a small door
+r: Write it down the same day, in their words.
+j: And ask how big it is.
+p: I sold no stove. I moved the bench! {hop thing}
+- On the page, six sighs get points. One gets 18 of 20, and one is closed.
 `);

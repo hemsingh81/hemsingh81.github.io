@@ -1,33 +1,35 @@
 LabFilm.kit("dl-interview", `
 # dl-interview | 🪑 | The answer is a chair / with four legs
 @title 🪑 🎤
-- You sit on a chair with three short legs. Down you go! An answer can fall too. {shake 1}
+- What a beautiful chair, freshly painted! Please, sit down. Oh. It has only three legs. {shake 1}
+@scene office | Linda, asks the questions ; Mohan, candidate
+Linda: Tell me about a project that failed. {sign 🎤 A project that failed?}
+Mohan: I never had one! {hop mohan}
+Linda: Never? In all these years? {look linda}
+- Linda writes something down. It gets very quiet. {look mohan}
 @stall
-r: An interviewer asks: a project is late. What do you do? {sign 🎤 Project is late?}
-j: I say: I work hard and communicate. Done!
-r: That has no legs. A good answer has four parts. {sign 🪑 Four parts}
-p: Position, steps, what else? I've got my own chair here. {table 🪑❓}
-@place 1 | 📍 Position | +🪜 Steps | +📖 Example | +🚧 Limit
-- First, say clearly what you think. {hot 1} {bubble 1 Report early}
-- Then give two or three steps, in a simple order. {show 2} {bubble 2 Facts, plan}
-- Then a real example of yours. Never borrow one. {show 3} {bubble 3 My story}
-- Last, the limit: where your answer stops working. {show 4} {bubble 4 Not always}
-@map a ❓ Question > b 🗣️ Practise > c 🔎 Notice
-- Practise your answers aloud, not only inside your head. {a>b say it} {hot b}
-- Notice where your words stay vague, and fix that part. {b>c listen} {hot c}
-- Name a method only after you've looked at the work. {sign 🔎 Work first, method next}
-@decide You never faced this problem | 😶
-- Now you. The question is about something you never did. What do you say?
-A Invent a good story = The next question shows it's false. C is better: be honest.
-B Say: I don't know = Then they can't see how you think. C is better: add how you'd start.
-C* Not yet, I'd start so = Good choice! You're honest, and they still see how you think.
-@compare 🪑 Four legs | 🧾 It costs
-- The listener can follow, and trusts you. {left Easy to follow} {left Sounds true}
-- But you must collect your own stories before the day. {right Collect stories} {right Practise aloud}
-- Keep this. {rule Use your own story, | and say where it stops.}
-@lesson 🪑 | Take a clear position. | Tell only your own story. | Sit on four legs
-r: Take a clear position, and give a few steps.
-j: Use your own example, and say its limit.
-p: My chair has four legs now. One is a brick! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: But never is a strong answer!
+r: It shines. But nobody believes it. {sign ✨ Never!}
+p: Fresh paint shines too. I always look under the chair first. {table 🪑🔎}
+@place 📍 Position | 🪜 Steps | 📖 My story | ✋ Limit
+- A good answer has four legs. First: what do I think? {hot 1}
+- Then two or three steps: what do I do? {cool 1} {hot 2}
+- Then a true story, and it must be mine. {cool 2} {hot 3} {bubble 3 It was me}
+- And last: where does it stop working? {cool 3} {hot 4} {bubble 4 Not always}
+@decide Tell me about a failed project | 🎤
+- Now you. You have a second chance. What do you tell Linda?
+A* My part, and my new habit = Good choice! It's true, it's yours, and it shows what you learned.
+B The vendor was bad = Perhaps that's right. But Linda wants to know you. A is better: your own part.
+C Someone else's nice story = The next question makes it fall. A is better: your own part.
+@scene office | Linda, asks the questions ; Mohan, candidate
+Mohan: I saw a warning, and didn't say it clearly enough. {look mohan}
+Mohan: Today, the testers read my report before it goes out. {sign 👀 Testers read it first}
+Linda: And what's still difficult for you? {hop linda}
+Mohan: Bad news, when I still have hope. {look mohan}
+- Linda puts the pen down, and smiles. That was the fourth leg. {rule Tell your own story, | and say its limit.}
+@lesson 🪑 | Say what you think, and the steps. | Tell a true story, your own. | Look under the chair first
+r: Say what you think, and what you do.
+j: Then tell a true story, and its limit.
+p: My chair has four legs now. One is a brick, but it stands! {hop thing}
+- Each of the 40 weak answers on the page has a leg missing. Which one?
 `);
