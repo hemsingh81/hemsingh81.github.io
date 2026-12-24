@@ -12,6 +12,7 @@ import { showTopic } from "lab/chapter";
 import { hideBar } from "lab/highlights";
 import { showMe } from "lab/my-learning";
 import { showPractise } from "lab/practise-today";
+import "lab/tooltip";
 
 /* ---------- Routing: /learning/#<slug> ---------- */
 const route = () => {

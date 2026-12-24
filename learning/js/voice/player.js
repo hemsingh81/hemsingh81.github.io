@@ -390,7 +390,7 @@ box.innerHTML = `
     <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button>
     <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button></div></div>
     <div class="pl-grp g-voice" role="group" aria-label="Speed and voice"><div class="pl-opts"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><select data-s="voice" aria-label="Voice"></select></div></div>
-    <div class="pl-grp g-learn" role="group" aria-label="Who helps you"><div class="pl-opts"><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="key" aria-label="Explain the keywords">🔑<span> Keywords</span></button><button type="button" data-p="talk" aria-label="A student asks questions">🙋<span> Student</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices and tone">🎭<span> Voices</span></button></div></div></div>`;
+    <div class="pl-grp g-learn" role="group" aria-label="Who helps you"><div class="pl-opts"><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="key" aria-label="Explain the keywords">🔑<span> Keywords</span></button><button type="button" data-p="talk" aria-label="A student asks questions">🙋<span> Student</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices: who speaks, and the tone">🎭<span> Voices</span></button></div></div></div>`;
 document.body.append(box);
 const panel = document.createElement("div");
 panel.className = "pl-cast"; panel.id = "pl-cast"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Voices and tone");
@@ -447,9 +447,9 @@ const draw = () => {
   const ex = $('[data-p="ex"]'), pr = detail.querySelector(".prose"), some = !!(pr && (pr.why || pr.talk));
   ex.disabled = !some || !!movie; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
   const key = $('[data-p="key"]'), stud = $('[data-p="talk"]'), known = !!(pr && pr.words), chats = !!(pr && pr.why);
-  key.disabled = !known || !!movie; key.setAttribute("aria-pressed", known && cfg.key !== false); key.title = known ? "Explain names like Azure Front Door, where they come up first" : "This page has no keywords yet";
-  stud.disabled = !chats || !!movie; stud.setAttribute("aria-pressed", chats && cfg.talk !== false); stud.title = chats ? "A student asks questions while we learn" : "The student is not on this page";
-  ex.title = some ? "Explain each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
+  key.disabled = !known || !!movie; key.setAttribute("aria-pressed", known && cfg.key !== false); key.title = known ? "Keywords: explains names like Azure Front Door, where they come up first" : "This page has no keywords yet";
+  stud.disabled = !chats || !!movie; stud.setAttribute("aria-pressed", chats && cfg.talk !== false); stud.title = chats ? "Student: asks questions while we learn" : "The student is not on this page";
+  ex.title = some ? "Explain: each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
   $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
   ["stop", "back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
   $('[data-p="prev"]').disabled = state === "stop" || !parts.length; $('[data-p="next"]').disabled = state === "stop" || !parts[partAt(i) + 1];

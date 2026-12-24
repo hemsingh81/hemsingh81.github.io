@@ -155,6 +155,9 @@
 .pl-cast input { width: 16px; height: 16px; margin: 0; accent-color: var(--pri); }
 .pl-cast .try { width: 100%; height: 38px; margin-top: 6px; border: 0; border-radius: 10px; font: 600 .88rem var(--font); color: #fff; background: var(--pri); cursor: pointer; }
 .pl-cast label[hidden] { display: none; }
+/* The hint beside a button with only an icon (js/app/tooltip.js) */
+.tip { position: fixed; inset: auto; margin: 0; max-width: min(260px, calc(100vw - 16px)); padding: 6px 11px; border: 0; border-radius: 9px; pointer-events: none; font: 500 .82rem/1.4 var(--font); color: #f4f7fb; background: #26344a; box-shadow: 0 6px 20px rgba(0,0,0,.28); }
+[data-theme="dark"] .tip { color: #1b2636; background: #dfe7f1; }
 /* Speed: a vertical slider above its button */
 .pl-speed { position: fixed; z-index: 62; width: 84px; padding: 12px 8px; display: grid; justify-items: center; gap: 6px; border-radius: 16px; color: var(--text); background: linear-gradient(var(--panel-2), var(--panel-2)), var(--bg); border: 1px solid var(--line); box-shadow: 0 14px 44px rgba(0,0,0,.3); }
 .pl-speed[hidden] { display: none; }
