@@ -69,6 +69,11 @@
 .rail ol ul a { display: block; padding: 4px 8px 4px 0; font-size: .85rem; line-height: 1.4; color: var(--muted); background: none; }
 .rail ol ul .rail-sub a { padding-left: 12px; }
 .rail ol ul a:hover { color: var(--c1); text-decoration: underline; background: none; }
+/* The section that is read aloud, or that is on the screen */
+.rail ol ul a { border-left: 3px solid transparent; border-radius: 0 8px 8px 0; margin-left: -11px; padding-left: 8px; transition: background .25s, color .25s; }
+.rail ol ul .rail-sub a { padding-left: 20px; }
+.rail ol ul a.lit { font-weight: 600; color: var(--strong); background: color-mix(in srgb, var(--n) 15%, transparent); border-left-color: var(--n); }
+.rail.voice .lit::after, .rail.voice .now:not(:has(.lit)) > button::after { content: "🔊"; margin-left: auto; font-size: .8em; }
 .rail-more { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 10px 0; }
 .rail-more button { min-height: 38px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font: 500 .85rem var(--font); color: var(--text); background: none; }
 .rail-more button:hover { border-color: var(--c1); }

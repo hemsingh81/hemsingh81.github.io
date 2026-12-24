@@ -55,6 +55,13 @@
 .pl-opts select { flex: 1 1 150px; }
 .pl-opts [data-p] { flex: 1 0 auto; }
 .pl-opts select { min-width: 0; height: 34px; padding: 0 8px; border-radius: 9px; font: 500 .82rem var(--font); color: var(--text); background: var(--bg); border: 1px solid var(--line); }
+/* Four groups, each with its own soft colour: play, speed and voice, learn with, place */
+.pl-grp { --g: var(--h0); min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 6px 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--g) 22%, transparent); background: color-mix(in srgb, var(--g) 8%, transparent); }
+.g-voice { --g: var(--h1); } .g-learn { --g: var(--h2); } .g-place { --g: var(--h3); }
+.pl-grp .pl-btns, .pl-grp .pl-opts { padding: 0; }
+.player:not(.pinned) .pl-main:not([hidden]) { display: grid; gap: 8px; padding: 6px 12px 12px; }
+.player:not(.pinned) .g-learn .pl-opts { display: grid; grid-template-columns: 1fr 1fr; }
+.player:not(.pinned) .g-place { padding: 0; border: 0; background: none; }
 .pl-get { padding: 12px 14px 14px; }
 .pl-get p { margin: 0 0 12px; font-size: .88rem; line-height: 1.5; }
 .pl-get div { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -71,18 +78,20 @@
 .player.pinned .pl-grip { display: none; }
 .player.pinned .pl-who { order: 1; }
 .player.pinned .pl-msg { order: 1; flex: 1; }
-.player.pinned header > button, .player.pinned .pl-seg { order: 3; }
+.player.pinned header > button, .player.pinned .g-place { order: 3; }
 .player.pinned .pl-seek { order: 0; width: 100%; padding: 0; }
-.player.pinned .pl-main:not([hidden]) { order: 2; display: flex; align-items: center; gap: 18px; }
-.player.pinned .pl-btns { padding: 0; gap: 6px; }
-.player.pinned .pl-btns button { width: 40px; height: 40px; }
-.player.pinned .pl-btns .pl-pri { width: 46px; height: 46px; }
-.player.pinned .pl-opts { padding: 0; }
-.player.pinned .pl-opts select { flex: 0 1 180px; }
+.player.pinned .pl-main:not([hidden]) { order: 2; display: flex; align-items: stretch; gap: 10px; }
+.player.pinned .pl-btns { padding: 0; gap: 4px; }
+.player.pinned .pl-grp { padding: 4px 8px; }
+.player.pinned .pl-btns, .player.pinned .pl-opts { min-height: 42px; align-items: center; }
+.player.pinned .pl-opts { flex-wrap: nowrap; }
+.player.pinned .pl-btns button { width: 38px; height: 38px; }
+.player.pinned .pl-btns .pl-pri { width: 42px; height: 42px; }
+.player.pinned .pl-opts select { flex: 0 1 160px; }
 .player.pinned .pl-opts [data-p] { flex: none; }
 .player.pinned [data-p="speed"] { min-width: 52px; }
-@media (min-width: 861px) and (max-width: 1320px) { .player.pinned [data-s="voice"] { display: none; } .player.pinned .pl-main:not([hidden]) { gap: 10px; } }     /* the voice is also under "Voices" */
-@media (min-width: 861px) and (max-width: 1100px) { .player.pinned .pl-opts button span { display: none; } }
+@media (min-width: 861px) and (max-width: 1360px) { .player.pinned .pl-opts button span { display: none; } }
+@media (min-width: 861px) and (max-width: 1040px) { .player.pinned [data-s="voice"] { display: none; } }     /* the voice is also under "Voices" */
 .player.pinned .pl-get:not([hidden]) { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0; }
 .player.pinned .pl-get p { margin: 0; }
 .dock { bottom: calc(20px + var(--pl-h, 0px)); }
@@ -91,9 +100,11 @@
   .dock { bottom: calc(12px + var(--pl-h, 0px)); }
   .player.pinned:not([hidden]) { padding-left: 12px; padding-right: 12px; }
   .player.pinned .pl-main:not([hidden]), .player.pinned .pl-get:not([hidden]) { order: 4; width: 100%; }
-  .player.pinned .pl-main { justify-content: space-between; gap: 10px; }
   .player.pinned .pl-msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .player.pinned .pl-opts { flex-shrink: 0; display: flex; gap: 6px; }
+  .player.pinned .pl-grp { padding: 4px 6px; }
+  .player.pinned .g-play { flex: 1; }
+  .player.pinned .g-place { padding: 0; border: 0; background: none; }
   .player.pinned [data-s="voice"] { display: none; }            /* no room here: floating, the player has it */
   .player.pinned [data-p="speed"] { width: 58px; padding: 0 4px; }
   .player.pinned .pl-opts button span { display: none; }
@@ -104,8 +115,8 @@
 @media (max-width: 480px) {                                      /* a small phone: ✕ stops too, so the stop button makes room */
   .player.pinned [data-p="stop"] { display: none; }
   .player.pinned .pl-main:not([hidden]) { flex-wrap: wrap; }      /* the switches get a line of their own */
-  .player.pinned .pl-btns { flex: 1 0 100%; }
-  .player.pinned .pl-opts { width: 100%; gap: 6px; }
+  .player.pinned .g-play { flex: 1 0 100%; }
+  .player.pinned .g-learn { flex: 1; }
   .player.pinned .pl-opts [data-p] { flex: 1 1 0; }
 }
 

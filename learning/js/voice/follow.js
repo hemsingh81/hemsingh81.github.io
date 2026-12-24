@@ -31,6 +31,7 @@ const saidAt = (label, raw, said, loose) => {
   if (num && words(first).filter((x) => !/^\d+$/.test(x) && !DULL.test(x)).length <= 1) { hit(whole(low, num[0])); if (COUNT[num[2]]) hit(whole(low, `${num[1]} ${COUNT[num[2]]}`)); return best; }
   if (loose) {                                           // a whole sentence as a label (pie, timeline, journey): half of its words are enough
     const w = [...new Set(words(label))].filter((x) => x.length > 2 && !DULL.test(x)), at = w.map((x) => said.find((y) => alike(y.w, x))).filter(Boolean);
+    if (w.length === 1 && words(label).length > 1) return whole(low, label.replace(/\s+/g, " ").toLowerCase());       // Same week is not the next week
     return w.length && at.length >= Math.max(Math.min(2, w.length), w.length * 0.5) ? Math.min(...at.map((y) => y.at)) : -1;
   }
   label.split("\n").map((l) => l.trim()).filter(Boolean).forEach((line, n) => {
@@ -38,6 +39,13 @@ const saidAt = (label, raw, said, loose) => {
     if (n > 1) return;
     const w = words(line).filter((x) => !DULL.test(x)).slice(0, 4);
     if (!w.length || (n && w.length < 2)) return;
+    // Azure App Service, Payout service, not ok, Instance A, One replica: one word is too little, so its neighbour must be said too, or the name with its capital
+    const all = line.toLowerCase().replace(/^\w{1,2} ?[·.:)] /, "").match(WORD) || [], k = w.length === 1 ? all.indexOf(w[0]) : -1, by = [k - 1, k + 1].filter((j) => k >= 0 && /^(azure|services?|not|never|no|one|two|same|own|all|each|every|[a-z]|\d+)$/.test(all[j] || "") && !(j < k && all[j] === "a"));
+    if (by.length) {
+      by.forEach((j) => [all[j], COUNT[all[j]]].filter(Boolean).forEach((x) => hit(whole(low, j < k ? `${x} ${all[k]}` : `${all[k]} ${x}`))));
+      if (by.every((j) => /^(azure|services?)$/.test(all[j]))) said.filter((y) => y.at > 2 && alike(y.w, w[0]) && /[A-Z]/.test(raw[y.at])).slice(0, 1).forEach((y) => hit(y.at));
+      return;
+    }
     const at = w.map((x) => said.find((y) => alike(y.w, x)));
     if (at.every(Boolean)) hit(Math.min(...at.map((y) => y.at)));
     const parts = /^[A-Z][a-z]+(?:[A-Z][a-z]+)+$/.test(line) ? line.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase() : "";      // StorageClass is said as storage class
@@ -48,9 +56,14 @@ const saidAt = (label, raw, said, loose) => {
 // Which of these labels are said, in the order of the sentence. close: the sentence explains exactly this picture, so when no
 // label is said word by word, half of the words is enough, and then one word that only one label of the picture has
 const NEAR = /^(first|second|third|other|only|same|this|that|these|then|when|where|which|with|what|more|most|less|than|here|there|their|them|they|your|you|have|will|does|start|starts|left|right|look|watch|find|follow|picture|chart|diagram|about|after|before|again|back|down|over|under|between|both|many|much|some|small|large|big|high|higher|low|lower|good|part|parts|side|line|lines|number|numbers|time|times|new|old|because|next|last|until|still|now|gives|takes|goes|comes|needs|makes|keeps|sends|gets|asks|uses|using|used|work|works|everyone|everybody|people|person|place|places|thing|things|question|questions|answer|answers|support|supports|problem|different|across|share|shares|world|point|points|order|orders|check|checks|real|whole|order|stays|moves|change|changes)$/;
-const named = (list, raw, said, close) => {
+// An everyday example means a box only when it says its name like a name: the Orders service, web-bff. Not: a clean plate
+const DAY = /^(mon|tues|wednes|thurs|fri|satur|sun)day|^(january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
+const asName = (x, raw) => { const w = raw.slice(x.at).match(/^[\w-]+/); return !!w && x.at > 2 && !/[.!?:"]\s*$/.test(raw.slice(0, x.at)) && !DAY.test(w[0]) && (/[A-Z]/.test(w[0]) || /\w-\w|\d/.test(w[0])) && x.label.includes(w[0]); };
+const WHOLE = /^\s*(this|the|here|now|a|these)\b.{0,24}\b(picture|diagram|chart|drawing|timeline|map|graph|sketch)\b/i;        // about the whole picture, not about one part
+const named = (list, raw, said, close, eg) => {
+  if (eg) return named(list, raw, said, false).filter((x) => asName(x, raw));
   const get = (at) => list.map((x) => ({ ...x, at: at(x) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at);
-  let hits = get((x) => saidAt(x.label, raw, said, x.loose)); if (hits.length || !close) return hits;
+  let hits = get((x) => saidAt(x.label, raw, said, x.loose)); if (hits.length || !close || WHOLE.test(raw)) return hits;
   hits = get((x) => (words(x.label).length > 2 ? saidAt(x.label, raw, said, true) : -1)); if (hits.length) return hits.slice(0, 3);
   const own = (x) => words(x.label).filter((w) => w.length > 4 && !/^\d+$/.test(w) && !DULL.test(w) && !NEAR.test(w)), n = {};
   new Set(list.map((x) => x.label)).forEach((l) => new Set(own({ label: l }).map(stem)).forEach((w) => { n[w] = (n[w] || 0) + 1; }));
@@ -88,9 +101,11 @@ const scope = (it) => {
   const out = [], to = topicEnd(it.el); for (let e = it.el.nextElementSibling; e && e !== to; e = e.nextElementSibling) if (e.getClientRects().length) out.push(e);
   return out;
 };
+// Marks that a reader found wrong, key x in explain/<page>.blocks.json: ["start of the sentence", "start of the label"]
+const flat = (t) => t.replace(/\s+/g, " ").trim(), off = (it, raw, label) => (it.not || []).some(([s, l]) => flat(raw).startsWith(s) && flat(label).startsWith(l));
 const find = (it) => {
   const raw = it.raw || it.say, said = [...raw.toLowerCase().matchAll(WORD)].map((m) => ({ w: m[0], at: m.index })), hosts = [];
-  const add = (el, list, more, own = []) => { const hits = [...own, ...named(list, raw, said, more && it.fig && !it.eg && !own.length).filter((x) => !own.some((y) => y.el === x.el))].sort((a, b) => a.at - b.at); if (hits.length) hosts.push({ el, hits, w: hits.length + more + (el === host ? 1.5 : 0) }); };
+  const add = (el, list, more, own = []) => { const hits = [...own, ...named(list, raw, said, more && it.fig && !it.eg && !own.length, it.fig && it.eg).filter((x) => !own.some((y) => y.el === x.el) && !off(it, raw, x.label))].sort((a, b) => a.at - b.at); if (hits.length) hosts.push({ el, hits, w: hits.length + more + (el === host ? 1.5 : 0) }); };
   scope(it).forEach((e) => {
     [...(e.matches(".figure") ? [e] : []), ...e.querySelectorAll(".figure")].forEach((f) => add(f, [...axis(f), ...[...f.querySelectorAll(NODES)].map((n) => ({ el: n, label: labelOf(n), loose: n.matches(LOOSE) }))], 1, it.eg ? [] : given(f, it, raw)));
     [...(e.matches("pre") ? [e] : []), ...e.querySelectorAll("pre")].filter(isDrawing).forEach((p) => add(p, drawn(p), 1));

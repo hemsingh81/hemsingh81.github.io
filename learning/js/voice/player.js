@@ -378,18 +378,19 @@ const ICO = { play: S('<path d="M7 4.5v15l13-7.5z"/>'), pause: S('<path d="M6 4.
 const box = player;
 box.className = "player"; box.hidden = true; box.setAttribute("aria-label", "Listen to this chapter");
 box.innerHTML = `
-  <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-who" hidden>${Object.entries(ROLES).map(([k, n]) => `<b data-r="${k}">${n}</b>`).join("")}</span><span class="pl-msg" role="status"></span><span class="pl-awake" hidden></span><span class="pl-seg" role="group" aria-label="Where the player sits"><button type="button" data-p="float" title="Float: drag it anywhere">Float</button><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">📌 Pin</button></span><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
+  <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-who" hidden>${Object.entries(ROLES).map(([k, n]) => `<b data-r="${k}">${n}</b>`).join("")}</span><span class="pl-msg" role="status"></span><span class="pl-awake" hidden></span><span class="pl-grp g-place" role="group" aria-label="Where the player sits"><span class="pl-seg"><button type="button" data-p="float" title="Float: drag it anywhere">Float</button><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">📌 Pin</button></span></span><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
   <div class="pl-seek"><span class="pl-now" title="Time done">0:00</span><span class="pl-line"><i class="pl-marks" aria-hidden="true"></i><input type="range" min="0" max="1" value="0" step="1" aria-label="Place in this chapter"></span><button type="button" data-p="left" class="pl-left"></button></div>
   <div class="pl-get" hidden><p><b>The voices sound like real people.</b> They are a free, one-time download of 326 MB and stay on this computer.</p>
     <div><button type="button" data-p="get" class="pl-pri">Get the voices</button><button type="button" data-p="later">Not now</button></div></div>
-  <div class="pl-main"><div class="pl-btns">
+  <div class="pl-main"><div class="pl-grp g-play" role="group" aria-label="Play"><div class="pl-btns">
     <button type="button" data-p="prev" aria-label="Previous part" title="Previous part">${ICO.prev}</button>
     <button type="button" data-p="back" aria-label="Back 10 seconds" title="Back 10 seconds">${ICO.back}</button>
     <button type="button" data-p="play" class="pl-pri"></button>
     <button type="button" data-p="fwd" aria-label="Forward 10 seconds" title="Forward 10 seconds">${ICO.fwd}</button>
     <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button>
-    <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button></div>
-    <div class="pl-opts"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><select data-s="voice" aria-label="Voice"></select><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="key" aria-label="Explain the keywords">🔑<span> Keywords</span></button><button type="button" data-p="talk" aria-label="A student asks questions">🙋<span> Student</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices and tone">🎭<span> Voices</span></button></div></div>`;
+    <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button></div></div>
+    <div class="pl-grp g-voice" role="group" aria-label="Speed and voice"><div class="pl-opts"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><select data-s="voice" aria-label="Voice"></select></div></div>
+    <div class="pl-grp g-learn" role="group" aria-label="Who helps you"><div class="pl-opts"><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="key" aria-label="Explain the keywords">🔑<span> Keywords</span></button><button type="button" data-p="talk" aria-label="A student asks questions">🙋<span> Student</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices and tone">🎭<span> Voices</span></button></div></div></div>`;
 document.body.append(box);
 const panel = document.createElement("div");
 panel.className = "pl-cast"; panel.id = "pl-cast"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Voices and tone");
@@ -457,6 +458,7 @@ const draw = () => {
   // Who is speaking: the three people of the lesson, the one who speaks is lit
   const it = items[i], cast = $(".pl-who"), role = it && state !== "stop" && !movie && !note ? roleOf(it) : "";
   cast.hidden = !role; cast.querySelectorAll("b").forEach((b) => { b.classList.toggle("on", b.dataset.r === role); b.hidden = b.dataset.r === "S" && cfg.talk === false; });
+  LabStudy.at(it && it.el, on && !movie && !!(it && it.el));
   stayAwake();
   if (marksOf !== at) { marksOf = at; marks(); } else times();
   document.querySelectorAll(".listen-btn").forEach((l) => l.classList.toggle("on", on && !movie));

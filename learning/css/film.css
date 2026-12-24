@@ -37,7 +37,7 @@
 .fl-end .main { color: #1c2140; background: #ffd54a; border-color: #ffd54a; }
 .film button:focus-visible { outline: 3px solid #8fc1ff; outline-offset: 2px; }
 .player.cinema:not([hidden]) { z-index: 61; margin-top: auto; }
-.player.cinema .pl-seg, .player.cinema [data-p="close"], .player.cinema [data-p="ex"], .player.cinema [data-p="key"], .player.cinema [data-p="talk"], .player.cinema [data-p="cast"] { display: none; }
+.player.cinema .g-place, .player.cinema .g-learn, .player.cinema [data-p="close"], .player.cinema [data-p="ex"], .player.cinema [data-p="key"], .player.cinema [data-p="talk"], .player.cinema [data-p="cast"] { display: none; }
 @media (max-width: 860px) { .fl-ask { grid-template-columns: 1fr; gap: 8px; } .fl-mid { padding: 0 10px 10px; } .fl-stage { width: min(100%, calc((100cqh - 150px) * 1.6)); } }
 .fl-svg [data-id], .fl-svg .head, .fl-svg .eyes, .fl-svg .mouth, .fl-svg .brows { transform-box: fill-box; transform-origin: center; }
 .fl-svg .fl-cam, .fl-svg .fl-fx > g { transform-box: view-box; transform-origin: 0 0; }

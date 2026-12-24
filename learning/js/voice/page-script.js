@@ -171,13 +171,13 @@ export const build = (pane) => {
   };
   // The same for a diagram, a table or a list: a few words before it, a stop on the way, an example after it
   const blk = talks(pane), LAB = { fig: "the diagram", tab: "the table", list: "the list" };
-  const before = (el, b) => { if (b) items.push(...S.block(el, b.type, { see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig", names: b.p }), ...talk(el, b.b, { gap: 0.6, see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig", names: b.p })); };
+  const before = (el, b) => { if (b) items.push(...S.block(el, b.type, { see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig", names: b.p, not: b.x }), ...talk(el, b.b, { gap: 0.6, see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig", names: b.p, not: b.x })); };
   const during = (el, b, n) => {
     if (!b || !b.s || !b.s[n]) return;
     items.push(...talk(el, b.s[n], { gap: 0.6, think: 2.2, area: "block", lab: LAB[b.type] })); const on = T.on();
     if (on) items.push({ el, say: on, gap: 0.4, ex: true, area: "block", lab: LAB[b.type] });
   };
-  const after = (el, b) => { if (b) items.push(...talk(el, b.a, { gap: 0.8, think: 1.6, see: b.type === "fig", area: "block", move: b.type !== "fig", lab: LAB[b.type], fig: b.type === "fig", names: b.p })); };
+  const after = (el, b) => { if (b) items.push(...talk(el, b.a, { gap: 0.8, think: 1.6, see: b.type === "fig", area: "block", move: b.type !== "fig", lab: LAB[b.type], fig: b.type === "fig", names: b.p, not: b.x })); };
   // A guess or a decision: wait until the listener has chosen
   const yours = (el) => { if (el.matches(".pick:not(.done)")) items.push({ el, say: el.dataset.kind === "guess" ? "What's your guess? Choose one now." : "What would you do? Choose one now, before we go on.", gap: 5, solo: true }); };
   const BLOCK = "p, ul, ol, pre, table, blockquote, details, figure, div, h1, h2, h3, h4, h5, h6";

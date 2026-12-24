@@ -27,17 +27,44 @@ const drawRail = () => {
   rail.innerHTML = `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${ready}" aria-label="Lessons finished"><span style="width:${(ready / n) * 100}%"></span></div>
       <p class="rail-sum"><b>${ready} of ${n}</b> lessons finished${left ? ` · ${time(left)} left` : ""}</p>
     <ol>${parts.map((p, j) => {
-      const here = m.on() && j === m.k, heads = here ? p.heads.filter((h) => h.tagName !== "H4" && h.id && !(p.heads[0] === h && plain(title(h)) === p.name)) : [];
+      const here = j === (m.on() ? m.k : m.at), heads = here ? p.heads.filter((h) => h.tagName !== "H4" && h.id && !(p.heads[0] === h && plain(title(h)) === p.name)) : [];
       return `<li class="${done(p) ? "done" : ""}${here ? " now" : ""}"><button type="button" data-k="${j}"${here ? ' aria-current="step"' : ""}><i>${done(p) ? TICK : j + 1}</i><span>${esc(p.name)}<em>${p.listen} min${done(p) ? " · finished" : ""}</em></span></button>
         ${heads.length > 1 ? `<ul>${heads.map((h) => `<li${h.tagName === "H3" ? ' class="rail-sub"' : ""}><a href="#${x.slug}/${h.id}">${esc(title(h))}</a></li>`).join("")}</ul>` : ""}</li>`;
     }).join("")}</ol>
     <p class="rail-more"><button type="button" data-r="focus" aria-pressed="${body.classList.contains("focus")}">◎ Focus view</button><button type="button" data-r="sleepy">😴 I'm sleepy</button></p>`;
+  lamp();
   const fresh = !rail.isConnected;
   if (fresh) tree.querySelector(`a[data-slug="${x.slug}"]`).parentElement.append(rail);
   // Move the menu only when the open lesson isn't on the screen
   const at = rail.querySelector('[aria-current="step"]'), box = tree.parentElement.getBoundingClientRect(), r = at && at.getBoundingClientRect();
   if (fresh || r && (r.top < box.top + 130 || r.bottom > box.bottom)) toHere();
 };
+/* The section that is read aloud, or that is on the screen, is lit in the menu */
+const lamp = () => {
+  let on = null;
+  rail.querySelectorAll("ol ul a").forEach((a) => { const h = !!cur.sec && a.hash === `#${cur.x.slug}/${cur.sec.id}`; a.classList.toggle("lit", h); if (h) { a.setAttribute("aria-current", "location"); on = a; } else a.removeAttribute("aria-current"); });
+  return on;
+};
+const inMenu = (h) => h.tagName !== "H4" && !!h.id;
+const lightMenu = (j, h) => {
+  if (j === cur.at && h === cur.sec) return;
+  const other = j !== cur.at; cur.at = j; cur.sec = h;
+  if (other && !cur.on()) drawRail();
+  const a = lamp(), box = tree.parentElement.getBoundingClientRect(), y = a && a.getBoundingClientRect();
+  if (y && (y.top < box.top + 130 || y.bottom > box.bottom - 20)) tree.parentElement.scrollTop += y.top - box.top - box.height * .4;
+};
+const readAt = (el) => {                             // the voice is at this part of the page
+  const { parts } = cur, j = cur.on() ? cur.k : parts.findIndex((p) => p.els.some((e) => e.contains(el))); if (j < 0) return;
+  lightMenu(j, parts[j].heads.filter((h) => inMenu(h) && (h === el || h.compareDocumentPosition(el) & 4)).pop() || null);
+};
+let soon = 0;
+const seeAt = () => {                                // no voice: the part at the top of the screen
+  soon = 0; if (!openLesson() || speaking()) return;
+  const y = detail.getBoundingClientRect().top + 160; let j = cur.on() ? cur.k : -1, sec = null;
+  cur.parts.forEach((p, n) => { if (cur.on() && n !== cur.k) return; const e = p.els.find((q) => q.offsetParent); if (e && e.getBoundingClientRect().top <= y) { j = n; sec = null; p.heads.forEach((h) => { if (inMenu(h) && h.offsetParent && h.getBoundingClientRect().top <= y) sec = h; }); } });
+  lightMenu(j, sec);
+};
+detail.addEventListener("scroll", () => { if (!soon) soon = requestAnimationFrame(seeAt); }, { passive: true });
 rail.addEventListener("click", (e) => {
   const b = e.target.closest("[data-k], [data-r], a"); if (!b || !openLesson()) return;
   if (b.dataset.k) { setSide(false); cur.open(+b.dataset.k); }
@@ -54,7 +81,7 @@ export const startLessons = (x, pane, prose, plan, { whole = false, section = nu
   cur = null; closeRail();
   if (!plan || !prose.children.length) return null;
   const parts = cut(prose, plan), n = parts.length; if (n < 2) return null;
-  const me = { pane, x, parts, n, k: 0, asks: [], own: null, heard: false };
+  const me = { pane, x, parts, n, k: 0, at: -1, sec: null, asks: [], own: null, heard: false };
   const head = document.createElement("div"); head.className = "st-head"; prose.before(head);
   const card = document.createElement("section"); card.className = "st-card"; card.setAttribute("aria-label", "A question to remember it better"); prose.after(card);
   const foot = document.createElement("nav"); foot.className = "st-foot"; foot.setAttribute("aria-label", "Previous and next lesson"); card.after(foot);
@@ -116,7 +143,7 @@ export const startLessons = (x, pane, prose, plan, { whole = false, section = nu
 
   // Show one lesson. play: the voice was reading, so it goes on with this one
   const show = (k, { scroll = true, play = false } = {}) => {
-    me.k = k = Math.max(0, Math.min(n - 1, k)); me.heard = false;
+    me.k = me.at = k = Math.max(0, Math.min(n - 1, k)); me.sec = null; me.heard = false;
     parts.forEach((p, j) => p.els.forEach((e) => e.classList.toggle("st-off", j !== k)));
     pane.classList.add("st-on"); pane.classList.toggle("st-last", k === n - 1);
     keepLesson(x.slug, { n, at: parts[k].id });
@@ -166,6 +193,7 @@ export const LabStudy = {
   voice: (pane) => { const m = shownPart(pane); if (!m) return null; const q = m.ask(m.k); return { k: m.k, n: m.n, name: m.parts[m.k].name, before: m.k ? m.parts[m.k - 1].name : "", bar: pane.querySelector(".st-title"), card: pane.querySelector(".st-card"), ask: q.say, kind: q.kind }; },
   // The voice has finished a lesson: go to the question. True when there is a next lesson
   ended: (pane) => { const m = shownPart(pane); if (!m) return false; m.heard = true; pane.querySelector(".st-card").scrollIntoView({ block: "center" }); return m.k < m.n - 1; },
+  at: (el, on) => { if (openLesson()) { rail.classList.toggle("voice", on); if (on) readAt(el); } },
   partNow: () => (openLesson() && cur.on() ? cur.k : null),
   now: () => cur, refresh: () => cur && cur.redraw(), sleepy,
 };
