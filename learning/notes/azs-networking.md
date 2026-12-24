@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Thirteen Azure networking services, from VNets and NAT Gateway to Front Door and ExpressRoute. For each one you get when to use it, a production checklist, an example design and the config to build it.
 ---
 
-This chapter explains how Azure resources talk to each other and to the internet. It matters because network mistakes are slow and costly to change later.
+Two machines stand side by side: the same image, the same rules, the same command. One gets its answer in 80 milliseconds. The other one waits for 30 seconds and gets nothing.
+
+After this chapter, you can find out why. You can also plan the addresses, the ways in and the ways out of a network, before anybody builds on it.
 
 ## Learning objectives
 
@@ -52,9 +54,7 @@ The chapter ends with two decision matrices, one for load balancing and one for 
 
 ## The business problem
 
-This story shows a first network built without a plan. It explains which choices are hard to undo.
-
-It is month 2 at HorizonCloud. Horizon Shop has a launch date. Horizon Learn has its first paying customers in Germany and the Netherlands. Horizon Insights is still only a plan on slides.
+It is month 2 at HorizonCloud. Horizon Shop takes its first orders. Horizon Learn has its first paying customers in Germany and the Netherlands. Horizon Insights is still only a plan on slides.
 
 **Amit** built the first network the way anyone would without a standard. He opened the portal and created a VNet for each product. Each one got the portal's default address range, `10.0.0.0/16`. The Shop VMs got public IPs, so the team could log in with SSH from home. Everything worked, so nobody questioned it.
 
@@ -102,7 +102,7 @@ flowchart LR
   MAN -->|"site-to-site VPN"| HUB
 ```
 
-The diagram shows the final state for UK South. West Europe is a copy of it. The **Milton Keynes fulfilment centre** is HorizonCloud's one on-premises *site*.
+That is UK South when everything is finished. West Europe is a copy of it. The **Milton Keynes fulfilment centre** is HorizonCloud's one on-premises *site*.
 
 It runs the warehouse management system that Horizon Shop sends orders to. The **Manchester office** is a branch, not a datacentre. It has staff and one file server.
 
@@ -142,7 +142,7 @@ Every VNet on this list peers to its regional hub. So no two may use the same ad
 
 ## The private network
 
-This section covers the basic building blocks: the virtual network, its rules and its ways in and out.
+An address plan takes one boring afternoon. A missing one can take a weekend, and somebody has to explain that weekend to the customers.
 
 > [!IMPORTANT]
 > New subnets are private by default since 31 March 2026. If one needs the internet, set up that path yourself.
@@ -169,6 +169,12 @@ That was retired for new networks on **31 March 2026**. New VNets now create **p
 
 Old VMs and VNets keep working. That is why Amit's old subnet still reached the payment partner and his new one did not.
 
+"Then I'll move the workers to the old subnet," Amit says. "There it works."
+
+"It works through an address that isn't ours," Ritu says. "The payment partner wants to know our address. Which one do you give them?"
+
+Amit closes the portal again.
+
 > **Watch out!** "Private subnet" does not mean "cut off". Traffic inside the VNet, across peerings and to private endpoints still flows. Only the automatic way to the internet is gone. You can set up NAT Gateway, Load Balancer outbound rules, or a public IP on the VM itself. Or you can set up a UDR (your own route) to a firewall or NVA (a network appliance).
 
 #### When to use it and when not
@@ -177,7 +183,7 @@ Use a VNet when a workload needs to be reached privately. Examples are VMs, AKS 
 
 Decision triggers:
 
-- **A new product or environment** gets its own spoke VNet, not a new subnet in another team's spoke. A spoke is the unit of ownership and limits how far a problem spreads.
+- **A new product or environment** gets its own spoke VNet, not a new subnet in another team's spoke. A spoke is the unit of ownership and limits how far a problem spreads. For example, a wrong route in the Learn spoke doesn't stop the Shop's checkout.
 - **A new tier inside a product** (web, app, data, private endpoints) gets its own subnet, so you can apply different NSGs and routes.
 - **A platform service that demands a dedicated subnet** gets one. These are Application Gateway, Azure Firewall, Bastion, VPN and ExpressRoute gateways (`GatewaySubnet`), and DNS Private Resolver endpoints. Delegated services such as SQL Managed Instance or PostgreSQL flexible server get one too.
 
@@ -354,6 +360,10 @@ When not to:
 - **Don't rely on NSGs alone for spoke-to-spoke or internet egress control.** You get no central log of decisions or threat intelligence. That's the firewall's job.
 - **Don't put NSGs on `GatewaySubnet`.** Microsoft doesn't support it and it can break the gateway. `AzureFirewallSubnet` doesn't accept an NSG either.
 
+"I'll write the payment partner's name into the NSG," Amit says.
+
+"The NSG can't read names," Shweta says. "It reads numbers: addresses and ports. If you want to say a name, talk to the firewall."
+
 | Compared with | NSG and ASG | Azure Firewall |
 |---|---|---|
 | Layer | 3 and 4 | 3 to 7 |
@@ -374,7 +384,7 @@ The third row surprises people. The default rules allow anything with the `Virtu
 
 An ASG rule only *adds* a way in. To make it the *only* way in, add a deny rule for `VirtualNetwork` on that port. Give it a priority number lower than the default rules, such as 4090.
 
-> **Where this stops:** NSGs filter by address, port and protocol, and nothing else: no names, no content, no users. They are stateful (they remember connections), so the reply to an allowed request always gets back. They also do not log their decisions on their own. Without VNet flow logs, a blocked packet leaves no record.
+> **Where this stops:** NSGs filter by address, port and protocol, and nothing else: no names, no content, no users. They are stateful (they remember connections), so the reply to an allowed request always gets back. They also do not log their decisions on their own. Without VNet flow logs, a blocked packet leaves no record. For example, a supplier says "we can't connect", and you have nothing to look at.
 
 #### Production configuration checklist
 
@@ -392,7 +402,7 @@ An ASG rule only *adds* a way in. To make it the *only* way in, add a deny rule 
 
 **Special cases and exceptions:**
 
-- **Two NSGs, both must agree.** Say there is one NSG on the subnet and one on a network card. Incoming traffic must pass the subnet's rules and then the card's. A rule added to one and forgotten on the other looks like a block with no cause.
+- **Two NSGs, both must agree.** Say there is one NSG on the subnet and one on a network card. Incoming traffic must pass the subnet's rules and then the card's. For example, the subnet lets port 8443 in, but the card still says no. That looks like a block with no cause.
 - **Removing a rule does not cut open connections.** They can continue after you delete the rule that allowed them. After you close a hole such as port 22, restart the open sessions or the VM connections. Do not just assume they are gone.
 - **ASGs stay inside one VNet.** Every NIC in an ASG must be in the same VNet. So a rule can't say "Learn's web tier may call Shop's API" across spokes. That's a firewall rule in the hub.
 
@@ -571,7 +581,15 @@ The sizing formula Ritu puts in the standard:
 
 Take 300 new connections a second across the plan, 120 seconds of hold and a safety factor of 2. That's 72,000 ÷ 64,512, rounded up to **2 public IPs**.
 
-> **Aha!** The last row of the table is the real fix. NAT Gateway gives you more room. **Reusing connections** removes the problem. Do both. A team that only adds public IPs will hit the limit again at the next traffic peak.
+"So we add two addresses, and we're finished," Amit says.
+
+"Then we've bought some time," Ritu says. "Look at the last row of the table. How many ports?"
+
+"300. For the same traffic?"
+
+"For the same traffic."
+
+> **Aha!** The last row of the table is the real fix. NAT Gateway gives you more room. **Reusing connections** removes the problem. Do both.
 
 #### Production configuration checklist
 
@@ -676,7 +694,7 @@ The VM needs no public IP, and no NSG needs to open 22 or 3389 to the internet.
 
 One difference: the log records who went in and when, not what they did there. Unless you use Premium with session recording, Bastion cannot tell an auditor which commands were typed.
 
-It solves Shweta's Friday problem directly: four VMs with SSH open to everyone.
+It solves the problem from Shweta's Thursday scan directly: four VMs with SSH open to everyone.
 
 **SKUs** (per the current comparison page):
 
@@ -807,7 +825,7 @@ resource bastion 'Microsoft.Network/bastionHosts@2024-05-01' = {
 
 ## Load balancing and the edge
 
-This section explains four services that share out traffic. Ask where each one runs and what it understands.
+"I asked which load balancer we should use," Vikram says. "One question. Why do I get four answers?"
 
 Azure has four load balancing services. Two questions make them easy to remember. **Where** does it run (one region or worldwide)? **What** does it understand (packets at layer 4, or HTTP at layer 7)?
 
@@ -1207,7 +1225,7 @@ When not to:
 
 Only step 5 reaches HorizonCloud's servers. Most of the speed gain and protection come from this.
 
-> **Where this stops:** Front Door always faces the internet and only speaks HTTP and HTTPS. Its cache helps content that is the same for many users, not personal API answers. And it protects your servers only if there is no other way to reach them. A server with an open public address is a side door around the WAF.
+> **Where this stops:** Front Door always faces the internet and only speaks HTTP and HTTPS. Its cache helps content that is the same for many users, not personal API answers. For example, a course video is the same for every learner, but a shopping basket is not. And it protects your servers only if there is no other way to reach them. A server with an open public address is a side door around the WAF.
 
 #### Production configuration checklist
 
@@ -1460,7 +1478,7 @@ resource tm 'Microsoft.Network/trafficmanagerprofiles@2022-04-01' = {
 
 ## Control, privacy and name resolution
 
-This section covers how to filter traffic, keep services private and resolve their names.
+So far, traffic can get in and out. Now three harder questions follow. Who checks it? How does a database stay off the internet? And who tells everybody the right address?
 
 ### Azure Firewall
 
@@ -1663,7 +1681,13 @@ Two related parts:
 - Azure DNS returns a CNAME (another name) to `...privatelink.database.windows.net`.
 - Inside your network, a **private DNS zone** for `privatelink.database.windows.net` must answer with the private IP.
 
-If the zone is not linked, or the client's DNS server cannot see it, the client gets the public IP. With public access off, the connection then fails. The next section covers this with DNS.
+If the zone is not linked, or the client's DNS server cannot see it, the client gets the public IP. With public access off, the connection then fails.
+
+"The database is down," Amit writes.
+
+"The database is fine," Ritu answers. "Your machine is still knocking at the old address."
+
+The next section covers this with DNS.
 
 **Network policies.** By default, NSGs and your own routes do not apply to private endpoints. The subnet setting `privateEndpointNetworkPolicies` can be `Disabled` (the default), `NetworkSecurityGroupEnabled`, `RouteTableEnabled` or `Enabled`. A private endpoint also adds a `/32` route.
 
@@ -1861,7 +1885,7 @@ When not to:
 
 Unlink the ruleset from the spoke and step 2 finds no rule. Azure's resolver tries the public internet and gets `NXDOMAIN`. The order export fails with a name error that looks like a typo.
 
-> **Where this stops:** the resolver answers questions; it does not carry traffic. A correct DNS answer still needs a route, an NSG and a firewall rule before a connection works. Each endpoint also has a query limit (about 10,000 a second). So a very busy setup needs more than one inbound endpoint or more than one resolver.
+> **Where this stops:** the resolver answers questions; it does not carry traffic. A correct DNS answer still needs a route, an NSG and a firewall rule before a connection works. For example, the pod knows the address of the warehouse system, and the firewall still says no. Each endpoint also has a query limit (about 10,000 a second). So a very busy setup needs more than one inbound endpoint or more than one resolver.
 
 #### Production configuration checklist
 
@@ -1956,8 +1980,6 @@ resource sqlZone 'Microsoft.Network/privateDnsZones@2020-06-01' = {
 ---
 
 ## Hybrid connectivity
-
-This section shows how to connect Azure to your own sites, such as a warehouse.
 
 Milton Keynes runs the warehouse management system. Every Horizon Shop order ends up there, and stock levels come back. In month 2, the link was a set of public HTTPS calls with an IP allow-list.
 
@@ -2284,8 +2306,6 @@ resource erConn 'Microsoft.Network/connections@2024-05-01' = {
 
 ## Decision matrix for this chapter
 
-These tables help you pick a load balancer and a hybrid link.
-
 > [!CAUTION]
 > Never reuse an address range that overlaps your other networks or your own sites.
 
@@ -2321,6 +2341,12 @@ flowchart TD
 ```
 
 In HorizonCloud's standard, a public web app in one region still goes to Front Door, because the edge WAF, cache and a later second region come with it. Application Gateway is the answer when the app must stay private or needs regional routing inside the VNet.
+
+"SFTP?" Vikram asks. "Who still sends files like that?"
+
+"Our suppliers," Ritu says. "Every night, with the new prices. They won't stop because we have a new network."
+
+So that row has its own answer. Find the protocol first, then read on.
 
 | Scenario | Best choice | Runner-up | Why |
 |---|---|---|---|
@@ -2359,6 +2385,12 @@ flowchart TD
   H4 -->|"no"| S2S
 ```
 
+Ashok stops at the row about a circuit failure. "ExpressRoute and a VPN? That's two lines to one warehouse."
+
+"And if we have only one, and it breaks?" Ritu asks. "Every order ends up in that warehouse."
+
+"Then nobody packs anything." Ashok reads the row to the end. "The cheapest second path. You could have said that first."
+
 | Requirement | Best choice | Runner-up | Why |
 |---|---|---|---|
 | A new site needs private access this week | **S2S VPN**, active-active with BGP | ExpressRoute later | VPN needs only internet and a compatible device |
@@ -2375,6 +2407,10 @@ flowchart TD
 ### Production checklist
 
 This is the one-page version that Ritu adds to every design review.
+
+"My first network fails in line one," Amit says.
+
+"Most first networks do," Ritu says. "That's why it is line one."
 
 | Service | Must be true in production |
 |---|---|
@@ -2400,7 +2436,7 @@ A **Private Link service**. Put the API behind a Standard **internal Load Balanc
 
 </details>
 
-> **Try this yourself:** In a sandbox subscription, create a VNet with a private subnet and a VM without a public IP. Confirm `curl https://example.com` fails. Add a NAT Gateway to the subnet and try again. Then run `az network nat gateway show` and look at the public IPs it uses. You've just reproduced Amit's Monday and its fix.
+> **Try this yourself:** In a sandbox subscription, create a VNet with a private subnet and a VM without a public IP. Confirm `curl https://example.com` fails. Add a NAT Gateway to the subnet and try again. Then run `az network nat gateway show` and look at the public IPs it uses. You've just reproduced Amit's Tuesday and its fix.
 
 ## Check your understanding
 

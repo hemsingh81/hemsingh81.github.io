@@ -1,34 +1,40 @@
 LabFilm.kit("azs-story", `
 # azs-story | 🫙 | The jars / without labels
 @title 🫙 ❓
-- A kitchen full of jars, and not one label. Is this salt or sugar? {hop 2}
+- A bill has a line that nobody meant to buy. Whose line is it? {hop 2}
+@scene office | Ashok, cloud costs ; Kavita, new architect
+- Monday, ten past nine. Kavita's badge works. Her laptop doesn't.
+Ashok: Our first full bill. It's 6,100 pounds. {sign 🧾 6,100 pounds} {table 🧾}
+Kavita: And 2,400 of that is one machine?
+Ashok: From an old demo. It has done nothing for three weeks. {sign 💤 3 weeks, no work}
+Ashok: But that one is easy. Who owns the rest?
+- Nobody knows. {dark}
+@time Mon 🧾 The bill | +Tue 🚫 No way out | +Thu 🔓 Open doors
+- It doesn't stop there. On Tuesday, a new network can't reach the internet. {show 2} {hot 2}
+- On Thursday, a security check finds open doors. {show 3} {hot 3}
+@scene office | Amit, developer ; Kavita, new architect
+Amit: I built most of it. I'm sorry.
+Kavita: Seven prototypes in one month! Who gave you the rules?
+Amit: Which rules? {look amit}
 @stall
-r: The new architect came to HorizonCloud. On Monday, the first big bill was on the desk. {sign 🧾 Monday: a big bill}
-r: The biggest part was one machine from an old demo. It did nothing, for three weeks. {sign 💤 3 weeks, no work}
-j: Who did that? He must be more careful!
-p: In my first kitchen, nobody wrote on the jars. Whose mistake was that? {table 🫙🫙🫙}
-@place | 🧾 The bill | +🚫 No way out | +🔓 Open doors
-- The week went on like this. Half of the bill had no owner. {hot 1}
-- On Tuesday, a new network couldn't reach the internet. {cool 1} {show 2}
-- On Thursday, a security check found open doors. {show 3}
-- Amit had built it all, quickly and well. But nobody had given him a list. {hot 1 2 3}
-@compare 🎁 Default setting | 🏭 Real use
-- Azure fills in many settings for you. These are the defaults. {hot left}
-- They help you to start quickly. {left Quick to start}
-- But real customers need more. A private network, an owner, and a budget. {right Private network} {right An owner, a budget}
-- So nobody was careless. A standard was missing. {rule Don't look for the guilty one. | Write the standard.}
-@decide A machine runs, and nobody knows why | 🫙
-- Now you. You find another machine without an owner. How do you stop this from happening again?
-A Tell everyone to be careful = They were careful. They just had no list. B is better: a rule for every new thing.
-B* A label rule for everything = Good choice! No label, no new service. Then each thing has an owner from its first day.
-C Only the architect may build = Then everyone waits for one person. B is better: one clear rule for all.
-@map a 📋 Standard > b 🏷️ Label > c 🔒 Private > d 📅 End date
-- The standard asks the same things of every service. Who owns it, and is it private? {hot b c}
-- And does it have an end date? Some services will be switched off. {cool b c} {hot d}
-- It takes a little longer to start. But next month, nobody has to guess. {ok a}
-@lesson 🫙 | Default isn't ready for real use. | Every service has an owner. | A label on every jar
-r: A default setting isn't ready for real customers.
-j: And every service gets an owner, and a label.
-p: Since then, I write on every jar. No more salt in the tea! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: In my first kitchen, no jar had a label. One day, there was salt in the tea. {table 🫙🫙🫙}
+j: So the cook was careless!
+r: The cook took a white powder from a jar. Who could know? {sign 🫙 Salt or sugar?}
+@decide One more machine without an owner | 🫙
+- Now you. Next month, nobody should have to ask again. What do you do?
+A Tell all to be careful = They were careful. They just had no rules. C is better: a label on every new thing.
+B Only Kavita may build = Then three products wait for one person. C is better: one clear rule for all.
+C* No label, no new service = Good choice! Now each new thing has an owner from its first day.
+@place 🏷️ An owner | +🔒 Private | +📅 An end date
+- So they write a standard. Every service needs an owner. {hot 1}
+- It's private from the start. And somebody checks its end date. {show 2} {show 3}
+- The first five minutes are slower now. {rule A default helps you start. | A standard helps you stay.}
+@scene office | Ashok, cloud costs ; Amit, developer
+Ashok: There's a new line on the bill. {table 🧾}
+Amit: Read the label. {sign 🏷️ Owner: Amit}
+Ashok: Oh. Then I have no question today.
+@lesson 🫙 | Default isn't ready for customers. | Every service has an owner. | A label on every jar
+r: Don't look for the guilty one. Look for the missing rule.
+p: And taste the sugar first! {hop thing}
+- On the page, you walk through that whole week, from Monday's bill to Friday's whiteboard.
 `);

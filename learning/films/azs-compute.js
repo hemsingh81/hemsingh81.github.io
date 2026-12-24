@@ -1,33 +1,35 @@
 LabFilm.kit("azs-compute", `
 # azs-compute | 🏠 | A whole house / for one night
-@title 🧳 🏠
-- You need a bed for one night. Do you buy a house? {hop 2}
+@title 🏠 🌙
+- You need a bed for one night. So you buy a house? {hop 1}
+@scene office | Vikram, CTO ; Ashok, FinOps analyst ; Nisha, data and AI lead
+- Friday, 8:55. A bill hangs on the whiteboard, with a red circle. {sign 🔴 GPU???}
+Vikram: 2,400 pounds for one machine. What does it do?
+Ashok: Nothing. We needed it for one demo. {look ashok}
+Vikram: And when does the demo end?
+- Nisha slowly raises her hand. We never had a rule to switch it off. {hop nisha} {dark}
+@bars The first full bill, in pounds | The whole bill = 6100 = 6,100 | +One machine = 2400 = 2,400
+- 6,100 pounds, for everything the company runs. {hot 1}
+- And this part is for a machine that sleeps. {show 2} {sign 😴 It does nothing}
 @stall
-r: At HorizonCloud, a small report ran every night. It had a whole machine for itself. {sign 🌙 One small report}
-r: The machine waited 23 hours a day, and the bill kept running. {sign ⏳ 23 hours idle}
-j: A machine of our own is safe. We control everything!
-p: And who repairs the roof, for one night of sleep? {table 🏠🔧}
-@place | 🏠 Own machine | +🏨 App Service | +🚕 Functions
-- A virtual machine is like your own house. You control all, and repair all. {hot 1}
-- App Service is like a hotel room. You bring your website, and Azure does the rest. {cool 1} {show 2}
-- Functions are like a taxi. A small piece of code runs, and you pay for the ride. {show 3}
-- Between them is Container Apps, for several small services. {hot 2 3}
-@compare 🪜 Higher up | 🔧 Lower down
-- Think of a ladder. Higher up, Azure does more. {left Less work for you}
-- But you also control less up there. {left Less control}
-- Lower down, you control more, and you do more. {right More control} {right More work for you}
-- Put each job as high as it can go. {rule Climb high, and name | what holds you back.}
-@decide A report runs once every night | 🌙
-- Now you. The report needs a few minutes every night, and nothing special. Where should it run?
-A On its own machine = It works, but the machine waits all day, and you must look after it. B is better: a timed job.
-B* As a timed job = Good choice! It starts at night, does its work, and stops. No machine waits all day.
-C On a full Kubernetes cluster = That's a big system for many containers, and it needs a team. B is better: a timed job.
-@map a ⚡ Function > b 🗄️ Database ; +c ⚡ Function > b ; +d ⚡ Function > b
-- One warning. High on the ladder, code can make many copies of itself. {show c} {show d}
-- The database can't take endless calls. So set a limit on the copies. {shake b} {hot b}
-@lesson 🏠 | Put each job as high as it can go. | Say what holds it lower. | No house for one night
-r: Put each job as high on the ladder as it can go.
-j: And if it must stay lower, say why.
-p: For one night, take a room. Don't buy the house! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: Easy. We buy a cheaper machine!
+p: For one night, I don't need a cheaper house. I need a room! {table 🏠🛏️}
+@place 1 | 🏠 Own machine | +🏨 App Service | +🛎️ Container Apps | +🚕 Functions
+- Your own machine is a house. You control all of it, and you repair the roof. {hot 1}
+- App Service is a hotel. Container Apps is a flat with service. {cool 1} {show 2 3}
+- Functions is a taxi. You pay for the ride. {show 4}
+- Each step takes work off your hands, and some control. {rule Go as far as you can, | and name what stops you.}
+@decide The assistant works from 8 to 7 | 🤖
+- Now you. People ask the assistant only in office hours. How should it run?
+A One copy, day and night = Nobody waits, but it sleeps on your bill again. B is better: awake only when people work.
+B* Awake by day, zero at night = Good choice! A timer starts one copy in the morning. At night, nothing runs.
+C Switch it off by hand = It works, until somebody forgets. B is better: the timer never does.
+@scene office | Nisha, data and AI lead ; Ashok, FinOps analyst
+Nisha: At night, the first question waits a little. We can live with that. {sign 🌙 0 copies at night}
+Ashok: Then I can finally clean this whiteboard. {hop ashok} {sign ✨ No red circle}
+@lesson 🏠 | First ask what the work needs. | Then choose the home. | One night? Take a room!
+r: First ask what the work really needs.
+j: Then choose the home, and say why.
+p: And for one night, take a room! {hop thing}
+- Seven boxes stand on that whiteboard. On the page, you find a home for each.
 `);

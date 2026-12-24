@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: How HorizonCloud chooses, sets up and secures every Azure compute service. It covers Spot scale sets, Premium v4 App Service plans, Flex Consumption Functions, Container Apps with serverless GPUs, AKS, Container Instances and Container Registry. It ends with a main decision table.
 ---
 
-This chapter helps you decide where your code should run on Azure. The choice sets how much you control, and how much work you have to do every week.
+On a Friday morning, there's a red circle on a whiteboard, and next to it "GPU???". Everybody in the room knows what a GPU is. Nobody can say why this one is still running.
+
+After this chapter, you can choose a home on Azure for each piece of code and set it up for production. You can also give your reason in one sentence.
 
 ## Learning objectives
 
@@ -64,8 +66,6 @@ The simple rules first:
 | Private endpoint | A private address for an Azure service, inside your network |
 
 ## The business problem
-
-This story shows what happens when each prototype picks its own home. It also introduces the ladder of compute choices.
 
 ### Month 2: seven prototypes, seven different homes
 
@@ -175,14 +175,16 @@ The fixed IP is a network need. It is not a reason to step down to a VM.
 
 ## The compute services
 
-This section takes each service in turn. You'll see when to use it, when not to and how to set it up.
+"Do I have to read all seven?" Amit asks.
+
+"No," you say. "Read the one you want to use. Then read its field notes. They show what went wrong for somebody else."
 
 > [!TIP]
 > Place each workload as high up the ladder as its real needs allow. Name the need that pushes it down.
 
 Each service below has the same six steps. They are what it is, when to use it and when not, a production checklist, a reference architecture, how to set it up, and field notes. The order is virtual machines first. Then come the code platforms (App Service and Functions), and then the container platforms (Container Apps and AKS).
 
-The two helper services come last. Go to the one you need. The decision matrix at the end brings them together.
+The two helper services come last. The decision matrix at the end brings them together.
 
 ### Virtual Machines and Virtual Machine Scale Sets
 
@@ -262,6 +264,14 @@ For batch work with a job queue, **Azure Batch** is a managed scheduler over gro
 
 #### Production configuration checklist
 
+"A scale set for only two machines?" Amit asks. "I can count to two."
+
+"You can," Ritu says. "But when one of them dies at night, who starts a new one?"
+
+"Me, I suppose."
+
+"Or the scale set, and you sleep."
+
 | Area | Dev and test | Production |
 |---|---|---|
 | **Size** | A small burstable or v7 D-series size, with autoshutdown | Current-generation v7 sizes; benchmark Intel and AMD variants with your workload; avoid new deployments on F, Fs and Fsv2 |
@@ -279,7 +289,7 @@ For batch work with a job queue, **Azure Batch** is a managed scheduler over gro
 | **Threat protection** | Foundational CSPM | **Defender for Servers** Plan 1 or Plan 2 |
 | **Cost traps** | Forgotten VMs, unattached disks and public IPs | Paying on-demand for the capacity you always use (use **reservations** for fixed SKUs, a **savings plan** for the flexible part); Windows and SQL licences you already own (**Azure Hybrid Benefit**); Spot for interruptible work only |
 
-> **Watch out!** A **proximity placement group** pins VMs to one datacentre. That's the opposite of spreading across zones. Say you put a whole tier in one PPG. Then a datacentre failure takes the whole tier down. Allocation can also fail when that datacentre is short of a size. The pattern is **one PPG per zone**, each holding a complete, smaller copy of the cluster. The application must keep working if it loses one copy.
+> **Watch out!** A **proximity placement group** pins VMs to one datacentre. That's the opposite of spreading across zones. Say you put a whole tier in one PPG. Then a datacentre failure takes the whole tier down. For example, all nine nodes of the pricing engine would stop together. Allocation can also fail when that datacentre is short of a size. The pattern is **one PPG per zone**, each holding a complete, smaller copy of the cluster. The application must keep working if it loses one copy.
 
 **Spot settings you must choose carefully:**
 
@@ -300,7 +310,7 @@ For batch work with a job queue, **Azure Batch** is a managed scheduler over gro
 
 The queue keeps getting emptied. It only goes at a third of the speed. Ritu accepted this trade: about two-thirds of the machines at Spot prices, and sometimes a slow evening. A farm with 100% Spot would have stopped completely.
 
-> **Where this stops:** a VM gives you control, not resilience (the ability to survive failures). Zone spreading, patching, backup and recovery are all settings you must choose. Spot has no SLA at all. If nobody on the team will look after the operating system for as long as the work runs, move up the ladder.
+> **Where this stops:** a VM gives you control, not resilience (the ability to survive failures). Zone spreading, patching, backup and recovery are all settings you must choose. Spot has no SLA at all. For example, who installs an urgent security fix when Ritu is on holiday? If nobody on the team will look after the operating system for as long as the work runs, move up the ladder.
 
 **Special cases and exceptions:**
 
@@ -541,6 +551,10 @@ The mini-challenge in the field notes shows the cost of that.
 
 What you pay for is the **App Service plan**: a set of VMs that Azure manages. Each **app** on a plan runs on *every* VM of that plan. Several small apps can share one plan and one bill. A shared front layer handles TLS (encryption) and spreads requests across the VMs.
 
+"So a staging slot is a second machine," Amit says.
+
+"No, a second guest in the same room," Ritu says. "It uses the same CPU and the same memory. If your test goes wild in there, the customers feel it."
+
 The plan's **tier** decides the hardware, the features and the price:
 
 | Tier | What it's for | Notes |
@@ -597,7 +611,7 @@ App Service removes the **routine work of running a website**: operating system 
 | **Threat protection** | None | **Defender for App Service** |
 | **Cost traps** | A plan per developer | Too many plans, **one plan per app** (put small apps on one plan), **idle slots on a big plan** (slots share the plan's instances), Premium in dev, autoscale maximums nobody reviewed |
 
-> **Aha!** **VNet integration** and a **private endpoint** solve two opposite problems. VNet integration is the app's way **out**: it lets the app call private resources and sends its outbound traffic through your network. A private endpoint is the way **in** to the app: it gives the app a private IP so clients reach it without the internet. A production app usually needs both.
+> **Aha!** **VNet integration** and a **private endpoint** solve two opposite problems. VNet integration is the app's way **out**: it lets the app call private resources and sends its outbound traffic through your network. A private endpoint is the way **in** to the app: it gives the app a private IP so clients reach it without the internet. For example, the storefront calls the payment partner through the way out, and Front Door reaches the storefront through the way in. A production app usually needs both.
 
 **Two scaling models, one choice per plan:**
 
@@ -863,6 +877,14 @@ Functions solves one problem: **connecting services and handling events with no 
 | **Dedicated** | Windows and Linux | No | No, with Always On | Yes | Runs on an App Service plan; use spare capacity on a plan you already pay for |
 | **Container Apps hosting** | Linux containers | Yes | Yes | The environment's | Functions alongside your other containers in one Container Apps environment |
 
+"Six kinds of taxi," Vikram says. "Which column do I read first?"
+
+"The one called OS," Ritu says. "If the code needs Windows, our default plan is already out."
+
+"And who still needs Windows?"
+
+Amit raises a hand. "The function that stamps the invoices."
+
 Execution time limits, memory per instance and maximum instance counts differ by plan and have changed over time. Check the **Azure Functions hosting options** page before you design around a number.
 
 > **Watch out!** Flex Consumption is **Linux-only**. A function that depends on Windows (a .NET Framework 4.8 library, a COM component, a Windows-only native binary) can't move there. Its paths are Windows Consumption (unaffected by the Linux retirement), Premium on Windows, Dedicated on Windows, or a port to modern .NET on Linux.
@@ -952,7 +974,7 @@ Plain functions should be short and keep no state. **Durable Functions** adds **
 
 **An everyday comparison:** a recipe card where you tick each step when it is done. If someone calls you away, you come back, read the ticks and continue from the first step with no tick.
 
-Replay is reading the ticks. One difference: the code *runs again* from the start on each replay and only skips the finished activities. So that code must give the same result every time (deterministic).
+Replay is reading the ticks. One difference: the code *runs again* from the start on each replay and only skips the finished activities. So that code must give the same result every time (deterministic). For example, code that asks the clock for the time gets a new answer on each replay.
 
 The pieces:
 
@@ -1204,7 +1226,7 @@ ACA fills the gap between App Service and AKS. Teams with many small services wa
 **Three mechanisms you need to understand by name:**
 
 1. **KEDA scale to zero.** Each app has **scale rules**. They can use HTTP requests at the same time, TCP connections, CPU or memory. They can also use a KEDA event source such as Service Bus queue length, Event Hubs lag, Kafka consumer lag or a timer. You set **minimum** and **maximum replicas** (copies). With a minimum of zero, an idle app costs nothing. When an event arrives, KEDA starts one copy, and the first request waits for this **cold start**. It is better to scale on "how much work is waiting" than on CPU. CPU rises only after work has piled up.
-2. **Dapr.** An optional helper container that gives your code a simple local API for publishing messages, saving state, calling other services, secrets, bindings, actors and workflows. Your code says "publish this". A **component** (setting) on the environment decides if that means Service Bus or Kafka. Use Dapr when it really removes code or ties to one product, not only because it is there.
+2. **Dapr.** An optional helper container that gives your code a simple local API for publishing messages, saving state, calling other services, secrets, bindings, actors and workflows. Your code says "publish this". A **component** (setting) on the environment decides if that means Service Bus or Kafka. For example, the team could change from one to the other, and the basket code would stay as it is. Use Dapr when it really removes code or ties to one product, not only because it is there.
 3. **Revisions and traffic splitting.** In **single-revision mode**, a new revision replaces the old one once it's healthy. In **multiple-revision mode**, several revisions run side by side and you set **traffic weights** between them, which is how you run a canary. **Labels** give a revision its own stable URL, so testers can reach the canary directly before it takes any real traffic.
 
 How a canary release moves through revisions:
@@ -1280,7 +1302,7 @@ At minute 31, the release pipeline sees that v42's error rate is over the limit.
 **Special cases and exceptions:**
 
 - **Two revisions, one database.** In a canary, v41 and v42 use the same database at the same time. A database change must work for both. First add columns, then release the code, and remove old columns later (expand and contract).
-- **The maximum is reached.** When a worker hits its maximum replicas, the backlog grows silently. Alert on the age of the oldest message, not just on errors.
+- **The maximum is reached.** When a worker hits its maximum replicas, the backlog grows silently. For example, the order worker looks healthy and shows no error, but shoppers wait longer and longer. Alert on the age of the oldest message, not just on errors.
 - **Bursts and polling.** KEDA checks the queue at set intervals. So a burst waits for the next check before new copies start. If delay matters a lot, keep a minimum replica. Do not check so often that you overload the broker.
 
 #### Reference architecture
@@ -1319,7 +1341,13 @@ flowchart TB
 
 The old VM was billed 24 hours a day and needed patching, backup and an SSH port. The job needs none of these. One night the report failed because a source table was locked. The retry worked 20 minutes later, and nobody was woken.
 
-**Why at least 2 copies on busy paths:** with one copy, any restart, image update or machine move leaves nothing serving for a moment. A zone failure takes the only copy. With two copies in different zones, neither is a problem. The price is one more small copy.
+**Why at least 2 copies on busy paths:** with one copy, any restart, image update or machine move leaves nothing serving for a moment. A zone failure takes the only copy.
+
+"But nobody shops at three in the morning," Ashok says. "Why do I pay for two copies then?"
+
+"Because I can't choose the hour of the failure," Ritu says. "With two copies in different zones, shoppers don't notice it. The price is one more small copy."
+
+Ashok writes it down. "Small, you said."
 
 **Naming rule for Container Apps.** A Container App uses only its **service name** (`catalogue-api`, `basket-api`, `stock-api`, `order-worker`). Container App names are limited to 32 characters, and the environment (`cae-horizon-prod-uks`) and the resource group (`rg-horizon-platform-prod-uks`) already say "prod" and "UK South". The long `ca-horizon-<service>-prod-uks` pattern would break the limit for `ca-horizon-catalogue-api-prod-uks` (33 characters). Every later chapter uses these short names.
 
@@ -1516,6 +1544,10 @@ HorizonCloud's position, written into Ritu's standard: **no AKS in year one**. T
 |---|---|---|---|
 | Live-streaming relay | Yes: a vendor operator with CRDs | No: Ritu's team is three people | No AKS; the vendor's managed offering |
 | Shop catalogue API | No: plain HTTP with scale rules | Not needed | Container Apps |
+
+"But everyone uses Kubernetes," Amit says.
+
+"Then everyone can upgrade it, too," Ritu answers. "Here that would be the three of us, next to everything else."
 
 Neither one got two yeses. The test is not against Kubernetes. One day HorizonCloud may have thirty services, a platform team and a real need for an operator. Then the same table says AKS.
 
@@ -1788,7 +1820,9 @@ The stock API belongs in the existing Container Apps environment. There it alrea
 
 Only people with the right papers (an identity with `AcrPull`) can take them. You can open branches in other cities (geo-replicas), so collection is local. One difference: a warehouse label stays on its box.
 
-An image tag can be moved to different content at any time. Only the digest is a true fingerprint.
+"Production runs `3.2.1`, and I tested `3.2.1`," Amit says. "So it's the same image."
+
+"It's the same label," Shweta says. "Somebody can put that label on another image, at any time. Compare the digest. Only that is a true fingerprint."
 
 ACR comes in three tiers:
 
@@ -1844,6 +1878,10 @@ Then change the clean-up filter to keep released versions. A plan to go back is 
 </details>
 
 #### Production configuration checklist
+
+"Premium for every registry?" Ashok asks. "The test images don't need a branch in West Europe."
+
+"They don't," Ritu says. "Look at the first row. Premium is for production. Test stays on Standard."
 
 | Area | Dev and test | Production |
 |---|---|---|
@@ -1972,7 +2010,7 @@ resource pull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 ## Decision matrix for this chapter
 
-Use these tables to compare services side by side.
+Start with the one row that decides your case. The other rows can wait.
 
 > [!NOTE]
 > Linux Consumption for Functions gets no new features. It retires after 30 September 2028.
@@ -1980,8 +2018,6 @@ Use these tables to compare services side by side.
 ### The Master Compute Decision Matrix
 
 This is the table Vikram asked for. It helps the team stop arguing. Read it by column when you're evaluating one service, and by row when you're deciding on one dimension. Where a cell says "check", the limit has changed often enough that you should look at the current docs.
-
-**In plain English:** the table puts every compute service side by side on the questions that decide a choice. Then you can look up the answer instead of arguing.
 
 **An everyday comparison:** the comparison table in a magazine's car review. Nobody reads every cell. You find the row you care about (boot space, running cost) and read across.
 
@@ -2019,7 +2055,7 @@ Then read the **Container Apps** column for the rest: KEDA on queue depth, Linux
 
 **Special cases and exceptions:**
 
-- **A dimension the matrix doesn't have.** Licensing (per-core products), data residency and vendor support contracts can decide a choice on their own. Add a row in your decision record. Don't force the choice into this table.
+- **A dimension the matrix doesn't have.** Licensing (per-core products), data residency and vendor support contracts can decide a choice on their own. For example, the pricing engine is licensed per vCPU, so its licence decided the VM size. Add a row in your decision record. Don't force the choice into this table.
 - **Cells that change.** Execution limits, GPU types and zone support change. Every "check" cell means "look it up on the day you decide".
 
 ### How to walk the matrix
@@ -2039,13 +2075,21 @@ flowchart TB
 
 *The tree deliberately asks about control first and convenience last. So the usual answer is the service where Azure does the most work for you and that still fits.*
 
-**A special case to know:** follow the tree for the Insights notebook sandboxes (isolated runs), and it leads to Container Apps. But the scenario table below says Container Instances. The tree does not ask about isolating each request.
+**A special case to know:** follow the tree for the Insights notebook sandboxes (isolated runs), and it leads to Container Apps. But the scenario table below says Container Instances.
 
-It asks about control, events and web traffic. When a need is not one of its questions, the scenario table or a written exception wins.
+"So which one is wrong?" Nisha asks. "They're my notebooks."
+
+"Neither," Ritu says. "The tree asks about control, events and web traffic. It never asks if each run must be alone."
+
+When a need is not one of its questions, the scenario table or a written exception wins.
 
 ### Scenario lookup
 
 **An everyday comparison:** a phrase book for travel. You do not learn grammar to order coffee. You find your situation and read the line. When your situation is not in the book, you go back to the grammar: the table and the tree above.
+
+"A nightly report," Amit reads. "That's mine. It has its own machine."
+
+"For 15 minutes of work," Ashok says. "Please read the last column aloud."
 
 | Scenario | Pick | Runner-up | Why |
 |---|---|---|---|

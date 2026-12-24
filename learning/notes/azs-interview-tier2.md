@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Twenty-two Azure choice questions, from load balancer choice, SNAT exhaustion and NAT Gateway, Private Link DNS, VPN vs ExpressRoute and Firewall vs NSG to Blob immutability, Premium SSD v2, SQL and PostgreSQL choices, the Azure Cache for Redis migration, messaging, APIM tiers, Fabric Data Factory, External ID, Defender, Purview, Grafana, Foundry deployment types, AI Search tiers and ACA vs AKS. Each has a HorizonCloud answer and follow-up questions from the interviewer.
 ---
 
-This page holds the second set of Azure services interview questions. It asks you to compare similar services and explain the trade-offs.
+The server has almost nothing to do. Its processor is at 15 percent. And still, at lunchtime, some customers press Pay and get an error.
+
+After these 22 questions, you can find the one limit that decides. You can choose between two services that look alike, and say why the other one lost.
 
 ## Learning objectives
 
@@ -48,7 +50,17 @@ The questions cover:
 | **Currency** | You know which tiers are new, which are retiring and which dates matter. For fast-changing facts, you say you are not certain. |
 | **Evidence** | You say which metric, log or detector would prove your diagnosis. |
 
+"I'd take Service Bus," says the candidate. "It's the best one."
+
+"Best for what?" asks Vikram.
+
+"For... messages?"
+
+"Then tell me what the other two can't do."
+
 ### The answer framework
+
+Step 2 is the one that candidates forget. For example, in Q20 the limit is time: one link needs days to set up, and the other needs weeks.
 
 ```mermaid
 flowchart TB
@@ -61,6 +73,8 @@ flowchart TB
 ```
 
 ### The three parts of the bank
+
+The questions get harder from part to part. For example, Q5 asks what a private endpoint is. Q19 asks why two networks get two different answers for the same name.
 
 | Part | Questions | Level |
 |---|---|---|
@@ -94,6 +108,14 @@ Every answer comes from a story. To read it, open [the HorizonCloud story and Az
 
 ## Networking
 
+"Which one is the load balancer?" asks Amit.
+
+"All four," says Ritu.
+
+"That doesn't help me."
+
+"Then tell me what comes in, and from where."
+
 ### Q17. Load Balancer, Application Gateway, Front Door or Traffic Manager: how do you choose?
 
 > **The idea:** Two questions sort these four: is it worldwide or one region, and is it web traffic or something else?
@@ -109,7 +131,7 @@ Basic Load Balancer retired on 30 September 2025, Application Gateway v1 on 28 A
 
 **Full answer:**
 
-Here is a simple comparison. Front Door is a **network of international airports**. Traffic Manager is the **phone book** that tells you which city to fly to.
+Front Door is a **network of international airports**. Traffic Manager is the **phone book** that tells you which city to fly to.
 
 Application Gateway is the **receptionist** at one office, who reads your letter and sends it to the right desk. Load Balancer is the **turning door** that moves people in without reading anything.
 
@@ -227,7 +249,7 @@ Nobody blames him. Everyone learns to put `using` on an `IDisposable`. The code 
 
 #### What SNAT is, in plain English
 
-Here is a simple comparison. The App Service instance is an office worker with an **internal phone number** (a private IP). To call outside, every call goes through the **switchboard** (the outbound load balancer).
+The App Service instance is an office worker with an **internal phone number** (a private IP). To call outside, every call goes through the **switchboard** (the outbound load balancer).
 
 The switchboard has a limited number of **outside lines** (SNAT ports) for each office. A line to one customer cannot be used again until the last call to that customer has fully ended and a short waiting time has passed.
 
@@ -480,7 +502,7 @@ A prefix bigger than you need today (a /28 holds 16 addresses) means you can add
 
 **Interviewer follow-up:** *Would scaling from six to twelve instances have fixed it?*
 
-**Answer:** Partly, and only for a while. Each new instance brings its own SNAT ports set in advance, so the total budget grows. That is why it was a sensible short-term fix that night.
+**Answer:** Partly, and only for a while. Each new instance brings its own SNAT ports set in advance, so the total budget grows. That is why it was a sensible short-term fix that day.
 
 But each instance still opens and closes connections at the same rate for each request. So the next traffic peak brings the errors back, and you pay for twelve instances at 15% CPU. Connection reuse fixes the cause. NAT Gateway removes the upper limit.
 
@@ -700,6 +722,8 @@ Use it where the risk is high enough, for example web browsing from admin comput
 ---
 ## Storage
 
+The word "storage" hides three different wishes. For example, one file must never change. One must look like a normal drive. And one must be very fast.
+
 ### Q22. Horizon Shop must keep payment audit records unchangeable for seven years. How does Blob immutability work, and how would you configure it?
 
 > **The idea:** Immutable storage means nobody can change or delete the data until the policy allows. That protects records you must keep.
@@ -720,7 +744,7 @@ You must **lock** it to meet the rules. After locking, you can make the period l
 
 **Full answer:**
 
-Here is a simple comparison. It is a **museum glass case** with a time lock. Anyone can look. Nobody can touch until the time ends. Once the manager has locked the timer, not even the manager can shorten it.
+Immutable storage is a **museum glass case** with a time lock. Anyone can look. Nobody can touch until the time ends. Once the manager has locked the timer, not even the manager can shorten it.
 
 **HorizonCloud's month-3 story.** The auditors asked Horizon Shop to prove that an administrator could not change its invoices, payment receipts and payment audit log ([Chapter 3](#azs-storage)). These were in normal containers. Any Storage Blob Data Owner could delete them.
 
@@ -797,7 +821,7 @@ Choose disks for databases and apps on VMs. Choose Files for old apps moved as t
 
 **Full answer:**
 
-Here is a simple comparison. A disk is the **hard drive inside your laptop**. Files is the **shared network drive** that everyone connects as `H:`. Blob is a **storage warehouse** that you reach by address, with as many boxes as you like.
+A disk is the **hard drive inside your laptop**. Files is the **shared network drive** that everyone connects as `H:`. Blob is a **storage warehouse** that you reach by address, with as many boxes as you like.
 
 **HorizonCloud's month-4 story.** An old report tool, bought and not built in-house, wrote PDFs to `\\server\reports`. Amit tried to rewrite it to use Blob. Ritu stopped him, because HorizonCloud did not own the code.
 
@@ -862,7 +886,7 @@ Use **Premium SSD** for OS disks and work that needs its features. Use **Ultra D
 
 **Full answer:**
 
-Here is a simple comparison. Premium SSD is like **T-shirt sizes**: a bigger size gives you more of everything. Premium SSD v2 is like a **tailor**: chest, length and arms are measured separately.
+Premium SSD is like **T-shirt sizes**: a bigger size gives you more of everything. Premium SSD v2 is like a **tailor**: chest, length and arms are measured separately.
 
 **HorizonCloud's month-5 story.** The finance report SQL Server VM from [Chapter 4](#azs-databases), `vm-horizon-finrpt01-prod-uks`, needed high IOPS for its log drive, but only 256 GB of space. With Premium SSD, getting that IOPS meant buying a much bigger disk.
 
@@ -903,6 +927,12 @@ az disk update -g rg-horizon-finance-prod-uks -n disk-horizon-finrpt01-sqllog-pr
 ---
 
 ## Data
+
+"Everything goes to SQL Database," says the candidate.
+
+"And the product that we bought? It starts its own jobs, inside the server," says Vikram.
+
+"Then nearly everything."
 
 ### Q25. Azure SQL Database, SQL Managed Instance or SQL Server on a VM: how do you decide?
 
@@ -1119,6 +1149,8 @@ Check the current docs to see which import and export paths are supported betwee
 ---
 ## Integration
 
+Listen to the verb. For example, "send this order" and "this order was sent" sound nearly the same. The first one is work that must not get lost. The second one is only news.
+
 ### Q28. Service Bus, Event Grid or Event Hubs: how do you choose, and where does each fit at HorizonCloud?
 
 > **The idea:** Ask what the message is. A command, a notice and a stream of data each need a different service.
@@ -1133,7 +1165,7 @@ A simple rule: **"do this"** goes to Service Bus, **"this happened"** goes to Ev
 
 **Full answer:**
 
-Here is a simple comparison. Service Bus is **signed post** (someone must sign for it). Event Grid is a **news alert** sent to everyone who subscribed. Event Hubs is a **security camera recorder**: everything is recorded, and anyone can go back and watch from any point.
+Service Bus is **signed post** (someone must sign for it). Event Grid is a **news alert** sent to everyone who subscribed. Event Hubs is a **security camera recorder**: everything is recorded, and anyone can go back and watch from any point.
 
 **HorizonCloud's month-6 story.** Months before, Amit had connected order handling through an Event Grid custom topic, because it was the first thing in the portal that said "events". Each new order went to a webhook (web address) of the warehouse service.
 
@@ -1185,6 +1217,14 @@ flowchart LR
 Set an alert on consumer lag, and turn on Capture (automatic copy to storage) if you need a permanent copy.
 
 ---
+
+"Developer is the cheapest tier," says Amit.
+
+"And what does it promise us?" asks Ritu.
+
+"Nothing."
+
+"And what did we promise the partner?"
 
 ### Q29. Which API Management tier would you choose for HorizonCloud, and what changed with the v2 tiers?
 
@@ -1254,6 +1294,12 @@ flowchart LR
 **Answer:** One place controls the budget for each team or tenant across every app, using the same key. It also records token numbers, so you can charge each team. Limits inside each app slowly become different, and no app can see the total use.
 
 ---
+
+"The signature takes three days," says the candidate. "So my code asks once a minute."
+
+"That's 4,320 questions," says Ashok.
+
+"And 4,319 times, the answer is: not yet."
 
 ### Q30. Logic Apps or Azure Functions for HorizonCloud's supplier onboarding workflow?
 
@@ -1389,6 +1435,10 @@ flowchart LR
 ---
 
 ## Security and governance
+
+"Shoppers are our guests," says the candidate. "So I invite them as guests."
+
+"Then they're in our staff search," says Shweta. "All 40,000."
 
 ### Q32. Microsoft Entra ID or Entra External ID for HorizonCloud's staff, shoppers and suppliers?
 
@@ -1568,6 +1618,8 @@ timeline
 ---
 ## Operations and AI
 
+Before you choose a tool, ask who will look at it. For example, two teams show the same number in two tools, and the numbers differ. Now they have a meeting, and nobody repairs anything.
+
 ### Q35. Azure Managed Grafana or Azure Workbooks for HorizonCloud's dashboards?
 
 > **The idea:** Ask what the dashboard must show. Mostly Azure data and reports point one way, and other sources point another.
@@ -1698,6 +1750,12 @@ And you need a delay you can predict. Keep Standard for busy peaks through spill
 **Answer:** Microsoft recommends it for Azure OpenAI models, and some newer models only accept function tools on the Responses API. It also supports saved responses and newer features. Chat Completions on v1 is still useful for models from other companies.
 
 ---
+
+"How many documents do we have?" asks the candidate.
+
+"That's the wrong number," says Nisha. "Ask me how much room their vectors need."
+
+Vectors are the number lists for search by meaning.
 
 ### Q37. Which Azure AI Search tier and capacity would you choose for Horizon Learn's course search and the assistant's retrieval?
 
@@ -1839,6 +1897,16 @@ Change your Ingress resources and NGINX annotations into Gateway and HTTPRoute r
 
 ## Rapid-fire round
 
+Ask a friend to read the questions, and not in this order. A real interview jumps, too.
+
+"Can Premium SSD v2 be the OS disk?" asks Vikram.
+
+"No."
+
+"Is that your whole answer?"
+
+"You wanted one line."
+
 | Question | One-line answer |
 |---|---|
 | Which global HTTP entry has a WAF? | Front Door (Premium for Private Link origins). |
@@ -1883,6 +1951,10 @@ Change your Ingress resources and NGINX annotations into Gateway and HTTPRoute r
 - NSGs filter close to the resource, and Azure Firewall controls traffic centrally.
 - Always name the second choice and why it lost.
 - Check retirement dates before you choose a service or tier.
+
+"So which service is the best one?" asks Amit after the last question.
+
+"The one that you can still explain when it breaks," says Vikram.
 
 ## Sources
 

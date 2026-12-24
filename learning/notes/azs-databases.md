@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How HorizonCloud chooses and sets up its databases. It covers Azure SQL Database (DTU and vCore, serverless, Hyperscale), SQL Managed Instance, SQL Server on Azure VMs, PostgreSQL flexible server with PgBouncer and elastic clusters, MySQL, Cosmos DB and Azure Managed Redis, which replaces the retiring Azure Cache for Redis.
 ---
 
-This chapter helps you pick a database or cache on Azure and set it up for real use. Data is hard to move later, so this choice matters a lot.
+Saturday, 10:12. Two lines go up on two screens, and only one of them is good news. The orders database says "100%", and nothing more. After this chapter you can choose a database or cache for a real job and set it up for production. And you can say which limit it will reach first.
 
 ## Learning objectives
 
@@ -19,7 +19,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Azure has more databases than any one team needs, and the list keeps changing. This chapter gives you a way to choose, and the basic production settings for each choice.
+Azure has more databases than any one team needs, and the list keeps changing. You don't have to know them all.
 
 Start with **three questions**, in this order:
 
@@ -71,11 +71,9 @@ Remember three facts through this chapter:
 
 ## The business problem
 
-This story shows a database that struggled during a big sale. It sets up the choices in this chapter.
-
 It is **month 5** at HorizonCloud. The spring sale has just ended. It was the company's best weekend for income and its worst for the database.
 
-At 10:12 on Saturday, Ashok has the income dashboard on one screen and the checkout delay graph on the other. Both lines are going up, and only one is good news. Each order takes 1 second, then 3, then 8.
+At 10:12 on Saturday, Ashok has the income dashboard on one screen and the checkout delay graph on the other. The income goes up. The delay goes up too. Each order takes 1 second, then 3, then 8.
 
 In the team chat, a support worker pastes the same customer message three times in five minutes: "Has my order gone through? It's just spinning."
 
@@ -84,8 +82,6 @@ Amit opens the database page and sees one number, **DTU 100%**, with nothing tha
 On Saturday morning, Horizon Shop's checkout slowed to more than eight seconds per order for forty minutes. The orders database is an Azure SQL Database that Amit created in month 1. He chose the **DTU** model and the **Standard S3** size because the portal showed it first and it was cheap. It ran well for four months.
 
 During the sale, DTU use stayed at 100%. The team could see that the database was full, but not **which** resource had run out. CPU, data IO (disk reads and writes) and log IO (writing the change log) are all mixed into one DTU number.
-
-Scaling up during the sale would take a few minutes and drop connections, so the team waited.
 
 Sunita wants three things from the incident review:
 
@@ -106,7 +102,7 @@ Shweta adds a security rule for every database: no passwords in app settings, no
 
 Ashok adds a cost rule. Every database must have a named owner, a tier that fits its load, and a reason for every replica.
 
-Here is the target system. The rest of this chapter builds it and explains why.
+Six jobs, and six different homes. Start with the arrows into Azure Managed Redis: all three products use it.
 
 ```mermaid
 flowchart LR
@@ -138,12 +134,14 @@ flowchart LR
 
 ## Choosing a database family
 
-This section gives one diagram for the first five minutes of a design review.
+"Which database is the best one?" Amit asks.
+
+"Best for which question?" you ask back.
 
 > [!IMPORTANT]
 > Decide how the data is shaped and used before you pick a product.
 
-Before the service sections, here is one decision diagram for the first five minutes of any design review. It shows the **normal** choice. Each service section below covers the exceptions.
+The decision diagram further down is for the first five minutes of any design review. It shows the **normal** choice. The service sections cover the exceptions.
 
 **In plain English:** every database makes some questions cheap and others expensive. So first decide which questions your application asks most often. Then buy the database that makes *those* questions cheap.
 
@@ -228,7 +226,7 @@ quadrantChart
 
 ## Relational: the SQL Server family
 
-This section compares three ways to run SQL Server in Azure. They differ in how much you manage.
+There are three ways to run SQL Server in Azure. They differ in one thing: how much of the work stays with you.
 
 > [!CAUTION]
 > Moving to Hyperscale is a big step. You can't move back to the DTU model.
@@ -278,6 +276,10 @@ Within vCore you also choose a **compute tier**:
 
 You can add up to **30 named replicas** to a primary, and each can have up to **4 HA replicas**. Each named replica has its own compute size. So each can serve a different read job, such as reporting, search indexing or a partner API.
 
+"Thirty copies?" asks Ashok. "And who pays for them?"
+
+"We do, for every one that we switch on," says Ritu. "So each replica gets an owner and a reason. No reason, no replica."
+
 Sources disagree on Hyperscale's maximum database size (they quote both 100 TB and 128 TB), so check the current docs.
 
 Remember one rule: **Hyperscale cannot move back to DTU.** A limited move back to General Purpose exists, with conditions. Check the current docs before you depend on it.
@@ -303,6 +305,10 @@ Do not use it when:
 - you need the **operating system**, or parts such as SSRS, SSIS or SSAS on the same machine. Use **SQL Server on Azure VMs**.
 - your team works with open source and has no SQL Server skills. **PostgreSQL** fits better.
 
+"100% DTU," says Amit. "So the processor was full."
+
+"Maybe," you say. "Or the disk. Or the log. It's a car with one red lamp for everything."
+
 **DTU or vCore?** For anything important, **vCore**. DTU is fine for small, steady, low-risk databases where simple matters most. HorizonCloud's standard says: vCore for all production databases. DTU Basic or Standard only for dev and test databases under a stated size.
 
 **Which vCore tier?**
@@ -311,7 +317,11 @@ Do not use it when:
 - Choose **Business Critical** when you measure that disk delay is the limit, need the fastest failover, or want a free readable copy.
 - Choose **Hyperscale** when the database will grow large, when you need fast scaling up and down, or when you need many read replicas.
 
-Microsoft more and more presents Hyperscale as a general default for new databases. HorizonCloud uses it for orders.
+"Business Critical," says Vikram at once. "Our orders are critical for the business."
+
+"It's only a name," says Ritu. "It buys fast local disks and a quick failover. Did we measure that the disks are too slow?"
+
+Nobody did. Microsoft more and more presents Hyperscale as a general default for new databases, and HorizonCloud uses it for orders.
 
 **Compare the similar services.** Azure SQL Database or **SQL Managed Instance** is about "one database or the whole server". If the application only talks to one database, SQL Database is simpler and scales further. If it needs the server (Agent jobs, queries across databases), use Managed Instance.
 
@@ -563,7 +573,13 @@ A simple test: list every feature the application uses. If any one needs the who
 | Database Mail for stock alerts | Server | Managed Instance |
 | `xp_cmdshell` writing a nightly CSV to a local folder | Operating system | A VM, unless the job changes |
 
-One line needs the operating system. The vendor confirms the CSV export is optional and can write to Blob Storage instead. So Managed Instance is still enough, and nobody has to own a Windows server just for one file.
+Ritu stops at the last line. "This one needs the operating system. A whole Windows server, for one CSV file."
+
+"Does anybody need the file in that folder?" you ask the vendor.
+
+"No, the export is optional," they say. "It can also write to Blob Storage."
+
+So Managed Instance is still enough, and nobody has to own a Windows server just for one file.
 
 > **Boundary check:** Managed Instance removes the operating system, not the planning.
 >
@@ -669,7 +685,7 @@ param adminGroupObjectId string
 
 #### Field notes
 
-**War story.** The WMS vendor's installer creates its Agent jobs with the instance's default owner. It rebuilds indexes on every table each week, at 02:00 on Sunday. On General Purpose, that job uses all the storage speed for three hours. It slows the Monday morning warehouse pick lists (lists of items to collect), which run before the job has finished.
+**War story.** The WMS vendor's installer creates its Agent jobs with the instance's default owner. It rebuilds indexes on every table each week, late on Sunday evening. On General Purpose, that job uses all the storage speed for hours. It slows the Monday morning warehouse pick lists (lists of items to collect), which run before the job has finished.
 
 Next-gen General Purpose's faster storage helps. But the real fix is simple. Replace the full rebuild with a job that fixes only the broken-up (fragmented) indexes, and move it to a quieter time. The vendor did nothing wrong. The job was written for a company-owned server with its own disks.
 
@@ -728,7 +744,7 @@ Do not use it when:
 - you need to scale quickly or add many read replicas. **Hyperscale** does this much better.
 - **Power BI** (including paginated reports) can meet the reporting need, or **Fabric Data Factory** or **Azure Data Factory** can meet the data-loading (ETL) need. Microsoft recommends Fabric Data Factory for new data integration work.
 
-**Compare the similar services.** With SQL Server on VMs instead of Managed Instance, you do more work and get more control. HorizonCloud's rule: a VM must have a **named reason** in the architecture decision record (a short written decision). The reason is checked again every year.
+**Compare the similar services.** With SQL Server on VMs instead of Managed Instance, you do more work and get more control. HorizonCloud's rule: a VM must have a **named reason** in the architecture decision record (a short written decision). For example, "SSRS must run on this machine" is a reason. "We've always had a server" isn't. The reason is checked again every year.
 
 **Worked example: the month-end failover practice.** In month 6, Ritu runs a practice failure on the finance server. She picks the most awkward sensible time: 14:00 on the last working day of the month.
 
@@ -861,7 +877,7 @@ The team moves tempdb to the VM's local temporary SSD, with a startup script tha
 
 ## Relational: the open-source family
 
-This section covers the managed PostgreSQL and MySQL services.
+Two services, one idea: Microsoft runs the server, and you keep a database that your team or your software already knows.
 
 ### Azure Database for PostgreSQL flexible server
 
@@ -911,6 +927,8 @@ For a new HorizonCloud server, use **18** by default. It is the newest GA versio
 - clients connect on **port 6432** instead of 5432;
 - the default mode is **transaction pooling**: a client borrows a server connection only for one transaction;
 - it is available only on **General Purpose and Memory Optimized**, **not Burstable**.
+
+For example, Horizon Learn still runs on a Burstable server. So the team must first change the tier, and only then can it turn on the pooler.
 
 Think of a taxi line outside a station. Thousands of passengers arrive, but the line needs only fifty taxis. Each passenger uses a taxi for one trip and then gets out. PgBouncer is the person who manages the line:
 
@@ -962,7 +980,11 @@ Do not use it when:
 | Server connections really used | Every one the apps opened, until `max_connections` refuses the rest | About 50, the `default_pool_size` example |
 | What happens on scale-out | New copies fail to connect | New copies wait a short time in PgBouncer |
 
-The server never needed 4,000 connections. It needed about 50 busy ones, lent out one transaction at a time.
+"4,000 connections," says Amit. "Then we need a much bigger server."
+
+"How many of them work at the same moment?" asks Ritu.
+
+About 50. The server never needed 4,000 connections. It needed 50 busy ones, lent out one transaction at a time.
 
 > **Boundary check:** PgBouncer lets more clients connect. It does not add power. If all 50 server connections are busy with slow queries, clients wait in PgBouncer instead of failing at the server, so delay goes up. Read replicas do not help with writes either. They also copy a bit later, so a replica can be seconds behind the primary.
 
@@ -1125,7 +1147,11 @@ It solves one problem well: running applications that **require MySQL**, such as
 
 Use it when an application **requires** MySQL, as the agency's blog CMS does, or when a team is moving an existing MySQL system.
 
-Do not use it for new applications that can choose any database. HorizonCloud's standard says new open-source relational work uses **PostgreSQL** by default. Then the platform team knows one open-source database very well, not two a little. MySQL is allowed as an exception, and the exception is written down.
+Do not use it for new applications that can choose any database. HorizonCloud's standard says new open-source relational work uses **PostgreSQL** by default. MySQL is allowed as an exception, and the exception is written down.
+
+"It's only a blog," says Amit. "Why does it need a written exception?"
+
+"Because my team gets the call when it stops," says Ritu. "And we know one open-source database very well, not two a little."
 
 **Worked example: launch day, with and without the cache.** A newspaper mentions the blog. The numbers are illustrative: 30,000 page views in the first hour.
 
@@ -1206,7 +1232,7 @@ Putting **Azure Front Door caching** in front of the CMS helps more than any dat
 
 ## NoSQL
 
-This section explains Azure Cosmos DB, which stores documents and spreads them by a key you choose.
+Azure Cosmos DB stores documents and spreads them by a key that you choose.
 
 ### Azure Cosmos DB
 
@@ -1261,17 +1287,17 @@ Two newer features work only with provisioned throughput:
 
 A logical partition can never be split. If one customer, user or device can pass 20 GB or needs more than about 10,000 RU/s, the key is wrong. **Hierarchical partition keys** fix this.
 
-With a key of `/tenantId` then `/learnerId`, one large customer spreads over many physical partitions. Queries that name the customer still go only to that customer's partitions.
+With a key of `/tenantId` then `/learnerId`, one large customer spreads over many physical partitions. Queries that name the customer still go only to that customer's partitions. For example, "what did this learner do yesterday?" goes to one partition. "Who finished lesson 7 this week?", without a customer in it, asks all of them.
 
 Since 2026-06-02, **changing a container's partition key** is GA. So a wrong key no longer means building everything again. It is still a data migration, so treat it as a project, not a setting.
 
 The partitioning documents also describe **global secondary indexes** as an option for queries on other fields. Their GA status is not confirmed, so check the current docs.
 
-**Consistency** (how up to date your reads are). Cosmos DB offers five levels, from strongest to weakest: **Strong**, **Bounded staleness**, **Session** (the default), **Consistent prefix** and **Eventual**. With Session, each client always sees its own writes. Most applications expect this, and it is cheap.
+**Consistency** (how up to date your reads are). Cosmos DB offers five levels, from strongest to weakest: **Strong**, **Bounded staleness**, **Session** (the default), **Consistent prefix** and **Eventual**. With Session, each client always sees its own writes. For example, you send a chat message, and it's in your list at once. Another reader may see it a moment later. Most applications expect this, and it is cheap.
 
 **Multi-region writes.** By default, an account has one write region and any number of read regions. With **multi-region writes**, every region accepts writes. So users write to the nearest region, and losing a region does not stop writes.
 
-The price is **conflicts**: two regions can change the same item at almost the same time. By default, Cosmos DB keeps the **last writer wins** version, using a time field. You can also write your own rule. **Strong consistency is not available** with multi-region writes.
+The price is **conflicts**: two regions can change the same item at almost the same time. For example, somebody changes their profile name on a laptop in London and on a phone in Paris, in the same second. By default, Cosmos DB keeps the **last writer wins** version, using a time field. You can also write your own rule. **Strong consistency is not available** with multi-region writes.
 
 **Other features to know:**
 
@@ -1327,6 +1353,10 @@ Each learner has one item that changes, a "progress summary". It uses last write
 So one question and answer costs about 25 RU. Say the busiest time has 400 of them a second (illustrative). That is 10,000 RU/s.
 
 So the autoscale maximum is set to 20,000. This leaves room for the job that reads the change feed, and for sudden peaks. Autoscale bills each hour for the highest level it actually reached, never less than 10% of the maximum.
+
+"So we pay for 20,000 all night?" asks Ashok.
+
+"No. In a quiet hour, we pay for 2,000," says Nisha. "But never for zero. That's why the maximum shouldn't be a wish."
 
 > **Boundary check:** the few-millisecond promise is only for point reads and writes in your local region. Queries across partitions, large items and stronger consistency across regions cost more RUs and more time. Transactions (through stored procedures or transactional batch) cover only items in one logical partition. There is no transaction across two learners.
 
@@ -1492,7 +1522,7 @@ They moved to the hierarchical key `/tenantId` then `/learnerId`. This spread th
 
 ## Caching
 
-This section covers Azure Managed Redis, a very fast memory that your app copies share.
+Sometimes the best help for a database is to ask it less often.
 
 ### Azure Managed Redis
 
@@ -1542,6 +1572,10 @@ timeline
 - Vector search (through the RediSearch module) is available on the in-memory tiers.
 - APIM's (API Management's) AI gateway uses Azure Managed Redis (or another cache that works with RediSearch) behind its **semantic cache** policies.
 - **Flash Optimized has no vector search.** It is in preview and keeps part of the data on flash disk. Do not put a vector index or semantic cache there.
+
+"But Flash costs less per gigabyte," says Ashok. "Let's put the semantic cache there."
+
+"Then it's a cheap place where my cache can't search," says Nisha.
 
 Preview features change, so check the current docs before you plan. HorizonCloud's standard puts every vector and semantic cache workload on **Memory Optimized**, **Balanced** or **Compute Optimized**.
 
@@ -1727,7 +1761,7 @@ Every learner was signed out once, which the team had agreed to accept. The heal
 
 ## Decision matrix for this chapter
 
-This table names a first choice and a second choice for common needs.
+Read the "Runner-up" column too. When a colleague disagrees with your choice, their answer is often there.
 
 | You need… | Choose | Runner-up | Why |
 |---|---|---|---|
@@ -1744,6 +1778,10 @@ This table names a first choice and a second choice for common needs.
 | A cache, sessions, request limits | **Azure Managed Redis**, Balanced | Memory or Compute Optimized | Azure Cache for Redis is being retired |
 | A semantic cache or vector index in Redis | Azure Managed Redis, **in-memory tier** with RediSearch | Cosmos DB vector search | Flash Optimized has no vector search |
 
+"Twelve rows," says Vikram. "Can I have one question for the SQL Server part?"
+
+"You can have three," you say. "Does it need the whole server? Does it need the operating system? Will it grow very large?"
+
 ```mermaid
 flowchart TB
     S["Relational workload<br/>on SQL Server"] --> A{"Uses instance features?"}
@@ -1757,7 +1795,11 @@ flowchart TB
 
 ### Production checklist
 
-Every HorizonCloud database must pass this list before it serves production traffic:
+"Ten points, even for the blog?" asks Amit.
+
+"An attacker doesn't care that it's only a blog," says Shweta.
+
+So every HorizonCloud database must pass this list before it serves production traffic:
 
 1. **Right database, right tier, written down:** a decision record that names the database, tier and reason. vCore for Azure SQL. General Purpose or Memory Optimized for PostgreSQL. Autoscale for Cosmos DB. An in-memory tier for Redis with vectors.
 2. **No passwords:** Microsoft Entra sign-in with managed identities wherever supported. SQL logins, Postgres passwords, Cosmos DB keys and Redis access keys off.

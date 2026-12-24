@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: How HorizonCloud chooses, sets up and secures Azure storage. It covers the storage account, Blob Storage tiers and lifecycle rules, locked (WORM) storage, SAS and Entra RBAC, Azure Files, queues, Table Storage and VM disks (including Premium SSD v2 and Ultra Disk) and Elastic SAN.
 ---
 
-This chapter explains where Azure keeps your files and your virtual machine disks. Good choices here protect your data and stop your bill growing without notice.
+One bar in the chart is twice as high as last month. No server failed, no alarm rang, and every video still plays. So what happened?
+
+After this chapter, you can find out. You can also choose the right store and the right tier for each kind of file, and keep it safe.
 
 ## Learning objectives
 
@@ -78,8 +80,6 @@ Remember these two rules before you read more. **Premium SSD v2 cannot be an OS 
 | Poison message | A message that fails every time you try to process it |
 
 ## The business problem
-
-This story starts with a storage bill that doubled. It shows why the way you store data matters.
 
 It is Monday, 09:30, in the meeting room in Manchester. Ashok's first slide is one bar chart. One bar is twice as tall as it was a month ago.
 
@@ -156,8 +156,6 @@ flowchart LR
 
 ## The storage account: the foundation under every service
 
-This section covers the account that holds your data. Most safety and cost settings live here.
-
 > [!TIP]
 > Split storage accounts by purpose and by how sensitive the data is.
 
@@ -169,7 +167,11 @@ Before you choose between Blob, Files, Queue and Table, you must understand the 
 
 **The everyday analogy:** a block of flats with one street address. Blob, file, queue and table are flats with their own door numbers. But the whole building shares the postcode, the security desk and the fire rules.
 
-Where this comparison stops working: you cannot move a flat to another building. To change an account's region, or a setting fixed at creation, you copy the data into a new account.
+"Then we move this account to West Europe," Nisha says. "Many of our learners live there."
+
+"An account doesn't move," Ritu says. "It's a building. You put up a new one over there and carry the boxes across."
+
+The same is true for a setting that is fixed at creation: you copy the data into a new account.
 
 A storage account is a named resource in one region. It gives you a unique name space in Azure. The account name becomes part of every endpoint (web address):
 
@@ -222,7 +224,7 @@ Some rules go with that table:
 
 **The everyday analogy:** LRS is three copies of a paper in one cabinet. ZRS is three copies in three buildings in the same office park. GRS also posts a copy to an office in another city. The post takes time, so that copy is always a little behind.
 
-Where this comparison stops working: you can phone the other office and check its copy. You cannot see Azure's second copy until a failover, unless you pay for RA- read access. Also, a person must decide to fail over, knowing the last few minutes of data may still be on the way.
+But you can phone the other office and ask about its copy. You cannot see Azure's second copy until a failover, unless you pay for RA- read access. Also, a person must decide to fail over, knowing the last few minutes of data may still be on the way.
 
 ```mermaid
 flowchart TB
@@ -261,6 +263,10 @@ Ritu's runbook (written steps for an incident) asks three questions before anyon
 
 Only then does she start a customer-managed failover. After it, the account usually has no second-region copy until you turn it on again. So the last step in the runbook is to turn it on again. Check the current docs for the state each failover type leaves the account in.
 
+"Three copies," Amit says. "So we don't need a backup."
+
+"Delete one file," Shweta says. "Then look for the other two."
+
 > **Boundary check:** redundancy protects you from broken hardware, a lost zone or a lost region. It does not protect you from yourself. If you delete or overwrite a blob, every copy is deleted or overwritten within seconds. For that you need soft delete, versioning, immutability and backups.
 
 **Edge cases and exceptions:**
@@ -275,7 +281,7 @@ Only then does she start a customer-managed failover. After it, the account usua
 
 **In plain English:** the baseline is a short list of settings. Every account must have them before it holds real data. A tool enforces them, so nobody has to remember.
 
-**The everyday analogy:** building rules for a new house. Every house must have smoke alarms, door locks and safe gas pipes, and an inspector checks. Azure Policy is the inspector. Where this comparison stops working: a house built before the rules usually stays as it is. Azure Policy can report on old accounts. For some settings it can also change them, and that can break anything that depended on the old setting.
+**The everyday analogy:** building rules for a new house. Every house must have smoke alarms, door locks and safe gas pipes, and an inspector checks. Azure Policy is the inspector. But a house built before the rules usually stays as it is. Azure Policy can report on old accounts. For some settings it can also change them, and that can break anything that depended on the old setting.
 
 Ritu's storage standard starts with settings for **every** account, whatever it stores. Azure Policy enforces them in the landing zone (the standard, pre-built Azure environment). So one click in the portal cannot silently undo them.
 
@@ -307,7 +313,7 @@ If you add Data Lake work later, you also need a `dfs` endpoint. If you forget o
 
 > **Watch out!** When you turn off public network access, the Azure portal's data browser also stops working from your laptop. It works only if your laptop reaches the account through the private network. Platform teams often learn this during an incident. Plan a jump host (a safe server you log in through) or a VPN route for operators before you need it.
 
-> **Boundary check:** the baseline closes the common doors: anonymous reads, account keys and public networks. It does not decide who *inside* may read which container. A managed identity with Storage Blob Data Contributor on the whole account can still read every container. So give data roles at container level.
+> **Boundary check:** the baseline closes the common doors: anonymous reads, account keys and public networks. It does not decide who *inside* may read which container. A managed identity with Storage Blob Data Contributor on the whole account can still read every container. So give data roles at container level. For example, the course page needs the thumbnails, but not the raw lectures.
 
 **Edge cases and exceptions:**
 
@@ -343,7 +349,7 @@ Each row differs from the others on something only the account can set: kind, re
 
 ## The storage services
 
-This section takes Blob, Files, Queue and Table Storage one at a time.
+Blob, Files, Queue and Table share one account, but they do four different jobs. A good choice starts with the person or program that opens the data.
 
 > [!CAUTION]
 > A locked immutability policy can't be undone, even by an Owner. Test it unlocked first.
@@ -360,7 +366,7 @@ In the normal "flat" layout there are no real folders. A name like `courses/azur
 
 **The everyday analogy:** a self-storage warehouse. You rent units (containers), put boxes in them (blobs) and label each box. The warehouse does not care what is inside. It charges you for floor space and for each time someone opens the door. It also offers cheaper floors, far from the entrance, if you promise to visit rarely.
 
-Where this comparison stops working: in a real warehouse, the far floors take longer to reach. Cool and Cold answer just as fast as Hot. Only Archive is really far away. Getting a file back from it takes hours.
+In a real warehouse, all the far floors take longer to reach. In Azure, Cool and Cold answer just as fast as Hot. Only Archive is really far away. Getting a file back from it takes hours.
 
 There are three blob types:
 
@@ -423,7 +429,7 @@ Do not use it when:
 | Locks and mounting | No file locking | Has locks; Windows, Linux and macOS can connect to it as a drive |
 | Tiers | Has tiers | No Cool, Cold or Archive tiers of the same kind |
 
-Ask one question: "Does a program open this with a drive letter or mount point (a connected folder), or with a URL?"
+Ask one question: "Does a program open this with a drive letter or mount point (a connected folder), or with a URL?" For example, the content team opens `H:`, so that is Azure Files. The video player opens a URL, so that is Blob.
 
 Inside Blob, the key decision is **which tier, and when**. Ashok studied `sthorizonlearn01` and found a clear pattern for Horizon Learn:
 
@@ -435,7 +441,11 @@ Inside Blob, the key decision is **which tier, and when**. Ashok studied `sthori
 | Thumbnails | Small and read often | Hot, always |
 | Course exports for company customers | Downloaded once, kept 30 days | Hot, then delete on day 30 |
 
-Look at the row for videos nobody has viewed for 60 days. Archive would be cheapest. But a learner who presses Play on an archived video would wait for hours.
+Look at the row for videos nobody has viewed for 60 days.
+
+"Archive would be cheapest," Ashok says.
+
+"Then you explain it to the learner," Ritu says. "They press Play, and the lesson starts in a few hours."
 
 That is why **Cold** exists. It is online like Cool, cheaper to store, and more expensive to read. If data must still answer in milliseconds, do not go lower than Cold.
 
@@ -488,11 +498,11 @@ The account has no public address. So that URL points at **Azure Front Door** (A
 
 > **Watch out!** Management roles such as **Contributor** and **Owner** do not give **data** access through Entra ID by themselves. But a Contributor can call `listKeys` and get the account key, and the key gives access to everything. That is one more reason to disable Shared Key. Then "can manage the account" no longer means "can read every blob".
 
-> **Boundary check:** Blob Storage is not a file system or a database. It has no locks, no editing in the middle of a file and no search inside the contents. Lifecycle rules look only at age and access, not at business meaning. So a rule cannot know that a course will soon be sold again. And every tier below Hot has a minimum stay that you pay for, even if you leave early.
+> **Boundary check:** Blob Storage is not a file system or a database. It has no locks, no editing in the middle of a file and no search inside the contents. Lifecycle rules look only at age and access, not at business meaning. So a rule cannot know that a course will soon be sold again. For example, nobody watches the exam course in summer, and in autumn everybody does. And every tier below Hot has a minimum stay that you pay for, even if you leave early.
 
 **Edge cases and exceptions:**
 
-- **Last-access time is not exact.** It is updated at most about once a day. So a rule on "days since last access" cannot react within hours. Set your limits in days and weeks.
+- **Last-access time can be a day old.** It is updated at most about once a day. So a rule on "days since last access" cannot react within hours. Set your limits in days and weeks.
 - **Very small blobs on cold tiers.** Each blob has its own transaction and metadata costs. Millions of small thumbnails can cost more on a cool tier than on Hot. That is why thumbnails stay Hot.
 - **Different clocks and SAS.** A SAS that starts "now" can fail on a client whose clock is a minute behind. Leave out the start time, or set it a few minutes in the past.
 - **Overwrites with versioning on.** Each overwrite keeps the old version. A container that is overwritten often will store many times more bytes without you noticing. The `version` delete action in the lifecycle rule below limits that.
@@ -542,7 +552,7 @@ flowchart LR
     SA -.-> LA["Log Analytics<br/>resource logs"]
 ```
 
-This state diagram shows the tier life of a raw upload:
+A raw upload moves down by rule. It comes back up only when somebody asks, and that takes hours:
 
 ```mermaid
 stateDiagram-v2
@@ -556,7 +566,7 @@ stateDiagram-v2
     Deleted --> [*]
 ```
 
-This shows how a learner's browser gets a user delegation SAS. The app never holds a secret:
+A learner's browser gets a user delegation SAS from the Learn API. Look for the secret in this picture: the app never holds one.
 
 ```mermaid
 sequenceDiagram
@@ -589,7 +599,7 @@ sequenceDiagram
 
 #### Worked example: the Learn bill, before and after lifecycle rules
 
-This table shows where Learn's data is before the rules, and three months after, when things are stable. The amounts are illustrative. There are no prices on purpose: check the pricing page for your region.
+The two columns on the right are the day before the rules, and three months later, when things are stable. The amounts are illustrative. There are no prices on purpose: check the pricing page for your region.
 
 | Data | Volume | Before | After |
 |---|---|---|---|
@@ -601,7 +611,7 @@ This table shows where Learn's data is before the rules, and three months after,
 
 Before the rules, 66.5 TB was in the most expensive tier. After, only about 8 TB is. The war story below shows the bill falling by more than half within six weeks.
 
-The price of this saving is waiting time. Any request that needs the 30 TB in Archive now waits hours for rehydration, and pays for it.
+The price of this saving is waiting time. Any request that needs the 31 TB in Archive now waits hours for rehydration, and pays for it.
 
 #### Configure it
 
@@ -810,7 +820,7 @@ Programs see normal folders and files, with locking, partial writes and renames.
 
 **The everyday analogy:** the office file room. Blob Storage is a warehouse where you send a delivery person with a ticket. Azure Files is the file room down the corridor. Anyone with a key card walks in, opens a drawer and edits a folder where it is. Others see the change.
 
-Where this comparison stops working: a room down the corridor is always close. An Azure share may be far away over a VPN (a private tunnel). Then programs that open thousands of small files feel slow, unless File Sync serves them from a server in the office.
+The room down the corridor is always close, though. An Azure share may be far away over a VPN (a private tunnel). Then programs that open thousands of small files feel slow, unless File Sync serves them from a server in the office.
 
 It solves two problems that Blob cannot:
 
@@ -916,6 +926,10 @@ flowchart LR
 #### Worked example: the Manchester cut-over
 
 The old server holds about 6 TB (illustrative), and its disks are failing. The office VPN gives sync about 200 Mbps. This is the plan that Ritu and the content team agreed. "Cut-over" means the switch from the old server to the new one.
+
+"And my `H:` drive?" a course editor asks.
+
+"It's there on Monday at seven," Ritu says. "Only the machine behind it is new. Your old files open slowly the first time."
 
 | Step | When | Data over the VPN | What users notice |
 |---|---|---|---|
@@ -1038,13 +1052,13 @@ Queue Storage is the simplest message queue in Azure. A queue lives in a storage
 
 **The everyday analogy:** the in-tray on an office desk. Anyone can drop a note in. Whoever is free takes the top note and turns it face down while working on it. When done, they throw it away. If they go home before finishing, the note turns face up again and someone else takes it. Nobody promises the notes come out in the order they went in. Nobody checks if the same note was put in twice.
 
-Where this comparison stops working: in an office you can see that a colleague is halfway through a note. A queue cannot. If a job takes longer than its visibility timeout, the note turns face up again. A second worker starts the same job, and nobody is told.
+But in an office, you can see that a colleague is halfway through a note. A queue cannot. If a job takes longer than its visibility timeout, the note turns face up again. A second worker starts the same job, and nobody is told.
 
 Its strengths are low cost, simplicity and scale. A queue can hold millions of messages; only the account's capacity limits it. You pay like storage, plus per transaction. It needs no namespace, no tier choice and no capacity planning.
 
 Its limits come from that simplicity:
 
-- **At-least-once delivery.** A message can be processed more than once. So your code must be **idempotent** (safe to run twice).
+- **At-least-once delivery.** A message can be processed more than once. So your code must be **idempotent** (safe to run twice). For example, making the same thumbnail twice does no harm. Giving loyalty points twice does.
 - **No promise about order.**
 - **No dead-letter queue** (a place for failed messages). You read the `DequeueCount` property (how many times it was taken) and move poison messages yourself. The Azure Functions queue trigger does this for you. After a set number of attempts (5 by default), it moves the message to a queue named `<queue>-poison`.
 - **No sessions, transactions, duplicate detection, scheduled delivery or publish-subscribe topics.**
@@ -1220,7 +1234,7 @@ Entities in one table do not need the same properties, so there is no fixed sche
 
 **The everyday analogy:** a card index in a library. Drawers are partitions. Inside each drawer, cards are sorted by RowKey. You find a card at once if you know the drawer and the name. To find "every card whose author was born in 1950", you must read every card.
 
-Where this comparison stops working: a librarian can build a second index by author on a quiet afternoon. Table Storage cannot. For a new kind of query, you must write a second copy of the data with different keys yourself.
+But a librarian can build a second index by author on a quiet afternoon. Table Storage cannot. For a new kind of query, you must write a second copy of the data with different keys yourself.
 
 Its good points are low cost and simplicity. You do not set up any throughput. You pay like storage, plus per transaction. It scales automatically by spreading partitions across servers. And every storage account you already have includes it.
 
@@ -1359,8 +1373,6 @@ Table Storage did nothing wrong. The key matched the report, not the most common
 
 ## Block storage for virtual machines
 
-Virtual machines need disks. This section covers managed disks and Azure Elastic SAN.
-
 So far, apps have used all the storage over the network, by name. Virtual machines also need **disks**: block devices that the operating system formats with a file system and uses as local drives. Azure gives you two ways to get them: managed disks, connected to one VM at a time, and Elastic SAN, a shared pool of block storage.
 
 ### Azure Managed Disks
@@ -1381,7 +1393,7 @@ Every VM can have three kinds of disk:
 
 **The everyday analogy:** choosing drives for a work computer. You use a cheap spinning disk for old files and a standard SSD for daily work. You use a premium SSD for the database. A few special machines get a very fast company-grade drive set. In Azure you can change your mind later. Also, the **VM itself** has a speed limit on how fast it can talk to its disks.
 
-Where this comparison stops working: a desktop drive is a box next to the processor. A managed disk is reached over Azure's storage network. So its delay depends on the disk type and that path. Only the temporary disk is really local. That is why it is fast, and why its data disappears.
+But a desktop drive is a box next to the processor. A managed disk is reached over Azure's storage network. So its delay depends on the disk type and that path. Only the temporary disk is really local. That is why it is fast, and why its data disappears.
 
 The five disk types, from slowest and cheapest to fastest and most expensive:
 
@@ -1397,6 +1409,10 @@ This is the most important fact in that table, and a key fact for this track: **
 
 This is the problem Amit had. Premium SSD v2 is the right disk for the transcoder's **temporary data disk**. Premium SSD is still the right OS disk.
 
+"So the portal was right," Amit says.
+
+"It was," Ritu says. "It could have told you why."
+
 Why Premium SSD v2 matters: with Premium SSD, speed is tied to size. If you need more IOPS, you buy a bigger disk, even if you do not need the space. Premium SSD v2 separates the three settings (size, IOPS, throughput).
 
 A 200 GiB database disk can have high IOPS without paying for 2 TiB. For most new production data disks it is the default choice. Microsoft's own advice for SQL Server on Azure VMs says the same.
@@ -1405,7 +1421,7 @@ Check the current docs for the basic IOPS and throughput that come with each siz
 
 Other things to know:
 
-- **VM limits.** Each VM size has its own maximum for total disk IOPS and throughput, with separate maximums for cached and uncached traffic. If you connect a very fast disk to a small VM, you get the **VM's** limit, not the disk's. This is the most common reason for "my Premium disk is slow".
+- **VM limits.** Each VM size has its own maximum for total disk IOPS and throughput, with separate maximums for cached and uncached traffic. If you connect a very fast disk to a small VM, you get the **VM's** limit, not the disk's. For example, a disk with 500 MB/s on a VM with a limit of 375 MB/s gives you 375. This is the most common reason for "my Premium disk is slow".
 - **Host caching** (keeping copies on the physical server). Premium SSD and the Standard types support **ReadOnly** or **ReadWrite** caching, which uses the server's memory and local SSD. Use ReadOnly for data disks that are mostly read, and **None** for log disks. Premium SSD v2 and Ultra Disk do not support host caching (check the current docs).
 - **Redundancy.** Managed disks are LRS by default. **ZRS** disks (for Premium SSD and Standard SSD) keep copies in several zones. So a disk survives a zone failure and can be connected to a VM in another zone. Check which types and regions support ZRS.
 - **Encryption.** By default, disks are encrypted when stored, with keys that Azure manages. Use a **disk encryption set** for your own keys. Turn on **encryption at host** so temporary disks and disk caches are also encrypted. Microsoft has announced that Azure Disk Encryption (BitLocker and dm-crypt inside the VM) will be retired, and encryption at host replaces it. Check the current docs for the date before you plan new builds with it.
@@ -1611,7 +1627,7 @@ It has three levels:
 
 **The everyday analogy:** a shared company car pool instead of one car for each worker. A worker's own car (a managed disk) is parked most of the day, and is sized for that person's longest trip. A pool shares the cars. So the company buys for the busiest time of the **whole group**, not the sum of each person's busiest time.
 
-Where this comparison stops working: if everyone needs a car at 08:00 on the same Monday, no cars are left. A shared pool saves money only when the busy times really are different. So measure the combined peak, not the average.
+But if everyone needs a car at 08:00 on the same Monday, no cars are left. A shared pool saves money only when the busy times really are different. So measure the combined peak, not the average.
 
 That is the problem it solves. In a large system, each VM's disk is sized for that VM's worst day, so most space and speed is unused. A SAN shares it. It also feels familiar to teams from their own datacentres (iSCSI volumes, a SAN administrator's view of space) when they move to the cloud.
 
@@ -1763,7 +1779,13 @@ The lesson: **block storage over a network is only as fast as the settings on th
 
 ## Decision matrix for this chapter
 
-Keep this table open while you design. It names a first choice, a second choice and the reason.
+"Our invoices," Ashok says. "Which row?"
+
+"The third," Shweta says. "Once the policy is locked, nobody can change them. Not you, not me, not an Owner."
+
+"And if somebody types 70 years instead of 7?"
+
+"Then we pay for 70 years. That's why we test it unlocked first."
 
 Keep this one table open while you design:
 
@@ -1783,7 +1805,7 @@ Keep this one table open while you design:
 | VM database data disk | Premium SSD v2 | Ultra Disk | IOPS and throughput set separately from size |
 | Block storage shared by many servers | Elastic SAN | Managed disks | Buy for the combined peak. iSCSI to VMs, AKS and AVS (Azure VMware Solution) |
 
-This flowchart shows the same choice. It answers the first question in any design review:
+The first question in any design review is short: what is the data, and who reads it? Start there and follow the arrows:
 
 ```mermaid
 flowchart TB
@@ -1801,6 +1823,10 @@ flowchart TB
 ```
 
 ### Production checklist
+
+Amit goes through the new list with a pencil. "My first account fails at two, three and four."
+
+"And it worked every day," you say. "That's why nobody looked at it."
 
 Every storage resource at HorizonCloud must now pass this list before it goes to production:
 

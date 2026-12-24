@@ -1,33 +1,37 @@
 LabFilm.kit("azs-integration", `
 # azs-integration | 🔔 | The doorbell / and the parcel
 @title 🔔 📦
-- The doorbell rings. But a doorbell can't carry your parcel. {hop 1}
+- The bell rings. But who takes the parcel? {hop 1}
+@scene home | Raju, customer ; Geeta, customer
+Raju: I pressed "Pay". Nothing happens. {sign ⏳ Please wait}
+Geeta: Then press it again. {hop geeta}
+- So he presses it again. {sign 💳💳 Pay, pay}
+Raju: Did I pay now? Or did I pay twice? {look raju}
+@map a 🛒 Shop > b 🏭 Warehouse
+- Behind the button, the shop calls the warehouse. And it waits. {a>b stock?}
+- The warehouse is slow today. So the whole shop stands still. {no b} {shake a}
+@time Fri 18:00 🔧 Closed | +Sat 18:00 🔕 Bell stops | +Mon 09:00 🏭 Open again
+- And at the weekend, some orders only rang a bell. The warehouse was closed. {hot 1}
+- After 24 hours, the bell stops ringing. {show 2}
+- On Monday, the door opens. And nobody rings. {show 3}
+- 41 orders are gone, without a trace. {num 41 | lost orders}
 @stall
-r: At HorizonCloud, 41 orders disappeared. There was no record of them. {sign 📦 41 orders are gone}
-r: The shop had sent each order as a short notice. The warehouse was closed for repairs. {sign 🔧 Warehouse closed}
-j: Then the shop should just ring more often!
-p: If I'm not at home, who keeps the parcel? The bell? {table 🔔📦}
-@map a 🛒 Shop > b 🔔 Event Grid > c 🏭 Warehouse
-- Event Grid is the doorbell. It tells others that something happened. {a>b order}
-- It tried again and again. But the warehouse didn't answer. {no c} {b>c ring}
-- After some time it stopped, and nobody had chosen a place for failed notices. {no b}
-- So 41 orders were lost. {num 41 | lost orders}
-@map a 🛒 Shop > b 📮 Service Bus > c 🏭 Warehouse ; b > +d 🚨 Failed
-- An order isn't news. Someone must do it. So it needs a safe waiting place. {hot b}
-- Service Bus keeps it until the warehouse is ready again. {a>b order} {b>c order}
-- If an order fails many times, it goes to a side place, and someone must look there. {show d}
-- Ask this before anything else. {rule Is it a job, | or is it news?}
-@decide A customer has paid: charge and ship | 📦
-- Now you. The shop must tell the warehouse to ship an order. It must not get lost. What do you use?
-A* Service Bus, the waiting place = Good choice! Shipping is a job. It waits safely until the warehouse takes it.
-B Event Grid, the doorbell = It only says that something happened. Nobody promises to act. A is better: a safe waiting place.
-C Event Hubs, the fast stream = That's for huge numbers of tiny events, like clicks. A is better: each order must be done.
-@compare ✅ You gain | 🧾 You pay
-- Now the warehouse can be closed, and the orders wait. {left No lost orders}
-- But the answer comes later, and failed messages need an owner. {right Answers come later} {right Failed ones need an owner}
-@lesson 🔔 | A job needs a waiting place. | News needs only a bell. | The bell carries no parcel
-r: A job needs a safe waiting place.
-j: And for news, a bell is enough.
-p: Ring my bell, yes. But give the parcel to a person! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: If I'm not at home, who keeps my parcel? The bell? {table 🔔📦}
+@decide The job: ship this order | 📦
+- Now you. The warehouse must ship an order. Who carries this job?
+A Event Grid, the doorbell = It tells the news, and tries for a while. C is better: a job must wait safely.
+B Event Hubs, the fast belt = It's for millions of small facts, like clicks. C is better: each order needs somebody.
+C* Service Bus, the waiting place = Good choice! It keeps the order until the warehouse has done it.
+@map a 🛒 Shop > b 📮 Service Bus > c 🏭 Warehouse ; b > +d 🚨 Side place
+- Now the shop hands over the order, and goes on. {a>b order}
+- The warehouse takes it when it's ready. {b>c order}
+- If an order fails every time, it goes to a side place. Somebody must look there. {show d} {b>d}
+- That's the whole trick. {rule News needs a bell. | A job needs a place to wait.}
+@scene home | Raju, customer ; Geeta, customer
+Raju: Oh no. I pressed it twice again! {sign 💳💳}
+Geeta: One order, one payment. They know its number now. {sign 📦 Only one}
+@lesson 🔔 | News needs only a bell. | A job needs a place to wait. | The bell carries no parcel
+j: So first I ask: is it news, or is it a job?
+p: Ring my bell. But give the parcel to a person! {hop thing}
+- On the page, that shop has one bad day after another, Monday to Friday.
 `);

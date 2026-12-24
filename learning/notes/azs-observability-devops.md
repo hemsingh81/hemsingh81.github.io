@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How HorizonCloud chooses and sets up Azure Monitor, Log Analytics, Application Insights, Managed Grafana, managed Prometheus, Chaos Studio, App Configuration, Azure DevOps and GitHub Actions. It gives production checklists, reference designs and Bicep for each one.
 ---
 
-This chapter covers the services that watch your system, test its limits and release changes safely. Without them, you can't tell why something is slow or broken.
+Eleven people sit on one call, and they have one question. They get four different answers, and each person has a log to prove theirs. After this chapter, you can follow one request through every service. You can choose which logs to pay for, and release a change that you can take back.
 
 ## Learning objectives
 
@@ -55,8 +55,6 @@ These facts changed recently, and interviewers now expect you to know them:
 
 ## The business problem
 
-This story shows a team that couldn't tell which service was slow. It explains why you need good data before an incident.
-
 Thursday, 21:40, in the Manchester office. The load test (a test with a lot of fake traffic) graph on the big screen shows checkout at 6.1 seconds and still rising. Vikram has eleven people on a call.
 
 "Which service is slow?" he asks. Four people answer, and they name four different services. Nobody is exactly wrong.
@@ -69,13 +67,13 @@ It is month 9 at HorizonCloud. Horizon Shop takes real money in the UK and the E
 
 The payment call, the stock call and the Service Bus step each have their own logs, and nobody can join them. After four hours the team finds the cause by guessing: a limit on the number of open database connections in the stock service.
 
-**The log bill.** Two weeks later, Ashok, the FinOps analyst, points to the monitoring line on the bill. The monthly log cost (illustrative) has risen from about £900 to about £7,400. The cause is well-meant work.
+**The log bill.** A few days later, Ashok, the FinOps analyst, points to the monitoring line on the bill. The monthly log cost (illustrative) has risen from about £900 to about £7,400. The cause is well-meant work.
 
-In month 3, Amit turned on **every diagnostic setting on every resource**. He sent everything to one workspace on the Analytics plan, and turned on detailed container logs "so we never miss anything". There were no standards yet.
+In month 4, the team had an incident and no logs to explain it. So Amit turned on **every diagnostic setting on every resource**. He sent everything to one workspace on the Analytics plan, and turned on detailed container logs "so we never miss anything". There were no standards yet.
 
 Amit did exactly what the portal suggested, and the platform allowed it.
 
-**The Friday release.** On the Friday before Black Friday, a release changes the Horizon Shop basket service. A bug in the new discount code breaks checkout for 7% of users. Rolling back (returning to the old version) takes 40 minutes, because the only way to turn off the code is to deploy again.
+**The Friday release.** On a Friday two weeks before Black Friday, a release changes the Horizon Shop basket service. A bug in the new discount code breaks checkout for 7% of users. Rolling back (returning to the old version) takes 40 minutes, because the only way to turn off the code is to deploy again.
 
 The deploy pipeline signs in with a **service principal secret** (a password for an app identity), stored in three places. One copy had expired, so the first rollback attempt failed.
 
@@ -124,7 +122,7 @@ flowchart LR
 
 ## Telemetry services
 
-This section covers the services that collect and show health data.
+Four services, and one question: what is happening inside the system? They differ in what they keep and what it costs.
 
 > [!WARNING]
 > Log alerts don't work on Auxiliary / Lake tables. Keep any table that needs alerts on the Analytics plan.
@@ -133,7 +131,7 @@ This section covers the services that collect and show health data.
 
 #### What it is and the problem it solves
 
-**In plain English:** Azure Monitor is where Azure's health data goes. Log Analytics is the log database inside it that you can search. You choose what to send, how long to keep it and how often you will read it. These three choices decide both what you can see and what you pay.
+**In plain English:** Azure Monitor is where Azure's health data goes. Log Analytics is the log database inside it that you can search. You choose what to send, how long to keep it and how often you will read it. These three choices decide both what you can see and what you pay. For example, on the Analytics plan, a health check that nobody reads costs as much per gigabyte as the error that wakes Ritu.
 
 **Azure Monitor** is not one product. It is the family name for everything Azure uses to collect, store, study and act on telemetry. This includes platform metrics, activity logs, resource logs, alerts, action groups (who gets told), workbooks, and the agents and pipelines that feed them.
 
@@ -146,7 +144,7 @@ Most teams use **Log Analytics** every day. A **Log Analytics workspace** is a l
 - A **Data Collection Rule (DCR)** is the valve and filter on each pipe. It decides which water flows, cleans it on the way and sends it to the right tank.
 - The **table plan** is the tank you choose: a kitchen tap (Analytics), a garden tank (Basic) or a large lake outside town (Auxiliary / Lake).
 
-The comparison is not perfect. Water you do not use can go back down the drain for free. Log data on the Analytics plan is charged as soon as it arrives. So the cheapest litre is the one the DCR stops at the valve.
+But water you do not use can go back down the drain for free. Log data on the Analytics plan is charged as soon as it arrives. So the cheapest litre is the one the DCR stops at the valve.
 
 The problem it solves is simple. Without one central place for logs and metrics, every incident means searching across many portal pages. Nothing can alert on two signals together. The problem it *creates* is cost. HorizonCloud's £7,400 bill is the usual first-year mistake.
 
@@ -173,6 +171,12 @@ Do not use it, or do not use the Analytics plan, when:
 - there is **a lot of data that is rarely read**, such as detailed debug logs, firewall flow logs or raw CDN access logs. Put these on Basic or Auxiliary / Lake, or remove them in the DCR so they never arrive.
 - the data is **metrics**. Platform metrics are already collected without a workspace. Prometheus metrics belong in an Azure Monitor workspace, not in a Log Analytics table.
 - you need to **study business events over years**. That is a data platform job, covered with Fabric and Databricks in [Chapter 8](#azs-ai-data).
+
+"So sending everything was wrong?" Amit asks.
+
+"Not for every table," Ritu says. "Who read the health checks of the old staging app last month?"
+
+"Nobody. I'd forgotten that the app was still running."
 
 How it compares with related services:
 
@@ -407,7 +411,7 @@ Nobody blamed Amit. The standard did not exist when he made the choice, and now 
 - **traces** (log lines);
 - **custom events and metrics**.
 
-It joins them with one shared **operation ID**, so you can follow one user's checkout through six services. From this data it gives you the application map, transaction search, failure and performance views, availability tests and live metrics.
+It joins them with one shared **operation ID**, so you can follow one user's checkout through six services. For example, Raju's order carries the same ID in the basket, the stock check and the payment call. From this data it gives you the application map, transaction search, failure and performance views, availability tests and live metrics.
 
 **An everyday comparison:** a parcel tracking system. Every parcel (a request) gets a tracking number (the trace ID). Every depot (a service) scans it in and out (spans, the timed steps of a trace).
 
@@ -415,7 +419,7 @@ A customer says "my parcel is late". You do not phone every depot. You type the 
 
 In the Black Friday practice, HorizonCloud hunted for four hours because it was like a parcel company with no tracking numbers.
 
-The comparison is not perfect. A courier scans every parcel. Application Insights usually **samples** (keeps only some journeys, each one whole or not at all). So "No trace found" can mean "not sampled", not "it never happened".
+But a courier scans every parcel, and Application Insights usually **samples** (keeps only some journeys, each one whole or not at all). So "No trace found" can mean "not sampled", not "it never happened".
 
 Two facts shape every design today:
 
@@ -458,6 +462,10 @@ Application Insights compared with related tools:
 | "Why was this one checkout slow?" | Best: shows the whole transaction from start to end | Cannot answer: it has no data per request | Possible if you join by hand |
 | "What's p99 latency per route over 30 days?" (the time that 99% of requests beat) | Good, but sampling makes it less exact | Best, if you send histograms (value counts in ranges) | Expensive with large volumes |
 | "Is the node pool out of memory?" | Wrong tool | Best | Container insights tables |
+
+Vikram likes what he sees. "Can I also use it to count today's orders?"
+
+"No," you say. "It keeps only some journeys, so it would count only some orders. Ask the orders database."
 
 > **Know the limit:** Application Insights only sees what code with monitoring saw. A step that loses the trace ID, or an outside API you cannot add monitoring to, shows as one dependency step with no details. Sampled data only answers "how often?" roughly. Never use it to count bills or as audit proof.
 
@@ -503,7 +511,7 @@ flowchart LR
   APPI --> LAW["Log Analytics"]
 ```
 
-This is how one checkout trace is joined together:
+Follow the ID, not the arrows. It even survives the message queue:
 
 ```mermaid
 sequenceDiagram
@@ -648,7 +656,7 @@ The Shop API team ran its own Grafana on a VM. Horizon Insights used a notebook.
 
 Managed Grafana is the shared wall. Every screen reads from the real data sources, and everyone sees the same numbers.
 
-The comparison is not perfect. The screens store nothing. Every panel is a live query against Log Analytics or an Azure Monitor workspace. So a wall of busy screens sends many queries, which can cost money.
+But these screens store nothing. Every panel is a live query against Log Analytics or an Azure Monitor workspace. So a wall of busy screens sends many queries, which can cost money.
 
 It solves two problems at once:
 
@@ -678,6 +686,10 @@ Use **Azure Monitor workbooks** instead when:
 - you want interactive troubleshooting guides with input choices, stored next to the resources in the portal.
 
 Use **Power BI or Fabric** when the readers are business people. A board report about weekly orders is not an operations dashboard.
+
+Sunita sees the shared wall and wants one too. "But with the weekly orders, please."
+
+"Then you want Power BI," Ritu says. "Your number changes once a week. This wall asks again every 30 seconds."
 
 > **Interview tip:** A strong answer separates **operations** dashboards from **business** dashboards. Operations dashboards use Grafana or workbooks, update in seconds to minutes and are for engineers. Business dashboards use Power BI, update in hours to days and are for managers. If you mix them, you get slow operations dashboards or expensive business ones.
 
@@ -813,7 +825,7 @@ Moving to Managed Grafana with a managed identity removed the secret completely.
 
 **In plain English:** Prometheus records numbers over time, such as requests, errors, memory and queue length. It takes a reading every few seconds. The managed service keeps the Prometheus way of collecting and searching. Azure stores the numbers for 18 months, so you do not have to.
 
-**Prometheus** is the open-source standard for metrics in the Kubernetes world. Services publish counters (totals that only go up), gauges (values that go up and down) and histograms (counts in ranges). A scraper (collector) reads them every few seconds. You search them with **PromQL**.
+**Prometheus** is the open-source standard for metrics in the Kubernetes world. Services publish counters (totals that only go up), gauges (values that go up and down) and histograms (counts in ranges). For example, orders placed are a counter, and baskets open right now are a gauge. A scraper (collector) reads them every few seconds. You search them with **PromQL**.
 
 Running Prometheus yourself at large scale is hard. Storage fills up. High availability needs extra tools. Keeping data for a long time needs another system.
 
@@ -825,7 +837,7 @@ This is a store built for Prometheus metrics that keeps data for **18 months**. 
 
 The managed service is a national weather archive. You take readings the same way. The archive keeps them safe for longer, and answers questions in the same language.
 
-The comparison is not perfect. This archive charges for every reading it stores. Adding a new label (a tag on a metric) is like adding new weather stations. You pay for every one, whether anyone looks or not.
+But this archive charges for every reading it stores. Adding a new label (a tag on a metric) is like adding new weather stations. You pay for every one, whether anyone looks or not.
 
 Where the data comes from:
 
@@ -857,6 +869,10 @@ How it fits with what you already have:
 | Self-hosted Prometheus in the cluster | Clusters with no internet connection, or a team that needs unusual data collectors and only short retention |
 | Container insights logs in Log Analytics | Container output and Kubernetes events. These are *logs* and belong there. |
 | Application Insights metrics | Request metrics for your app when you do not run Prometheus at all |
+
+"We have no cluster," Ashok says. "So why is this on my list?"
+
+"You pay for data sent in and for queries," Ritu says. "Today there is neither. But when the first cluster comes, nobody has to invent the standard on a Friday evening."
 
 > **Know the limit:** Prometheus answers "how many, how fast, how full?" across many requests. It cannot answer "which user?" or "which order?", and a counter never tells you *why*. `rate()` (change per second) also needs at least two readings in its time window. So a 1-minute rate on a 60-second scrape is mostly noise. The usual rule is a window of four scrape intervals or more.
 
@@ -911,7 +927,7 @@ flowchart LR
 
 #### Worked example: counting series before they cost money
 
-This is the month-10 incident in numbers, all illustrative. Learn's `video_play_seconds` is a histogram with 10 buckets. So each set of labels creates 12 series: one for each bucket, plus `_sum` and `_count`.
+This is the month-14 incident in numbers, all illustrative. Learn's `video_play_seconds` is a histogram with 10 buckets. So each set of labels creates 12 series: one for each bucket, plus `_sum` and `_count`.
 
 | Labels | Combinations | Series | Samples a day at a 30 s scrape |
 |---|---|---|---|
@@ -999,7 +1015,7 @@ The fix was to remove the label at the source and keep per-user detail in traces
 
 ## Resilience and configuration services
 
-This section covers testing failure on purpose and keeping settings in one place.
+One of these services breaks things on purpose. The other one turns a broken thing off in seconds.
 
 ### Azure Chaos Studio
 
@@ -1013,13 +1029,13 @@ This section covers testing failure on purpose and keeping settings in one place
 - add network delay or block access to a dependency;
 - fail over a Cosmos DB account (switch it to another region) or load the CPU heavily.
 
-Then you watch whether your retries, health checks, autoscalers and alerts really do their jobs.
+Then you watch whether your retries, health checks, autoscalers and alerts really do their jobs. For example, you stop a third of the video servers and look whether any job is lost.
 
 **An everyday comparison:** a fire drill. You do not wait for a real fire to find out that the fire door is stuck and nobody knows where to meet. You pick a quiet Tuesday, tell everyone it is a drill, ring the alarm and time how long it takes to leave.
 
 Chaos Studio is the alarm button. Its rule is that the drill stops as soon as anything goes worse than expected.
 
-The comparison is not perfect. A fire drill uses a pretend fire. Chaos Studio starts a real one. A VM you shut down really shuts down, and a Cosmos DB failover really happens. So the stop rule and the identity's RBAC scope (what it may touch) really matter.
+But a fire drill uses a pretend fire, and Chaos Studio starts a real one. A VM you shut down really shuts down, and a Cosmos DB failover really happens. So the stop rule and the identity's RBAC scope (what it may touch) really matter.
 
 In the classic model, the service has three parts:
 
@@ -1035,9 +1051,9 @@ This is what is new and what is not, as of late 2026:
 | **Workspaces and scenarios** | **Generally available** (preview from July 2026; GA per Learn, November 2026). The Chaos Studio extension for AKS is still in preview. This is a newer way to organise chaos work. Scenarios bundle fault steps, and workspaces group them with their targets. Shape only, so check the current docs for the resource model. |
 | `az chaos` CLI | **Preview** (July 2026). |
 | Classic **experiments** | Still work, but only get **critical fixes**. |
-| GA of workspaces and scenarios | Other sources reported "late 2026". This is not confirmed, so check the current docs. |
+| GA of workspaces and scenarios | Learn shows GA since November 2026. Check the current docs for your region. |
 
-> **Watch out!** "Critical fixes only" is a warning sign, not a deadline. If only classic experiments are GA in your region, build your first game days (planned failure practice) on them. Keep them as code. Then you can move them to workspaces and scenarios when those reach GA, without building them again by hand.
+> **Watch out!** "Critical fixes only" is a warning sign, not a deadline. If only classic experiments are GA in your region, build your first game days (planned failure practice) on them. Keep them as code. Then you can move them to workspaces and scenarios when your region has them, without building them again by hand.
 
 #### When to use it and when not
 
@@ -1052,6 +1068,14 @@ Do not use it when:
 - you have **no steady-state metric** (a number for normal behaviour). If you cannot say in numbers what "healthy" looks like, you cannot tell if the experiment caused harm. Build the SLOs first;
 - you have **no stop condition**. Every experiment needs a stop rule and a person watching it;
 - the system has a **single point of failure by design** (one part whose failure stops everything). Chaos will only confirm what you know. Fix the design first.
+
+"You want to switch off our own servers?" Sunita asks. "On purpose?"
+
+"In staging, on a quiet Tuesday," Ritu says. "With a stop rule, and with a person watching."
+
+"And if something breaks?"
+
+"Then we found it before Black Friday did."
 
 Chaos Studio compared with other options:
 
@@ -1109,7 +1133,7 @@ flowchart LR
   ALERT -->|"page"| ENG
 ```
 
-This is the game-day loop that HorizonCloud runs every month:
+HorizonCloud runs this loop every month. One of the two ways out of Observe is the stop button:
 
 ```mermaid
 stateDiagram-v2
@@ -1256,7 +1280,7 @@ The fix was one line in the probe. Finding it in staging on a Tuesday cost nothi
 
 **Azure App Configuration** is a managed store for **application settings and feature flags**. Without it, settings are built into each container image or spread over many app settings pages. With it, every service reads from one place.
 
-It filters by **key prefix** (the start of the name) and **label** (HorizonCloud uses labels for environments: `dev`, `stg`, `prod`). It adds four things that plain app settings do not have:
+It filters by **key prefix** (the start of the name) and **label** (HorizonCloud uses labels for environments: `dev`, `stg`, `prod`). For example, the prefix `Shop:` with the label `prod` gives you only the live settings of the shop. It adds four things that plain app settings do not have:
 
 - **Feature flags.** They have filters for a percentage rollout, time windows and chosen users or groups. Apps read them with the Microsoft Feature Management libraries.
 - **Key Vault references.** A setting can hold a *pointer* to a Key Vault secret, not the secret itself. The app follows the pointer with **its own identity**. App Configuration never sees the secret value.
@@ -1267,7 +1291,7 @@ It filters by **key prefix** (the start of the name) and **label** (HorizonCloud
 
 It is one place to change the temperature, with a main switch for each floor (feature flags). Next to it is a locked key cabinet (Key Vault) that the panel can point to but never opens itself.
 
-The comparison is not perfect. A building panel switches the lights off at once. An app only notices at its next refresh. So "off" really means "off within one refresh interval, one app copy at a time".
+But a building panel switches the lights off at once, and an app only notices at its next refresh. So "off" really means "off within one refresh interval, one app copy at a time".
 
 This service would have saved HorizonCloud's Friday release. With the new discount code behind a feature flag, the fix is to turn one flag off. That takes seconds, with no new deploy and no pipeline password.
 
@@ -1333,6 +1357,10 @@ App Configuration compared with related options:
 | Feature flags | Every risky change is released behind a flag. Every flag has an owner and a removal date. Kill switches for payment, discount and AI features. |
 | Cost traps | Apps that check every second, instead of using a sentinel key and a sensible refresh time. One store per microservice. Premium for a store used by three apps. |
 
+"Why does an on/off switch need a removal date?" Ashok asks.
+
+"Because in a year, nobody will know what it turns off," Amit says. "And nobody will dare to try."
+
 > **Watch out!** A broken Key Vault reference fails *in the app*, at startup or refresh, not in App Configuration. If the app's identity has no access to the vault, App Configuration still returns the reference. Then the provider throws an error when it tries to follow it. Test this path in staging with the real identity.
 
 #### Reference architecture
@@ -1361,7 +1389,7 @@ flowchart LR
   APPC --> EG
 ```
 
-This is how a feature flag kill switch works:
+The engineer does one thing, at the very top. The shopper at the bottom notices nothing:
 
 ```mermaid
 sequenceDiagram
@@ -1391,7 +1419,7 @@ The same discount bug, released two ways. The times are illustrative:
 | Shoppers back on the old code | About 16:42 | About 16:05. Each app copy sees the change at its next refresh, within 30 seconds. |
 | Code changes needed to recover | A new deploy | None |
 
-The bug still needed a proper fix on Monday. But the time shoppers could hit it fell from 40 minutes to about three. The share of shoppers affected fell from everyone to a tenth.
+The bug still needed a proper fix on Monday. But the time shoppers could hit it fell from 40 minutes to about three. The share of shoppers who got the new code fell from everyone to a tenth.
 
 #### Configure it
 
@@ -1495,7 +1523,7 @@ App Configuration returned the reference. The provider tried to follow it, and K
 
 ## Delivery platform services
 
-This section compares the two tools that take code from a change request to production.
+Both tools carry a change from a laptop to production. On a bad Friday, they must also carry it back.
 
 ### Azure DevOps vs GitHub Actions
 
@@ -1522,7 +1550,7 @@ The new way works like this:
 
 There is nothing to steal and nothing to change regularly.
 
-The comparison is not perfect. A hotel desk only looks quickly at your booking. Entra compares the exact words. So a booking for a branch instead of an environment is refused, even when everything else is right.
+But a hotel desk only looks quickly at your booking, and Entra compares the exact words. So a booking for a branch instead of an environment is refused, even when everything else is right.
 
 These facts about federation are confirmed for 2026:
 
@@ -1541,6 +1569,14 @@ Neither choice is wrong. Only the reasons can be wrong. These are the signals Ho
 | You need many ready-made deployment **checks** (business hours, an Azure Monitor alert query, a call to a REST API or Azure Function, required templates) without writing your own | **Azure DevOps** environments |
 | Open-source or inner-source (open inside the company) work across many teams and organisations | **GitHub** |
 | A mix of both | Both can exist together: Azure Boards links to GitHub commits and PRs. But pick **one main deployment system** for each workload. |
+
+"So which one is better?" Vikram asks.
+
+"Where does our code live?" you ask back.
+
+"On GitHub."
+
+"Then start there. The security works the same way in both."
 
 Microsoft still invests in both. Most new developer features appear in GitHub first. Azure DevOps is still supported. Check the current roadmaps before you bet ten years on either one.
 
@@ -1750,9 +1786,7 @@ Ritu's standard now says: production federated credentials name the **environmen
 
 ## Decision matrix for this chapter
 
-This table matches each question to the service that can answer it.
-
-You rarely have to pick only one of these services. The skill is to know which question each one answers, and where each signal or change belongs.
+You rarely have to pick only one of these services. The skill is to know which question each one answers, and where each signal or change belongs. For example, a trace tells you where checkout is slow, and a flag turns the new code off.
 
 | Question you're asking | First choice | Runner-up | Why |
 |---|---|---|---|
@@ -1769,7 +1803,7 @@ You rarely have to pick only one of these services. The skill is to know which q
 | "Deploy to Azure without stored secrets" | OIDC federation (either platform) | Secret-based service principal | Short-lived tokens, nothing to change regularly |
 | "Gate production deploys" | GitHub environment with required reviewers, or Azure DevOps environment with approvals and checks | Manual process | It leaves proof, and the federated subject links tokens to the gate |
 
-This map of signals keeps the bill sensible:
+Ask what kind of signal it is before you ask where to send it:
 
 ```mermaid
 flowchart TD
@@ -1794,7 +1828,7 @@ flowchart TD
   AUD --> LA2
 ```
 
-This shows how the status of these services has changed, so you can tell how old a blog post is:
+Is a blog post older than one of these dates? Then check it before you copy it:
 
 ```mermaid
 timeline
@@ -1824,7 +1858,11 @@ Use a DCR to drop debug-level player logs completely. Write down that the error-
 
 ### Production checklist
 
-A one-page summary of everything above, in the order Ritu's platform review checks it:
+A one-page summary of everything above, in the order Ritu's platform review checks it.
+
+"Do I need a tick in every box?" Amit asks.
+
+"A tick or a reason," Ritu says. "An empty box with a reason is a decision. An empty box without one is a surprise."
 
 **Telemetry**
 

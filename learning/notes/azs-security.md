@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Horizon Learn's first large business buyer sends a 140-question security questionnaire. HorizonCloud then chooses and sets up its identity, secrets, security checking and governance services. It covers Microsoft Entra ID, Entra External ID and the end of sale of Azure AD B2C, managed identities (system-assigned and user-assigned) with workload identity federation, Azure Key Vault with RBAC by default from API 2026-02-01 and the 2027-02-27 retirement of older control-plane APIs, Managed HSM, Defender for Cloud plans, Azure Policy, and Microsoft Purview after its data governance features retire.
 ---
 
-This chapter shows how to control who gets in, protect secrets and prove that your setup is safe. Auditors, customers and attackers will all ask about these things.
+A customer sends you a form with 140 rows. One column has the name "Evidence". It doesn't want a promise, it wants proof. After this chapter you can control who gets in, protect the few secrets that must exist, and stop unsafe changes. And you can show how you know it, row by row.
 
 ## Learning objectives
 
@@ -18,7 +18,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This chapter covers seven services. They answer four questions about your Azure estate (everything you run in Azure). Every auditor, customer and attacker will ask them.
+Seven services answer four questions about your Azure estate (everything you run in Azure). Auditors and customers ask these questions politely. Attackers don't ask, they try.
 
 1. **Who are you?** This is identity for people. **Microsoft Entra ID** handles your staff, admins and partners. **Microsoft Entra External ID** handles your customers. The older customer service, Azure AD B2C, has not accepted new customers since **1 May 2025**.
 2. **What runs as whom?** This is identity for workloads (your apps and jobs). **Managed identities** give every app, function and pipeline an identity. There is no secret that can leak. **Workload identity federation** (trust between identity systems, without a password) gives the same to GitHub Actions, Kubernetes pods and other clouds.
@@ -80,13 +80,15 @@ flowchart LR
 
 ## The business problem
 
-This story starts with a security questionnaire that asks for proof. The team has to show what protects its data.
-
 Tuesday, 08:50. Sunita forwards an email. The subject says "Vendor security assessment: please complete within 15 working days".
 
 The attachment is a spreadsheet with 140 rows and a column called **Evidence** (proof). Her note on top says only: "This is the pilot. Can we answer it honestly?" Nobody in the Manchester office is sure.
 
-That is the honest answer, and this chapter starts there.
+"We can write 'yes' in most of the rows," says Vikram.
+
+Shweta scrolls to the right. "And in the next column, they ask how we know."
+
+That's where this chapter starts.
 
 It is month 6. Horizon Learn is HorizonCloud's video learning product. It has just won its first large business pilot (a trial). A large UK insurer wants 8,000 employees to take compliance training (required rule training) on the platform.
 
@@ -156,7 +158,7 @@ It signs people in and applies your sign-in rules. It issues tokens that every M
 - **Tokens** are visitor passes. Every room (every app and API) checks the pass before it lets you in.
 - **Privileged Identity Management (PIM)** is the key cabinet. You sign out the master key for one hour, with a reason. It returns automatically.
 
-The comparison is not perfect. A building badge works until someone takes it back. Entra's tokens expire on their own. With CAE (Continuous Access Evaluation, live re-checking), a disabled account loses access within minutes. So removing access depends on token lifetimes and events, not on collecting a badge.
+But a building badge works until someone takes it back. Entra's tokens expire on their own. With CAE (Continuous Access Evaluation, live re-checking), a disabled account loses access within minutes. For example, somebody leaves the company at noon. Nobody has to collect a badge at the door. You disable the account.
 
 Without Entra ID, each app keeps its own password list. People who leave the company keep access somewhere. MFA is used in some places and not others. Nobody can answer "who can reach production?" in one place. Entra ID solves this.
 
@@ -267,6 +269,10 @@ The first question asks: "Do your staff sign in with phishing-resistant MFA, and
 | Break-glass | None | 2 cloud-only accounts with FIDO2 keys, and an alert on every sign-in | Alert rule and a test sign-in record |
 | Legacy authentication | Unknown | Blocked | Sign-in log query that shows zero legacy sign-ins |
 
+"So I'm not an owner any more?" asks Vikram.
+
+"You can be one for two hours," says Shweta. "You write down why, and a second person says yes."
+
 How you roll it out matters as much as the settings. Every policy ran in report-only for 7 days first. The "would have blocked" list showed three people who only had SMS set up. It also showed one forgotten mailbox that used basic SMTP authentication (old email sign-in) for a printer.
 
 The team fixed all four before turning the rules on. So on switch-on day, nobody raised a helpdesk ticket.
@@ -351,7 +357,7 @@ az rest --method put \
 
 #### Field notes
 
-> **War story:** In month 3, a nightly job stopped on a Saturday. It sent Horizon Shop's orders to the warehouse partner. The app registration that called the partner's API used a client secret. Amit had created it in the first week, to expire after 12 months. Nobody owned the app registration, and nobody got a warning. The fix took ten minutes. Finding the cause took four hours.
+> **War story:** In month 3, a nightly job stopped on a Saturday. It sent Horizon Shop's orders to the warehouse partner. The app registration that called the partner's API used a client secret. Amit had created it in the first week, to expire after 60 days. Nobody owned the app registration, and nobody got a warning. The fix took ten minutes. Finding the cause took four hours.
 >
 > HorizonCloud now has a rule: new app registrations get no secrets at all. Two older ones still need a certificate. Each has two named owners and an alert 30 days before expiry.
 
@@ -393,9 +399,13 @@ You can set it up in two ways:
 
 They walk in, get a loyalty card in a minute and walk out. You would not use one door for both.
 
-The comparison is not perfect. A store's two doors lead into the same building. The two tenants are separate buildings. A staff account does not exist in the customer tenant. Conditional Access in one tenant has no effect in the other.
+But a store's two doors lead into the same building. The two tenants are separate buildings. A staff account does not exist in the customer tenant. Conditional Access in one tenant has no effect in the other.
 
 It solves the problem that Amit solved by hand. That means password storage, password reset, lockout, MFA, social sign-in, account deletion and breach response. These are hard to build and risky to own. External ID makes them Microsoft's job and gives your app standard OpenID Connect tokens.
+
+"But my login works," says Amit.
+
+"It does, and the code is careful," says Shweta. "But if that table gets out one night, who writes to 40,000 shoppers?"
 
 **What happened to Azure AD B2C?** It was the older customer identity service. This is its status:
 
@@ -422,7 +432,7 @@ Don't use it when:
 - you are an **existing B2C customer with many Identity Experience Framework custom policies** (complex custom sign-in rules). Stay on B2C until External ID can do what those policies do. Check Microsoft's current feature comparison and migration guide. Plan the move well before 2030;
 - you need one identity platform across several clouds, with features External ID does not offer. Other CIAM products exist. Then you choose by features and contracts, not by Azure.
 
-**Compared with related options:** the workforce tenant is for people you employ or hire on contract. The external tenant is for people you sell to. B2B is for people you work with who already have an identity somewhere else.
+**Compared with related options:** the workforce tenant is for people you employ or hire on contract. The external tenant is for people you sell to. B2B is for people you work with who already have an identity somewhere else. For example, Amit is the first kind, a shopper is the second, and an engineer from the video encoding agency is the third.
 
 > **Know the limit:** External ID removes password storage, not identity work. You still own the data you collect and the promise to delete it. You still own fraud at sign-up and the API that a custom extension calls. It also does not move users for you. Moving 40,000 shoppers is your project, with your switch-over plan.
 
@@ -481,7 +491,7 @@ flowchart LR
   extid --> la
 ```
 
-Amit's 40,000 shoppers are in the home-grown table. Moving them is a separate project. The diagram shows the path HorizonCloud chose.
+Amit's 40,000 shoppers are in the home-grown table. Moving them is a separate project.
 
 Can External ID check old password hashes at first sign-in ("just-in-time" password migration)? This depends on what your tenant supports today, so check the current docs. HorizonCloud planned the simpler path. Create all users in bulk without passwords. Then ask each shopper to set a new one using a one-time passcode.
 
@@ -601,7 +611,7 @@ A **managed identity** is an identity in Entra ID that belongs to an Azure resou
 
 A connection string in an app setting is the opposite. It is like cash in the car's glovebox. Anyone who opens the door can take it.
 
-The comparison is not perfect. A toll tag only pays tolls. A managed identity opens whatever its roles allow. So anything that can run code on that resource can use it, such as a hacked package or a debug console.
+But a toll tag only pays tolls. A managed identity opens whatever its roles allow. So anything that can run code on that resource can use it, such as a hacked package or a debug console.
 
 There are two kinds:
 
@@ -649,7 +659,7 @@ Do not rely on them when:
 - the target is an **outside API that only accepts its own API key**, such as the payment provider or the email service. The key still has to exist. The managed identity reads it from Key Vault (see the next section).
 - the workload runs **on your own servers without an OIDC issuer** (a service that creates identity tokens). Azure Arc-enabled servers (your servers, managed from Azure) get a managed identity. This is often the cleanest answer. Otherwise, use a service principal with a certificate, never a secret.
 
-**System-assigned or user-assigned?** The table gives the short answer:
+**System-assigned or user-assigned?** Read the fourth row first. It's the one that surprises people:
 
 | Question | System-assigned | User-assigned |
 |---|---|---|
@@ -685,6 +695,12 @@ HorizonCloud's rule: **one user-assigned identity per app per environment**. The
 | Policy | Audit or block resources that still allow local auth, and app registrations that have client secrets |
 | HA | Nothing to set up. Managed identities go where the resource goes. |
 | Cost traps | Managed identities are free. The real cost is role assignments left behind and wide roles that nobody reviews. |
+
+"Learn uses a managed identity now," says Amit. "So this row is green."
+
+"And the old account key?" asks Shweta. "Does it still work?"
+
+Amit tries it. It does.
 
 > **Aha!** Picture a Storage account with a managed identity and shared key access still on. It is like a fingerprint lock on a door with a key under the mat. The audit question is never "do we use managed identity?". It is "**is there any other way in?**"
 
@@ -870,7 +886,7 @@ Another common failure is a wrong subject in a federated credential. It says `re
 
 If someone empties a box by mistake, the bank keeps the contents aside for weeks (soft delete). If you asked for it, the bank will not destroy anything early, even if the account owner asks (purge protection).
 
-The comparison is not perfect. A bank gives you what is in your box. For HSM-protected keys, Key Vault never does. Your app sends data in and gets the result back. The key never leaves.
+But a bank gives you what is in your box. For HSM-protected keys, Key Vault never does. Your app sends data in and gets the result back. The key never leaves.
 
 There are four related products. Your first decision is which one to use:
 
@@ -894,6 +910,8 @@ These facts change your templates:
 - **Existing vaults do not change.**
 - **All control-plane API versions before 2026-02-01 retire on 27 February 2027.** The **data plane is not affected**, so apps that read secrets keep working. What breaks is anything that *creates or updates* vaults with an old API version: Bicep, Terraform, scripts, or the portal extension in old tools.
 - The tools that use the new default are **Azure CLI 2.90+** and **Az PowerShell 16.3+**.
+
+For example, take a morning in March 2027. The Shop still reads the payment partner's key, and customers notice nothing. But a pipeline with an old template can't create the vault for the next product.
 
 > **Watch out!** Write `enableRbacAuthorization: true` in every template, even though new vaults now use it by default. Then a redeploy never depends on the API version or the default. Suppose a template without this setting redeploys an old access-policy vault. Check the current docs for what happens then. Do not find out in production.
 
@@ -947,7 +965,13 @@ Don't use it when:
 
 **Managed HSM or Key Vault Premium?** Choose Premium unless you have a specific need for your own dedicated hardware or control of the security domain. Managed HSM has a fixed hourly price for the pool, even when you do not use it.
 
-It also adds a duty. If you lose the security domain and the required number of its keys, nobody can recover what is in the HSM.
+"They ask about keys," says Vikram. "Let's take the biggest one."
+
+"It also costs money at night," says Ashok. "Do they ask for hardware of our own?"
+
+Shweta reads the row again. They ask where the keys are, who can delete them, and if you can undo it.
+
+Managed HSM also adds a duty. If you lose the security domain and the required number of its keys, nobody can recover what is in the HSM.
 
 ```mermaid
 flowchart TD
@@ -1139,13 +1163,11 @@ resource vault 'Microsoft.KeyVault/vaults@2026-02-01' = {
 1. **Cloud security posture management (CSPM)** answers "is everything set up safely?". It keeps checking your resources against a benchmark (a standard checklist). It gives you a **secure score**, lists recommendations (suggested fixes) and links findings to legal and industry standards.
 2. **Cloud workload protection (CWP)** answers "is something attacking us right now?". Separate plans watch servers, containers, storage, databases, APIs, Key Vault, App Service and AI services. They raise **security alerts**.
 
-**An everyday comparison:** a building. CSPM is the building inspector who walks round once a day with a checklist. The fire door on floor 3 is held open.
+**An everyday comparison:** a building. CSPM is the building inspector who walks round once a day with a checklist. The fire door on floor 3 is held open. The alarm panel on floor 5 has no battery.
 
-The alarm panel on floor 5 has no battery. CWP is the guard on each floor who reacts when someone really tries a door at 03:00. You need the inspector everywhere.
+CWP is the guard on each floor who reacts when someone really tries a door at 03:00. You need the inspector everywhere. You hire guards for the floors that hold something valuable.
 
-You hire guards for the floors that hold something valuable.
-
-The comparison is not perfect. This inspector writes the report but never fixes the door. This guard sounds the alarm but does not chase anyone. Policy and your teams do the fixing. Sentinel and the on-call team do the chasing.
+But this inspector writes the report and never fixes the door. And this guard sounds the alarm and doesn't chase anyone. Policy and your teams do the fixing. Sentinel and the on-call team do the chasing.
 
 These are the plans:
 
@@ -1177,9 +1199,13 @@ Do not use it as:
 - **An enforcement tool** (one that forces rules). Defender *recommends*. **Azure Policy** *enforces*. Defender's benchmark is itself delivered as a Policy initiative (a group of policies). But making a recommendation "deny" is a Policy decision.
 - **A reason to turn everything on in dev.** Say you turn on Defender for Servers Plan 2 on 60 short-lived dev VMs. You get a large bill that you could easily avoid.
 
+"So when Defender sees an open storage account, it closes it?" asks Amit.
+
+"No, it tells us," says Shweta. "Then one of us has to stand up and close it."
+
 If you already use another company's CNAPP (cloud protection platform), decide on purpose. Keep Foundational CSPM, because it is free and works with Azure tools. Do not pay twice for the same workload protection.
 
-> **Know the limit:** Defender tells you what is wrong and what looks like an attack. It does not stop a bad deployment, and it does not handle the response for you. The secure score measures how much of a checklist you meet, not how safe you are. A score of 78% with the wrong 22% missing can be worse than 60%. It also only sees the subscriptions and workloads where its plans are on.
+> **Know the limit:** Defender tells you what is wrong and what looks like an attack. It does not stop a bad deployment, and it does not handle the response for you. The secure score measures how much of a checklist you meet, not how safe you are. A score of 78% with the wrong 22% missing can be worse than 60%. For example, the missing part may be the one storage account that everybody can read. It also only sees the subscriptions and workloads where its plans are on.
 
 **Edge cases and exceptions:**
 
@@ -1377,9 +1403,11 @@ In a landing zone, you normally do not run these for each subscription. The Azur
 - An inspector reports some things afterwards (`audit`).
 - Some things are fixed automatically, like the council fitting a smoke alarm in every new house (`deployIfNotExists` and `modify`).
 
-The comparison is not perfect. A planning office reads each request once. Policy also checks everything already built, on a schedule. A rule you assign today can make hundreds of old resources non-compliant overnight, even though nobody changed them.
+But a planning office reads each request once. Policy also checks everything already built, on a schedule. A rule you assign today can make hundreds of old resources non-compliant overnight, even though nobody changed them.
 
 There are **11 effects** (actions a rule can take): `addToNetworkGroup`, `append`, `audit`, `auditIfNotExists`, `deny`, `denyAction`, `deployIfNotExists`, `disabled`, `manual`, `modify` and `mutate`. (`addToNetworkSecurityGroup` does not exist. The real effect is `addToNetworkGroup`, used by Azure Virtual Network Manager.)
+
+For example, a new storage account arrives with public access and without a cost tag. A `deny` rule refuses it. A `modify` rule adds the tag. An `audit` rule lets it pass and writes it down.
 
 Azure checks them in a fixed order: `disabled`, then `append` and `modify`, then `deny`, then `audit`, then `manual`, then `auditIfNotExists`, and `denyAction` last. After the resource provider (the Azure service that creates it) succeeds, `auditIfNotExists` and `deployIfNotExists` run.
 
@@ -1507,7 +1535,9 @@ The field notes below describe a failure on a Friday in month 6. After it, Ritu 
 | Week 3, Tuesday 10:00 | Announce it, then change the parameter to `Deny` | One line in the parameter file |
 | Week 4 | First real block: a new test account in a feature branch | The error message names the policy, and its description links to the how-to page. Fixed in ten minutes. |
 
-This was the same rule that caused the Friday failure. The rollout was different, so nothing went wrong.
+"More than three weeks, for one rule?" asks Vikram.
+
+"Last time we did it in one Friday evening," says Ritu. "You remember the Friday evening."
 
 #### Configure it
 
@@ -1634,7 +1664,7 @@ az policy state trigger-scan --resource-group rg-horizon-shop-prod-uks
 2. **The archive and evidence room (compliance).** This department keeps the records an auditor or investigator asks for. **Audit** records what users and admins do. The wider Purview compliance family also includes eDiscovery (legal search), data lifecycle and records management, Insider Risk Management, Communication Compliance and Compliance Manager.
 3. **The catalogue room (data governance).** This holds the **Unified Catalog**, the **Data Map**, workflows and the classic Azure Purview governance screens. It is a list of every dataset with its owner, business terms, lineage (where the data came from) and data quality.
 
-The comparison is not perfect. In a records office, a clerk reads every page before stamping it. Purview's automatic classification looks for patterns. So it misses personal data that does not look like a pattern. It also flags numbers that only look like one. Labels chosen by people still matter.
+But a real clerk reads every page before stamping it. Purview's automatic classification looks for patterns. So it misses personal data that does not look like a pattern. It also flags numbers that only look like one. Labels chosen by people still matter.
 
 **The catalogue room is closing.** Here are the exact facts:
 
@@ -1757,7 +1787,9 @@ The insurer's HR team sends Horizon Learn a list of 600 employees. By mistake, i
 | Weeks 3 to 4 | Policy tips | A warning before sending: "This contains UK National Insurance numbers" | Matches, plus whether the agent ignored the warning and why |
 | Week 5 onwards | Block | The send is blocked, with a link to the data handling page | An alert, sent to the security mailbox |
 
-In simulation, this exact email went out. That is why simulation comes first. It showed that the rule found a real problem and not just false alarms.
+"600 numbers went out, and the rule only watched?" asks Sunita.
+
+"Yes. In simulation, it may not stop anything," says Shweta. "But now we know that it finds a real problem, and not only false alarms."
 
 Shweta asked the agency to delete the list, recorded the incident, and moved the rule to policy tips the next week. The real cause was fixed at the source. The insurer now sends lists without NI numbers, because Learn never needed them.
 
@@ -1844,8 +1876,6 @@ resource keepUntilExported 'Microsoft.Authorization/locks@2020-05-01' = {
 ---
 
 ## Decision matrix for this chapter
-
-Use this table when someone asks which service handles a security need.
 
 > [!TIP]
 > Remove secrets first, then protect the ones that are left.

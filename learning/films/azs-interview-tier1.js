@@ -1,33 +1,37 @@
 LabFilm.kit("azs-interview-tier1", `
-# azs-interview-tier1 | 🪪 | The app / without a password
+# azs-interview-tier1 | 🪪 | The card, / not the secret word
 @title 📱 🪪
 - An app opens the database, and it has no password. How? {hop 2}
+@scene desk | Ritu, platform lead ; Neha, candidate
+Ritu: Our app needs the database. Where do you put the password? {table 📱🗄️}
+Neha: In a safe. In a very good safe! {sign 🔑 In a very good safe}
+Ritu: And how does the safe know that it's the app?
+- Neha opens her mouth. And she closes it again. {look neha}
+@scene office | Shweta, security engineer ; Amit, developer
+Shweta: Our key is in a public code example. I change it now. {sign 🔑 Everybody can read it}
+- One click. And three apps stop. {dark} {sign 📱📱📱 Three apps stop}
+Shweta: Which apps used that key?
+Amit: I hoped that you knew. {dark off} {hop amit}
 @stall
-r: This is a favourite interview question. What is a managed identity? {sign What is a managed identity?}
-r: Most people begin with the password. Where do we hide it? {sign 🔑 Where to hide it?}
-j: In a very secret place. And we change it often!
-p: At the big office, the guard knows my card. Nobody asks me for a secret word. {table 🪪🏢}
-@map a 📱 App > b 🔑 Password > c 🗄️ Database
-- The old way. The app carries a password, and shows it to the database. {a>b read} {b>c show}
-- But a password can be copied, forgotten, or left in a file. {shake b}
-- And someone must change it, again and again. {no b}
+p: The guard at the big office doesn't want a secret word. He looks at my card. {table 🪪🏢}
+j: And who made the card?
+p: The building. That's why he trusts it.
 @map a 📱 App > b 🪪 Azure > c 🗄️ Database
-- The new way. Azure gives the app an identity, like a staff card. {hot b}
-- The app asks Azure for a pass that works only for a short time. {a>b pass?} {b>a pass}
-- The database trusts Azure, so it opens the door. {b>c trust} {ok c}
-- Nobody typed a secret, and nobody can lose one. {rule No password to keep, | no password to leak.}
-@decide Five copies of the app, one database | 🪪
-- Now you. Several copies of the app need the same access. A card can belong to one app, or be shared. What do you choose?
-A One password for all copies = Then one secret sits in many places. C is better: a shared identity, without a password.
-B Keep a password in the code = Everyone who reads the code can see it. C is better: a shared identity.
-C* One shared identity = Good choice! It's called user-assigned. You create it once, and give it to every copy.
-@compare ✅ It gives | 🧾 It needs
-- Now say both sides in the interview. There's no secret to store or change. {left No secret to store}
-- But the card alone opens nothing. You must also give it the right role. {right The right role}
-- And give only the role that the app needs. {right Only what's needed}
-@lesson 🪪 | Azure looks after the identity. | You give it only the right role. | The card, not the secret word
-r: Azure looks after the identity.
-j: And I give it only the role it needs.
-p: The guard knows the card. And I can't forget a secret word! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- Azure makes a card for the app. The app asks, and gets a pass for a short time. {a>b pass?} {b>a pass}
+- The database trusts Azure, and it opens. {b>c trust} {ok c}
+- Nobody typed a secret. {rule No password to keep, | no password to leak.}
+@decide Two copies of one app, the same rights | 🪪
+- Now you. Two copies of the app need the same rights. What do you do?
+A* One card for the job = Good choice! Both copies use it. A new copy works as soon as it starts.
+B One card for each copy = That works. But you give every right twice, and you clean up twice. A is better: one card for the job.
+C One password for both = Then the secret is back, in two places. A is better: one card for the job.
+@scene desk | Ritu, platform lead ; Neha, candidate
+Neha: So the card opens every door? {table 🪪}
+Ritu: It opens nothing, until you give it a role. {sign 🪪 The card needs a role}
+Neha: Then I give it one. The smallest that works. {hop ritu}
+@lesson 🪪 | Azure looks after the card. | You give it the smallest role. | The card, not the secret word
+r: Azure makes the card, and looks after it.
+j: And I give it only the role that it needs.
+p: My secret word? I forgot it years ago! {hop thing}
+- On the page, you take a role away, and the app still gets in.
 `);

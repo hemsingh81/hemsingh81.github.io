@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Eighteen real situations at principal (most senior) level, from a 20× Black Friday traffic peak and a private-by-default Azure setup to payments with zero data loss, two service retirements, an AI gateway and an EU data residency design. Each is answered with HorizonCloud designs, key settings, red flags and hard follow-up questions.
 ---
 
-This page holds the hardest Azure services interview questions. Each one is a real production scenario that needs several services working together.
+Black Friday is in ten weeks, and nobody can move it. The posters are already printed. Everybody talks about servers, and there is one question that nobody has asked.
+
+After these 18 situations, you can join many services into one design. You can say where it breaks first, what it costs, and how you'd go back.
 
 ## Learning objectives
 
@@ -21,7 +23,7 @@ After reading this page, you'll be able to:
 
 Tier 1 checked that you know what each Azure service is for. Tier 2 checked that you can choose between two services and explain what you gain and lose. Tier 3 checks something bigger.
 
-**Can you join eight services into one system that survives its worst day?** Can you also say what it costs and what it cannot do? And can you say how you would move to it without an outage?
+**Can you join eight services into one system that survives its worst day?** Can you also say what it costs and what it cannot do? And can you say how you would move to it without an outage? For example, the old cache stays on for a week, until the new one has proved itself.
 
 These 18 questions (Q39 to Q56) are the ones asked in a final interview round. The roles are principal Azure architect, cloud solutions lead or staff platform engineer. Each question is a real situation.
 
@@ -58,6 +60,8 @@ A senior engineer knows how to set up a service. A principal knows **which servi
 
 ### The answer shape that works
 
+Most candidates start to draw at step 3. But "twenty times" can mean two things. For example, twenty times more pictures are a job for the cache. Twenty times more payments are not.
+
 ```mermaid
 flowchart TB
   A["1 · Clarify<br/>load, data, regions, compliance, budget"] --> B["2 · Find the binding limit<br/>what breaks first at this scale"]
@@ -81,11 +85,23 @@ Interviewers at this level usually look for four things:
 
 Each question below has a **Short answer** and a **Full answer** with HorizonCloud diagrams and key settings. Then come **What great candidates add**, **Red flags**, and two or three **Interviewer follow-ups** with answers.
 
+The candidate draws nine boxes, and all the lines are straight.
+
+"Very nice," says Vikram. He wipes one box away. "And now?"
+
 > 🔗 **Deep dive:** the questions about one service are in [Tier 1](#azs-interview-tier1), and the choices between two services are in [Tier 2](#azs-interview-tier2). The table to look up a situation is in [the master chooser](#azs-chooser).
 
 ---
 
 ## Part A · Scale, the private network and identity
+
+"Everything scales by itself," says the candidate.
+
+"How fast?" asks Vikram.
+
+"In a few minutes."
+
+"Our sale opens in a few seconds."
 
 ### Q39. Black Friday is in ten weeks. Horizon Shop normally peaks at 2,000 requests a second, and marketing expects 20 times that for six hours. Design the platform: Front Door, Container Apps or AKS, Azure SQL Hyperscale or Cosmos DB, Redis and Service Bus.
 
@@ -111,7 +127,7 @@ First ask for clear numbers, because "20×" means different things at each layer
 | Cart writes | 10% | 4,000 | Cosmos DB |
 | Checkout | 5% | 2,000 | Through a queue, about 100 orders a second |
 
-That table changes the design question. The origin (your own servers) does not need to survive 40,000 requests a second. It needs to survive about 18,000 reads (mostly answered from cache) and a few thousand writes. Checkout needs to be **durable** (never lost), not instant.
+That table changes the design question. The origin (your own servers) does not need to survive 40,000 requests a second. It needs to survive about 18,000: 12,000 reads, mostly answered from the cache, and 6,000 writes. Checkout needs to be **durable** (never lost), not instant.
 
 ```mermaid
 flowchart LR
@@ -547,7 +563,7 @@ flowchart LR
   ENTRA --> KV
 ```
 
-**Apps.** Create one **user-assigned** managed identity for each workload. Not one for each environment, and never shared between services. The platform team's Bicep creates it, so it stays when the app is deployed again.
+**Apps.** Create one **user-assigned** managed identity for each workload in each environment. Never share one between services. The platform team's Bicep creates it, so it stays when the app is deployed again.
 
 Give role assignments at the smallest level: the exact queue, container or database. In code, `DefaultAzureCredential` is fine in development. Production uses `ManagedIdentityCredential` with the client ID, so the code cannot fall through to a login you did not expect.
 
@@ -625,6 +641,8 @@ If Arc is not possible, use a certificate-based service principal. Keep the priv
 
 ---
 ## Part B · Events, media and money
+
+Nothing is down in this part, and still something is wrong. For example, one message comes twice, one video takes hours, and one bill grows while nobody looks at it.
 
 ### Q43. Design Horizon Shop's order processing so that every order has exactly one effect: one charge, one stock reservation, one confirmation email, even when messages are delivered twice.
 
@@ -877,7 +895,7 @@ Each action has an owner, an estimate and a way back. A 40% cut is usually possi
 
 **Full answer:**
 
-Start with where the money goes. This is Ashok's illustrative split of £1.2 million a year:
+Start with where the money goes. This question plays some years later, when HorizonCloud is much bigger. This is Ashok's illustrative split of £1.2 million a year:
 
 ```mermaid
 pie title HorizonCloud annual Azure spend, illustrative
@@ -970,6 +988,12 @@ Both cost more later. I would offer to buy the commitments early (they are safe 
 
 ---
 ## Part C · Migration, AI and data platforms
+
+"120 machines in nine months," says the candidate. "How do we move them all?"
+
+"Does somebody still use them all?" asks Ritu.
+
+Nobody in the room knows. That's the first job.
 
 ### Q46. HorizonCloud bought a smaller retailer with 120 VMs in a colocation facility: web servers, SQL Server, a few batch servers and a file share. The contract ends in nine months. Plan the move to Azure PaaS in waves.
 
@@ -1079,6 +1103,10 @@ The right answer here is the one that is finished by month 9.
 > 🔗 **Deep dive:** the database migration in seven steps, with a way back, is in [Cross-engine and cloud migrations](#db-cloud-migrations/h-the-seven-steps-and-why-the-log-is-the-hero). Wave planning is in [Hub-and-spoke: the migration waves](#az-hub-spoke/h-how-aethercorp-got-there-the-migration-waves).
 
 ---
+
+"We tell the assistant to keep it secret," says the candidate.
+
+"So it has already read it," says Shweta.
 
 ### Q47. Nisha wants a Horizon Insights assistant that answers staff questions from contracts, HR policies and finance reports in SharePoint and ADLS. Each person must only see answers from documents they're allowed to open. Design it on Microsoft Foundry and Foundry IQ (Azure AI Search).
 
@@ -1280,6 +1308,10 @@ I would show the item, the owner and the fix. If it keeps happening, I would mov
 
 ---
 ## Part D · Retirements and shared platforms
+
+"The old cache works until 2028," says the candidate. "So we have time."
+
+"And the new thing that I need this year?" asks Nisha. "Where do we build that?"
 
 ### Q49. HorizonCloud has five Azure Cache for Redis instances: three Premium, one per product, and two Standard dev caches. Microsoft is retiring the service, and Nisha needs a semantic cache. Write the plan.
 
@@ -1588,6 +1620,8 @@ sequenceDiagram
 
 ---
 
+One order goes through many services, and each team sees only its own part. For example, a customer waits for an answer. Three teams open three dashboards, and all three are green.
+
 ### Q52. HorizonCloud has 30 services across Container Apps, AKS and Functions, each instrumented differently. Define an observability baseline every service must meet.
 
 > **The idea:** If every service reports data differently, you can't follow a problem across them. Agree one standard and enforce it.
@@ -1692,6 +1726,14 @@ Data collection rule transformations remove health check noise before the data i
 
 ---
 ## Part E · Regulated and high-stakes designs
+
+"We must never lose a payment," says Sunita.
+
+"When one building fails, or when the whole region fails?" asks the candidate.
+
+"Is there a difference?"
+
+"Yes. The second one makes every payment a little slower."
 
 ### Q53. The Horizon Shop payments API records payment intents and their outcomes. The risk committee says "RPO zero". Design disaster recovery for it.
 
@@ -2112,6 +2154,12 @@ I would offer faster ways instead: templates approved in advance and exemptions 
 
 Use these as one-minute warm-ups before a practice interview.
 
+"Does a failover group give zero data loss for a region?" asks Vikram.
+
+"No."
+
+"Thank you. Yesterday, that answer took ten minutes."
+
 | # | Question | One-line answer |
 |---|---|---|
 | 1 | For a hot product in Cosmos DB, which limit is reached first? | The logical partition, at about 10,000 RU/s and 20 GB |
@@ -2133,6 +2181,8 @@ Use these as one-minute warm-ups before a practice interview.
 
 ## Questions to ask your interviewer
 
+At the end, it's your turn. For example, ask about the last failure that they practised. A long silence is an answer, too.
+
 - "Which retirement in your systems worries you most, and who owns the plan?"
 - "What was the last region or zone failure you practised, and what broke?"
 - "How do teams get a new subscription today, and how long does it take?"
@@ -2153,6 +2203,12 @@ Use these as one-minute warm-ups before a practice interview.
 - State honest recovery targets, and practise them.
 - Turn off the old way in after you add the safer one.
 - Give each plan a way back.
+
+"And which question did nobody ask?" says Sunita at the end.
+
+The candidate looks at the calendar. "Whether you can move the date."
+
+"I can't. But thank you for asking."
 
 ## Sources
 

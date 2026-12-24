@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Sixteen questions on core Azure services, from VM vs App Service and Functions plans to Private Endpoint, Blob tiers, Azure SQL, Cosmos DB, Key Vault, managed identity, Azure Monitor, Policy, Front Door and Azure Managed Redis. Each has a HorizonCloud answer, the important production settings, red flags and follow-up questions from the interviewer.
 ---
 
-This page holds the first set of Azure services interview questions. It covers the core services for compute, networking, data, messaging, security and operations.
+You collect your new passport. Nobody at the counter asks you for a password. They look at the photo, then at you, and that's enough. So how does a database know that it's really your app?
+
+After these 16 questions, you can say what each core Azure service is for. And you can name the settings that you change before real customers use it.
 
 ## Learning objectives
 
@@ -23,7 +25,7 @@ This is part 1 of the interview questions for the Azure Services Field Guide. It
 
 Every answer follows HorizonCloud. This is a UK and EU company, and you joined it as principal (most senior) Azure architect. It is building three products from nothing: Horizon Shop (online shop), Horizon Learn (video learning) and Horizon Insights (data analysis with an AI assistant).
 
-Amit, a developer, built the first versions. He chose whatever worked first in the portal (the Azure website). There were no standards yet, so nobody blames him.
+Amit, a developer, built the first versions. He chose whatever worked first in the portal (the Azure website). For example, the tutorial used a VM, so he used a VM. There were no standards yet, so nobody blames him.
 
 Ritu, the cloud platform lead, now owns the service standards. She uses these sixteen questions to check that new hires can write those standards.
 
@@ -49,9 +51,17 @@ The questions cover:
 | **Currency** | You know what changed recently: retirements (services being switched off), new tiers, new defaults. For fast-changing facts, you say you are not certain. |
 | **Cost awareness** | You name the expensive mistake before the FinOps (cloud cost) analyst does. |
 
+"What is Key Vault?" asks Ritu.
+
+"A safe for secrets," says the candidate.
+
+"Right. And now four settings, please."
+
+For a moment, it's very quiet. The first row of the table is easy. The points are in the other four.
+
 ### The answer framework
 
-Five steps work for almost every question in this tier:
+Five steps work for almost every question in this tier. Most people stop after step 1. For example, they explain a queue very well, and never say what happens to a message that always fails.
 
 ```mermaid
 flowchart TB
@@ -64,6 +74,8 @@ flowchart TB
 ```
 
 ### The three parts of the bank
+
+The same topic comes back, and each time it's bigger. For example, Q11 asks what a managed identity is. Q42 asks you to remove every secret in the company.
 
 | Part | Questions | Level |
 |---|---|---|
@@ -98,6 +110,14 @@ quadrantChart
 
 ## Compute
 
+"The tutorial used a VM," says Amit. "So I did, too."
+
+"And who installs the updates every month?" asks Ritu.
+
+"The tutorial didn't say."
+
+Ask that in all three questions here: who does the work after the first day?
+
 ### Q1. When would you run HorizonCloud's web app on a virtual machine instead of App Service, and how would you configure each for production?
 
 > **The idea:** The less you manage, the less work you have. Move to a virtual machine only when you need control that App Service can't give.
@@ -116,7 +136,7 @@ For a VM, use an availability zone or a scale set (a group of VMs), and no publi
 
 **Full answer:**
 
-Here is a simple comparison. App Service is a **hotel room**. You bring your bags (your code), and the hotel handles the water, cleaning and security. A VM is **renting an empty flat**. You can break down walls, but you must also repair the boiler.
+App Service is a **hotel room**. You bring your bags (your code), and the hotel handles the water, cleaning and security. A VM is **renting an empty flat**. You can break down walls, but you must also repair the boiler.
 
 **HorizonCloud's month-1 story.** Amit needed the Horizon Shop storefront API to be live in one week. He created a Windows VM and installed IIS (the Windows web server). He copied the build (the compiled app) over RDP (remote desktop) and opened port 3389 to the internet "just for now".
 
@@ -256,7 +276,7 @@ Functions can also run in **Container Apps**. For HorizonCloud's order processin
 
 **Full answer:**
 
-Here is a simple comparison. Functions are **taxis**. Consumption is like stopping a taxi on the street: cheap, but you may have to wait.
+Functions are **taxis**. Consumption is like stopping a taxi on the street: cheap, but you may have to wait.
 
 Premium is a taxi company that keeps two cars waiting at your door. Dedicated is owning the car. Flex Consumption is a ride app: you can pay to keep one car near you, and still get many cars when needed.
 
@@ -394,7 +414,7 @@ A workload-profiles environment has two styles of plan: **Consumption** (pay for
 
 **Full answer:**
 
-Here is a simple comparison. ACA is a **serviced apartment**. The building, lifts and cleaning are done for you (the Kubernetes cluster). You choose the furniture (your containers) and how many rooms you need tonight (replicas).
+ACA is a **serviced apartment**. The building, lifts and cleaning are done for you (the Kubernetes cluster). You choose the furniture (your containers) and how many rooms you need tonight (replicas).
 
 **HorizonCloud's month-4 story.** Horizon Shop's catalogue API and its order worker (background program) already ran in containers. Amit asked for an AKS cluster (Azure's managed Kubernetes). Ritu asked one question: "Who will upgrade the cluster every few months?" Nobody had the time.
 
@@ -502,6 +522,14 @@ That is why Ritu's standard says: from day one, every production environment is 
 
 ## Networking
 
+"We have a private endpoint, so it's private," says the candidate.
+
+"And which address does your laptop get for the name?" asks Shweta.
+
+"I haven't looked."
+
+"Look there first."
+
 ### Q4. Explain VNets and network security groups. How would you lay out HorizonCloud's first production VNet?
 
 > **The idea:** A VNet is your private network in Azure. An NSG is the filter that says which traffic may pass.
@@ -520,7 +548,7 @@ Rules are checked by **priority** (lowest number first). Every NSG has default r
 
 **Full answer:**
 
-Here is a simple comparison. A VNet is the **private phone network of an office building**. Subnets are floors. NSGs are the **receptionists on each floor** with a list: "deliveries from the post room are fine, nobody from the street goes to finance".
+A VNet is the **private phone network of an office building**. Subnets are floors. NSGs are the **receptionists on each floor** with a list: "deliveries from the post room are fine, nobody from the street goes to finance".
 
 **HorizonCloud's month-1 story.** Amit created a VNet with the portal's default range `10.0.0.0/16` and one subnet, `default`, which held everything. In month 2, your first week, Ritu needed to peer it with Horizon Learn's VNet, which was also `10.0.0.0/16`.
 
@@ -644,7 +672,7 @@ Traffic stays on the Microsoft network. Then you can **turn off public network a
 
 **Full answer:**
 
-Here is a simple comparison. A PaaS service normally has a **front door on the main street** (a public endpoint). A Private Endpoint builds a **private corridor** from your office straight into the back room of the service.
+A PaaS service normally has a **front door on the main street** (a public endpoint). A Private Endpoint builds a **private corridor** from your office straight into the back room of the service.
 
 Everyone still uses the same street address. So the **receptionist (DNS)** must send your staff to the corridor and not out to the street.
 
@@ -654,7 +682,7 @@ Then he created the endpoint. The storefront kept working, because the Shop spok
 
 The company's own DNS server there (on-premises) still turned `sql-horizon-shop-prod-uks.database.windows.net` into the **public** IP. So the job used the front door, which was now locked. The reports failed until someone added a conditional forwarder (a DNS rule for one domain).
 
-It sent `database.windows.net` to the inbound endpoint of the DNS Private Resolver in the hub, `10.40.3.4`. The diagram shows the path that works: a VNet linked to the zone.
+It sent `database.windows.net` to the inbound endpoint of the DNS Private Resolver in the hub, `10.40.3.4`. A VNet has it easier. One link to the zone is enough:
 
 ```mermaid
 sequenceDiagram
@@ -757,6 +785,14 @@ If public access is off, those calls fail. Keep one central zone for each `priva
 ---
 ## Storage and data
 
+"Let's put everything in the cheapest tier," says the candidate.
+
+"And when a student presses Play?" asks Ashok.
+
+"Then they wait a little."
+
+"A little is some hours."
+
 ### Q6. Explain the Blob Storage access tiers. How would you configure Horizon Learn's video storage?
 
 > **The idea:** Tiers trade storage price against reading price. Data you rarely open can live in a cheaper tier, if you keep it long enough.
@@ -778,7 +814,7 @@ If you delete or move a blob before its minimum time, you pay an early deletion 
 
 **Full answer:**
 
-Here is a simple comparison. Hot is your **desk drawer**. Cool is the **cabinet down the hall**.
+Hot is your **desk drawer**. Cool is the **cabinet down the hall**.
 
 Cold is the **basement**. Archive is a **warehouse far away**. Each step is cheaper for keeping things, and slower or more expensive for getting them back.
 
@@ -893,7 +929,7 @@ Compute can be **provisioned** (fixed size) or **serverless** (scales by itself,
 
 **Full answer:**
 
-Here is a simple comparison. DTU is a **set meal**: one price, one size, no changes. vCore is **ordering from the menu**: you choose the main dish (compute), the side dish (storage) and how fast it is served (tier).
+DTU is a **set meal**: one price, one size, no changes. vCore is **ordering from the menu**: you choose the main dish (compute), the side dish (storage) and how fast it is served (tier).
 
 **HorizonCloud's month-5 story.** Amit created the orders database on DTU Standard S3, because it was the first option in the portal. During a sale, the database reached 100% DTU. But nobody could tell whether the limit was CPU, log writes or reads.
 
@@ -1000,7 +1036,7 @@ There are **five consistency levels** (how fresh reads are): Strong, Bounded sta
 
 **Full answer:**
 
-Here is a simple comparison. Cosmos DB is a **warehouse with numbered aisles**. The partition key decides which aisle each box goes to. If every box goes to aisle 7, then aisle 7 is blocked and the other aisles stay empty. It does not matter how many staff (RUs) you pay for.
+Cosmos DB is a **warehouse with numbered aisles**. The partition key decides which aisle each box goes to. If every box goes to aisle 7, then aisle 7 is blocked and the other aisles stay empty. It does not matter how many staff (RUs) you pay for.
 
 **HorizonCloud's month-5 story.** The first design of the Insights assistant's store used `/tenantId` as the partition key for learner activity and chat history. It seemed to make sense, because most reports are for one business customer.
 
@@ -1096,6 +1132,8 @@ Learner activity and chat have steady load in the day, with peaks, across two wr
 
 ## Integration
 
+Before you compare two queues, ask what a lost message costs. For example, a lost preview picture is made again, and nobody notices. A lost payment message is a customer on the phone.
+
 ### Q9. Service Bus or Queue Storage? When would you use each at HorizonCloud?
 
 > **The idea:** Both hold messages until something processes them. The choice depends on how much the business cares about each message.
@@ -1114,7 +1152,7 @@ Use Queue Storage for simple background jobs where order and extra features do n
 
 **Full answer:**
 
-Here is a simple comparison. Queue Storage is a **mail box on the wall**. Service Bus is a **post office**. It has signed delivery, a desk for returned post (dead-letter queue), sorting by customer (sessions) and mailing lists (topics).
+Queue Storage is a **mail box on the wall**. Service Bus is a **post office**. It has signed delivery, a desk for returned post (dead-letter queue), sorting by customer (sessions) and mailing lists (topics).
 
 **HorizonCloud's month-1 story.** Before you joined, Amit used a storage queue for Horizon Shop's "payment captured" messages. A new release of the receiving app made the visibility timeout (how long a taken message stays hidden) shorter.
 
@@ -1204,6 +1242,12 @@ It also lives in a storage account you already have, with the same Private Endpo
 
 ## Security and identity
 
+"Where do we keep the password?" asks the candidate.
+
+"Which password?" asks Shweta.
+
+Q10 is about the secrets that you must keep. Q11 is about the ones that you don't need any more.
+
 ### Q10. How would you configure Key Vault for production at HorizonCloud, and what changed recently?
 
 > **The idea:** Key Vault keeps secrets, keys and certificates. Production use means controlling who can reach them and making deletion recoverable.
@@ -1221,7 +1265,7 @@ Use the **Premium** tier when keys must be protected by an HSM (a special securi
 
 **Full answer:**
 
-Here is a simple comparison. Key Vault is the **safe box room in a bank**. RBAC is the list at the door that says who can open which box.
+Key Vault is the **safe box room in a bank**. RBAC is the list at the door that says who can open which box.
 
 Soft delete means the bank keeps emptied boxes for 90 days. Purge protection means that even the bank manager cannot destroy a box before that time ends.
 
@@ -1324,7 +1368,7 @@ You give it data-plane roles (for example Storage Blob Data Reader). In code you
 
 **Full answer:**
 
-Here is a simple comparison. A managed identity is a **staff card printed by the building**. You never type a password.
+A managed identity is a **staff card printed by the building**. You never type a password.
 
 The card reader (Entra) trusts it because the building made it. A system-assigned card is destroyed when that employee leaves. A user-assigned card belongs to a job, like "night security", and you give it to whoever does the job.
 
@@ -1411,6 +1455,12 @@ If you must stop access urgently, block it another way too: network rules, turni
 ---
 ## Operations and governance
 
+"How do you find out that the shop is broken?" asks Vikram.
+
+"A customer tells us," says the candidate.
+
+"And before that?"
+
 ### Q12. What are the building blocks of Azure Monitor, and what's the minimum you'd set up for a new HorizonCloud app?
 
 > **The idea:** Metrics tell you quickly that something changed. Logs help you find out why.
@@ -1429,7 +1479,7 @@ For new .NET, Node.js and Python apps, Microsoft now recommends the **Microsoft 
 
 **Full answer:**
 
-Here is a simple comparison. Metrics are the **dials in your car**. Logs are the **black box recorder**. You look at the dials all the time. You open the recorder when something goes wrong.
+Metrics are the **dials in your car**. Logs are the **black box recorder**. You look at the dials all the time. You open the recorder when something goes wrong.
 
 **HorizonCloud's month-4 story.** Horizon Shop's checkout was broken for 40 minutes before a customer posted about it on Twitter. There were no alerts. Half the resources had no diagnostic settings, so the logs that could explain the problem did not exist.
 
@@ -1499,9 +1549,9 @@ The tiers are **Free, Developer, Standard and Premium**. Free and Developer have
 
 **Full answer:**
 
-Here is a simple comparison. App Configuration is the **notice board** that everyone checks for today's rules. Key Vault is the **safe** next to it. The notice board can say "the payment partner's key is in safe box 12", but it never shows the key.
+App Configuration is the **notice board** that everyone checks for today's rules. Key Vault is the **safe** next to it. The notice board can say "the payment partner's key is in safe box 12", but it never shows the key.
 
-**HorizonCloud's month-9 story.** On the Friday before Black Friday, a new discount code feature in Horizon Shop's basket service went to everyone at once. It broke checkout for 7% of users. Going back needed a new deployment that took 40 minutes.
+**HorizonCloud's month-9 story.** On a Friday two weeks before Black Friday, a new discount code feature in Horizon Shop's basket service went to everyone at once. It broke checkout for 7% of users. Going back needed a new deployment that took 40 minutes.
 
 With App Configuration, the next release went out behind a feature flag to 5% of users, then 25%, then 100%. Turning it off took seconds.
 
@@ -1567,7 +1617,7 @@ Each rule has an **effect** (what it does). There are 11: `addToNetworkGroup`, `
 
 **Full answer:**
 
-Here is a simple comparison. Azure Policy is the **office for building rules**. RBAC decides *who* may build. Policy decides *what* may be built, no matter who builds it.
+Azure Policy is the **office for building rules**. RBAC decides *who* may build. Policy decides *what* may be built, no matter who builds it.
 
 **HorizonCloud's month-3 story.** Ritu wrote a standard: "no public storage accounts". Two weeks later, Amit created one for a quick demo, because the portal still allowed it. A written standard that nothing enforces is only a suggestion. The next day the standard became a `deny` policy. Now the portal showed a clear error.
 
@@ -1622,6 +1672,8 @@ az policy state summarize --management-group mg-horizon-landingzones
 
 ## Edge and caching
 
+Both services here keep a copy, so that something behind them can rest. For example, 1,000 people open the same product picture. Without a copy, your server sends it 1,000 times.
+
 ### Q15. What is Azure Front Door, and how would you configure it in front of Horizon Shop?
 
 > **The idea:** Front Door is one worldwide front entrance. It meets users close to home and sends them to a healthy server.
@@ -1642,7 +1694,7 @@ There are two current tiers. **Standard** has CDN (cached delivery), routing and
 
 **Full answer:**
 
-Here is a simple comparison. Front Door is like **arrival halls in many international airports**. Visitors land at the nearest one and pass a security check (WAF). Then they go by the fastest open road (Microsoft's own network) to whichever city office (origin) is open.
+Front Door is like **arrival halls in many international airports**. Visitors land at the nearest one and pass a security check (WAF). Then they go by the fastest open road (Microsoft's own network) to whichever city office (origin) is open.
 
 **HorizonCloud's month-6 story.** Horizon Shop's EU customers had slow page loads. Also, a bot (automatic program) copied product prices every few seconds. Front Door Premium fixed both. It cached product images at the edge. A WAF rate limit rule and bot protection blocked the price copier's traffic before it reached App Service.
 
@@ -1713,7 +1765,7 @@ An example is the semantic cache in APIM (API Management). Then do not use Flash
 
 **Full answer:**
 
-Here is a simple comparison. Redis is the **sticky note pad on your screen**. It is faster than opening the filing cabinet (the database), but it is small and not the official record.
+Redis is the **sticky note pad on your screen**. It is faster than opening the filing cabinet (the database), but it is small and not the official record.
 
 **HorizonCloud's month-5 story.** In month 1, Amit had created an Azure Cache for Redis Premium instance for each product, for sessions and the product catalogue. In month 5, Ritu sent on the retirement notice. She decided that every new cache is Azure Managed Redis.
 
@@ -1776,6 +1828,16 @@ Choose the tier by the ratio you need (more memory or more compute). Leave spare
 
 ## Rapid-fire round
 
+Cover the right column with your hand. One line is enough for each answer.
+
+"Minimum days for the blob tiers?" asks Ritu.
+
+"30, 90 and 180."
+
+"And in which order?"
+
+"Cool, Cold, Archive. The colder it is, the longer it stays."
+
 | Question | One-line answer |
 |---|---|
 | Recommended Functions plan for new Linux apps? | Flex Consumption (GA, Linux only). |
@@ -1817,6 +1879,10 @@ Choose the tier by the ratio you need (more memory or more compute). Leave spare
 - Choose tiers for how often data is read and how long you keep it.
 - Managed identities remove secrets you would have to store and change.
 - Azure Cache for Redis is retiring, so plan on Azure Managed Redis.
+
+"And if I don't know a number?" asks the candidate at the door.
+
+"Then say so," says Ritu. "And tell me where you'd look."
 
 ## Sources
 

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: One page to help you pick an Azure service. It has 66 scenarios, each with the best service, the runner-up and why. It also has decision flowcharts for compute, data, messaging, networking, identity, observability, AI and analytics, and 36 rules of thumb.
 ---
 
-This page helps you choose an Azure service for a job, and explain why you didn't pick a similar one. Use it at the start of a design or before a review.
+Half price, only today: a professional oven that bakes sixty loaves an hour. It's an excellent oven, and you bake one cake on Sundays. Azure is full of excellent offers like this one. After this page, you can pick the service that fits your job, and say why the second-best one lost.
 
 ## Learning objectives
 
@@ -56,7 +56,7 @@ flowchart LR
 
 Two habits make this page work:
 
-- **Always write down the runner-up (second-best choice).** You should be able to name it and say why it lost. If you cannot, you did not choose; you only remembered a name. The runner-up is also your plan B when a tier, region or quota (limit) blocks the first choice.
+- **Always write down the runner-up (second-best choice).** You should be able to name it and say why it lost. If you cannot, you did not choose; you only remembered a name. The runner-up is also your plan B when a tier, region or quota (limit) blocks the first choice. For example, if Container Apps hits a quota in UK South, the webhook's note already names the next one: Functions.
 - **Choose the tier at the same time as the service.** "Service Bus" is not a decision. "Service Bus Premium, because we need messages over 256 KB and private endpoints" is.
 
 **An everyday comparison:** a hospital's list of approved medicines. A junior doctor at 3 a.m. does not invent a prescription. The list gives the first drug to try, the second drug and when to change. The runner-up column is the second drug.
@@ -80,7 +80,7 @@ Two habits make this page work:
 
 Ask these before you open any table. They remove options quickly.
 
-Before you look at any table, ask these five questions. Most arguments in design reviews are really disagreements about one of them.
+Most arguments in design reviews are really disagreements about one of them.
 
 | # | Question | Why it decides | Example |
 |---|---|---|---|
@@ -117,7 +117,7 @@ All that is for a few minutes of work a night. A Container Apps job (scenario 4)
 
 </details>
 
-Teams argue about question 2 more than any other. This chart shows where HorizonCloud's compute options sit on it:
+Teams argue about question 2 more than any other. Find your own service here, and ask if you really use the control that you take on:
 
 ```mermaid
 quadrantChart
@@ -142,7 +142,7 @@ quadrantChart
 
 ## The master scenario table
 
-This table lists common needs with a best service and a second choice. Find the row closest to yours.
+Find the row that is closest to your need.
 
 Sixty-six scenarios, grouped by area. **Best** is HorizonCloud's standard answer. **Runner-up** is what you pick if the best is blocked or a stated condition changes.
 
@@ -242,7 +242,7 @@ The job must be done once, in order for each customer, and you must see failures
 
 <details><summary>Answer</summary>
 
-Scenario 43, the **runner-up**: API Management Basic v2. Standard v2 assumes three partners and more traffic. Record Standard v2 as the next step, triggered by the second partner or a private backend.
+Scenario 43, the **runner-up**: API Management Basic v2. Standard v2 assumes three partners and more traffic. Record Standard v2 as the next step, triggered by the third partner, or by use that stays near the unit limit.
 
 </details>
 
@@ -252,7 +252,7 @@ Scenario 43, the **runner-up**: API Management Basic v2. Standard v2 assumes thr
 
 If no row fits, use these charts. Answer the questions from top to bottom.
 
-The table covers the scenarios that HorizonCloud met. If yours is not there, follow the flowchart for its area. Each chart asks questions in the order that removes the most options first. Diamonds are questions. Boxes are services, with their exact Azure names.
+Each chart asks questions in the order that removes the most options first. Diamonds are questions. Boxes are services, with their exact Azure names.
 
 ### Compute: where should this code run?
 
@@ -540,7 +540,11 @@ The unit charges the minimum period even if you take the box back the next day. 
 
 ### Messaging: queue, topic, stream or event?
 
-The first question is the most important: is this a **job** someone must do, or **news** that something happened?
+"It's all messages," says Amit. "Why do we need three services for that?"
+
+"Somebody must take the payment for an order," says Ritu. "Somebody may want to know that a file was uploaded. Is that the same?"
+
+It isn't, and that's the most important question here: is this a **job** someone must do, or **news** that something happened?
 
 ```mermaid
 flowchart TD
@@ -657,7 +661,7 @@ flowchart TD
 - The edge applies the WAF, serves saved images and sends checkout over Private Link to UK South.
 - If UK South fails its health checks, checkout goes to West Europe.
 
-> **Where this stops:** Front Door protects your server (the origin) only if the server refuses all other traffic. Lock it with Private Link, or check the `X-Azure-FDID` header. If not, attackers go around the WAF.
+> **Where this stops:** Front Door protects your server (the origin) only if the server refuses all other traffic. Lock it with Private Link, or check the `X-Azure-FDID` header. If not, attackers go around the WAF. For example, a guest who knows the side door of the hotel never meets the reception desk.
 
 **Special cases and exceptions:**
 
@@ -746,7 +750,7 @@ flowchart TD
 
 **A worked example: three callers.** The Orders API reading Azure SQL: managed identity with a database role. GitHub Actions deploying Bicep: workload identity federation. Checkout calling the payment partner, which only issues API keys: Key Vault, read by the app's managed identity. Only one of the three needs a secret.
 
-> **Where this stops:** a managed identity removes the secret, not the permission. An identity with Contributor on the whole subscription is very dangerous if the app has an injection bug. Give the smallest data-plane role (access to the data only) on one resource.
+> **Where this stops:** a managed identity removes the secret, not the permission. An identity with Contributor on the whole subscription is very dangerous if the app has an injection bug. Give the smallest data-plane role (access to the data only) on one resource. For example, an app that only reads orders should never be able to delete a network.
 
 **Special cases and exceptions:**
 
@@ -757,7 +761,11 @@ flowchart TD
 
 ### Observability: which log plan?
 
-Most log bills are decided table by table. Ask what the table is *used for*:
+"Can't we put every log on the cheapest plan?" asks Ashok.
+
+"We can," says Ritu. "Then the checkout alert is silent, and our customers tell us about the problem."
+
+So log bills are decided table by table. Ask what the table is *used for*:
 
 ```mermaid
 flowchart TD
@@ -910,7 +918,7 @@ flowchart TD
 
 **A worked example:** Insights' merchant dashboards are BI for analysts, so **Fabric**, fed by **Fabric mirroring** of the orders database. Learn's recommendations team does heavy Spark feature engineering, so **Databricks**. The written rule: Fabric owns the reporting gold tables, Databricks owns the feature tables, and neither copies the other's.
 
-> **Where this stops:** Fabric capacity is shared. One heavy notebook can slow down everyone's reports. Keep live reporting and experiments on separate capacities.
+> **Where this stops:** Fabric capacity is shared. One heavy notebook can slow down everyone's reports. For example, an analyst's experiment at nine in the morning can slow the merchants' dashboards. Keep live reporting and experiments on separate capacities.
 
 **Special cases and exceptions:**
 
@@ -922,7 +930,7 @@ flowchart TD
 
 You do not choose a tier only once. Services should move to higher tiers as the business grows. Plan the move before the busy day.
 
-The diagram shows how API Management usually moves up the tiers. HorizonCloud skipped the middle steps, because its backends are private. So in month 6, production went straight to Premium v2 with VNet injection ([Chapter 5](#azs-integration)). Developer is kept for testing policies.
+API Management usually moves up its tiers one by one. HorizonCloud skipped the middle steps, because its backends are private. So in month 6, production went straight to Premium v2 with VNet injection ([Chapter 5](#azs-integration)). Developer is kept for testing policies.
 
 ```mermaid
 stateDiagram-v2
@@ -951,13 +959,13 @@ HorizonCloud's third trigger happened first, so production went straight to Prem
 
 **Special cases and exceptions:**
 
-- **Moving down.** You may not be able to move to a lower tier while you use a feature it does not have. Check before you promise Ashok a saving.
+- **Moving down.** You may not be able to move to a lower tier while you use a feature it does not have. For example, a backend that stays private with VNet injection keeps API Management on Premium v2. Check before you promise Ashok a saving.
 
 ## Pairs people confuse
 
 Each row gives one question that separates two similar services.
 
-Interviews and design reviews often ask about the same pairs. This table has one question that separates each pair:
+Interviews and design reviews ask about these pairs again and again:
 
 | Pair | The deciding question | If yes | If no |
 |---|---|---|---|
@@ -1000,7 +1008,7 @@ The jobs are swapped: **Policy denies, Defender detects** (rule 33). A deny poli
 
 ## Don't start here in December 2026
 
-Some services still appear in tutorials but are a poor start for new work. This table says what to use instead.
+A tutorial has no sell-by date. The service in it may have one.
 
 > [!CAUTION]
 > Check for retirement dates before you build on a service or tier.
@@ -1046,9 +1054,7 @@ All four. Use **Flex Consumption** and **Azure Managed Redis**. Use **Microsoft 
 
 ## Amit's early choices, run through the chooser
 
-This table tests the chooser on the story's first choices and shows what changed.
-
-The best test of a chooser is the set of systems that made you write it. This table shows each of Amit's early choices, its scenario row, and what HorizonCloud runs by month 11:
+The best test of a chooser is the set of systems that made you write it. So Amit runs his own early choices through it. **Now** is what HorizonCloud runs by month 11:
 
 | Early choice | Chooser row | Now | What changed the answer |
 |---|---|---|---|
@@ -1068,6 +1074,10 @@ The best test of a chooser is the set of systems that made you write it. This ta
 | An assistant on On Your Data, `o3-mini` and Assistants | 59, 64 | Foundry, a GPT-5.6 model on Responses, Foundry IQ | All three retired in 2026 |
 | Fabric and Databricks, started by two teams | 65, 66 | Fabric for Insights' BI, Databricks for Learn's recommendations team, joined by metadata mirroring | Two bills and two permission models |
 
+"Fifteen rows," says Amit. "Did I choose anything right?"
+
+"Quite a lot, for month 1," says Ritu. "Look at the orders database."
+
 **A worked example: the orders database in detail.** In month 1, a DTU database was fine for a few hundred orders a day. At the spring sale it stayed at 100% and checkouts had to wait.
 
 Scenarios 30 and 31 point to vCore, which sets compute and storage size separately. They also point to Hyperscale, because orders grow towards terabytes and need read replicas (read-only copies). The lesson is not "DTU is bad". The lesson is that nobody asked question 5.
@@ -1080,7 +1090,7 @@ Scenarios 30 and 31 point to vCore, which sets compute and storage size separate
 
 These short rules help in a design review. You can break one, but say why.
 
-Thirty-six rules, grouped by area. Each is short enough to say in a design review.
+There are thirty-six, grouped by area.
 
 **An everyday comparison:** a pilot's checklist. Pilots do not discuss "fuel checked" on every flight. The interesting talk is about a rare exception and why. Follow a rule without discussion. Break one only with a reason that you would write in the decision record.
 

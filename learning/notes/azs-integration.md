@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How HorizonCloud chooses, sets up and secures Azure Service Bus, Event Grid, Event Hubs, API Management, Logic Apps and Data Factory. It has production checklists, reference designs, CLI and Bicep, and two decision tables for messaging and workflows.
 ---
 
-This chapter covers the services that carry messages, events and API calls between systems. They look alike in the portal, but they make very different promises.
+A customer presses "Pay". A small circle turns, and nothing happens. So they press it again. After this chapter you can say what kind of message stands behind such a button, and choose the Azure service that carries it. You also know what happens to the message when nobody is there to take it.
 
 ## Learning objectives
 
@@ -64,8 +64,6 @@ It ends with two decision tables that you can paste into a design review: one fo
 | Workflow | A set of steps that run in order |
 
 ## The business problem
-
-This story shows five things going wrong in one week. Each one comes from how systems pass work to each other.
 
 It is month 6 at HorizonCloud. Horizon Shop is live in the UK and the EU. Horizon Learn has its first paying customers. Horizon Insights has a test (beta) AI assistant. Then, in one week, five things go wrong.
 
@@ -136,12 +134,10 @@ The six services, one job each:
 
 ## Messaging and events
 
-This section compares three services that move messages and events. Start with what the message is.
+Say one sentence about your message before you open the portal. Is it "do this", "this happened", or "here is one more fact"?
 
 > [!IMPORTANT]
 > Pick the kind of service before the tier. Most failures here are a message in the wrong place.
-
-Three services move messages and events between HorizonCloud's systems. They seem to overlap in the portal, but they promise very different things. So read about them together.
 
 **In plain English:** each of the three makes a different promise.
 
@@ -150,6 +146,10 @@ Three services move messages and events between HorizonCloud's systems. They see
 - Event Hubs promises: *this fact will be kept, in order within its lane, for anyone who wants to read it during the keeping period*.
 
 Most integration bugs come from relying on a promise that the chosen service never made.
+
+"They're all messages," says Amit. "Why do I need three services?"
+
+"Ask what happens when nobody is there," says Ritu. "Service Bus waits. Event Grid tries again for a while, and then it stops. Event Hubs writes it down and doesn't ask who reads it."
 
 ### Azure Service Bus
 
@@ -204,6 +204,8 @@ These three features are why teams choose Service Bus and not a simple queue.
   Nothing reads the DLQ for you. You must watch it and send messages again from it.
 - **Duplicate detection** remembers every `MessageId` it has seen inside a **history window** you set (for example 10 minutes), and silently drops repeats. It catches the case "the sender timed out and sent again". It does **not** make your receiver safe to repeat. A receiver can still process the same message twice after its lock expires.
 
+For example, follow order 1042 in the picture. Its product code is wrong, so every try fails. In the end it lies in the side queue, until a person corrects the code.
+
 ```mermaid
 sequenceDiagram
   participant CO as Checkout API
@@ -246,6 +248,12 @@ sequenceDiagram
 | Event Grid | The message is a command that must be processed | The message is a notice that something happened |
 | Event Hubs | Each message is a task that one receiver owns | Each event is a data point that many readers replay |
 | RabbitMQ on AKS | You want a managed broker | You need AMQP 0-9-1 exchanges and run your own cluster |
+
+"Queue Storage costs less," says Ashok. "Why don't we take it for orders too?"
+
+"One order fails five times," says Ritu. "Where do I find it?"
+
+Ashok looks at the first row again. With Queue Storage, somebody has to build that side queue.
 
 **Worked example: the flash sale as queue maths.** The numbers are illustrative, close to the real ones for the next sale:
 
@@ -324,7 +332,7 @@ flowchart LR
   KV -.->|"CMK if required"| sbns
 ```
 
-What the diagram shows:
+Look for the arrow that isn't there. Checkout never calls the warehouse:
 
 - **Checkout** sends `ReserveStock` to a queue with sessions, keyed by order number. Then it publishes `OrderPlaced` to a topic.
 - **Warehouse** reads the queue, and KEDA scales it in Container Apps.
@@ -549,9 +557,13 @@ flowchart TB
 | Saturday to Monday | No dead-letter destination exists, so each expired event is dropped |
 | Monday 09:00 | The webhook comes back. 41 orders never arrive, and nothing shows that they existed |
 
+"So the bell rang for 24 hours, and nobody opened," says Sunita. "And then?"
+
+"Then it stopped," says Ritu. "It isn't broken. That's the setting. We never chose a place for the events that nobody took."
+
 With a dead-letter container, the same weekend ends with 41 JSON files in Blob Storage and a resend job. With Service Bus as the destination, it ends with 41 messages waiting in a queue. HorizonCloud chose that design.
 
-> **Boundary check:** Event Grid promises to try to deliver, not to deliver. Push retries stop after a number of tries and a time limit. Order is not promised. The Basic tier does not keep events for later reading. If losing one event would hurt a customer, use Event Grid only to trigger, and make the work land somewhere safe.
+> **Boundary check:** Event Grid promises to try to deliver, not to deliver. Push retries stop after a number of tries and a time limit. Order is not promised. The Basic tier does not keep events for later reading. For example, a lost "photo uploaded" notice means one missing small picture. A lost order means a customer who paid and waits. If losing one event would hurt a customer, use Event Grid only to trigger, and make the work land somewhere safe.
 
 #### Production configuration checklist
 
@@ -676,7 +688,7 @@ resource kitSub 'Microsoft.EventGrid/namespaces/topics/eventSubscriptions@2025-0
 
 #### Field notes
 
-> **War story:** Tuesday's lost orders did not happen because of careless work. Amit chose Event Grid because the portal called it "events". The order flow worked in testing, and the platform had no rule that said "commands go to Service Bus". The warehouse webhook went down for a long maintenance weekend. Event Grid did what it is designed to do: it retried with longer waits, gave up, and, with no dead-letter destination, dropped the events. The fix had three parts: move commands to Service Bus, add dead-letter destinations to all other subscriptions, and add an Azure Policy that blocks subscriptions without one.
+> **War story:** Tuesday's lost orders did not happen because of careless work. Amit chose Event Grid because the portal called it "events". The order flow worked in testing, and the platform had no rule that said "commands go to Service Bus". Event Grid did what it is designed to do. The fix had three parts: move commands to Service Bus, add dead-letter destinations to all other subscriptions, and add an Azure Policy that blocks subscriptions without one.
 
 A second common failure is a handler that does slow work inside the webhook call. Event Grid expects a quick success reply. Slow handlers cause timeouts, retries and double processing. Reply fast and queue the work.
 
@@ -715,7 +727,7 @@ Event Hubs solves Thursday's problem. Horizon Insights' click data is a very lar
 - **Capture** writes them to the data lake as files every few minutes;
 - a streaming job calculates live dashboards.
 
-Analysts can replay a day of clicks into a new model without asking anyone to send anything again.
+Analysts can replay a day of clicks into a new model without asking anyone to send anything again. For example, on Monday you find a mistake in the code that counts visits. You correct it, put the bookmark back to Saturday, and read the whole weekend again.
 
 ##### Tiers
 
@@ -954,7 +966,11 @@ sasl.mechanism=OAUTHBEARER
 >
 > The fix was a "set aside and skip" rule. After three failures on the same position, write the raw event and the error to a `clickstream-parked` container, move the checkpoint past it, and alert. Nobody had built this, because the system never told them they needed it.
 
-Another common surprise: the bill does not go down after a traffic peak, because auto-inflate raised the TUs and nobody lowered them. Ashok now runs a weekly check. It compares the current TU count with last week's peak use.
+"The peak was on Monday," says Ashok. "Why do we still pay for it on Friday?"
+
+"Auto-inflate only goes up," says Nisha. "Somebody has to turn it down again."
+
+Now Ashok runs a weekly check. It compares the current TU count with last week's peak use.
 
 > 🔗 **Deep dive:** for sending database changes with Debezium into Event Hubs using the Kafka protocol, see [Debezium into Event Hubs over the Kafka protocol](#de-oltp-ingestion/h-debezium-into-event-hubs-over-the-kafka-protocol). For the streaming side, from Event Hubs to raw Delta tables with Structured Streaming, see [POS events: Event Hubs to bronze, then a watermarked aggregate with restatement](#de-delta-streaming/h-4-pos-events-event-hubs-to-bronze-then-a-watermarked-aggregate-with-restatement). For useful monitoring of reader delay, see [Monitoring lag the way that actually helps](#messaging-kafka/h-9-monitoring-lag-the-way-that-actually-helps).
 
@@ -971,8 +987,6 @@ Another common surprise: the bill does not go down after a traffic peak, because
 > </details>
 
 ## APIs and workflows
-
-This section covers the services that control API calls, join business steps and move data.
 
 The next three services sit above the messaging layer. API Management controls who may call what. Logic Apps joins business steps together. Data Factory moves large amounts of data.
 
@@ -994,7 +1008,7 @@ Azure API Management (APIM) is a managed **API gateway** with a **developer port
 
 **The everyday analogy:** the front desk in a big office building. Visitors do not walk around the corridors. They sign in, show ID and get a badge that opens only some floors. They are told "you can visit at most ten times a day". The desk knows which room each department moved to this month, so visitors never need to. When the building opens a new wing for a partner company, the desk gives out new badges, and nobody changes the offices.
 
-Where this comparison stops working: a front desk is one desk. APIM with several units is several desks. Each counts visitors on its own and they compare notes now and then. That is why its rate limits are close, not exact.
+Where this comparison stops working: a front desk is one desk. APIM with several units is several desks. Each counts visitors on its own and they compare notes now and then. So with a limit of ten, an eleventh visitor sometimes gets in.
 
 APIM solves Wednesday's and Thursday's problems:
 
@@ -1017,6 +1031,10 @@ How to read the choice in late 2026:
 - **Consumption:** good for APIs with little or uneven traffic, and for experiments. It is missing several features this chapter uses, including the back-end circuit breaker and `llm-token-limit`.
 - **Developer:** never in production. It has no SLA.
 
+"With Consumption, we pay per call," says Ashok. "Let's put the assistant behind that one."
+
+"Then we can't limit its tokens," says Nisha. "And the tokens are the bill that you're angry about."
+
 > **Watch out!** You cannot always change the APIM tier in place. In the past, moving between classic and v2 has meant a new instance or a written migration process, not a simple setting. Choose the family carefully on day one, and check the current migration docs before you plan a later change.
 
 ##### Policies you will write every week
@@ -1033,9 +1051,11 @@ Policies run in four sections: `inbound`, `backend`, `outbound` and `on-error`. 
 | Call the back end with an Azure identity | `authentication-managed-identity` | Gets a token for the back end with APIM's managed identity, so no keys are stored |
 | Send to a back end or pool | `set-backend-service` | Points at a named **backend** entry, which can be a **load-balanced pool** with priorities, weights and a **circuit breaker** (stops calls to a failing service for a while) |
 
+Don't mix up limit and quota. For example, a partner's program sends 250 calls in one minute: that's the rate limit. The same partner is busy all month and passes 100,000 calls: that's the quota.
+
 Two details that come up in reviews:
 
-- **Rate limits are counted per gateway, so they are not exact overall.** With several units or regions, each gateway keeps its own count and they sync roughly. Use limits for protection, not billing (check the current docs for how each policy counts).
+- **Rate limits are counted per gateway, so the total can be a little higher or lower.** With several units or regions, each gateway keeps its own count and they sync roughly. Use limits for protection, not billing (check the current docs for how each policy counts).
 - **Some "by-key" policies are not available on Consumption.** Check the list of tiers in the policy reference before you design with Consumption.
 
 ##### The AI gateway policies
@@ -1430,6 +1450,10 @@ sequenceDiagram
 
 > **Boundary check:** use an agent workflow only when the order of steps really differs from case to case. If the steps are always the same, build a normal workflow. It is cheaper, faster, predictable and easier to test. An agent is only as safe as its tools. You cannot trust it to follow a rule that its tools do not enforce.
 
+"Can the agent also do the approval?" asks Amit. "Then nobody has to wait."
+
+"It may ask for a subscription," says Shweta. "It may not say yes to itself."
+
 > 🔗 **Deep dive:** some controls protect you: lists of allowed tools, approval for write tools and protection against prompt injection (tricking the model with text). See [Layer 3: tools, permissions and human approval](#llmops-guardrails/h-layer-3-tools-permissions-and-human-approval). For choices to run sagas, including Logic Apps and Durable Functions, see [Other orchestration options on Azure](#messaging-failures/h-8-other-orchestration-options-on-azure).
 
 #### When to use it and when not
@@ -1465,7 +1489,11 @@ sequenceDiagram
 5. **16:41.** A product manager gets an approval card in Teams. They approve at 17:15.
 6. **17:16.** The workflow calls the APIM management API to create the partner's subscription, and emails a link to the keys.
 
-Forty partners a month, with about 25 actions each, is about 1,000 actions. That is tiny on Consumption. HorizonCloud still pays for Standard, because the workflow must reach Service Bus and Key Vault over private endpoints, and Consumption cannot.
+Forty partners a month, with about 25 actions each, is about 1,000 actions. That is tiny on Consumption.
+
+"1,000 actions," says Ashok. "And for that we pay a whole Standard plan?"
+
+"We pay for the private door," says Ritu. "The workflow must reach Service Bus and Key Vault over private endpoints. Consumption can't."
 
 > **Boundary check:** Logic Apps is very good at waiting and connecting, and poor at calculating. Every action has extra cost, so tight loops, reading big files and thousands of messages a second belong in code. Long waits have limits too (a Consumption run has a maximum length; check the current limits). Run history is kept only for a set time. So it is a record for daily operations, not an audit archive.
 
@@ -1601,7 +1629,7 @@ This is part of the workflow definition. It has a built-in Service Bus trigger t
 
 #### Field notes
 
-> **War story:** before the standard, Amit had built a Consumption Logic App. It checked a shared mailbox every 15 seconds for supplier price files. It worked well. Six months later, Ashok found it was one of the bigger costs in the integration subscription: tens of thousands of checks a week, almost all finding nothing. The fix was to give suppliers an upload address that writes to Blob Storage, and to start the workflow on the blob-created event. When it was built, checking again and again was the only option the template offered.
+> **War story:** before the standard, Amit had built a Consumption Logic App. It checked a shared mailbox every 15 seconds for supplier price files. It worked well. Months later, Ashok found it was one of the bigger costs in the integration subscription: tens of thousands of checks a week, almost all finding nothing. The fix was to give suppliers an upload address that writes to Blob Storage, and to start the workflow on the blob-created event. When it was built, checking again and again was the only option the template offered.
 
 Another common failure: a Consumption workflow calls a back end on a Private Endpoint and fails with a timeout, because shared (multitenant) Consumption cannot reach into your VNet. If the target is private, the workflow belongs on Standard with VNet integration.
 
@@ -1644,6 +1672,10 @@ Azure Data Factory (ADF) is a managed **data integration and orchestration** ser
 Where this comparison stops working: a moving van makes one trip. ADF makes the same trip every night. If last night's trip failed halfway, tonight's trip must not leave two sofas in the new house. So pipelines must be safe to run again.
 
 ##### Status in late 2026: supported, but not where new work starts
+
+"Is Data Factory being switched off?" asks Vikram.
+
+"No," you say. "But the new things are built in Fabric. So we keep the pipelines that work, and start new ones there."
 
 - **ADF is still supported.** Microsoft has announced no end date for ADF itself.
 - **Microsoft recommends Fabric Data Factory for new work.** The ADF introduction page now calls Fabric Data Factory "the next generation of Azure Data Factory". New users should start in Fabric. Existing work can be upgraded.
@@ -1864,7 +1896,7 @@ A second common failure is a flood of backfill runs. Someone sets a tumbling-win
 
 ## Decision matrix for this chapter
 
-Use these tables in a design review, and name the reason for each choice.
+The order flow worked in every test. One question at the start would have given it another home.
 
 > [!WARNING]
 > Never set up an Event Grid push subscription without a dead-letter destination. Undelivered events can be lost.
@@ -1894,6 +1926,14 @@ Start with one question: **what is the message?**
 | Network isolation | Premium (Private Endpoint) | Private Endpoint for custom topics and namespaces | Private Endpoint | Storage account Private Endpoint |
 | Typical HorizonCloud use | Orders, payments, partner sign-up | Blob-created, resource events, device status over MQTT | Click data, CDC, logs | Making thumbnails for Horizon Learn videos |
 | Common misuse | Using it for very large telemetry streams | Using it for commands with no dead-letter | Using it as a job queue | Using it where order or a DLQ matters |
+
+"My clicks are important too," says Nisha. "Can they go to Service Bus?"
+
+"If one click gets lost, do you call somebody?" asks Ritu.
+
+"No. But I want to read yesterday's clicks again."
+
+"Then it's a stream. Event Hubs."
 
 ```mermaid
 flowchart TB
@@ -1975,7 +2015,7 @@ flowchart TB
 
 ### Production checklist
 
-This is the one-page summary that Ritu added to HorizonCloud's integration standard:
+Ritu puts sixteen rules on one page of HorizonCloud's integration standard. Rule 5 is Tuesday, and rule 10 is Wednesday:
 
 | # | Rule | Applies to |
 |---|---|---|
@@ -1995,6 +2035,10 @@ This is the one-page summary that Ritu added to HorizonCloud's integration stand
 | 14 | Workflows that touch private resources run on Logic Apps Standard with VNet integration. Agent workflows get the smallest set of tools, with approval before writes | Logic Apps |
 | 15 | New data integration starts in Fabric Data Factory. ADF only with a written reason and a review date | ADF and Fabric |
 | 16 | No Memory Optimized data flows (they retire 2027-04-01). No new Managed Airflow in ADF. Tumbling windows have max concurrency | ADF |
+
+"So, will the next sale lose orders?" asks Sunita.
+
+"Some orders will still fail," you say. "But each one then lies in a place where we can see it and send it again."
 
 ## Check your understanding
 

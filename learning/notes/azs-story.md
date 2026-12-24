@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The story, the people and the problems behind a guide to about sixty Azure services. It has a quick-lookup table, a list of retirements, a six-point plan for each service and links to every deep-dive track.
 ---
 
-This page starts the Azure services track. You'll meet HorizonCloud, a start-up that built fast without standards, and see the problems that each chapter fixes.
+Your first morning in a new job. The badge works, the laptop doesn't, and somebody has already put a bill on your desk. One line on it is bigger than all the others, and nobody meant to buy it. After this page, you can check whether an Azure service is ready for real customers, and find the chapter that helps you.
 
 ## Learning objectives
 
@@ -63,11 +63,11 @@ At the end you can pick the right service in a minute. You can defend the tier i
 
 ## Week 1: the invoice, the dead subnet and the scan
 
-This section tells what you found in your first week: a high bill, a subnet with no way out, a peering failure and a list of security gaps.
+You planned to spend these five days meeting people. The company had other plans for you.
 
 ### Monday, 09:10: the first full invoice
 
-You join HorizonCloud at the start of its second month. Your badge works, but your laptop does not. Ashok, the FinOps analyst (he looks after cloud costs), is already at your desk. He has the first full month's Azure bill.
+You join HorizonCloud at the start of its second month. Ashok, the FinOps analyst (he looks after cloud costs), is at your desk before your laptop is. He has the first full month's Azure bill.
 
 It is £6,100. About £2,400 of that is one GPU virtual machine (a computer with a graphics processor). Nisha, the data and AI lead, borrowed it for a Horizon Insights demo three weeks ago.
 
@@ -84,7 +84,9 @@ pie showData
   "Everything else" : 200
 ```
 
-The GPU is the biggest item. But Ashok's real point is the rest of the list. Nobody can say who owns half of it, or why it is on that tier.
+"The GPU is easy to see," Ashok says. "But who do I call about the rest?"
+
+That is his real point. Nobody can say who owns half of the list, or why it is on that tier.
 
 Amit built most of what is running. He is HorizonCloud's most productive developer. When someone needed something live, he opened the portal, picked the first service that worked and released it. There were no standards, so nobody told him to do it differently. Most of it works.
 
@@ -183,7 +185,7 @@ timeline
 
 ## The premise
 
-This section explains who HorizonCloud is and why a list of services helps. It also says what the track doesn't cover.
+One small company, three products, and too many ways to build each of them.
 
 ### What HorizonCloud is
 
@@ -211,9 +213,13 @@ HorizonCloud's numbers, all illustrative:
 
 Azure has hundreds of services, and many of them do similar jobs. There are four ways to balance load, at least five ways to run a container, three message brokers and several places to store a vector.
 
-Each choice has tiers. The tiers differ in things that matter in production: zone redundancy, private networking, SLAs (promised uptime) and scale limits.
+Each choice has tiers. The tiers differ in things that matter in production: zone redundancy, private networking, SLAs (promised uptime) and scale limits. For example, the catalogue API got the Basic plan because it was the cheapest. The cache got Premium because it had every feature. Nobody asked what production needs.
 
-At HorizonCloud, that freedom caused what you would expect. There are seven prototypes in seven different places. Each one handles secrets, networking and logs in its own way. The fix is a **catalogue that makes recommendations**. For each service, it says:
+"Can't we just take the best service of each kind?" Vikram asks.
+
+"Best for what?" says Ritu. "We have seven prototypes in seven different places. Each one handles secrets, networking and logs in its own way. And each one looked best to somebody."
+
+The fix is a **catalogue that makes recommendations**. For each service, it says:
 
 - what the service is for;
 - the tier to start with;
@@ -231,9 +237,7 @@ Ritu will own the catalogue and run it like a product. This track is its text.
 
 ## Meet the cast
 
-Here you meet the people in the story. Each one has a fixed role on every page.
-
-Each person has one fixed role on every page of this track.
+Each person has one fixed role on every page of this track. Read the last column first. It explains most of their arguments.
 
 | Who | Role | Where they help most | What they care about |
 |---|---|---|---|
@@ -260,8 +264,6 @@ And the people outside HorizonCloud, all described by role:
 > **Watch out!** Amit appears at the start of most chapters, because his first choices are the "before" picture. He is never the bad person in the story. A design review should produce a standard, not a name to blame. If it produces a name, the same failure happens again with a different name.
 
 ## The crisis map
-
-This table shows each chapter's business problem and the choices it forces.
 
 Every chapter starts with a business problem. That problem forces the choices in the chapter. Here is the full list, in story order:
 
@@ -314,9 +316,13 @@ quadrantChart
   Redis Premium, retiring: [0.65, 0.45]
 ```
 
-## HorizonCloud's estate, before and after
+Ashok finds the GPU at the bottom left. "£2,400 on my bill, and the grid says 'leave for now'?"
 
-This section compares the first setup with the standard one. Read each weak point as something to fix.
+"The grid shows production risk, not money," says Ritu. "An idle machine can't lose an order."
+
+"Then I'll keep my own grid," says Ashok.
+
+## HorizonCloud's estate, before and after
 
 This is Friday's whiteboard, tidied up. Every weak point on it becomes a chapter.
 
@@ -344,7 +350,11 @@ flowchart LR
   hub -.->|"images"| aci
 ```
 
-Read it as a list of findings:
+"But every box on it works," says Amit.
+
+"That's why nobody looked," says Shweta. She points at the arrow from the learners to the storage account. "Who asks for a name here?"
+
+Nobody does. That arrow is the anonymous read from Thursday's scan. So read the picture as a list of findings:
 
 | Finding | Where you can see it | Chapter |
 |---|---|---|
@@ -393,7 +403,11 @@ flowchart LR
   aca --> fdry
 ```
 
-The changes, in one table:
+"That's more boxes than before," says Sunita. "Is this really better?"
+
+"Point at any box," says Ritu. "I can tell you who owns it and why it's there. In month 2, I couldn't."
+
+For example, follow the nightly report. In month 2, it has a whole VM for one cron job, and no backup. By month 11, it is a job on Container Apps, and nobody has a VM to patch for it. These are all the changes:
 
 | Concern | Month 2 | Month 11 | Taught in |
 |---|---|---|---|
@@ -441,7 +455,9 @@ sequenceDiagram
   Note over API,PW: No secrets anywhere. Every hop uses a managed identity.
 ```
 
-This track makes each decision for every arrow on that diagram once. They are the edge, the compute plan, the database tier and the message broker. They are also the way out to the internet and the identity.
+Look at step 4, for example. The shopper gets an answer before the warehouse or the payment partner knows about the order. So a slow warehouse can't hold up the checkout.
+
+Behind the arrows are six decisions, and this track makes each of them once. They are the edge, the compute plan, the database tier, the message broker, the way out to the internet and the identity.
 
 ### Amit's experience, as he'd score it
 
@@ -468,8 +484,6 @@ journey
 
 ## The Master Azure Services Quick-Lookup Matrix
 
-This is the one-row-per-service catalogue. Use it to check what a service is for and what catches people out.
-
 This is the catalogue that Ritu keeps on the platform team's wiki. It has every service in the eight chapters, one row each. One row tells you:
 
 - what the service is for;
@@ -482,6 +496,10 @@ How to read the columns:
 - **Category** is the job the service does, not Microsoft's marketing group.
 - **Start with** gives a dev/test choice and a production choice, separated by an arrow. These follow Microsoft Learn as checked in early December 2026. Tier feature sets change, so check the current tier comparison before you buy.
 - **Watch out** is the mistake teams make most often, or a retirement you must plan for.
+
+"Do I have to read all of this?" asks Amit.
+
+"One row, on the day you need it," says Ritu. "But read it to the end. I wrote the whole thing for the **Watch out** column."
 
 If you only want the "which one?" answer for a scenario, go straight to [the chooser](#azs-chooser).
 
@@ -734,7 +752,7 @@ Not every service on the old list is retiring. People often think these two are:
 
 Every service section in this track has the same six parts. Once you know them, you can jump to the one you need.
 
-Ritu's second rule was "every production service has a standard". This is the shape of that standard. Every service section in every chapter uses the same six headings, in the same order. So you can go straight to the part you need.
+The second line on the whiteboard was "every production service has a standard". This is the shape of that standard.
 
 ```mermaid
 flowchart LR
@@ -771,7 +789,11 @@ Step 3 changes HorizonCloud the most. Most of Amit's services were not wrong. Th
 
 ### How a service earns a standard
 
-A service does not become "standard" because someone used it once. Ritu moves every service through the same life cycle. The catalogue shows the state of each service:
+"The webhook has run on Container Instances for weeks," says Amit. "So that's our standard now, right?"
+
+"That's a habit," says Ritu. "A standard has a written scenario, a row in the chooser and an approved blueprint."
+
+So every service goes through the same life cycle, and the catalogue shows where it is:
 
 ```mermaid
 stateDiagram-v2
@@ -795,7 +817,7 @@ The **Watch** state puts Ritu's fourth line into practice. Microsoft announced t
 
 Clear names and tags help you find what is running and who owns it.
 
-A catalogue only works if you can find what is running. HorizonCloud's naming standard is short:
+HorizonCloud's naming standard is short. For example, `rg-horizon-shop-prod-uks` is a resource group of the Shop, in production, in UK South. You know that without calling anybody:
 
 | Resource | Pattern | Example |
 |---|---|---|
@@ -810,7 +832,13 @@ A catalogue only works if you can find what is running. HorizonCloud's naming st
 
 > **Watch out!** Some resource types have stricter naming rules than the pattern. Storage account names allow only lowercase letters and numbers, so the `st-horizon` prefix loses its hyphen. Key Vault names have a short maximum length (24 characters at the time of writing), so a long product or environment name needs an agreed abbreviation. Check the current naming rules for each resource type before you publish a pattern.
 
-Every resource also has four tags: `product`, `env`, `owner` and `costCentre`. A policy at the management group (a level above subscriptions) refuses resource groups without them. It also copies the tags onto resources. So Ashok gets a report and does not have to search for owners.
+Every resource also has four tags: `product`, `env`, `owner` and `costCentre`.
+
+"Four tags for a small test?" asks Nisha.
+
+"My first invoice had every number on it," says Ashok. "The only thing missing was a name."
+
+A policy at the management group (a level above subscriptions) refuses resource groups without them. It also copies the tags onto resources. So Ashok gets a report and does not have to search for owners.
 
 This is how the parts relate:
 
@@ -841,8 +869,6 @@ The landing zone (the prepared base setup in Azure) is taught in the Azure Infra
 
 ## The cross-link map
 
-This track covers many services and links to other tracks for deeper detail.
-
 This track has one main rule: **wide coverage here, deep detail there.** Sometimes a service needs a deep explanation that another track already gives. Then the chapter does three things:
 
 1. It explains what the service is for, which tier to pick and how to configure it.
@@ -851,7 +877,7 @@ This track has one main rule: **wide coverage here, deep detail there.** Sometim
 
 > 🔗 **Deep dive:** How do SNAT ports run out, and why does NAT Gateway fix it? Read [Azure Infrastructure Ch 3 · Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
 
-This table shows which tracks support which chapters:
+Start at a track that you know already. Its arrow leads to the chapters that will be easier for you:
 
 ```mermaid
 flowchart LR
@@ -882,7 +908,7 @@ flowchart LR
   de -.-> c78
 ```
 
-The tables below list the detailed pages that each chapter links to most. If you have read a linked section, read the matching service section here quickly for the tier and the checklist.
+The chapters link to these detailed pages most. If you have read a linked section, read the matching service section here quickly for the tier and the checklist.
 
 ### Compute and containers
 
@@ -938,7 +964,7 @@ The tables below list the detailed pages that each chapter links to most. If you
 
 ## Master table of contents
 
-This table lists every page in the track with one line about each.
+Thirteen pages. Read the right column first, and open the page that has your problem in it.
 
 | # | Page | One line |
 |---|---|---|
@@ -960,8 +986,6 @@ This table lists every page in the track with one line about each.
 
 You don't need to read it all at once. Pick the path that matches what you need this month.
 
-Start from what you need this month:
-
 ```mermaid
 flowchart TB
   q{"What do you need first?"}
@@ -976,6 +1000,12 @@ flowchart TB
   q -->|"I build AI or data products"| p4
   q -->|"I have an interview"| p5
 ```
+
+"I only need Chapter 8," says Nisha.
+
+"And who may read the documents that your assistant finds?" asks Shweta.
+
+Nisha adds Chapter 6 to her list. Most paths have such a chapter that you didn't plan to read:
 
 | You are | Read in this order | Why |
 |---|---|---|
@@ -1002,7 +1032,7 @@ flowchart TB
 
 ## Vocabulary
 
-These are the main words of the track, explained simply.
+Don't learn this list by heart. Come back when a word stops you.
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
@@ -1039,11 +1069,9 @@ These are the main words of the track, explained simply.
 
 ## A promise before you begin
 
-This section says what the track won't claim. No single service is right for everything.
-
 This track will not say that one service is right for everything. HorizonCloud runs App Service *and* Container Apps, SQL *and* Cosmos DB, Service Bus *and* Event Hubs. Each one is the best for a different job.
 
-You do not need to know every service. You need to know which question decides between two of them.
+You do not need to know every service. You need to know which question decides between two of them. For example, "must somebody do this, or is it only news?" decides between Service Bus and Event Grid.
 
 HorizonCloud also does not get everything right after week 1:
 

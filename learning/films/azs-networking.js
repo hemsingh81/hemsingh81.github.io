@@ -1,33 +1,33 @@
 LabFilm.kit("azs-networking", `
-# azs-networking | 🚪 | Two doors, / the same number
-@title 🚪 🚪
-- Two doors in one street have the same number. Poor postman! {shake 1 2}
+# azs-networking | 🏘️ | The new lane / has no road
+@title 🏘️ ✉️
+- A new lane, beautiful new houses, and no letter ever leaves. {shake 2}
+@place 1 | 🖥️ Old subnet | +💻 New subnet
+- Tuesday, 11:30. A machine calls the payment partner. The answer comes at once. {hot 1} {bubble 1 200 OK, 80 ms}
+- Next door, a new machine sends the same command. {show 2} {bubble 2 Hello?}
+- It waits for thirty seconds. Then it gives up. {no 2} {bubble 2 …}
+@scene office | Amit, developer ; Ritu, platform lead
+Amit: Same image, same rules, different subnet. What? {sign 💬 What?}
+- He asks the whole team. Nobody answers for twenty minutes. {dark}
+Ritu: It isn't broken, Amit. It's new. {dark off} {look ritu}
+Amit: And new means no internet?
+Ritu: Since March 2026, yes. Nobody gets a way out by surprise. {sign 🔒 New = private}
 @stall
-r: HorizonCloud had a network for the shop, and one for the courses. {sign 🛒 Shop and 🎓 Learn}
-r: Ritu wanted to connect them. Azure said no. {sign ❌ Can't connect}
-j: Then something is broken. We try again tomorrow!
-p: If two doors have the number 10, where does the letter go? {table 🚪✉️🚪}
-@map a 🛒 Shop > b 🔗 Connect > c 🎓 Learn
-- Every network has a range of addresses, like the house numbers of a street. {hot a c}
-- Azure offers a first range. Amit took it for both, because nobody had a plan. {cool a c}
-- So both had exactly the same numbers. They can't be connected. {no b} {shake a c}
-@place 1 | 📋 One plan | +🛒 Shop numbers | +🎓 Learn numbers
-- So make one plan for all networks, before you build. {hot 1}
-- The shop gets its own numbers. {show 2} {1>2 numbers}
-- The courses get others, and your offices too. No number comes twice. {show 3} {1>3 numbers}
-- It's a small table, and it saves you a big repair. {rule Plan the numbers first, | then build the streets.}
-@decide Two networks, the same numbers, week 3 | 🚪
-- Now you. Both networks have the same numbers. They are still almost empty. What do you do?
-A Wait until there's more time = Every week, more things move in, and the repair grows. C is better: build again now.
-B Never connect them = But the courses need the shop's list. C is better: build again now, with a plan.
-C* Build them again now = Good choice! They're nearly empty, so it's quick. Months later, it would be a very big job.
-@compare 📅 Early | 🕰️ Late
-- Early, a new address plan costs you a little time. {left A small table}
-- Late, real customers are on the network, and it can cost a whole weekend. {right A whole weekend}
-- And plan the way out too. New networks have no open door to the internet. {left Plan the way out}
-@lesson 🚪 | One address plan for all networks. | Give each one a way out. | Every door has its own number
-r: Make one address plan for all networks.
-j: And give each network a planned way out.
-p: One door, one number. Then the postman is happy! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: But the old one next door works!
+p: My cousin's new lane has no road yet. People in the old lane use the farmer's field. {table 🏘️🌾}
+r: Exactly. And one day, somebody asks whose field it is. {sign 🌾 Not our way}
+@decide The workers can't reach the partner | 💻
+- Now you. The new machines must call the payment partner. What do you do?
+A* Build one way out = Good choice! A NAT Gateway is one road for the whole subnet, with an address that's ours.
+B A public address for each = Then the internet can knock at every machine. A is better: one road out, and no way in.
+C Back to the old subnet = It works, on a way that isn't ours. A is better: build our own road.
+@map a 💻 Workers > +b 🛣️ NAT Gateway > c 💳 Partner
+- Here's our road. All calls leave through it. {show b} {a>b pay} {b>c pay}
+- And there's the answer. The partner knows our address now. {c>b 200 OK} {ok c}
+- But nobody from outside can start a call here. {rule One road out, | and no door in.}
+@lesson 🏘️ | A new subnet has no way out. | Plan one that is yours. | First the road, then the letters
+r: A new subnet is private. That's good.
+j: So I plan its way out before I need it.
+p: First the road, then the letters! {hop thing}
+- That was Tuesday. On the page, Wednesday brings two networks with the same numbers.
 `);

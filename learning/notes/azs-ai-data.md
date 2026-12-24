@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How HorizonCloud chooses and sets up Microsoft Foundry, Azure OpenAI, Foundry IQ (Azure AI Search), Azure AI Content Safety, Document Intelligence and Content Understanding, Microsoft Fabric and Azure Databricks. It gives the current model and API status, production checklists, reference designs and Bicep for each one.
 ---
 
-This chapter covers the Azure services that turn your data into answers. You'll see how to run AI models, find the right text for them and analyse data.
+Somebody asks a harmless question about prices. The assistant answers at once, politely and in detail, with something that almost nobody should read. After this chapter, you can run AI models on Azure, give them the right documents, and choose where your data should live.
 
 ## Learning objectives
 
@@ -18,7 +18,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This chapter covers the services that turn HorizonCloud's data into answers. There are four groups:
+Four groups of services turn HorizonCloud's data into answers:
 
 - the **AI platform** that runs models and agents;
 - the **retrieval and safety** services around it (retrieval means finding the right text for the model);
@@ -62,8 +62,6 @@ These things changed in 2026, and you must get them right:
 
 ## The business problem
 
-This story shows an AI assistant giving an answer it shouldn't have. It explains why a prototype isn't ready for production.
-
 It is 08:40 on a Tuesday in month 11. Nisha, the data and AI lead, puts her laptop on your desk without a word. The screen shows the Horizon Insights assistant. A Horizon Learn instructor asked it a harmless question. It answered with a table of business discounts from a finance spreadsheet.
 
 "That was a test account," she says. "Next time it's a customer." Horizon Insights is the analytics product with an AI assistant, and it has paying customers now. Nisha has four problems to show you in one meeting.
@@ -78,7 +76,7 @@ It was the fastest way the portal offered, and it worked. Since then, **On Your 
 
 Nobody blames Amit. There was no AI standard then, and every choice he made was the documented default at the time.
 
-**The leak that nearly happened.** In a test, a Horizon Learn instructor asked about "pricing for enterprise customers". The assistant returned a paragraph from a finance spreadsheet that only the commercial team should see. The index had every document, but it did not know who may read which one.
+**The leak that nearly happened.** In a test, a Horizon Learn instructor asked about "pricing for enterprise customers". The assistant returned a table of discounts from a finance spreadsheet that only the commercial team should see. The index had every document, but it did not know who may read which one.
 
 **The pile of invoices.** Horizon Shop's marketplace receives supplier invoices as PDFs and phone photos. Four people type them in by hand. Horizon Learn also wants chapter summaries and searchable transcripts (written text of speech) for 6,000 hours of video.
 
@@ -126,7 +124,7 @@ flowchart LR
 
 ## AI platform services
 
-This section covers the platform for your models and agents.
+First comes the place where your models and agents live. Everything else in this chapter connects to it.
 
 > [!NOTE]
 > Model names and APIs change quickly. Name each deployment by its job, so a model change is only a settings change.
@@ -152,7 +150,7 @@ This section covers the platform for your models and agents.
 - The model catalogue is the list of suppliers.
 - The model router is an assistant chef. For each plate, it decides if the order needs the expensive ingredient or the cheap one.
 
-The comparison is not perfect. An assistant chef tastes every plate before it leaves. The router only *guesses* which model will be good enough. Nobody tastes the result unless your evaluations do.
+But an assistant chef tastes every plate before it leaves, and the router only *guesses* which model will be good enough. Nobody tastes the result unless your evaluations do.
 
 **The API contract.** Amit's prototype went wrong here, so you must be exact:
 
@@ -173,6 +171,14 @@ The comparison is not perfect. An assistant chef tastes every plate before it le
 | **o-series** | `o1`, `o3`, `o3-mini`, `o3-pro`, `o4-mini`, `o3-deep-research` | **All retired on 2026-11-19.** Move to `gpt-5.6-sol` or `gpt-5.6-terra`. |
 | GPT-4o, GPT-4.1 | various | Deprecated or old, with retirement dates in 2027. |
 | `gpt-chat-latest` | | **Preview.** Microsoft does not recommend preview models for production. |
+
+Sunita looks at the list. "Which one is the best?"
+
+"For which job?" Nisha asks. "To sort support tickets into ten groups, a small one is enough. And next month this list looks different."
+
+"So what do we write into our code?"
+
+"The name of the job. Never the name of the model."
 
 **The model router** is a model you can deploy (`model-router`). It chooses the real model for each request:
 
@@ -418,7 +424,7 @@ The team removed `temperature` from the prompts completely. It also added a test
 
 **Azure OpenAI** is OpenAI's model family (GPT-6.x, GPT-5.x, embeddings, image, audio and realtime models) **served by Microsoft from Azure**. You get Azure's identity, networking, promises on data handling, quota and choice of region. Today you use it through a Foundry resource, on the same v1 address as every other model in the catalogue.
 
-The Foundry section covered the *platform*. This section covers *how to run* OpenAI models: how to deploy them, how to size them, which settings work, and how to keep cost and speed predictable.
+The last section was about the kitchen, and this one is about the cooking: how to deploy OpenAI models, how to size them, which settings work, and how to keep cost and speed predictable.
 
 **An everyday comparison:** electricity from the public network or from a generator you rent.
 
@@ -426,7 +432,7 @@ The Foundry section covered the *platform*. This section covers *how to run* Ope
 - **Provisioned throughput** is the rented generator. You pay for capacity whether you use it or not, but nobody else can take it.
 - **Global**, **Data Zone** and **regional** choices are about *where* the power station may be.
 
-The comparison is not perfect. A weak supply on the network gives no warning. But a 429 has a `retry-after` header that says exactly how long to wait. Clients that obey it recover. Clients that retry at once make it worse.
+But a weak supply on the network gives no warning, and a 429 does. Its `retry-after` header says exactly how long to wait. Clients that obey it recover. Clients that retry at once make it worse.
 
 These facts about running the models decide how production behaves:
 
@@ -463,6 +469,10 @@ Choose something else when:
 | Data Zone Standard | You promise EU processing and pay as you go | The model is not offered on it yet |
 | Provisioned | Steady high volume where speed matters | Traffic that jumps or is unknown |
 | Batch | Overnight data processing, large evaluations | Anything a user waits for |
+
+"Global Standard has the best availability," Amit says. "Why don't we simply take that?"
+
+"Because we promised EU processing to our business customers," Shweta says. "A fast answer from the wrong place still breaks the promise."
 
 **A worked example: the cut-off analysis (illustrative numbers).** An Insights developer raises `reasoning.effort` from `low` to `high` on `assistant-deep` to get better analysis, and leaves `max_output_tokens` at 800.
 
@@ -603,7 +613,7 @@ The deployment name hides the change from the code. That is its purpose, but it 
 
 ## Retrieval and safety services
 
-This section covers how to find the right passages and how to check for unsafe content.
+A model can only work with the text it gets. So first find the right passages, and then check what goes in and what comes out.
 
 ### Foundry IQ (Azure AI Search)
 
@@ -613,7 +623,7 @@ This section covers how to find the right passages and how to check for unsafe c
 
 Most people still call **Foundry IQ (Azure AI Search)** by its old name, Azure AI Search. Before that it was Azure Cognitive Search. Microsoft Learn now calls it "Foundry IQ (Azure AI Search)".
 
-It is a managed **search engine and knowledge layer**. You load content into **indexes**. It answers queries with keyword, vector or combined results, ranked and filtered.
+It is a managed **search engine and knowledge layer**. You load content into **indexes**. It answers queries with keyword, vector or combined results, ranked and filtered. For example, an instructor types "refund rules", and the passage about refunds comes back first, not the whole handbook.
 
 It is the retrieval half of almost every RAG system on Azure. (RAG means: find the documents first, then let the model answer from them.)
 
@@ -626,7 +636,7 @@ It is the retrieval half of almost every RAG system on Azure. (RAG means: find t
 - **Agentic retrieval** is a research assistant. It takes your unclear question, splits it into several exact ones, searches many shelves at once and returns an answer with sources.
 - **Document-level access control** is the library card. Some shelves are open to everyone, and some only to staff.
 
-The comparison is not perfect. The librarian's list of who may read which shelf is a copy, updated on a schedule. It is not a live check at the door. The "Watch out" box below shows the cost of this.
+But this librarian's list of who may read which shelf is a copy, updated on a schedule. It is not a live check at the door. The "Watch out" box below shows the cost of this.
 
 This is what it does, at the level you need for design reviews:
 
@@ -646,7 +656,7 @@ This is what it does, at the level you need for design reviews:
 
 **Pricing models** (no prices here): **Dedicated** services are billed in **search units** on tiers Free, Basic, S1, S2, S3, S3 HD, L1 and L2. **Serverless** is billed in **compute units plus storage**, and serverless billing started on 2026-09-13.
 
-Agentic retrieval also costs Foundry IQ retrieval tokens, plus the Azure OpenAI tokens used for planning and writing the answer.
+Agentic retrieval also costs Foundry IQ retrieval tokens, plus the Azure OpenAI tokens used for planning and writing the answer. For example, a question that splits into three searches uses tokens for the plan, for all three searches and for the answer.
 
 > **Watch out!** Document permissions are **copies saved in the index**, not live checks. ADLS ACLs refresh about once a day, or when you force a resync. There is **no instant removal**. If someone loses access at 10:00, the index may still let them see that document until the next refresh. Where that gap is not acceptable, add a check in your app against the source. Or refresh more often and accept the cost.
 
@@ -679,6 +689,10 @@ Use something else when:
 | A: "Enterprise pricing tiers, 2026" | 1 | 3 | 1/61 + 1/63 = 0.0323 |
 | B: "How we price large customers" | 2 | 2 | 1/62 + 1/62 = 0.0323 |
 | C: "Premium plan FAQ" | not returned | 1 | 1/61 = 0.0164 |
+
+"0.03?" Sunita asks. "That's three percent. Is our search so bad?"
+
+"It isn't a mark," Nisha says. "It only decides who stands in front of whom."
 
 A and B finish almost equal (A is very slightly ahead). C was first on the vector list, but it falls far behind, because only one list found it. Hybrid rewards agreement.
 
@@ -864,7 +878,7 @@ Then Shweta found a second gap. Chunks created by a custom skill did not carry t
 
 **In plain English:** Content Safety is a set of trained checkers. They look at text and images going into and out of an AI system. They flag harm, jailbreak attempts (tricks to get past the rules) and hidden instructions. They lower risk, but they do not promise anything.
 
-**Azure AI Content Safety** is a set of classifiers (models that sort content). They check text and images going in and out of AI systems, and user content in general. In Foundry you set up the same features as **guardrails** on model deployments and agents.
+**Azure AI Content Safety** is a set of classifiers (models that sort content). They check text and images going in and out of AI systems, and user content in general. For example, a hateful forum post in Horizon Learn can be stopped before any learner reads it. In Foundry you set up the same features as **guardrails** on model deployments and agents.
 
 These are the main features and their status in December 2026:
 
@@ -883,9 +897,9 @@ These are the main features and their status in December 2026:
 - Prompt Shields are the officer trained to spot someone trying to talk their way past, or a parcel with something hidden inside (the indirect attack).
 - Protected material detection is customs, checking you are not carrying someone else's goods.
 
-None of them replace the locked doors behind them. These are: tools with the fewest rights, search filtered by permission, and human approval for risky actions. The comparison is not perfect.
+None of them replace the locked doors behind them. These are: tools with the fewest rights, search filtered by permission, and human approval for risky actions.
 
-Airport scanners look for objects that do not change shape. Text attacks are worded differently every day. Expect misses, and design so a miss cannot do much.
+But airport scanners look for objects that do not change shape, and text attacks are worded differently every day. Expect misses, and design so a miss cannot do much.
 
 > **Watch out!** Do not build anything new on **groundedness detection**. It is still in preview and retires on 2027-04-30. Instead, check that answers are based on sources in two ways. Use **Foundry evaluations** (the Groundedness evaluator, with Groundedness Pro in preview) in CI and continuous evaluation. Also use your own source checks in code. These will not disappear in 2027.
 
@@ -1053,7 +1067,7 @@ Change the query to **hybrid**. The keyword half finds the exact number. RRF mov
 
 ## Document and data platform services
 
-This section covers reading documents and analysing data at scale.
+Four people type invoices by hand, and two teams have started two data platforms. The services in this group deal with both.
 
 ### Azure AI Document Intelligence vs Content Understanding
 
@@ -1089,7 +1103,7 @@ Content Understanding is an analyst. They read the invoice, the delivery note an
 
 They tell you how sure they are and where they found each answer. The analyst costs more per page and is slower, but can handle messy input that the clerk cannot.
 
-The comparison is not perfect. A human analyst who is not sure will say so. Content Understanding only tells you through a confidence score, and only if you turn it on.
+But a human analyst who is not sure will say so. Content Understanding only tells you through a confidence score, and only if you turn it on.
 
 Microsoft's own guidance, dated 2026-10-07, says Document Intelligence **is still supported** and current workloads **do not have to move**.
 
@@ -1103,6 +1117,10 @@ Microsoft's own guidance, dated 2026-10-07, says Document Intelligence **is stil
 | Deployment | Containers available for sites with no internet | Cloud, with your Foundry model deployments |
 | Cost | A predictable price per page | Per page plus model tokens |
 | Loading for RAG | Layout model to Markdown, or the AI Search Document Layout skill | Analyzers made for RAG, or the Content Understanding skill in AI Search |
+
+"Why don't we take the clever one for everything?" Amit asks.
+
+"Go and ask finance if they want a clever total," Nisha says. "They want the printed one."
 
 Do not use either when:
 
@@ -1124,7 +1142,7 @@ HorizonCloud's decision:
 
 Before, four people typed every invoice by hand. Now they check about one in ten. Every check they make becomes labelled training data for the next version of the custom model.
 
-> **Know the limit:** confidence scores show how sure the model is compared with other results. They are not the chance of being right, and a sure but wrong answer can still happen. Code must check money fields too. Line items should add up to the subtotal, and totals should match the tax sums, before anything is paid.
+> **Know the limit:** confidence scores show how sure the model is compared with other results. They are not the chance of being right, and a sure but wrong answer can still happen. For example, a badly printed 1 can look like a 7, and the model has no doubt at all. Code must check money fields too. Line items should add up to the subtotal, and totals should match the tax sums, before anything is paid.
 
 **Special cases:**
 
@@ -1262,7 +1280,7 @@ Run both on a sample of ten courses, and compare the summaries with the instruct
 
 **Microsoft Fabric** is a **SaaS analytics platform** (ready-to-use online software). It is one product, bought as **capacity**, that covers data integration, data engineering, data warehousing, real-time analytics, data science and Power BI. Its base is **OneLake**: **one data lake per tenant**, built on ADLS Gen2.
 
-It is organised as tenant → workspaces → items, and every workload stores its tables in **Delta** format (an open table format).
+It is organised as tenant → workspaces → items, and every workload stores its tables in **Delta** format (an open table format). For example, the sales table that a pipeline loads tonight can feed tomorrow's Power BI report, with no second copy.
 
 Learn lists these workloads: Power BI, Databases, Data Factory, Industry Solutions, Real-Time Intelligence, Data Engineering, Data Science, Data Warehouse and **Fabric IQ**. The IQ workload is still in preview, although some parts of it, such as Fabric data agents, are GA.
 
@@ -1271,7 +1289,7 @@ Learn lists these workloads: Power BI, Databases, Data Factory, Industry Solutio
 - Before Fabric, analytics on Azure was a street. Data Factory was here, Synapse there, a storage account at the end and Power BI across the road. You walked between them carrying the data.
 - Fabric is a shopping centre with one roof, one car park and one security desk. Every shop opens onto the same corridor (OneLake). You pay one service charge (capacity), not a separate rent for each shop.
 
-The comparison is not perfect. In a real shopping centre, one shop's queue does not slow the shop next door. In Fabric, workloads on the same capacity share one fuel tank, as the "Aha" box below explains.
+But in a real shopping centre, one shop's queue does not slow the shop next door. In Fabric, workloads on the same capacity share one fuel tank, as the "Aha" box below explains.
 
 These are the parts you set up most often:
 
@@ -1316,6 +1334,10 @@ Think twice when:
 | Machine learning engineering, feature stores (reusable model inputs), model serving | Data Science workload | **Strong** |
 | Detailed permissions across engines | OneLake security, OneLake catalog | **Unity Catalog** with ABAC (rules based on attributes) |
 | Keeping compute isolated on the network | SaaS controls | **VNet injection, Private Link** |
+
+Ashok has both bills in his hand. "Two platforms. Which one do I cancel?"
+
+"Which team do you want to tell?" Nisha asks. "The analysts live in Power BI. The recommendations team trains models. Look at the bold words in the table, then at the people."
 
 **A worked example: pausing the dev capacity (illustrative).** The Insights dev capacity is only used on weekdays, about 08:00 to 19:00.
 
@@ -1465,13 +1487,13 @@ The fix was a second, smaller capacity for data science, and an alert on how ful
 
 **Azure Databricks** is the Databricks data and AI platform, run as an official Azure service. It is built on **Apache Spark** with the **Photon** engine (a faster way to run queries). It stores tables as **Delta Lake** (and now managed **Iceberg**, another table format) in your storage.
 
-**Unity Catalog** manages permissions and the list of data. It covers data engineering, SQL analytics, streaming, machine learning and, since March 2026, **Lakebase**, a managed Postgres database.
+**Unity Catalog** manages permissions and the list of data. It covers data engineering, SQL analytics, streaming, machine learning and, since March 2026, **Lakebase**, a managed Postgres database. For example, one rule can hide learner emails from an analyst, whether they open a report or a notebook.
 
 **An everyday comparison:** a professional workshop you rent by the hour, with your own locks on the doors. Fabric is the shopping centre where everything is ready. Databricks gives you the work benches, the power tools and the control panel for every machine.
 
-You get more controls and more power, and you must set them yourself. The comparison is not perfect. A workshop's meter stops when you leave.
+You get more controls and more power, and you must set them yourself.
 
-A cluster left running keeps charging all night unless you set auto-termination (automatic shut down).
+But a workshop's meter stops when you leave. A cluster left running keeps charging all night unless you set auto-termination (automatic shut down).
 
 Many things were renamed, so here are the current names and features:
 
@@ -1487,6 +1509,10 @@ Many things were renamed, so here are the current names and features:
 | **Unity Catalog ABAC** | | GA 2026-04-28. Policies on views now check the **session user** (the person running the query). This is a breaking change. |
 | **Catalog commits** (transactions across several tables) | | GA 2026-05-08 |
 | **Managed Iceberg tables** and Iceberg v3 features | | GA 2026-05-21 |
+
+"My tutorial says Delta Live Tables," Amit says. "Is that gone?"
+
+"It only has a new name," Nisha says. "Learn both. You need the new one for the docs and the old one for the blog posts."
 
 Other facts that shape production:
 
@@ -1694,7 +1720,7 @@ Databricks Structured Streaming can give exactly-once into Delta. But choosing a
 
 ## Decision matrix for this chapter
 
-This table gives a first and second choice for common AI and data needs.
+Read the last column before you trust the first choice. The reason matters more than the name of the service.
 
 > [!IMPORTANT]
 > Groundedness detection retires on 2027-04-30. Plan to use evaluations instead.
@@ -1726,7 +1752,7 @@ This table gives a first and second choice for common AI and data needs.
 - **Two rows that point in opposite directions.** "Cost should follow difficulty" (router) and "regulated decision" (fixed model) can both apply to one product. Split by use case: fix the model for the regulated part, and route the rest.
 - **The second choice becomes the answer.** Data Zone Standard may not offer a new model yet. Until it does, the second choice (regional Standard in an EU region) is the right one, not a poor compromise.
 
-This timeline of changes helps you tell how old any blog post or interview answer about this chapter is:
+Hold any blog post or interview answer about this chapter against these dates:
 
 ```mermaid
 timeline
@@ -1747,7 +1773,7 @@ timeline
   2027-11-12 : Purview governance end of support
 ```
 
-This shows how the parts of this chapter fit around one question asked in Horizon Insights:
+One question in Horizon Insights passes through almost every part of this chapter:
 
 ```mermaid
 sequenceDiagram
@@ -1786,6 +1812,10 @@ There are three permission checks: Entra sign-in at the gateway, document filter
 </details>
 
 ### Production checklist
+
+Sunita has two minutes. "Which line would you read first?"
+
+"The one with the user's token," Shweta says. "If that box is empty, the next near-leak won't be a *near*-leak."
 
 **AI platform**
 
