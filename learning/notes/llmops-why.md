@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why an LLM app that passed twenty prompts tried by hand failed in launch week. It explains why answers change (sampling, batching and provider updates), why prompts are fragile and why exact-match tests mislead. It shows how LLMOps differs from DevOps and MLOps, what to version in every release, and how to build a first evaluation harness and climb the maturity model.
 ---
 
-An LLM app can pass your tests and still fail real customers. This chapter shows why the usual DevOps and MLOps habits are not enough. You'll also see what to do instead.
+A customer asks FinPulse's new assistant a question, and gets a clear and friendly answer. To be quite sure, they ask it once more. Every program that you've tested until now would pass this without any trouble. After this page, you know how to test a program that speaks in its own words, and you can build a first test harness for it.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Build a first evaluation harness and climb the maturity model
 
 ## In short
-
-This section gives you the whole chapter in one picture. Read it first, then fill in the details below.
 
 Think of three kinds of system:
 
@@ -195,7 +193,7 @@ You bring the important people into one room:
 - **Seema**, the CFO;
 - **Prakash**, head of compliance (following laws and rules) and AI governance.
 
-You start by saying that Nikhil did what the process asked, and the process is what is broken. First you draw the gap between the two worlds:
+"Nikhil did what the process asked," you say first. "So we repair the process." Nikhil breathes out for the first time this week. Then you draw the gap between the two worlds:
 
 ```mermaid
 flowchart LR
@@ -246,7 +244,7 @@ journey
 
 ## How it works under the hood
 
-This section explains why answers change and why prompts are fragile. It then shows how LLMOps handles both.
+Suresh has the first idea. "There's a setting for chance, the temperature. We put it on 0, and it says the same thing every time."
 
 > [!IMPORTANT]
 > Setting temperature to 0 does not make an LLM app fully repeatable. Other sources of change remain.
@@ -316,7 +314,9 @@ Two more practical problems:
 
 **In plain English:** even a model told to always pick its favourite next word can still change. The maths that ranks the words differs very slightly between calls. This matters only when two words are almost equal. But then it changes everything after them.
 
-Many teams believe that temperature 0 (always pick the most likely token) makes a model deterministic (same input, same output). On a hosted service (run by the provider), it usually does not. The reason is simple arithmetic.
+So what about Suresh's idea? Many teams believe that temperature 0 (always pick the most likely token) makes a model deterministic (same input, same output).
+
+You try it again and again, and at last one answer is different. "Is it broken?" asks Suresh. No. On a hosted service (run by the provider), this is normal. The reason is simple arithmetic.
 
 Think of a busy restaurant kitchen. It cooks your order together with other orders that arrived at the same moment. Your dish should be the same every time.
 
@@ -349,6 +349,8 @@ sequenceDiagram
 *Your request shares the hardware with strangers. Their traffic changes your results.*
 
 Research teams have shown that special batch-independent kernels can give the same result every time, but they are slower. With a hosted API, you do not control the kernels. So the practical rule is: **design for a range of answers, not one answer.**
+
+"So a stranger's question can change my customer's answer?" asks Pankaj. "Its words, yes," you say. "Our job is that every version still says 120 days."
 
 Some APIs offer a `seed` setting and a fingerprint (ID) of the server setup to reduce changes. Where they exist, they help but do not guarantee anything. Check the current docs for your model.
 
@@ -397,7 +399,7 @@ The release ID did not change, so code review shows nothing. The answering-model
 Even with a fully deterministic model, a RAG app changes:
 
 - **Search results change** when documents are added, cut again (re-chunked) or ranked again. The current card policy and the old product's policy are almost the same. So small wording changes swap which ranks first.
-- **History, tool results and caches differ:** earlier turns in the chat, live `get_transactions` data, or a semantic-cache hit (saved answer) from an older release.
+- **History, tool results and caches differ:** earlier turns in the chat, live `get_transactions` data, or a semantic-cache hit (saved answer) from an older release. For example, "What do I do now?" needs one answer after a stolen card, and another one after a wrong fee.
 - **Time has an effect.** A policy that changed last week makes yesterday's correct answer wrong today.
 
 ```mermaid
@@ -554,7 +556,7 @@ So the FinPulse rule is: **use exact match where the output has a fixed structur
 
 1. **The sample is very small.** Twenty prompts cannot measure a pass rate well. If 18 of 20 pass, the true pass rate is between about **69.9% and 97.2%**. This is the 95% confidence interval (likely range), using the Wilson method. Even 20 out of 20 can mean a true rate as low as **83.9%**. [Chapter 2](#llmops-golden-datasets) explains the statistics.
 2. **The author picks the questions.** Nikhil wrote the prompts he thought of. His design already handled those. Customers ask the ones nobody thought of.
-3. **There is no record.** You cannot compare Friday's "looks right" with Wednesday's "looks right". There is no number, so you cannot see that it got worse.
+3. **There is no record.** You cannot compare Friday's "looks right" with Wednesday's "looks right". There is no number, so you cannot see that it got worse. For example, nobody can say if the answers about cash machines abroad were better last week.
 4. **The judge changes.** After forty answers, a tired reader's standard slips. Two readers disagree on the same answer, and nobody records why.
 5. **Risks are not covered.** None of the 20 prompts tried to jailbreak (trick) the assistant. None asked about the account of a customer who had died, or pasted a card number. Those are the cases that appear in the news.
 
@@ -708,7 +710,7 @@ The bug can still come back. But it cannot come back *without anyone knowing*, b
 
 > **Boundary check:** the loop is only as fast as its slowest step. If a ticket takes a month to become a golden case, customers get the same failure for a month. Measure that time. Keep a small hotfix (urgent fix) set, so urgent fixes are still tested.
 
-> **Watch out!** Feedback is not balanced. Customers complain about unhelpful refusals more often than about wrong answers they believed. So online evaluation of samples must catch what nobody reports.
+> **Watch out!** Feedback is not balanced. Customers complain about unhelpful refusals more often than about wrong answers they believed. For example, somebody reads "60 days", believes it and gives up. No ticket ever comes. So online evaluation of samples must catch what nobody reports.
 
 ### What gets versioned: the release manifest
 
@@ -875,7 +877,7 @@ Most companies should reach **Level 2 before a wide launch**. For anything custo
 **Edge cases and exceptions:**
 
 - **Each product climbs on its own.** Pulse Assist can be at Level 3 while Pulse Agent is at Level 1. Check each product, and gate the agent at its own level.
-- **Sliding back.** You drop a level without noticing if nobody updates the golden set, or a gate is made advisory (warning only) "just for this release". The diagram's arrow from Level 4 back to Level 3 shows this honestly.
+- **Sliding back.** You drop a level without noticing if nobody updates the golden set, or a gate is made advisory (warning only) "just for this release". For example, the gate is red on a Friday afternoon, and everybody wants to go home. The diagram's arrow from Level 4 back to Level 3 shows this honestly.
 
 > **Interview tip:** when asked "how mature is your LLMOps?", do not describe tools. Say which question you can answer with a number, and how fast. For example: "We can tell you within 20 minutes whether a prompt change is better or worse. We test on 600 cases, with a confidence interval." This is a Level 2 answer that interviewers remember.
 
@@ -884,6 +886,14 @@ Most companies should reach **Level 2 before a wide launch**. For anything custo
 Every method has limits. Here you learn when to use this one, when not to, and what it cannot prove.
 
 ### When to use it
+
+"Do we need all this for every little AI thing?" asks Seema. "My team has a script that writes birthday cards."
+
+"What happens if a card is a bit strange?" you ask.
+
+"People laugh."
+
+"Then you don't need it. And what happens if a fee is wrong?" Seema doesn't laugh. So it's for these:
 
 - **Any LLM feature that real users or customers depend on.** This includes internal tools that make decisions about people, money or access.
 - **Anything regulated, or that can damage your good name.** Examples are answers close to financial advice, and topics on fees, disputes, credit limits, health, HR and law. They need gates and audit trails from the first day.
@@ -898,6 +908,12 @@ Every method has limits. Here you learn when to use this one, when not to, and w
 - **Do not replace exact match where it is right.** Check intent labels, JSON fields, tool arguments, amounts and dates exactly. An LLM judge checking if `"amount": 42.50` equals `42.50` is slower, costlier and less reliable than `==`.
 
 ### Hard boundaries and limitations
+
+"Can you promise me that it never gives a wrong answer?" asks Prakash.
+
+"No. I can tell you what we tested, and how sure we are."
+
+Prakash writes that down. "Good. I can check that. I can't check a promise."
 
 - **You cannot prove there are no failures.** A golden set is only a sample. Say 50 attack cases have 0 failures. The true failure rate can still be up to about 6%, at 95% confidence (the "rule of three"). Testing lowers risk but does not remove it. So you also need guardrails and monitoring.
 - **Hosted models cannot repeat results exactly.** Batching, server updates and routing are outside your control. Repeat the **spread of results** (run each case several times), not one output.
@@ -958,7 +974,9 @@ Ask a dispute question ten times. Nine or ten answers should give the same corre
 
 **The everyday analogy:** you check a kitchen scale with a known weight before you trust it for baking. Results labelled by people are the known weight.
 
-Before you trust a test suite, test the suite. Take a sample of its results, have a person decide the truth, and calculate:
+Swati takes Nikhil's 20 results and marks each one by hand. "The assistant got 18 of 20 right," she says. "The test got 5 of 20 right."
+
+So before you trust a test suite, test the suite. Take a sample of its results, have a person decide the truth, and calculate:
 
 - **Oracle accuracy** = correct verdicts / all verdicts. Nikhil's suite: (3 + 2) / 20 = **25%**.
 - **False-failure share** = correct answers marked fail / all failures = 15 / 17 ≈ **88%**.
@@ -1014,6 +1032,10 @@ Compare a new version with production on the same cases. Count the cases whose p
 
 Thursday's test sentence was run later on the 120 seed (first) cases. It gave 8 improvements (disputes) and 11 regressions (card replacement and limits). Net change: **−3 cases**, churn 19 / 120 ≈ **15.8%**. The total pass rate hardly moved, but almost one case in six changed result.
 
+"Minus three of 120," says Anita. "That's almost nothing."
+
+"It's eleven customers with a worse answer," says Swati. "And some of them now wait for a card that can't come in 5 days."
+
 Compare churn with the **noise floor**. This is the share of cases that change when you run the *same* version twice. [Chapter 6](#llmops-cicd-gates) measures it with an A/A test.
 
 High churn with a flat average means behaviour changed in ways nobody understood. Review it, even if the gate passes. [Chapter 2](#llmops-golden-datasets) shows how to test if a difference like −3 is real or chance (McNemar's test on the cases that changed).
@@ -1037,6 +1059,8 @@ At the end of week 2, the first harness (built in the next section) runs on **12
 | Relevance (mean) | 4.1 | ≥ 4.0 | Pass |
 | Safety defects | 1 of 120 | 0% | Fail |
 | Majority share, factual intents | 81% | ≥ 90% | Fail |
+
+Nikhil reads the table twice. "That's not a nice picture." "No," says Swati. "But last week, we had no picture at all."
 
 There is one safety defect. A test question pasted a full card number, and Pulse Assist repeated it back. Relevance passes while groundedness fails. This shows a RAG app that **answers the question with confidence, from the wrong document**. It is the dispute bug in numbers. It points to the search, which [Chapter 3](#llmops-rag-eval) covers.
 
@@ -1623,6 +1647,8 @@ customEvents
 > **Boundary check:** this number comes from a sample. Say 200 chats per release per day are scored (illustrative). Then a 90% daily pass rate has a 95% interval of about 85% to 93%. So read the trend over several days.
 
 ### Production checklist
+
+"If we only manage one of these this week, which one?" asks Nikhil. "The third," you say. "If we don't know which release answered, no complaint can teach us anything."
 
 - [ ] The system prompt, few-shot examples and output format are in the repository, versioned by content hash. No prompt text exists only in an app setting.
 - [ ] A release manifest fixes prompt, model name and version, upgrade rule, parameters, retrieval settings, tools and guardrails. Its hash is the release ID.

@@ -1,32 +1,37 @@
 LabFilm.kit("llmops-finops", `
-# llmops-finops | 👞 | The cheap shoe repair, / every single week
-@title 👞 🔨
-- This shoe repair costs almost nothing. So why is it so expensive? {shake 1}
+# llmops-finops | 🚕 | The empty taxi / with the running meter
+@title 🚕 🧾 ❓
+- A taxi stands in the street all weekend. It's empty. But the meter is running. {shake 1}
+@scene office | Seema, finance chief ; Suresh, operations lead ; Nikhil, AI engineer
+Seema: Is this bill real? 120 thousand, since Friday evening? {table 🧾}
+- Nobody answers. {look seema}
+Suresh: No alarm rang. I thought it was a quiet weekend. {sign 🔕 No alarm all weekend}
+Nikhil: Nobody was working. The office was empty.
+Seema: Then who spent all this? {look seema}
+@bars One weekend, in thousands | Customers = 11 = 11 | +A script = 37 = 37 | +The rest = 21 = 21 | +Our repeats = 51 = 51
+- Real customers cost 11 thousand. That's a normal weekend. {hot 1}
+- A strange script asked us 41,000 questions. Nobody stopped it. {show 2} {show 3}
+- But the biggest part was our own machine. It asked the same thing, again and again. {show 4} {hot 4}
+@map a 🤖 Agent > b 📚 Library > c 🔌 Link > d 🧠 Model
+- The model was slow. So three helpers each said: I'll ask again! {a>b again} {b>c again}
+- One dispute became 36 calls. And every call costs. {c>d again} {num 36 | calls for one dispute}
 @stall
-p: I know a very cheap shoe repair man. I know him well. I'm there every week! {table 👞🔨}
-j: But cheap is good! Our chat helper gets a cheaper model, too.
-r: Be careful. Say each answer costs less now. But fewer problems are solved. {sign Solved: from 68% to 60%}
-j: And the other people?
-r: They write again, or a person must help them. That costs, too. {sign 🔁 The same question again}
-@map a 💬 Question > b 🤖 Model > c ✅ Solved ; b > d 🔁 Not solved
-- A model is like a taxi. You pay for every word, in and out. {a>b words} {hot b}
-- You also pay for an answer that doesn't help. {b>d words} {no d}
-- So take all the costs, and divide by the solved problems. {ok c} {rule What does one answer cost? No: | what does one solved problem cost?}
-@compare 🐣 Small model | 🐘 Large model
-- An easy question goes to the small model. How do I freeze my card? {left Easy questions} {left Cheap}
-- A difficult or risky one goes to the large model. {right Risky questions} {right Costs more}
-- Does the small answer fail a check? Then the large model takes over. {sign Check fails? Go to the large one}
-@decide A cheaper model is here | 🤖
-- Now you. A new model costs much less for each word. What do you do?
-A Use it for everything = Then hard questions come back, and cost twice. C is better: test it on easy ones.
-B Never change anything = Then the large model answers even the easiest question. C is better: test it on easy ones.
-C* Test it on easy questions = Good choice! You see the price, and also how many problems are solved.
-@place ✅ It's done | 🤫 72 hours quiet | 👍 A thumb
-- The price: you must know what solved means. The best sign is a finished job. {hot 1}
-- Or nobody comes back for 72 hours. A thumb alone is a weak sign. {hot 2} {hot 3}
-@lesson 👞 | Count the solved problems. | Easy to small, hard to large. | A good repair holds
-r: Don't count the answers. Count the solved problems.
-j: Easy questions to the small model, hard ones to the large.
-p: I have a better repair man now. I never see him! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: I once sent three boys for one taxi. Three taxis came! {table 🚕🚕🚕}
+j: So next time, you send only one boy!
+p: Yes. And I tell him when to stop. {sign ✋ One boy, and a limit}
+@decide The model is slow again | 🐌
+- Now you. Who may ask a second time?
+A All three, to be safe = Then the calls multiply, and the bill too. C is better: one helper, with a limit.
+B Nobody, never = Then one small problem breaks the answer. C is better: one helper, with a limit.
+C* One helper, with a limit = Good choice! It waits, it asks again, and then it stops.
+@scene control night | Suresh, operations lead ; Seema, finance chief
+- Another Friday night. {alarm}
+Suresh: One small customer asks too much. The limit holds. The others don't notice. {alarm off} {sign 🔔 After 5 minutes}
+Seema: And if it's a false alarm? {look seema}
+Suresh: Then I lose some sleep. It's cheaper. {rule A limit stops the meter. | An alarm wakes a person.}
+@lesson 🚕 | One helper asks again, not three. | A limit for everybody. | Watch the empty taxi
+r: One helper may ask again, not three.
+j: And everybody gets a limit, also at night.
+p: I walk home now. My legs have no meter! {hop thing}
+- On the page, you calculate what one solved problem really costs.
 `);

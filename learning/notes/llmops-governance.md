@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How FinPulse turned a failed EU bank due-diligence review into an engineering programme, by mapping NIST AI RMF, NIST AI 600-1, ISO/IEC 42001 and the EU AI Act as amended by the Digital Omnibus onto model risk tiers, a PII redaction pipeline, per-answer lineage, immutable audit logs, model and system cards, DSPM for AI and an automated evidence pack.
 ---
 
-Governance means you can show what your AI system did, and who approved it. This chapter turns the main rules and standards into engineering work you can automate.
+A visitor puts a finger on the calendar, eight weeks back. "On this day, your assistant answered a customer. Who approved this?" You look at your colleagues. They look at you. After this chapter, you can answer such a question in minutes, because the system writes the proof itself.
 
 ## Learning objectives
 
@@ -19,7 +19,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This section shows that governance is mostly technical work, and names the frameworks involved.
+Four questions, a few frameworks, and a surprise: most of the work is engineering.
 
 Governance (rules and proof for how you run AI) sounds like paperwork. For an LLM platform it is mostly technical work. A regulator (government rule checker), an auditor (independent checker) or a bank's risk team may ask a question. What they really ask is if your system can **show what it did**:
 
@@ -65,7 +65,7 @@ This chapter turns the frameworks into engineering:
 
 ## The production AI crisis
 
-A questionnaire arrives and the team cannot prove how the system behaves.
+It begins with a small sound from a laptop. It ends with one sentence for the board.
 
 ### Month 8, Monday 09:15: the questionnaire
 
@@ -137,7 +137,7 @@ Prakash puts the plan in one sentence for the board: *"We'll treat governance as
 
 ## How it works under the hood
 
-This section explains each framework in engineering terms, then the abilities that create proof.
+First the four records that you need. Then what each framework asks for, and then how the platform writes it all down by itself.
 
 > [!IMPORTANT]
 > This chapter is not legal advice. Ask qualified lawyers which duties apply to you, and check the current official text.
@@ -533,7 +533,7 @@ In the same week, two illustrative releases go out:
 
 Same pipeline, same platform. The tier decides which steps are switched on.
 
-> **Boundary check:** tiers work only if each tier is **up to date**. A tier set at the start and never checked again lets a system grow into a riskier one with a lighter label. Set the tier again at every important change (new tool, new users, new market), not only on fixed dates.
+> **Boundary check:** tiers work only if each tier is **up to date**. A tier set at the start and never checked again lets a system grow into a riskier one with a lighter label. For example, the meeting summariser learns to send emails to customers. On paper, it's still a harmless notebook. Set the tier again at every important change (new tool, new users, new market), not only on fixed dates.
 
 **Edge cases and exceptions:**
 
@@ -547,7 +547,7 @@ Same pipeline, same platform. The tier decides which steps are switched on.
 
 **The everyday analogy:** a hotel coat room. You hand over your coat and get a numbered ticket. Staff can pass the ticket around freely. Only the coat room worker can turn it back into your coat. `CARD_7` is the ticket, and the vault (locked store) is the coat room. Where the analogy breaks: a coat room ticket cannot leak your coat. But if the list of tokens and values leaks, everything leaks. So the vault needs stronger protection than anything that holds only tokens.
 
-Personal data in an LLM platform leaks into places nobody designed for it: traces, logs, test datasets, labelling spreadsheets, semantic caches and prompt notebooks. The model often *needs* some personal data to answer ("your card ending 4417 was declined because…"). Telemetry almost never does.
+Personal data in an LLM platform leaks into places nobody designed for it: traces, logs, test datasets, labelling spreadsheets, semantic caches and prompt notebooks. The model often *needs* some personal data to answer ("your card ending 4417 was declined because…"). Telemetry almost never does. For example, to find out why a search was slow, nobody needs to know whose card it was.
 
 The rule: **find it at the entry point, remove as much as possible before saving, and keep the token list in a vault.** FinPulse runs this as a pipeline. It has a fast fixed-rule step and a slower machine learning (ML) step:
 
@@ -684,6 +684,10 @@ sequenceDiagram
 
 **The everyday analogy:** an old bank account book was bound, had numbered pages and was written in ink. You could tear out a page, but the missing number showed it. A hash chain (each entry includes a fingerprint of the one before) is that page numbering, done with maths. The confidential ledger anchor is like giving a copy of today's last line to a lawyer for safekeeping. Where the analogy breaks: ink cannot be rewritten, but database administrators can rewrite a database. The chain does not stop that, but it makes it visible.
 
+"Nobody can change our log," says Suresh. "Only three of us have access."
+
+"Then three of you can change it," says Prakash. He isn't rude. The bank's reviewer will say the same.
+
 An audit log is evidence only if you can prove nobody changed it. That needs two things: **immutability** (the storage refuses changes) and **tamper evidence** (any change, even by someone who gets around the storage, can be detected).
 
 The Finance Domain track explains both in detail, with the Azure services that provide them. See [WORM audit logs: the tape nobody can rewind](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind) and [hash chains](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind). See also [Azure confidential ledger and Azure SQL ledger](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind). WORM means write once, read many.
@@ -770,7 +774,7 @@ This is FinPulse's system card template, one per system, with a version for each
 
 Where possible, the card is filled from the release's data (versions, evaluation results, ASR). People write the parts that need judgement (scope, limits). A card written fully by hand is out of date within a month.
 
-> **Boundary check:** a card is only as good as its link to the running system. A beautiful card that describes last quarter's setup is worse than none, because people trust it. That is what the card-to-config drift metric below measures.
+> **Boundary check:** a card is only as good as its link to the running system. A beautiful card that describes last quarter's setup is worse than none, because people trust it. For example, it still says "English only", and the assistant already answers in German. That is what the card-to-config drift metric below measures.
 
 ### DSPM for AI in Microsoft Purview
 
@@ -842,9 +846,15 @@ As an illustration, the 14 minutes were as follows. It took 2 minutes to find th
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when these controls fit, when they are too much and what they cannot guarantee.
+Too little control, and you can't prove anything. Too much, and people walk around it.
 
 ### When to use it
+
+"Does our meeting summariser need all of this?" asks Anita.
+
+"It needs an owner, a tier and a line in the register," says Prakash. "Then it can go back to work."
+
+The list goes from "nearly always" to "when somebody asks for it":
 
 - **Risk tiers, a register and system cards: as soon as you have more than one AI system,** or one that touches customers. They are cheap, and every later control depends on them.
 - **Lineage per answer: for every system that customers use.** It is the only way to answer "why did the assistant say that?" months later.
@@ -855,13 +865,17 @@ Here you learn when these controls fit, when they are too much and what they can
 
 ### When NOT to use it
 
-- **Don't apply Tier 3 controls to everything.** If an internal summariser needs a committee, teams will go around the platform. If governance is slower than paying with a credit card, people bypass it.
+- **Don't apply Tier 3 controls to everything.** If an internal summariser needs a committee, teams will go around the platform. If governance is slower than paying with a credit card, people bypass it. For example, a team buys its own AI tool in five minutes, because our form takes four weeks.
 - **Don't log every token in unchangeable storage.** It is expensive, it makes personal data impossible to delete, and auditors do not want it. Log decisions, changes and references.
 - **Don't run an expensive judge on every live request, while the user waits, to create "evidence".** Use sampled online evaluation plus complete lineage. That is better proof at much lower cost.
 - **Don't treat a framework as a project.** "Implementing NIST" for a year gives you documents. Linking existing controls to it in a week, then closing the gaps, gives you proof.
 - **Don't let certification replace legal analysis.** ISO/IEC 42001 certification shows you run an AI management system. It does not show you follow the EU AI Act, and it does not classify your systems.
 
 ### Hard boundaries and limitations
+
+"Which of these can I solve with money?" asks Rajesh.
+
+"None," you say. "But look at the right side. It says what we do instead."
 
 | Boundary | What it means for you |
 |---|---|
@@ -889,15 +903,13 @@ Here you learn when these controls fit, when they are too much and what they can
 
 ## Metrics, datasets and thresholds
 
-Governance can be measured too. You track evidence, lineage, personal data leaks, audit checks and speed.
-
-Governance has metrics like any other engineering work. FinPulse reports these to Prakash every month and to the board's risk committee every quarter.
+"We're well organised" isn't a number. These are numbers. FinPulse reports them to Prakash every month and to the board's risk committee every quarter.
 
 ### Evidence coverage
 
 `evidence coverage = control requirements with current, linked evidence ÷ control requirements in scope`
 
-"Current" means the evidence is newer than the system's last important change. FinPulse links the bank's 140 questions, plus its Statement of Applicability, to 96 control requirements.
+"Current" means the evidence is newer than the system's last important change. For example, a test report from month 6 proves nothing about a prompt from month 7. FinPulse links the bank's 140 questions, plus its Statement of Applicability, to 96 control requirements.
 
 - Month 8: 27 of 96 had current evidence: **28%**.
 - Month 11: 92 of 96: **95.8%**. The other four are accepted exceptions with owners and dates.
@@ -941,6 +953,10 @@ To set the detector limits, **Swati**'s annotators label a **PII test set**. It 
 | Person name | Azure AI Language | ≥ 95% | 85% | 96.1% / 88.2% |
 | Postal address | Azure AI Language | ≥ 93% | 85% | 92.7% / 90.3%, **fails recall** |
 
+"Why 100% for card numbers, but only 95% for names?" asks Anita.
+
+"A card number has a clear pattern, and its digits must pass a maths test," says Shweta. "Code can find every one. But April is a name and also a month."
+
 Addresses fail (mostly EU address formats). This blocks the EU launch until extra rules lift recall (share found) above the gate. Recall gates are high because a miss leaks data.
 
 Precision (share of detections that are right) limits are lower because too much redaction only makes debugging harder. In the model's input, however, too much redaction lowers answer quality. So the model path removes only what the task does not need.
@@ -955,6 +971,10 @@ Run it every day. Gate: **100%**. One failure pages security and compliance toge
 
 ### Release and tier hygiene
 
+"Nearly every gate here is 0 or 100%," says Nikhil. "Isn't that too strict?"
+
+"Turn it round," says Prakash. "How many unknown AI systems would you like to have?"
+
 | Metric | Formula | Gate |
 |---|---|---|
 | Register completeness | Systems found in deployments and APIM routes that are in the register ÷ all systems found | 100% |
@@ -968,7 +988,11 @@ Run it every day. Gate: **100%**. One failure pages security and compliance toge
 
 `median approval time by tier = time from evidence pack assembled to approved`
 
-FinPulse's targets: Tier 0 the same day, Tier 1 two working days, Tier 2 one week, Tier 3 four weeks. If approvals become slow, teams start shipping around the platform, which is the worst result of all.
+"I changed one line in the summary prompt," says Nikhil. "How long do I wait?"
+
+"That's Tier 0. You ship it today," says Prakash. "If I need a week for that, you'll stop asking me. That's worse than a bad prompt."
+
+FinPulse's targets: Tier 0 the same day, Tier 1 two working days, Tier 2 one week, Tier 3 four weeks.
 
 > **Mini-challenge:** the lineage job checks 200 answers and fully traces 199. Does that pass a 99.5% gate? What would you change about the sample if the bank questioned the result?
 
@@ -982,7 +1006,7 @@ Group it by tenant, system and month, so small tenants and old answers are inclu
 
 ## Azure and code implementation
 
-Now you build redaction, lineage records, audit logs and the pipeline that seals the evidence.
+Eight pieces. Together they answer the visitor from the first lines of this page.
 
 Everything below uses managed identity (an Azure identity for a service, with no password) or workload identity federation (sign-in with no stored secrets). There are no keys or passwords in connection strings. Exact SDK, resource and property names are shape only — check the current docs before you copy them.
 
@@ -1380,6 +1404,8 @@ stages:
 
 ### Production checklist
 
+Imagine that the bank comes tomorrow. Then check three points first: the register, the lineage record for every answer, and the sealed evidence pack. The other twelve make those three trustworthy.
+
 - [ ] Every AI system is in the register with an owner, a tier and a system card; discovery finds no unregistered systems.
 - [ ] Each candidate high-risk use case has a counsel-signed classification on file, and credit-related decisions are Tier 3 or removed from AI autonomy.
 - [ ] EU-facing systems disclose that they're AI from the first message, with a UI test enforcing it.
@@ -1398,7 +1424,7 @@ stages:
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+Four seconds, seven years, and a name that meant two things.
 
 > **War story:** *The approval that was really a rubber stamp* (saying yes without checking). Pulse Agent needed a person to approve refunds above $500. The audit log made oversight measurable. In month 10 it showed approvers accepting 99.7% of the agent's suggestions, with a middle review time of four seconds. That is not oversight. FinPulse redesigned the approval screen to show the proof the agent used and the one thing it was least sure about. It limited each approver's queue, and added a few wrong suggestions on purpose each week. Acceptance fell to 96%, review time rose to 40 seconds, and two real errors were caught in the first month.
 

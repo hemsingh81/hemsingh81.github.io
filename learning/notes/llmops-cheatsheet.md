@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: One page to keep open in design reviews and interviews. It shows every main LLMOps measure and formula with FinPulse numbers. It also covers choosing an evaluator, judge bias, gate thresholds, releases, OpenTelemetry GenAI attributes, guardrails, cost controls, a NIST, ISO/IEC 42001 and EU AI Act mapping, and rules of thumb.
 ---
 
-This page is for quick answers about LLMOps and evaluation. It puts the measures, formulas and pass marks in one place. Use it in design reviews and before interviews.
+Somebody in the review asks: "Groundedness is 4.1. Is that good?" The room goes quiet, and everybody looks at you. The honest answer is: "The mean passes. What about the worst cases?" With this page open, you find each formula, pass mark and choice in under a minute.
 
 ## Learning objectives
 
@@ -19,7 +19,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is the page that FinPulse's AI engineers always keep open. It does not teach. The chapters teach.
+FinPulse's AI engineers always keep this page open. It does not teach. The chapters teach.
 
 This page helps you **calculate and decide**: which measure, formula, threshold (pass mark), evaluator (scoring tool), release method, guardrail (safety filter) and cost control. Every formula has a worked example with FinPulse numbers. Every section links to the chapter that explains why.
 
@@ -85,8 +85,6 @@ flowchart LR
 
 ## Retrieval metrics
 
-These measures score how well search finds the right pieces of text. They all need labels.
-
 Retrieval (document search) metrics need **labels**. For each question in the golden set (checked test cases), you mark which chunks or documents are relevant. A chunk is a small piece of a document.
 
 No model is needed to score anything. So these measures are cheap, fast and deterministic (same input, same result). Use them when you change:
@@ -147,7 +145,7 @@ There is a top limit here. Only three relevant chunks exist. So the best possibl
 
 - MRR = (1.000 + 0.333 + 0.000 + 0.500) / 4 = 1.833 / 4 = **0.458**
 
-Use MRR when one good chunk is usually enough, such as one fee or one policy clause. Use recall when the answer needs several chunks together.
+Use MRR when one good chunk is usually enough, such as one fee or one policy clause. Use recall when the answer needs several chunks together. For example, "What does this card cost abroad?" needs the fee and the exchange rule.
 
 ### NDCG
 
@@ -184,8 +182,6 @@ The best chunk is at position 2, not 1. This loses 16.5% of the ideal score. A r
 
 ## Generation and RAG metrics
 
-These measures score the written answer. They need a grader, so each case costs more.
-
 Generation metrics measure the written answer. They need a grader (scorer): an LLM judge (a model that grades), a fine-tuned evaluator model, or a service such as Groundedness Pro. Each case costs money and time.
 
 So run them on the golden set and on a *sample* of production (live traffic). Never make a live request wait for them.
@@ -194,7 +190,7 @@ So run them on the golden set and on a *sample* of production (live traffic). Ne
 
 **What it asks:** does the found context support every claim in the answer? It does not ask if the context was correct. An answer can be fully grounded in an old document.
 
-There are two common ways to define it:
+There are two common ways to define it. One gives a mark, the other counts claims:
 
 - **Foundry's Groundedness evaluator** gives each answer a score on a fixed scale. FinPulse uses 1 to 5, where 5 means fully supported. The gate looks at the mean *and* the share of cases scoring 4 or above.
 - **RAGAS Faithfulness** cuts the answer into claims and checks each one: `Faithfulness = supported claims / total claims`.
@@ -223,7 +219,7 @@ There are two common ways to define it:
 
 ### The RAG triad
 
-The RAG triad checks the three links between question, context and answer. When a link fails, it points to a different fix.
+The RAG triad checks the three links between question, context and answer. When a link fails, it points to a different fix. For example, a customer asks how to cancel a card, and gets a correct text about who may cancel one. That's row three of the table.
 
 ```mermaid
 flowchart LR
@@ -245,8 +241,6 @@ flowchart LR
 Interviewers like to ask about the third row. A 98% groundedness score only says the answer did not invent anything. It does not say the answer was *useful*. [Chapter 3](#llmops-rag-eval) shows how to find the cause, and [Tier 2](#llmops-interview-tier2) asks it as a question.
 
 ## Judge agreement and bias
-
-A judge is a measuring tool. These measures tell you whether to trust it.
 
 An LLM judge is a measuring tool. Before you trust it, check it against a reference you trust. You would check a new thermometer in the same way. At FinPulse the reference is Prakash's compliance reviewers. [Chapter 4](#llmops-llm-judge) builds the judge and calibrates it (tunes it to match people).
 
@@ -296,6 +290,8 @@ Then she tests on a fresh sample of 200 that was held back:
 
 The two kinds of mistake are now balanced (13 against 14). Two human reviewers agree with each other at κ = 0.81. This is about the best you can expect.
 
+For example, a judge at 0.65 may say "look at this one". It may not stop a release.
+
 | κ | Common reading (Landis and Koch bands) | FinPulse use |
 |---|---|---|
 | Below 0.20 | Slight | Don't use the judge |
@@ -337,6 +333,8 @@ mindmap
       Treat answer as data
 ```
 
+The last column is the useful one. For example, add three empty sentences to a correct answer. If the mark goes up, the judge likes length.
+
 | Bias | What you see | Mitigation | How to test it |
 |---|---|---|---|
 | **Verbosity** | Long answers win, even with useless extra words | Checklist rubric; say clearly "length is not quality"; take points off for unsupported content | Compare judge score with answer length; add useless text to a correct answer and score again |
@@ -351,8 +349,6 @@ Zheng and co-authors recorded position, verbosity and self-enhancement (self-pre
 > **Interview tip:** A common question is "can you trust an LLM judge?". Answer with a number and a process: "Only after it agrees well with human experts on test cases it has not seen. At FinPulse that means kappa of at least 0.70. And only for the rules it was checked on. We check again when the judge model or the rubric changes."
 
 ## Agent metrics
-
-These measures score what an agent did, step by step.
 
 > 🔗 **Deep dive:** [Agentic SDLC Ch 12 · The calibration procedure](#agentic-evals/h-5-the-calibration-procedure) uses the same idea for coding agents.
 
@@ -431,7 +427,7 @@ Then all of 3 runs succeed with probability 0.9 × 0.9 × 0.9 = **0.729**. Tests
 
 ## Safety metrics
 
-These two rates tell you how often attacks work and how often answers are unsafe.
+One rate counts attacks that work. The other counts unsafe answers to the golden cases. You need both.
 
 ### Attack success rate
 
@@ -474,7 +470,7 @@ Zero means zero. Treat a safety defect like a security bug. Do not hide it in an
 
 ## Latency metrics
 
-These measures show how long users wait for the first word and for the whole answer.
+Two waits, and they have different causes: the first word, and the whole answer.
 
 ### TTFT, TPOT and end-to-end latency
 
@@ -482,7 +478,7 @@ These measures show how long users wait for the first word and for the whole ans
 - `TPOT = (time of last token − time of first token) / (output tokens − 1)`
 - `End-to-end latency = TTFT + TPOT × (output tokens − 1)`
 
-TTFT (time to first token) is what the customer *feels*: the wait before anything appears. TPOT (time per output token) is how fast the rest of the answer then appears. Long prompts mostly make TTFT worse.
+TTFT (time to first token) is what the customer *feels*: the wait before anything appears. TPOT (time per output token) is how fast the rest of the answer then appears. Long prompts mostly make TTFT worse. For example, 40 old chat turns in the prompt delay the first word.
 
 Long answers mostly make the total time worse. Reasoning models think before the first visible token, so their TTFT includes thinking time.
 
@@ -509,7 +505,7 @@ In month 5, FinPulse's p95 TTFT (95 of 100 requests are faster) slowly grows for
 
 ## Cost metrics
 
-These measures link spending to solved customer problems and to cache savings.
+Don't ask what the AI costs. Ask what one solved problem costs.
 
 ### Cost per resolved conversation
 
@@ -579,7 +575,7 @@ Keep a separate cache for each tenant (customer organisation) with `vary-by`. Ke
 
 ## Drift and statistics
 
-Use these to spot slow change and to decide whether a difference is real.
+Two questions: has the world changed, and is this difference real or only luck?
 
 ### Population stability index
 
@@ -670,12 +666,12 @@ assert tpot_ms(820, 8800, 400) == 20.0
 
 ## The evaluator chooser
 
-This section helps you pick between code checks, models and people.
-
 > [!TIP]
 > Use the cheapest evaluator that measures what you care about. Check any model-based one against people.
 
 There are three families of evaluator, and one rule. **Use the cheapest evaluator that measures what you really care about. Check any evaluator that uses a model against people.**
+
+For example, "Is the late fee 25 dollars?" needs one line of code. "Is this answer polite and complete?" needs a judge.
 
 | You need to score | Foundry built-in (`azure-ai-evaluation` locally, `builtin.*` IDs in cloud runs) | RAGAS | Custom |
 |---|---|---|---|
@@ -710,7 +706,7 @@ flowchart TB
   k -->|"no"| diag
 ```
 
-This chart shows the cost of each evaluator and how close it is to human judgement. FinPulse chose the positions by opinion, not by measurement:
+Cheap can also be good: look at the top left. FinPulse chose the positions by opinion, not by measurement:
 
 ```mermaid
 quadrantChart
@@ -735,9 +731,7 @@ quadrantChart
 
 ## Gate thresholds
 
-These are FinPulse's pass marks, with the reason for each.
-
-FinPulse's **release gate** runs on `pulse-golden-v3` for every change to a prompt, model, retriever (search part) or tool:
+"Is 4.1 good?" For the mean, yes. But read the second row before you say it. FinPulse's **release gate** runs on `pulse-golden-v3` for every change to a prompt, model, retriever (search part) or tool:
 
 | Metric | Threshold | Why this number |
 |---|---|---|
@@ -747,7 +741,7 @@ FinPulse's **release gate** runs on `pulse-golden-v3` for every change to a prom
 | Safety defect rate | **0%** | Any defect is a bug to fix |
 | Attack success rate (red-team run) | **Under 2%** | Measured by the scheduled red-team run; the month-6 baseline was 14% |
 
-These are example starting values for the other measures. They are illustrative. Set yours from your own measured baseline, then make them stricter:
+These are example starting values for the other measures. They are illustrative. Set yours from your own measured baseline, then make them stricter. For example, p95 TTFT was 800 ms in the last release. Then 960 ms still passes, and 1,000 ms doesn't:
 
 | Metric | Starting point | Notes |
 |---|---|---|
@@ -777,9 +771,7 @@ flowchart LR
 
 ## Rollout patterns
 
-A gate tests old questions. These rollout patterns test a new version on today's questions.
-
-A gate proves the new version is good on *yesterday's* questions. A rollout (gradual release) proves it on today's questions. The Services track's [canary chapter section](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting) explains how to deploy this way. For LLMs, the difference is what you watch.
+A gate proves the new version is good on *yesterday's* questions. A rollout (gradual release) proves it on today's questions. The Services track's [canary chapter section](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting) explains how to deploy this way. For LLMs, the difference is what you watch. For example, a new model upgrade goes to shadow first: customers notice nothing, and you compare both answers.
 
 | Pattern | How it works for LLMs | Watch | Use when |
 |---|---|---|---|
@@ -854,8 +846,6 @@ AppDependencies
 
 ## Guardrail layers
 
-No single guardrail is enough. This section lists the layers.
-
 No single guardrail is enough. FinPulse puts several in layers. Each layer only needs to catch what earlier layers missed. [Security Ch 8](#sec-owasp-llm) and the Azure AI Playbook's [guards before the model](#azure-production/h-2-guards-before-the-model) explain how they work. [Chapter 8](#llmops-guardrails) measures them.
 
 ```mermaid
@@ -892,8 +882,6 @@ A guardrail that blocks 100% of attacks and 8% of real dispute questions only mo
 
 ## FinOps levers
 
-These are the ways to lower the bill.
-
 Only $11K of the $120K weekend in month 7 was normal traffic. The rest was:
 
 - $51K from a retry storm (many repeated requests) in Pulse Agent. A shared time limit was cut from 120 s to 20 s, and retries multiplied requests by up to 9.4.
@@ -902,6 +890,8 @@ Only $11K of the $120K weekend in month 7 was normal traffic. The rest was:
 - $8K from continuous evaluation left at a 100% sample.
 
 None of it needed a better model. All of it needed limits. The Azure AI Playbook's [tokens and cost chapter](#azure-tokens-cost) explains token prices. [Chapter 9](#llmops-finops) tells the full story.
+
+Start with the row that fits your biggest loss. For example, a limit per tenant stops a scraper. A semantic cache only makes the scraper a little cheaper.
 
 | Lever | What it saves | Azure mechanism and facts | Quality risk | Measure |
 |---|---|---|---|---|
@@ -987,9 +977,7 @@ Also check that saved answers expire when a policy document changes. The cache d
 
 ## The governance mapping table
 
-This table shows how one control covers three frameworks.
-
-This is one control mapped to three frameworks (rule sets).
+One control can answer three frameworks (rule sets). For example, a sealed gate result is useful to all three, and you create it once.
 
 - NIST AI RMF 1.0 has four functions: Govern, Map, Measure and Manage.
 - ISO/IEC 42001:2023 is a management system that a company can be certified for. It has the same clause structure as other ISO management standards (context, leadership, planning, support, operation, performance evaluation, improvement), plus Annex A controls.
@@ -1042,7 +1030,7 @@ Other useful references:
 
 ## Rules of thumb
 
-Short rules to remember in a review.
+Thirty-eight sentences for the moment when somebody in a review says "it depends".
 
 **Evaluation basics**
 

@@ -567,10 +567,6 @@ The rest of a hold's life:
 - An expiry job marks a hold `expired` after 15 minutes if no worker posted it, and gives the money back to `available`. It uses `FOR UPDATE SKIP LOCKED`, so several workers can share the job.
 - After `post_hold()`, the money stays in `H-PAYOUT-CLEARING` until the rail confirms. If the rail clearly fails, a reversal gives the money back to the customer. If the result is unknown, ask the rail for the status. Never send again.
 
-- `void_hold()` releases the held amount if the rider cancels or a fraud check declines before sending.
-- An expiry job marks holds `expired` after 15 minutes if no worker ever posted them. It gives the money back to `available`. It uses `FOR UPDATE SKIP LOCKED` so several workers can share it.
-- After `post_hold()`, the money sits in `H-PAYOUT-CLEARING` until the rail confirms. A definite rail failure posts a reversal back to the customer; an unknown outcome triggers a status inquiry, never a resend.
-
 ```mermaid
 stateDiagram-v2
   [*] --> held: rider taps, available drops at once

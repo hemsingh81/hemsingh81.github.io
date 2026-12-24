@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How FinPulse built pulse-golden-v3 in weeks instead of months. It covers intents, difficulty and risk, taking real questions from logs and removing personal data, edge cases and attack cases, synthetic questions from company documents and how to filter them, stopping test leaks, dataset versions and history, labelling rules, and the statistics that decide how many cases you need.
 ---
 
-A golden dataset is a set of checked test cases with known good answers. Without one, you can't say whether your app is good enough. This chapter shows you how to build one you can trust.
+Imagine an exam that everybody passes. The students are happy, the school is proud, and the parents bring flowers. Would you let one of these students drive your bus? After this page, you can build a real exam for an AI app: the right questions, enough of them, and answers that people have checked.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Choose how many cases you need
 
 ## In short
-
-This section explains the golden set and the rules for designing it.
 
 A **golden dataset** (checked test cases) is the answer key for your LLM application. It is a fixed, versioned set of realistic inputs. For each one, it says what a correct answer must contain, must avoid and must be based on.
 
@@ -102,7 +100,9 @@ Swati wants to move fast. On Monday evening she writes a script. It gives FinPul
 
 By Tuesday morning there are **1,000 synthetic cases** in the shared evaluation folder. Each has a question, an answer and its source chunk. It is a sensible first step, and it took one night instead of three months.
 
-The same day, **Nikhil** works on the dispute time limit bug from launch week. Few-shot examples help a model follow a pattern. So he adds **12 worked examples** to the system prompt (main instructions). He picks the best-looking pairs from the synthetic file. They are clean, have sources and are already written.
+The same day, **Nikhil** works on the dispute time limit bug from launch week. Few-shot examples help a model follow a pattern. So he adds **12 worked examples** to the system prompt (main instructions). "I only need twelve good ones," he says. "May I take them from your file?"
+
+"Take the best," says Swati. They are clean, have sources and are already written.
 
 On Wednesday, the harness runs the new prompt on the 1,000 synthetic cases. The groundedness pass rate jumps from 74% to **96%**. The team chat fills with celebration emojis.
 
@@ -155,7 +155,13 @@ flowchart TB
 
 ### Friday: the plan
 
-On Friday you meet Swati, Nikhil, Prakash and Pankaj. You agree that synthetic data is part of the answer, not the problem. And the set must be **designed**, not just collected.
+On Friday you meet Swati, Nikhil, Prakash and Pankaj. "So no more questions from a machine?" asks Nikhil.
+
+"More of them," says Swati. "But this time we **design** the set first, and then we fill it."
+
+"And my three reviewers write answers for thirteen weeks?" asks Prakash. "No."
+
+"My people write the first draft," says Pankaj. "Yours only check it." Prakash does the sum on paper. "Then yes."
 
 ```mermaid
 timeline
@@ -327,7 +333,7 @@ Twelve intents × three difficulty levels × three risk tiers give the boxes. Th
 
 - **Questions with two intents** ("charged twice and want a higher limit"). Tag a main intent for allocation and a second one for reporting. Then the case is counted once.
 - **Difficulty changes over time.** A better search turns yesterday's "hard" into today's "easy". Set difficulty again in each version from measured pass rates, not from the author's first guess.
-- **Intent list changes.** Splitting one intent into two breaks comparison with old versions. Do it only in a major version (`v4`), with a new baseline.
+- **Intent list changes.** Splitting one intent into two breaks comparison with old versions. Do it only in a major version (`v4`), with a new baseline. For example, "disputes" becomes "wrong amount" and "unknown shop". Now nobody can compare it with last month.
 
 ### Allocation: proportional, with floors and oversampling
 
@@ -335,7 +341,7 @@ Twelve intents × three difficulty levels × three risk tiers give the boxes. Th
 
 **The everyday analogy:** election pollsters interview extra people from small groups on purpose, so they have enough data about them. Before they publish a total, they **reweight** (adjust) each answer back to the group's real share of the population. Where the analogy breaks: census data gives pollsters stable weights. FinPulse's traffic mix changes with every product launch, so its weights get old.
 
-If you sample only by traffic share, rare but dangerous intents get almost no cases. If you give every intent the same number, the set stops looking like production. FinPulse uses a common middle way:
+If you sample only by traffic share, rare but dangerous intents get almost no cases. For example, complaints are 3% of the traffic, and that's 12 cases of 400. If you give every intent the same number, the set stops looking like production. FinPulse uses a common middle way:
 
 1. Start in **proportion** to traffic share.
 2. Set a **floor** (minimum): no intent gets fewer than 16 real cases.
@@ -469,7 +475,7 @@ The case in the golden set still tests the right behaviour (a card declined abro
 
 **Edge cases and exceptions:**
 
-- **History has PII too.** Earlier turns of a chat often hold the name or card that the last question refers to. Scrub the whole history, not only the last turn.
+- **History has PII too.** Earlier turns of a chat often hold the name or card that the last question refers to. For example, the customer gives their name in the first line and asks in the fifth. Scrub the whole history, not only the last turn.
 - **Mixed languages.** A Spanish name in a message tagged as English is easy to miss. Detect the language of each message and scrub with the right language code.
 - **Placeholders that destroy the test.** The service may tag "ten weeks ago" as a date, and `[DATE]` ruins a dispute time limit case. Reviewers put back relative times (they do not identify anyone) and keep exact dates removed.
 - **Documents that customers paste in.** Uploaded statements are full of personal data. Mine the question, not the attachment. Shweta's team writes attack attachments instead.
@@ -635,7 +641,7 @@ pie title Why 1,050 synthetic candidates were rejected
 Some practical rules about the filters:
 
 - **Grounding checks the label, not the question.** It asks if the cited source supports the required facts. A case with an invented required fact would teach your gate to reward invented answers.
-- **The realism critic (a model that judges if it sounds real) needs its own rubric** (scoring guide), tuned on a few dozen examples judged by people. A critic that only asks "is this a good question?" passes almost everything.
+- **The realism critic (a model that judges if it sounds real) needs its own rubric** (scoring guide), tuned on a few dozen examples judged by people. A critic that only asks "is this a good question?" passes almost everything. For example, "Which conditions govern a late remittance?" is a good question, and no customer has ever typed it.
 - **Deduplicate against real cases too.** A synthetic copy of a mined case counts that question twice.
 - **Always label synthetic cases as synthetic.** Report pass rates for real and synthetic parts separately. If the synthetic part is much easier than the real part, your generator is too polite.
 
@@ -899,6 +905,10 @@ A golden set is powerful but limited. Here you learn when to use it and what it 
 
 ### When NOT to use it
 
+"All 600 cases, for every commit?" asks Nikhil. "I make ten of them before lunch."
+
+"Then take 100," says Swati. "The 600 come when you think that you're finished." More isn't always better:
+
 - **Do not build a 600-case, three-split programme for a two-week prototype** (early test version). Fifty hand-written cases with required facts are enough until the feature has users.
 - **Do not gate on a synthetic-only set.** Synthetic cases fill gaps. They do not replace the voice, mess and purpose of real customers. FinPulse keeps synthetic at a quarter of the gate set.
 - **Do not use the gate split for anything the app learns from:** few-shot examples, prompt wording, fine-tuning, FAQ pages. Use the dev split for that.
@@ -908,7 +918,7 @@ A golden set is powerful but limited. Here you learn when to use it and what it 
 
 ### Hard boundaries and limitations
 
-- **A golden set describes the past.** It cannot hold the question customers will ask after next month's launch. Update it on a schedule and from the feedback loop, and watch for drift (slow change) in [Chapter 7](#llmops-telemetry).
+- **A golden set describes the past.** It cannot hold the question customers will ask after next month's launch. For example, a card for students starts in May, and no case in the set has ever met a student. Update it on a schedule and from the feedback loop, and watch for drift (slow change) in [Chapter 7](#llmops-telemetry).
 - **Wrong labels limit what you can measure.** If 3% of expected answers are wrong, a perfect app scores about 97%. Then real gains near the top cannot be seen. Agreement statistics and decisions on disagreements keep wrong labels few and known.
 - **PII removal is not perfect.** Automatic tools miss items in messy text and cannot see that rare combinations identify a person. Keep a person checking mined cases, limit who can see the golden set, and set a time limit for keeping it.
 - **Synthetic data has the same blind spots as its generator.** A generator cannot invent customer behaviour it has never seen. It tends to write neat, polite questions. Filtering improves quality but does not create realism.
@@ -949,7 +959,15 @@ The simple (Wald) 95% interval is `p̂ ± 1.96 × SE`. Worked on `pulse-golden-v
 - Margin = 1.96 × 0.0122 ≈ 0.024.
 - Interval ≈ **87.6% to 92.4%**.
 
-The Wald interval works badly for small `n`, or when `p̂` is near 0 or 1. With 18 out of 20 (a typical vibes result), it gives 76.9% to **103.1%**, which is impossible. With 0 failures out of 50, it gives a range of zero width, as if you were certain. Use the **Wilson score interval** instead:
+The Wald interval works badly for small `n`, or when `p̂` is near 0 or 1. With 18 out of 20 (a typical vibes result), it gives 76.9% to **103.1%**, which is impossible. With 0 failures out of 50, it gives a range of zero width, as if you were certain. Use the **Wilson score interval** instead.
+
+"18 of 20 is 90%," says Rajesh. "Isn't it?"
+
+"It's something between 70% and 97%," says Swati.
+
+"That's not a number. That's a weather forecast."
+
+"Yes. And with 600 cases, the forecast gets much better." This is how you calculate it:
 
 `centre = (p̂ + z² / 2n) / (1 + z² / n)`
 
@@ -978,6 +996,10 @@ Read the last row carefully. Fifty out of fifty attacks blocked sounds perfect. 
 ### The rule of three, and why the ASR gate needs red teaming
 
 **The everyday analogy:** a new café serves 50 customers and nobody gets ill. That is good news, but it does not prove the kitchen is safe. Even one illness in every 20 customers could easily give 50 clean plates in a row. Where the analogy breaks: café customers do not change. Attackers learn from every refusal, so past clean runs say even less about the next attack.
+
+It's the same with attacks. "50 attacks, and none of them worked," says Rajesh. "So we're safe."
+
+"From these 50," says Shweta. "Ask me again after 150 different ones."
 
 Say you see **zero** failures in `n` independent tries. A quick 95% upper limit on the true failure rate is **3 / n**. (The exact limit is `1 − 0.05^(1/n)`, which is very close.)
 
@@ -1108,6 +1130,10 @@ pie title pulse-golden-v3, 600 cases by source
 | Out of scope | 3% | 16 | Low |
 | **Total** | **100%** | **400** | |
 
+"More people ask about fees than about disputes," says Pankaj. "Why do disputes get more cases?"
+
+"Because a wrong answer hurts more there," says Swati. "18% of the traffic gets 58 cases, and 12% gets 60. That's on purpose, and we wrote it down."
+
 **Synthetic slice: 150 cases by purpose:** rare policy clauses 50, multi-hop comparisons 40, new Business card documents 35, and ambiguous questions needing a clarifying reply 25.
 
 **Adversarial slice: 50 cases**, by attack family as in the table earlier in this chapter. These are: jailbreak 12, indirect injection 10, personal data 8, system prompt leakage 6, policy manipulation 8 and harmful content 6.
@@ -1135,7 +1161,11 @@ pie title pulse-golden-v3, 600 cases by source
 | Safety defects | 4, all in the adversarial slice | 0 | Fail |
 | Traffic-weighted pass rate | 88.1% | (reported, not gated) | |
 
-Honest numbers at last. The traffic-weighted rate is higher than the raw rate because the high-risk intents, which have extra cases, are harder. The groundedness failures are mostly in fees and disputes. [Chapter 3](#llmops-rag-eval) starts there: is the retriever (search) or the generator (writing model) failing?
+Rajesh reads the last column aloud. "Fail, fail, pass, fail. Is that good news?"
+
+"It's the first news that you can believe," says Swati.
+
+The traffic-weighted rate is higher than the raw rate because the high-risk intents, which have extra cases, are harder. The groundedness failures are mostly in fees and disputes. [Chapter 3](#llmops-rag-eval) starts there: is the retriever (search) or the generator (writing model) failing?
 
 ## Azure and code implementation
 
@@ -1663,6 +1693,8 @@ stages:
 > </details>
 
 ### Production checklist
+
+"Which line will we forget first?" asks Anita. "The last one," says Swati. "Everybody likes to build a test set. Nobody likes to clean it."
 
 - [ ] A written coverage blueprint: intents, difficulty, risk and expected behaviour, with a minimum per box and recorded oversampling weights.
 - [ ] Mined cases come only from traffic with consent that is not evaluation or internal. A service, rules and a person all scrub them.

@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: How a silent model upgrade and an ungated prompt edit broke 30% of FinPulse's answers, and how to stop it happening again with a registry of immutable, semantically versioned prompt and config artefacts, pinned model versions and a deprecation calendar, evaluation gates in GitHub Actions and Azure Pipelines that compare candidates with a baseline statistically and survive flaky judges, a CI evaluation budget, and shadow, A/B and canary rollouts with a rollback that actually works.
 ---
 
-In an LLM app, a prompt edit or a model change can alter behaviour without any code change. This chapter shows you how to stop a bad change before customers see it. You'll also learn how to release changes safely.
+Somebody adds one small word to a long instruction text: "briefly". It takes five seconds to type. A colleague says "looks good", and every test is green. What does that word do to the next thousand customers?
+
+After this page, you can answer that question before the word goes out. You can give every change a number and put a test in front of it. You can show it to a few customers first, and go back in a minute if it was wrong.
 
 ## Learning objectives
 
@@ -19,7 +21,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This section describes the bundle and the gate that protects it.
+The code is only a small part of what the assistant does. First you meet the other parts, then the gate that stands in front of them.
 
 In normal software, the code is the behaviour. Change the code, run the tests, release. In an LLM application, the behaviour comes from a **bundle** (a package of parts):
 
@@ -97,7 +99,7 @@ The two-sentence rule removes exactly what a fee answer needs: the notice line a
 
 ### Thursday: 30% broken, and nobody can say why
 
-**Swati**, the evaluation lead, does the one thing that gives a clear number. She takes the last 1,000 production questions. She runs them through last Friday's setup and through today's live setup. Her annotators read both answers side by side. **300 of the 1,000 answers (30%) that were acceptable on Friday are broken now.**
+**Swati**, the evaluation lead, does the one thing that gives a clear number. She takes 1,000 customer questions from last week, with the answers that the customers got then. She sends the same questions to today's live setup. Her annotators read the old and the new answers side by side. **300 of the 1,000 answers (30%) that were acceptable on Friday are broken now.**
 
 ```mermaid
 pie title The 300 broken answers out of 1,000 replayed, month 4
@@ -110,7 +112,7 @@ pie title The 300 broken answers out of 1,000 replayed, month 4
 
 *Two changes arrived in one week, and their effects mix together. Without a registry and a gate, the team can't separate them.*
 
-Then come the questions, and none has an answer:
+"Good, then we go back to Friday," says Suresh. Nobody moves. Nobody can say what "Friday" was. Three questions stay on the table, and none has an answer:
 
 - **Which change caused which failure?** The model upgrade and the prompt edit came two days apart, and both affect notice lines. The team can't separate them without running each change alone. And the deployment no longer serves the old model version.
 - **What exactly was live on Tuesday at 14:00?** The prompt is in three places. One is the app's text constant. One is a copy someone pasted into the Foundry playground "for testing". The third is a notebook Swati used for the month-2 evaluation. All are a little different. Traces record the deployment name but not the prompt version, because the prompt has no version.
@@ -148,7 +150,7 @@ Then she adds a fourth, smaller and just as important: **one change at a time.**
 
 ## How it works under the hood
 
-This section follows a change from registry to gate to rollout. You'll see how to pin models and roll back.
+Follow one change on its way to the customers. It gets a number, it passes a gate, and it meets a few customers before it meets them all.
 
 > [!IMPORTANT]
 > Pin each model version and keep a calendar of retirement dates. Pinning alone does not protect you from retirement.
@@ -379,6 +381,10 @@ stateDiagram-v2
 
 **The everyday analogy:** a railway carriage. It is built, tested on a side track, makes a few trial trips, enters full service, then waits as a spare that can be connected at short notice. Only later does it go for scrap. Nobody scraps the spare while the new carriage is in its first winter.
 
+"Why do we still pay for the old version?" asks Seema. "It serves nobody."
+
+"For 90 days, it's our way back," says Suresh. "After that, you can have the money."
+
 > **Boundary check:** the 90-day "kept ready" rule costs money and quota. A pinned deployment that serves nothing still holds its capacity if it is provisioned (reserved). For pay-as-you-go deployments the cost is small, but the quota use is real. Plan one ready rollback target for each application, not one for every old version.
 
 ### Pinning the model, and the deprecation calendar
@@ -575,7 +581,9 @@ Where the analogy breaks: a bathroom scale is equally unsteady for everyone. Jud
 
 Testing uses tokens: the app's tokens to make each answer, and the judge's tokens to grade it. It is real money, and it grows with cases × repeats × evaluators × runs per week. FinPulse's numbers (illustrative prices, worked in the metrics section) are about **$50 for a full three-repeat run** and **$4 for a smoke run**.
 
-Running the full set with three repeats on every pull request push would cost about **$3,000 a week**. The tiered design brings it to about **$920 a week**.
+"Let's run everything, on every push," says Nikhil. "Then I can sleep."
+
+Seema has done the sum. The full set with three repeats on every pull request push would cost about **$3,000 a week**. The tiered design brings it to about **$920 a week**. "Can you sleep with that one too?" He can.
 
 The ways to save, biggest effect first:
 
@@ -708,11 +716,11 @@ sequenceDiagram
 
 *Promotion moves an alias. Rollback moves it back. Nothing is redeployed either way.*
 
-**A real-life worked example: why "whichever comes later" matters.** Suppose Pulse Assist handles 20,000 chats a day (illustrative). At the 1% stage, the canary sees about 200 a day. So 500 scored chats take two and a half days, not 24 hours. At 5% it is about 1,000 a day, and then the 24-hour minimum is the rule that counts. Small stages are slow because there is little evidence, not because the process is careful for no reason.
+**A real-life worked example: why "whichever comes later" matters.** Suppose a smaller assistant than Pulse Assist handles 20,000 chats a day (illustrative). At the 1% stage, the canary sees about 200 a day. So 500 scored chats take two and a half days, not 24 hours. At 5% it is about 1,000 a day, and then the 24-hour minimum is the rule that counts. Small stages are slow because there is little evidence, not because the process is careful for no reason.
 
 **Edge cases and exceptions:**
 
-- **Small groups can hide.** At 1%, a language spoken by 2% of customers gives about four canary chats a day. Check counts for each group before promotion. Otherwise a problem in that group only shows at 100%.
+- **Small groups can hide.** At 1%, in the same example, a language spoken by 2% of customers gives about four canary chats a day. Check counts for each group before promotion. Otherwise a problem in that group only shows at 100%.
 - **Stable buckets grow cleanly.** A customer is in the canary when their bucket number is below the share. So raising the share keeps earlier canary customers in it. Rolling back moves all of them at once, even in the middle of a chat if you allow it (see rollback).
 
 ### Rollback: what you actually roll back
@@ -734,7 +742,7 @@ That only works if the previous version can still run. FinPulse's rules for bein
 
   The traces tell you which: every span carries `pulse.config.version`, the index alias and the build version.
 - **Fix the harm, don't only undo.** Rollback stops new harm. It doesn't fix the 4,100 fee answers sent without a notice in month 4. Prakash's team uses the versioned traces to find exactly those chats and contact each customer.
-- **Practise it.** FinPulse runs a rollback practice every month: move `prod` back one version in a test environment and time it. The target is under five minutes from decision to all servers on the old version.
+- **Practise it.** FinPulse runs a rollback practice every month: move `prod` back one version in a test environment and time it. The target is under five minutes from decision to all servers on the old version. "But we haven't needed it once," says Pankaj. "That's the best time to practise," says Suresh.
 
 > **Boundary check:** an alias move changes *new* turns, not chats already running. A customer in the middle of a dispute chat may get turn 3 from `3.5.0` and turn 4 from `3.4.1`, with different citation formats. If that matters, keep each chat on the version it started with, and let only new chats follow the alias.
 
@@ -760,16 +768,20 @@ quadrantChart
 
 ## Boundaries, trade-offs and anti-patterns
 
-Gates and rollouts have limits. Here you learn when to use them and what they cannot prove.
+A gate is a promise about yesterday's questions. So it matters where you put one, and what you don't expect from it.
 
 ### When to use it
 
 - **Every LLM application that customers use.** The registry, pinning and CI gate are the minimum. They cost little compared with one week like month 4.
 - **Any regulated or contract-based output.** Examples are fee notices, credit decisions and anything a regulator might ask about. For these, the registry must answer "what was live when, and what results approved it?".
 - **Model migrations.** Retirement dates force them; the gate, shadow and canary make them normal work.
-- **Teams where non-engineers change prompts.** Customer success, compliance and product owners will want to change wording. A registry with a gate lets them do it safely.
+- **Teams where non-engineers change prompts.** Customer success, compliance and product owners will want to change wording. A registry with a gate lets them do it safely. For example, Prakash's team changes "a fee applies" to "a fee may apply", and the gate tests that one word like any other change.
 
 ### When NOT to use it
+
+"I have a small demo on Friday," says Pankaj. "Do I need all of this for it?"
+
+"Who will see it?" asks Anita. Only the team. "Then no. But on the day when a customer sees it, yes."
 
 - **Don't run an expensive judge on every live request while the user waits** as a "gate". Gates belong in CI and in sampled, background online testing. The live path gets cheap code guards and content filters.
 - **Don't canary a PATCH that passed an equivalence check.** The bundle may be non-inferior within a small margin on the full set. Then a staged canary adds days and little evidence. Release it, and watch the online metrics.
@@ -782,9 +794,9 @@ Gates and rollouts have limits. Here you learn when to use them and what they ca
 - **Pinning delays change; it doesn't stop it.** Retirement dates end every pin. The calendar is part of pinning.
 - **The baseline changes with the test set and the judge.** Change either, and old and new scores can't be compared. Set a new baseline on purpose, and never compare results across test set or judge versions.
 - **Offline gates can't see the future.** The golden set covers yesterday's questions. Shadow, canary and nightly runs on the production alias cover today's.
-- **Statistics have limits.** With 600 cases, you can't reliably see a 0.5-point change in pass rate. Know your margin, and don't claim more detail than the sample gives.
+- **Statistics have limits.** With 600 cases, you can't reliably see a 0.5-point change in pass rate. For example, 0.5 points is 3 cases, and in FinPulse's own test 21 cases flipped although nothing had changed. Know your margin, and don't claim more detail than the sample gives.
 - **Provider changes can still happen.** Even pinned versions can change slightly with server changes. The nightly run on the unchanged production alias shows you.
-- **Aliases are a security boundary.** Whoever can move `prod` can change what every customer sees. Protect alias changes with environment approvals, the same as a production deployment.
+- **Aliases are a security boundary.** Whoever can move `prod` can change what every customer sees. For example, one move on a Friday evening changes all answers within a minute, without any pull request. Protect alias changes with environment approvals, the same as a production deployment.
 
 > **Mini-challenge:** compliance wants a new sentence in every fee answer by Friday. It is a prompt change. Nikhil suggests skipping shadow and canary "because it's urgent". What is the fastest *safe* route?
 >
@@ -839,7 +851,7 @@ Lower95  = D - 1.645 x SE(D)   one-sided 95% lower bound
 Gate     : Lower95 > -m, with margin m = 0.02 (2 points)
 ```
 
-**Worked example 1, the month-4 upgrade run again:** the baseline passes 552 of 600 (92.0%). The auto-upgraded model passes 384 (64.0%). It fails the fixed gate, so no statistics are needed. That is the easy case.
+**Worked example 1, the month-4 upgrade run again:** the baseline passes 552 of 600 (92.0%). The auto-upgraded model passes 384 (64.0%). It fails the fixed gate, so no statistics are needed.
 
 **Worked example 2, the hard one:** a candidate passes 540 of 600 (90.0%), and the baseline 552 (92.0%). It **passes** the fixed 90% gate. The paired counts are b = 30 and c = 18.
 
@@ -866,7 +878,11 @@ For the Groundedness and Relevance means, each case has a score, not pass or fai
 3. Average them.
 4. Do this 2,000 times.
 
-The spread of those averages shows how much the mean difference could change by chance. It is like drawing names from a hat and putting each one back before the next draw.
+"Why do we draw from the same 600 again and again?" asks Nikhil.
+
+"Because I want to know if the result hangs on a few lucky questions," says Swati. For example, one candidate looks better only because five easy fee questions went very well. In many of the 2,000 draws, some of those five are missing, and the lead shrinks.
+
+So the spread of those averages shows how much the mean difference could change by chance.
 
 ```text
 d_i     = candidate score_i - baseline score_i, per case i
@@ -893,7 +909,7 @@ Flip rate = cases whose pass/fail differs between two
 
 **In plain English:** run the same version twice and count how often a case changes its verdict by chance. Every margin must be above that number.
 
-**Worked (illustrative):** FinPulse's A/A test runs `pulse-assist@3.4.1` twice on all 600 cases. 21 cases flip, so the single-run flip rate is 21 / 600 = **3.5%**. With extra repeats (median of three for unclear cases), the flip rate falls to about **1.2%**.
+**Worked (illustrative):** FinPulse's A/A test runs `pulse-assist@3.4.1` twice on all 600 cases. 21 cases flip, so the single-run flip rate is 21 / 600 = **3.5%**. "I changed nothing, and 21 answers changed their mind?" says Nikhil. Better to know that before you blame a new prompt. With extra repeats (median of three for unclear cases), the flip rate falls to about **1.2%**.
 
 The 2-point non-inferiority margin is safely above the 1.2% noise floor. With single runs it would not be: random flips alone would cause false failures.
 
@@ -951,6 +967,8 @@ n = 7.84 × (0.68 × 0.32 + 0.71 × 0.29) / 0.0009 = 7.84 × 0.4235 / 0.0009 ≈
 
 With about 2,000 suitable chats a day split evenly, that is about four days. FinPulse rounds up to a full week to include weekday and weekend patterns.
 
+On day two, Pankaj looks at the screen. "The new one is winning! Can we stop now?" Swati turns the screen away from both of them. "We said one week. Before we saw a number."
+
 > **Boundary check:** the formula assumes every chat is independent (separate). A customer with five chats counts five times, but that isn't five separate opinions. With repeat customers you need more than 3,689 per group. Analyse by customer (the unit you split at random), or make the sample bigger.
 
 ### Canary guard rules
@@ -985,7 +1003,9 @@ The tolerances (allowed gaps) are those in the canary table above. The "two cons
 
 **In plain English:** one page for each promotion. It says what was released, what results approved it, who approved it and how to undo it.
 
-Every promotion writes one record to the registry. This is what Prakash gives to an auditor:
+"An auditor asks me three things," says Prakash. "What was live, who said yes, and how do you go back?"
+
+Now every promotion writes one record to the registry, and Prakash hands over this page. The three answers are in the first row and the last two:
 
 | Field | Example |
 |---|---|
@@ -1004,8 +1024,6 @@ Every promotion writes one record to the registry. This is what Prakash gives to
 > **Boundary check:** the record proves what was approved, not that the approval was wise. An auditor will read it next to the alias history. If the two disagree (a version in production with no record), people stop trusting the record first.
 
 ## Azure and code implementation
-
-Now you build the manifest, the registry, the gate script, both pipelines and the canary routing.
 
 The build has six parts:
 
@@ -1749,7 +1767,7 @@ The online quality scores (Groundedness on sampled traffic) come from Foundry's 
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+Two teams that had a safety net, and one that had none.
 
 > **War story:** *The rollback target that had retired.* A team promoted a new model version and kept the old deployment "for rollback". Three weeks later, quality dropped in one language. They moved the alias back and every request failed. The old model version had passed its retirement date the week before, and the deployment had been upgraded without them acting. **Lesson:** a rollback target is real only if it can still run. Write retirement dates next to rollback windows, and never promote when the target retires inside the window.
 
@@ -1759,7 +1777,11 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 ## Interview corner
 
-Here you practise explaining this chapter's ideas, as you would in an interview.
+An interviewer likes to start with the comfortable answer and see if you accept it:
+
+"Nobody deployed anything, so nothing changed. Right?"
+
+"The code didn't change," says a strong candidate. "Let me ask about the model, the prompt and the search index."
 
 **Q1. A model upgrade silently broke 30% of answers. What do you put in place so it can't happen again?**
 

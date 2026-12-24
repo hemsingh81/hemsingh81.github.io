@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: How to see what an LLM application is really doing in production, with span trees across chains and agents, the OpenTelemetry GenAI conventions, the Microsoft OpenTelemetry Distro and Foundry tracing in Application Insights, redaction before export, TTFT and TPOT, token burn rate, sampled online evaluation, implicit feedback and embedding drift measured with centroid distance and PSI.
 ---
 
-An LLM app can give poor answers while every request succeeds. Normal dashboards will not tell you. This chapter shows you what to record and watch in production.
+Every light on the big screen is green. Under the screen, the phone rings: a customer is angry. Who is right, the screen or the phone?
+
+After this page, you can build a screen that agrees with your customers. You'll know what to record for each answer, what to measure, and when to wake somebody. And you can do it without keeping the customers' private words.
 
 ## Learning objectives
 
@@ -19,7 +21,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This section names the five things to watch and the one rule that protects customer data.
+Green often means only "it's running". Five signals tell you if it's also any good, and one rule protects your customers while you look.
 
 A traditional service shows it is sick by failing. You see a 500 error, a timeout, or a queue that does not empty. An LLM application is different. It can be sick while every request **succeeds**.
 
@@ -192,7 +194,7 @@ There is one root cause under all of these: **FinPulse monitored Pulse Assist li
 
 ## How it works under the hood
 
-This section explains traces, delay, online evaluation, user feedback and drift, one by one.
+"Tell me what to put on the screen," says Suresh. Here are the candidates, one by one: traces, delay, online evaluation, user feedback and drift.
 
 > [!WARNING]
 > Do not log prompts or answers by default. Otherwise your telemetry becomes a second copy of customer data.
@@ -706,6 +708,8 @@ FinPulse keeps spans and metrics in Analytics for 30 days, and the content vault
 
 **The everyday analogy:** a restaurant. **TTFT** is the wait from ordering to the first dish. **TPOT** is the speed of the dishes after it. People judge a restaurant mostly by the first wait, and so do chat users. Where the analogy breaks: a kitchen can bring bread while you wait. A chat bubble can only show a loading sign, so users feel every second of TTFT.
 
+"But the total is the same," says Suresh. "About 9 seconds then, about 9 seconds now." Pankaj says nothing. He opens the chat, types a question and lets everybody look at the empty bubble. One second. Two. Three. "That," says Pankaj, "is what they write to me about."
+
 The definitions, for one streamed model call:
 
 - **TTFT** (time to first token) = time the first output token arrives − time the request was sent.
@@ -776,7 +780,7 @@ Probably not. 1.0 + 0.25 is 1.25 s, so the reranker explains almost all of the r
 
 **Token burn rate** is how many tokens are used in a set time, usually per minute. Split it by things you can act on: tenant, feature, prompt version and model. Multiply by price and you have **cost burn rate**, in dollars per minute.
 
-This matters for monitoring, not only for finance. Burn rate is often the *first* sign of a behaviour bug. Examples are a retry loop, an agent stuck on one tool, context that doubled, or a tenant copying data automatically.
+Burn rate is often the *first* sign of a behaviour bug. Examples are a retry loop, an agent stuck on one tool, context that doubled, or a tenant copying data automatically.
 
 The month-7 $120K weekend in [Chapter 9](#llmops-finops) happened because no burn-rate alert existed. This chapter builds the measurement. Chapter 9 builds the budgets and limits.
 
@@ -1038,9 +1042,13 @@ quadrantChart
 
 ## Boundaries, trade-offs and anti-patterns
 
-Telemetry cannot answer every question. Here you learn when to use each signal and where it stops.
+Each signal is good at one thing and blind to another. If you know the blind side first, you'll trust it for the right things.
 
 ### When to use it
+
+"I can't build seven things this month," says Suresh. "Which one is first?"
+
+"The tree of steps, then the time to the first word," you say. "Without the tree, the others have nothing to hang on."
 
 - **GenAI span trees on every turn**, for every LLM feature, from day one. Without content they are cheap, and they are the only record of an agent's path.
 - **TTFT and TPOT as main SLIs** (measures of service quality) for streamed screens that users see. Use total time for batch and background calls.
@@ -1051,6 +1059,10 @@ Telemetry cannot answer every question. Here you learn when to use each signal a
 - **The content vault** only when an investigation really needs the words.
 
 ### When NOT to use it
+
+"Can we record the full questions, just for one day?" asks Suresh.
+
+"Who turns it off tomorrow?" asks Shweta. Nobody answers. That short silence is the reason for the second point below.
 
 - **Don't run an expensive judge on every live request while the user waits.** It adds delay and about doubles the turn's token cost. Online evaluation is done later and on samples. A check that blocks every response is a guardrail (safety barrier), and belongs in [Chapter 8](#llmops-guardrails).
 - **Don't log prompts and answers by default.** Not even "for a short time", and not "only in staging if staging has production data". A debug switch with no end date is a policy decision made by accident.
@@ -1074,7 +1086,7 @@ Keep it 14 days, give access only when needed through PIM, and set an end date w
 
 - **The GenAI conventions are in Development.** Fix your tracing library versions, handle old and new names in queries, and check the `semantic-conventions-genai` repository again at every upgrade.
 - **Metric names are not confirmed in the new repository.** Your library may send `gen_ai.client.token.usage` and `gen_ai.client.operation.duration` today. Do not make them the only source for an alert that wakes someone.
-- **Sampling hides rare failures.** Trace sampling and evaluation sampling multiply, so a 0.1% failure may never be scored. Keep 100% of traces with errors, safety flags and bad ratings (tail-based sampling), and evaluate those groups at high rates.
+- **Sampling hides rare failures.** Trace sampling and evaluation sampling multiply, so a 0.1% failure may never be scored. For example, 0.1% of 200,000 turns is 200 bad answers a day, and a 0.2% sample finds none of them on most days. Keep 100% of traces with errors, safety flags and bad ratings (tail-based sampling), and evaluate those groups at high rates.
 - **Redaction is never perfect.** Patterns miss names in free text, numbers split over messages and numbers written in words. Several layers, short storage and strict access make the remaining risk acceptable, not the patterns alone.
 - **Online evaluation needs context.** Groundedness needs the retrieved chunks. Without them you can only use evaluators that need no reference. FinPulse keeps redacted chunks in the vault for sampled turns only.
 - **Evaluator scores change over time too.** Fix the judge's model version, calibrate again after any change, and add notes to dashboards.
@@ -1087,7 +1099,7 @@ Keep it 14 days, give access only when needed through PIM, and set an end date w
 
 ## Metrics, datasets and thresholds
 
-You work through real calculations for delay, token use, sample size and drift.
+Six small calculations follow. A pencil is enough for most of them, and each one ends in a number that can ring a phone.
 
 ### TTFT and TPOT, worked through
 
@@ -1112,7 +1124,7 @@ Now the month-5 trap, with the median values from the crisis:
 | Month 3 | 0.9 s | 22 ms | 380 | 0.9 + 0.022 × 379 = **9.24 s** |
 | Month 5 | 3.4 s | 22 ms | 260 | 3.4 + 0.022 × 259 = **9.10 s** |
 
-Total time became slightly *better*. TTFT became 3.8 times worse. A dashboard that showed only total time could never see this.
+Total time became slightly *better*. TTFT became 3.8 times worse. A dashboard that showed only total time could never see this. "My chart even looked a little better," says Suresh.
 
 > **Boundary check:** the formula assumes one model call streamed directly to the user. It does not hold for agent turns with several model calls, or for a safety check that holds back the output before releasing it. Measure the TTFT users see at the edge of the API, and also per call.
 
@@ -1133,6 +1145,8 @@ Token burn rate:
 - Output: 600 × 310 = 186,000 tokens per minute.
 - Total: **1,926,000 tokens per minute**.
 
+"Is that a lot?" asks Seema. So you turn them into money per hour.
+
 The cost burn rate here uses **illustrative** prices. These are $2.00 per million input tokens and $8.00 per million output tokens. They are not real list prices; check current pricing. To learn how to read the price list, see [Tokens and cost engineering](#azure-tokens-cost).
 
 - Input: 1.74 × $2.00 = $3.48 per minute.
@@ -1141,7 +1155,7 @@ The cost burn rate here uses **illustrative** prices. These are $2.00 per millio
 
 FinPulse's alert compares with past values, not a fixed number, because fixed numbers become out of date as traffic grows:
 
-- **Page** when a tenant's or feature's burn rate is more than **3 times its same-hour baseline** for 15 minutes. The baseline is the median of the same hour on the previous four same weekdays.
+- **Page** when a tenant's or feature's burn rate is more than **3 times its same-hour baseline** for 15 minutes. The baseline is the median of the same hour on the previous four same weekdays. For example, a feature normally uses 100,000 tokens a minute on Saturdays at ten. If it uses more than 300,000 for 15 minutes, a phone rings.
 - **Ticket** when the daily total is more than 1.5 times the trailing seven-day median.
 
 These two rules would have turned the month-7 $120K weekend into an alert on Saturday morning. Budgets and hard limits are Chapter 9's job.
@@ -1151,6 +1165,10 @@ These two rules would have turned the month-7 $120K weekend into an alert on Sat
 ### How big must an online evaluation sample be?
 
 Online evaluation reports a **pass rate**: the share of sampled turns that score 4 or above on Groundedness (the gate from [Chapter 6](#llmops-cicd-gates) is at least 90%). How much can you trust a daily number?
+
+"400 answers out of 200,000?" says Pankaj. "That's nothing!"
+
+"You taste a big pot of soup with one spoon too," says Swati. "You only have to stir it first." Stirring means: take the answers at random.
 
 The standard error (the usual size of random error) of a proportion p from n separate samples is √(p × (1 − p) ÷ n). The 95% margin is about 1.96 times that.
 
@@ -1170,7 +1188,7 @@ This is about 0.2% of normal traffic, so judge costs stay low. Four times more s
 
 The 95% margin on a 90% pass rate about doubles, from about ±3 to about ±6 points. For several days you could not tell a real drop from 92% to 88% from random noise. You could keep 100 a day only if you alert on a seven-day average and accept slower detection.
 
-The table shows the trade. The choice is how fast you need to know.
+In the table above, each step down lets you see a problem earlier. The price is a bigger judge bill.
 
 </details>
 
@@ -1181,7 +1199,7 @@ FinPulse combines the implicit signals into one, for each group and day:
 **Frustration rate** = bad conversations ÷ all conversations in the segment.
 A conversation is bad if it has at least one of: thumbs-down, regenerate, rephrase within 60 seconds, abandonment after the answer, or escalation within 24 hours.
 
-It counts conversations, not events. So one angry user who clicks regenerate five times does not look like five failures.
+It counts conversations, not events. So one angry user who clicks regenerate five times does not look like five failures. For example, a customer asks "Do I pay a fee in euros?", and 30 seconds later "Travel card fee in Paris?". Nobody clicked on anything, and it still counts as one bad conversation.
 
 Worked example for the travel segment in month 5, week 3:
 
@@ -1260,6 +1278,8 @@ PSI is **0.53**, almost all because the unassigned group grew eleven times. This
 - **New clusters after clustering again.** Once "Travel card" is a named cluster, the baseline has no share for it. Make a new baseline on purpose and add a note to the chart. Do not let PSI jump because of a label change.
 
 ### Thresholds and gates
+
+"If everything can wake me, I'll sleep through all of it," says Suresh. So read the fourth column first. It says which numbers may ring at night. The third column can wait for the morning coffee.
 
 | Signal | Green | Investigate | Act or page | Source |
 |---|---|---|---|---|
@@ -2035,6 +2055,8 @@ The grep (text search) is a simple tool, and that is fine: it is the cheap first
 
 ### Production checklist
 
+Shweta has one wish before you start at the top. "Look for the line about content capture. A machine must check it."
+
 - [ ] Every LLM feature emits a GenAI span tree per turn: `invoke_agent`, `chat`, `embeddings`, retrieval and `execute_tool` spans, correctly parented.
 - [ ] Spans carry `gen_ai.operation.name`, `gen_ai.provider.name`, request and response model, `gen_ai.usage.input_tokens` and `output_tokens`, finish reasons, conversation, agent and tool names; queries normalise old and new names.
 - [ ] Custom attributes live under a namespace you own (`pulse.*`), never under `gen_ai.*`.
@@ -2057,7 +2079,7 @@ The grep (text search) is a simple tool, and that is fine: it is the cheap first
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+Three teams measured a lot, and carefully.
 
 > **War story:** *The trace that cost more than the model.* A team turned on a tracing option "so we can see the stream". It recorded every streamed piece as a span event. Each answer made about 300 events. Within a month, storing the assistant's telemetry cost more than the model bill. Nobody had queried the extra events even once. TPOT, the only number they wanted from the stream, needs three times. **Lesson:** measure the stream with numbers on the span, not by recording the stream.
 
@@ -2067,7 +2089,11 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 ## Interview corner
 
-Here you practise explaining this chapter's ideas, as you would in an interview.
+A typical opening sounds harmless:
+
+"Your dashboard is green and your customers complain. Who's wrong?"
+
+"Neither," says a strong candidate. "The dashboard answers a question that the customers didn't ask."
 
 **Q1. What's different about tracing an LLM agent compared with tracing a microservice?**
 

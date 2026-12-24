@@ -448,8 +448,6 @@ Read it as a list of problems:
 | No shared queries, no view for leaders, five log formats to search | The Log Analytics box again | [Ch 7](#sre-kql) |
 | Nobody owns the status page, no incident roles | The status page box | [Ch 8](#sre-incident-command) |
 | No postmortem template, no failure testing | Not visible at all | [Ch 9](#sre-postmortems-chaos) |
-| Nobody owns the status page, no incident roles | The status page box | [Ch 8](#sre-incident-command) |
-| No postmortem template, no failure testing | Not visible at all | [Ch 9](#sre-postmortems-chaos) |
 
 ### After: one pipeline, SLOs on the wall, pages people trust
 

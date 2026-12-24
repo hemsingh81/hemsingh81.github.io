@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Twenty-two practical LLMOps (running LLM apps in production) questions. They cover LLM-as-a-judge design, position, verbosity and self-preference bias, pairwise vs pointwise scoring, kappa calibration, CI eval gates, flaky evals, significance testing, shadow vs canary, model deprecation, OpenTelemetry GenAI tracing, PII in traces, online sampling, drift, the 98% groundedness puzzle, semantic caching, per-tenant token limits, model routing, cost per resolution, Prompt Shields and attack success rate. Each has a FinPulse answer and interviewer follow-ups.
 ---
 
-These are the senior-level LLMOps interview questions, with model answers. They cover judge bias, CI/CD gates, tracing, caching and safety.
+"Our groundedness is 98%," the candidate says, and smiles. The interviewer doesn't smile. "And what do your users say?" After this page, you can answer 22 senior questions about judges, gates, traces, caches and attacks. For each number, you can also say how it can be wrong.
 
 ## Learning objectives
 
@@ -59,6 +59,8 @@ flowchart TB
   M --> H --> C --> T --> E
 ```
 
+Candidates forget step 2 most often. For example, "our cache catches 90% of the repeated questions" sounds great. In FinPulse's test (Q32), that setting also gave a wrong match in about 1 of 9 hits. Say that before the interviewer does.
+
 ### The three parts of the bank
 
 | Part | Questions | Level |
@@ -80,8 +82,6 @@ timeline
 Keep the [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet) open. For the story, start with [the FinPulse AI story](#llmops-story).
 
 > **Try this yourself:** answer each interviewer follow-up aloud before you read the full answer. Tier 2 interviewers spend most of their time on follow-ups.
-
-> **Try this yourself:** answer each interviewer follow-up out loud before reading the full answer. Tier 2 interviewers spend most of their time in follow-ups.
 
 ---
 
@@ -196,7 +196,7 @@ sequenceDiagram
   H->>H: Count only consistent wins
 ```
 
-**The swap-and-agree result on 200 pairs:**
+**The swap-and-agree result on the 150 pairs:**
 
 | Outcome | Count |
 |---|---|
@@ -376,7 +376,6 @@ The 1–5 scale was too rough to show it. Swati later found why. The new version
 **What great candidates add:**
 - You can turn pairwise results into a ranking of many versions with a **Bradley–Terry** or Elo-style model (rating systems from match results). Public model leaderboards work this way. It helps when you compare several models at once.
 - Always run a pointwise gate **before** a pairwise comparison. If not, you can "win" against the baseline while both fail compliance.
-- A pointwise gate should always run **before** a pairwise comparison. Otherwise you can "win" against a baseline while both fail compliance.
 
 **Red flags:**
 - Using pairwise win rate as a release gate on its own.
@@ -426,6 +425,10 @@ Calibration is like checking a **new bathroom scale** with weights you know. Kap
 - κ = (0.695 − 0.561) ÷ (1 − 0.561) = 0.134 ÷ 0.439 = **0.31**
 
 69.5% agreement **sounds** fine. Kappa says much of it is luck, because both sides say "pass" most of the time.
+
+> **Interviewer:** "The judge and the reviewers agree on 139 of 200 answers. Isn't that good?"
+>
+> **Candidate:** "Imagine that both say 'pass' without reading. They'd still agree often. Kappa takes that luck away, and only 0.31 is left."
 
 The table also shows **where** they disagree. The judge passed 51 answers that reviewers failed. Only 10 went the other way. The judge was too easy on exactly the cases compliance cares about.
 
@@ -763,7 +766,7 @@ For LLMs, run the offline gate first, then shadow, then canary.
 
 **Full answer:**
 
-A shadow is like a **trainee pilot in a simulator during every real flight**, with the same weather and route, while the captain flies. A canary is the trainee **flying 5% of real flights**, with an instructor ready to take over.
+A shadow is like a **trainee pilot in a simulator during every real flight**, with the same weather and route, while the captain flies. A canary is the trainee **flying 5% of real flights**, with an instructor ready to take over. For example, shadow can show that the new model explains a fee more clearly. Only canary shows if the customer then still asks for a human.
 
 ```mermaid
 flowchart LR
@@ -1038,6 +1041,10 @@ Traces are like **security cameras for your system**. They help you see what hap
 - Customers paste card numbers into chat. Luhn-valid (passing the card-number check) numbers appeared in 2,317 spans across 1,904 conversations in `appi-finpulse`.
 - 41 people had read access, including two contractors. Data was kept for 90 days. A forgotten export held another copy.
 
+> **Interviewer:** "So one engineer made a mistake?"
+>
+> **Candidate:** "No. A useful switch had no end date, and nothing checked for card numbers. I'd change the default, not the engineer."
+
 ```mermaid
 flowchart LR
   subgraph Before["Month 5"]
@@ -1135,6 +1142,10 @@ flowchart LR
   That is the true production pass rate.
 
 Both numbers are useful. Use the weighted one for trends and targets (SLOs). Use the group ones to find problems. Never put the unweighted one on a dashboard for executives.
+
+> **Interviewer:** "73.7%. Do you wake Rajesh up?"
+>
+> **Candidate:** "No. We judged every unhappy conversation, but only 1% of the ordinary ones. With the real weights, it's 90.9%."
 
 **How precise is it?** For the ordinary group, 459 judged conversations at 92% gives a 95% margin of about ±2.5 points per day. Over a week, with about 3,200 judged, it is about ±0.9 points.
 
@@ -2001,6 +2012,8 @@ A new public attack method also starts an extra run.
 ---
 
 ## Rapid-fire round
+
+Give the short answer first, then the weak side of it. For example: "Shadow has no risk for users. And it can't tell me what they think."
 
 | Question | One-line answer |
 |---|---|

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Eighteen expert-level LLMOps (running LLM apps in production) scenarios. They go from a platform for 40 teams and trajectory scoring at scale to ASR SLOs, the $120K bill investigation, the groundedness detection retirement and EU AI Act readiness. Each is answered with FinPulse AI diagrams, red flags and hard follow-ups.
 ---
 
-These are the principal-level LLMOps design questions, with model answers. They ask you to design platforms, secure agents, control cost and meet rules.
+"40 teams want to release AI features. What do you build first?" There's no right answer on the interviewer's paper, only a list of things to listen for. After this page, you can answer 18 such design questions. You pick one way, say what it costs, and say how you'd notice that you were wrong.
 
 ## Learning objectives
 
@@ -63,9 +63,6 @@ A senior engineer knows how to run an evaluator (scoring tool). A principal know
 | **Security** | "Add Prompt Shields" | Measures attack success rate per type, sets targets (SLOs), and designs so a successful injection (hidden instruction) cannot move money |
 | **Cost** | "Use a cheaper model" | Links every token to a tenant (customer organisation) and a feature, limits the damage one tenant can do, and weighs quality against cost |
 | **Change** | Ships the new model | Treats a model or prompt change as a release: registry, eval gate, canary (small first rollout), rollback |
-| **Security** | "Add Prompt Shields" | Measures attack success rate per category, sets SLOs, and designs so a successful injection can't move money |
-| **Cost** | "Use a cheaper model" | Attributes every token to a tenant and a feature, caps blast radius per tenant, and prices quality against cost |
-| **Change** | Ships the new model | Treats a model or prompt change as a release: registry, eval gate, canary, rollback |
 | **Compliance** | "We're GDPR compliant" | Maps controls to the EU AI Act, ISO/IEC 42001 and NIST, and makes the platform produce the evidence as a by-product |
 | **People** | Solves it alone | Names who decides (compliance, security, product, finance), who owns each gate, and what each audience needs to see |
 
@@ -82,6 +79,8 @@ flowchart TB
 ```
 
 > **Aha!** Step 3 is where LLMOps answers differ from normal platform answers. Every design claim ("the agent is safe", "the cache saves money", "the new model is better") needs a number, a dataset behind it and a threshold. If you cannot say how you would measure it, you have not designed it yet.
+>
+> For example, "Pulse Agent is safe now" is a hope. "9 of 700 attacks still work, and none of them moves money" is a design claim.
 
 ### How these answers are scored
 
@@ -648,6 +647,10 @@ In month 3, one run reached the right refund for a double $84.20 coffee charge. 
 A judge that read only the final answer gave both runs high marks.
 
 Judging an agent by its last message is like judging a delivery driver by their "Delivered!" text. Check the doorstep (end state), the route (trajectory) and the gardens they drove through (side effects).
+
+> **Interviewer:** "The agent wrote: your dispute is filed. What else do you want?"
+>
+> **Candidate:** "I want to look in the bank system. The dispute was filed, but on the wrong card. The message can't tell me that."
 
 A typical task, "dispute the $84 charge from yesterday", should look like this:
 
@@ -1503,6 +1506,10 @@ timeline
 
 **3. Scope.** The screenshot shows one conversation. The real question is how many.
 
+> **Interviewer:** "It's one customer and one $35 fee. Isn't this a big alarm for a small amount?"
+>
+> **Candidate:** "I know about one, because one customer posted it. I don't know yet how many didn't."
+
 Suresh searches for trajectories where a fee waiver was given without the customer asking to dispute a fee, or after phrases from the attack. In month 6 the answer was 386 waivers in one weekend, $14,280 in total (illustrative).
 
 Most were for fees that the policy says must never be waived.
@@ -1814,7 +1821,7 @@ Alert the account team at 80% of quota so they can raise it on purpose. A 429 fo
 
 **Full answer:**
 
-Chargeback is like the electricity bill in a shared house. Split it evenly and nobody saves. Put a meter in each room and people turn off lights. The hall light still needs an agreed rule.
+Chargeback is like the electricity bill in a shared house. Split it evenly and nobody saves. Put a meter in each room and people turn off lights. The hall light still needs an agreed rule. For example, who pays for the nightly red-team run that protects everybody?
 
 ```mermaid
 flowchart LR
@@ -1868,6 +1875,10 @@ pie title FinPulse monthly AI spend in $K, illustrative
 | Cache hits? | Charged at a lower rate, not free | Pays for the cache and still rewards traffic that can be cached |
 | Eval and red-team tokens? | Charged to the team whose release started them | Puts the cost of quality next to the feature |
 | Incident costs (the $120K weekend)? | The platform pays, and reports it | Charging a team for a platform gap punishes the wrong people |
+
+> **Interviewer:** "A credit union's client says: I used less this month, and my bill went up. What do you answer?"
+>
+> **Candidate:** "I open the lines: provisioned share, spillover, overhead. If I can't show which line grew, I'm not ready to bill."
 
 **What great candidates add:**
 - **Showback before chargeback.** Three months of reports with no money moving lets teams find surprises. It lets you fix counting bugs before they become bill disputes.

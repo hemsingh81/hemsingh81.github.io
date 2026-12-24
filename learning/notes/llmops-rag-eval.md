@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How to split a wrong RAG answer into a retriever failure or a generator failure with a diagnostic decision tree, the exact maths of Recall@K, Precision@K, MRR, NDCG and hit rate on one worked ranked list, the RAG triad of context relevance, groundedness and answer relevance, how RAGAS metrics line up against the Foundry built-in evaluators, how to build labelled qrels, which thresholds to gate on, and how to run it all locally, in the cloud and in CI.
 ---
 
-A RAG app finds documents first, then answers from them. When an answer is wrong, either step could be the cause. This chapter shows you how to test each step and find the broken one.
+The answer is wrong. "The search brought the wrong page," says one colleague. "The page was fine, the model can't read," says the other. Both are sure, and the meeting gets longer and longer. After this page, you can end that meeting: you know how to score each half of the system, and how to show which one failed.
 
 ## Learning objectives
 
@@ -19,14 +19,12 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This section shows the two parts of a RAG answer and the three ways to test them.
-
 A RAG answer is made by two parts. The **retriever** chooses what the model gets to read. The **generator** decides what to say about it. When an answer is wrong, you must know which part got it wrong. The fixes are completely different:
 
 - A retriever problem: fix chunking (how documents are cut into pieces), metadata, filters, hybrid search or a reranker.
 - A generator problem: fix the prompt, the model or how the context is put together.
 
-If you change the wrong one, you lose a sprint (a short work period) and the bug is still there.
+If you change the wrong one, you lose a sprint (a short work period) and the bug is still there. For example, you work on the prompt for two weeks, and the right page was never in the index.
 
 So you test the two parts separately, then together:
 
@@ -171,7 +169,9 @@ pie title Root cause of 50 traced wrong fee answers, month 1
 
 ### Friday: what you put in place
 
-By Friday you've agreed a plan with Anita and Swati:
+On Friday, Seema asks her question again. Is this happening with the other policies, too?
+
+"Today, I can't tell you," you say. "With this plan, I can." You've agreed it with Anita and Swati:
 
 1. **Add logging to the pipeline.** Every answer records the found document IDs, their versions, their ranks and which ones went into the prompt. ([Chapter 7](#llmops-telemetry) covers tracing in detail. Here you only need the IDs.)
 2. **Build qrels** for the non-adversarial cases (normal questions, not attacks) in `pulse-golden-v3`. Label replaced documents clearly as not relevant.
@@ -211,13 +211,13 @@ Here's how month 1's three cases match to parts, fixes and the metric (score) th
 | B | Current at rank 4, old at rank 1, answer mixed | Retriever first, then generator | Filter out replaced documents; prompt rule for conflicts | NDCG@5; count of replaced documents in prompts |
 | C | Current at rank 7, context cut at 5 | Context builder | Raise the budget for policy questions | Recall at the K actually sent |
 
-Nikhil's prompt line fixed one column of one row. The table shows why you must test the parts separately before you choose a fix.
+Nikhil's prompt line fixed one column of one row. "And I was sure that it was the whole table," he says. So test the parts separately first, and choose a fix after that.
 
 > **Boundary check:** "two parts" assumes the retriever and the generator are separate. In agentic RAG, the model writes its own search queries, decides when to search again and chooses which results to read. So the two parts mix. You can still score each search call. But the decision to search is now made by the model. Score it with the agent metrics in [Chapter 5](#llmops-agent-eval).
 
 **Edge cases and exceptions:**
 
-- **Both parts fail at once.** Search returns a weak list and the model also invents a detail. Fix search first. A generator fix measured on bad context tells you little.
+- **Both parts fail at once.** Search returns a weak list and the model also invents a detail. For example, the search brings the old fee page, and the model adds a discount that nobody offers. Fix search first. A generator fix measured on bad context tells you little.
 - **The question needs no search.** "Thanks, that's all" shouldn't start a search. If it does, search metrics have no meaning for that case. Leave it out. Don't score it as a miss.
 - **The answer is right by luck.** The model guessed the current fee from its own knowledge, but the context had only the old one. The end-to-end check (whole system) passes. The search metrics correctly fail. Trust the search metrics.
 
@@ -396,7 +396,7 @@ The three links, in plain English:
   - A low score points to the generator: it invented, guessed further or added its own knowledge.
   - Foundry's **Groundedness** and **Groundedness Pro (preview)** evaluators, and RAGAS's **Faithfulness**, all measure this link.
 - **Answer relevance (response → query).** Does the response answer what was asked, directly and fully?
-  - Low answer relevance with high groundedness is the common "correct but useless" answer.
+  - Low answer relevance with high groundedness is the common "correct but useless" answer. For example, somebody asks what a late payment costs, and gets a correct text about paying on time.
   - Foundry's **Relevance** evaluator and RAGAS's **Response Relevancy** measure this link.
 
 Why three scores and not one? Because each failure has its own pattern:
@@ -580,6 +580,10 @@ Here you learn when these checks help, when to skip them and what they cannot pr
 
 ### When NOT to use it
 
+"I need one RAG score for the board," says Rajesh.
+
+"I can mix them all into one," says Swati. "It'll look nice, and it won't tell anybody what to repair." So there are things that you shouldn't do with these numbers:
+
 - **Don't run an LLM-judge triad on every live request while the user waits.** A judge call can add a second or more of delay. It doubles your token bill on that path. And it can be wrong. If you need a check at run time, use a fast guardrail (safety check), such as Content Safety or a simple citation check in code. Keep the judge triad for samples, run in the background. [Chapter 8](#llmops-guardrails) covers run-time guardrails.
 - **Don't report one mixed "RAG score".** If you average search and answer writing into one number, you hide what you need to choose a fix. Report each part, then the end-to-end result.
 - **Don't measure Recall@K at chunk level while your chunking keeps changing.** If qrels use chunk IDs and you re-chunk, every label points to nothing. Recall drops to zero overnight. Use stable document and section IDs in qrels (more on this below).
@@ -601,7 +605,7 @@ It will still pass Case A answers, because they match the old source perfectly. 
 - **Metrics without reference answers can't find old or wrong facts in the source.** If the context is wrong but consistent, groundedness is high. Only qrels that mark replaced documents as not relevant, or a reference answer, can catch it.
 - **LLM-judge metrics are noisy and biased.** Two runs of the same Groundedness evaluator on one case can differ by a point. Judges prefer longer answers and their own model family. [Chapter 4](#llmops-llm-judge) covers calibration. Until a judge is calibrated against humans, treat its scores as a hint, not a final decision.
 - **Qrels are never complete.** You can't label every document for every query. Unlabelled documents are usually counted as not relevant. So a retriever that finds a good document the labellers never saw gets too little credit. Pooling (below) reduces this, but never removes it.
-- **Recall needs a total you might not know.** Recall@K divides by the total number of relevant documents. If your qrels miss some, recall looks too high for retrievers that find only the labelled ones.
+- **Recall needs a total you might not know.** Recall@K divides by the total number of relevant documents. For example, Swati marks three pages, and a fourth good one waits in the help centre. If your qrels miss some, recall looks too high for retrievers that find only the labelled ones.
 - **Small groups have a large margin of error.** On 50 cases, a 90% pass rate has a 95% confidence interval (likely range) of about ±8 percentage points. Don't celebrate a 3-point gain on 50 cases.
 - **Groundedness Pro (preview) and Response Completeness (preview) are preview.** Previews can change without notice. Use them together with GA (fully released) evaluators, not as the only official gate.
 - **Search testing isn't access-control testing.** A retriever with perfect NDCG can still return another customer's document. Permission leaks through the vector store are a security test, not a quality metric. See [LLM08 Vector and Embedding Weaknesses](#sec-owasp-llm/h-llm08-vector-and-embedding-weaknesses) and the RAG track's [security-trimming chapter](#rag-memory-security).
@@ -656,6 +660,10 @@ Now the metrics.
 - Recall@3 = 1 / 3 = **0.333**. Only the FAQ is in the top 3.
 - Recall@10 = 3 / 3 = **1.0**. The cardholder agreement at rank 8 comes in.
 
+"Two of three in the first five. That's not bad," says Nikhil.
+
+"The missing one says what 'late' means," says Swati. "Without it, nobody knows when the fee begins."
+
 Recall ignores order inside the cut-off. It's the right metric for the **first stage**: can the retriever get the right material into the first list at all? If Recall@50 is low, no later step can fix it.
 
 **Edge cases and exceptions:**
@@ -671,6 +679,10 @@ Recall ignores order inside the cut-off. It's the right metric for the **first s
 
 - Precision@5 = 2 / 5 = **0.40**.
 - Precision@3 = 1 / 3 = **0.333**.
+
+Pankaj looks at rank 5. "Branch hours? The customer didn't ask when we're open."
+
+"No," says Swati. "But the model had to read it, and we paid for that."
 
 Precision matters because everything in the top K costs tokens and the model's attention. Three irrelevant chunks out of five means 60% of the context budget is wasted. One of the three (the old schedule) also misleads the model.
 
@@ -696,6 +708,8 @@ MRR only means something over many queries. Here are four queries from the fee s
 | Balance transfer fee | 9 (outside top 5) | 0 |
 
 `MRR@5 = (0.5 + 1.0 + 0.25 + 0) / 4 = 1.75 / 4 = ` **0.4375**
+
+"0.44," says Suresh. "Is that good or bad?" Turn it round, and it's easier: the first useful page usually comes second or third.
 
 MRR fits questions with **one right answer** (look up this fee), where the user or the model mainly needs the first good result. It ignores everything after the first relevant result. So it can't tell you whether the exceptions were also found.
 
@@ -1009,7 +1023,7 @@ Three rules make you able to trust these gates.
 
 **Gate on the mean and on the low scores.** A Groundedness mean of 4.3 can hide 15% of answers at 2 or below. So the track uses the mean (≥ 4.0) together with a pass rate (≥ 90% scoring 4 or above). The pass rate is what customers feel.
 
-**Gate each slice.** The fees and limits slice has about 90 cases. A release that raises the overall mean but makes fees worse has failed.
+**Gate each slice.** The fees and limits slice has about 90 cases. A release that raises the overall mean but makes fees worse has failed. For example, better answers about rewards don't help the customer who gets a wrong fee.
 
 **Know your noise (chance changes).** Take 550 cases and a 90% pass rate. The 95% confidence interval is about `1.96 × √(0.9 × 0.1 / 550) ≈ ±2.5` percentage points. On the 90-case fee slice, it is about ±6 points.
 
@@ -1508,6 +1522,8 @@ In the cloud job, the code uses the Azure CLI credential that `azure/login` sets
 The Security and Identity track covers how to set up federated credentials. Chapter 6 covers the full gate design (baselines, statistical comparison, approvals and rollouts).
 
 ### Production checklist
+
+"Which of these would have saved us in month 1?" asks Seema. "The second," says Swati. "An old page gets a zero, by rule, and the search score falls on the same day."
 
 - [ ] Every production answer records section IDs, document versions and ranks for the retrieve, rerank and context-build steps. The span has no document or user text.
 - [ ] Every non-adversarial golden case has qrels, with stable section IDs, graded 0–3, and replaced documents labelled 0 by rule.

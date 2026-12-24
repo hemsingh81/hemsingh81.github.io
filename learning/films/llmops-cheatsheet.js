@@ -1,31 +1,35 @@
 LabFilm.kit("llmops-cheatsheet", `
-# llmops-cheatsheet | ⚖️ | Who weighs / the scale?
-@title ⚖️ ❓
-- A scale tells you the weight of everything. But who tells you if the scale is right? {hop 1}
+# llmops-cheatsheet | 👟 | The average shoe / fits nobody
+@title 👨 👟 👧
+- A father and his little girl buy one shoe size for both. The average! {shake 2}
+@compare 😊 Eight customers | 😟 Two customers
+- Ten customers ask our assistant. Eight get a good answer. {left Marks 4 and 5} {left The papers prove it}
+- Two get an answer with almost no proof. It sounds just as sure. {right Marks 2 and 1} {right Almost no proof}
+@scene office | Rajesh, chief executive ; Swati, quality lead ; Arjun, LLMOps architect
+Rajesh: The report says 4.1 of 5. Is that good? {sign 📊 4.1 of 5}
+- Everybody looks at Arjun. {look arjun}
+Arjun: The average passes. We need 4.0. {sign 📊 4.1, and we need 4.0}
+Rajesh: Great! Then we ship it today.
+Swati: Please read these two answers first. {table 📄📄}
+- Rajesh reads. Nobody talks about 4.1 any more. {dark}
 @stall
-r: We had too many answers to read. So a model gave the marks: pass or fail. {sign 🤖 The model is the judge}
-j: Great! It's quick, and it never gets tired.
-r: But it liked long answers, even weak ones. {sign Long answer? Pass!}
-p: My old scale liked everybody too. I put a known weight on it. {table ⚖️🧱}
-@map a 💬 200 answers > b 🤖 Judge > d 🤝 Compare ; a > c 🧑 Person > d
-- Here is the known weight. A judge and a person mark the same 200 answers. {a>b mark} {a>c mark}
-- They agreed on nearly 70 percent. That sounds fine. {b>d pass} {c>d pass} {sign Nearly 70% the same}
-- But two people who often say pass also agree by luck. {hot d} {sign How much is only luck?}
-@decide Judge and person agree on nearly 70% | ⚖️
-- Now you. May this judge decide what goes to customers?
-A Yes, 70 percent is enough = Much of it can be luck. C is better: take the luck out first.
-B Let the judge check itself = It has the same habits both times. C is better: compare it with people, without luck.
-C* First take out the luck = Good choice! The number for that is called kappa. 1 is perfect.
-@place 📏 First judge | +📋 With checklist
-- Without luck, the first judge had only 0.31. That's weak. {num 0.31 | kappa, first judge} {no 1}
-- Then it got a checklist and clear examples. Now it had 0.72. {show 2} {num 0.72 | kappa, with a checklist} {ok 2}
-@compare ✅ You get | 🧾 It costs
-- Now the marks mean something, and the judge can work for you. {left Marks you can trust} {left Many answers, quickly}
-- But people must mark answers by hand first. That takes their time. {right People mark by hand} {right Time for a checklist}
-- Before you trust the judge, test the judge. {rule Before you trust the judge, | test the judge.}
-@lesson ⚖️ | A judge is a measuring tool. | Compare it with people, without luck. | Weigh the scale first
-r: A judge is only a measuring tool.
-j: So I compare it with people, and I take out the luck.
-p: And I weigh my scale first. Since then, my customers count their potatoes less! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: One glass is too hot, one is ice cold. On average, my tea is perfect! {table 🍵🧊}
+j: And on average, your customers are happy!
+@bars Good answers, of 100 | We need = 90 = 90 | +We have = 80 = 80
+- So ask for a second number. How many answers are good? {hot 1}
+- We need 90 of 100. We have only 80. {show 2} {shake 2}
+@decide Average: passed. Good answers: too few | 🚦
+- Now you. May this version go to the customers?
+A* No, both numbers must pass = Good choice! First repair the weak answers, then test again.
+B Yes, the average is fine = Two of ten still get a weak answer. A is better: both must pass.
+C Yes, but remove the bad marks = Then only the report gets better. A is better: both must pass.
+@scene office | Rajesh, chief executive ; Swati, quality lead ; Arjun, LLMOps architect
+Rajesh: I don't ask for the average first now. How many are good? {look rajesh}
+Swati: More than 90 of 100. But we ship later than planned. {sign ✅ More than 90 of 100}
+- Nobody looks at Arjun this time. {rule The average can look fine. | So count the weak answers, too.}
+@lesson 👟 | An average hides the weak ones. | Count how many answers are good. | Nobody wears an average
+r: An average hides the weak answers.
+j: So I also count how many are good.
+p: I tried the average shoe. Now I sell tea with no shoes! {hop thing}
+- On the page, each question from a review has its formula and its pass mark.
 `);

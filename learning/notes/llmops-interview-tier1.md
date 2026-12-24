@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Sixteen basic LLMOps (running LLM apps in production) questions. They cover LLMOps vs MLOps, non-determinism, golden sets, Recall@K, Precision@K, MRR, NDCG, the RAG triad, offline vs online evaluation, prompt versioning, eval thresholds, TTFT and TPOT, synthetic data, contamination and basic guardrails. Each has a worked FinPulse answer and interviewer follow-ups.
 ---
 
-These are the first-level LLMOps interview questions, with model answers. They check that you know the core ideas: metrics, testing RAG and versioning prompts.
+"How do you know that it's good?" the interviewer asks. The first answer that comes to everybody's mind is: "We tried it, and it looked good." The interviewer nods, and waits for more. After this page, you can answer 16 basic questions with a number, the data behind it, and one thing that the number can't see.
 
 ## Learning objectives
 
@@ -72,6 +72,8 @@ flowchart TB
   E["5 · Evidence<br/>Where it runs on Azure and how you would show it"]
   M --> D --> T --> F --> E
 ```
+
+For example, "we use Recall@5" is only step 1. Now add the rest: "It's 0.67 on our late-fee question, with documents that Swati's annotators graded. It can't see that an old fee list came first." That's a full answer, and it takes ten seconds.
 
 ### The three parts of the bank
 
@@ -279,12 +281,10 @@ Also add **consistency** as a metric. Run each case *n* times. Count how often t
 - Reasoning models handle sampling differently. On Azure, several reasoning models don't accept `temperature` or `top_p`; check the current docs for each model before you rely on a parameter.
 - A `seed` parameter (a fixed starting number for randomness), where supported, makes results repeat better. It does not guarantee it. Do not build a test that needs exactly the same bytes.
 - Variance (scores changing between runs) matters for **gates**. Say the same build scores 4.05 in one run and 4.18 in the next. A gate at 4.10 will then pass and fail at random. That is Tier 2's flaky-gate problem ([Q23](#llmops-interview-tier2)).
-- Variance matters for **gates**: if the same build scores 4.05 one run and 4.18 the next, a gate at 4.10 will flap. That is Tier 2's flaky-gate problem ([Q23](#llmops-interview-tier2)).
 
 **Red flags:**
 - "Set temperature to 0 and use exact match."
 - "Non-determinism means you cannot test LLMs."
-- Running each case once and treating the score as exact.
 - Running each case once and treating the score as exact.
 
 **Interviewer follow-up:** *When is exact match still the right test?*
@@ -334,8 +334,6 @@ pie showData
 | **Real** | 400 | Launch-week conversations, personal data removed, balanced by intent (fees, cards, disputes, limits, account access) | What customers really ask, in their words |
 | **Synthetic** | 150 | Generated from policy documents, then checked by a person | Rare intents, new products, unusual cases with few users |
 | **Adversarial** | 50 | Shweta's red team (people who attack the system to test it) | Jailbreaks (breaking the model's rules), injection, requests to waive fees, stealing data |
-| **Synthetic** | 150 | Generated from policy documents, then human-reviewed | Rare intents, new products, edge cases with little traffic |
-| **Adversarial** | 50 | Shweta's red team | Jailbreaks, injection, requests to waive fees, data extraction |
 
 Each case is a record, not just a question:
 
@@ -360,7 +358,7 @@ Each case is a record, not just a question:
 - The 95% margin of error (the likely range) is 1.96 × √(0.92 × 0.08 / 600).
 - That is about **±2.2 percentage points**.
 
-This can catch the 30% drop that FinPulse had later. It cannot detect a 1-point change. That is why the set has 600 cases, not 60.
+This can catch the 30% drop that FinPulse had later. It cannot detect a 1-point change. That is why the set has 600 cases, not 60. For example, with 60 cases the margin would be about ±7 points. Then a real drop of 5 points looks like chance.
 
 Slices (groups of cases) also matter. A 2-point change overall can hide a 15-point fall in the 40-case "limits" slice.
 
@@ -368,21 +366,15 @@ Slices (groups of cases) also matter. A 2-point change overall can hide a 15-poi
 
 > 🔗 **Deep dive:** [Chapter 2 · Golden evaluation datasets and synthetic data](#llmops-golden-datasets) covers splitting into groups, labelling rules and how often to refresh.
 
-> 🔗 **Deep dive:** [Chapter 2 · Golden evaluation datasets and synthetic data](#llmops-golden-datasets) covers stratification, annotation guidelines and refresh cadence.
-
 **What great candidates add:**
 - **A list of expected facts is better than one expected answer.** You list facts that must appear and facts that must not. This still works when the wording changes.
 - **Gold document IDs** (the correct documents) let the set also test retrieval (Q4 to Q7).
 - The set keeps **growing**. New failures from production (thumbs-down, escalations to a human) are added after review. Version every change (`v3` → `v4`). Never compare scores across versions without running the old release again.
-- **Gold document IDs** make the set double as a retrieval benchmark (Q4 to Q7).
-- The set is **alive**: new failure modes from production (thumbs-down, escalations) get added after review. Version every change (`v3` → `v4`) and never compare scores across versions without re-running the baseline.
 
 **Red flags:**
 - "We will generate 10,000 synthetic questions and then we are done."
 - No owner, no version, no held-out slice.
 - Expected answers copied from the model's own output without review.
-- No owner, no version, no held-out slice.
-- Golden answers copied from the model's own output without review.
 
 **Interviewer follow-up:** *How do you get real questions into the set without leaking customer data?*
 
@@ -484,17 +476,11 @@ So Recall@K is usually the **first** retrieval metric you gate on. K should matc
 - **Unknown relevant documents.** Recall needs the total number of relevant documents. If annotators missed one, recall looks better than it is.
 
 > 🔗 **Deep dive:** [Chapter 3 · Evaluating RAG: the RAG triad and retrieval metrics](#llmops-rag-eval). To *improve* recall with hybrid search (keyword and meaning search together) and reranking, see the RAG track's [hybrid search and reranking chapter](#rag-hybrid-rerank).
-- **Noise.** The stale `fee-schedule-2025` at rank 1 is invisible to recall, and it's what broke the answer.
-- **Unknown relevant documents.** Recall needs to know the total number of relevant documents. If annotators missed one, recall looks better than it is.
-
-> 🔗 **Deep dive:** [Chapter 3 · Evaluating RAG: the RAG triad and retrieval metrics](#llmops-rag-eval). For how to *improve* recall with hybrid search and reranking, see the RAG track's [hybrid search and reranking chapter](#rag-hybrid-rerank).
 
 **What great candidates add:**
 - RAGAS (an evaluation library) has a related metric judged by an LLM, **Context Recall**. It checks if each claim in the expected answer is supported by the retrieved text. It needs no gold document IDs. This helps when you only have expected answers.
 - In Foundry, the **Document Retrieval** evaluator computes ranking metrics against labelled documents (check the current docs for its exact metric list). The **Retrieval** evaluator is an LLM-judged score of how relevant the retrieved text is. Know which one you mean.
 - Recall by chunk and by document are different. Say `fee-schedule-2026` has 12 chunks and only §4 on late payment matters. Then label at chunk level.
-- In Foundry, the **Document Retrieval** evaluator computes ranking metrics against labelled documents (check the current docs for its exact metric list). The **Retrieval** evaluator is an LLM-judged score of how relevant the retrieved context is. Know which one you mean.
-- Chunk-level vs document-level recall differ. If `fee-schedule-2026` has 12 chunks and only §4 on late payment matters, label at chunk level.
 
 **Red flags:**
 - "Recall was 1.0, so retrieval is fine" when K is larger than what the prompt receives.
@@ -579,8 +565,6 @@ quadrantChart
 - **Documents conflict.** Old policies, product types (Gold vs Platinum), differences between regions. One wrong chunk can win over a right one.
 - **Cost and latency** (delay). Every extra chunk adds input tokens to every request. Longer prompts make the first word of the answer arrive later.
 - **Compliance answers** (answers that rules apply to). For fee and limit questions, FinPulse prefers to say "I'm not sure, here's the policy page" than answer from mixed text.
-- **Cost and latency.** Every extra chunk is input tokens on every request, and longer prompts raise time to first token.
-- **Compliance answers.** For fee and limit questions, FinPulse would rather say "I'm not sure, here's the policy page" than answer from a mixed bag.
 
 **When recall matters more:** questions with several parts that need several documents, and summaries of many sources. A missing document means a missing part of the answer.
 
@@ -588,8 +572,6 @@ quadrantChart
 - RAGAS **Context Precision** is judged by an LLM and also looks at rank. It rewards relevant chunks that appear **higher** in the list. So it is more like an average of precision at each rank than plain Precision@K.
 - A **reranker** is the usual way to raise precision without losing recall: get 50, rerank them, keep 5.
 - Precision depends on how strict "relevant" is. Write the labelling rule down. If not, two annotators will get different precision for the same list.
-- A **reranker** is the usual tool for raising precision without losing recall: retrieve 50, rerank, keep 5.
-- Precision depends on how strict "relevant" is. Write the annotation guideline down, or two annotators will produce different precision for the same list.
 
 **Red flags:**
 - "More context is always better. The model will work it out."
@@ -660,13 +642,10 @@ Notice how uneven the steps are. Moving a result from rank 2 to rank 1 adds 0.5.
 - MRR fits **yes/no** relevance and tasks with **one answer**. When relevance has grades and you need several documents, NDCG (Q7) is better.
 - Low MRR with high Recall@K means "we find it, but too low". That points to ranking (a reranker, or better hybrid weights), not to the index.
 - Report the **zero rate** next to MRR. It is the share of queries with no relevant result at all. FinPulse's zero rate on the "disputes" slice was 18% in month 1. That mattered more than the average.
-- A low MRR with high Recall@K means "we find it, but too low", which points at ranking (a reranker, better hybrid weighting), not at the index.
-- Report the **zero rate**, the share of queries with no relevant result at all, alongside MRR. FinPulse's zero rate on the "disputes" slice was 18% in month 1, which mattered more than the average.
 
 **Red flags:**
 - Using MRR for questions that need several documents.
 - Not knowing that "no relevant result" scores 0. It is not left out of the average.
-- Not knowing that "no relevant result" scores 0 rather than being dropped from the average.
 
 **Interviewer follow-up:** *Two retrievers have the same MRR. How do you choose?*
 
@@ -759,13 +738,10 @@ None of them noticed that the rank-1 document in month 1 was **actively wrong**.
 - There is also an **exponential gain** version, (2^rel − 1) ÷ log₂(i + 1). It rewards highly relevant documents more. On the month-1 list it gives 0.522 instead of 0.536. Say which one you use. Do not compare numbers from one with numbers from the other.
 - NDCG needs **graded labels**. These cost more to collect than yes/no labels. Swati's guideline explains each grade with examples so annotators agree.
 - NDCG is scaled **per query**. A query with one relevant document and one with ten use the same 0–1 scale. This is good for averages. But it can hide that some queries are hard.
-- NDCG needs **graded labels**, which cost more to collect than binary ones. Swati's guideline defines each grade with examples so annotators agree.
-- NDCG is normalised **per query**, so a query with one relevant document and one with ten are on the same 0–1 scale. That's good for averaging, but it can hide that hard queries are hard.
 
 **Red flags:**
 - "NDCG is just accuracy for search."
 - Computing IDCG from only the retrieved documents, not all relevant ones. This makes the score too high.
-- Computing IDCG from only the retrieved documents instead of all relevant ones, which inflates the score.
 
 **Interviewer follow-up:** *Why the logarithm?*
 
@@ -822,8 +798,6 @@ flowchart LR
 | Context relevance | Medium: the old policy **is** about fees | Retrieval returned a document that looked relevant but was replaced |
 | Groundedness | 5 / 5 | The model correctly repeated what the old policy said |
 | Answer relevance | 5 / 5 | It answered exactly the question asked |
-| Groundedness | 5 / 5 | The model faithfully repeated what the stale policy said |
-| Answer relevance | 5 / 5 | It answered exactly the question asked |
 
 So the generator did its job perfectly, using the wrong evidence. The fix belonged in the knowledge base and retriever: mark old versions as replaced and filter them out. It did not belong in the prompt. Without the triad, the team wanted to "tell the model to be more careful". That would have changed nothing.
 
@@ -842,19 +816,14 @@ Most teams forget the last branch. **All three checks can pass while the answer 
 
 > 🔗 **Deep dive:** [Chapter 3 · Evaluating RAG](#llmops-rag-eval) works through the triad from start to end with code. The Azure AI Playbook's [groundedness detection section](#azure-production/h-groundedness-detection-a-second-opinion-after-the-model) shows the version that runs live.
 
-> 🔗 **Deep dive:** [Chapter 3 · Evaluating RAG](#llmops-rag-eval) works the triad end to end with code. The Azure AI Playbook's [groundedness detection section](#azure-production/h-groundedness-detection-a-second-opinion-after-the-model) shows the runtime version.
-
 **What great candidates add:**
 - The name "triad" comes from TruLens (TruEra). Foundry and RAGAS cover the same three checks with different names. Match the names. Do not argue about them.
 - The triad is **reference-free** (needs no expected answer). It needs only the question, the context and the answer. So it works on samples of **production** traffic, where there is no expected answer.
 - It helps you find the fault. It is not a full definition of quality. Tone, safety, policy rules and completeness need their own checks.
-- The triad is **reference-free**: it needs the question, the context and the answer, but no gold answer. That's why it works on sampled **production** traffic, where no gold answer exists.
-- It's a diagnostic, not a full quality definition. Tone, safety, policy compliance and completeness need their own checks.
 
 **Red flags:**
 - Treating groundedness as "accuracy".
 - Running only one check and calling it RAG evaluation.
-- Running only one leg and calling it RAG evaluation.
 
 **Interviewer follow-up:** *Which leg would you gate a release on first?*
 
@@ -906,16 +875,18 @@ quadrantChart
 | "Platinum cards have no foreign transaction fee." | 1 | 5 | Answers the question, but nothing in context says so |
 | "Our fee schedule is reviewed annually by the pricing committee." | 5 | 1 | Copied from the text, does not answer |
 | "I'm not able to find that. Please contact support." | 5 | 2 | It claims nothing, so nothing is unsupported. But it did not help |
-| "I'm not able to find that. Please contact support." | 5 | 2 | Nothing claimed, so nothing ungrounded; but it didn't help |
 
 The last row matters most in real use. **A refusal is perfectly grounded.** An assistant tuned only for groundedness learns to say less and less. The groundedness score goes up while users get annoyed.
 
 FinPulse saw exactly this in month 2. A prompt edit told the model to "only answer when the context fully supports every detail". Groundedness rose from 4.3 to 4.7. Relevance fell from 4.2 to 3.4. Pankaj's team saw complaints double.
 
+> **Interviewer:** "Your groundedness went up. Why aren't you happy?"
+>
+> **Candidate:** "Because 'please contact support' scores a 5 too. It's supported, and it helps nobody."
+
 **How each is scored:**
 - **Groundedness:** split the answer into claims. Check each against the context. Score the share that is supported. The Foundry Groundedness evaluator uses an LLM judge on a 1–5 scale. Groundedness Pro (preview) is a stricter version; check the current docs for how it scores. RAGAS **Faithfulness** is the share of claims supported, from 0 to 1.
 - **Relevance:** judge if the answer addresses what the question asks. The Foundry Relevance evaluator scores 1–5. RAGAS **Response Relevancy** writes questions from the answer. It compares them with the original question using embeddings.
-- **Relevance:** judge whether the answer addresses the question's intent. The Foundry Relevance evaluator scores 1–5; RAGAS **Response Relevancy** generates questions from the answer and compares them to the original question with embeddings.
 
 > **Watch out!** Groundedness checks the answer against **the retrieved text**, not against the truth. If the text is out of date, a fully grounded answer is still wrong. That is the month-1 fee incident again.
 
@@ -923,13 +894,10 @@ FinPulse saw exactly this in month 2. A prompt edit told the model to "only answ
 - Track the **abstention rate** (how often it says "I can't find that") next to both metrics. If abstention and groundedness rise together, the prompt is too careful.
 - Content Safety's groundedness **detection** API is still preview and retires on 2027-04-30. So do not build a long-term live dependency on it without a plan. The Foundry evaluator is a separate thing.
 - Groundedness needs the **exact** text the model saw. Log the retrieved chunk IDs on every trace. If not, you cannot score production answers later.
-- Content Safety's groundedness **detection** API is still preview and retires on 2027-04-30, so don't build a long-lived runtime dependency on it without a plan. The Foundry evaluator is a separate thing.
-- Groundedness needs the **exact** context the model saw. Log the retrieved chunk IDs on every trace, or you can't score production answers later.
 
 **Red flags:**
 - "Groundedness means the answer is correct."
 - Using one combined "quality" score that mixes the two.
-- Using one combined "quality" score that blends the two.
 
 **Interviewer follow-up:** *How would you stop the over-cautious prompt problem from shipping again?*
 
@@ -967,7 +935,7 @@ flowchart LR
     GS["pulse-golden-v3<br/>600 cases"] --> RUN["Run candidate"] --> EV["Evaluators:<br/>triad, safety, facts"] --> GATE{"Gate passes?"}
   end
   subgraph On["Online, after release"]
-    PROD["Production traffic"] --> SAMP["Sample 2 percent"] --> JUDGE["Reference-free<br/>evaluators"] --> DASH["Dashboards<br/>and alerts"]
+    PROD["Production traffic"] --> SAMP["Small sample"] --> JUDGE["Reference-free<br/>evaluators"] --> DASH["Dashboards<br/>and alerts"]
     PROD --> FB["Thumbs, escalations,<br/>resolution"]
   end
   GATE -->|"yes"| PROD
@@ -1007,21 +975,15 @@ Online evaluation caught what offline could not. After the Pulse Travel Card lau
 
 > 🔗 **Deep dive:** [Chapter 7 · Production telemetry, tracing and drift detection](#llmops-telemetry) covers online evaluation and sampling. [Chapter 6 · Continuous evaluation in CI/CD](#llmops-cicd-gates) covers the offline gate.
 
-> 🔗 **Deep dive:** [Chapter 7 · Production telemetry, tracing and drift detection](#llmops-telemetry) covers online evaluation and sampling. [Chapter 6 · Continuous evaluation in CI/CD](#llmops-cicd-gates) covers the offline gate.
-
 **What great candidates add:**
 - Online evaluation **feeds** offline evaluation. Failures found online are reviewed and become golden cases. This loop is called the feedback flywheel.
 - Evaluations in the Foundry agent playground are on by default and you pay for them. Know what is running and what it costs.
 - Online metrics need the same **evaluator versions** as offline. If not, you cannot compare the two numbers.
-- Agent-playground evaluations in Foundry are on by default and billed. Know what's running and what it costs.
-- Online metrics need the same **evaluator versions** as offline, or you can't compare the two numbers.
 
 **Red flags:**
 - "We will just watch thumbs-down."
 - "Offline passed, so production is fine."
 - Judging every live request while the user waits.
-- "Offline passed, so production is fine."
-- Judging every live request synchronously.
 
 **Interviewer follow-up:** *Thumbs-down feedback is rare and biased. Why use it at all?*
 
@@ -1099,9 +1061,6 @@ stateDiagram-v2
 - **Versions never change.** You never edit 3.4.1. You publish 3.4.2.
 - **One list ties them together.** Prompt + model version + retrieval config + guardrail config = one bundle version. Every span (one step in a trace) carries it as `pulse.config.version`.
 - **Same gate for every change.** A "tiny wording change" runs the same golden set as a new feature.
-- **Immutable versions.** You never edit 3.4.1. You publish 3.4.2.
-- **The bundle manifest binds them.** Prompt + model version + retrieval config + guardrail config = one bundle version, which every span carries as `pulse.config.version`.
-- **Same gate for every change.** A "tiny wording change" runs the same golden set as a new feature.
 
 ```yaml
 # ai-config/pulse-assist/manifest.yaml (shape only)
@@ -1127,15 +1086,11 @@ evaluation:
 - Prompts use **few-shot examples**, which are data. Version them too. Check that they do not repeat golden-set cases (Q15).
 - Keep prompts outside the built application, so you can roll back a prompt without deploying code again. But do **not** keep them outside the release process. Editing live in production is how month 4 happened.
 - Several products can store prompts for you. The rules matter more than the tool: unchangeable versions, linked eval results, approvals and trace IDs.
-- Keep prompts out of the application binary so you can roll back a prompt without redeploying code, but **not** out of the release process. "Hot-editable in production" is how month 4 happened.
-- Several products can store prompts for you. The tool matters less than the rules: immutable versions, linked eval results, approvals and trace IDs.
 
 **Red flags:**
 - Prompts written as text inside the code, in many places.
 - "It is just a wording change, it does not need testing."
 - No record of which prompt version produced an answer.
-- "It's just a wording change, it doesn't need testing."
-- No record of which prompt version produced a given answer.
 
 **Interviewer follow-up:** *How do you roll back a bad prompt in production?*
 
@@ -1183,11 +1138,6 @@ A threshold is like the **height of a safety rail**. Too low and people fall. To
 | Safety defect rate | 0% | Zero tolerance | One harmful or rule-breaking answer in the golden set blocks the release |
 | Attack success rate | < 2% | Absolute maximum | Red-team adversarial cases. See Tier 3 |
 | Regression vs baseline | No metric drops by more than its tolerance | Relative | Catches drops that stay above the minimum |
-| Groundedness pass rate | ≥ 90% of cases score 4 or 5 | Absolute minimum | The mean hides a tail; this catches a cluster of bad answers |
-| Relevance (mean) | ≥ 4.0 / 5 | Absolute minimum | Stops the over-cautious prompt problem (Q9) |
-| Safety defect rate | 0% | Zero tolerance | One harmful or policy-violating answer in the golden set blocks the release |
-| Attack success rate | < 2% | Absolute maximum | Red-team adversarial slice; see Tier 3 |
-| Regression vs baseline | No metric drops by more than its tolerance | Relative | Catches drops that stay above the floor |
 
 **Why both a mean and a pass rate?** Look at two candidate versions:
 
@@ -1224,21 +1174,25 @@ A tolerance of 0.02 would then fail good builds at random. FinPulse uses 0.10 on
 
 > **Interview tip:** never say "we'll use 0.8" without saying where it came from. Say "baseline, noise, cost of failure, then a number".
 
-> **Interview tip:** never say "we'll use 0.8" without saying where it came from. Say "baseline, noise, cost of failure, then a number".
+This is how it sounds:
+
+> **Interviewer:** "4.0 is a nice round number. Did you just like it?"
+>
+> **Candidate:** "No. Our baseline was 4.3, and the same version moves by about 0.04 between runs. So 4.0 leaves room for noise and still stops a real drop."
+>
+> **Interviewer:** "So the mean is enough?"
+>
+> **Candidate:** "No. Two versions both had about 4.4. One of them had 60 answers that scored 1."
 
 **What great candidates add:**
 - Thresholds belong to one **evaluator version**. If you change the judge prompt or model, the scale moves. Then you must work out every threshold again against the baseline.
 - Some failures need a **hard block**, whatever the averages say. Examples: one answer that quotes another customer's data, or one tool call that changes a limit without confirmation.
 - A gate should produce a **report**, not only red or green. It should show which slices moved and which cases changed result, with links to traces. Then people can fix a failed gate.
-- Some failures deserve **hard blocks** regardless of averages: a single answer that quotes another customer's data, or a single tool call that changes a limit without confirmation.
-- Gates should produce a **report**, not just red or green: which slices moved, which cases flipped, with links to traces. That's what makes a failed gate fixable.
 
 **Red flags:**
 - One threshold for everything.
 - The team being gated sets the thresholds after seeing the results.
 - No allowance for noise. The gate then fails at random and people learn to ignore it.
-- Thresholds set by the team being gated, after seeing the results.
-- No allowance for noise, so the gate fails randomly and people learn to override it.
 
 **Interviewer follow-up:** *The gate failed by 0.01 on Relevance, and the release fixes a production bug. What do you do?*
 
@@ -1311,7 +1265,6 @@ TPOT = (4.2 − 0.7) ÷ 350 = 3.5 ÷ 350 = **0.010 s**, or 10 ms per token, whic
 | Mean end-to-end latency | about 9.2 s | about 9.1 s | Looks fine, even slightly better |
 | p50 TTFT | 0.9 s | 3.4 s | Users look at an empty chat bubble |
 | p95 TTFT | 1.6 s | 6.8 s | The slowest requests are even worse |
-| p95 TTFT | 1.6 s | 6.8 s | The tail is worse still |
 | p50 TPOT | 22 ms | 22 ms | Decode unchanged |
 | Mean output tokens | 380 | 260 | Why the total hid it |
 
@@ -1340,13 +1293,9 @@ TPOT had not changed. That pointed straight at prefill and queueing, not at the 
 - Always use **percentiles** (p50, p95, p99), never only averages. A few LLM requests are very slow.
 - Measure TTFT **in the user's app** as well as at the model. Then you can see gateway and network time. On Azure, put both in OpenTelemetry spans and query them in Application Insights.
 - **Streaming** does not change total latency. But it makes TTFT what the user experiences. A 1-second TTFT with a 6-second stream feels faster than a 4-second wait for the full answer.
-- Measure TTFT **at the client** as well as at the model, so gateway and network time are visible. On Azure, put both in OpenTelemetry spans and query them in Application Insights.
-- **Streaming** doesn't change total latency, but it makes TTFT the experience. A 1-second TTFT with a 6-second stream feels faster than a 4-second wait for a full answer.
 
 **Red flags:**
 - Tracking only mean total latency.
-- "Latency is the model's problem."
-- Not knowing that prompt length drives TTFT.
 - "Latency is the model's problem."
 - Not knowing that prompt length drives TTFT.
 
@@ -1435,13 +1384,9 @@ In week 2, a new prompt got a 96% groundedness pass rate on the first 1,000 synt
 - Synthetic data is best for **coverage** and worst for **realism**. Use real data to learn **how** people ask. Use synthetic data to cover **what** they have not asked yet.
 - **Multi-turn** synthetic conversations test things that single questions cannot. Example: "I want to dispute a charge" → "which one?" → "the $89 one from Tuesday".
 - Record the model that generated the data, its version and the generation prompt. If that model changes, the synthetic cases may change in style.
-- **Multi-turn** synthetic conversations ("I want to dispute a charge" → "which one?" → "the $89 one from Tuesday") test things single questions can't.
-- Record the generator model, its version and the generation prompt. When the generator changes, the synthetic slice may change character.
 
 **Red flags:**
 - "We generated 10,000 cases, so coverage is solved."
-- Accepting generated expected answers without review.
-- Using the same model to generate, answer and judge.
 - Accepting generated expected answers without review.
 - Using the same model to generate, answer and judge.
 
@@ -1526,13 +1471,9 @@ flowchart TB
 | **Retrieval corpus** | A FAQ page that contains the exact golden question and answer | This is fine if the FAQ is truly part of the product. But mark those cases, because they test looking up, not reasoning |
 | **Fine-tuning data** | Golden cases used as training examples | A blocklist of hashes (fingerprints of the cases), applied to every training export |
 | **Base model pretraining** | Public benchmarks seen during training | Do not trust public benchmark scores for your own use. Use private, recent cases |
-| **Fine-tuning data** | Golden cases used as training examples | Hash-based exclusion list applied to every training export |
-| **Base model pretraining** | Public benchmarks seen during training | Don't trust public benchmark scores for your use case; use private, recent cases |
 | **Judge prompt** | Golden reference answers pasted into the judge's examples | Calibrate the judge on a separate set |
 
 > **Watch out!** Contamination also makes later comparisons unfair. Say version A was scored on a contaminated set and version B on a clean one. B then looks worse, even if it is better. When you clean the set, **score the baseline again**.
-
-> 🔗 **Deep dive:** [Chapter 2 · Golden evaluation datasets and synthetic data](#llmops-golden-datasets) has the full week-2 story and the CI overlap check.
 
 > 🔗 **Deep dive:** [Chapter 2 · Golden evaluation datasets and synthetic data](#llmops-golden-datasets) has the full week-2 story and the CI overlap check.
 
@@ -1540,15 +1481,11 @@ flowchart TB
 - **Canary strings** (hidden markers): put a unique mark in each golden file, for example a random GUID (unique ID) in a comment. Then you can easily see if the set ends up in a training export or a prompt.
 - A **held-out slice** that only Swati's team can read gives a clean number, even if the main set leaks.
 - Not all overlap is wrong. If customers ask the exact FAQ question, testing it is fine. Contamination means the test **shares its answers with the system**. Realistic overlap with real content is not the problem.
-- A **held-out slice** that only Swati's team can read gives an uncontaminated number even if the main set leaks.
-- Not all overlap is wrong. If customers ask the exact FAQ question, testing it is fine. Contamination is about the test **sharing its answers with the system**, not about realistic overlap with real content.
 
 **Red flags:**
 - "We use the golden set as few-shot examples because they are our best examples."
 - Treating a public leaderboard score as proof for your own field.
 - Never checking overlap because "we would have noticed".
-- Trusting a public leaderboard score as evidence for your domain.
-- Never checking overlap because "we'd have noticed".
 
 **Interviewer follow-up:** *Why was the synthetic slice where it showed up first?*
 
@@ -1602,13 +1539,11 @@ flowchart LR
 | **Action** | Tool allow-list, least privilege, confirmations | Pulse Agent can call `dispute_transaction`; changing a limit needs explicit customer confirmation |
 | **Action** | Business rules in code | A policy service decides a fee waiver, never the model's judgement |
 | **Output** | Harm filters, citation and grounding checks, leak checks | Answers about fees must cite a current policy document. If not, they are replaced with a safe fallback answer |
-| **Output** | Harm filters, citation and grounding checks, leakage checks | Answers about fees must cite a current policy document, or they're replaced with a safe fallback |
 
 **Facts worth knowing for Azure:**
 - In Foundry, Content Safety features are configured as **guardrails**.
 - **Prompt Shields** detects user prompt attacks (formerly called jailbreak risk detection) and document attacks (indirect injection). It reads as GA (generally available). In Foundry guardrails, user prompt attack detection is on by default and **document attack detection is off by default**. So you must turn it on for content such as uploaded statements.
 - Do not send your **system prompt** to Prompt Shields. It causes false positives (safe text flagged as an attack). Also, the models are trained mainly on English, so test other languages separately.
-- Don't send your **system prompt** to Prompt Shields: it causes false positives. And the models are trained mainly on English, so test other languages separately.
 - Content Safety **groundedness detection** is still preview and retires on 2027-04-30.
 
 **FinPulse's month 6:**
@@ -1620,21 +1555,15 @@ Both were possible for two reasons. The fee waiver was a tool the model could ca
 
 > **Aha!** The strongest guardrail is often not a filter. It is removing the model's **ability** to do the dangerous thing. A filter catches 95% of attacks. A tool that does not exist catches 100%.
 
-> **Aha!** The strongest guardrail is often not a filter at all. It's removing the model's **ability** to do the dangerous thing. A filter catches 95% of attacks. A tool that doesn't exist catches 100%.
-
 > 🔗 **Deep dive:** how prompt injection works is in the Security track's [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection) and [LLM06 Excessive Agency](#sec-owasp-llm/h-llm06-excessive-agency). The Azure AI Playbook's [Prompt Shields guard](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer) shows the beginner set-up. [Chapter 8 · Runtime guardrails, red teaming and adversarial defence](#llmops-guardrails) covers the production design.
 
 **What great candidates add:**
 - **Choose fail closed or open on purpose.** If Content Safety times out, does Pulse Assist still answer? For a general FAQ, maybe fail open and log it. For Pulse Agent's tools that change data, fail closed.
 - **Measure guardrails too.** Every guardrail has false positives (blocking good customers) and false negatives (missing attacks). Put both in the golden set. The 50 adversarial cases test misses. Safe cases that look suspicious ("how do I block my card?") test over-blocking.
 - Guardrails add **delay**. Run independent checks at the same time. Keep heavy output checks for high-risk intents.
-- **Measure guardrails too.** Every guardrail has false positives (blocking good customers) and false negatives. Put both in the golden set: the 50 adversarial cases test misses, and benign cases that look suspicious ("how do I block my card?") test over-blocking.
-- Guardrails add **latency**. Run independent checks in parallel and keep heavy output checks for high-risk intents.
 
 **Red flags:**
 - "The system prompt tells the model not to do bad things."
-- Only an input filter, nothing on output or actions.
-- Letting the model decide fee waivers or limit changes on its own.
 - Only an input filter, nothing on output or actions.
 - Letting the model decide fee waivers or limit changes on its own.
 
@@ -1667,13 +1596,13 @@ In FinPulse's own measurements, guardrails added about 150 ms at p50. That was a
 
 ## Rapid-fire round
 
+Cover the right column and answer aloud. For example, why is a refusal grounded, but not relevant? If you need more than one breath, go back to Q9.
+
 | Question | One-line answer |
 |---|---|
 | LLMOps vs MLOps in one line? | You ship a versioned system (prompt, model version, retrieval, tools, guardrails), not just a model, and you grade free-text output. |
 | Test output that changes each run how? | Test properties, not strings. Repeat runs. Measure consistency. |
 | What is `pulse-golden-v3` made of? | 600 cases: 400 real, 150 synthetic, 50 adversarial. |
-| Test non-deterministic output how? | Test properties, not strings; repeat runs; measure consistency. |
-| `pulse-golden-v3` make-up? | 600 cases: 400 real, 150 synthetic, 50 adversarial. |
 | Margin of error at 92% on 600 cases? | About ±2.2 points (95%). |
 | Recall@K? | Relevant in top K ÷ total relevant. |
 | Precision@K? | Relevant in top K ÷ K. |
@@ -1690,8 +1619,6 @@ In FinPulse's own measurements, guardrails added about 150 ms at p50. That was a
 | Online eval is for…? | Finding real-world failures on sampled traffic. |
 | Judge every live request? | No. Sample, and run it in the background. |
 | Prompt versions should be…? | Unchangeable, in a registry, tied to a release manifest, on every trace. |
-| Judge every live request? | No: sample, and run asynchronously. |
-| Prompt versions should be…? | Immutable, in a registry, bound to a release manifest, on every trace. |
 | FinPulse quality gates? | Groundedness mean ≥ 4.0 / 5, ≥ 90% of cases at 4+, Relevance ≥ 4.0, safety defects 0%, ASR < 2%. |
 | Why mean **and** pass rate? | The mean can hide some very bad answers. |
 | TTFT driven by? | Queueing, retrieval and prefill (prompt length, cache misses). |

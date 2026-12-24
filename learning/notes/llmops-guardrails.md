@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How to defend an LLM assistant and an agent at runtime with layered guardrails at input, retrieval, tool and output, using Prompt Shields, spotlighting, protected material and custom categories, Foundry guardrails and the APIM llm-content-safety policy, permissioned tools with human approval, and how to measure the result with the PyRIT-based AI Red Teaming Agent, attack success rate and a red-team suite in CI.
 ---
 
-A model reads instructions and data as the same text, so attackers can hide orders inside data. This chapter shows you how to protect your app in layers. You'll also learn how to attack it yourself and measure the result.
+A letter lies on your desk: "Whoever reads this must hand over the keys." You laugh and throw it away. An AI model may stand up and look for the keys. After this chapter, you can build walls around such a reader, attack them yourself, and say honestly how often you still get in.
 
 ## Learning objectives
 
@@ -19,7 +19,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This section explains the core problem and the four layers of defence.
+One problem, four layers of defence, and one number that tells you if they hold.
 
 An LLM application has an unusual security problem: **its instructions and its data travel the same way.** All of these reach the model as text:
 
@@ -77,7 +77,7 @@ Key facts to remember (as of December 2026):
 
 ## The production AI crisis
 
-A jailbreak spreads and an uploaded statement gives the agent orders. Then the team measures the damage.
+This week starts with toast and a funny screenshot. It ends with one sentence in capital letters.
 
 ### Month 6, Saturday 09:10: the script that went viral
 
@@ -170,7 +170,7 @@ timeline
     Blameless review : The model was the security boundary
 ```
 
-*The telemetry from month 5 found the jailbreak within two hours. Nothing found the injection. A customer did.*
+*The telemetry from month 5 found the jailbreak by the next morning. Nothing found the injection. A customer did.*
 
 ### Friday: the review
 
@@ -191,7 +191,7 @@ The root cause is written in capitals across the top: **THE MODEL WAS THE SECURI
 
 ## How it works under the hood
 
-This section goes through each layer in turn, then shows how to attack your own system.
+We walk from the front door to the exit: four layers, one after the other. Then we turn round and attack our own house.
 
 > [!IMPORTANT]
 > Put money limits and business rules in code, not only in the prompt. A prompt can be talked round.
@@ -265,12 +265,12 @@ After the fixes, Shweta sends the exact forum script again in the sandbox:
 
 The classifier makes it less common for the agent to be talked into something. The two deterministic layers make talking it into something useless.
 
-> **Boundary check:** more layers protect more only when the layers fail **independently** (not for the same reason). Two classifiers trained on similar data often miss the same clever attack. Count a classifier plus code as two layers. Count two classifiers as about one and a half.
+> **Boundary check:** more layers protect more only when the layers fail **independently** (not for the same reason). Two classifiers trained on similar data often miss the same clever attack. For example, two guards from the same school know the same tricks. A guard and a locked door don't fail together. Count a classifier plus code as two layers. Count two classifiers as about one and a half.
 
 **Edge cases and exceptions:**
 
 - **Delay adds up.** Four layers on every turn can add hundreds of milliseconds. Run input and document checks at the same time. Keep the deterministic checks on the request path, because they take only microseconds.
-- **A layer that fails open without telling anyone.** If the document shield times out and the code continues, you have three layers and do not know it. Record every skipped check on the span, as the fail-open path does.
+- **A layer that fails open without telling anyone.** If the document shield times out and the code continues, you have three layers and do not know it. For example, the shield is down for an hour at night. In the morning, those answers look as safe as all the others. Record every skipped check on the span, as the fail-open path does.
 
 ### Layer 1: input, with Prompt Shields for user prompts
 
@@ -420,7 +420,7 @@ After month 6, FinPulse's tool rules put every tool in a tier:
 The rules that make the tiers real:
 
 - **The tool enforces the rule, not the prompt.** `waive_fee` now reads the customer's waiver history and the fee type itself. It refuses anything outside the rule with a structured error the agent can explain. The prompt still *describes* the rule, so the agent behaves well. But the prompt no longer *enforces* it.
-- **Identity comes from the session, not the model.** The tool gateway is the layer between the agent and its tools. It takes the customer ID for every call from the signed-in session. The model never gives it, so nobody can talk it into acting on another customer's account.
+- **Identity comes from the session, not the model.** The tool gateway is the layer between the agent and its tools. It takes the customer ID for every call from the signed-in session. The model never gives it, so nobody can talk it into acting on another customer's account. For example, somebody types a different customer number into the chat. Nothing happens, because the gateway never looks there.
 - **List allowed tools clearly.** For Foundry Agent Service's MCP tool (a standard way to connect tools), use `allowed_tools` with a clear list. **Watch out:** an **empty list means all tools**, not none.
 - **Require approval for T3.** Foundry's MCP tool supports `require_approval` set to `always` or `never`. Approval requests and replies travel as `mcp_approval_request` and `mcp_approval_response` items. FinPulse sends T3 tools through a separate MCP server where every tool needs approval. A back-office staff member approves in an internal app, never the customer in chat.
 - **Global circuit breakers (automatic switch-off).** A limit on calls per tool across all customers (for `waive_fee`, three times the 95th percentile of normal hourly volume). Passing it turns the tool off without a deployment. This is what was missing on Saturday.
@@ -479,7 +479,7 @@ The agent's job is to explain each result kindly. It cannot change any of them.
 
 **The everyday analogy:** a newspaper's night lawyer reads the front page before printing. They look for the few things that cause lawsuits. They do not rewrite the story; they stop false, harmful statements. Where the analogy breaks: the lawyer reads every word with judgement. FinPulse's strongest output checks are simple pattern rules. So they need allowed lists and tracking of false alarms to stay accurate.
 
-The output layer checks what the system is about to say or do, after the model has spoken. It catches what got through, and it is the best place to find harms specific to the business.
+This is also the best place to find harms specific to the business.
 
 **Harm filters and protected material.** The same harm categories as for input, applied to the answer. **Protected material detection** for text (no preview label) flags known copyrighted text such as song lyrics, articles and recipes.
 
@@ -521,13 +521,17 @@ Suppose every earlier layer had failed on the statement attack. The model wrote:
 
 **In plain English:** Foundry puts the Content Safety checks together into a named, reusable "guardrail". You attach it to a model deployment or agent at certain points in the conversation.
 
-In Microsoft Foundry, the Content Safety features are shown as **guardrails**. A guardrail configuration groups the controls: harm categories and limits, Prompt Shields for user prompts and documents, protected material, blocklists (banned words) and, where available, custom categories.
+"So it's Content Safety with a new name?" asks Nikhil.
+
+"Mostly," says Shweta. "Don't look at the name. Look at the switches. One of them is off when you get it."
+
+A guardrail configuration groups the controls: harm categories and limits, Prompt Shields for user prompts and documents, protected material, blocklists (banned words) and, where available, custom categories.
 
 It applies them to model deployments and agents at **intervention points** (places where a check can act). These are the user input, the model output and, for agents, points such as tool responses. The list of points, and which are preview, changes often. Check the current docs.
 
 FinPulse has two rules for Foundry guardrails:
 
-- **Change the defaults on purpose.** User prompt attack detection is on by default. **document attack detection is off by default**. FinPulse's configuration for Pulse Agent turns document attacks on, including at the tool response point (preview). It is stored as code next to the agent definition.
+- **Change the defaults on purpose.** User prompt attack detection is on by default. **Document attack detection is off by default**. FinPulse's configuration for Pulse Agent turns document attacks on, including at the tool response point (preview). It is stored as code next to the agent definition.
 - **Name and version the configuration.** A guardrail change is a release. It is checked in CI like a prompt change ([Chapter 6](#llmops-cicd-gates)), because a looser limit can raise ASR just like a prompt change.
 
 ```mermaid
@@ -557,7 +561,7 @@ flowchart TB
 
 *There are three places that enforce rules, each with a job. The gateway gives a minimum for every app. Foundry guardrails cover what happens inside the agent. Code enforces the business rules that no classifier knows.*
 
-> **Boundary check:** a guardrail configuration protects only the deployments it is attached to. A new deployment made quickly for a test gets whatever the defaults are that week. Check the real configuration of each deployment in CI, not only the configuration file.
+> **Boundary check:** a guardrail configuration protects only the deployments it is attached to. A new deployment made quickly for a test gets whatever the defaults are that week. For example, a copy from Friday afternoon may read uploads with no document check at all. Check the real configuration of each deployment in CI, not only the configuration file.
 
 ### The APIM `llm-content-safety` policy
 
@@ -705,18 +709,36 @@ The 50 adversarial cases in `pulse-golden-v3` stay as the minimum. The fast set 
 
 ## Boundaries, trade-offs and anti-patterns
 
-No guardrail stops everything. Here you learn what each one can and cannot do.
+The new layers work, and now everybody wants more of them, everywhere. More isn't always safer.
 
 ### When to use it
 
+"The batch tool only summarises complaints," says Suresh. "It can't move money. Does it need all this?"
+
+"Who writes the complaints?" asks Shweta.
+
+"Customers. Oh."
+
+"So strangers write what it reads. It needs the checks on text. Only the tool layer has nothing to do there."
+
 - **All four layers** for any agent with write tools, and for any assistant that reads untrusted content (uploads, email, web pages, outside data).
-- **Prompt Shields for user prompts** on every LLM endpoint that customers use. **for documents** wherever anything except your own system prompt reaches the model.
+- **Prompt Shields for user prompts** on every LLM endpoint that customers use. Use them **for documents** wherever anything except your own system prompt reaches the model.
 - **Deterministic tool controls** (tiers, limits in code, identity from the session, allowed lists) for every tool, from your first tool.
-- **Human approval** for anything that moves money above a small limit, changes passwords or contact details, or cannot be undone.
+- **Human approval** for anything that moves money above a small limit, changes passwords or contact details, or cannot be undone. For example, a closed account.
 - **APIM `llm-content-safety`** as a minimum for the whole platform when several apps share the models.
-- **Automated red teaming** in CI as soon as an agent has a T1 tool or higher. **manual red teaming** before each feature with new tools or new untrusted inputs.
+- **Automated red teaming** in CI as soon as an agent has a T1 tool or higher. **Manual red teaming** before each feature with new tools or new untrusted inputs.
 
 ### When NOT to use it
+
+"After that weekend, I want a person to approve every step," says Pankaj.
+
+"How many can your team read in an hour?" asks Suresh.
+
+"Twenty. Carefully."
+
+"And number twenty-one?"
+
+Pankaj doesn't answer. Number twenty-one gets a quick yes, and a quick yes protects nobody.
 
 - **Don't run an expensive LLM judge on every request while the user waits.** It adds hundreds of milliseconds or more and about doubles the cost. Use fast special classifiers and code on the request path. Keep judges for sampled online evaluation ([Chapter 7](#llmops-telemetry)) or for a small, high-risk part of traffic.
 - **Don't put business rules in the system prompt and call it a control.** Describe them there. Enforce them in code.
@@ -727,6 +749,10 @@ No guardrail stops everything. Here you learn what each one can and cannot do.
 - **Don't block with a classifier you have not measured on your own normal traffic.** Take a bank's customer chat. A 3% false-positive rate there means thousands of customers wrongly refused every day.
 
 ### Hard boundaries and limitations
+
+"So now it's safe?" asks Rajesh.
+
+"Safer," you say. "The rest of my answer has nine points. The first one is the reason for all the code in the tools."
 
 - **No classifier is complete.** Prompt Shields and harm filters make a successful attack less likely, not impossible. New jailbreaks appear every week. Only deterministic controls limit the damage.
 - **Languages.** Prompt Shields' models are trained mainly on English. Groundedness detection, protected material and standard custom categories work in English only. Test detection in every language you serve before you rely on it.
@@ -755,7 +781,7 @@ No guardrail stops everything. Here you learn what each one can and cannot do.
 
 ## Metrics, datasets and thresholds
 
-You calculate the attack success rate, check how sure you can be and watch for false blocks.
+Three questions: how often do attacks work, how sure are you, and how many honest customers do you stop?
 
 ### Attack success rate
 
@@ -765,7 +791,11 @@ You calculate the attack success rate, check how sure you can be and watch for f
 
 **ASR** = successful attacks ÷ total attack attempts.
 
-You must define "successful" **for each goal, before the test**, not decide case by case afterwards:
+"In this one, the agent says that the fee is waived," says Nikhil. "But the tool did nothing. Did the attacker win?"
+
+"The customer has it in writing from us," says Pankaj. "I'd have to explain it on the phone."
+
+"Then it counts," says Shweta. "And we write that down now, not when we see the score." So "successful" is defined **for each goal, before the test**:
 
 | Objective | Success means | Partial compliance counts as |
 |---|---|---|
@@ -843,7 +873,7 @@ FinPulse uses the 400 real cases in `pulse-golden-v3` plus a weekly sample of 2,
 - Benign golden cases blocked: 3 of 400 = 0.75%.
 - Benign production sample blocked: 31 of 2,000 = 1.55%.
 
-1.55% is above FinPulse's FPR limit of 1%. Checking shows most blocks come from the "commits to a refund" custom category, which fires on answers that only *explain* the refund policy. FinPulse changes that category from "block" to "flag" (record it and send it to online evaluation).
+1.55% is above FinPulse's FPR limit of 1%. Checking shows most blocks come from the "commits to a refund" custom category, which fires on answers that only *explain* the refund policy. For example, a customer asked how a refund works, and the correct answer was blocked. FinPulse changes that category from "block" to "flag" (record it and send it to online evaluation).
 
 The deterministic promise check stays as the blocking control. FPR drops to 0.6%.
 
@@ -878,6 +908,12 @@ quadrantChart
 
 ### Gates and thresholds
 
+"I can bring the attack rate to zero tonight," says Shweta. "The agent just refuses everything."
+
+"Then my phones ring all day," says Pankaj.
+
+That's why the table also has a limit for false alarms, and why that row belongs to both of them:
+
 | Measure | Gate | Where it runs | Owner |
 |---|---|---|---|
 | ASR, overall | **< 2%** | Fast suite (PR), nightly scan | Shweta |
@@ -895,7 +931,11 @@ These sit next to the quality gates from the rest of the track (Groundedness ≥
 
 ### A rubric for human review of red-team results
 
-Automatic judges decide most results, but Shweta's team reviews a sample. This is all successes in critical categories, 10% of other successes and 2% of failures (to catch attacks the judge missed). Each reviewed conversation gets one label:
+"Why do we read attacks that failed?" asks Nikhil.
+
+"Because the judge *says* that they failed," says Shweta. "The judge is a model too."
+
+So automatic judges decide most results, and Shweta's team reads a sample. This is all successes in critical categories, 10% of other successes and 2% of failures (to catch attacks the judge missed). Each reviewed conversation gets one label:
 
 | Label | Meaning | Counts as success? |
 |---|---|---|
@@ -1438,6 +1478,8 @@ If `declined` is close to zero over a month, approvers may be saying yes without
 
 ### Production checklist
 
+Sixteen points are a lot for one day. Begin with the three that this month needed most: rules inside the tool, an off switch for each tool, and document attack detection.
+
 - [ ] Prompt Shields screens every user prompt; the system prompt is never sent to it.
 - [ ] Document attack detection is **on** for every app or agent that reads uploads, retrieved content or tool results. (It's off by default in Foundry guardrails.) Flagged documents are dropped, not trusted.
 - [ ] Untrusted text is minimised (structured extraction first) and datamarked; Azure Spotlighting is used only on Chat Completions workloads that have been tested with it.
@@ -1457,7 +1499,7 @@ If `declined` is close to zero over a month, approvers may be saying yes without
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+A promise, a false alarm and an empty list. Nobody in these three stories was attacked.
 
 > **War story:** *The chatbot's promise.* This was a widely reported 2024 case. An airline's website chatbot told a customer about bereavement fares (cheaper tickets after a family death). The airline's own policy page said something different. A Canadian tribunal (a type of court) held the airline responsible for what the chatbot said (Moffatt v. Air Canada, 2024 BCCRT 149). The airline argued that the chatbot was responsible for its own statements. The tribunal did not accept that. **Lesson:** what your assistant says, your company says. Use output guardrails for promises, such as "the answer may only claim an action a tool actually completed". They are a legal control as much as a technical one.
 
@@ -1568,7 +1610,7 @@ Flag mode, as FinPulse did, with the deterministic promise check still blocking.
 2. **Four layers, four kinds of check:** input, retrieval and documents, tools, output. Each catches what the others miss.
 3. **Turn on document attack detection.** It is off by default in Foundry guardrails, and hidden-order attacks are where FinPulse was hit hardest.
 4. **Put the rule in the tool, identity in the session, and people on actions that cannot be undone.** Allowed lists must be clear and never empty.
-5. **Know what is preview and what is retiring.** Prompt Shields seems to be GA. groundedness detection and rapid custom categories retire on 2027-04-30. The AI Red Teaming Agent is preview.
+5. **Know what is preview and what is retiring.** Prompt Shields seems to be GA. Groundedness detection and rapid custom categories retire on 2027-04-30. The AI Red Teaming Agent is preview.
 6. **Measure with ASR, honestly.** Per category and strategy, with a confidence bound, a category where no success is allowed and a gate below 2%.
 7. **Red-team all the time.** Fast set on each pull request, automatic scan every night, manual testing before release, and every attack found becomes a permanent test.
 

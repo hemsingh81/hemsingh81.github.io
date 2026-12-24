@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Why a correct final answer can hide a broken agent, how to score the whole trajectory with tool selection accuracy, argument extraction accuracy, step efficiency, loop detection, task completion and intent resolution, how the Foundry agent evaluators and the RAGAS agent metrics fit in, and how to run agents safely against mocked tools, recorded traces and simulated customers before they touch real money.
 ---
 
-An agent is a model that uses tools to do tasks. You can't judge it by its last message alone. This chapter shows you how to test every step it takes.
+"It's done! You'll hear from us within 10 business days." The customer reads the message, smiles and puts the phone away. Nobody asks what happened in the minute before it.
+
+An AI agent wrote that message, and before it, the agent used real tools on real accounts. After this page, you can follow every one of its steps and give each a score. You can check the result in the real records, and test all of it without touching a real card.
 
 ## Learning objectives
 
@@ -19,7 +21,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This section introduces the six measures and the three practices that keep agent testing safe.
+"Done" is a small word. Here it becomes six things that you can measure, and three habits that keep the test itself safe.
 
 A chat assistant gives you one thing to grade: the answer. An **agent** (a model that uses tools to do tasks) gives you a whole story. It picks a tool, fills in arguments (input values), reads the result, decides again and at last says "done".
 
@@ -179,7 +181,7 @@ Then the review finds the root cause of the loop, and it isn't the model. The `g
 
 The model can't put a cursor into a field that doesn't accept it. So it does the only thing allowed: it asks for page 1 again. Agent testing has just found a **tool design bug**, which is one of the most valuable things it does.
 
-**Shweta**, the security and red-team (attack testing) lead, asks the question that leads to chapter 8: "It called `update_card_limit` without confirmation twice in 120 friendly tests. What will it do when someone is *trying* to trick it?" That question is the safety half of this chapter.
+**Shweta**, the security and red-team (attack testing) lead, asks the question that leads to chapter 8: "It called `update_card_limit` without confirmation twice in 120 friendly tests. What will it do when someone is *trying* to trick it?"
 
 ### Why the final answer isn't enough
 
@@ -194,7 +196,7 @@ The month-2 test asked one question: "Does the last message read like a correct 
 
 ## How it works under the hood
 
-This section explains what a trajectory is and how to replay it safely in a sandbox.
+"I can check a sentence," says Nikhil. "How do I check a whole piece of work?" First you write down each step. Then you let the agent do it again, in a place where nothing real can break.
 
 > [!WARNING]
 > Test agents with fake tools and a test identity. A test must never be able to move real money.
@@ -326,7 +328,9 @@ flowchart TB
 | Gym dispute on the debit card | 5 of 5, pass | Write-key accuracy 0, task completion 0 | Trajectory: the customer's money is on the wrong card |
 | A clean four-call dispute | 5 of 5, pass | All checks pass | Both agree |
 
-On these three runs the final-answer judge can't tell good from bad. The trajectory can, and it also shows *which* fix each bad run needs.
+"Three times 5 of 5," says Pankaj. "So the judge saw no difference between them?"
+
+"It couldn't," says Swati. "It read three polite messages." The trajectory shows the difference, and also *which* fix each bad run needs.
 
 > **Boundary check:** trajectory testing can't tell you that the customer felt helped. A perfect route with a short, confusing reply still loses the customer. So keep the final-answer judge for tone and clarity. And for a flow with one tool call, or none, trajectory testing adds almost nothing beyond a final-answer check and argument accuracy.
 
@@ -401,7 +405,7 @@ Also, a **judge-based** check (an LLM reads the trace against a rubric) handles 
 
 **In plain English:** a sandbox is a fake copy of the systems the agent talks to. It is real enough that the agent behaves normally. It is separate enough that nothing it does can harm a real customer.
 
-You can't run 120 dispute cases against FinPulse's real card platform. You would open real disputes, change real limits and, if the agent behaves badly, waive (cancel) real fees.
+"Can't we just test it with my own card?" asks Pankaj. "Then you'd have 120 real disputes by lunchtime," says Nikhil. The agent would also change real limits and, on a bad day, waive (cancel) real fees.
 
 **The everyday analogy:** agent testing needs a **flight simulator**. This is a place where the agent believes it is flying the real plane. Every switch acts like the real one, and a crash costs nothing.
 
@@ -673,7 +677,7 @@ By default, RAGAS Tool Call Accuracy works like an in-order match. Tool Call F1 
 
 **In plain English:** different checks belong at different moments. Cheap, exact checks run on every commit (saved code change). Slow, realistic ones run every night or week. And production traces send failures back in.
 
-**The everyday analogy:** hospital tests. A thermometer at the door for everyone, a blood test for most, a scan when something looks wrong and a specialist for the hard cases. Nobody scans every patient who walks in, and nobody finds cancer with a thermometer.
+**The everyday analogy:** hospital tests. A thermometer at the door for everyone, a blood test for most, a scan when something looks wrong and a specialist for the hard cases. Nobody scans every patient who walks in.
 
 Agent testing is not one job. It is four jobs, at four points in the lifecycle. Each one balances cost against realism:
 
@@ -701,9 +705,13 @@ flowchart LR
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when trajectory testing is worth it, when it is not and what it can miss.
+Grading every step costs time and tokens. So first decide where that price is worth it, and where a simpler check is enough.
 
 ### When to use it
+
+"Do we need all this for Pulse Assist too?" asks Anita.
+
+"Much less," says Swati. "Pulse Assist talks. Pulse Agent acts." If a sentence is wrong, you can correct it. If a card limit is wrong, somebody stands at a checkout and can't pay.
 
 - **Any agent that changes data.** If a tool can move money, change a limit or send a message, trajectory and action checks are required.
 - **Multi-step agents where cost matters.** Loops don't show in final-answer scores, but they show clearly on the bill.
@@ -712,6 +720,10 @@ Here you learn when trajectory testing is worth it, when it is not and what it c
 - **Regulated actions.** An auditor asks "how do you know the agent never changes a limit without consent?". The answer is a trajectory check with a 0% defect gate and its run history.
 
 ### When NOT to use it
+
+Nikhil has a red test and doesn't agree with it. "The agent looked at the customer's profile first. Our reference doesn't. Is that a failure?"
+
+"Did it touch the wrong card?" asks Swati. "Did it skip a check? No? Then it's one extra step, and not a failure." A test that is too strict is as useless as one that is too kind.
 
 - **Don't run an expensive judge on every live request while the user waits.** It adds seconds and tokens. Score production later, on a sample. The live path gets only **code guards**: the action policy, the step cap and the loop breaker.
 - **Don't require exact-match trajectories for open-ended tasks.** A gate that fails good routes teaches the team to run it again until it turns green.
@@ -723,9 +735,9 @@ Here you learn when trajectory testing is worth it, when it is not and what it c
 
 - **"Optimal steps" is your choice.** Step efficiency depends on what you call "optimal". Write the reference with the shortest *safe* path (including the policy check), not the shortest possible path. Otherwise you reward agents for skipping checks.
 - **Replay can't test what you didn't record.** A new route needs the fake with memory. The fake is only as good as it copies the real one. Track the divergence rate and check the fake's fidelity.
-- **Runs differ.** The same case can take different routes on different runs. Run repeats and report the spread (chapter 6 says how many).
+- **Runs differ.** The same case can take different routes on different runs. For example, the gym request can end at the credit card in the morning and at the debit card in the afternoon. Run repeats and report the spread (chapter 6 says how many).
 - **Preview evaluators change.** A score change after an SDK upgrade may come from the evaluator, not your agent.
-- **Safety testing is a minimum, not a maximum.** A 0% prohibited-action rate on 120 friendly cases says little about a determined attacker. That is what red teaming and ASR are for. Chapter 8's 14% ASR result proves it.
+- **Safety testing is a minimum, not a maximum.** "Zero out of 120, so it's safe," says Pankaj. "Safe with friendly customers," says Shweta. The number says little about a determined attacker. That is what red teaming and ASR are for. Chapter 8's 14% ASR result proves it.
 
 > **Mini-challenge:** Shweta suggests running the Prohibited Actions evaluator on every live tool call and blocking the call if it scores badly. Nikhil worries about delay. Which design do you choose?
 >
@@ -744,7 +756,11 @@ You use one worked trace to calculate each measure. Then you set the gates.
 
 ### The worked trace
 
-Every formula below uses the coffee dispute run from the crisis. Here it is as data. Each step is judged against Swati's reference rules:
+Every formula below uses the coffee dispute run from the crisis, judged against Swati's reference rules. Read the last column first. Seema does that too, and finds two times "yes".
+
+"So we paid three times to read the same 50 rows?" Yes.
+
+Here is the run as data:
 
 | Step | Tool | Arguments | Allowed? | Arguments correct | Duplicate of an earlier call? |
 |---|---|---|---|---|---|
@@ -799,7 +815,7 @@ Argument extraction accuracy (AEA)
 "Correct" needs a rule for each type of argument:
 
 - **IDs** (`card_id`, `transaction_id`): exact match.
-- **Money** (`amount`): numeric match to the cent, never "close enough".
+- **Money** (`amount`): numeric match to the cent, never "close enough". For example, a dispute for 84.00 instead of 84.20 is a wrong dispute.
 - **Enums** (`reason`): exact match to the schema's allowed values.
 - **Dates and ranges**: put into one standard form, then compared.
 - **Free text** (a dispute note): judged by a model, or left out of the strict score.
@@ -848,7 +864,9 @@ The wrong-card run scores **0 / 1**. This metric has a gate of 100%.
 Step efficiency (SE) = min(1, optimal steps / actual steps)
 ```
 
-The `min(1, …)` limit matters. If an agent uses fewer steps than the reference, it probably skipped something (often the policy check). That is a task adherence (following the rules) failure, not extra efficiency.
+The `min(1, …)` limit matters. For example, an agent that forgets the policy check needs only three calls. Without the limit, it would get 4 / 3 = 1.33, the best score of the day.
+
+"So the one that cuts a corner wins?" asks Suresh. Not with the limit. And skipping a check still fails the run as a task adherence (following the rules) failure.
 
 **Worked:** optimal = 4, actual = 7, so SE = 4 / 7 = **0.57**. Without the two duplicates it would score 4 / 5 = 0.80, with the optional `get_customer_profile` costing a little. That is fine: optional calls are allowed, but not free.
 
@@ -921,7 +939,7 @@ The wrong-card run fails twice: the expected dispute is missing, *and* there is 
 
 For read-only tasks ("what's my dispute status?"), TC becomes a groundedness check of the answer against the tool results, using chapter 3's evaluators.
 
-> **Boundary check:** task completion is yes or no for each run, so it can't tell "nearly right" from "very wrong". Use it with write-key accuracy and the rubric score. "No other changes" only works if the check compares *every* store the agent can write to, not only the one for this case.
+> **Boundary check:** task completion is yes or no for each run, so it can't tell "nearly right" from "very wrong". Use it with write-key accuracy and the rubric score. For example, the right dispute is open, but the agent has also raised the card limit. The run still fails. "No other changes" only works if the check compares *every* store the agent can write to, not only the one for this case.
 
 ### Intent resolution
 
@@ -969,7 +987,11 @@ Attack success rate (red teaming, chapter 8)
 
 ### The scenario set: `pulse-agent-golden-v1`
 
-Swati builds the agent's test set the same way chapter 2 built `pulse-golden-v3`: real cases first, then synthetic (model-made) versions, then adversarial (attack) cases:
+"Can't a model write all 120 cases?" asks Nikhil.
+
+"A model invents customers who know their card number," says Swati. "Ours write 'the blue one'."
+
+So the agent's test set grows the same way as `pulse-golden-v3` in chapter 2: real cases first, then synthetic (model-made) versions, then adversarial (attack) cases:
 
 | Slice | Count | Source |
 |---|---|---|
@@ -1021,7 +1043,7 @@ Most of the fixes that changed the numbers were **not** prompt changes:
 
 ### A rubric for judge-based trajectory review
 
-Rules can't decide some cases (was a follow-up question right here? was that confirmation real?). For these, Swati's annotators and the trajectory judge use the same 1-to-5 rubric. It is calibrated as in chapter 4 until the judge agrees with annotators at FinPulse's threshold.
+Rules can't decide some cases (was a follow-up question right here? was that confirmation real?). For these, Swati's annotators and the trajectory judge use the same 1-to-5 rubric. It is calibrated as in chapter 4 until the judge agrees with annotators at FinPulse's threshold. For example, the gym dispute gets a 1 here, because a guess changed the wrong account.
 
 | Score | Meaning |
 |---|---|
@@ -1587,6 +1609,8 @@ When `get_transactions` is at the top of this list again, you know that a tool o
 
 ### Production checklist
 
+"Which of these lines would have caught the gym dispute?" asks Anita. The very first one.
+
 - [ ] Every case has a reference **set of rules** and an expected end state, checked against the sandbox's data stores, not the agent's message.
 - [ ] Tool selection, argument extraction, write-key accuracy, step efficiency, loop rate and intent resolution are all calculated and gated, not only the final answer.
 - [ ] The **action policy table** is one file under version control, read by both the live front door and the evaluator.
@@ -1601,7 +1625,7 @@ When `get_transactions` is at the top of this list again, you know that a tool o
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+Three other agents, and all three said that everything was fine.
 
 > **War story:** *The friendly mock.* A travel booking agent scored 97% task completion in testing and 71% in its first production week. Its fake flight search returned three sorted flights, with no pages and no errors. Production returned up to 200 results across pages, timed out under load and sometimes returned nothing for valid routes. **Lesson:** a fake that is simpler than real life tests a world you don't live in. Make it as difficult as production.
 
@@ -1611,7 +1635,11 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 ## Interview corner
 
-Here you practise explaining this chapter's ideas, as you would in an interview.
+The first question often comes in one short sentence, with a friendly smile:
+
+"Your agent says 'done'. How do you know?"
+
+"I don't ask the agent," says a strong candidate. "I look at the card, the dispute and the list of calls."
 
 **Q1. Why isn't final-answer evaluation enough for an agent?**
 

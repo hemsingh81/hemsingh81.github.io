@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The background, people, list of crises and LLMOps lifecycle for a course told as a story. It covers testing, releasing, monitoring, securing and governing LLM apps and agents. It also maps where every related topic lives on this site.
 ---
 
-This page starts the LLMOps track. It tells the story of FinPulse AI, a company that released AI products before it could prove they worked. It also shows you where every topic lives.
+On Thursday evening, FinPulse AI celebrates its new AI assistant, with cake and a speech. The next morning, the phone rings for the first time, and the caller hasn't phoned to say congratulations. After this page, you know the company, its people and its ten crises. And you can choose the chapter that you need first.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Choose a reading path for your role
 
 ## In short
-
-This section tells you what the track teaches and what you'll be able to do at the end.
 
 This track teaches **LLMOps and AI evaluation**. LLMOps (large language model operations) means running AI apps safely after you build them. Evaluation means testing how good their answers are.
 
@@ -84,11 +82,9 @@ At the end, you can do three things:
 
 ## Launch week: twenty prompts and a green dashboard
 
-Here the story begins. Over one week, several signs show that the team cannot prove its AI works.
+Five days in the office, and each one brings something new that nobody can explain.
 
 ### Monday, 10:10: "It said two different things"
-
-You've been at FinPulse for seventy minutes. Your badge works, your laptop doesn't, and Pankaj, the customer success lead, is already standing at your desk with two screenshots on his phone.
 
 You have been at FinPulse for seventy minutes. Your entry badge works, but your laptop does not. Pankaj, the customer success lead, is already at your desk. He has two screenshots on his phone.
 
@@ -192,7 +188,7 @@ Shweta leads security and the red team (the people who attack the system to test
 
 You give Rajesh the honest answer. "Not until we can measure it. Give us a golden set, a gate and a trace for every answer. Then we will turn it on with numbers, not hope."
 
-Rajesh asks only one more question: "How long?" "The first gate in four weeks. The whole platform in eight months." 
+Rajesh asks only one more question: "How long?" "The first real test set in four weeks. The whole platform in eight months."
 
 This is the week that people will remember:
 
@@ -200,9 +196,9 @@ This is the week that people will remember:
 timeline
   title Launch week at FinPulse
   Monday : Same dispute question, two answers : No trace of what was retrieved
-  Tuesday : Exact-match suite fails 15 correct answers : 20 hand-tried prompts were the whole process
   Tuesday : Exact-match suite fails 15 correct answers : Trying 20 prompts by hand was the whole process
   Wednesday : Every SRE tile green : 63 tickets in the support queue
+  Thursday : Can we turn on the agent? : Not until we can measure it
   Friday : Three rules on the whiteboard
 ```
 
@@ -233,13 +229,21 @@ That is the problem for week 2. You write it on the board and draw a box around 
 
 ## The premise
 
-This section introduces the company, its two AI products and why evaluation needs one home.
+Two AI products, about 1.5 million cardholders, and no shared answer to one short question: is it good?
 
 ### What FinPulse AI is
 
 FinPulse AI is a US fintech. It offers debit and credit cards, a spending account, card controls and a budgeting app. All of them are made for mobile first. It is eight years old and regulated through its partner bank. It will soon expand into the EU.
 
-Its AI story is common in companies today. It released two LLM products quickly, because competitors had released theirs. The careful ways of working have not arrived yet.
+Its AI story is common in companies today. "Our competitors had an assistant, so we needed one too, and fast," Rajesh tells you.
+
+"And how do we know that it's good?" you ask. Rajesh looks at Anita. Anita looks at the table.
+
+"The assistant only talks," Rajesh says. "What can go wrong with talking?"
+
+"Ask the customer who was told 60 days," says Pankaj.
+
+So read the last column first. It says where each part can hurt somebody.
 
 | Part of the estate | What it is | Why it matters to LLMOps |
 |---|---|---|
@@ -261,6 +265,8 @@ These are FinPulse's numbers. They are all illustrative (examples):
 | Engineers | About 120, in ten teams |
 | AI platform team at the start | Nikhil, two engineers, and now you |
 
+At this size, a small mistake isn't small. For example, 1 wrong conversation in 1,000 still means 45 people every day.
+
 ### Why evaluation needs one home
 
 Before this track, evaluation was spread over many places on this site:
@@ -272,7 +278,11 @@ Before this track, evaluation was spread over many places on this site:
 
 Each one is right for its own case. Each one measures a little differently.
 
-FinPulse in launch week was the same. Nikhil had an exact-match suite. Suresh had uptime tiles. Pankaj had a ticket count. Each measured something, but they did not agree on what "good" means.
+FinPulse in launch week was the same. On Wednesday, you ask three people whether Pulse Assist is good.
+
+"3 of 20," says Nikhil, and looks at his exact-match suite. "99.97%," says Suresh, and looks at his uptime tile. "63 tickets," says Pankaj.
+
+All three numbers are true. None of them answers the question.
 
 The fix for both is the same. **Define the measures, thresholds and gates once, in one place, and let every builder link to them.** This track owns *how good* and *how do we know*. The other tracks own *how to build*.
 
@@ -285,9 +295,11 @@ The fix for both is the same. **Define the measures, thresholds and gates once, 
 
 ## Meet the cast
 
-Each person has one role in the story. Use this table when you forget who is who.
+After the Friday meeting, you ask everybody the same thing: what would help you sleep better?
 
-Each person has one fixed role on every page of this track.
+"A test that says no before a customer does," says Nikhil. "One cost number, every morning," says Seema. Pankaj thinks for a moment. "One answer," he says. "The same one, twice."
+
+Each person has one fixed role on every page of this track. Use this table when you forget who is who.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
@@ -314,7 +326,9 @@ These are the people outside FinPulse. The story names them by role only:
 
 ## The crisis map
 
-This table lists the production problem that opens each chapter.
+In month 8, Rajesh reads this list for the first time. "Ten crises," he says. "Are we the worst company in the country?"
+
+"No," says Suresh. "We're the one that wrote them down."
 
 > [!TIP]
 > Start from a list of risks, not from tools. Choose tools after you know what you must catch.
@@ -357,6 +371,10 @@ In week 1, Anita asks you to rank the biggest worries. You place every known ris
 - how likely it is to hurt a customer this quarter;
 - how bad it would be.
 
+Pankaj finds the long answers at the bottom of the picture. "My team hears about those every day. Why are they so low?"
+
+"A long answer costs a customer one minute," says Shweta. "An agent that takes the wrong card costs them the evening." Likely isn't the same as bad.
+
 The positions are your estimates. Everything in the top-right quarter gets a gate, a guardrail or a limit before Pulse Agent leaves pilot.
 
 ```mermaid
@@ -384,7 +402,9 @@ quadrantChart
 
 ## The LLMOps lifecycle
 
-This section shows the path a change takes. It also shows what can change without any code change.
+"If nobody touches the code, nothing changes," says Suresh. For most of his services, that's true.
+
+"And who put the new help pages into the search index yesterday?" you ask. Suresh opens the list of code changes. Yesterday isn't there.
 
 DevOps has a pipeline: build, test, deploy, monitor. MLOps adds data and training. LLMOps keeps both, but different things move through them. Nobody at FinPulse trains a model. These things change from week to week:
 
@@ -393,7 +413,7 @@ DevOps has a pipeline: build, test, deploy, monitor. MLOps adds data and trainin
 - the **model version** behind the deployment;
 - the **tools** the agent can call.
 
-Any one of them can break quality, even when no line of app code changes.
+Any one of them can break quality, even when no line of app code changes. For example, somebody uploads the new travel rules and forgets to remove the old page. Now the assistant reads both, and believes both.
 
 Think of a restaurant kitchen.
 
@@ -402,6 +422,8 @@ Think of a restaurant kitchen.
 - The food store is the knowledge base. It gets new stock every day.
 
 LLMOps is the kitchen's quality system. Some people taste dishes before each menu change. Someone watches for plates that come back half-eaten. A book records every recipe version and who changed it.
+
+"So I taste," says Swati. "And I carry the half-eaten plates back," says Pankaj.
 
 This is the lifecycle (cycle of stages) that every chapter of this track follows:
 
@@ -424,7 +446,7 @@ flowchart LR
 
 **Data / Knowledge.** The model reads the knowledge base while it runs. When that content gets old, answers go wrong with no code change ([Chapter 3](#llmops-rag-eval)). *You* use the golden set at test time. It is versioned like code ([Chapter 2](#llmops-golden-datasets)).
 
-**Prompt and Model Registry.** Every prompt is a versioned file with an owner, a change history and the scores it had at release. Every model deployment is pinned (fixed) to one version. Upgrades are planned releases, not surprises ([Chapter 6](#llmops-cicd-gates)).
+**Prompt and Model Registry.** Every prompt is a versioned file with an owner, a change history and the scores it had at release. For example, prompt v14 has a name behind it, a date, and the scores of its last test. Every model deployment is pinned (fixed) to one version. Upgrades are planned releases, not surprises ([Chapter 6](#llmops-cicd-gates)).
 
 **Offline Eval.** Before anything is released, test it against the golden set. Use built-in evaluators (scoring tools) such as Groundedness, Relevance and Tool Call Accuracy. Use LLM judges with tuned rubrics. Run red teaming on a schedule ([Chapters 3](#llmops-rag-eval), [4](#llmops-llm-judge), [5](#llmops-agent-eval) and [8](#llmops-guardrails)).
 
@@ -436,17 +458,19 @@ flowchart LR
 - a 0% safety defect (fault) rate;
 - an attack success rate under 2%.
 
-**Online Eval.** A sample of live traffic is scored all the time, because the golden set cannot hold tomorrow's questions. Foundry calls this continuous evaluation ([Chapter 7](#llmops-telemetry)).
+"And if we only miss one of the five?" asks Nikhil. "Then it stays here," says Swati. "A gate that lets 'nearly' through is a door."
+
+**Online Eval.** A sample of live traffic is scored all the time, because the golden set cannot hold tomorrow's questions. For example, a new card comes out on Monday. By noon, customers ask about it, and no test case has ever heard its name. Foundry calls this continuous evaluation ([Chapter 7](#llmops-telemetry)).
 
 **Observability.** Every request leaves an OpenTelemetry (a common monitoring standard) trace in Application Insights. It records the model, tokens, latency (delay), chunk IDs, tool calls and scores. Personal data is removed. Token numbers feed cost dashboards ([Chapters 7](#llmops-telemetry) and [9](#llmops-finops)).
 
-**Feedback Flywheel.** (A flywheel here means a loop that keeps improving the system.) The team sorts thumbs-down votes, escalations (cases passed to a person) and support tickets. Swati's annotators label them and turn them into new golden cases. So every production failure becomes a test that stops it from happening again.
+**Feedback Flywheel.** (A flywheel here means a loop that keeps improving the system.) The team sorts thumbs-down votes, escalations (cases passed to a person) and support tickets. Swati's annotators label them and turn them into new golden cases. For example, Monday's "60 days" answer becomes a case: the question, the right limit of 120 days, and the page that says so. So every production failure becomes a test that stops it from happening again.
 
 > **Aha!** Look at where the arrows go. In classic DevOps, monitoring helps the team handle incidents. In LLMOps, monitoring also feeds the *test set*. If the golden set never grows, you only test with last quarter's customers.
 
 ## FinPulse's AI platform, before and after
 
-Here you compare the platform before and after. It shows where the whole track is heading.
+Take one question through both pictures: who can stop a bad change before a customer sees it?
 
 ### Before: the vibes-tested launch
 
@@ -481,6 +505,10 @@ What is wrong with it:
 - no token limits per tenant, and no step limit for the agent;
 - nobody has checked which guardrails are on.
 
+Nikhil puts his finger on the dotted line at the bottom. "That's me, on a Wednesday, by hand."
+
+"Not for much longer," you say.
+
 ### After: the evaluated platform at month 8
 
 This is where FinPulse ends up. A chapter teaches every part of it, and every arrow carries a trace ID.
@@ -510,6 +538,12 @@ flowchart LR
   gate -->|"blocks or promotes"| reg
 ```
 
+Seema counts. "Seven boxes before, twelve now. What do we get for the other five?"
+
+"The word no," says Anita. "Before, nothing in the picture could stop us. Now the gate can."
+
+On the left is what the team believed. On the right is what it can show:
+
 | Concern | Before | After | Chapter |
 |---|---|---|---|
 | Test data | 20 prompts tried by hand | `pulse-golden-v3`: 600 cases, versioned | [2](#llmops-golden-datasets) |
@@ -524,7 +558,9 @@ flowchart LR
 
 ### One answer, end to end
 
-This is Monday's dispute question, asked again in month 8. Follow the trace ID. Every step adds a span (one timed part of a trace). Minutes later, the evaluation scores are added to the same trace.
+In month 8, Pankaj types Monday's dispute question himself, and then once more in other words. "120 days, and 120 days," he says. "I'd like to hang that on the wall."
+
+This is what happens behind his question. Follow the trace ID. Every step adds a span (one timed part of a trace). Minutes later, the evaluation scores are added to the same trace.
 
 ```mermaid
 sequenceDiagram
@@ -675,9 +711,7 @@ gantt
 
 ## The 5-step loop
 
-Every chapter follows the same five steps, so you always know where you are.
-
-Every chapter teaches with the same five steps, in the same order:
+Every chapter teaches with the same five steps, in the same order. So you always know where you are:
 
 ```mermaid
 flowchart LR
@@ -739,8 +773,6 @@ In a fintech, complaints and regulators come from those worst cases. The cheat s
 
 ## The cross-link map
 
-This section shows which topics are built in other tracks and only measured here.
-
 This track has one most important rule: **define evaluation once, here, and link to the build where it lives.** Sometimes a chapter uses something that another track already builds. Then the chapter does three things:
 
 1. It explains how to measure it, gate it and watch it in production.
@@ -749,7 +781,7 @@ This track has one most important rule: **define evaluation once, here, and link
 
 > 🔗 **Deep dive:** [Azure AI Playbook Ch 6 · The accuracy gate in CI](#azure-production/h-the-accuracy-gate-in-ci) shows how a beginner's first accuracy gate works. [Chapter 6](#llmops-cicd-gates) turns it into a gate with several measures, statistical confidence (being sure the result is not luck) and safe releases.
 
-This diagram shows which tracks feed which parts of this one:
+Follow the arrows from the outside in. Each one is something that you don't have to learn twice:
 
 ```mermaid
 flowchart LR
@@ -841,7 +873,7 @@ The [Observability and SRE track](#sre-story) covers SLOs, burn-rate alerts, dee
 
 ## Master table of contents
 
-This table lists every page in the track.
+You'll find every page of the track here, with one line about each.
 
 | # | Page | One line |
 |---|---|---|
@@ -962,8 +994,6 @@ These are the main terms, each with a plain meaning and the chapter that teaches
 | **DSPM for AI** | Microsoft Purview's Data Security Posture Management for AI, formerly called "AI Hub" | [Ch 10](#llmops-governance) |
 
 ## A promise before you begin
-
-This section says what the track will show you, including the team's mistakes.
 
 This track will not just tell you that evaluation is important. It shows you exactly:
 

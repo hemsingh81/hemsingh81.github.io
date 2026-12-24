@@ -1503,7 +1503,7 @@ resource trackingApi 'Microsoft.App/containerApps@2025-07-01' = {
 How the pieces fit together:
 
 - **The cron rule** keeps 24 replicas from 05:30 to 10:00 UK time. The HTTP rule adds more on top, up to 30, when each replica handles more than 8 requests at once. Container Apps follows whichever rule asks for more.
-- **`minReplicas: 12`** is the night-time minimum. It was sized with the spare-capacity formula for a sudden unplanned ramp, using the new 6-second time-to-serve. **`maxReplicas: 30`** is a limit set on purpose. It protects Azure SQL Database from too many connection pools. The rehearsal on 3 December reached it, and the second did not.
+- **`minReplicas: 12`** is the night-time minimum. It was sized with the spare-capacity formula for a sudden unplanned ramp, using the new 6-second time-to-serve. **`maxReplicas: 30`** is a limit set on purpose. It protects Azure SQL Database from too many connection pools. The rehearsal on 3 December reached it, and the one on 10 December did not.
 - **Probes** are all HTTP. Readiness checks every second, so a warm replica waits at most a second to join.
 - **Single revision mode** means a new image gets traffic only after its replicas pass startup and readiness, at the old replica count.
 - **The image is named by its digest**, set by the pipeline.

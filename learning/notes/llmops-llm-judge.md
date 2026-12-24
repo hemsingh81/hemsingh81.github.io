@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Why a language model can grade another model's answers at all, how to choose between binary, Likert and analytic rubrics, reference-based and reference-free judging, pairwise A/B comparison, the five judge biases (position, verbosity, self-preference, leniency, anchoring) and a mitigation for each, judge prompt design, calibrating a judge against human reviewers with Cohen's kappa from 0.31 to 0.72, what judges cost, when not to use one, and how to build prompt-based and code-based custom evaluators in Foundry.
 ---
 
-An LLM judge is a model that grades another model's answers. It can score thousands of answers, but it can also be unfair. This chapter shows you how to build a judge you can trust.
+Two essays lie on a teacher's desk. One is half a page long and correct. The other is four pages long, beautifully written, and has a mistake on page three. Which one gets the better mark?
+
+A model can be that teacher too, for thousands of answers a day. After this page, you can build such a judge and test it against real experts. And you can say when it's good enough to stop a release.
 
 ## Learning objectives
 
@@ -19,7 +21,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This section explains what a judge is and how to make it trustworthy.
+A judge gives you a number for every answer. The hard part is knowing when to believe that number.
 
 An **LLM judge** is a model that you ask to grade the output of another model against a written standard. It's the only way to score open-ended answers (no single right wording) for thousands of cases per release.
 
@@ -207,7 +209,7 @@ It proposed the fixes used in this chapter: swapping positions, giving reference
 
 Two warnings. First, "agrees with what most people like" is not "agrees with your compliance team". Most people reward smooth and helpful text.
 
-Compliance rewards accuracy against a specific policy. You must calibrate your judge against **your** experts on **your** criteria. Second, a judge has the same weak points as its model.
+Compliance rewards accuracy against a specific policy. For example, a customer is happy to read "we'll be happy to waive it for you". Prakash's reviewer fails that line at once, because the waiver no longer exists. You must calibrate your judge against **your** experts on **your** criteria. Second, a judge has the same weak points as its model.
 
 If the judge can't check a fee calculation, its grade for that calculation is a guess that looks like a number.
 
@@ -325,7 +327,7 @@ There is no line between a 3 and a 4 to argue about. Their weakness: they lose d
 
 **Likert rubrics** score on an ordered scale, usually 1–5. Foundry's Groundedness, Relevance and Retrieval evaluators use this form. They show degree, which helps you track improvement.
 
-Their weakness is the middle scores. Without a clear definition of every level, "3" means different things to different reviewers, and to the same judge on different days. A 1–10 scale is worse: nobody, person or model, can reliably tell a 6 from a 7.
+Their weakness is the middle scores. Without a clear definition of every level, "3" means different things to different reviewers, and to the same judge on different days. For example, two reviewers read the same short answer about a card limit. One gives 3 because it's short, the other gives 4 because it's right. Both followed the rubric. A 1–10 scale is worse: nobody, person or model, can reliably tell a 6 from a 7.
 
 **Analytic rubrics** split quality into separate criteria. Each is scored alone (often yes or no), and a stated rule combines them. For example:
 
@@ -543,7 +545,9 @@ Fix the rubric or treat them as equal. Then run the gate on v9 before anyone tal
 
 **The everyday analogy:** a talent show. Judges are kinder to whoever goes first. Long, showy acts impress them. They are soft on people from their own school. They don't like to send anyone home. The first score on the board pushes their own scores. A good show mixes the order, sets a time limit, asks judges to say their connections, and publishes the rules. Where the analogy breaks: you can tell a human judge about a bias, and the judge can partly correct it. Telling a model "don't be biased" changes very little. Only changing what it sees, and how you combine its answers, works.
 
-Every judge has biases. You can't remove them by asking the judge to be fair. You remove them by changing what the judge sees and how you combine what it says. Here are the five most important ones, each with the cheap fix that FinPulse used.
+"So I write 'please be fair' into the prompt?" asks Pankaj. Swati shakes her head. "It will promise to be fair, and then choose the first answer again."
+
+Here are the five most important biases, each with the cheap fix that FinPulse used.
 
 ```mermaid
 mindmap
@@ -760,15 +764,23 @@ A judge is not the right tool for every check. Here you learn when to use one an
 
 ### When to use it
 
+"So the judge replaces the compliance reviewers now?" asks Pankaj.
+
+"No," says Prakash. "It reads the 600 test answers for every release. We read 200 a month, to see if the judge is still right."
+
 - **Open-ended answers** where many wordings are correct and text matching fails: policy explanations, summaries, answers with several parts.
 - **Criteria that need reading and understanding:** "is every claim supported?", "is the required notice really there, not just a keyword?", "does it answer the question asked?"
 - **Comparing candidates** (prompts, models, search settings) with pairwise judging and order swapping, before you run the gate on the winner.
-- **Doing more human-style judging**, once calibrated. With a judge at kappa 0.72 against compliance, FinPulse scores 600 golden cases on every pull request and a sample of live traffic every day. Compliance reviews 200 a month to keep the judge honest.
+- **Doing more human-style judging**, once calibrated. With a judge at kappa 0.72 against compliance, FinPulse scores 600 golden cases before every release and a sample of live traffic every day.
 - **Sorting cases for people.** Even a judge with average calibration is good at choosing which cases a person should read first.
 
 ### When NOT to use it
 
-- **Don't run an expensive judge on every live request while the user waits.** At FinPulse's volume, judging every chat would cost about 50 times as much as judging a 2% sample (see the cost maths below). It would also add seconds to every answer. At run time, use fast guardrails (safety checks: Content Safety, Prompt Shields, code checks). Run judges in the background on samples. [Chapter 8](#llmops-guardrails) covers run-time guardrails.
+Pankaj has the wish that everybody has at this point. "If the judge is so good, let it check every answer before the customer sees it."
+
+Seema has one question: "What does that cost?" You show the two numbers: about $46 a day for a sample, about $2,300 a day for everything. "And the customer waits some seconds longer for each answer," says Suresh. After that, the first point below needs no more talk.
+
+- **Don't run an expensive judge on every live request while the user waits.** At FinPulse's volume, that is about 50 times the cost of a 2% sample (see the cost maths below). At run time, use fast guardrails (safety checks: Content Safety, Prompt Shields, code checks). Run judges in the background on samples. [Chapter 8](#llmops-guardrails) covers run-time guardrails.
 - **Don't use a judge for what code can check.** Is the JSON valid? Is there a citation? Is every dollar amount in the answer in the fee table for this product? Does the answer show the customer's card number? Code checks are faster, free and never biased. A judge asked "are the fee amounts correct?" will sometimes be wrong. A regular expression (text pattern) and a look-up won't.
 - **Don't use a judge for search quality when you have qrels.** Recall@K and NDCG on labelled data are exact. Use the Retrieval evaluator only where you have no labels.
 - **Don't let the generator grade itself.** It has the same model, the same weak points, and self-preference too.
@@ -792,17 +804,17 @@ Run it on every answer at run time, for free. A judge would miss some, cost toke
 - **Judges change when models change.** A model version upgrade behind the same deployment name can change how the judge behaves. Pin (fix) judge model versions, and calibrate again whenever the judge model changes.
 - **Human labels set the maximum.** If two compliance reviewers agree with each other at kappa 0.81, a judge can't really do better. Chasing 0.9 when people reach 0.81 means you are copying one reviewer's habits.
 - **Kappa needs enough cases.** On 200 cases, kappa has a standard error of a few hundredths. On 30 cases, the range is too wide for a decision. Calibrate on at least 150–200 cases, with enough failures in each group.
-- **Overfitting (fitting too closely) the calibration set.** If you tune the rubric on the same cases you use to measure kappa, the number is too high. Keep a set aside, and refresh it.
+- **Overfitting (fitting too closely) the calibration set.** If you tune the rubric on the same cases you use to measure kappa, the number is too high. For example, a student who practised with the exam paper itself gets a wonderful mark, and you learn nothing. Keep a set aside, and refresh it.
 - **Preview evaluators change.** Rubric (preview) and other preview built-ins can behave differently between releases. Calibrate again after any update, and don't make a preview evaluator your only gate.
 - **Judges see data.** Production samples sent to a judge are customer data. The judge deployment must have the same data protection rules as the generator. Judge prompts and outputs must not appear in logs with card numbers in them.
 
-> **Boundary check:** the most dangerous limit is not in the list, because it is about people. A judge with a good kappa gets trusted for questions it was never calibrated on. Kappa 0.72 on fee, dispute and limit answers says nothing about the new savings product. Each new topic group needs its own calibration cases before its judge scores count.
+> **Boundary check:** the most dangerous limit is not in the list, because it is about people. "The judge is good now," says Pankaj. "Can it check the answers about the new savings product too?" Swati asks back: "How many savings answers has it seen that an expert marked?" None. Its 0.72 is for fees, disputes and limits. Each new topic group needs its own calibration cases before its judge scores count.
 
 > **Watch out!** The most common mistake is "we'll calibrate later". The judge goes live, and its scores drive decisions for months. When someone finally checks, the decisions were partly noise. FinPulse's rule after month 2: **no judge controls a gate until it has a measured kappa against human labels kept aside.**
 
 ## Metrics, datasets and thresholds
 
-You test the judge like any measuring tool. This section works through kappa and the health numbers to watch.
+You test the judge like any measuring tool: put something on it that you already know, and read what it says.
 
 > [!IMPORTANT]
 > Do not use a judge as a release gate until you've checked it against your own experts.
@@ -824,7 +836,11 @@ FinPulse's judge passed 161 of 200 (80.5%), which is almost as lazy. A big part 
 
 ### Cohen's kappa, worked through: 0.31
 
-Here are the first judge's verdicts against compliance on the 200 calibration cases:
+Nikhil asks what most people ask here. "We agree on seven answers out of ten. Why does Swati write 0.31?"
+
+"Because the lazy judge already gets six out of ten, without reading," says Swati. "I only count what comes after that."
+
+Here are the first judge's verdicts against compliance on the 200 calibration cases. Look at the bold 51 first: those answers went through, and an expert would have stopped them.
 
 | | Compliance PASS | Compliance FAIL | Judge total |
 |---|---|---|---|
@@ -936,7 +952,7 @@ Use **linear weights**, |i − j| / (k − 1), when you are less sure. FinPulse 
 
 ### Krippendorff's alpha, briefly
 
-Cohen's kappa compares exactly two raters on every case. **Krippendorff's alpha** works for any number of raters, with missing labels, and with different scale types (names, ordered, equal steps). Use it when a group of annotators (labellers) each labels a different part, which is how Swati's qrels labelling works.
+Cohen's kappa compares exactly two raters on every case. **Krippendorff's alpha** works for any number of raters, with missing labels, and with different scale types (names, ordered, equal steps). Use it when a group of annotators (labellers) each labels a different part, which is how Swati's qrels labelling works. For example, three people share 300 questions, and only some questions are read by two of them.
 
 You don't need to calculate it by hand; most statistics libraries have it. Just know it exists and when to use it.
 
@@ -979,6 +995,12 @@ stateDiagram-v2
 *A judge is a versioned item with a lifecycle, like a model or a prompt. It becomes a gate only after it passes on data kept aside. It loses that status when monitoring says so.*
 
 ### Judge health metrics and thresholds
+
+"Eight lines," says Suresh. "Which one do I read first?"
+
+"Kappa," says Swati. "It says if the judge may decide at all. Then the pass-rate gap. It says in which direction the judge is wrong."
+
+For example, the first judge passed 80.5% of the answers and compliance passed 60%. The limit is 5 points, so this one line is red before anybody calculates a kappa.
 
 | Metric | How it's computed | FinPulse threshold |
 |---|---|---|
@@ -1027,8 +1049,6 @@ FinPulse's $120K weekend in month 7 had nothing to do with judges. But the judge
 > **Interview tip:** someone asks "how do you know your LLM judge is right?". Give the four-part answer: "I calibrate it against expert labels with Cohen's kappa on data kept aside. I compare it with the human-human maximum. I track its biases with an order-swap flip rate and a length correlation. I calibrate again when the judge model, rubric or policy changes." Then give a number you have really measured.
 
 ## Azure and code implementation
-
-Now you build the checks: code first, then a prompt-based judge, calibration maths, pairwise testing and cost limits.
 
 FinPulse's judge setup has six parts:
 
@@ -1386,7 +1406,7 @@ The token number is illustrative. Set yours from the token count of your gate ru
 
 ### 7. The monthly calibration job (Azure Pipelines)
 
-You don't calibrate only once. Each month, Prakash's reviewers label a new sample, and this pipeline (automated job) calculates kappa again. If kappa falls below 0.70, the judge automatically loses the right to gate, and the team is told. The service connection uses workload identity federation, so the pipeline stores no secret.
+You don't calibrate only once. Each month, Prakash's reviewers label a new sample, and this pipeline (automated job) calculates kappa again. If kappa falls below 0.70, the judge automatically loses the right to gate, and the team is told. "So the judge has a job interview every month," says Nikhil. The service connection uses workload identity federation, so the pipeline stores no secret.
 
 ```yaml
 # pipelines/judge-calibration.yml
@@ -1457,7 +1477,7 @@ So a failed calibration lowers the judge's status before the next release, not a
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+Three other teams, three judges with excellent numbers. Before you read each lesson, guess what the number was hiding.
 
 > **War story:** *The judge that graded its own homework.* A team compared two possible models for a summary feature. The judge was from the same family as one of them. That model won 71% of comparisons and was chosen. Three months later, a human review found both almost equal on accuracy, and the loser cost a third of the price. The judge had preferred the style of its own family. **Lesson:** never let a judge decide a contest that its own family is in. Use a third family, or a panel of judges from different families.
 
@@ -1467,7 +1487,11 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 ## Interview corner
 
-Here you practise explaining this chapter's ideas, as you would in an interview.
+Say each answer aloud before you read it. A real interviewer often asks the short, unfriendly version first:
+
+"Your judge is a model. Why should I believe a model about a model?"
+
+"You shouldn't," says a strong candidate. "Believe the 200 cases where I compared it with experts."
 
 **Q1. Why can an LLM grade another LLM's output at all, and what are its limits?**
 

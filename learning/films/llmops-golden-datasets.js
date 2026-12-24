@@ -2,30 +2,36 @@ LabFilm.kit("llmops-golden-datasets", `
 # llmops-golden-datasets | 🚘 | The driving test / on an empty road
 @title 🚘 🛣️
 - He passed his driving test without a mistake. The road was straight, and quite empty. {hop 1}
+@place 🤖 1,000 questions | +📊 74% | +🎉 96%
+- A machine writes 1,000 test questions for an AI assistant, in one night. {hop 1}
+- Before, 74 percent of the answers were good. {show 2}
+- And now it's 96! {show 3} {hop 3}
+@scene office | Swati, evaluation lead ; Nikhil, AI engineer
+- Everybody is happy. Only Swati reads the perfect answers. {table 📄📄}
+Swati: Which examples did you put in its instructions? {look swati}
+Nikhil: The twelve best ones. From your file.
+Swati: They're in the exam, too. {dark}
+@map a 📄 One file > b 📝 Examples > d 🤖 Assistant ; a > c 🧪 Exam > d
+- One file did two jobs. {a>b same} {a>c same}
+- For 140 questions, it knew the answer before the exam, or nearly. {hot b} {num 140 | of 1,000 already seen}
 @stall
-r: We needed test questions for our AI assistant. A model wrote 1,000 in one night. {sign 🤖 1,000 questions, one night}
-j: Wonderful! And the score?
-r: It jumped from 74 to 96 percent. {sign 74% → 96% 🎉}
-p: My cousin drove well too, in his own street. Then came the roundabout. {table 🚘🔄}
-@map a 📋 Questions > b 📝 Examples > d 🤖 Assistant ; a > c 🧪 Test > d
-- What was wrong? Some test questions were also in the assistant's instructions. {a>b the same} {a>c the same}
-- For 140 of them, it already knew the answer, or nearly. {hot b} {num 140 | of 1,000 already seen}
-@place 1 | 🏋️ Practice | +🚦 Release test | +🔒 Sealed
-- So keep three groups apart. One is for practice. {hot 1}
-- One decides about the release. And one stays closed, for a last honest look. {show 2} {show 3}
-- And start with real questions from customers, without their private details. {sign 🧑 Real questions first}
-@decide 50 dangerous questions, zero mistakes | 🚦
-- Now you. 50 dangerous questions, and no mistake. Are you safe?
-A Yes, zero is zero = 50 are few, and a rare mistake can hide. B is better: ask many more.
-B* Not yet, ask many more = Good choice! With zero in 50, up to 6 percent could still go wrong.
-C Ask the same 50 again = You learn very little that's new. B is better: more and different questions.
-@compare 🚘 A real test road | 🧾 It costs
-- Now the score tells you something about real customers. {left A score you can trust} {left Hard questions too}
-- But people must check the answers. One careful case takes about 12 minutes. {right 12 minutes for each case} {right New products, new cases}
-- Never test with a question it has already seen. {rule Never test with a question | it has already seen.}
-@lesson 🚘 | Real questions first. | Keep practice and test apart. | Test with a roundabout
+p: My cousin passed his test, too. In his own street! Then came the roundabout. {table 🚘🔄}
+j: So ask real customers' questions. They're full of roundabouts!
+@bars 120 real questions | Before = 74 = 74% | +Now = 78 = 78%
+- Before: 74 percent. {hot 1}
+- And now? Not 96. 78. {show 2} {hot 2}
+@decide 50 attacks, and none worked | 🛡️
+- Now you. You tested 50 attacks, and the assistant stopped them all. Is it safe?
+A* Not yet, test many more = Good choice! With zero in 50, up to 6 percent could still get through.
+B Yes, zero is zero = 50 are few, and a rare mistake can hide. A is better: test many more.
+C Test the same 50 again = You learn very little that's new. A is better: more and different ones.
+@scene office | Swati, evaluation lead ; Prakash, head of compliance
+Swati: Now we have three boxes. One for practice, one for the exam, and one stays closed. {table 📦📦🔒}
+Prakash: And my people check the answers? That's 12 minutes each! {sign ⏱️ 12 minutes each}
+Swati: Yes. A real exam has a price. {rule Never test with a question | it has already seen.}
+@lesson 🚘 | Real questions first. | Keep practice and exam apart. | Test with a roundabout
 r: Take real questions first, easy ones and hard ones.
-j: And keep practice and test apart.
-p: And please, a test road with a roundabout. My cousin is still going round! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: And keep practice and exam apart.
+p: And please, a road with a roundabout. My cousin is still going round! {hop thing}
+- On the page, 1,200 new questions go into a filter, and only 150 come out.
 `);

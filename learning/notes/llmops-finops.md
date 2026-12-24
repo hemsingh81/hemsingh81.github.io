@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How a $120K weekend token bill happened at FinPulse, and how to stop the next one with unit economics, token budgets, context trimming, prompt caching, tenant-scoped semantic caching in APIM and Azure Managed Redis, model cascades, per-tenant token limits, honest PTU decisions, real-time budget alerts and retry storm prevention.
 ---
 
-Every word an LLM reads or writes costs money. A retry loop or a scraper can make a large bill very quickly. This chapter shows you how to control cost and delay without losing quality.
+It was a quiet weekend. No alarm rang, and nobody was called. On Monday at 07:40, an email arrives with one picture and one question: "Is this real?" After this chapter, you can say what one solved problem costs. And you hear within minutes, not days, when a machine spends too much.
 
 ## Learning objectives
 
@@ -19,7 +19,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This section shows what drives the bill and the seven ways to control it.
+What makes the bill grow, and seven ways to control it.
 
 An LLM bill is like a taxi meter that runs on words. Three things move the meter:
 
@@ -65,7 +65,7 @@ Delay is linked to cost, because the same tokens cause both. An answer from the 
 
 ## The production AI crisis
 
-A large token bill arrives after one weekend. The team works out what happened.
+First comes the bill. Then comes the harder question: why did nobody hear it?
 
 ### Month 7, Monday 07:40: the email from Seema
 
@@ -79,7 +79,7 @@ So the first budget alert email arrived on **Sunday afternoon**, sent to a finan
 
 **Anita** calls an emergency meeting for 08:30. **Suresh** brings the telemetry (system data). **You** bring a whiteboard and one rule: nobody guesses; we read the traces.
 
-At 08:31 Suresh puts the token chart on the big screen. It is not a short peak. It is a long flat high level, sixty hours long, at six times Friday's level. "So it's still happening?" Seema asks. Suresh checks the last five minutes. "No. It stopped last night. On its own."
+At 08:31 Suresh puts the token chart on the big screen. It is not a short peak. It is a long flat high level, more than fifty hours long, at six times Friday's level. "So it's still happening?" Seema asks. Suresh checks the last five minutes. "No. It stopped last night. On its own."
 
 ### The forensics
 
@@ -94,7 +94,7 @@ pie title Where the $120K weekend went, illustrative
   "Continuous evaluation sampling at 100 percent" : 8
 ```
 
-*Only $11K of the $120K was normal business. The other $109K came from five separate failures, and no single control would have caught all five.*
+*Only $11K of the $120K was normal business. The other $109K came from four separate failures, and no single control would have caught all four.*
 
 Here is each part, in the order the team found them.
 
@@ -140,7 +140,7 @@ timeline
   section Monday
     07.40 : Seema emails the screenshot
     08.30 : War room opens and the timeout is reverted
-    11.30 : Forensics complete, five causes found
+    11.30 : Forensics complete, four failures found
 ```
 
 *All weekend, the model service did exactly what it was asked. Every failure was in FinPulse's own system: what it asked for, how often, and for whom.*
@@ -175,7 +175,7 @@ Seema asks the question every CFO asks: "What should this assistant cost, per cu
 
 ## How it works under the hood
 
-This section follows the cost of one conversation, then adds each control in turn.
+We follow the money through one conversation. Then we add one control after the other.
 
 > [!CAUTION]
 > A semantic cache can show one customer's answer to another. Keep it separate by tenant and permissions.
@@ -270,7 +270,7 @@ How do you know a ticket was solved? FinPulse uses three signals, most trusted f
 
 These signals already feed the feedback loop from [Chapter 7](#llmops-telemetry). FinOps only divides by them.
 
-> **Boundary check:** cost per resolved ticket is only as honest as the "resolved" signal. If "resolved" silently includes customers who gave up, a worse assistant looks cheaper. Check a sample of "resolved" conversations every month, as Swati checks judge scores.
+> **Boundary check:** cost per resolved ticket is only as honest as the "resolved" signal. If "resolved" silently includes customers who gave up, a worse assistant looks cheaper. For example, somebody closes the chat in anger and never writes again. In the numbers, that's a happy customer. Check a sample of "resolved" conversations every month, as Swati checks judge scores.
 
 **Edge cases and exceptions:**
 
@@ -602,7 +602,11 @@ The downside: you no longer control which request goes where, and the usable con
 
 **The everyday analogy:** a doorman with a counter for each group of guests. Each group has a maximum. When a group is full, its next guest waits outside, and everything else carries on. Where the analogy breaks: a doorman counts people. The gateway counts tokens, and must *estimate* a request's size before the model reads it.
 
-Cost control per tenant belongs in the gateway, because every request passes through it, whichever app or agent sent it. Two policies do the work.
+"Every app could count its own tokens," says Nikhil.
+
+"And the script that isn't our app?" asks Suresh. "It doesn't count. It only asks."
+
+So the counting belongs in the gateway. Every request passes through it, whoever sent it. Two policies do the work.
 
 **`llm-token-limit`** limits the token rate and total (quota) for each **counter key**. FinPulse's key is the tenant ID from a checked sign-in token, never a header the client sets. These facts shape the design (check the current docs):
 
@@ -645,7 +649,7 @@ After a month with the new telemetry, FinPulse decides: keep Pulse Assist on Sta
 
 **In plain English:** you need alerts at three speeds: minutes for runaway token use, hours for unit costs slowly rising, and days for the monthly budget. Only the fast one could have saved the weekend.
 
-Azure Cost Management budgets are needed, but too slow. They are like a monthly bank statement. You also need a live speed meter.
+Azure Cost Management budgets are needed, but too slow. For example, that weekend the first email came on Sunday at 14:20, about 44 hours after the timeout changed.
 
 FinPulse has three levels of alerts:
 
@@ -741,7 +745,9 @@ stateDiagram-v2
 
 **In plain English:** the customer waits for three things: the gateway and search, the model reading the request, and the model writing the answer word by word. Fewer tokens make all three shorter.
 
-Cost and delay have the same cause: tokens. The delay of a call that is not cached is about:
+"Three hundred people wrote that the assistant is slow," says Pankaj. "Do we need a faster model?"
+
+"First we need shorter answers," you say. The delay of a call that is not cached is about:
 
 `total latency ≈ gateway and retrieval time + TTFT + TPOT × output tokens`
 
@@ -761,9 +767,17 @@ Delay across the whole pipeline (parallel search, reranker limits, streaming cit
 
 ## Boundaries, trade-offs and anti-patterns
 
-Saving money can lower quality. Here you learn when each control helps and when to leave it out.
+After a bill like this, everybody wants to save everywhere, today. Some of that saving costs more than it brings.
 
 ### When to use it
+
+"Which one do we switch on first?" asks Seema.
+
+"Counting," you say. "It's the only one with the word 'always' and no condition."
+
+"And the others?"
+
+"They each need a reason. It stands after the word 'when'."
 
 - **Unit economics and token budgets: always, from the first day in production.** They are cheap once traces record token counts and a "resolved" signal.
 - **`llm-token-limit` per tenant: whenever more than one customer, partner or team shares a deployment,** which is almost always.
@@ -792,6 +806,12 @@ Saving money can lower quality. Here you learn when each control helps and when 
 
 ### Hard boundaries and limitations
 
+"Which of these surprised us?" asks Anita.
+
+"The second one from the end," says Suresh. "We stopped waiting, but the model didn't stop writing. We paid for answers that nobody read."
+
+Read the table with that question. Each line is a surprise that somebody can have on a weekend:
+
 | Boundary | What it means for you |
 |---|---|
 | Prompt cache needs 1,024+ tokens and an identical prefix | One changing byte early in the prompt defeats it. |
@@ -812,7 +832,7 @@ Saving money can lower quality. Here you learn when each control helps and when 
 
 ## Metrics, datasets and thresholds
 
-You work through unit costs, cache hit rates, routing savings and a cost gate in CI.
+Now we calculate. Do the first division yourself. Seema will do it too.
 
 ### Unit economics, with worked numbers
 
@@ -861,7 +881,7 @@ That is a 56% cut per resolved ticket with better quality, the result you show a
 
 `budget compliance = requests within their input budget ÷ all requests`
 
-Gate: **≥ 99%** per route per day. The other 1% allows really long questions, which are recorded and reviewed weekly. For agent runs:
+Gate: **≥ 99%** per route per day. The other 1% allows really long questions, which are recorded and reviewed weekly. For example, a customer pastes a whole email thread with a shop. For agent runs:
 
 `run budget breach rate = runs stopped by the step or token budget ÷ all runs`
 
@@ -916,7 +936,9 @@ Now the part most teams skip: **the cost of a false hit** (a wrong answer from t
 
 Here `p_false` is the share of hits where the cached answer is wrong for the new question. If `p_false` is 1% at a limit of 0.10, the cache gives a wrong answer to 0.31% of the route's customers, about **1,500 customers a month**.
 
-For a question about fees or dispute deadlines, that is not acceptable, however much money it saves.
+"So we save $1,580 a month," says Seema, "and 1,500 people hear a wrong fee?"
+
+"At that limit, yes," says Swati. "So we don't take that limit."
 
 > **Boundary check:** the break-even maths assumes a cache hit is as good as a new answer. It carries risk, and the maths cannot price a wrong fee told to a customer. First decide the acceptable false-hit rate, with compliance. Then accept whatever saving that limit gives.
 
@@ -974,7 +996,9 @@ Here, (0.0120 − 0.0017) ÷ 0.0120 = **86%**. Very many requests would have to 
 - safety defect rate 0%;
 - and a gate only for cascades: **escaped error rate ≤ 1%**. These are small-model answers that passed the cheap checks but fail Groundedness or Relevance.
 
-The escaped error rate is the cascade's real risk. If the cheap checks let bad answers through, the saving is false.
+"86% is far away," says Nikhil. "So we can't lose."
+
+"Not money," says Swati. "But a bad answer that looks good never moves up. Nobody sees it, except the customer." That's the escaped error rate, and it's the cascade's real risk.
 
 > **Boundary check:** these unit costs are averages per route. A rare question that moves up *and* has a huge context can cost many times the average. Track the 95th percentile cost per conversation as well as the mean, because retry storms and growing context appear there first.
 
@@ -992,7 +1016,7 @@ And you have not yet checked whether its escaped error rate stayed under 1%.
 
 - **Retry amplification** = model calls tried ÷ real requests. Healthy: ≤ 1.05. The weekend peaked at 9.4 on Pulse Agent.
 - **Wasted tokens** = tokens on attempts whose result was thrown away (client timed out or retried) ÷ all tokens. Gate: ≤ 2% per route per day.
-- **429 rate by tenant**: a tenant always at its limit is either growing (raise the limit and the price) or misusing the service (check).
+- **429 rate by tenant**: a tenant always at its limit is either growing (raise the limit and the price) or misusing the service (check). For example, a small business that asks 14 questions a minute, all night long, probably isn't growing.
 - **Spillover share** on PTU routes, from the `IsSpillover` split: always above about 20% means the reserved capacity is too small for the normal load.
 
 **A real-life worked example:** retry amplification of 9.4 means each real agent request became, on average, 9.4 model calls. At a healthy 1.05, 100 requests make 105 calls. At 9.4, they make 940. Because retried calls were also bigger, the token cost grew even faster.
@@ -1008,13 +1032,13 @@ Every prompt, model or search change already runs the golden set in CI ([Chapter
 | Projected cost per resolved ticket | ≤ 110% of baseline, at current traffic mix and resolution rate | Block |
 | Prompt cache prefix stable | First 1,024 tokens hash unchanged, or change declared | Warn |
 
-The expected cost uses the golden set's token counts, last week's mix of routes in production and the current price list. It is an estimate and does not need to be exact. It needs to catch the pull request that makes the system prompt three times bigger.
+The expected cost uses the golden set's token counts, last week's mix of routes in production and the current price list. It is an estimate and does not need to be exact. It needs to catch the pull request that makes the system prompt three times bigger. For example, somebody pastes the whole fee list into it. The answers get a little better, and from now on every "thank you" carries the fee list too.
 
 > **Boundary check:** the cost gate sees the golden set, not real traffic. A change that only makes long multi-turn conversations bigger, which the golden set has few of, can pass the gate and still raise the bill. The production trend of cost per resolved ticket is the safety net.
 
 ## Azure and code implementation
 
-Now you put each control in one layer with one owner: the app or the gateway.
+Who limits, who caches, who retries? If two places answer "me", you have the next retry storm.
 
 > [!TIP]
 > Give retries one owner. Three reasonable retry layers together can cause a retry storm.
@@ -1591,6 +1615,8 @@ steps:
 
 ### Production checklist
 
+Can you do only three things this week? Take the limit per tenant, the one owner for retries, and the alert that wakes somebody. They answer the two biggest parts of that bill.
+
 - [ ] Cost per conversation and per resolved ticket on a dashboard, by tenant, route and model.
 - [ ] Token budgets per request; step and token budgets per agent run, ending in a handoff.
 - [ ] Stable prompt prefix first; prefix hash on every span; `cached_tokens` and `cache_write_tokens` charted.
@@ -1608,7 +1634,7 @@ steps:
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+Three changes that looked harmless: a tidy-up, a cheaper model and a friendly first line.
 
 > **War story:** *The cache that crossed tenants.* In month 9, a code cleanup moved the tenant `vary-by` into a shared policy piece. A typing mistake made it read a header that no longer existed. Every request became "unknown", so all tenants shared one partition. The weekly cross-tenant test (the same fee question as two tenants with different fees) caught it nine hours after the release. Twelve customers of one large partner had seen another partner's ATM fee. **Prakash** treated it as an incident that must be reported under the partner contract. The fixes: the test now runs in CI, and the gateway skips the cache whenever the tenant is "unknown".
 
@@ -1624,7 +1650,7 @@ Here you practise explaining this chapter's ideas, as you would in an interview.
 
 First, stop the damage. Read tokens per minute by tenant and route from gateway metrics (Cost Management is hours late). Then lower that tenant's limit, switch a route to the small model, or set a kill switch.
 
-Then investigate with traces. Group tokens by tenant, route, retry amplification, context size and evaluation jobs. At FinPulse, five causes explained $109K of $120K, and each needed a different control. So "we'll set a budget" alone is a warning sign in an answer.
+Then investigate with traces. Group tokens by tenant, route, retry amplification, context size and evaluation jobs. At FinPulse, four causes explained $109K of $120K, and each needed a different control. So "we'll set a budget" alone is a warning sign in an answer.
 
 **Q2. How do you decide whether to add a semantic cache, and how do you choose the threshold?**
 
