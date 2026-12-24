@@ -226,6 +226,10 @@
 .ear-glow.hear { opacity: 1; animation: ear-edge 1.8s ease-in-out infinite alternate; }
 .ear-glow.work { opacity: .8; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--h5) 70%, transparent), inset 0 0 46px color-mix(in srgb, var(--h5) 45%, transparent); }
 /* The first question, and the list of commands */
+.ear-on-btn { display: none; } .ear[data-mood="invite"] .ear-on-btn { display: block; }
+.ear[data-mood="invite"] .ear-bar > .ear-on-btn, .ear[data-mood="invite"] .ear-bar > .ear-on-btn:hover { width: auto; height: 38px; padding: 0 16px; border-radius: 99px; color: var(--bg-2); background: var(--e); white-space: nowrap; }
+.ear[data-mood="invite"] [data-e="help"] { display: none; } .ear[data-mood="invite"] .ear-orb { animation: ear-soft 2.6s ease-in-out infinite; }
+.ear[data-mood="wait"] .ear-orb::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, var(--h1) 45%, transparent); transform: scale(calc(1 + var(--lv, 0) * .75)); transition: transform .09s linear; }
 .ear-ask { position: relative; width: min(600px, calc(100vw - 16px)); max-height: calc(100dvh - var(--pl-h, 0px) - 120px); overflow-y: auto; padding: 18px 20px; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(var(--panel-2), var(--panel-2)), var(--bg); box-shadow: 0 14px 44px rgba(10, 20, 35, .32); animation: ear-in .3s ease-out; }
 .ear-ask h3 { margin: 0 34px 6px 0; font-size: 1.12rem; color: var(--strong); }
 .ear-ask p { margin: 0 0 12px; color: var(--muted); }

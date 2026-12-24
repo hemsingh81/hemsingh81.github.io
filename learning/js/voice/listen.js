@@ -26,7 +26,7 @@ ear.innerHTML = `<div class="ear-ask" hidden></div>
       <span class="ear-wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span>
       <svg class="ear-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" pathLength="1"/></svg><em class="ear-what" aria-hidden="true">?</em></button>
     <p><small class="ear-top"></small><span class="ear-text"></span></p><span class="ear-say" role="status"></span>
-    <button type="button" data-e="help" title="What can I say?" aria-label="What can I say?">?</button><button type="button" data-e="off" title="Microphone off" aria-label="Microphone off">✕</button></div>`;
+    <button type="button" class="ear-on-btn" data-e="on">Turn on</button><button type="button" data-e="help" title="What can I say?" aria-label="What can I say?">?</button><button type="button" data-e="off" title="Close, microphone off" aria-label="Close, microphone off">✕</button></div>`;
 const glow = document.createElement("div"); glow.className = "ear-glow"; glow.setAttribute("aria-hidden", "true");
 document.body.append(glow, ear);
 const $ = (s) => ear.querySelector(s), bars = [...ear.querySelectorAll(".ear-wave b")];
@@ -71,7 +71,7 @@ const choose = async (problem = "") => {
 };
 
 /* ---------- The microphone ---------- */
-let on = false, rec = null, stream = null, ctx = null, meter = null, tape = null, from = 0, fails = 0, lastUse = 0, dictate = "", offer = "", held = false, named = false, wakeT, quietT, job = 0;
+let on = false, rec = null, stream = null, ctx = null, meter = null, tape = null, from = 0, fails = 0, lastUse = 0, dictate = "", offer = "", held = false, named = false, wakeT, quietT, hintT, no = false, job = 0;
 const beep = (hz) => { if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime; o.frequency.setValueAtTime(hz[0], t); o.frequency.setValueAtTime(hz[1], t + 0.09); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.26); };
 // The bars move with your voice; without a sound track (Safari) they move by themselves
 const level = () => {
@@ -81,25 +81,28 @@ const level = () => {
   const d = new Uint8Array(meter.frequencyBinCount); meter.getByteFrequencyData(d);
   bars.forEach((b, k) => { const v = d.slice(5 + k * 16, 21 + k * 16).reduce((a, x) => a + x, 0) / 16 / 255; b.style.transform = `scaleY(${(0.18 + v * 0.95).toFixed(2)})`; });
 };
-// The page itself notices that somebody speaks: clearly louder than the last seconds. Only then the sound goes to the speech
-// service, half a second late (tape), so the first word isn't lost. A lesson that plays gets quiet at the same moment (duck)
-let past = [], up = 0, duckT, till = 0, began = 0, over = false, was = "";
-const wave = new Float32Array(1024), DELAY = 0.5;
+// The page itself notices that somebody speaks: clearly louder than the sound of the last seconds (the lesson, a fan). Only then the
+// sound goes to the speech service, half a second late (tape), so the first word isn't lost. A lesson that plays gets quiet too (duck)
+let past = [], loud = [], heard = [], duckT, till = 0, began = 0, over = false, was = "", still = 0;
+const wave = new Float32Array(1024), DELAY = 0.5, LONG = 7000;
 const gate = () => !!meter && cfg.wake !== false, near = (yes) => ear.classList.toggle("near", yes);
-const nobody = () => { till = 0; near(false); if (mood === "hear" || mood === "work") return; const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ } };
+const nobody = () => { if (till && Date.now() - began >= LONG) { past = past.concat(heard).slice(-90); } till = 0; near(false); if (mood === "hear" || mood === "work") return; const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ } };
 setInterval(() => {
-  if (!on || !gate()) return;
-  meter.getFloatTimeDomainData(wave); const v = Math.sqrt(wave.reduce((a, x) => a + x * x, 0) / wave.length), now = Date.now(), loudest = Math.max(0.012, Math.max(0, ...past) * 1.3);
-  if (state !== was) { was = state; past = []; }                                   // the lesson started or stopped: other sounds now
-  if (mood === "hear" || mood === "work") { up = 0; till = 0; return; }
-  if (till) { if (v > loudest) till = Math.min(began + 12000, Math.max(till, now + 1800)); if (now > till) nobody(); return; }
-  if (past.length > (state === "play" ? 14 : 8) && v > loudest) {
-    if (++up < 2) return;
-    up = 0; began = now; till = now + 3200; over = state === "play"; near(true); listen();
+  if (!on || !meter) return;
+  meter.getFloatTimeDomainData(wave); const v = Math.sqrt(wave.reduce((a, x) => a + x * x, 0) / wave.length), now = Date.now();
+  ear.style.setProperty("--lv", Math.min(1, Math.sqrt(v * 6)).toFixed(2));          // the ring round the microphone moves with every sound
+  still = v < 1e-6 ? still + 1 : 0;
+  if (still === 90 && mood === "wait") show("wait", "I get no sound from your microphone. Is it switched on?");
+  if (!gate()) return;
+  if (state !== was) { was = state; past = []; loud = []; }                        // the lesson started or stopped: other sounds now
+  if (mood === "hear" || mood === "work") { loud = []; till = 0; return; }
+  const usual = [...past].sort((a, b) => a - b)[Math.floor(past.length * 0.9)] || 0, more = v > Math.max(0.006, usual * 1.5);
+  if (till) { heard.push(v); if (more) till = Math.min(began + LONG, Math.max(till, now + 1800)); if (now >= till) nobody(); return; }
+  loud.push(more); loud = loud.slice(-5); past.push(v); past = past.slice(-90);
+  if (past.length > 14 && loud.filter(Boolean).length > 2) {
+    loud = []; heard = []; began = now; till = now + 3200; over = state === "play"; near(true); listen();
     if (over) { duck(true); clearTimeout(duckT); duckT = setTimeout(() => duck(false), 2800); }
-    return;
   }
-  up = 0; past.push(v); if (past.length > 90) past.shift();
 }, 45);
 const openMic = async () => {
   // Chrome can listen to our own sound track: with it, the browser takes the voice of the lesson out of the sound
@@ -119,18 +122,19 @@ const listen = () => {
     if (r !== rec || e.error === "no-speech" || e.error === "aborted") return;
     if (/not-allowed|audio-capture/.test(e.error)) return trouble("The microphone isn't allowed. Click the icon beside the web address and allow it, then try again.");
     if (e.error === "language-not-supported" && cfg.mic === "local") { off(); return choose("The language pack isn't on this computer yet. You can try again, or choose the other way:"); }
-    if (++fails > 3) trouble(e.error === "network" ? "No connection to the speech service. Try again later." : "This browser can't understand speech at the moment.");
+    if (++fails > (e.error === "network" ? 1 : 3)) trouble(e.error === "network" ? "No connection to the speech service. Try again later." : "This browser can't understand speech at the moment.");
   };
   r.onend = () => { if (r !== rec) return; rec = null; if (on) setTimeout(listen, 150 + fails * 600); };      // it ends by itself after a silence
   try { const track = tape && tape.getAudioTracks()[0]; if (track) r.start(track); else r.start(); } catch (e) { rec = null; if (++fails > 3) trouble("This browser can't understand speech at the moment."); else setTimeout(listen, 500); }
 };
 const deaf = () => { const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ } if (cfg.wake !== false) setTimeout(listen, 120); };     // forget what was said so far
-const trouble = (t) => { off(true); show("what", "Voice control", t); ear.hidden = false; setTimeout(() => { if (!on && ask.hidden) { ear.hidden = true; show("off"); } }, 7000); };
+const trouble = (t) => { no = true; off(true); show("what", "Voice control", t); ear.hidden = false; setTimeout(() => { if (!on && ask.hidden) { ear.hidden = true; show("off"); } }, 12000); };
+const denied = (e) => e.name === "NotFoundError" ? "I found no microphone." : /system/i.test(e.message) ? "Your computer doesn't let the browser use the microphone. On a Mac: System Settings, Privacy & Security, Microphone, switch your browser on." : "The microphone isn't allowed. Click the icon beside the web address and allow it, then try again.";
 const start = async () => {
   if (cfg.mic !== "local" && cfg.mic !== "cloud") return choose();
   shut(); ear.hidden = false; show("work", "Starting the microphone…");
-  try { await openMic(); } catch (e) { return trouble(e.name === "NotFoundError" ? "I found no microphone." : "The microphone isn't allowed. Click the icon beside the web address and allow it, then try again."); }
-  on = true; fails = 0; lastUse = Date.now(); btn.setAttribute("aria-pressed", "true"); level();
+  try { await openMic(); } catch (e) { return trouble(denied(e)); }
+  on = true; still = 0; cfg.ear = "on"; save(); fails = 0; lastUse = Date.now(); btn.setAttribute("aria-pressed", "true"); level();
   if (cfg.wake === false) { attend(false); } else { idle(); listen(); }
 };
 const off = (keep) => {
@@ -174,6 +178,7 @@ const hear = (results) => {
     else if (mood !== "hear") for (const a of last) { const k = weakAt(a.transcript, over && till > 0); if (k >= 0) { said = a.transcript; at = k; break; } } }
   if (mood !== "hear") {
     if (final) from = results.length;
+    if (at < 0 && final && !over && mood === "wait" && cfg.wake !== false && text) { show("wait", `I heard “${text.slice(-60)}”. Start with`, "“Hey Hem”"); clearTimeout(hintT); hintT = setTimeout(() => { if (on && mood === "wait") idle(); }, 4000); }
     if (at < 0 || cfg.wake === false || state === "play" && items[i] && wakeAt(items[i].say) >= 0) return;
     if (final) from = results.length - 1;
     attend(true);
@@ -199,7 +204,7 @@ const work = async (cmd, others = []) => {
   if (!c) return unknown(cmd);
   show("work", LABEL[c.do] || "Working on it…", cmd);
   const was = held, [r] = await Promise.all([act(c, was), new Promise((ok) => setTimeout(ok, 750))]);
-  if (my !== job) return; if (r.off) { off(); return goOn(); }
+  if (my !== job) return; if (r.off) { no = true; off(); return goOn(); }
   if (r.stay && !r.offer) held = false;
   offer = r.offer || "";
   if (r.help) help(); else if (!ask.hidden && c.do !== "nothing") shut();
@@ -218,13 +223,15 @@ const after = (r, my) => {
 };
 
 /* ---------- Buttons, the key m, and when it goes off ---------- */
+// Switched off by you: it doesn't come back or ask again by itself, only with the button in the player
+const quit = () => { cfg.ear = "off"; save(); off(); goOn(); };
 const talk = () => { if (!on) return start(); if (mood === "hear") { idle(); return goOn(); } deaf(); attend(false); };
-btn.addEventListener("click", () => { if (on && cfg.wake === false) talk(); else if (on) { off(); goOn(); } else if (!ask.hidden) off(); else start(); });
+btn.addEventListener("click", () => { if (on && cfg.wake === false) talk(); else if (on) quit(); else if (!ask.hidden) off(); else start(); });
 ear.addEventListener("click", (e) => {
   const b = e.target.closest("button, input"); if (!b) return; const a = b.dataset.e;
   if (b.dataset.say) { shut(); if (state === "play") { held = true; pause(); } return work(b.dataset.say); }
   if (a === "talk") talk(); else if (a === "help") { if (ask.hidden) help(); else shut(); } else if (a === "shut") shut();
-  else if (a === "off") { off(); goOn(); } else if (a === "where") { const h = held; off(); held = h; choose(); }
+  else if (a === "on") start(); else if (a === "off") quit(); else if (a === "where") { const h = held; off(); held = h; choose(); }
   else if (a === "wake") { cfg.wake = b.checked; save(); idle(); if (cfg.wake) listen(); }
   else if (a === "cloud") { cfg.mic = "cloud"; save(); start(); } else if (a === "local") local();
 });
@@ -239,4 +246,14 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { if 
 setInterval(() => { if (on && state !== "play" && mood === "wait" && Date.now() - lastUse > REST) off(); else if (state === "play") lastUse = Date.now(); }, 20000);
 const here = () => { btn.hidden = !SR || !PAGES.includes(location.hash.slice(1).split("/")[0]) && !on; };
 addEventListener("hashchange", here); here();
+// A lesson with voice control: the bar asks to turn the microphone on. Once you did that, it comes on by itself when the lesson plays
+const invite = async () => {
+  if (!SR || on || no || cfg.ear === "off" || document.hidden || !ask.hidden) return;
+  const there = PAGES.includes(location.hash.slice(1).split("/")[0]);
+  if (mood === "invite") { if (!there) { ear.hidden = true; show("off"); } else if (state !== "play" || cfg.ear !== "on") return; }
+  if (!there || mood !== "off" && mood !== "invite") return;
+  if (state === "play" && cfg.ear === "on" && cfg.mic) { let p = {}; try { p = await navigator.permissions.query({ name: "microphone" }); } catch (e) { /* it can't tell */ } if (on) return; if (p.state === "granted") return start(); }
+  if (mood === "invite") return; show("invite", "The microphone is off", "Talk to this lesson: “Hey Hem”"); ear.hidden = false;
+};
+setInterval(invite, 700);
 window.LabEar = { hear, work, help, state: () => ({ on, mood, held }) };      // for checks from the console

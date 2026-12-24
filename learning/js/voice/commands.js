@@ -8,7 +8,7 @@ const WAKE = new RegExp(`(?:^|[^a-z])(?:(?:hey|hay|hei|heya|ok|okay)[ ,.!-]+(?:$
 export const wakeAt = (text) => { let at = -1; for (const m of text.matchAll(WAKE)) at = m.index + m[0].length; return at; };
 
 // Weaker forms ("he have", "hey I'm", "he hemopen"): they count only when a real command follows
-const WEAK = /(?:^|\s)(?:(?:hey|he|hay|hi|who)[ ,.!-]+(?:have|i'm|i am|am|hand|and|hey|then|him|hum|hen|end|en)[ ,.!-]+|(?:hey|he|hay|hi)[ ,.!-]+(?:hem|ham)(?=[a-z]{2,}))/gi;
+const WEAK = /(?:^|\s)(?:(?:hey|he|hay|hi|who)[ ,.!-]+(?:have|i'm|i am|am|hand|and|hey|then|him|hum|hen|end|en)[ ,.!-]+|(?:hey|he|hay|hi)[ ,.!-]+(?:hem|ham)(?=[a-z]{2,})|(?:jai|jay|jaya)[ -]*(?:hind|bheem|bhim|him|hem)[ ,.!-]+|(?:him|hem) (?:him|hem)[ ,.!-]+)/gi;
 // While the lesson is quiet because somebody speaks, the start of "Hey Hem" may be lost ("hem skip this topic", "him slower")
 const LOOSE = /(?:^|\s)(?:hem|ham|him|hum|hymn|hen|them|'em|em|am|have|hey|m)[ ,.!-]+/gi;
 export const weakAt = (text, loose = false) => {
