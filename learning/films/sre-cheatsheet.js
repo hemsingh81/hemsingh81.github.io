@@ -1,31 +1,37 @@
 LabFilm.kit("sre-cheatsheet", `
 # sre-cheatsheet | ⏳ | Lunch break: / four minutes a month
 @title 🍛 ⏳
-- A shop promises to be open almost always. So how long may the owner eat lunch? {hop 2}
+- A tea stall is open 99.9 percent of the time. How long may lunch take? {hop 2}
+@scene office | Vikram, CTO ; Kiran, SRE lead
+- The sales director has a big customer, and a small wish. {sign 99.9% ➡️ 99.99%}
+- It's only one more nine! Everybody nods. {hop vikram}
+Kiran: And how many minutes is that? {clear} {look kiran}
+- Silence. Somebody looks for a calculator. {table 📱☕}
+Vikram: I say that number every week. And I don't know. {look vikram}
+@bars Allowed failure in 30 days | 99% = 432 = 432 min | +99.9% = 43.2 = 43 min | +99.99% = 4.3 = 4 min 19 s
+- Kiran opens one page. 99 percent is about seven hours. {hot 1}
+- 99.9 is 43 minutes. {show 2}
+- And one more nine? Four minutes. For the whole month. {show 3} {hot 3}
 @stall
-r: In a meeting, somebody always asks for more. 99.9% isn't enough. Make it 99.99! {sign 99.9% or 99.99%?}
-j: Why not? It's only one more nine.
-p: Percent, percent! Tell me in minutes. How long may I close my stall? {table 🍛⏰}
-r: That's the best question in the whole meeting.
-@place 1 | 😌 99.9% | +😰 99.99%
-- Take a month of 30 days. With 99.9%, you may fail for 43 minutes. {num 43.2 | minutes a month}
-- With one more nine, only 4 minutes are left. For the whole month. {show 2} {num 4.3 | minutes a month}
-- This allowed time has a name: the error budget. {bubble 2 No lunch!} {sign Error budget: allowed failure}
-@map a 📟 Alarm > b 🏃 Wake up > c 🔍 Look > d 🔧 Repair
-- Now think of one bad night. The alarm rings, and a person wakes up. {a>b ring!}
-- She looks for the problem, and repairs it. Four minutes are gone very quickly. {b>c} {c>d} {no d}
-@decide The boss wants 99.99% | 🎯
-- Now you. Your boss wants 99.99% for the payment page. What do you say?
-A Yes, of course = Then one bad night breaks the promise. B is better: show the minutes first.
-B* Show the minutes first = Good choice! 4.3 minutes a month. Now everybody talks about the real promise.
-C No, impossible = Perhaps it's possible, but it asks a lot. B is better: show the minutes first.
-@compare 🎯 Higher promise | 🧾 It costs
-- Customers see fewer failures. {left Fewer failures}
-- But repair must be almost automatic, and you have less room for changes. {right Repair in minutes} {right Less room for change}
-- Turn the percent into minutes before you promise. {rule Turn the percent into minutes, | before you promise.}
-@lesson ⏳ | 99.9% is 43 minutes a month. | 99.99% is about 4 minutes. | Can you eat that fast?
-r: Three nines give you 43 minutes a month.
-j: Four nines give you about 4. I'll never say "only one more nine" again.
-p: Four minutes for a month of lunches? Then I promise less, and eat more! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: Four minutes? That isn't lunch. That's one spoon! {table 🍛🥄}
+j: And if you can't find the spoon, the month is over!
+@time Minute 0 📟 Ring | +Minute 2 👀 Look | +Minute 4 ⏳ Empty | +Minute 10 🔧 Repair
+- One bad night, nothing works. Anjali's phone rings. {hot 1}
+- After two minutes, she has read the numbers. {show 2}
+- After four, the whole month is used up. {show 3} {no 3}
+- And only now, the team chooses a repair. {show 4}
+@decide The big customer wants 99.99% | 🎯
+- Now you. What do you say to the sales director?
+A Yes, that sounds good = Then one bad night breaks the promise. C is better: show the minutes first.
+B No, that's impossible = Perhaps it's possible, but it costs much more. C is better: show the minutes first.
+C* Show the minutes first = Good choice! Now everybody talks about the same thing.
+@scene office | Kiran, SRE lead ; Vikram, CTO
+- The sales director looks at the last row for a long time. {sign ⏳ 4 min 19 s}
+Kiran: To take back a bad release, we need longer than that. {look kiran}
+Vikram: Then we promise 99.9. That one we can keep. {sign ✅ 99.9%}
+- Say it in minutes, before you promise. {rule Say it in minutes, | before you promise.}
+@lesson 🍛 | 99.9% is 43 minutes. | 99.99% is about 4. | Count before you promise
+r: Three nines are 43 minutes a month. Four nines are about 4.
+p: So I promise a little less, and I eat with a spoon! {hop thing}
+- On the page, five promises stand in one table, already in minutes.
 `);

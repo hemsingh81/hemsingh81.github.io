@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How PulsePay went from 400 ignored alerts a night and a 2% error leak nobody noticed for three days to a handful of actionable pages a week, by alerting on symptoms rather than causes, measuring how fast the error budget burns, pairing a long window with a short one, handling low-traffic services, enforcing owners and runbooks on every page, and implementing it all with Azure Monitor log search alerts, managed Prometheus rules, Grafana alerting and Bicep.
 ---
 
-This chapter shows how to send fewer alerts that matter more. You'll learn about **burn rate**, which is how fast you are using up your allowed failures. It matters, because a team that gets hundreds of alerts will miss the important one.
+A phone lies face down next to a bed. Only for one hour. It has buzzed 151 times since midnight, and nobody needed help. After this chapter, you can build alerts that deserve to wake a person. They use **burn rate**, which is how fast you are using up your allowed failures.
 
 ## Learning objectives
 
@@ -64,7 +64,7 @@ You will build the alerts in four ways at PulsePay:
 
 ## The 3:00 AM outage
 
-This story shows an alert system that everyone has stopped trusting. Hundreds of messages arrive, while a real problem goes unseen for days.
+Nobody trusts the alerts any more. The alerts don't know that, so they keep coming.
 
 ### Month 3, Tuesday 01:40: the mute button
 
@@ -143,6 +143,10 @@ The checkout SLO, agreed in month 2, is **99.9% availability over 30 days**. Tha
 - 20 × 74 / 720 gives roughly **two months of error budget in three days**.
 - This does not even count Tuesday's payments incident.
 
+Kiran looks at her own result and calculates it again.
+
+"Two months of budget," she says. "In three days. With a green dashboard."
+
 Nobody had to guess if this mattered. The SLO said it did. The alerts were just not asking the SLO.
 
 ### The alert audit
@@ -211,9 +215,11 @@ flowchart LR
 
 *Every old rule went through this check in week 1 of the rebuild. Most ended up on a dashboard, a few became tickets, and the pages were built again from nothing.*
 
+For example, "CPU over 80 percent" fails at the first question. No shopper has ever felt a busy CPU on a pod that still answers in time.
+
 ## How it works under the hood
 
-This section builds the method step by step. You start with symptoms and the error budget, then add burn rate, windows and good alert habits.
+Start with a smoke alarm. From there, the way goes over the error budget, its speed and two windows to the habits that keep the phone quiet.
 
 > [!IMPORTANT]
 > Page a person only for symptoms that hurt users, measured against an SLO. Put causes on dashboards or in tickets.
@@ -263,13 +269,13 @@ There is a second benefit. Nobody had written an alert for "a library upgrade ch
 
 **In plain English:** page people about what customers experience (failed or slow checkouts, late payouts). After the page, use the inside numbers (CPU, memory, queue depth) to find out why.
 
-The comparison is not perfect. A smoke alarm only knows "smoke" or "no smoke". A good symptom alert also knows **how much** and **how fast**. The rest of this chapter is about that.
+But a smoke alarm only knows "smoke" or "no smoke". A good symptom alert also knows **how much** and **how fast**. The rest of this chapter is about that.
 
 **A worked example: what happened to the 400.** This is the week-1 sorting of an average night's alerts:
 
 | Old alert (per night) | Symptom or cause? | New home |
 |---|---|---|
-| CPU over 80% per pod (118) | Cause | Dashboard; autoscaling already handles it |
+| CPU over 80% per pod (118) and memory over 75% (52) | Cause | Dashboard; autoscaling already handles it |
 | Pod restarted (64) and probe flapping (27) | Cause | Dashboard; a ticket if one pod restarts all night |
 | Same alert per replica (55) | Duplication | Aggregated by service, then re-triaged |
 | Queue length over a fixed number (41) | Cause | Replaced by the payouts completion SLO |
@@ -298,7 +304,7 @@ The time view is for leaders. Burn-rate alerts use the event view, because a par
 
 **In plain English:** the error budget is the number of failures the SLO allows this month. Spend it on releases and experiments, or lose it to incidents, but do not spend more than you have.
 
-**The everyday analogy:** a monthly mobile data plan. You can watch videos on the train or download a game. The plan does not care how you use it, only if you run out before the month ends. The comparison is not perfect. A data plan resets on a fixed date. A rolling 30-day budget comes back slowly, as old failures leave the window.
+**The everyday analogy:** a monthly mobile data plan. You can watch videos on the train or download a game. The plan does not care how you use it, only if you run out before the month ends. But a data plan resets on a fixed date. A rolling 30-day budget comes back slowly, as old failures leave the window.
 
 **A worked example: Tuesday's SQL incident, seen two ways** (illustrative traffic). One in five checkouts failed for 57 minutes.
 
@@ -346,7 +352,7 @@ For checkout, the SLO allows 0.1% errors:
 
 **In plain English:** burn rate shows how many times faster than "normal" you are failing. 1 means you will use the budget exactly by the end of the window. 10 means ten times faster.
 
-The comparison is not perfect. A car's display reacts at once. A burn rate is always measured over a window, so it is behind reality by the length of that window. That delay is why the next sections use two windows.
+But a car's display reacts at once. A burn rate is always measured over a window, so it is behind reality by the length of that window. That delay is why the next sections use two windows.
 
 **A worked example: Tuesday at 03:12.**
 
@@ -455,7 +461,7 @@ The final design keeps the good precision of the long window. It adds more than 
 
 You want the alarm that rings soon for a real break-in, and stops when the house is safe.
 
-> **Boundary check:** multi-window, multi-burn-rate is the best general design, but it is not perfect. By design, it misses a problem that never uses 2%, 5% or 10% of the budget. It also still pages for a short, sharp outage that ended five minutes ago (see the Watch out! below). These are trade-offs that you choose, not bugs.
+> **Boundary check:** multi-window, multi-burn-rate is the best general design, but it has gaps. By design, it misses a problem that never uses 2%, 5% or 10% of the budget. It also still pages for a short, sharp outage that ended five minutes ago (see the Watch out! below). These are trade-offs that you choose, not bugs.
 
 > **Mini-challenge:** someone wants to keep the old "error rate over 5% for 10 minutes" rule next to the new burn-rate rules, "just in case". Is there a case where it fires and the fast-burn page does not?
 >
@@ -594,6 +600,10 @@ Take a problem that starts suddenly at burn rate *B* when everything was quiet b
 
 Every rule fires when its window has used its share of the budget (2%, 5% or 10%), at any burn rate. The worse the problem, the faster the page. In real life, add the check interval and the data delay to these numbers.
 
+"43 minutes for the leak?" asks Pankaj. "That's slow."
+
+"Last time, we needed three days," says Kiran. "And for a total outage, it's about one minute. The bigger the fire, the faster the bell."
+
 **In plain English:** the worse the problem, the sooner the alert fires, and you can calculate exactly how soon.
 
 **A worked example: how long it really takes to detect the leak.** The table says 43 minutes for burn rate 20 on the fast page. In production, add the pipeline:
@@ -698,13 +708,13 @@ flowchart TB
 
 Maths gives you good conditions. Hygiene (good habits) makes sure the page actually helps. PulsePay has three rules that must be met by any alert that pages a person:
 
-1. **Actionable.** A person must do something now that a machine cannot. If the right answer is "wait and see", it is not a page. If the right answer is always the same command, run the command automatically.
+1. **Actionable.** A person must do something now that a machine cannot. If the right answer is "wait and see", it is not a page. If the right answer is always the same command, run the command automatically. For example, nobody should get up at 03:00 to type a line that a script can type.
 2. **Runbook.** Every page has a link to a runbook. It says what the alert means, how to check it, what to try first and when to ask for more help. No runbook, no page. A page without a runbook is a puzzle delivered at 3 AM.
 3. **Owner.** Every rule has a label for the team that owns it, and that team gets the page. "Platform" is not a default owner for application symptoms.
 
 A few more rules come from these three:
 
-- **One alert per symptom, not per copy.** Add up by service, not by pod.
+- **One alert per symptom, not per copy.** Add up by service, not by pod. For example, one problem on 12 copies is one alert, not 12.
 - **Severity decides where it goes.** Pages go to the on-call phone. Tickets go to the team's task list. Nothing goes only to a shared Slack channel.
 - **Every alert links to its dashboard**, already filtered to the service and time range.
 - **Alerts are code.** Rules are stored in a repository, change through pull requests, and are released by the pipeline. A rule made in the portal at 2 AM during an incident gets a pull request the next morning, or it is deleted.
@@ -775,6 +785,10 @@ stateDiagram-v2
 
 In Prometheus the states are `inactive`, `pending` and `firing`. In Azure Monitor, alerts have a **monitor condition** (fired or resolved). They also have a separate **alert state** that people set (new, acknowledged, closed). Alert processing rules stop notifications during planned maintenance.
 
+"I've pressed acknowledge," says Anjali. "So now it's resolved?"
+
+"No," says Manoj. "Now the alert knows that you're awake. It's resolved when the errors stop."
+
 **In plain English:** an alert moves through a few states (waiting, firing, acknowledged, resolved). The settings for these moves decide if it flaps, stays too long or goes quiet at the wrong time.
 
 > **Boundary check:** a suppression window (a quiet period) hides notifications. It does not stop the budget from being used. If planned maintenance hurts users, the budget still pays, and the weekly review should see it. Suppress only what you planned, and only for as long as you planned.
@@ -829,7 +843,7 @@ The second number is **percentage of pages that needed action**, with a target o
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn where burn-rate alerting works well and where it doesn't. It also covers what the method costs you.
+Burn-rate alerts need two things: an SLO and enough traffic. Where one of them is missing, the method makes noise again.
 
 ### When to use it
 
@@ -839,7 +853,7 @@ Here you learn where burn-rate alerting works well and where it doesn't. It also
 
 ### When NOT to use it
 
-- **Burn-rate rules for each merchant.** PulsePay has tens of thousands of merchants. One rule per merchant creates a huge number of series (high cardinality): thousands of time series and checks. It also alerts for a merchant whose only checkout that night failed. Put merchant error rates on a dashboard panel of the top N. If contracts require it, watch large merchants with one group SLO, "top 50 merchants by volume".
+- **Burn-rate rules for each merchant.** PulsePay has tens of thousands of merchants. One rule per merchant creates a huge number of series (high cardinality): thousands of time series and checks. And it's noisy. For example, a small shop has one checkout all night, it fails, and a person wakes up. Put merchant error rates on a dashboard panel of the top N. If contracts require it, watch large merchants with one group SLO, "top 50 merchants by volume".
 - **Five nines on a service that cannot respond in seconds.** At 99.999% over 30 days, the whole budget is about **26 seconds**. Even the fast page would need to fire, wake a person and release a fix within half a minute. That is not alerting; it is automation. If you truly need that reliability, you need automatic failover, and the alert becomes "failover happened". For everyone else, 99.999% is far too much. It gives either constant pages or a budget that is always empty.
 - **Internal parts with no users of their own.** A queue consumer, a cache, a sidecar (helper container). Their failures show as symptoms on the user-facing SLO. Give them dashboards and capacity tickets, not their own pages.
 - **SLO dashboards that only look good.** A green "99.97% this month" tile on the office screen is a report that comes too late. The burn rate is the tool to watch.
@@ -852,7 +866,7 @@ Here you learn where burn-rate alerting works well and where it doesn't. It also
 - **Log search alert frequency, lookback and price.** Log search alerts run a query on a schedule over a past period (lookback). The shortest frequency, the longest lookback and the price per rule all have limits that change. Check the current docs. A 3-day lookback over raw `AppRequests` every 5 minutes is expensive and may be longer than allowed. For long windows, use data summed in advance (Prometheus recording rules, or a summary table).
 - **Moving a table to the Auxiliary plan stops its alerts.** If your SLI query reads a table, that table must stay on the Analytics plan. This is exactly the trap in [Chapter 6](#sre-azure-monitor).
 - **Label cardinality on the SLI metric.** Keep only service, route template, method and status class as labels on `http.server.request.duration`. A `merchant_id` label on the SLI metric repeats the month-1 explosion of series.
-- **The alert system can fail silently.** If the rule engine, the action group or the paging link breaks, every alert goes quiet and the dashboards look calm. Run a **dead man's switch**: an alert that always fires. A separate monitor pages if it *stops* arriving.
+- **The alert system can fail silently.** If the rule engine, the action group or the paging link breaks, every alert goes quiet and the dashboards look calm. Run a **dead man's switch**: an alert that always fires. A separate monitor pages if it *stops* arriving. For example, the signal came all day and doesn't come at 02:00. Then the silence itself wakes somebody.
 - **Burn-rate alerts do not replace an error budget policy.** If nothing changes when the budget runs out, the pages become a different kind of noise. The policy is in [Chapter 4](#sre-slos).
 
 > **Mini-challenge:** the sales director asks for a burn-rate page for each big company (enterprise) merchant, "so we know before they do". There are 50 such merchants. What do you build instead?
@@ -867,7 +881,7 @@ Here you learn where burn-rate alerting works well and where it doesn't. It also
 
 ## Templates, formulas and queries
 
-These are ready-made formulas and documents you can reuse. They help you write alerts the same way every time.
+Copy these, and every alert looks the same, no matter who wrote it. At 3 AM, that helps more than a clever idea.
 
 ### The formula card
 
@@ -902,6 +916,10 @@ Every SLO gets one row per rule. You paste the raw thresholds into the queries.
 | | | Ticket | 3 d / 6 h | 1 | 0.5% | Payments backlog |
 | Merchant experience 99.5% (grouped) | 0.5% | Fast page plus at least 10 bad | 1 h / 5 m | 14.4 | 7.2% | Merchant on-call |
 | | | Ticket | 3 d / 6 h | 1 | 0.5% | Merchant backlog |
+
+"Checkout pages at 1.44%, and payouts only at 7.2%," says Amit. "Are payouts less important?"
+
+"No, they have a bigger allowance," says Kiran. "0.5% instead of 0.1%. The speed that wakes you is the same: 14.4."
 
 > **Try this yourself:** fill in the three rows for one of your own services. If a threshold looks silly for its traffic, you have found a low-traffic service or an SLO that is too strict.
 
@@ -1017,6 +1035,10 @@ The incident roles, severity table and status-page rules that this runbook point
 
 (Illustrative numbers from the PulsePay story.)
 
+"You deleted 12 rules, and that's good news?" asks Vikram.
+
+"Very good news," says Manoj. "The oldest one watched a service that we closed in year one."
+
 ### KQL: the burn-rate report
 
 This query feeds the SLO table on the leadership and team dashboards. For each window, it shows the error rate and burn rate of `checkout-api`. It reads `AppRequests` in `law-pulsepay-prod`, the workspace-based Application Insights table. It uses `sum(ItemCount)`, so it stays correct if sampling is ever turned on.
@@ -1060,7 +1082,7 @@ Two notes.
 
 ## Azure and code implementation
 
-This section builds the alerts with Prometheus rules, log search alerts, Grafana and Bicep. It ends with the results before and after.
+The same three rules appear here in Prometheus, in log search alerts, in Grafana and in Bicep. At the end, you see what changed for the people on call.
 
 ### The alerting architecture at a glance
 
@@ -1621,7 +1643,7 @@ The bigger change is in how people work. In release reviews, Divya now asks "how
 
 ## War stories
 
-These stories show how alerts can fail you. One lesson to watch for is that a rule can stop receiving data.
+The first alert stays silent, the second one rings too long, and the third one talks to nobody. In each story, look for the small thing that would have helped.
 
 > [!CAUTION]
 > A query that returns no rows can look like "no errors". Treat missing data as a problem to check.

@@ -1,34 +1,36 @@
 LabFilm.kit("sre-story", `
 # sre-story | 🏪 | The lights are on, / the door is stuck
 @title 🏪 🚪
-- The lights are on. The music plays. The shop looks perfect. But nobody can open the door! {shake 2}
+- The lights are on. The music plays. But nobody can open the door! {shake 2}
+@scene office night | Raju, fashion shop
+- Two minutes to three. A shop calls PulsePay, the company behind its payments. {sign ☎️ 02:58}
+Raju: Our big sale is running, and people can't pay!
+- The support agent looks at the screens. Everything is green. {sign 🟢 All green}
+Raju: Green? We're losing sales every minute!
+@time 02:47 🛒 It fails | +02:58 ☎️ The call | +03:32 ✅ It works
+- The first payments failed at 02:47. Nobody at PulsePay noticed. {hot 1}
+- The first one who noticed was a customer. {show 2} {1>2 11 min}
+- In the end, it took 45 minutes. {show 3} {hot 3}
+@scene home | Kavya, status page
+- Breakfast. Kavya writes the public page that says if all is well. {table 🍳📱} {sign 🟢 All is fine}
+Kavya: A shop writes that we were down last night. {shake kavya}
+Kavya: And my page said "all is fine". The whole time. {dark}
 @stall
-r: One night at PulsePay, half of the payments failed. For 45 minutes. {sign 💳 45 minutes, half failed}
-j: And the screens? They must have been red!
-r: All green. Every computer was healthy. {sign 🟢🟢🟢 All healthy}
-p: Did anybody look at the customers in the street? {table 🧍🧍🚪}
-r: No. That was the whole problem.
-@map a 🛒 Shopper > b 💳 Payments > c 🏦 Bank
-- A shopper wants to pay. The payment service asks the bank. {a>b pay} {b>c may I?}
-- That night, a small change left only 4 lines to the bank, where there had been 200. {num 4 | lines, not 200}
-- So the payments waited in a long line. After ten seconds, they gave up. {hot b} {cut b>c} {no a}
-- A computer that waits isn't busy. So its light stays green. {sign 🟢 Waiting looks healthy} {ok b}
-@place 🩺 Health check | 💳 Real payment
-- The health check asked only one thing: are you on? {bubble 1 Are you on?}
-- It never asked: can a shopper pay? {bubble 2 Can I pay?} {hot 2}
-@decide Which number do you watch? | 👀
-- Now you. You may put only one number on the big screen. Which one?
-A* How many payments succeed = Good choice! If shoppers can't pay, you see it at once.
-B How busy the computers are = That night, they were calm and green. A is better: count the payments that succeed.
-C How many computers are on = All of them were on. A is better: count the payments that succeed.
-@compare 🖥️ Machine's view | 🧍 Shopper's view
-- The machine says: I'm on, and I'm calm. {left I'm on} {left I'm calm}
-- The shopper says: I can't pay. Only this view counts at night. {right I can't pay!}
-- The price: you must agree what a good payment is, and measure it. {right Agree what is good}
-- Measure what customers feel, not what machines feel. {rule Measure what customers feel, | not what machines feel.}
+r: Every computer was on, and calm. That's what they measured. {sign 🖥️ On and calm}
+p: Lights on, music on. Did nobody try the door? {table 🏪🚪}
+@decide One number for the big screen | 📺
+- Now you. The wall has room for one big number. Which one?
+A How busy the computers are = That night, they were calm. B is better: count the payments that succeed.
+B* Payments that succeed = Good choice! When shoppers can't pay, you see it at once.
+C How many computers run = All of them were running. B is better: count the payments that succeed.
+@scene office night | Raju, fashion shop
+- Month eight. Payments are slow again, and Raju takes the phone. {table ☎️}
+- But Kavya's message is already there. {sign 📣 We see it. We're on it.}
+Raju: They told me before I could ask! {hop raju}
+- Now PulsePay watches the payments, too. {rule Measure what customers feel, | not what machines feel.}
 @lesson 🏪 | Green can be wrong. | Count what customers can do. | Try the door yourself
 r: Green lights can be wrong.
-j: So I count the customers who get through the door.
-p: Lights on, music on, door stuck. No wonder it was so quiet! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: So I count the people who get through the door.
+p: Lights on, music on. No wonder it was so quiet in there! {hop thing}
+- On the page, you meet everybody who was awake that night.
 `);

@@ -1,32 +1,36 @@
 LabFilm.kit("sre-postmortems-chaos", `
 # sre-postmortems-chaos | 🏺 | The broken vase / under the carpet
 @title 🏺 🤫
-- A child breaks a vase. Last time, there was shouting. So this time, the pieces go under the carpet. {shake 1}
-@stall
-r: After a big failure at PulsePay, a report was written. It said: human error, and a name. {sign 📄 Cause: human error}
-j: But he did make the change. Isn't that true?
-r: It was true. But that week, a colleague kept quiet about a problem. She didn't want her name in a report. {sign 🤫 Another problem, not reported}
-p: If I shout about every broken glass, I only find the pieces with my foot! {table 🥛🦶}
-@map a 😠 Blame > b 😟 Fear > c 🤫 Hiding > d 💥 Next one
-- Blame makes people afraid. {a>b a name}
-- People who are afraid don't tell you what they saw. {b>c silence}
-- So the next failure comes without a warning. {c>d surprise!} {hot d}
-@place 1 | 👤 Who? | +🧩 What?
-- So change the question. Don't ask who did it.
-- Ask what made it look right at that moment. {show 2} {no 1}
-- He wanted to change a test system. The same line also reached the real one, and no check stopped it. {bubble 2 No check!} {hot 2}
-@decide The report needs an action | 📝
-- Now you. One wrong line stopped half of the payments. What do you write as the action?
-A Train the engineer = Next month, somebody else makes the same mistake. C is better: build a check.
-B Be more careful = Everybody was careful already. C is better: build a check that stops a wrong line.
-C* Build a check that stops it = Good choice! Now it doesn't matter who is tired at 3 in the morning.
-@compare 🧩 Ask what | 🧾 It costs
-- People tell you the truth, even about small problems. {left People tell the truth} {left The system gets better}
-- But it takes time. And each action needs an owner and a date. {right An owner and a date} {right Check that it's done}
-- Ask what, not who. Then repair the system. {rule Ask what, not who. | Then repair the system.}
-@lesson 🏺 | Blame hides the truth. | Ask what made it easy. | Look under the carpet
-r: Blame hides the truth.
-j: So I ask what made the mistake easy, and I repair that.
-p: And put the vase on a higher shelf. My carpet is full! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- A child breaks a vase. Last time, somebody shouted. So where are the pieces now? {shake 1}
+@scene home night | Anjali, on-call engineer
+- 03:07. The shops wait for their money, and nothing moves. {sign 📟 Payouts have stopped}
+Anjali: The worker says it's healthy. But it does nothing! {table 💻}
+- She starts it again. An hour later, everything runs. {sign ✅ 04:10}
+- She closes the page and writes one word. {sign ✍️ Restarted}
+- No report. So nobody knows. {dark}
+@scene office | Kiran, SRE lead ; Anjali, on-call engineer ; Pankaj, Head of Operations
+- The next day, Pankaj writes about an older failure. {sign 📄 Cause: Amit}
+Kiran: Anjali, what happened on Tuesday night? {clear} {look anjali}
+Anjali: It stopped, and I don't know why. Then I read that report.
+Anjali: I don't want to be the next name. {look anjali}
+- Pankaj reads his own page again. Every word is true. {look pankaj}
+@map a 📄 A name > b 😟 Fear > c 🤫 Silence > d 💥 Next time
+- A name makes people afraid. And then the pieces go under the carpet. {a>b} {b>c} {hot d}
+@decide Amit's one line stopped half the payments | 📝
+- Now you. It was meant for a test system. What do you write as the action?
+A* A check that stops it = Good choice! Now it doesn't matter who is tired at night.
+B Training for Amit = Then somebody else makes the same mistake. A is better: build a check.
+C No changes at night = Then the same line comes at noon. A is better: build a check.
+@map q 📬 Payouts > w ⚙️ Worker > m 💳 Money
+- Thursday, before lunch. Six people watch, and Manoj cuts the link on purpose. {cut q>w}
+- The worker stops, just like on Tuesday. And still it says: I'm healthy! {no w} {sign 💚 I'm healthy!}
+@scene control | Anjali, on-call engineer ; Kiran, SRE lead ; Pankaj, Head of Operations
+Anjali: That's it! That was my Tuesday! {hop anjali}
+Kiran: Good. Now we can repair it. {sign 🔧 A better health check}
+Pankaj: And the new rules for our reports? Put my name there. {sign ✍️ Owner: Pankaj}
+- Ask what, not who. Then test it by day. {rule Ask what, not who. | Then test it by day.}
+@lesson 🏺 | A name brings silence. | Ask what made it easy. | Look under the carpet
+r: A name in the report brings silence.
+p: And break the next vase yourself. At noon, with a broom! {hop thing}
+- On the page, you write the report that Pankaj's draft should have been.
 `);

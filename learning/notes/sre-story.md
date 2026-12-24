@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The story, the people, the list of crises and the monitoring setup behind an observability and SRE course taught through one company, plus a map of where each service's monitoring topics are on this site and what this track explains in one place.
 ---
 
-This page tells the story behind the observability and reliability track. You'll meet PulsePay, its people and the problems each chapter solves. Read it first, because every later chapter uses this story.
+It's 02:58 on a Thursday. The support phone rings at PulsePay, a payment company. The caller works for an online shop, and the shop's big sale has stopped selling. Nobody at PulsePay knows about it yet. After this page, you can tell the story of that night, and you know the people in it. You can also find the chapter for the problem on your own desk.
 
 ## Learning objectives
 
@@ -63,7 +63,7 @@ By the end, you can turn "the site feels slow" into a number, a trace and a name
 
 ## Week 1: the blackout
 
-This is the night that starts the whole course. A one-line change stops about half of all checkouts, while every dashboard stays green.
+It's your fourth day at PulsePay. The night looks like any other night.
 
 > [!IMPORTANT]
 > A service that is waiting uses almost no CPU. Calm resource graphs don't prove that users are fine.
@@ -260,7 +260,7 @@ Only 4 out of 412. And on the night of the outage, not one alert in the channel 
 
 ## The premise
 
-This section describes PulsePay and its parts. It also says why the site teaches observability in one place.
+On the bridge call, nobody could say who owns checkout. So start with what there is to own.
 
 ### What PulsePay is
 
@@ -270,6 +270,8 @@ PulsePay is a payment and checkout company for online shops in the UK and the EU
 - They send payment links by email or text.
 - They receive payouts (their money) into their bank accounts.
 - Every payment is checked for fraud before it is authorised.
+
+For example, a florist takes an order on the phone. PulsePay texts the customer a payment link, checks the payment for fraud, and pays the florist later.
 
 The company is seven years old and growing fast. It has never had an SRE team.
 
@@ -284,6 +286,14 @@ The company is seven years old and growing fast. It has never had an SRE team.
 | **Platform** | About 40 microservices on AKS and Azure Container Apps | Manoj's area: the clusters, the OpenTelemetry Collector, Grafana |
 | **Data** | Azure SQL, Cosmos DB, Azure Managed Redis, Service Bus and Event Hubs | A request can be kept waiting at each of these steps |
 
+Divya studies the drawing on the whiteboard. "So who do I call when checkout is slow?"
+
+"A checkout goes through Front Door, `checkout-api`, `fraud-svc` and `payments-svc`," says Manoj. "Then it waits for the acquirer."
+
+"I asked for one name."
+
+"So did Pankaj on Thursday," says Manoj. "Three times."
+
 PulsePay's numbers, all illustrative:
 
 | Measure | Value |
@@ -296,11 +306,19 @@ PulsePay's numbers, all illustrative:
 | Engineers | About 90, in eleven teams |
 | SRE team at the start | Kiran, and now you |
 
+Be careful with averages here. For example, a million checkouts a day is only about 12 a second. The peak is about 140. A chart of daily averages would never show you a flash sale.
+
 ### Why observability needs one home on this site
 
 Before this track, observability on this site was spread over many places. Correlation IDs are in the Services track and consumer lag in the Messaging track. Probes are in the Kubernetes track and model traces in the LLMOps track. Each one is right for its own topic. But each one explains sampling or SLOs a little differently.
 
 PulsePay's monitoring data looked the same: three tracing libraries, five log formats and two ideas of what "available" means.
+
+"Checkout was available all night," says Manoj. "Every pod was up."
+
+"About half of the checkouts failed," says Divya. "Do you call that available?"
+
+Manoj thinks about it. "My pods say yes. Your shoppers say no. We use one word for two things."
 
 The fix for both is the same. **Explain the signals, the SLO maths and the incident habits once, in one place, and let each build link to it.**
 
@@ -314,7 +332,7 @@ The fix for both is the same. **Explain the signals, the SLO maths and the incid
 
 ## Meet the cast
 
-Each person has one fixed role across the track. Knowing who cares about what will help you follow their decisions.
+Read the last column first. Most arguments in this track start there.
 
 Each person has one fixed role on every page of this track.
 
@@ -343,8 +361,6 @@ These are the people outside PulsePay. They are named only by role:
 > **Watch out!** Anjali misses a real page in month 3. She is not shown as the person who failed. Four hundred alerts a night is a system that teaches people to ignore alerts. It worked exactly as it was designed. [Chapter 5](#sre-burn-rate) redesigns the system, not Anjali.
 
 ## The crisis map
-
-This table lists the problem that opens each chapter. Use it to jump to the topic you need.
 
 Every chapter starts with an outage, a near miss (a problem that almost happened) or a bill. Here is the whole list, in story order:
 
@@ -405,7 +421,7 @@ quadrantChart
 
 ## PulsePay's telemetry estate, before and after
 
-**Telemetry** is the data a system sends out about itself. This section compares PulsePay's setup after week 1 with the setup by month 8.
+**Telemetry** is the data a system sends out about itself. PulsePay had plenty of it. It just never came together in one place.
 
 This is the whiteboard from Friday of week 1, made tidy. Every warning mark on it becomes a chapter.
 
@@ -510,6 +526,14 @@ Vikram asked for numbers, so here they are. All of them are illustrative. They a
 | Deploy frequency | Weekly, with arguments about freezes | Daily, behind a canary. Paused only when the budget is used up. |
 | First status-page update in a SEV1 | Never, or 50 minutes | Within 10 minutes |
 
+Vikram puts a finger on the third row. "Forty minutes to name one service. How long did the repair take?"
+
+"Two," says Kiran. "Amit spoke at 03:27. The old value was back at 03:29."
+
+"So we don't need faster repairs."
+
+"We need a faster answer to one question," says Kiran. "Where is it?"
+
 ### The SLO model as data
 
 Kiran's favourite whiteboard drawing is not the system design. It shows how the parts of an SLO connect, because almost every argument in month 2 came from mixing up two of these boxes.
@@ -574,8 +598,6 @@ journey
 She still gets woken up. Being on call is never free. But in month 8, every page means something. It comes with a runbook (steps to follow) link and a query, and it ends with her going back to sleep.
 
 ## The 5-step loop
-
-Every chapter follows the same five steps. Once you know them, you can find what you need quickly.
 
 Every chapter is taught with the same five steps, in the same order:
 
@@ -650,7 +672,7 @@ If you count requests instead of minutes, the number is bigger: about 170,000 fa
 
 ## The cross-link map
 
-Some topics are built in other tracks of this site. These tables show where the code is, and what this track explains.
+Some topics are built in other tracks of this site, and nobody wants to read the same thing twice.
 
 This track has one rule above all others: **explain reliability once, here, and link to the code where it is.** Sometimes a chapter touches something that another track already builds. Then it does three things:
 
@@ -687,7 +709,9 @@ flowchart LR
   sc -.->|"breach response"| c89
 ```
 
-The tables below list every topic that this track links out to. They give the exact sections, and what this track explains in one place instead of repeating. If you have read the linked section, go straight to the right-hand column in the chapter.
+Amit scrolls down and stops. "Do I have to read all of these? I only want to know why a trace ends at a queue."
+
+"Then you need one row," says Kiran. "The middle column is the code, in another track. The right column is what we explain here. If you know the code already, go straight to the right."
 
 ### Services and messaging
 
@@ -706,6 +730,8 @@ The tables below list every topic that this track links out to. They give the ex
 | **Postmortems, first pass** | [Messaging · Blameless postmortems](#messaging-operations/h-blameless-postmortems); [Messaging · The postmortem template](#messaging-operations/h-the-postmortem-template) | The full blameless method, contributing factors and actions that get done ([Ch 9](#sre-postmortems-chaos)) |
 
 ### Kubernetes and AKS
+
+For example, all six `payments-svc` pods passed their readiness probe on the outage night, and half of the shoppers couldn't pay. The first row is about that gap.
 
 | Topic | Where the platform detail is | What this track explains |
 |---|---|---|
@@ -734,6 +760,8 @@ The tables below list every topic that this track links out to. They give the ex
 | **Multi-region design** | [System Design Ch 11 · Failover and failback runbooks](#sd-multi-region/h-failover-and-failback-runbooks-split-brain-and-who-presses-the-button); [Ch 11 · DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days) | Watching two regions as one product: SLIs per region, one global SLO and the Tier 3 multi-region observability questions ([Ch 4](#sre-slos), [Tier 3](#sre-interview-tier3)) |
 
 ### Databases
+
+On the bridge call, the database team said "DTUs at 30%, fine". But a query that waits for a lock isn't busy either. For example, one long update can hold up fifty short ones, and the DTU chart stays calm.
 
 | Topic | Where the database detail is | What this track explains |
 |---|---|---|
@@ -843,7 +871,7 @@ The chart counts weeks from the outage. In the chapters, time is always counted 
 
 ## Choose your reading path
 
-You don't have to read everything in order. Pick the row that matches your role.
+You don't have to read everything in order. Pick the row that matches your role. For example, if one of your traces breaks at a queue this week, read chapter 3 today and the rest later.
 
 Start with what you need this month:
 
@@ -930,14 +958,14 @@ flowchart TB
 
 ## A promise before you begin
 
-This short section says how honest the track will be. It shows what each tool can prove and what a person must still judge.
-
 This track will not just tell you that reliability is everyone's job and stop there. It will show you exactly which number answers which question:
 
 - what the trace proves;
 - what the metric cannot prove;
 - what the SLO decides;
 - what a human must still judge.
+
+For example, a trace can prove that a call waited ten seconds. It can't tell you if that's a reason to wake Vikram.
 
 It also does not pretend that PulsePay gets everything right:
 

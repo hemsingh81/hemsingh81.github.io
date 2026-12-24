@@ -1,31 +1,39 @@
 LabFilm.kit("sre-interview-tier2", `
 # sre-interview-tier2 | 🔘 | 48,000 drawers, / one button in each
-@title 🗄️ 🔘
-- A tailor sorts his buttons by colour. Then he has a new idea: one drawer for each customer! {hop 1}
+@title 🔘 🗄️
+- A tailor sorts his buttons by colour. Now he wants one drawer for each customer. {hop 1}
 @stall
-r: At PulsePay, a small team counts payments. How many, how fast, how many failed. {sign 📊 How many? How fast?}
-j: Then count them for each shop too! It's only one more label.
-r: Somebody added that label. There were 48,000 shops. {sign 🏷️ 48,000 shops}
-p: I count my cups. I don't keep one notebook for each customer! {table 🥤📒}
-@place 1 | 🗄️ By service | +🏭 By shop
-- Every mix of labels needs its own drawer. By service and by result, that's a small cupboard. {num 54,000 | drawers before}
-- With the new label, everything is multiplied. The cupboard becomes a warehouse. {show 2} {num 3.8 million | drawers after}
+p: I count my cups. Now I also want to know who drinks them. It's only one more column! {table 🥤📒}
+r: A team at PulsePay had the same small wish. One more label: the shop. {sign 🏷️ Only one more label}
+j: That sounds easy.
+r: They had 48,000 shops.
+@place 1 | 🗄️ A cupboard | +🏭 A warehouse
+- Every mix of labels needs its own drawer. {num 54,000 | drawers before}
+- Then the shop is added, and the cupboard becomes a warehouse. {show 2} {num 3.8 million | drawers after}
 - Most drawers are almost empty. But you pay for each one. {shake 2} {bubble 2 Pay for all!}
-@decide One shop calls: payments fail | 📞
-- Now you. You need to find the problems of one single shop. Where do you put the shop's number?
-A On every counter = Then you pay for millions of drawers. C is better: write it in the notes.
-B Nowhere = Then you can't help the shop when it calls. C is better: write it in the notes.
-C* In the notes of each request = Good choice! A note is paid for once. And you can search for the shop.
+@scene office | Divya, Head of Product ; Manoj, platform engineer
+Divya: The sales team called me. Their screen says: no data. {sign 📉 No data}
+Manoj: It must open millions of drawers. It gives up before the end. {table 🗄️🗄️🗄️}
+Divya: Since when?
+Manoj: For two weeks. {look manoj}
+- They wanted to see every shop. Now they see none. {dark}
+@decide A shop calls: our payments fail | 📞
+- Now you. You want to help this one shop. Where do you write its number?
+A On every counter = Then you pay for the warehouse again. C is better: write it in the notes.
+B Nowhere = That's cheap. But the shop is on the phone, and you can't help. C is better: write it in the notes.
+C* In the notes of each payment = Good choice! One payment, one note. And you can search for the shop.
 @map a 💳 Payment > b 🔢 Counter ; a > c 📝 Notes
-- So each payment goes two ways. The counter gets only labels with few values. {a>b paid, failed}
-- The notes get the details, like the number of the shop. {a>c shop number} {hot c}
-@compare 🔢 Counters | 📝 Notes
-- Counters are cheap and quick, so they can wake you up. {left Cheap and quick} {left Good for alarms}
-- Notes know the details, but searching them is slower, and you pay for each note. {right Know the details} {right Slower to search}
-- Few values go on the counter. Many values go in the notes. {rule Few values: on the counter. | Many values: in the notes.}
-@lesson 🔘 | Labels multiply. | Details belong in the notes. | Sort buttons by colour
-r: Labels multiply, so keep them few.
-j: And the number of the shop goes in the notes.
-p: And the tailor? He's still opening drawers. My shirt has no button! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- The counter learns only: paid, or failed. {a>b paid, failed}
+- The notes keep the number of the shop. {a>c shop number} {hot c}
+- You pay for each note, too. So the alarm listens to the counter. {hot b} {rule Few values: on the counter. | Many values: in the notes.}
+@scene office | Divya, Head of Product ; Manoj, platform engineer
+Divya: Can I still see my 50 biggest shops? {table 🏬🏬🏬}
+Manoj: 50 names, and one drawer for all the others. {num 51 | drawers for the shops}
+Divya: And if I wish for one more?
+Manoj: Then I bring my calculator. {hop manoj}
+@lesson 🔘 | Labels don't add. They multiply. | Details belong in the notes. | Sort buttons by colour
+r: One more label is never only one more.
+j: So the number of the shop goes in the notes.
+p: The tailor is still opening drawers. And my shirt has no button! {hop thing}
+- On the page, you build the warehouse yourself, label by label.
 `);

@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Sixteen basic observability and SRE questions. They cover monitoring vs observability, the three signals, structured logging and metric types, traces, spans, traceparent, the OpenTelemetry API, SDK and Collector, SLIs, SLOs and SLAs, percentiles, error budget maths, KQL basics, RED and USE, health checks, good alerts and incident severity. Each has a worked PulsePay answer and follow-up questions set at 3 a.m.
 ---
 
-This page has sixteen basic interview questions about observability and SRE. Each one has a short answer, a full answer and follow-up questions. Use it to check that you can explain the basics clearly.
+"How long do shoppers wait at the checkout?" asks the interviewer. "120 milliseconds on average," says the candidate, after two seconds. The answer is quick and correct, and it doesn't help anybody.
+
+Sixteen basic questions follow, and each one has a second question behind it. Practise them, and you can say in simple words what a number shows, and what it hides.
 
 ## Learning objectives
 
@@ -19,7 +21,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 1 of the Observability and SRE interview question bank: **Q1–Q16, the basics**. Every SRE or platform interview starts here, and many candidates make mistakes here.
+This is part 1 of the Observability and SRE interview question bank: **Q1–Q16, the basics**. Every SRE or platform interview starts here.
 The interviewer wants to know one thing. **When production breaks at 3 a.m., can you find out what is wrong from the outside, using signals that you designed on purpose?**
 
 Each question gives you:
@@ -45,6 +47,10 @@ The questions cover:
 ## How to use this tier
 
 ### How answers are scored
+
+"I said p99 four times," says a candidate at the end. "Was that good?"
+
+"You never said who was waiting," says Kiran.
 
 | What they score | What it sounds like when you do it well |
 |---|---|
@@ -116,7 +122,7 @@ Anjali, the on-call engineer, already got **400 Slack alerts a night**. Vikram, 
 **Short answer:** **Monitoring** watches for failures that you expected. You decide the questions in advance (is CPU high? is the error rate over 5%?). Then you build dashboards and alerts for them.
 **Observability** is a property of the system. It means how well you can answer **new** questions about what is happening inside it. You use the data it sends out, without releasing new code.
 
-Monitoring handles problems you knew could happen. Observability handles problems you did not expect. You need both, and observability makes it cheap to add monitoring.
+Monitoring handles problems you knew could happen. Observability handles problems you did not expect. For example, nobody builds a warning light for "this pod may open only 4 connections". You need both, and observability makes it cheap to add monitoring.
 
 **Full answer:**
 
@@ -125,6 +131,10 @@ The comparison: monitoring is the warning lights on a car's dashboard. Each ligh
 PulsePay's week 1 blackout is a perfect example. The dashboards showed CPU, memory and pod restarts for 40 services. All green.
 
 Checkouts failed for 45 minutes. The dashboards answered the question someone had expected ("is a machine sick?"). They said nothing about the question that mattered: "which step in the checkout path returns errors, for which merchants, since when?".
+
+"40 services on the dashboards," says Vikram. "And still something was missing. What?"
+
+"The graph for a question that nobody had asked yet," says the candidate. "You can't draw it in advance. You can only keep the data for it."
 
 ```mermaid
 flowchart LR
@@ -261,7 +271,7 @@ In .NET you get structure with **message templates** (`"Payout {PayoutId} reject
 
 **Full answer:**
 
-The comparison: free-text logs are a diary. Structured logs are a spreadsheet. You can read a diary, but you cannot sort it by column.
+The comparison: free-text logs are a diary. Structured logs are a spreadsheet. You can read a diary, but you cannot sort it by column. For example, a diary can't tell you how many payouts failed for gold merchants, hour by hour.
 
 In week 1, PulsePay's logs looked like this:
 
@@ -362,7 +372,13 @@ flowchart LR
   B1 --> S["SLI ratio<br/>count under 800 ms divided by total"]
 ```
 
-**The bucket trap.** The SLO says p99 under **800 ms**. Suppose your histogram buckets are the common SDK defaults, which jump from 750 to 1,000 ms. Then you cannot count "requests under 800 ms" exactly; you can only estimate.
+**The bucket trap.** The SLO says p99 under **800 ms**. Suppose your histogram buckets are the common SDK defaults, which jump from 750 to 1,000 ms.
+
+"One request is in the box from 750 to 1,000," says Kiran. "Was it in time?"
+
+"I don't know," says the candidate.
+
+"Good. Nobody knows. You can only estimate."
 
 PulsePay set its own bucket limits on the duration histogram that include 800 ms. So the latency SLI is an exact ratio of bucket counts, not an estimate. Exponential (base-2) histograms make this problem smaller by creating fine buckets automatically, if your SDK and back end support them.
 
@@ -407,6 +423,10 @@ It has a span ID, a parent span ID, a name, a **kind** (server, client, producer
 **Full answer:**
 
 The comparison: a trace is a parcel's tracking history. Each span is one scan at one depot, with a time in and a time out. The tracking number is the trace ID.
+
+"Our parcel passes five depots," says Anjali. "How many traces is that?"
+
+"Five," says the candidate. Then they stop. "No. One parcel, so one trace. Five scans, so five spans."
 
 A PulsePay card checkout as a trace:
 
@@ -549,6 +569,10 @@ If the service is inside your company, the fix is a few lines of instrumentation
 
 ### Q7. Explain the OpenTelemetry API, the SDK and the Collector. Why are they separate?
 
+"Three parts, to send one number," says Vikram. "Can't a service send it directly?"
+
+"It can," says the candidate. "With one service, I'd do that. With 40, I don't want to change the address 40 times."
+
 > **The idea:** Your code asks for telemetry through the API, the SDK does the real work, and the Collector handles data outside your app. Each part can change without rewriting the others.
 
 **Short answer:** The **API** is the small set of interfaces that your code and libraries call (`Tracer`, `Meter`, the log bridge). Without an SDK installed it does nothing, so libraries can safely depend on it.
@@ -670,7 +694,7 @@ Check at start-up that the tracer provider is real, and alert on "service sends 
 - An **SLO** (objective) is the target for that SLI over a period: "99.9% over 30 days".
 - An **SLA** (agreement) is a **contract** with a customer. It promises a level and states a penalty, such as service credits (money back).
 
-The SLO is an internal engineering target and should be **stricter** than any SLA, so that you notice and act before you owe anyone money.
+The SLO is an internal engineering target and should be **stricter** than any SLA, so that you notice and act before you owe anyone money. For example, an SLO of 99.9% is missed after 43.2 bad minutes in 30 days. An SLA of 99.5% leaves you 216.
 
 **Full answer:**
 
@@ -682,6 +706,10 @@ The comparison: the SLI is what your car's speed meter shows. The SLO is the spe
 | **Owner** | Engineering | Engineering with Product | Legal and Sales, informed by engineering |
 | **PulsePay checkout** | Good checkouts / valid checkouts | 99.9% availability per 30 days, p99 under 800 ms | Whatever Sales signs, ideally less strict than the SLO |
 | **When it is missed** | It is only a number | The error budget rules start | Service credits, angry merchants, maybe questions from regulators |
+
+"Sales promised 99.99%," says Divya. "So we have an SLO, don't we?"
+
+"You have a promise," says the candidate. "Did you keep it last month?" Nobody in the room can say.
 
 PulsePay's problem in month 2 was the SLA. Sales had promised merchants **99.99%**. That is 4.32 minutes of downtime a month. The week 1 blackout alone was 45 minutes, ten times more. And engineering had no SLO at all, so nobody could tell whether the promise was kept. You fixed it in this order:
 
@@ -821,6 +849,10 @@ The standard table, per 30 days:
 
 Each extra nine makes the budget ten times smaller. That is why the sales team's promise of 99.99% was so dangerous: 4.32 minutes is shorter than most rollbacks.
 
+"So I may break the checkout for 43 minutes every month?" asks Pankaj.
+
+"You may," says the candidate. "And if only one payment in ten fails, it even lasts 432 minutes. But then you have nothing left for the next release."
+
 **Time-based and request-based.** Time-based ("the service was up for 99.9% of minutes") is easy to explain, but it treats 3 a.m. and Black Friday as equal. Request-based ("99.9% of checkouts succeeded") gives weight by real traffic, so an outage at a busy time costs more budget than one at 3 a.m.
 
 PulsePay uses request-based SLOs, and changes them into minutes only to explain them.
@@ -857,8 +889,6 @@ flowchart LR
 **Answer:** Usually wait until morning. The budget is not the only reason. Releasing at 3 a.m., with a tired on-call engineer and 5% of budget left, is risky. There is little gain for a small bug.
 
 If the bug causes errors that use budget, the answer changes: the fix *saves* budget, so release it with a canary and a rollback ready. The budget tells you how much risk you can accept.
-
-The size of the problem tells you whether the risk is worth it.
 
 **Interviewer follow-up:** *Pankaj asks why the budget isn't zero. "Why allow any failures at all?"*
 
@@ -915,6 +945,14 @@ Operator by operator:
 **The integer division trap.** `Failed / Total` with two `long` (whole number) values gives 0 for any rate under 100%. Multiply by `100.0` first, or convert with `todouble()`.
 
 **The missing bin trap.** Suppose `checkout-api` got **no** requests for 10 minutes (it was down and Front Door returned errors). Then `summarize` gives no rows for those bins, and the chart draws a straight line over the gap.
+
+Kiran points at the straight line. "What happened here?"
+
+"Nothing," says the candidate.
+
+"For ten minutes, nobody bought anything?"
+
+The candidate looks again. "Or nobody was there to count."
 
 A total outage can look like a quiet time. Use `make-series` (Tier 2) to fill gaps with zeros, and also measure availability at the edge.
 
@@ -990,7 +1028,7 @@ AppRequests
 | extend FastPct = round(100.0 * Fast / Total, 3)
 ```
 
-Why the ratio is often better: you can add it up. You can add `Fast` and `Total` over any time or any set of services and get a correct answer. You cannot add percentiles.
+Why the ratio is often better: you can add it up. You can add `Fast` and `Total` over any time or any set of services and get a correct answer. For example, 90 of 100 and then 300 of 300 make 390 of 400, so 97.5%. You cannot add percentiles.
 
 **Combining percentiles correctly.** If you need a daily p99 from data summarised per hour, store a **digest** (a compact summary of the spread), not the percentile:
 
@@ -1050,16 +1088,12 @@ Choose one source of truth for each SLO, write it down, and use the other only t
 
 > **The idea:** One checklist looks at services that handle requests, and the other looks at resources under them. The first finds what users feel, and the second helps explain it.
 
-**Short answer:** **RED** (Rate, Errors, Duration) is for **request-driven services**: how many requests per second, how many fail, how long they take. It describes what users feel. **USE** (Utilisation, Saturation, Errors) is for **resources**: CPU, memory, disks, connection pools, queues.
-
-How busy is it, how much work is waiting, is it failing? Use RED on every service's front door to detect problems, and USE on the resources underneath to explain them. Google's **four golden signals** (latency, traffic, errors, saturation) are essentially RED plus saturation.
-
 **Short answer:**
 
 - **RED** (Rate, Errors, Duration) is for **services that handle requests**: how many requests per second, how many fail, how long they take. It describes what users feel.
 - **USE** (Utilisation, Saturation, Errors) is for **resources**: CPU, memory, disks, connection pools, queues. How busy is it, how much work is waiting, is it failing?
 
-Use RED at the front of every service to notice problems, and USE on the resources underneath to explain them. Google's **four golden signals** (latency, traffic, errors, saturation) are almost the same as RED plus saturation.
+Use RED at the front of every service to notice problems, and USE on the resources underneath to explain them. For example, a pool with 20 connections is "100% used" with 1 request in the line, and also with 500. Only saturation sees the line. Google's **four golden signals** (latency, traffic, errors, saturation) are almost the same as RED plus saturation.
 
 The comparison: RED is how customers experience a restaurant (how many are served, how many send food back, how long they wait). USE is the kitchen (how busy the cooks are, how long the line of orders is, whether the oven has broken).
 
@@ -1127,7 +1161,7 @@ Errors are server errors and dead-lettered messages. Then use RED on the senders
 
 **Short answer:** A **health check** is a yes-or-no test from inside ("can this process serve?"). **Machines** use it: Kubernetes liveness and readiness probes, load balancer probes, Front Door origin health. An **SLI** is a ratio of good user events to valid ones, measured from the user's side over time.
 
-**People** use it to judge how good the service is. A health check can be green while the SLI falls sharply. This is exactly what happened in PulsePay's week 1 blackout: every pod answered `/healthz` with 200, while every card checkout failed.
+**People** use it to judge how good the service is. A health check can be green while the SLI falls sharply. This is exactly what happened in PulsePay's week 1 blackout: every pod answered `/healthz` with 200, while about half of the checkouts failed.
 
 **Full answer:**
 
@@ -1160,7 +1194,13 @@ sequenceDiagram
   Note over K,U: Every probe green, about half of checkouts failing
 ```
 
-The fix is not "make the health check deeper". A liveness probe that calls the card acquirer or the database restarts every pod when that dependency has a short problem. This turns a partial outage into a total one. The fix is to keep probes simple and honest, and alert on the SLI.
+"Then the health check must also call the bank," says Vikram.
+
+"And when the bank is slow for one minute?" asks the candidate.
+
+Vikram thinks about it. "Then Kubernetes restarts all my pods."
+
+The fix is not "make the health check deeper". That turns a partial outage into a total one, and a probe that calls the database does the same. The fix is to keep probes simple and honest, and alert on the SLI.
 
 > 🔗 **Deep dive:** the Kubernetes track explains [probes as three questions with three consequences](#k8s-pod-lifecycle/h-probes-three-questions-three-consequences).
 > It also explains [why a liveness probe that checks the database takes the whole cluster down](#k8s-pod-lifecycle).
@@ -1211,6 +1251,12 @@ Everything else should be a ticket, a dashboard, or deleted. Page on symptoms, n
 The comparison: an alert is a fire alarm. A good one sounds when there is a fire and tells you which floor. A bad one sounds every time someone makes toast. After a week everyone ignores it, including on the night of a real fire.
 
 PulsePay in month 3 had **400 Slack alerts a night**. They were CPU over 80%, single pod restarts, disk at 70%, and a jump in 4xx errors from one merchant's broken system. Anjali muted the channel to sleep.
+
+"400 messages in one night," says Anjali. "How many of them would you read?"
+
+"The first ten," says the candidate. "Then I'd mute the channel."
+
+"So did I," says Anjali. "Now tell me how we make sure that nobody has to."
 
 In the same week, a slow **2% error leak** on checkout ran for three days. The only error alert used a fixed limit of "over 5% for 10 minutes".
 On a 99.9% SLO, a 2% error rate uses the budget 20 times faster than is safe. The whole month's budget would be gone in about a day and a half. Nobody was paged.
@@ -1277,7 +1323,7 @@ And put a date in the calendar, say in four weeks, to replace them with an SLO a
 
 **Short answer:** Define three to five levels by the **harm to customers and the business**, not by the cause or by how frightening the logs look. For each level, say who is paged, who leads, how often you update the status page and who must be told.
 
-Declare a severity early, and change it freely as you learn more. A simple PulsePay scale:
+Declare a severity early, and change it freely as you learn more. For example, a SEV1 at 10:05 may be a SEV2 at 10:20, and nobody has to say sorry. A simple PulsePay scale:
 
 - **SEV1**: checkout or payouts widely down, or money or data at risk;
 - **SEV2**: a serious partial problem (one card scheme, one region, a fast SLO burn);
@@ -1314,6 +1360,14 @@ stateDiagram-v2
   Postmortem --> [*]
 ```
 
+"It was only one wrong setting," says Pankaj. "Isn't that a SEV3?"
+
+"Could people pay?" asks the candidate.
+
+"About half of them couldn't."
+
+"Then it's a SEV1. A small cause can do big harm."
+
 Week 1's blackout had no severity scale. Fifteen engineers joined because nobody knew whether it was "big", and nobody was in charge because nobody had declared anything. With the scale above, the first person who sees failing checkouts declares SEV1 with one command.
 
 The incident commander on duty is paged, and the communications person starts the status page clock.
@@ -1345,6 +1399,8 @@ Put any remaining fix work into tickets with owners, and close the incident. The
 ---
 
 ## Rapid-fire round
+
+"Put your hand over the right column," says Anjali. "If an answer needs more than ten seconds, go back to its question."
 
 | Question | One-line answer |
 |---|---|

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How trace context survives HTTP, gRPC, Azure Service Bus, Kafka and Event Hubs, outbox relays, batch consumers, scheduled jobs, database calls and the browser, when to use span links instead of parent-child, what silently breaks propagation, and how to test for it in CI and in production, told through PulsePay's missing payout.
 ---
 
-This chapter is about following one request when its work waits in a queue, a table or a schedule. You'll learn how trace context travels, where it gets lost, and how to test it. You need this, because a payment can disappear while every dashboard looks fine.
+The outbox says the payout is published. The queue says it's completed. The worker says it had no errors. And the money isn't there, and nobody can say where it stopped. After this chapter, you can follow one piece of work through queues, tables and night jobs, and test that its trail never ends too early.
 
 ## Learning objectives
 
@@ -62,7 +62,7 @@ The rules, in short:
 
 ## The 3:00 AM outage
 
-This story shows why the topic matters. PulsePay's books don't match, and one payout has no trail to follow. Read it to see how each gap in tracing slows the search.
+PulsePay's books don't match, and one payout has left no trail. Watch how much time each gap in the trace costs.
 
 ### Month 1, Thursday 03:10: the ledger that doesn't balance
 
@@ -125,7 +125,11 @@ This is the worst part. Every system says it is fine:
 
 Only the ledger saw that the money was missing, three days later.
 
-### Wednesday, found by grep: the log line that said nothing
+"What do I write to the merchant?" asks Kavya. "Your money is missing, but we have four green lights?"
+
+Nobody has a better sentence. So the search goes on.
+
+### Thursday, found by grep: the log line that said nothing
 
 They only find it at 14:30, by searching through everything. Amit gets the Service Bus message ID from the relay's debug log (luckily, the relay logged message IDs). Anjali searches 40 GB of `payout-worker` logs in Log Analytics for anything within one second of the receive. Among 9,000 lines she finds one warning:
 
@@ -214,7 +218,7 @@ The goal for the rest of month 1 becomes one sentence. Kiran writes it on the wh
 
 ## How it works under the hood
 
-This section explains what trace context is and how each kind of connection carries it. It starts with a simple model, then goes through HTTP, messaging, background jobs, databases and the browser.
+HTTP calls, queues, background jobs, databases and the browser each carry the context in their own way. One simple model fits all of them, so start there.
 
 > [!IMPORTANT]
 > Libraries usually carry the context over HTTP and gRPC for you. They rarely do it for your own tables and batch loops.
@@ -234,7 +238,7 @@ Every propagation bug is one of three things:
 
 **In plain English:** a trace only joins up if every piece of work knows which earlier work caused it. In a live call, this information travels by itself. When work has to wait, someone must write it down, and someone else must read it back.
 
-The comparison is not perfect. A real baton can only be in one hand. Trace context can be copied as often as you like. One payout request can write its context into an outbox row, a log line and a Kafka header at once. Each copy can start its own branch of the same trace.
+A real baton can only be in one hand, but trace context can be copied as often as you like. For example, one payout request can write its context into an outbox row, a log line and a Kafka header at once. Each copy can start its own branch of the same trace.
 
 **A worked example: the payout's three hand-offs.**
 
@@ -310,7 +314,7 @@ The important rules:
 - A research paper is in one journal, but it names dozens of other papers, from any year and any field.
 - Parents build the tree. Links are the list of sources.
 
-The comparison is not perfect. People have two parents, but a span has at most one. That limit is exactly why batches need links.
+But people have two parents, and a span has at most one. That limit is exactly why batches need links.
 
 **A worked example: one batch of 50, as data.** The new worker receives 50 messages at once:
 
@@ -362,7 +366,7 @@ Three details from production:
 
 **In plain English:** when one service calls another over HTTP, the caller adds a short header. It says "this call is part of trace X, and I am span Y". The receiver reads it and continues the same trace.
 
-**The everyday analogy:** a hospital wristband. Every department that sees the patient scans the band and adds notes to the same record. So nobody asks the patient to tell their story again. The comparison is not perfect. The wristband never changes, but `traceparent` changes at every hop. Its middle part becomes the caller's current span each time.
+**The everyday analogy:** a hospital wristband. Every department that sees the patient scans the band and adds notes to the same record. So nobody asks the patient to tell their story again. But the wristband never changes, and `traceparent` changes at every hop. Its middle part becomes the caller's current span each time.
 
 **A worked example: one header, two hops.** The trace ID stays the same. The parent part changes:
 
@@ -471,7 +475,7 @@ stateDiagram-v2
 
 **In plain English:** a message has its own life. It is created, sent, waits, is picked up, worked on and finally settled. Each step can be a span. The steps happen in different processes, at different times.
 
-**The everyday analogy:** a registered letter. You write it and give it in at the counter. It waits in a sorting office. The postman collects it, the person opens it, and someone signs for it. If any step loses the reference number, you cannot follow the letter. The comparison is not perfect. A letter is delivered once. A queued message can be delivered, abandoned and delivered again, so one "sent" can have several "received".
+**The everyday analogy:** a registered letter. You write it and give it in at the counter. It waits in a sorting office. The postman collects it, the person opens it, and someone signs for it. If any step loses the reference number, you cannot follow the letter. But a letter is delivered once, and a queued message can come back. For example, a worker abandons it twice and completes it the third time. Then one "sent" has three "received".
 
 **A worked example: the florist's payout, one operation at a time.**
 
@@ -548,7 +552,7 @@ Then the trace itself answers "where did my payout go?"
 
 **In plain English:** a Service Bus message has a small set of labels next to its body. The Azure SDK writes the trace context there when it sends, and reads it when it receives.
 
-**The everyday analogy:** the routing slip fixed to an office-mail envelope. The inside stays closed. The slip says where it came from, and anyone who holds the envelope can read it. The comparison is not perfect. The slip is filled in only if the sender's SDK has tracing on. An envelope with an empty slip looks the same as any other.
+**The everyday analogy:** the routing slip fixed to an office-mail envelope. The inside stays closed. The slip says where it came from, and anyone who holds the envelope can read it. But the slip is filled in only if the sender's SDK has tracing on. An envelope with an empty slip looks the same as any other.
 
 **A worked example: look at one message.** Here is a message on `payouts` after the fix (values shortened, illustrative):
 
@@ -599,7 +603,7 @@ Kafka consumers read in batches, so the Service Bus answer also works here: one 
 
 **In plain English:** a Kafka record has a list of headers next to its value. Trace context goes there as raw bytes, and usually only if your own code puts it there.
 
-**The everyday analogy:** a shipping list that each port reads differently. One port reads paper, the next only scans barcodes. The sender must print both, or everyone must agree on one. If not, the cargo arrives as "contents unknown". The comparison is not perfect. Kafka never loses a header on the way. The "unknown" always happens at the first or last step, in your code.
+**The everyday analogy:** a shipping list that each port reads differently. One port reads paper, the next only scans barcodes. The sender must print both, or everyone must agree on one. If not, the cargo arrives as "contents unknown". But Kafka never loses a header on the way. The "unknown" always happens at the first or last step, in your code.
 
 **A worked example: one `risk-events` record.**
 
@@ -702,6 +706,10 @@ Queues at least have a standard place for the logbook. Your own tables and jobs 
 
 The tracing addition is small: **two columns** on the outbox table, `TraceParent varchar(55)` and `TraceState varchar(512)`. Fill them from the current activity when you write the row. The relay restores the context for each row before it publishes.
 
+"Two columns?" asks Amit. "That's the whole fix?"
+
+"That's the writing half," you say. "The relay must also read them. A logbook that nobody opens is only paper."
+
 ```mermaid
 sequenceDiagram
   participant API as payments-svc request
@@ -728,7 +736,7 @@ sequenceDiagram
 
 - A fixed span name (`job reconcile-payouts`), and attributes for the run ID and the time window.
 - A link to the trigger, if the trigger has a context (a pipeline run, a scheduled message).
-- One span per item, linked to the item's stored context. When reconciliation finds a mismatch, the 03:10 page should carry a link to the payout's first trace.
+- One span per item, linked to the item's stored context. When reconciliation finds a mismatch, the 03:10 page should carry a link to the payout's first trace. For example, Anjali would have opened the florist's Monday request from her bed, with one tap.
 
 **Fire-and-forget** (`Task.Run`, a Python thread) means starting work and not waiting for it. Teams rarely plan for it.
 
@@ -773,9 +781,13 @@ Things that go wrong with database spans:
   - A comment in the SQL text, in the style of **sqlcommenter** (an OpenTelemetry project that adds `/*traceparent='00-...'*/` to queries). It shows wherever the text shows. But a different comment for each trace can make each statement look new to plan caching and Query Store. Check the docs before you use it on busy SQL Server or Azure SQL queries.
   - Whichever you choose, set it **for each unit of work**. Pooled connections (connections kept open and reused) are used again, so a value set once per connection will tag the wrong trace.
 
+Anjali looks at a 1,200 ms span. "So the query is slow?"
+
+"Somebody waited 1,200 ms," says Amit. "The span doesn't say for what. For example, it could be a lock that another screen holds. Ask the database."
+
 **In plain English:** every SQL call becomes a span with its time and (cleaned) query text. You can also put the trace ID on the database session. Then the database's own tools can point back to the trace.
 
-**The everyday analogy:** order tickets in a restaurant kitchen. The chef can see that a dish is slow. But the chef only knows which table is waiting if the ticket has the table number. The comparison is not perfect. Pooled connections are reused, like a ticket that stays on the rail. An old table number is worse than none, so set it for each unit of work.
+**The everyday analogy:** order tickets in a restaurant kitchen. The chef can see that a dish is slow. But the chef only knows which table is waiting if the ticket has the table number. But pooled connections are reused, like a ticket that stays on the rail. An old table number is worse than none, so set it for each unit of work.
 
 **A worked example: the 1.2-second lock.**
 
@@ -833,7 +845,7 @@ Some points about browsers:
 
 **In plain English:** to start the trace at the user's click, the browser must send `traceparent` to your API. Browsers treat it as a non-standard header. So the API must first say "yes, I accept that header" in a preflight.
 
-**The everyday analogy:** a visa check before a flight. The traveller carries an extra document, and the airline checks if the destination accepts it. If it is not on the list, the traveller does not fly at all. They do not arrive without the document; they do not arrive. The comparison is not perfect. A successful check is cached for `Max-Age` seconds, so frequent travellers are not checked every time.
+**The everyday analogy:** a visa check before a flight. The traveller carries an extra document, and the airline checks if the destination accepts it. If it is not on the list, the traveller does not fly at all. They do not arrive without the document; they do not arrive. But a successful check is cached for `Max-Age` seconds, so frequent travellers are not checked every time.
 
 **A worked example: break 1, before and after.**
 
@@ -925,7 +937,7 @@ The relay's poll interval (time between checks) is now a design number you can s
 
 ### What breaks propagation
 
-Every break PulsePay found belongs to one of a few groups. The services track lists the common causes in [What breaks propagation (the usual suspects)](#services-observability/h-what-breaks-propagation-the-usual-suspects). This list is for async work.
+Every break PulsePay found belongs to one of a few groups. The services track lists the common causes in [What breaks propagation (the usual suspects)](#services-observability/h-what-breaks-propagation-the-usual-suspects). The groups below are the ones you meet in async work.
 
 ```mermaid
 mindmap
@@ -969,6 +981,10 @@ Here are the 41 edges from the review, by group:
 - **Removed on the way, or never set up:** the 4 browser edges (CORS or configuration).
 - **Extract missing, because of how they work:** the 2 webhooks.
 
+"Thirteen receive loops," says Manoj. "That's the biggest group. We start there."
+
+"We start with the payout path," says Kiran. "It has only four breaks, but one of them hides the next. Thirteen repaired loops don't help the florist if the outbox still drops the baton."
+
 > **Boundary check:** the group tells you where to look, not what to do. You can never make a webhook send your context back, so it needs a link through a matching ID field. A receive loop just needs an extract. Also, fixing an outer break often shows an inner one. Once the outbox carried context, the worker's batch span became the visible break. Run the end-to-end test again after each fix.
 
 ### Testing propagation like a contract
@@ -977,7 +993,7 @@ Propagation fails silently. There is no error, no request fails, and each servic
 
 1. **Unit tests with an in-memory exporter.** Run producer and consumer in one test process. Check that the consumer's span has the producer's trace ID, and that its child spans attach to it.
 2. **An end-to-end trace test.** In pre-production, a synthetic (test) payout runs the real path from the browser to a fake bank. The test queries the trace store for the returned trace ID. It fails if any expected service is missing.
-3. **A production propagation SLI.** This is the **orphan rate**: consumer and job spans with no parent and no link, per service, per day. A library upgrade, a new queue or a proxy rule shows as a sudden jump.
+3. **A production propagation SLI.** This is the **orphan rate**: consumer and job spans with no parent and no link, per service, per day. A library upgrade, a new queue or a proxy rule shows as a sudden jump. For example, a worker that goes from 0.5% to 30% in one night has lost its baton.
 
 ```mermaid
 flowchart LR
@@ -1002,6 +1018,14 @@ flowchart LR
 
 *Three nets with different holes. Unit tests catch code mistakes. The end-to-end test catches configuration mistakes. The orphan rate catches everything else.*
 
+"My unit tests are green," says Amit. "Do I really need the slow test too?"
+
+"Does your unit test open a browser?" asks Manoj.
+
+"No."
+
+"Then it can't see break 1. That one was a CORS setting, not code."
+
 > **Try this yourself:** choose one queue in a system you know. From a test tool, send one message with a known trace ID. Then search your trace back end for that trace ID and count the services that appear. If only the producer appears, you have found your first broken edge. You have also built the start of your end-to-end test.
 
 **The everyday analogy:** smoke alarms. You press the test button (the unit test). You run a fire drill (the end-to-end test). And you have a panel that warns you when an alarm has gone quiet (the orphan rate).
@@ -1010,12 +1034,12 @@ flowchart LR
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when these techniques help, when they don't, and what they cost. Use it to avoid adding tracing work that gives you nothing.
+A context column costs a few bytes. A trace of everything costs real money. So decide first where a trail is worth it.
 
 ### When to use it
 
 - **Every synchronous call between your services**, always.
-- **Every message that carries business work.** If a customer could ask "what happened to my X?", the message needs context.
+- **Every message that carries business work.** If a customer could ask "what happened to my X?", the message needs context. For example, the florist's finance director asked it twice before 09:00.
 - **Every outbox and work table** where someone may later ask about a row. It is two columns and a few bytes per row.
 - **Every scheduled job**, as a root span with a fixed name and links to its causes.
 - **The browser**, for actions that move money: checkout, payment links and the dashboard's payout actions.
@@ -1029,6 +1053,10 @@ Here you learn when these techniques help, when they don't, and what they cost. 
 - **Do not link everything to everything.** A settlement batch made from 4,000 payouts does not need 4,000 links. Limit the links (PulsePay uses 128). Record the full count as an attribute, and keep the full list of IDs in the business data.
 - **Do not use baggage to move data around.** It goes everywhere, including to other companies. Use only short, non-sensitive keys from the allow-list.
 - **Do not build a nice-looking "service map" and say the job is done.** A map can show every service connected and still hide a problem. A consumer may start a new trace for each message. The map draws the line from the broker's dependency span, not from a connected trace. Measure the orphan rate instead.
+
+Seema has the bill open. "Be honest," she says. "If we had paid for 100% of the traces, would we have found the payout sooner?"
+
+"No," says Kiran. "The trace was cut. We'd have kept every single piece of a cut trace."
 
 ### Hard boundaries and costs
 
@@ -1058,7 +1086,7 @@ Here you learn when these techniques help, when they don't, and what they cost. 
 
 ## Templates, formulas and queries
 
-This section gives you things to reuse: a propagation contract, a message format, queries and a runbook. A **runbook** is a written list of steps to follow when something goes wrong.
+Take these with you: a propagation contract, a message format, queries and a runbook. A **runbook** is a written list of steps to follow when something goes wrong.
 
 > [!CAUTION]
 > Broken propagation is silent. No request fails and no error appears, so you have to test for it and watch for it.
@@ -1090,7 +1118,7 @@ Use this for any message PulsePay sends, with any broker:
 | `pp-schema` | Yes | `payout.requested.v3` | Lets the consumer pick a handler and a span name |
 | `pp-origin` | Yes | `payments-svc` | The producing service, for DLQ triage |
 
-The business key is your backup plan. A trace will break somewhere. Then the business key on spans, logs and messages lets one query put the story together anyway.
+The business key is your backup plan. A trace will break somewhere. Then the business key on spans, logs and messages lets one query put the story together anyway. For example, a search for `payout:po_8KQ2...` finds the spans on both sides of the break.
 
 ### Formula: queue time and end-to-end latency
 
@@ -1276,9 +1304,9 @@ The `decision_wait` is the problem for async flows. A consumer span that arrives
 
 ## Azure and code implementation
 
-Now you see the ideas as code for PulsePay's services. The examples show only the parts that pass the context along, in .NET, Python and the browser.
+In every block, look for one of two things: the line that writes the context down, or the line that reads it back. The code is for .NET, Python and the browser.
 
-PulsePay's services send OpenTelemetry data to the Collector on AKS (using OTLP). The Collector sends it to `appi-pulsepay`, which stores it in `law-pulsepay-prod`. The code below shows only the propagation parts. [Chapter 2](#sre-otel) covers the SDK, exporter and Collector set-up.
+PulsePay's services send OpenTelemetry data to the Collector on AKS (using OTLP). The Collector sends it to `appi-pulsepay`, which stores it in `law-pulsepay-prod`. You see only the propagation parts here. [Chapter 2](#sre-otel) covers the SDK, exporter and Collector set-up.
 
 A note on distributions (ready-made packages of the SDK).
 
@@ -2101,7 +2129,7 @@ This is severity 3. It creates a ticket, not a page (an alert that calls a perso
 
 ## War stories
 
-These short stories show how tracing across queues can go wrong, sometimes because of a tidy-looking fix. Read each lesson before you design your own.
+The first of these looked neat on the day it was built. Stop before each lesson and say your own first.
 
 > **War story:** *The retry that joined a three-day-old trace.* This was after the month-1 fixes. PulsePay's DLQ replay tool used each message's first context as the **parent** of the replayed process span. It looked neat.
 > Then the latency dashboard, built on trace duration, showed a p99.9 of 71 hours, because replays stretched traces over days. The tail sampler waited 30 seconds for each trace, so it also dropped the replays.

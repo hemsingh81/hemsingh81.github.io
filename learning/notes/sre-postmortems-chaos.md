@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How PulsePay replaced a postmortem that blamed a person with a blameless review that finds contributing factors and fixes to the system. It tracks action items with their own SLOs, and then tests resilience on purpose with GameDays and Azure Chaos Studio experiments (added delay, killed AKS pods through Chaos Mesh, and zone and region failover practice), each with a hypothesis, a steady state, a small blast radius and conditions for stopping.
 ---
 
-This chapter is about learning from failure. You'll write reviews that fix the system instead of blaming people, and then test your system on purpose. It matters, because an incident you don't learn from can happen again.
+Picture a document in which every sentence is true. It has a summary, a cause and four actions, and the same outage could still come back next week. After this chapter, you can write the review that would stop it. And you can plan a small failure of your own, by daylight, with a stop button in your hand.
 
 ## Learning objectives
 
@@ -60,7 +60,7 @@ This chapter ends PulsePay's story. In month 8, a draft that blames a person alm
 
 ## The 3:00 AM outage
 
-This story shows a first review that blames a person, and what that costs. It is the reason for the rest of the chapter.
+It's month 8, and the nights at PulsePay have become calm. Then comes one week with a phone at night, a careful draft and a short message.
 
 ### Month 8, Tuesday 03:07: the fix nobody reported
 
@@ -167,7 +167,7 @@ Pankaj reads it and, to his credit, says: "Put my name next to item 2. If we're 
 
 ## How it works under the hood
 
-This section explains blameless reviews first, then chaos engineering. **Chaos engineering** means causing a controlled failure to learn how your system reacts.
+You can learn from a failure after it has happened, or before. A blameless review does the first. **Chaos engineering** does the second: you cause a small, controlled failure to learn how your system reacts.
 
 > [!IMPORTANT]
 > Treat "human error" as the start of the investigation. Ask why the action made sense at the time.
@@ -212,7 +212,7 @@ In the new view, people are what keeps a complex system safe at all: they keep a
 
 **In plain English:** if people are punished for being near a failure, they stop telling you about failures. The failures continue; you just stop hearing about them until a big one arrives.
 
-Where the comparison fails: a road junction does not change while you are not looking. Software does. PulsePay releases changes every day. So a near-miss that nobody reported on Tuesday may be a different, worse failure by Friday. Hidden information gets out of date faster in software than on roads.
+But a road junction does not change while you are not looking. Software does. PulsePay releases changes every day. So a near-miss that nobody reported on Tuesday may be a different, worse failure by Friday. Hidden information gets out of date faster in software than on roads.
 
 **A worked example: what one document cost in a week.** This is what the draft that blames removed from PulsePay's view, within days of being shared:
 
@@ -222,7 +222,7 @@ Where the comparison fails: a road junction does not change while you are not lo
 | Amit approved `payments-svc` config changes | Asked to be removed from the approvers list | One of three people who understand the database layer, no longer reviewing |
 | People said on their own "I changed something, could that be it?" | Nobody has tested this yet, but people learnt the lesson | The kind of sentence that ended the blackout at 03:27 |
 
-None of these losses appears on a dashboard. That is why blame is so expensive: its cost is information that you never see.
+None of these losses appears on a dashboard. For example, no chart shows the question that Amit no longer asks in a review. That is why blame is so expensive: its cost is information that you never see.
 
 > **Boundary check:** blameless does not mean no criticism. A blameless review can, and should, say clearly that a change was risky, a runbook was ignored or a decision was poor. But it does not stop there, and it does not punish the person. The test: would the document read the same if a different, equally good engineer had been on shift?
 
@@ -321,10 +321,16 @@ The rules behind each state:
   Anyone can start one.
 - **Drafting.** One owner, usually someone close to the incident but **not** necessarily the person whose change started it. The owner builds the timeline from chat logs, deployment history and telemetry, then talks to the people involved one by one.
 - **Review.** A 45-minute meeting, led by the SRE lead or a trained facilitator. The goal is to understand more deeply, not to approve a judgement.
-- **Published.** Everyone in engineering can read it. Openness is the point.
+- **Published.** Everyone in engineering can read it. Openness is the point. For example, a colleague in another team can check whether their own worker has the same weak health check.
 - **Tracking.** Action items go into the normal task list with priorities and due dates, and they are measured.
 
-**In plain English:** a postmortem is a small project. Someone owns it, it has deadlines, it is reviewed and published, and its actions are followed until they are done.
+Anjali reads the rules twice. "Do I have to write twelve pages because I restarted a worker?"
+
+"No," you say. "Five short parts, twenty minutes, and no meeting unless somebody asks for one."
+
+"And who decides whether my night deserves a review?"
+
+"Nobody. The list decides. We don't understand that lost link, so it's an interesting near-miss."
 
 **The everyday comparison:** a hospital's regular meeting to review deaths and serious problems. Cases are chosen by clear rules, one doctor prepares the case, the department reviews it together, and changes in practice are followed. Nobody can decide in private that their own case does not need discussion.
 
@@ -506,7 +512,7 @@ flowchart TB
   E4 --> E5["5 · Training and awareness<br/>be more careful"]
 ```
 
-The higher a fix is, the more reliable it is, because it does not depend on someone remembering the right thing on a bad day. This compares the draft's actions with yours:
+The higher a fix is, the more reliable it is, because it does not depend on someone remembering the right thing on a bad day. Read the two "Level" columns first. Everything in the draft is a 4 or a 5:
 
 | Contributing factor | Draft's action | Level | Systemic action | Level |
 |---|---|---|---|---|
@@ -525,7 +531,7 @@ Notice two things. The system actions are more work at the start. And none of th
 
 **The everyday comparison:** a bread-cutting machine in a bakery. A sign saying "keep fingers clear" is training. A rule that only the head baker may use it is procedure. A cover that stops the blade when the lid opens is engineering. Only the cover works on a busy Saturday morning with a new trainee.
 
-> **Boundary check:** high-level controls cost more and can block too much. A guardrail that stops real work (a rule that rejects a valid but unusual production value) teaches people to go around it. Every guardrail needs an owner, and a written and recorded way to override it. Otherwise it becomes the next unworkable rule.
+> **Boundary check:** high-level controls cost more and can block too much. A guardrail that stops real work (a rule that rejects a valid but unusual production value) teaches people to go around it. For example, if CI refuses a higher limit an hour before a flash sale, somebody will look for another way in. Every guardrail needs an owner, and a written and recorded way to override it. Otherwise it becomes the next unworkable rule.
 
 > **Mini-challenge:** for Anjali's stopped payout-worker, sort these suggested actions by level (eliminate, guardrail, detect, procedure, training):
 > (a) "On-call to check the payouts queue after any Service Bus warning." (b) "The worker's health check reports the processor's state, and the processor restarts itself after fatal errors."
@@ -553,7 +559,7 @@ PulsePay's fix is to treat follow-through as a reliability target with its own S
 
 Three more measures keep it honest:
 
-- **Repeat-incident rate:** the share of incidents whose contributing factors match an open action from an earlier postmortem. This number shows the cost of not closing actions, and Vikram reads it.
+- **Repeat-incident rate:** the share of incidents whose contributing factors match an open action from an earlier postmortem. For example, the alert for connection pools is still an open action, and a pool fills up again. That's a repeat. This number shows the cost of not closing actions, and Vikram reads it.
 - **Action age:** the oldest open P0 and P1 items, per team.
 - **Dropped actions:** actions can be dropped, but only with a written reason and the agreement of the service owner. This is healthier than leaving them forgotten.
 
@@ -577,11 +583,11 @@ pie showData
   "Training" : 1
 ```
 
-The pie chart above shows the types of the 12 actions in the rewritten blackout postmortem. A healthy postmortem has most actions near the top of the ranking. If yours is mostly procedure and training, the review has not gone deep enough.
+Of the 12 actions in the rewritten blackout postmortem, ten are in the top three levels. A healthy postmortem has most actions near the top of the ranking. If yours is mostly procedure and training, the review has not gone deep enough.
 
 **The everyday comparison:** a family doctor writes a letter to a specialist, but the appointment is never booked. The finding was right and the plan was good. The patient comes back six months later with the same problem, because nobody owned the booking.
 
-**A worked example: follow-through in one quarter.** In months 7 to 9, PulsePay's postmortems produced 20 P0 actions, 30 P1 and 16 P2 (illustrative):
+**A worked example: follow-through in one quarter.** In months 6 to 8, PulsePay's postmortems produced 20 P0 actions, 30 P1 and 16 P2 (illustrative):
 
 | Priority | Due in the quarter | Closed on time | On-time rate | Target | Verdict |
 |---|---|---|---|---|---|
@@ -631,24 +637,30 @@ flowchart LR
 
 > **Aha!** The most valuable chaos experiment is the one where **the hypothesis fails**. You have found a real weakness, at a time you chose, with everyone watching and a stop button in your hand. That is the cheapest outage you will ever have.
 
-**In plain English:** chaos engineering means breaking a small part of your system on purpose. You watch and are ready to stop. You check that it copes the way you think it does.
+Pankaj puts down his pen. "I've spent my whole career keeping things running. Now you want to break them on purpose?"
 
-Where the comparison fails: a vaccine is always a weak dose. A fault added in production is the real thing at full strength for whatever it touches; only the *area* is small. If you kill a pod, that pod is really gone.
+"They break anyway," Kiran says. "The link was lost on a Tuesday at 02:58, and Anjali was alone. I'd like to lose it on a Thursday before lunch, with six of us in the room."
+
+"And if it gets worse than you think?"
+
+"Then anyone says 'abort', and Manoj stops it. No reason needed."
+
+But a vaccine is always a weak dose. A fault added in production is the real thing at full strength for whatever it touches; only the *area* is small. If you kill a pod, that pod is really gone.
 
 The safety comes only from the blast radius and abort conditions, not from a gentle fault.
 
-**A worked example: one experiment, from start to end.** This is the fraud delay experiment from GameDay 1. The fault, times and result are from the GameDay results above. The starting numbers are illustrative:
+**A worked example: one experiment, from start to end.** This is the fraud delay experiment from GameDay 1. The fault, times and result are from the GameDay results below. The starting numbers are illustrative:
 
 1. **Steady state:** checkout success 99.95%, p99 about 420 ms, measured over the 30 minutes before (illustrative).
 2. **Hypothesis:** if `fraud-svc` is 600 ms slower, checkout p99 stays under 800 ms, because after a 300 ms timeout it uses a score from rules only.
 3. **Add the fault:** at 11:15, a 600 ms delay on every `fraud-svc` pod.
 4. **Watch:** by 11:16, checkout p99 is 1.6 s. The timeout fires after 300 ms, but the retry policy tries three more times: 4 × 300 ms = 1.2 s spent only on fraud checks.
-5. **Abort:** Manoj stops the fault at the abort limit, and you confirm that the steady state is back before anyone continues.
+5. **Abort:** The written limit is 2 s, but the hypothesis has already failed. So Kiran says "abort", Manoj stops the fault, and you confirm that the steady state is back before anyone continues.
 6. **Learn:** the "because" part was wrong. The fix is one total time limit for the call, and running the experiment again proves it.
 
 It took twenty minutes, no merchant noticed, and you found a failure that would have turned the next real `fraud-svc` slowdown into a checkout incident.
 
-> **Boundary check:** chaos engineering only finds failures that you thought of adding. It will not find the bug that nobody imagined. A passed experiment proves strength against *that* fault, at *that* size, with *that* day's code. Systems change, so the principles say: automate and repeat.
+> **Boundary check:** chaos engineering only finds failures that you thought of adding. It will not find the bug that nobody imagined. For example, nobody in week 1 would have written a card that says "one new label empties our checkout dashboard". A passed experiment proves strength against *that* fault, at *that* size, with *that* day's code. Systems change, so the principles say: automate and repeat.
 
 **Edge cases and exceptions:**
 
@@ -786,7 +798,7 @@ The roles are like incident command, with two extra ones:
 GameDay 1's results:
 
 - **Pod kill:** steady state held. Good, and now automated as a weekly repeat test.
-- **Fraud-svc delay:** the hypothesis **failed**. `checkout-api` had a 300 ms timeout on the HTTP client, but the retry policy wrapped it with three retries. So a slow `fraud-svc` became 1.2 s of waiting. Checkout p99 reached 1.6 s within a minute. Manoj stopped the fault at the abort limit. Fix: one total time limit for the call, not a timeout per attempt. The Design Patterns track covers these patterns in its [circuit breaker, bulkhead, timeout and retry chapter](#dp-resilience).
+- **Fraud-svc delay:** the hypothesis **failed**. `checkout-api` had a 300 ms timeout on the HTTP client, but the retry policy wrapped it with three retries. So a slow `fraud-svc` became 1.2 s of waiting. Checkout p99 reached 1.6 s within a minute. Kiran didn't wait for the 2 s limit. She said "abort", and Manoj stopped the fault. Fix: one total time limit for the call, not a timeout per attempt. The Design Patterns track covers these patterns in its [circuit breaker, bulkhead, timeout and retry chapter](#dp-resilience).
 - **Payout-worker lost link:** the hypothesis **failed**, and the test repeated Anjali's Tuesday stall exactly. The worker's processor stopped after a link error it could not recover from, and never restarted. Its liveness probe (health check) only checked that the HTTP server answered. Fix: the worker now reports the processor's health to the probe and restarts the processor after fatal errors. A new SLI alert fires on "queue has messages and nothing completed for 5 minutes".
 
 Anjali's quiet restart in month 8 became a published near-miss review, a repeated fault and a fix. That is the whole system working.
@@ -979,7 +991,7 @@ Some details are important:
 - **Automatic abort is not built in.** At the time of writing, classic Chaos Studio experiments do not stop themselves when an Azure Monitor alert fires. Learn's pages about Workspaces (November 2026) describe cancelling a run, but no stop triggered by an alert either. So check the current docs before you depend on one. PulsePay builds its own: the action group of the abort alert calls a small Function that cancels the running experiment through the API. The code is later in this chapter.
 - **Error budget check.** If a service has used all its error budget for the month, no chaos experiments run on it in production. An experiment may use a small part of the budget, but not the last of it.
 - **Freeze periods.** No experiments during peak trading times (Black Friday week, for a payments company) or while any incident is active.
-- **Separate duties.** The platform team creates the experiment identity. Adding a new production target needs a pull request that the service owner approves. Developers cannot break a service they do not own.
+- **Separate duties.** The platform team creates the experiment identity. Adding a new production target needs a pull request that the service owner approves. Developers cannot break a service they do not own. For example, the payments team cannot add `fraud-svc` as a target without a yes from the fraud team.
 - **Markers.** Every experiment run writes its ID and time window onto Grafana dashboards and into a custom table in `law-pulsepay-prod`. So nobody thinks a GameDay is a real incident, and later nobody thinks a real incident was a GameDay.
 
 > **Try this yourself:** choose one claim your team makes about resilience ("we're zone-redundant", "we survive a Redis restart", "the queue consumer reconnects"). Write it as a hypothesis with a "because" part, a steady-state SLI, a blast radius and two abort conditions. If you cannot write the "because", you have found your first problem without running anything.
@@ -992,7 +1004,7 @@ Some details are important:
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when these practices help and when they are risky or wasteful.
+A long review for every small alert makes people tired. An experiment on a weak system makes an outage. So first ask whether today is the right day.
 
 > [!WARNING]
 > Never run a chaos experiment without a clear stop condition. A test that you can't stop can cause a real outage.
@@ -1002,7 +1014,7 @@ Here you learn when these practices help and when they are risky or wasteful.
 **Blameless postmortems:**
 
 - After every incident that meets your rules for one, including near-misses. Near-misses are cheaper lessons than outages.
-- When the same kind of incident keeps happening. A review of several postmortems together often finds a factor that no single review could find.
+- When the same kind of incident keeps happening. A review of several postmortems together often finds a factor that no single review could find. For example, three small incidents may all have a health check that sees only the process.
 - When a customer, regulator or board asks what happened. A good postmortem answers them better than a blame report, because it explains **why it will not happen again**.
 
 **Chaos engineering:**
@@ -1013,6 +1025,14 @@ Here you learn when these practices help and when they are risky or wasteful.
 - When you prepare for a busy period (Black Friday) or a big architecture change (a new region).
 
 ### When NOT to use it
+
+Manoj likes the new idea a little too much. "Let's switch off a whole zone tonight," he says. "Real traffic, and we tell nobody. Then we'll know the truth."
+
+"Yes, and our merchants will know it too," Kiran says. "What's normal? What do you expect, and why? When do we stop?"
+
+Manoj thinks for a moment. "One pod," he says. "On Thursday."
+
+Sometimes even one pod is too much, or the wrong tool:
 
 - **Chaos without steady-state signals.** If your dashboards show CPU and memory but not checkout success and p99, you cannot tell whether an experiment hurt users. PulsePay was like this in week 1. It is the same mistake as a **dashboard that only looks good**: lots of green, no meaning. Fix observability first.
 - **Chaos when the error budget is used up.** You would spend reliability that you no longer have. Fix the known problems first.
@@ -1037,7 +1057,7 @@ Here you learn when these practices help and when they are risky or wasteful.
 
 ## Templates, formulas and queries
 
-These are templates for reviews, actions and experiments that you can copy.
+Copy what you need: one finished review, two empty forms, and the queries that keep promises visible.
 
 ### The PulsePay week-1 blackout postmortem, complete
 
@@ -1340,7 +1360,9 @@ PostmortemFactors_CL
 | extend RepeatRatePct = round(100.0 * Repeats / Incidents, 1)
 ```
 
-Use these with care. The goal is to show leaders the follow-through, not to rank teams. A team with many open actions may simply be the team with the most incidents to learn from.
+Vikram points at the team with the most rows. "What's wrong with them?"
+
+"Perhaps nothing," Kiran says. "They may simply have had the most incidents to learn from. Use this to see late promises, not to rank teams."
 
 ### The chaos experiment card
 
@@ -1384,7 +1406,9 @@ because <the resilience mechanism we believe protects us>.
 
 ### Error-budget maths for chaos
 
-Chaos experiments in production can use a little error budget. That is acceptable, if you decide the cost in advance.
+"So you want to spend my error budget on purpose?" Divya asks. She needs it for new releases.
+
+"A little of it," you say. "And you'll know how much before we start."
 
 The checkout SLO is 99.9% per 30 days:
 
@@ -1409,7 +1433,7 @@ budget_fraction_at_risk = (exposed_traffic_share × duration_seconds × request_
 
 With 10% of traffic, 1,200 seconds, a 30-day period (2,592,000 seconds) and a 99.9% SLO: (0.1 × 1,200) ÷ (2,592,000 × 0.001) = 120 ÷ 2,592 = **4.6%**. The request rate drops out of the formula. So you can easily calculate this in your head before a GameDay.
 
-> **Boundary check:** the formula assumes average traffic, and that the experiment's failures are the only ones in that time. At the lunchtime peak, traffic is several times the average, so the same 20 minutes reaches several times as many checkouts. Use the expected traffic for the real time slot. Also subtract what this month's incidents have already used before you decide that the experiment fits.
+> **Boundary check:** the formula assumes average traffic, and that the experiment's failures are the only ones in that time. At the lunchtime peak, traffic is several times the average, so the same 20 minutes reaches several times as many checkouts. For example, at three times the average, 4.6% becomes about 14%, and the experiment no longer fits. Use the expected traffic for the real time slot. Also subtract what this month's incidents have already used before you decide that the experiment fits.
 
 > **Mini-challenge:** `payout-worker` has a 99.5% SLO over 30 days. You want to run a 15-minute experiment in production that drops the Service Bus link and affects 100% of payout processing. What share of the monthly payouts error budget is at risk if every payout in that time misses its target?
 >
@@ -1481,8 +1505,6 @@ AzureDiagnostics
 ```
 
 ## Azure and code implementation
-
-This section runs experiments with Azure Chaos Studio and related tools.
 
 Everything below is for PulsePay's production cluster `aks-pulsepay-prod-uks` in UK South, with UK West as the disaster recovery region. API versions and fault names change often in Chaos Studio, and the service is moving to a new model.
 
@@ -1992,7 +2014,7 @@ Now every SLI panel shows a shaded area during an experiment. Nobody opens an in
 
 ## War stories
 
-These short stories show what failures can teach, and how a test can go wrong. Read the lesson after each one.
+In each of these stories, somebody's command is only the beginning. Look for what was waiting behind it: a tool, a backup, a stop button.
 
 > **War story:** *The typo that was not the cause.* In 2017, a large cloud storage service in one US region was down for several hours. An engineer followed a standard written procedure and ran a command to remove a few servers. A typing mistake in the input removed far more. The provider's public summary did not stop at the typo. It looked at the tool that allowed too much capacity to be removed too fast. It looked at parts of the system that had not been fully restarted for years and took much longer than expected to recover. And it looked at a status dashboard that itself depended on the failing service. The actions were safer tools and faster recovery, not retraining one person. **Lesson:** the best public postmortems treat the human action as the start of the story. (Source: AWS, *Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region*, 2017.)
 

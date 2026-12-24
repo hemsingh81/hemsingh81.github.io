@@ -1,32 +1,38 @@
 LabFilm.kit("sre-incident-command", `
 # sre-incident-command | 🛋️ | Left! No, right! / A sofa on the stairs
 @title 🛋️ 😫
-- A sofa is stuck on the stairs. One shouts left, one shouts right. And everybody pulls. {shake 1}
+- A sofa is stuck on the stairs. Everybody wants to help. And everybody pulls. {shake 1}
 @stall
-r: One Friday, card payments became slow. 22 people joined the call. {sign 📞 22 people on the call}
-r: For fifty minutes, nobody told the customers anything. {sign 🤐 50 minutes of silence}
-j: But 22 clever people! Why did it take so long?
-p: Who said left, and who said right? {table 🛋️🗣️}
-@place 1 | 🧭 Leader | +🔧 Tech lead | +📣 Speaker | +📝 Writer
-- Nobody was in charge. So give out four jobs, right at the start. {hot 1}
-- The leader decides, but doesn't repair. The tech lead looks for the cause. {show 2} {bubble 1 I decide}
-- One tells the customers, and one writes everything down. {show 3} {show 4} {bubble 3 News!}
-@map a 🚨 Alarm > b 🧭 Roles > c 📣 First news > d 🔁 Next news
-- The first minutes follow a plan. Say that it's serious, and give out the roles. {a>b go}
-- In a very bad case, the first news goes out within 10 minutes. {b>c 10 minutes} {hot c}
-- Then news comes every 30 minutes, even if nothing is new. {c>d 30 minutes} {ok d}
-@decide The leader knows the system best | 🧭
-- Now you. You lead, and you know this system better than anybody. The cause isn't found. What do you do?
-A Repair it yourself = Then nobody watches the whole picture. C is better: keep leading.
-B Do both jobs = For five minutes, maybe. Then one job is forgotten. C is better: keep leading.
-C* Lead, and tell others what you know = Good choice! Your knowledge helps, and somebody still sees everything.
-@compare 🧭 One leader | 🧾 It costs
-- It's calm, and customers know what's happening. {left Calm work} {left Clear news}
-- But you must practise the roles before. And tired people need rest. {right Practise before} {right Rest for people}
-- Remember this. {rule One person decides. | The others do their job.}
-@lesson 🛋️ | One leads, and doesn't repair. | News comes by the clock. | Left! Only left!
-r: One person leads, and doesn't repair.
-j: And news goes out by the clock, even when it's boring.
-p: My sofa is still on the stairs. Now it's a nice place to sit! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: My brother says left, my neighbour says right. Do I need more people? {table 🛋️🗣️}
+r: I know a company that tried it with 22. {sign 📞 22 people on one call}
+@scene office night | Pankaj, operations ; Divya, product ; Vikram, CTO ; Amit, engineer
+- It's Friday evening. Card payments are slow, and all of them join the call. {sign Only 84% work}
+Pankaj: Stop everything! Go back to the old version! {hop pankaj}
+Divya: When will it work again? {hop divya}
+Vikram: Amit, what do you see? {hop vikram}
+- Amit is looking for the cause. Each question stops him again. {shake amit}
+@time 17:52 🚨 Alarm | +18:31 🔎 Cause found | +18:42 📣 First news
+- Outside, the shops wait for one sentence. {hot 1}
+- At 18:31, Amit finds the cause. Still not a word. {show 2}
+- It comes after fifty minutes. {show 3} {1>3 50 minutes}
+@place 1 | 🧭 Leader | +🔧 Repair lead | +📣 Speaker | +📝 Writer
+- So they gave out four jobs. The leader decides, and repairs nothing. {bubble 1 I decide}
+- One leads the repair, and one tells the customers. {show 2} {show 3}
+- And one writes everything down. {show 4}
+@decide You lead, and you know the system best | 🧭
+- Now you. You're the leader, and nobody knows this system better. The cause isn't found. What do you do?
+A* Lead, and say what you know = Good choice! Your knowledge helps, and somebody still sees everything.
+B Repair it yourself = Then nobody watches the clock and the customers. A is better: keep leading.
+C Do both, just this once = That works for a minute. Then one job is forgotten. A is better: keep leading.
+@scene office | Vikram, CTO ; Kiran, SRE lead
+Vikram: 22 people, and nobody in charge. {sign Monday, looking back}
+Vikram: That includes me. I made it worse. {look vikram}
+- For a moment, nobody says a word. {look kiran}
+Kiran: Next time, one person brings you the news. {sign 📣 News every 15 minutes}
+- One person decides. {rule One person decides. | Everybody else has one job.}
+@lesson 🛋️ | One leads, and doesn't repair. | News comes by the clock. | Only one says left!
+r: One person leads, and keeps their hands off the repair.
+j: And the news comes by the clock, even when nothing is new.
+p: It worked! The sofa is upstairs. But I live downstairs! {hop thing}
+- On the page, you go through the first 15 minutes, minute by minute.
 `);

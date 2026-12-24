@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: One page to keep open on call and in interviews. It has choosers for signals and sampling, cardinality rules, the OpenTelemetry Collector pipeline, SLO and burn-rate tables, a Log Analytics plan chooser, more than thirty KQL queries by task, incident roles, a postmortem outline, a list of chaos faults and quick rules.
 ---
 
-This page is a quick reference for observability and SRE work. Keep it open while you're on call, designing a system or preparing for an interview. For the full explanation of any item, read the matching chapter.
+How many minutes a month may a service fail, if it promises 99.9 percent? Everybody in the meeting uses the number, and nobody can say the minutes at once. Keep this page open for that moment, and for the one at 3:00 AM. You'll find the number, the rule or the query quickly, and a link to the chapter that explains it.
 
 ## Learning objectives
 
@@ -132,6 +132,14 @@ PulsePay's mistake in week 1, as a sum:
 
 A histogram multiplies the number again by its bucket count (value ranges). A latency histogram with 12 buckets turns 1,920 series into 23,040, which is fine. With `merchant_id`, it is a disaster.
 
+"But it's one more label," Divya says. "So it's one more series?"
+
+"No, it multiplies," Manoj says. "Each of our 1,920 series could now exist 48,000 times."
+
+"Then how do I find my one merchant?"
+
+"In the traces and the logs. There, an ID is only one more field."
+
 ### Where high-cardinality data belongs
 
 | Field | Metric label? | Span attribute? | Log field? | Why |
@@ -201,6 +209,8 @@ The two levels do different jobs:
 - The `otel-gateway` level makes that happen. Its load-balancing exporter routes by trace ID.
 
 ### Processor order
+
+Read the last column first: every place in the order has a reason. For example, a debug log is thrown away in step 5, before anybody pays for it.
 
 | Order | Processor | Level | Why it is here |
 |---|---|---|---|
@@ -302,6 +312,14 @@ Classic (non-workspace) Application Insights resources were retired on 29 Februa
 
 ## The sampling chooser
 
+"We keep ten percent of the traces and pay about ten percent of the bill," Seema says. "What's the problem?"
+
+"The failed payment that we need," Kiran says. "The SDK decides at the start, before it knows the end. So about nine of ten errors are gone too."
+
+"And tail sampling?"
+
+"It waits for the end, and then keeps every error. You pay with memory in the gateway."
+
 | Strategy | Where it runs | Decides | Keeps every error? | Cost control | Use it when |
 |---|---|---|---|---|---|
 | **Always on (100%)** | SDK | Nothing | Yes | None | Services with little traffic, or development |
@@ -359,7 +377,15 @@ A 30-day window has 43,200 minutes (720 hours). The event-based rows use PulsePa
 | **99.95%** | 0.05% | 21.6 min | 5.04 min | 43 s | 4.38 h | 15,000 |
 | **99.99%** | 0.01% | **4.32 min** (4 min 19 s) | 1.01 min | 8.6 s | 52.6 min | 3,000 |
 
-> **Aha!** Each extra nine divides the budget by ten, and usually multiplies the cost by much more. 99.99% gives you 4.3 minutes a month. That is shorter than the time PulsePay needs to roll back a release. If you cannot find and undo one bad deploy within the budget, the target is not real. [Chapter 4](#sre-slos) does this maths in front of the sales director.
+"Let's promise 99.99," the sales director says. "It's only one more nine."
+
+Kiran puts a finger on the last row. "4 minutes 19 seconds. For the whole month."
+
+"And how long do you need to roll back a release?"
+
+"Longer than that."
+
+> **Aha!** Each extra nine divides the budget by ten, and usually multiplies the cost by much more. If you cannot find and undo one bad deploy within the budget, the target is not real. [Chapter 4](#sre-slos) does this maths in front of the sales director.
 
 ### Latency and freshness SLOs as budgets
 
@@ -372,7 +398,7 @@ A latency (speed) SLO turns into a budget in the same way, when you write it as 
 
 It is better to write latency as "share of requests under a limit" than as "p99 under a limit", for two reasons:
 
-- You can add the counts across services, regions and time windows. You cannot do that with percentiles.
+- You can add the counts across services, regions and time windows. You cannot do that with percentiles. For example, 3 slow requests in one region and 5 in another are 8 slow requests. Two p99 values don't add up to anything.
 - It gives you a burn rate, so the same alerting rules work.
 
 ### SLI recipes by journey type
@@ -428,7 +454,7 @@ From *The Site Reliability Workbook*, chapter 5, Table 5-8:
 | **Page** | 6 h | 30 m | 6 | 5% | 0.6% |
 | **Ticket** | 3 d | 6 h | 1 | 10% | 0.1% |
 
-An alert fires only when **both** windows are above the burn rate. The long window proves the problem is big enough to matter. The short window proves it is still happening, so the alert stops soon after recovery.
+An alert fires only when **both** windows are above the burn rate. The long window proves the problem is big enough to matter. The short window proves it is still happening, so the alert stops soon after recovery. For example, a jump of two minutes may fill the 5-minute window. But the 1-hour window can stay low, and nobody wakes up.
 
 ### The same thresholds for other targets
 
@@ -524,6 +550,16 @@ flowchart LR
 | **Which tables** | All tables | Many Azure tables and all DCR-based custom tables; check the list for yours | DCR-based custom tables; check the current list |
 
 No prices are shown here, because plan prices differ by region and change. Compare them as higher and lower, and use your own bill.
+
+"Auxiliary is the cheapest," Seema says. "Why don't we move everything there?"
+
+"Because no alert can read it," Manoj says. "I moved one table there in month 4, and an alert went silent. Nothing warned me."
+
+"And if we don't like it, we move it back?"
+
+"After a week. So first we look for the alerts, then we move."
+
+Now follow one table from top to bottom. For example, no alert reads `ContainerLogV2`, but people search it during incidents. So it ends at Basic.
 
 ```mermaid
 flowchart TD
@@ -1318,6 +1354,10 @@ High throttling (the CPU limit holding a process back) with low average CPU is a
 | **SEV3** | Small or limited effect, with a way around it | One merchant's webhook failing; the ticket burn-rate rule firing | Owning team, in working hours | Usually not | As needed | Optional, a short review |
 | **SEV4** | No effect on merchants yet | A failing internal tool; a near miss (a problem that almost happened) | Owning team | No | No | Optional; near misses are often the best lessons |
 
+"Is this a SEV1 or a SEV2?" Anjali asks. "I'm not sure."
+
+"Then it's a SEV1," Kiran says. "We can lower it in ten minutes."
+
 Declare a high severity, and lower it later. A SEV1 that turns out to be a SEV2 costs a few people an hour. A SEV2 that was really a SEV1 costs merchants' trust.
 
 ### The incident lifecycle
@@ -1335,7 +1375,7 @@ stateDiagram-v2
   Reviewed --> [*]
 ```
 
-**Reduce the harm first, find the cause second.** Roll back, fail over, reduce load or turn off a feature flag. Any of these stops the budget loss. Understanding why can wait until merchants can take payments again.
+**Reduce the harm first, find the cause second.** Roll back, fail over, reduce load or turn off a feature flag. Any of these stops the budget loss. For example, roll back the new release now, and read its code tomorrow. Understanding why can wait until merchants can take payments again.
 
 ### The communication cadence
 
@@ -1452,7 +1492,7 @@ The Chaos Studio extension for AKS is still in preview, and you should check the
 | Fault | How in Azure | Target at PulsePay | Hypothesis (what you expect) | Stop when |
 |---|---|---|---|---|
 | **Kill pods** | AKS Chaos Mesh pod fault, service-direct | 30% of `payments-svc` pods | Checkout SLI stays above 99.9%; HPA and PDB keep capacity | 5-minute burn rate above 14.4 |
-| **Add network latency** | AKS Chaos Mesh network delay, or agent-based latency on VMs | 400 ms on calls from `checkout-api` to `fraud-svc` | Timeouts and fallbacks keep p99 under 800 ms | p99 above 1.5 s for 2 minutes |
+| **Add network latency** | AKS Chaos Mesh network delay, or agent-based latency on VMs | 600 ms on calls from `checkout-api` to `fraud-svc` | Timeouts and fallbacks keep p99 under 800 ms | p99 above 2 s for 2 minutes |
 | **Drop packets** | AKS Chaos Mesh network loss | 10% loss to Azure Managed Redis | Cache misses fall through to the database without errors | Error rate above 1% |
 | **Break DNS** | AKS Chaos Mesh DNS fault | Looking up the card acquirer's host name | Saved connections keep working; alerts name the dependency | Any checkout failure above budget |
 | **Inject HTTP errors** | AKS Chaos Mesh HTTP fault | 5% of responses from `fraud-svc` | Checkout fails open to the rules engine, as designed | Fraud decisions skipped above an agreed level |

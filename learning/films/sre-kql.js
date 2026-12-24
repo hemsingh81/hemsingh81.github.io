@@ -1,34 +1,33 @@
 LabFilm.kit("sre-kql", `
 # sre-kql | 🍞 | The dark house / and the new toaster
 @title 🏠 🍞
-- The whole house is dark. Do you take every lamp apart? Or ask one good question? {hop 1}
-@stall
-r: A big ticket sale started at night. Suddenly, only 81% of the payments worked. {sign 🎫 Only 81% can pay}
-j: Call everybody!
-r: We did that in week one. Fifteen people guessed for 45 minutes. {sign 15 people, 45 minutes}
-p: When my light goes out, I ask: the street, or only me? {table 💡🏘️}
-r: Yes! Start wide, then go narrow.
-@map a 🌍 How bad? > b 🏠 Where? > c 🔌 Which part? > d 🍞 What's new?
-- The systems write notes all the time. With KQL, you ask those notes questions. {hot a}
-- How bad is it, and where? In the payment page. {a>b payments} {hot b}
-- What was it waiting for? For the fraud check, and that was waiting for its database. {b>c fraud check} {hot c}
-- And what's new? A new version, from the evening before. That's the toaster! {c>d version 2.14.0} {no d}
-@decide You know what's new | 🍞
-- Now you. The new version is the likely cause. Payments are failing. What do you do?
-A* Go back to the old version = Good choice! First the light, then the questions. After 25 minutes, all was well.
-B Keep searching for details = Customers wait while you read. A is better: go back first, and read tomorrow.
-C Restart everything = The same problem starts again. A is better: go back to the old one.
-@place 📝 Kept note | 👥 Real requests
-- But be careful when you count. To save money, only some notes are kept.
-- So one kept note stands for several requests. Add those up. {hot 2} {bubble 1 I stand for many}
-- Counting only the notes gives a number that's too small. {no 1} {sign Don't count the notes}
-@compare 🔎 One by one | 🧾 It costs
-- Three people can read the answer. Nobody guesses. {left Three people, not 15} {left No guessing}
-- But you must write and save the questions before the bad night. {right Prepare the questions} {right Practise them}
-- Go narrow step by step, and stop when you can act. {rule Go narrow, step by step. | Stop when you can act.}
+- The whole house is dark. You can check every lamp. Or you ask one good question. {hop 1}
+@scene home night | Kiran, SRE lead
+- Two minutes before three. A huge ticket sale starts. Kiran's tea is getting cold. {table 💻🖥️🍵} {sign 🎫 The sale starts at 03:00}
+- Six times the usual traffic. And one line goes straight up. {sign 📈 6 times the traffic}
+Kiran: That's not right. {look kiran}
+@map a 🌍 How bad? > +b 🏠 Where? > +c 🔌 Which part? > +d 🍞 What's new?
+- KQL is a language for asking your logs. Start wide: how bad is it? {hot a} {sign Only 81% can pay}
+- Where? The payment page waits for the fraud check. {show b} {a>b}
+- Which part? The fraud check waits for its database. {show c} {b>c}
+- And what's new? A version from 23:30. There's the toaster! {show d} {c>d} {shake d}
+- From the whole house to one toaster. {num 11 | minutes from alarm to cause}
+@decide You've found the toaster | 🍞
+- Now you. You know what's new, but not why it hurts the database. Customers can't pay. What do you do?
+A Find out why first = That's a question for Monday, and customers can't pay now. C is better: go back first.
+B Restart everything = Then the same new version starts again. C is better: go back to the old one.
+C* Go back to the old version = Good choice! First the light, then the questions. At 03:27, all is well.
+@scene home night | Vikram, CTO
+- In another house, the CTO is awake too. He scrolls, and scrolls. {table 📱} {sign 💬💬💬 25 minutes of messages}
+Vikram: Can the shops take money? Yes or no? {look vikram}
+- So many messages. And no answer. {dark}
+@compare 👔 For Vikram | 🔎 For the engineer
+- So now there are two pages. One just says yes or no. {left Can shops take money?} {left How much may still fail?}
+- The other one asks the next question for you. {right Where? Which part?} {right What's new?}
+- Go from wide to narrow. {rule Go from wide to narrow. | Stop when you can act.}
 @lesson 🍞 | How bad? Where? What's new? | Stop when you can act. | Pull out the toaster!
 r: How bad, where, which part, and what's new?
-j: And when I can act, I stop asking.
-p: My light is back. But now I have to eat cold bread! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: And I stop when I can act, not when I know everything.
+p: I pulled it out. Now I have light, and nothing to eat! {hop thing}
+- On the page, 33 questions wait for you, ready to copy.
 `);

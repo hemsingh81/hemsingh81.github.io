@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How to turn "is it reliable?" into numbers both Product and Operations trust, by designing SLIs as good events over valid events, measuring latency with thresholds and histograms rather than averages, choosing request-based or window-based SLIs, pricing each extra nine, separating SLOs from SLAs, budgeting across dependencies, and running an error budget policy with freeze rules and release gates, computed in KQL and PromQL and kept as code, told through PulsePay's month-2 war between shipping and stability.
 ---
 
-This chapter turns "is it reliable?" into numbers that teams can agree on. You'll learn about SLIs, SLOs, SLAs and error budgets. It matters, because these numbers can settle the argument between shipping fast and staying stable.
+On one slide, a checkout takes 120 milliseconds. In one email, it takes four seconds. Both numbers are true, and each side is sure that the other one is wrong. After this chapter, you can build one number that both sides trust, and agree in a calm hour what happens when it's bad.
 
 ## Learning objectives
 
@@ -71,7 +71,7 @@ PulsePay's two most important SLOs are below. Every chapter in this track uses t
 
 ## The 3:00 AM outage
 
-This story shows two teams arguing with true numbers. Neither number shows what a shopper feels at the checkout.
+Two teams argue, and all their numbers are true. At each number, ask yourself: which shopper would feel this?
 
 ### Month 2, Tuesday 03:00: the page that proved nothing
 
@@ -86,11 +86,11 @@ She is wrong, and the system gave her no way to know.
 - In those ten minutes, a cache node in Azure Managed Redis was failing over (moving to a backup).
 - Requests that missed the cache went to Azure SQL.
 - About **one checkout in fifty** took 3 to 5 seconds.
-- A homeware shop in Manchester was running a short sale. It lost many shoppers at the payment page.
+- A homeware shop in Manchester was running a short night sale. It lost many shoppers at the payment page.
 
 None of this moved the average. None of it raised the error rate, because slow is not an error. The only signal that fired was CPU, and users do not feel CPU.
 
-By 09:00 the merchant's operations manager has emailed support: "Your checkout hung for four or five seconds all morning. Our basket abandonment doubled." (Abandonment means shoppers leaving without paying.) Kavya sends it to the operations channel with one line: "Our dashboards say 118 ms. Which of us is wrong?" Neither is wrong. That is the problem.
+By 09:00 the merchant's operations manager has emailed support: "Your checkout hung for four or five seconds last night. Our basket abandonment doubled." (Abandonment means shoppers leaving without paying.) Kavya sends it to the operations channel with one line: "Our dashboards say 118 ms. Which of us is wrong?" Neither is wrong. That is the problem.
 
 ### Tuesday 10:00: two true numbers, one war
 
@@ -117,10 +117,10 @@ Then the sales director, who is at the meeting for the first time, says somethin
 ```mermaid
 timeline
   title Month 2, the Product vs Ops war
-  section Monday
-    Flash sale : 2 percent of checkouts take 3 to 5 seconds, unseen
-  section Tuesday
+  section Tuesday night
+    02.50 : Redis failover, 2 percent of checkouts take 3 to 5 seconds, unseen
     03.00 : CPU page, acknowledged as no impact
+  section Tuesday morning
     10.00 : Ops review, 99.97 percent uptime vs a 6-week freeze request
     10.40 : The 99.99 percent contracts surface
     11.15 : Vikram asks for one number both sides trust
@@ -164,7 +164,7 @@ Divya is not happy, because PulsePay is less reliable than she thought. Pankaj i
 
 ## How it works under the hood
 
-This section defines each term and then builds a real SLO. You'll see where to measure, how to count and what a target costs.
+Four words carry this chapter: SLI, SLO, error budget and SLA. A late train is enough to explain all four.
 
 > [!IMPORTANT]
 > Don't judge latency by the average. Count how many requests finish within a set time.
@@ -199,7 +199,7 @@ flowchart LR
 
 **In plain English:** an SLO is a promise to yourselves about how often users get a good experience. Everyone agrees how to measure it. It also gives a clear amount that is allowed to go wrong. That allowance is what makes it useful: it tells you how much risk you can still take this month.
 
-The comparison is not perfect. A railway counts *trains*. So a late rush-hour train with 1,000 people counts the same as a late empty train at midnight.
+But a railway counts *trains*. So, for example, a late rush-hour train with 1,000 people counts the same as a late empty train at midnight.
 
 PulsePay's checkout SLI counts *requests*, which is more like counting passengers. Which one you count is a real design choice. It comes back below as request-based against window-based SLIs.
 
@@ -303,6 +303,10 @@ sequenceDiagram
 | Edge (Front Door logs) | Every request that reached PulsePay, including edge timeouts | Requests the browser never sent | **Primary availability and latency SLIs** |
 | Service (`checkout-api` telemetry) | Requests that reached the service | Edge timeouts, routing failures | Per-service SLOs, diagnosis |
 | Synthetic probe | One scripted path, on a schedule | Most real-world variety | Low-traffic coverage, early warning |
+
+"The numbers from `checkout-api` look better," says Amit. "Can't we take those?"
+
+"They look better because they see less," says Kiran. "For example, a shopper waits, gets a `504` from the edge and leaves. Your service may never hear about it."
 
 For a customer-facing SLO, measuring at the edge is the right default. SLIs on each service are still useful as **internal** SLOs for the team that owns the service. Dependency SLOs come from these.
 
@@ -490,8 +494,14 @@ A target is a product decision that looks like an engineering number. Use four i
 Then use three simple rules:
 
 - **Start lower than you want, and tighten later.** It is much easier to raise a target after three good months than to lower one you already promised.
-- **Not every service needs the same target.** The reports page of the merchant dashboard does not need checkout's 99.9%.
+- **Not every service needs the same target.** The reports page of the merchant dashboard does not need checkout's 99.9%. For example, a merchant who can't open a report tries again after lunch. A shopper who can't pay is gone.
 - **Fewer SLOs, taken seriously.** Two or three for each user journey. An SLO that nobody acts on is just a dashboard, not a target.
+
+"Why don't we just write 100%?" asks Divya. "I'd love that slide."
+
+"Because then you can never release again," says Pankaj. "Every release is a small risk, and your budget is zero."
+
+Divya takes a moment. It's the first time that Pankaj has argued *for* her releases.
 
 **In plain English:** choose the lowest target that keeps users happy. Check that today's system can roughly meet it. Only then ask if a higher one is worth paying for.
 
@@ -569,7 +579,7 @@ The cost grows by **multiplying**, not by adding. Each nine usually means:
 - new process (automatic release safety);
 - more people on call.
 
-It also slows new features, because every change needs more safety around it. So for most services the right answer is not "as many nines as possible". It is "the nines that users notice, and not one more".
+It also slows new features, because every change needs more safety around it. For example, a new saved-cards button waits for the same long checks as a new payment rule. So for most services the right answer is not "as many nines as possible". It is "the nines that users notice, and not one more".
 
 > **Watch out!** 99.999% ("five nines") is 26 seconds a month. Unless your users are heart pacemakers or air traffic control, a five-nines SLO for an internet service shows that nobody did the maths. Your users' own Wi-Fi and mobile networks fail much more often than that. So the extra money buys a difference they cannot feel.
 
@@ -618,6 +628,10 @@ The three big company contracts promised **99.99%** with credits. Your review wi
 2. **Tighter than the SLO.** PulsePay's own target is 99.9%. Promising 99.99% to customers means the contract is broken every time the internal target is only just met.
 3. **Tighter than the dependencies.** Several Azure services and card networks that PulsePay uses publish SLAs, or really deliver availability, below 99.99% for PulsePay's set-up. Check the current SLA documents for exact figures. The point: you cannot sell more nines than the platform below you gives, unless you have extra copies (redundancy) that you do not have yet.
 4. **Already broken.** The week-1 blackout alone was 45 minutes.
+
+"I saw 99.97% on a slide," says the sales director. "So I rounded up a little."
+
+"Nobody told you what that number measured," says Kiran. "And the little step is big. It goes from 13 minutes a month down to 4."
 
 Vikram negotiates this result:
 
@@ -911,7 +925,7 @@ mindmap
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when SLOs help, when they don't, and what they cost you.
+An SLO earns its place where people argue about reliability. Where nobody would act on it, it's only one more number to look after.
 
 ### When to use it
 
@@ -934,15 +948,21 @@ Here you learn when SLOs help, when they don't, and what they cost you.
 ### Hard boundaries and costs
 
 - **Small numbers jump around.** An SLI over 400 requests a day moves 0.25% for each failure. Use window-based SLIs or longer windows for quiet services, and do not page (call a person) on them.
-- **Measuring has a delay.** Log Analytics takes minutes to receive data. Prometheus reads at set intervals. So budget numbers are behind reality. This matters for gates: a release can start while the last incident's events are still arriving. Check again after the canary.
+- **Measuring has a delay.** Log Analytics takes minutes to receive data. Prometheus reads at set intervals. So budget numbers are behind reality. This matters for gates: a release can start while the last incident's events are still arriving. For example, the gate says yes at 10:00, and the failures from 09:58 aren't in the table yet. Check again after the canary.
 - **Rolling windows need 30 days of history.** You must keep SLI data for at least the window plus some extra. Managed Prometheus keeps data for 18 months, which is enough. In Log Analytics, you set how long each table is kept, and it is a cost talk with Seema in [Chapter 6](#sre-azure-monitor).
 - **Moving an SLI's source table to a cheaper plan can stop its alerts.** Moving a Log Analytics table to the Auxiliary plan stops the alerts on it. Keep SLI source tables on the Analytics plan, or calculate SLIs from Prometheus.
 - **SLAs are legal documents.** Ask lawyers to review the measurement rules, the exclusions and the credit maths. Keep them matched to what you can really measure.
 - **Error budget policies need support from leaders.** Without Vikram's signature, the first freeze becomes an argument and the policy dies.
 
+"So I only have to sign?" asks Vikram.
+
+"And not take it back," says Pankaj, "when Divya comes with a really good feature."
+
+"It *is* a really good feature," says Divya.
+
 ## Templates, formulas and queries
 
-These are templates and queries you can reuse to define and calculate an SLO.
+Copy what you need and put in your own numbers. The checkout column tells you if you've understood the formula.
 
 ### Formula sheet
 
@@ -1169,7 +1189,7 @@ A 30-day `increase()` over raw series is slow and expensive at query time. Calcu
 
 ## Azure and code implementation
 
-This section computes the numbers in KQL and PromQL, and keeps the SLO definitions as code.
+KQL and PromQL do the counting. The SLO definitions are code too, so a change to a target gets a review like any other change.
 
 This is the SLI pipeline at PulsePay:
 
@@ -1485,14 +1505,14 @@ Vikram reads a version for leaders. It has only panels 1 and 2 for checkout and 
 - [ ] Rolling 30-day windows. SLI data is kept for at least the window plus extra, on a plan that allows alerts.
 - [ ] Payout-type SLIs count from creation and treat silence as failure, with an overdue gauge.
 - [ ] Composite maths done for the hard dependencies of each journey. Fallbacks for soft ones are tested under load.
-- [ ] SLAs are at least one nine looser than the SLO, with a written measurement rule and legal review.
+- [ ] SLAs are clearly looser than the SLO (here 99.5% against 99.9%), with a written measurement rule and legal review.
 - [ ] Product, Operations and the CTO sign the error budget policy, with exceptions written in advance.
 - [ ] The release pipeline calculates the budget state and enforces it. Canaries judge themselves on the same SLI.
 - [ ] SLO specs are stored in the repository, checked in CI, and reviewed every quarter.
 
 ## War stories
 
-These short stories show how numbers and policies can look fine while users suffer or nobody acts. Read each lesson.
+In the first two stories, somebody looks at a good number and relaxes. In the third, nobody looks at the number any more.
 
 > [!TIP]
 > Write down every event you exclude from an SLI, and review the list.
@@ -1541,7 +1561,7 @@ Then compare it with reality. 99.99% is 4 minutes 19 seconds a month. I would ch
 If we cannot support it, the honest way is:
 
 - pay what is owed;
-- agree a new SLA at least one nine looser than the internal SLO, with a defined measurement and credit table;
+- agree a new SLA that is clearly looser than the internal SLO, with a defined measurement and credit table;
 - make a rule that sales cannot sign tighter terms without SRE approval.
 
 Building active-active multi-region to keep a promise that nobody priced is the wrong default.
@@ -1594,7 +1614,7 @@ Because failed requests are often fast. If they were counted, an outage that ret
 
 <details><summary>Answer</summary>
 
-No. The SLA must be looser, so you miss your own target and fix things before you owe credits. PulsePay's rule: at least one nine looser, unless the SRE lead approves, with a written measurement rule.
+No. The SLA must be looser, so you miss your own target and fix things before you owe credits. PulsePay's rule: clearly looser (99.5% outside, 99.9% inside), unless the SRE lead approves, with a written measurement rule.
 
 </details>
 

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why PulsePay's green dashboards hid a 45-minute checkout outage, how monitoring differs from observability, the data model, good points and weak points of structured logs, metrics, traces and continuous profiles, the series maths behind the MerchantId cardinality trap, RED and USE, wide events, and how trace IDs and exemplars join the signals into one investigation.
 ---
 
-This chapter explains the difference between monitoring and observability. You'll meet four signals: logs, metrics, traces and profiles. It matters, because green dashboards can hide a service that is failing for your users.
+PulsePay has about forty services, and every one of them is measured. CPU, memory, restarts: there's a green line for each. Fifteen engineers look at all of it, and nobody can say where the problem is. After this chapter, you know what a wall of green lines leaves out. And you can pick the log, the metric, the trace or the profile that answers your question.
 
 ## Learning objectives
 
@@ -62,7 +62,7 @@ This chapter is about the signals themselves. [Chapter 2](#sre-otel) is about cr
 
 ## The 3:00 AM outage
 
-This story goes deeper into PulsePay's 45-minute outage. Watch for the questions that nobody on the call could answer.
+Listen to what the people on the call ask each other. Every question without an answer comes back later in this chapter.
 
 ### Week 1, Thursday 02:44: a small change
 
@@ -200,7 +200,7 @@ The review found six problems. Four of them are the topic of this chapter:
 
 ### Vikram's question
 
-**Vikram**, the CTO, read the review on Friday. He called you, Kiran and two department heads into his office. **Divya**, Head of Product, wanted to know if this meant another month with no new features. **Pankaj**, Head of Operations, wanted a deploy freeze (no releases) until "the monitoring is fixed".
+**Vikram**, the CTO, read the review on Friday. He called you, Kiran and two department heads into one room. **Divya**, Head of Product, wanted to know if this meant another month with no new features. **Pankaj**, Head of Operations, wanted a deploy freeze (no releases) until "the monitoring is fixed".
 
 Vikram asked one question: "If the next outage is something none of us has imagined yet, how long will it take us to find it?"
 
@@ -217,7 +217,7 @@ The rest of this chapter is how to get there:
 
 ## How it works under the hood
 
-This section looks at each signal in turn: what it stores, what it's good at and what it costs. Then it shows how to use them together.
+There are four signals, and two questions for each one: what can it answer, and what does it cost?
 
 > [!IMPORTANT]
 > Metrics cost per series. Logs and traces cost per event. This difference drives many design choices.
@@ -238,7 +238,7 @@ Monitoring is not old-fashioned. An SLO burn-rate alert (how fast you use up you
 
 **In plain English:** monitoring is checking the things you already know can break. Observability is being able to work out what broke when you have never seen it before, using only the data the system already gives.
 
-The comparison is not perfect. People read a flight recorder after the crash, and they have weeks. Your data must answer while the outage is still running, in minutes, for a tired engineer at 3 AM. So observability also means the data is quick to search, not only recorded.
+But people read a flight recorder after the crash, and they have weeks. Your data must answer while the outage is still running, in minutes, for a tired engineer at 3 AM. So observability also means the data is quick to search, not only recorded.
 
 **A worked example: the outage, asked both ways.** These are the questions the call needed answers to, and which kind of tool could have answered them that night:
 
@@ -343,7 +343,11 @@ The failure *increased* the number of log lines at the exact moment everyone nee
 
 ### The data model underneath
 
-OpenTelemetry defines a data model (record shape) for each signal. You do not need to memorise them. But you do need to know what each record *contains*, because that is what you can search later.
+OpenTelemetry defines a data model (record shape) for each signal.
+
+"Do I have to learn all these fields?" asks Anjali, in front of the diagram.
+
+"No," says Kiran. "Just look at what each box *contains*. At 3 AM, you can only search for what's in the box."
 
 ```mermaid
 classDiagram
@@ -395,7 +399,7 @@ classDiagram
 
 *Every signal is attached to a **resource** (which service, which pod, which region). The trace ID and span ID link records from different signals.*
 
-The **resource** says "who": the service, version, environment, pod and region that produced the data. It is attached once for each group of records sent, so it is cheap to add a lot of detail; [Chapter 2](#sre-otel) covers it.
+The **resource** says "who": the service, version, environment, pod and region that produced the data. It is attached once for each group of records sent, so it is cheap to add a lot of detail; [Chapter 2](#sre-otel) covers it. For example, "`payments-svc`, production, UK South, this pod" belongs on the resource. "This checkout waited 9,870 ms" belongs in the record.
 
 **In plain English:** every piece of monitoring data answers two questions: *who* sent it (the resource) and *what* happened (the record). Trace and span IDs are the reference numbers that let you join related records.
 
@@ -526,7 +530,7 @@ This is why metrics are cheap for each data point but expensive for each series.
 
 A **histogram** counts how many measurements fell into each **bucket** (value range). Suppose the bucket limits are 50, 100, 200, 400, 800, 1,600 and 3,200 ms. A checkout that took 620 ms adds one to the 800 ms bucket. (Prometheus buckets are cumulative "less than or equal to" counters.) From the bucket counts you can estimate any percentile when you query.
 
-You can also add histograms from many pods together correctly. You *cannot* average averages, and you cannot add percentiles from different pods.
+You can also add histograms from many pods together correctly. You *cannot* average averages, and you cannot add percentiles from different pods. For example, one pod has a p99 of 1 second and another has 3 seconds. That does not make 2 seconds, because the first pod may have served ten shoppers and the second ten thousand.
 
 Histograms matter because the **average hides the slow few**. Suppose 98 checkouts take 100 ms and 2 take 4 seconds. The average is 178 ms, which looks fine, but 2% of shoppers waited four seconds.
 
@@ -536,7 +540,7 @@ If it does not, you cannot tell 790 ms from 1,500 ms.
 
 OpenTelemetry also defines **exponential histograms**, where the SDK sets the bucket limits automatically. Check that your back end accepts them before you switch.
 
-One setting causes many "the numbers look strange" tickets: **temporality** (whether values are totals or changes). Prometheus expects cumulative values (totals since start). Some back ends prefer deltas (changes since last time).
+One setting causes many "the numbers look strange" tickets: **temporality** (whether values are totals or changes). Prometheus expects cumulative values (totals since start). Some back ends prefer deltas (changes since last time). For example, a pod has counted 500 checkouts, and a minute later 540. A cumulative counter sends 540. A delta counter sends 40.
 
 The SDK can produce either, and the Collector can convert. If they do not match, the graphs go up and down like saw teeth.
 
@@ -637,7 +641,7 @@ Traces are good at showing where time goes, what caused what across services, an
 - **Volume.** You cannot keep every span, so you **sample**. If you sample badly, the trace you need may be gone.
 - **Wrong totals.** If you keep 1% of healthy traces, counting traces gives a request rate 100 times too low. Calculate rates from metrics.
 
-The comparison is not perfect. A parcel is in one place at a time. A checkout can split: `checkout-api` can call `fraud-svc` and the tax service at the same time.
+But a parcel is in one place at a time, and a checkout can split: `checkout-api` can call `fraud-svc` and the tax service at the same time.
 
 So a trace is a tree with branches that overlap. If you add the times of overlapping spans, the total is too big. Read the **critical path**: the chain of spans that really made the parent wait.
 
@@ -680,7 +684,7 @@ The best idea in the design is **correlation**: profile samples can carry the ac
 
 **An everyday comparison:** a factory supervisor walks the floor every ten seconds with a notepad and marks what each worker is doing at that moment. By evening, 40% of the marks say "waiting for the forklift". Nobody used a stopwatch, but the notepad is right about where the day went.
 
-The comparison is not perfect. The supervisor only sees workers on the floor. A CPU profiler only sees threads that are running on a CPU, so it cannot see work that is *waiting*. To see waits you need a wall-clock or lock profile, and even those only see waits that block a thread.
+But the supervisor only sees workers on the floor. In the same way, a CPU profiler only sees threads that are running on a CPU, so it cannot see work that is *waiting*. To see waits you need a wall-clock or lock profile, and even those only see waits that block a thread.
 
 **A worked example: reading the width of a flame graph.** The profiler samples a `fraud-svc` pod 100 times a second (100 Hz) for 60 seconds while scoring is slow. That gives 6,000 samples (illustrative). Suppose a function appears in 2,400 of them.
 
@@ -1025,17 +1029,17 @@ Add one more: **marks for deployment and config changes** on every graph. A "02:
 - **Work outside a request has no trace ID.** Timers, start-up code and background loops log with an empty trace ID. Start a span for each piece of background work so it gets one.
 - **Outside companies start their own trace.** The acquirer will not send your trace ID back. Save its reference number from the response as a span attribute. Then their support ticket can be linked to your trace.
 
-> **Mini-challenge:** in month 2, during a latency spike, Anjali clicks an exemplar in the 3.2 s-plus bucket and gets "trace not found". The exemplar filter is trace-based. The Collector uses tail sampling, keeping errors and 5% of everything else. Why is the trace missing, and what is the fix?
+> **Mini-challenge:** in month 2, during a latency spike, Anjali clicks an exemplar in the 3.2 s-plus bucket and gets "trace not found". The exemplar filter is trace-based. Say that the Collector's tail sampling keeps only errors and 1% of everything else. Why is the trace missing, and what is the fix?
 >
 > <details><summary>Answer</summary>
 >
-> The trace-based filter only checks the head-sampling flag (the choice made at the start) when the measurement is recorded. The tail decision comes later, in the Collector. A slow request that *succeeded* is not an error, so it had only a 5% chance of being kept, but the exemplar still points to it. Fix: add a latency rule to the tail sampler (keep every trace slower than the SLO limit). Then the traces that exemplars in high buckets point to are always kept.
+> The trace-based filter only checks the head-sampling flag (the choice made at the start) when the measurement is recorded. The tail decision comes later, in the Collector. A slow request that *succeeded* is not an error, so it had only a 1% chance of being kept, but the exemplar still points to it. Fix: add a latency rule to the tail sampler (keep every trace slower than the SLO limit). Then the traces that exemplars in high buckets point to are always kept.
 >
 > </details>
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn which signal to use when, and which habits cause trouble. It also lists the limits and costs.
+Every signal is the wrong one for some question.
 
 > [!CAUTION]
 > Never put a merchant, user, order or trace ID on a metric label. Put those values on spans instead.
@@ -1048,15 +1052,23 @@ Here you learn which signal to use when, and which habits cause trouble. It also
 - **Exemplars** on every SLO latency histogram.
 - **Continuous profiling** for speed work and study after incidents. Use OTel Profiles only in less important environments while it is Alpha.
 
+"Why don't we use traces for everything?" asks Amit. "They know the most."
+
+"Not to wake me up," says Anjali. "You keep only a few of the healthy ones. I want to be woken by a number that counts every shopper."
+
 ### When NOT to use it
 
-- **Metric labels with too many values.** No merchant, user, order or trace IDs, raw URLs or error messages on a metric. That was the hidden cause of the outage.
+- **Metric labels with too many values.** No merchant, user, order or trace IDs, raw URLs or error messages on a metric. In week 1, one such label emptied the only useful dashboard.
 - **100% trace sampling at large scale.** It gives you a big bill and, as Chapter 2 shows, a daily cap that cuts off the traces you need.
 - **Dashboards that only look good.** Forty panels of CPU per service tell you nothing about customers. A wall of green during an outage is worse than no dashboard, because it makes people argue that nothing is wrong.
 - **Logs used as metrics, or metrics used as logs.** Counting log lines to get an error rate is slow and breaks easily. A gauge with a label per request is a log record with the costs of both.
 - **Aiming for 99.999% observability.** Instrumenting every function and keeping every span is like asking for five nines on an internal report. Instrument the edges and the limited resources. Add depth where incidents show you need it.
 
 ### Hard boundaries and costs
+
+Seema looks for the price first. "So a new label and a new log field don't cost the same?"
+
+"A label like `merchant_tier` has four values," says Manoj. "So it makes at most four times the series, on a quiet day and on a sale day. A new log field is one more field on every event. On a sale night, that's about 140 checkouts a second."
 
 - **Metrics cost per series:** all label values multiplied, × (buckets + 2) for histograms, × pods. Review new labels as carefully as database changes.
 - **Logs and traces cost per event:** events per second × bytes per event × time kept. Halving the bytes is as good as halving the traffic.
@@ -1072,7 +1084,7 @@ Here you learn which signal to use when, and which habits cause trouble. It also
 
 ## Templates, formulas and queries
 
-These are things you can copy: a signal chooser, a label review, dashboard templates, queries and one formula.
+Copy these, then change the numbers to your own.
 
 ### Template 1: the signal chooser
 
@@ -1087,6 +1099,8 @@ PulsePay's engineers keep this table next to their code editor. For each questio
 | Which merchants are affected? | Trace attributes or wide events | KQL top-N over SERVER spans |
 | Which code is burning CPU? | Profile | Flame graph for `fraud-svc` pods |
 | What changed just before it broke? | Deployment events and annotations | Config 02:44 marker on every panel |
+
+For example, a support agent asks, "Is it one shop or all of them?" That is the fifth row. No metric has the answer, but a query over the SERVER spans does.
 
 ### Template 2: the cardinality review (before adding any metric label)
 
@@ -1125,11 +1139,15 @@ Each service's Grafana dashboard in `amg-pulsepay` is made from one template wit
 | 5. USE: runtime | CPU, memory, GC pauses, thread pool queue length | Runtime instrumentation |
 | 6. Changes | Deployments and config changes as annotations | Pipeline events |
 
+"Why is CPU in row 5?" asks Pankaj. "On the old screen, it came first."
+
+"On Thursday, it was the calmest chart we had," says Kiran. "Read from the top. Are shoppers hurt? What is full? And what did we change?"
+
 Row 6 is the cheapest panel you will ever build, and the one that would have saved most of the 45 minutes.
 
 ### KQL: RED from the request table
 
-Workspace-based Application Insights stores server spans in the `AppRequests` table of `law-pulsepay-prod`. This query gives RED per service per five minutes:
+Workspace-based Application Insights stores server spans in the `AppRequests` table of `law-pulsepay-prod`. With it, you get RED per service per five minutes:
 
 ```kusto
 AppRequests
@@ -1224,7 +1242,7 @@ Blackout: 4 ÷ 0.35 s ≈ 11.4 per pod; 6 pods ≈ 69 per second; demand ≈ 140
 Required pool per pod for 140 per second with 50% headroom: (140 × 1.5 ÷ 6) × 0.35 ≈ 12.3, so at least 13
 ```
 
-Use it in design reviews for every pool. Send the pool's use and wait time as metrics, so you can see when your estimate is wrong.
+Use it in design reviews for every pool. For example, 4 connections and 0.35 seconds per call give about 11 calls a second per pod. That sum fits on a sticky note, and it shows at once that 4 is a test number. Send the pool's use and wait time as metrics, so you can see when your estimate is wrong.
 
 > **Mini-challenge:** for the peak sale weekend, Divya expects 300 authorisations a second. Under load, the acquirer's average latency rises to 400 ms and its p99 to 600 ms. With six pods, how large should each pod's pool be, and which latency goes into Little's Law?
 >
@@ -1241,8 +1259,6 @@ Use it in design reviews for every pool. Send the pool's use and wait time as me
 > </details>
 
 ## Azure and code implementation
-
-This section shows the ideas in .NET, Python and JavaScript, then in the Collector and Grafana. It ends with a checklist.
 
 The code uses the plain OpenTelemetry APIs and sends OTLP to the Collector on the same server (node), which [Chapter 2](#sre-otel) builds. Chapter 2 also explains which distro to set up.
 
@@ -1591,7 +1607,7 @@ curl -sS -X POST "$GRAFANA_URL/api/annotations" \
 
 ## War stories
 
-These short stories show how monitoring can hide a problem. Read the lesson after each one.
+One empty panel, one calm chart and one line of code. Nobody looked at them twice.
 
 > **War story:** *The dashboard that said "No data" for two weeks.* This is PulsePay's own. A `merchant_id` label added for the sales team turned 54,000 series into about 3.8 million. The checkout panel's query timed out, and the panel showed "No data". Because "No data" is not red, nobody noticed until the outage, when it was the one panel that would have shown the failure.
 >
@@ -1608,7 +1624,13 @@ These short stories show how monitoring can hide a problem. Read the lesson afte
 
 ## Interview corner
 
-Practise explaining these ideas aloud. Try each answer yourself before you read the model.
+Try each answer aloud before you read the model. Amit practises on Kiran.
+
+"Observability is logs, metrics and traces," he begins.
+
+"We had logs, metrics and traces on Thursday," says Kiran. "What did we see?"
+
+Amit starts again.
 
 **Q1. What's the difference between monitoring and observability?**
 

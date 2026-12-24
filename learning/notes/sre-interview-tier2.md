@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Twenty-two practical observability and SRE questions. They cover head vs tail sampling, tail sampling at scale, passing trace context through Service Bus and span links, the cardinality trap, exemplars, burn-rate maths, multi-window alerts, SLOs for low traffic and combined SLOs, error budget policies, Log Analytics table plans, DCR transformations, cost investigations, managed Prometheus, Grafana vs Workbooks, KQL joins, make-series and anomaly detection, incident command roles, status updates, toil and runbooks. Each has a PulsePay answer and follow-up questions set at 3 a.m.
 ---
 
-This page has twenty-two practical interview questions about observability and SRE. They cover sampling, burn rates, metric labels, cost and running incidents. Use it once you're comfortable with the basics.
+"Can we also see it for each merchant?" asks Divya. "It's only one more label." It's a small wish, and she asks nicely.
+
+In most of the twenty-two questions on this page, somebody wishes for something small. Practise them, and you can say what it costs before the bill says it.
 
 ## Learning objectives
 
@@ -122,6 +124,10 @@ PulsePay uses both: light head sampling where the volume is extreme, tail sampli
 
 The comparison: head sampling is like a newspaper choosing which stories to cover before anything has happened, by throwing a die. Tail sampling is like choosing which stories to print at the end of the day, when you know which ones mattered.
 
+"We keep one trace in ten, and we pay a tenth," says Seema. "What's wrong with that?"
+
+"You also keep one error in ten," says the candidate. "And the merchant always calls about one of the other nine."
+
 Week 3 at PulsePay was the worst of both. There were three tracing SDKs: the classic Application Insights 2.x SDK, a Jaeger client in `payments-svc` and OpenCensus in `fraud-svc`. There was **100% sampling** everywhere, and no consistent passing of context.
 
 Data sent in rose to 4.6 times the normal level, until the workspace's daily cap stopped it at 22:41 on Tuesday. Yet traces were still **missing**. Each SDK started its own traces, so one checkout became three pieces, and nobody could follow a request from start to end.
@@ -184,11 +190,6 @@ Or start a new root trace and record the partner's context as a span link. Insid
 ### Q18. How do you run tail sampling at scale on AKS, and what goes wrong?
 
 > **The idea:** A sampler can only judge a whole trace if it sees all of its spans. So you first send spans with the same trace ID to the same place.
-
-**Short answer:** Run **two Collector tiers**. The first tier (agents or a stateless gateway) receives spans. It forwards them with the **load-balancing exporter**, routing by **trace ID**. So every span of a trace lands on the same instance.
-
-The second tier runs the **`tail_sampling` processor**. It buffers each trace for a `decision_wait` (say 10 seconds). It applies policies (keep errors, keep slow traces, keep a probabilistic share) and exports the survivors.
-What goes wrong: memory runs out during spikes, and traces split when the second tier scales. Late spans arrive after the decision. An "always keep errors" policy keeps **everything** during a retry storm.
 
 **Short answer:** Run **two layers of Collectors**. The first layer (agents, or a gateway that holds no state) receives spans and passes them on with the **load-balancing exporter**, which chooses the target by **trace ID**.
 
@@ -305,6 +306,10 @@ Traces break when something in between copies the body but drops the properties:
 
 The comparison: a parcel's tracking number must be printed **on the parcel**, not kept on the sender's desk. If someone repacks the parcel into a new box and forgets to copy the label, the tracking history ends at that depot.
 
+"Every service has traces," says Pankaj. "So why can't anybody show me my payout?"
+
+"You have all the pieces," says the candidate. "But no piece says which parcel it belongs to."
+
 Month 1 at PulsePay: a florist chain's payout of £18,420 was accepted by `merchant-api` but never reached the bank. Every service had tracing, but no trace went further than one step. There were four breaks:
 
 1. The browser's CORS rule blocked `traceparent`, so traces started at the API.
@@ -379,6 +384,14 @@ Then the wait shows on the span itself, not as a mystery gap.
 ---
 
 ### Q20. What is a span link, and when do you use one instead of a parent?
+
+"50 messages in one batch," says Kiran. "Which one is the parent?"
+
+"The first one," says the candidate.
+
+"Why?"
+
+"Because it was first." The candidate has to laugh. "All right. None of them. The batch gets 50 links."
 
 > **The idea:** A span can have only one parent. A link records a relationship when there are many causes, or when the cause is far away in time.
 
@@ -459,7 +472,7 @@ Without care, you keep a consumer batch whose linked producer traces were all dr
 
 In week 1, someone added `MerchantId` to PulsePay's checkout metrics. There were about 48,000 active merchants. The number of active series went from about 54,000 to about 3.8 million, about seventy times more. The possible number was in billions.
 
-Keep metric labels **limited** (tens of values, not thousands). Put detail with very many values on traces and logs, where you pay per event, not per series.
+Keep metric labels **limited** (tens of values, not thousands). For example, a label with the 4 merchant tiers makes at most 4 × 54,000 = 216,000 series. Put detail with very many values on traces and logs, where you pay per event, not per series.
 
 **Full answer:**
 
@@ -611,11 +624,21 @@ The slow leak of 2% errors over 3 days that nobody noticed was a burn rate of **
 
 The comparison: the error budget is a tank of fuel that should last 30 days. Burn rate is how many times faster than that you use it. At burn rate 2, the tank lasts 15 days. At burn rate 720, it lasts an hour.
 
+"2% of the checkouts fail," says Anjali. "It's night. Do I get up?"
+
+"What's the target?" asks the candidate.
+
+"99.9%."
+
+"Then you use the budget 20 times too fast. Get up. In 36 hours, a whole month is gone."
+
 **The three formulas:**
 
 - Burn rate = error rate ÷ (1 − SLO).
 - Budget consumed in a window = burn rate × window length ÷ SLO period.
 - Time to exhaustion = SLO period ÷ burn rate.
+
+For example, a burn rate of 10 empties a full budget in 720 ÷ 10 = 72 hours.
 
 For checkout (SLO 99.9%, 30 days = 720 hours):
 
@@ -797,6 +820,12 @@ flowchart TB
   D --> E["Page only for sustained<br/>loss, ticket the rest"]
 ```
 
+"One request in four fails!" says Pankaj. "Wake somebody up!"
+
+"How many requests were there?" asks the candidate.
+
+Pankaj looks again. "Four."
+
 **The minimum-volume rule, and its trap.** Adding `Total >= 50` to the burn-rate condition stops one failure from paging. But it also stops a **total outage** from paging, if the outage means no requests arrive at all.
 
 So this rule must come with synthetic traffic. A test every minute guarantees at least 60 events an hour. If the tests fail, the minimum is met and the page fires.
@@ -876,6 +905,10 @@ stateDiagram-v2
   Recovering --> Healthy: 7 days with burn rate under 1
 ```
 
+"And who has to tell Divya that she can't release?" asks Vikram.
+
+"Nobody," says the candidate. "She signed the rule on a calm day. Now she reads the state on the dashboard, like everybody else."
+
 What made it work, apart from the table:
 
 - **It is per service**, not for the whole company. A freeze on `checkout-api` does not stop `notification-worker` from releasing.
@@ -941,6 +974,10 @@ The worked numbers (illustrative targets, not Azure's published SLA figures):
 | Same, but `fraud-svc` has a rule-based fallback, so it drops out of the chain | 0.9995³ | 99.85% |
 | Three serial at 99.99% | 0.9999³ | 99.97% |
 | Two acquirers at 99% each, in parallel, if independent | 1 − 0.01 × 0.01 | 99.99% |
+
+"Each of my four suppliers promises 99.95%," says Divya. "So I can promise 99.9% and still have some room."
+
+"You need all four at the same time," says the candidate. "Then you have 99.80%, and no room."
 
 **Sharing out the error budget.** The checkout journey has a budget of 0.1%. Say PulsePay wants the journey at 99.9%. Each internal dependency on the required path must then be better than 99.9%. Or the design must take it off that path (backups, caches, background work).
 
@@ -1013,6 +1050,12 @@ flowchart TB
   BA --> D
   AU --> D
 ```
+
+"Auxiliary is the cheapest," says Seema. "Nobody ever opens this table. Let's move it."
+
+"No person opens it," says the candidate. "Does an alert?"
+
+Seema puts the pen down. "How do I find that out?"
 
 **Month 4 at PulsePay, two mistakes in one month:**
 
@@ -1110,6 +1153,8 @@ A transformation (shape only; the exact JSON layout of data flows and stream nam
   ]
 }
 ```
+
+For example, a health check that writes "ok" every ten seconds makes 8,640 lines a day for each pod. Nobody ever reads one of them.
 
 What transformations are good for, and what they are not:
 
@@ -1213,6 +1258,8 @@ AppTraces
 **Step 4: when?** Compare the daily volume with the list of changes. At PulsePay, the volume rose slowly in month 2. Services started to use the OpenTelemetry log bridge while still writing to the console (stdout), so every line arrived twice.
 
 Then it rose steeply in month 3, when five teams switched to Debug "for a day" during the alert and leak investigations and never switched back.
+
+So look at the number of checkouts too. For example, twice the checkouts and twice the bytes is growth. The same checkouts and twice the bytes is a forgotten switch.
 
 **The fix, ordered by money saved per hour of work:**
 
@@ -1517,7 +1564,7 @@ Use it for signals **without** an obvious fixed limit: checkout volume, approval
 
 **Full answer:**
 
-The comparison: an SLO alert is a speed limit, a fixed line you must not cross. Anomaly detection is a friend who knows how you normally drive and says "you're driving strangely tonight". That is useful, but not the same thing.
+The comparison: an SLO alert is a speed limit, a fixed line you must not cross. Anomaly detection is a friend who knows how you normally drive and says "you're driving strangely tonight". That is useful, but not the same thing. For example, 200 checkouts in five minutes can be few on a Friday evening and very many on a Sunday at 4 a.m.
 
 Finding an unusual drop in checkout volume, taking the daily and weekly pattern into account:
 
@@ -1600,6 +1647,14 @@ Experts join when the tech lead asks for them. In a small incident, one person c
 **Full answer:**
 
 The comparison: a fire. One officer is in charge and stands back with a radio, not holding a hose. Teams fight the fire. Someone talks to the press. Someone writes down what happened and when. A more senior officer who arrives later does not take a hose either.
+
+"You're the commander, and you see the wrong line in the code yourself," says Kiran. "What do you do?"
+
+"I correct it."
+
+"And who leads the other 21 people now?"
+
+The candidate thinks. "Then I tell Amit which line it is."
 
 Month 6 at PulsePay: a payday SEV1 **card network slowdown**.
 
@@ -1766,6 +1821,12 @@ At PulsePay, the biggest toil was replaying dead letters by hand, restarting stu
 
 The comparison: toil is throwing water out of a leaking boat. You must do it now, it is the same every time, it never makes the boat better, and a bigger boat means more work. The engineering answer is to fix the hole.
 
+"I clean up the stuck messages every single night," says Anjali. "Isn't that good work?"
+
+"What's better the next morning?" asks the candidate.
+
+"Nothing. There are new ones."
+
 Anjali's on-call week in month 6, before the programme to reduce toil (illustrative split of on-call hours):
 
 ```mermaid
@@ -1913,6 +1974,10 @@ The bigger help for Anjali's sleep is work already done: fewer, better alerts an
 ---
 
 ## Rapid-fire round
+
+"Must I learn all of these by heart?" asks a candidate.
+
+"The reasons, not the lines," says Kiran. "14.4 without its sum is only a lucky number."
 
 | Question | One-line answer |
 |---|---|

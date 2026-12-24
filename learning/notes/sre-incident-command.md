@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How PulsePay turned a confused 76-minute SEV1 card-network slowdown into an incident practice it can repeat. It covers a SEV1 to SEV4 severity matrix, the Incident Commander, Tech Lead, Communications Lead and Scribe roles, the first 15 minutes, war-room rules, how often to update the status page and templates for it, escalation, handovers, on-call health and alert budgets, measuring and automating toil, runbook automation with Azure Automation, Logic Apps and Functions, and Azure SRE Agent as an assistant that a person supervises.
 ---
 
-This chapter shows how to run an incident calmly. You'll learn who does what, what happens in the first minutes and how to keep people informed. It matters, because many outages last long when nobody is in charge.
+Twenty-two clever people are on one call. Three of them give orders, and two of the orders don't fit together. Outside, merchants wait for a single sentence. After this page, you can run a call like that calmly: who decides, who repairs, who talks, and what happens in the first 15 minutes.
 
 ## Learning objectives
 
@@ -69,7 +69,7 @@ The second half of this chapter is about the people on call (the people who get 
 
 ## The 3:00 AM outage
 
-This story is a confused 76-minute slowdown with a card network. It shows what goes wrong without roles and regular updates.
+Everybody in this story is good at their job. Count how often that helps.
 
 Not every 3 AM outage happens at 3 AM. This one started at 17:48 on payday Friday (the day people get their salary). At this hour, PulsePay's merchants take more card payments than at any other hour of the month.
 
@@ -99,6 +99,10 @@ Where does 84% come from?
 
 One scheme that fails badly can push the *whole* checkout below the SEV1 line. This is why the severity changed during the incident.
 
+"So is it slow, or is it broken?" a support agent asks.
+
+For a customer who looks at a turning wheel, that's the same thing.
+
 ### 17:52 to 18:42: fifty minutes without a status update
 
 The fast-burn page reached **Anjali** at 17:52. She acknowledged it in a minute, opened the incident channel and wrote "checkout errors rising, investigating". That was the last clear thing that happened for some time.
@@ -127,6 +131,10 @@ timeline
 
 *Seventy-six minutes of harm to customers. The fix took eight minutes once the right person had the right proof. In the other sixty-eight minutes, the company got in its own way.*
 
+"Do we wait, or do we change something?" somebody asks on the call.
+
+"Wait," says one voice. "Change it," says another, at the same moment.
+
 The review listed what went wrong:
 
 - **Twenty-two people joined the bridge** (the call), and nobody was in charge. Three people gave instructions, and two of the instructions disagreed.
@@ -144,7 +152,7 @@ Vikram started the review with the line above. Then he said the more important t
 
 Amit's hand edit was the riskiest moment of the evening. The review said clearly that Amit did the right thing with the only tool he had. Changing the route to a secondary acquirer is a known task that happens again and again.
 
-PulsePay had left it as a manual JSON edit with no checking, no approval and no record. The system let a typing mistake reach production under pressure. That is a toil problem and an automation problem, not a Amit problem.
+PulsePay had left it as a manual JSON edit with no checking, no approval and no record. The system let a typing mistake reach production under pressure. That is a toil problem and an automation problem, not an Amit problem.
 
 Month 5's ticket-sale outage ([Chapter 7](#sre-kql)) went well because three people at 3 AM organised themselves around Kiran. At 17:48 on payday, with the whole company awake and watching, this did not work. The findings became the plan for this chapter:
 
@@ -169,7 +177,7 @@ pie title Where the 76 minutes went
 
 ## How it works under the hood
 
-This section builds the incident practice: severity, roles, the first 15 minutes, updates, handovers and on-call health.
+A good incident needs less cleverness than you'd think, and more order. Here is that order, piece by piece.
 
 > [!IMPORTANT]
 > The Incident Commander does not debug. Their job is to decide and to keep everyone organised.
@@ -186,13 +194,13 @@ The person who talks to the press is the Communications Lead. The officer in com
 
 **In plain English:** an incident needs one person whose only job is to keep the whole response going in the same direction. Everyone else gets a smaller job. So nobody has to think about both "fix this" and "run this".
 
-Where the comparison fails: at a fire, everyone can see the fire. On a call, most people see only their own dashboard. This is why an incident needs a Scribe and a regular update rhythm that a fire crew does not need.
+But at a fire, everyone can see the fire. On a call, most people see only their own dashboard. This is why an incident needs a Scribe and a regular update rhythm that a fire crew does not need.
 
 > **Boundary check:** incident command organises people. It does not find the cause, and it cannot replace missing telemetry or a missing backup path. On payday it would have saved most of the 68 wasted minutes. The eight minutes of real fixing would still need Amit's query and a second acquirer.
 
 ### Severity: how big a response?
 
-Severity answers one question: **how much of the company do we wake up?** It is based on the harm to customers and the business, never on how interesting the bug is. PulsePay's matrix has four levels (in full in [Template 1](#sre-incident-command/h-template-1-the-pulsepay-severity-matrix)):
+Severity answers one question: **how much of the company do we wake up?** It is based on the harm to customers and the business, never on how interesting the bug is. For example, a strange bug that nobody can explain is still a SEV4 if no customer feels it. PulsePay's matrix has four levels (in full in [Template 1](#sre-incident-command/h-template-1-the-pulsepay-severity-matrix)):
 
 - **SEV1**: wide harm to customers, or money at risk. All four roles, leaders informed, status page updated within 10 minutes.
 - **SEV2**: serious but partial harm (one card scheme, one region, one large merchant), or a fast-burn SLO page. IC and Tech Lead, with the Comms Lead ready.
@@ -224,7 +232,7 @@ Three rules make the matrix work:
 
 **In plain English:** severity is the size of the alarm bell. A small bell brings the on-call engineer. A big bell brings the IC, the Comms Lead and the CTO's attention. You choose the bell by how badly merchants are hurt, not by how strange the bug looks.
 
-**The everyday comparison:** an emergency room treats patients by danger, not by arrival time. A quiet patient with chest pain goes before a loud one with a hurt ankle. Where the comparison fails: incidents sometimes fix themselves in ten minutes, so teams want to wait and see. The matrix is there so that nobody does.
+**The everyday comparison:** an emergency room treats patients by danger, not by arrival time. A quiet patient with chest pain goes before a loud one with a hurt ankle. But incidents sometimes fix themselves in ten minutes, so teams want to wait and see. The matrix is there so that nobody does.
 
 **Worked example: payday, classified minute by minute** (the overall numbers are illustrative points on the real curve):
 
@@ -287,7 +295,7 @@ The IC must **not** debug, type commands or read logs in detail. When the IC sta
 
 It has Kiran, you, two senior engineers and, after training, Pankaj. Pankaj's habit (stop changes, make things stable) is useful in the IC role, once it has to pass through the Tech Lead's proof.
 
-**Tech Lead (ops lead).** The most experienced engineer for the failing area. They lead the investigation: who looks at what, which theories to follow, and when to stop following one. They suggest mitigations to the IC, with the risks.
+**Tech Lead (ops lead).** The most experienced engineer for the failing area. They lead the investigation: who looks at what, which theories to follow, and when to stop following one. They suggest mitigations to the IC, with the risks. For example: "We can move scheme B to acquirer 2. The risk is a mistake in the routing."
 
 **All changes to production go through them.** This stops two engineers from doing a rollback and a failover at the same time. On payday, this would have been Amit from 17:55.
 
@@ -311,7 +319,7 @@ This person keeps leaders' questions away from the room and brings decisions tha
 
 **The everyday comparison:** a restaurant kitchen at 20:00. The head chef calls out orders and checks plates but never cooks. The floor manager talks to the guests, so no guest walks into the kitchen to ask about their food.
 
-Where the comparison fails: a kitchen knows its menu before the evening starts. An incident creates its menu as it goes, so the IC must keep giving each theory a time limit.
+But a kitchen knows its menu before the evening starts. An incident creates its menu as it goes, so the IC must keep giving each theory a time limit.
 
 **Worked example: the same three moments, with and without roles.**
 
@@ -381,7 +389,7 @@ Minute by minute:
 
 **In plain English:** the first 15 minutes follow a script. So nobody has to think about *how to work* while they think about the problem.
 
-**The everyday comparison:** pilots practise "aviate, navigate, communicate" (fly, find your way, talk) for an engine failure, so they keep the order even when afraid. Where the comparison fails: pilots talk to the outside world last.
+**The everyday comparison:** pilots practise "aviate, navigate, communicate" (fly, find your way, talk) for an engine failure, so they keep the order even when afraid. But pilots talk to the outside world last.
 
 Merchants are like passengers who cannot look out of the window. So the first status post goes out by minute 10, before anyone knows the cause.
 
@@ -456,7 +464,7 @@ These are the important rules, each with an example from payday:
 
 **In plain English:** a few strict habits about who speaks, when and through whom, so the people fixing the problem can think.
 
-**The everyday comparison:** radio in air traffic control. Name, one short message, repeat back the instruction. Nobody chats, because a talkative pilot can block an emergency call. Where the comparison fails: the radio allows only one speaker at a time. A video call does not, so the rules must do the radio's job.
+**The everyday comparison:** radio in air traffic control. Name, one short message, repeat back the instruction. Nobody chats, because a talkative pilot can block an emergency call. The radio allows only one speaker at a time. A video call lets everybody talk, so the rules must do the radio's job.
 
 **Worked example: one conversation, before and after.**
 
@@ -513,7 +521,7 @@ The templates are in [Template 3](#sre-incident-command/h-template-3-communicati
 
 **In plain English:** a status update is a promise made to a clock. You post when you said you would, even if you can only say "still working on it".
 
-**The everyday comparison:** "The 18:15 to Leeds is delayed. Next announcement at 18:30." Passengers can accept a delay; an empty board makes them angry. Where the comparison fails: train passengers have nowhere else to go. Merchants can switch to a backup provider, so the post must say clearly what is and is not affected.
+**The everyday comparison:** "The 18:15 to Leeds is delayed. Next announcement at 18:30." Passengers can accept a delay; an empty board makes them angry. But train passengers have nowhere else to go. Merchants can switch to a backup provider, so the post must say clearly what is and is not affected.
 
 **Worked example: the payday posts, replayed** (the real technical timeline, as in Template 2; only the communication changes):
 
@@ -544,7 +552,7 @@ This is five posts instead of the one on the real evening, and none of them need
 
 ### Escalation: who next, and when
 
-Escalation (asking for more help) has two directions. **Vertical** escalation brings in more authority: the IC, the Head of Operations, the CTO. **Functional** escalation brings in more knowledge: the team that owns a failing service, the acquirer, Microsoft support.
+Escalation (asking for more help) has two directions. **Vertical** escalation brings in more authority: the IC, the Head of Operations, the CTO. **Functional** escalation brings in more knowledge: the team that owns a failing service, the acquirer, Microsoft support. For example, Vikram can approve an expensive decision, but only the acquirer can look into the acquirer's systems.
 
 ```mermaid
 flowchart LR
@@ -572,7 +580,7 @@ PulsePay's rules:
 
 **In plain English:** escalation is how an incident gets more help. It gets more authority for big decisions, and more experts for problems that the people in the room cannot solve. Timers make it automatic. Proof makes it reach the right people.
 
-**The everyday comparison:** a hospital at night: nurse, then junior doctor, then more senior doctor, then specialist, each called if the one before does not answer. Where the comparison fails: in a hospital, going up brings knowledge and authority together. In an incident they are separate: the CTO has authority but not the acquirer's logs.
+**The everyday comparison:** a hospital at night: nurse, then junior doctor, then more senior doctor, then specialist, each called if the one before does not answer. But in a hospital, going up brings knowledge and authority together. In an incident they are separate: the CTO has authority but not the acquirer's logs.
 
 **Worked example: a Sunday 03:10 page (illustrative).**
 
@@ -592,7 +600,7 @@ Time to acknowledge was 7 minutes, more than the 5-minute target. This is not a 
 
 ### Handovers: never lose state
 
-Incidents can last longer than people can work. An IC who has worked for two hours makes worse decisions. On-call turns also change on schedule, even if something is broken. Both are handovers, and both lose information unless they have a structure.
+Incidents can last longer than people can work. An IC who has worked for two hours makes worse decisions. On-call turns also change on schedule, even if something is broken. For example, the week ends on Monday at 10:00, and a queue that is still too long doesn't care. Both are handovers, and both lose information unless they have a structure.
 
 ```mermaid
 stateDiagram-v2
@@ -632,7 +640,7 @@ PulsePay does it on Mondays at 10:00, never on Fridays, and never during a SEV1.
 
 **In plain English:** a handover is the moment when knowledge moves from one person's head to another's. Anything not said or written then is lost.
 
-**The everyday comparison:** nurses hand over at the patient's bed at shift change, often in a fixed order so nothing is missed. Where the comparison fails: patients rarely change during a five-minute handover; incidents can. So the IC who is leaving stays on the call until the new one says "I have IC".
+**The everyday comparison:** nurses hand over at the patient's bed at shift change, often in a fixed order so nothing is missed. But patients rarely change during a five-minute handover. Incidents can. So the IC who is leaving stays on the call until the new one says "I have IC".
 
 **Worked example (illustrative).** Suppose the incident had gone past 20:00, with Kiran two hours in the role:
 
@@ -720,11 +728,6 @@ PulsePay is only in the UK and EU. Its engineering offices are one hour apart, s
 
 If PulsePay opens an office far enough away to own services by day, the design will change. Until then, pretending would be worse than an honest schedule with one location.
 
-PulsePay is UK and EU only. Its engineering sites are an hour apart, so follow-the-sun isn't available.
-Its answer is to make nights rare (the alert budget) and night pages short (runbooks and automation). It shares the load widely (a rota of seven, with a secondary) and compensates fairly.
-
-PulsePay may open an engineering site far enough away to own services by day. Then the rota design changes. Until then, pretending otherwise would be worse than the honest single-site rota.
-
 **4. Pay and recovery (general).** Being on call is work, even when no alert arrives. Common fair patterns are:
 
 - a fixed payment for each on-call period;
@@ -737,7 +740,7 @@ The details depend on your work contracts and on local law about working time an
 > She answered every page for two years, then left with two weeks' notice. The first settlement incident after she left lasted nine hours.
 > **Lesson:** a schedule that depends on one person is not a schedule. Put the expert on call with others, write the runbooks, and treat "only X can fix this" as a top risk.
 
-Where the comparison fails: you can see a bridge fail. People fail quietly, with slower acknowledgements and typing mistakes like the one at 18:50. So PulsePay watches the survey score and the time to acknowledge, not only the number of pages.
+There is one difference from the bridge: you can see a bridge fail. People fail quietly, with slower acknowledgements and typing mistakes like the one at 18:50. So PulsePay watches the survey score and the time to acknowledge, not only the number of pages.
 
 **Worked example: Anjali's week in month 6.**
 
@@ -799,7 +802,7 @@ pie title Two-week toil log, operations and SRE hours by category
 
 **Formula:** toil percentage = toil hours ÷ total team working hours. PulsePay's 42% was under Google's maximum of 50%, but far above the team's goal of 30%, and it rose with the number of merchants.
 
-**Choosing what to automate.** Not every toil task should be automated. Automation has its own cost: code to maintain, permissions to protect, new ways to fail. PulsePay scores each task by **how often × how long × risk of human mistake**, compared with the **effort to automate it safely**:
+**Choosing what to automate.** Not every toil task should be automated. Automation has its own cost: code to maintain, permissions to protect, new ways to fail. For example, a script that can change the routing can also change it wrongly, and faster than any person. PulsePay scores each task by **how often × how long × risk of human mistake**, compared with the **effort to automate it safely**:
 
 ```mermaid
 quadrantChart
@@ -834,7 +837,7 @@ Three principles:
 
 **The everyday comparison:** washing dishes by hand in a restaurant that gets busier. A dishwashing machine is automation. But first ask why every pan comes back burnt: fixing the recipe removes the work.
 
-Where the comparison fails: a dishwasher cannot burn down the restaurant. Automation with access to production can, so risky tasks are automated in steps.
+And a dishwasher cannot burn down the restaurant. Automation with access to production can, so risky tasks are automated in steps.
 
 **Worked example: checking the 42%.**
 
@@ -860,7 +863,7 @@ Where the comparison fails: a dishwasher cannot burn down the restaurant. Automa
 
 ### Runbook automation on Azure
 
-A **runbook** is a written procedure for a known situation: symptoms, checks, actions, how to check it worked, and how to undo it. Automation turns the reliable parts into code. Then the person at 3 AM makes decisions instead of typing commands.
+A **runbook** is a written procedure for a known situation: symptoms, checks, actions, how to check it worked, and how to undo it. Automation turns the reliable parts into code. Then the person at 3 AM makes decisions instead of typing commands. For example, the first queries have already run when Anjali opens the channel.
 
 Azure gives you three main building blocks. An Azure Monitor alert can start all three through an **action group** (a list of things to do when an alert fires). An action group can call an Automation runbook, a Logic App, an Azure Function or a webhook.
 
@@ -903,7 +906,7 @@ Safety limits (guardrails) that make automation safe to use under pressure:
 
 **In plain English:** runbook automation turns the reliable steps of a known procedure into code. So the person at 3 AM decides and clicks, instead of typing JSON from memory.
 
-**The everyday comparison:** a bank's printed transfer form with tick boxes, and a second signature for large amounts. Nobody can tick "acquirer-l" with a letter L. Where the comparison fails: a form cannot act by itself.
+**The everyday comparison:** a bank's printed transfer form with tick boxes, and a second signature for large amounts. Nobody can tick "acquirer-l" with a letter L. But a form cannot act by itself.
 
 Automation can, so it also needs a limit on how often it runs and a record of what it did.
 
@@ -967,7 +970,7 @@ PulsePay's rules for the agent:
 
 **In plain English:** an AI assistant reads your Azure telemetry and settings much faster than a person and suggests what is wrong. It is good at collecting proof. It is never the person in charge.
 
-**The everyday comparison:** a fast, well-read junior doctor who can order every test and summarise the results, but needs a senior doctor's signature before surgery. Where the comparison fails: the agent knows only what it can read.
+**The everyday comparison:** a fast, well-read junior doctor who can order every test and summarise the results, but needs a senior doctor's signature before surgery. And the agent knows only what it can read.
 
 So it can be very sure and still wrong about things it cannot see, such as the inside of an acquirer's systems.
 
@@ -996,7 +999,7 @@ The decision: let it help on SEV1 and SEV2, read-only, with its summaries marked
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when to use the full process, when not to, and what it costs.
+The full process costs a few minutes and several people's evenings. So use it where that is a good price.
 
 ### When to use it
 
@@ -1007,6 +1010,10 @@ Here you learn when to use the full process, when not to, and what it costs.
 
 ### When NOT to use it
 
+"Then let's open an incident for every alert," Pankaj says. "Just to be safe."
+
+"In month 3, that would have been 400 incidents in one night," Anjali says. "Who leads the first one?"
+
 - **Not for every alert.** If every page becomes an incident, the 400-alert problem becomes 400 incidents. The on-call engineer handles pages. Incidents are declared using the severity matrix.
 - **Not as a show.** A 12-person call with named roles for a SEV4 wastes 12 people's evenings. Match the response to the severity.
 - **Not to reach 99.999%.** No incident process makes a 99.99% promise to merchants possible on a platform built for 99.9% ([Chapter 4](#sre-slos)). Incident command makes outages shorter; it does not change the architecture.
@@ -1014,6 +1021,8 @@ Here you learn when to use the full process, when not to, and what it costs.
 - **Not automation just to have it.** Automating a restart that hides a leak, or a failover that nobody has tested, adds risk.
 
 ### Hard boundaries and costs
+
+Look at the second row first. Nobody should lead for the first time at 17:52 on payday.
 
 | Boundary | Why it matters |
 |---|---|
@@ -1027,9 +1036,13 @@ Here you learn when to use the full process, when not to, and what it costs.
 
 ## Templates, formulas and queries
 
-These are documents you can copy, such as a severity table and status messages.
+Copy these documents, and fill them in before you need them.
 
 ### Template 1: the PulsePay severity matrix
+
+"Scheme B is bad, and checkout has been at 94% for two minutes," Anjali says in the first practice. "SEV1?"
+
+"Read the row," Kiran says. "Under 95% for *five* minutes. So it's a SEV2, and your clock is running."
 
 | | **SEV1** | **SEV2** | **SEV3** | **SEV4** |
 |---|---|---|---|---|
@@ -1093,6 +1106,10 @@ FOLLOW-UPS FOR THE POSTMORTEM (not fixed now)
 ### Template 3: communications templates
 
 Kavya saves these as drafts in the status page tool. So the Comms Lead only fills in the gaps, and does not have to write under pressure.
+
+"Write 'elevated authorisation latency for scheme B'," Amit suggests.
+
+"My merchants sell shoes," Kavya says. "I write 'some card payments are slow'."
 
 **Status page: Investigating** (within 10 minutes of a SEV1, 15 of a SEV2)
 
@@ -1222,7 +1239,11 @@ Stage: 1 runbook | 2 script | 3 approved automation | 4 automatic with guardrail
 - Acquirer routing switch: F = 6 per month, M = 25 minutes, R = 3 (the payday typing mistake), E = 5 days. Value = 6 × 25 × 3 ÷ 60 = **7.5**; priority = 7.5 ÷ 5 = **1.5**.
 - Re-sending payout dead letters (DLQ): F = 40, M = 15, R = 2, E = 8. Value = 40 × 15 × 2 ÷ 60 = **20**; priority = 20 ÷ 8 = **2.5**.
 
-By score, the DLQ task goes first. The routing switch was moved ahead anyway, because its risk of mistakes had just made a SEV1 longer. The score should help this kind of judgement, not replace it.
+By score, the DLQ task goes first.
+
+"But a typing mistake in the routing has just made a SEV1 longer," Kiran says. "I want that one first."
+
+So the routing switch was moved ahead. The score should help this kind of judgement, not replace it.
 
 ### Template 6: monthly on-call health review
 
@@ -1241,16 +1262,18 @@ The survey matters as much as the numbers. A schedule can meet every target and 
 
 **Worked example: month 8 (illustrative).** Four weeks, 16 pages, 4 at night. That is 4 pages a week and 1 night page a week, and all needed action. p90 time to acknowledge was 3 minutes, toil about 28%, survey 3.9.
 
-Every row is green. So the review spends its time on the comments in the survey, where the next problem usually appears first.
+"Every row is green," Pankaj says. "Then we're finished."
+
+"Then we have time for the comments in the survey," Kiran says. That's where the next problem usually appears first.
 
 ## Azure and code implementation
 
-This section shows how to automate routine steps with Azure services, and how to use an AI assistant safely.
+Every step that a machine can do safely is one less thing to remember in a bad hour.
 
 > [!CAUTION]
 > Keep a person in charge of any assistant. It can collect evidence faster, but it doesn't replace the Incident Commander.
 
-The biggest engineering action from the payday review was the acquirer failover. A JSON document edited by hand became a switch that an alert starts, the IC approves, and the system checks and records. This section builds it, with the runbook that collects proof and the alert budget query.
+The biggest engineering action from the payday review was the acquirer failover. A JSON document edited by hand became a switch that an alert starts, the IC approves, and the system checks and records. The runbook that collects proof and the alert budget query belong to it.
 
 ### 1. The alert and the action group (Bicep)
 
@@ -1555,7 +1578,7 @@ The exact setup steps, permissions and price of Azure SRE Agent change faster th
 
 ## War stories
 
-These short stories show how incident handling and automation can go wrong. Read the lesson after each one.
+Nobody in these stories was careless. Each of them wanted to save time. Read the lesson after each one.
 
 Supplier problems like the payday one are not unusual. In June 2018, a hardware failure in one of Visa's European data centres made card payments fail across Europe for hours. Visa later explained this in a letter to the Treasury Committee of the UK House of Commons.
 
@@ -1569,7 +1592,11 @@ Every payments company one day finds that another company's outage becomes its o
 
 ## Interview corner
 
-Practise describing what you would do, in order. Then compare with the model answer.
+"I'd debug," a candidate says to Q1. "I'm the best engineer on the call."
+
+"Good," the interviewer says. "And who's leading?"
+
+Say what you would do, in order. Then compare with the model answer.
 
 **Q1. You're paged for a SEV1 and you're the most experienced engineer on the bridge. Do you debug or take command?**
 

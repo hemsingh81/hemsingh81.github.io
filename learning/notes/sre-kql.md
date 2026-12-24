@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: A hands-on KQL course built around PulsePay's month-5 live outage. It covers the workspace-based Application Insights tables and their classic names, filtering, percentiles, joins and their traps, parsing, mv-expand, make-series, anomaly detection, top-nested, materialize, correlation by OperationId, the slowest dependency per operation, a "what changed" query, and the dashboards for leaders and on-call engineers, built in Azure Workbooks and Azure Managed Grafana.
 ---
 
-This chapter teaches **KQL**, the language you use to ask questions about your data in Log Analytics. You'll learn it by solving a live problem step by step. It matters, because a good query replaces guessing during an outage.
+It's 02:58 on a Saturday night. On one screen, a countdown runs to the biggest ticket sale of the year. On the other, traffic jumps to six times the normal rate. Beside the keyboard, a mug of tea is getting cold. After this page, you can go from "something is wrong" to "roll this back" with a few questions in **KQL**, step by step.
 
 ## Learning objectives
 
@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 **KQL** (Kusto Query Language) is the language you use to ask questions about your data in Log Analytics. All of PulsePay's telemetry (logs and traces) is stored there. In a live outage, KQL makes a big difference. Without it, fifteen people guess. With it, three people read the answer on a screen.
 
-This chapter teaches KQL the way you will use it at 3 AM: as a **forensics funnel** (a search that starts wide and gets narrower). First ask "is it us, and how bad?". Then narrow to a service, then to a dependency (a system the service calls), then to a change.
+At 3 AM, you use KQL as a **forensics funnel** (a search that starts wide and gets narrower). First ask "is it us, and how bad?". Then narrow to a service, then to a dependency (a system the service calls), then to a change.
 
 Stop as soon as you know what to roll back. Every query here runs on the **workspace-based Application Insights tables** in `law-pulsepay-prod`:
 
@@ -66,7 +66,7 @@ By the end you will be able to:
 
 ## The 3:00 AM outage
 
-This story is a live outage that you solve with queries. Notice how each answer tells you what to ask next.
+Watch the questions in this story. Each answer tells the team what to ask next.
 
 ### Month 5, Saturday 02:58: the ticket sale
 
@@ -86,7 +86,7 @@ At 02:58 the sale traffic arrived. It was about **six times** the normal Saturda
 
 Kiran is awake anyway. She has the merchant's countdown page open on one screen and the on-call board on the other. A mug of tea is getting cold beside the keyboard.
 
-At 02:59:30 the countdown reaches zero and the merchant's queue page fills. On her second screen, the `fraud-svc` p99 line goes up very steeply. No alert has fired yet. She says, to nobody, "That's not right."
+At 02:59:30, half a minute before zero, the merchant's queue page is already full. On her second screen, the `fraud-svc` p99 line goes up very steeply. No alert has fired yet. She says, to nobody, "That's not right."
 
 ### 03:02: the page
 
@@ -96,7 +96,13 @@ At 03:02 the fast-burn alert from [Chapter 5](#sre-burn-rate) fired. The checkou
 
 Five months earlier, PulsePay had a 45-minute blackout. Fifteen engineers on a call argued about which service was broken. This time the setup is different, and the difference is mostly KQL.
 
-Anjali opens the on-call board in Grafana. She sees checkout success at 81% and falling, and pages Kiran as the second responder. Kiran opens the saved queries in `law-pulsepay-prod`. You join at 03:07, mostly to watch.
+Anjali opens the on-call board in Grafana. She sees checkout success at 81% and falling, and pages Kiran as the second responder.
+
+"I hope I didn't wake you," she writes.
+
+"I've been watching it go up," Kiran answers at once.
+
+Kiran opens the saved queries in `law-pulsepay-prod`. You join at 03:07, mostly to watch.
 
 ### 03:05 to 03:16: the funnel
 
@@ -168,7 +174,7 @@ So the month-5 results to deliver are:
 
 ## How it works under the hood
 
-This section explains how a query runs and teaches the operators one at a time.
+First you see how a query runs. Then the operators come one at a time.
 
 > [!IMPORTANT]
 > In sampled data, use `sum(ItemCount)` to count requests. `count()` only counts the rows that were kept.
@@ -183,7 +189,7 @@ Think of a KQL query as an **assembly line** (a factory line). Data moves from l
 - `summarize` turns many rows into a few.
 - `join` brings in data from a second line.
 
-Nothing goes backwards, and the order of the stations matters.
+Nothing goes backwards, and the order of the stations matters. For example, once `project` has removed a column, a later `where` can't ask for it.
 
 Behind the line is a very good **warehouse**. Log Analytics uses the same engine as Azure Data Explorer. Data is stored in compressed, column-based blocks called **extents**. Each extent knows its time range and keeps an index of the words in its text columns. This gives three rules:
 
@@ -212,9 +218,13 @@ flowchart LR
 
 **In plain English:** KQL is a series of small steps. Each step takes a table and gives a smaller or richer table to the next. The engine is fast because it can skip most of the data, but only if you tell it which data to skip.
 
-Where the comparison fails: on a real assembly line, the factory fixes the order of stations. In KQL you choose it, and the engine only partly changes it for you. The optimiser (the part that plans the query) often moves a simple filter earlier for you.
+On a real assembly line, the factory fixes the order of stations. In KQL you choose it, and the engine only partly changes it for you. The optimiser (the part that plans the query) often moves a simple filter earlier for you.
 
 But it cannot do this past every operator: a `join`, a `union` or a function call can stop it. Write the cheap filters first, so you never have to worry.
+
+"Why does it take so long?" Anjali asks in a practice session. "I only want the last hour."
+
+"Did you tell the query that?" Kiran asks.
 
 **Worked example: why the time filter matters (illustrative).**
 
@@ -355,7 +365,7 @@ This mapping shows only the common columns. Check the current docs for the full 
 
 **The everyday comparison:** the tracking number of a parcel. Every depot that handles the parcel scans it, and each depot keeps its scans in its own system. The tracking number (`OperationId`) lets you bring them together.
 
-"Received from depot X" (`ParentId`) tells you the order. Where the comparison fails: a parcel goes through depots one after another. A checkout calls `fraud-svc` and `payments-svc` from the same parent, so the path is a tree, not a line.
+"Received from depot X" (`ParentId`) tells you the order. But a parcel goes through depots one after another. A checkout calls `fraud-svc` and `payments-svc` from the same parent, so the path is a tree, not a line.
 
 **Worked example: the rows that one slow checkout wrote** (IDs shortened, illustrative):
 
@@ -381,7 +391,7 @@ Notice that row C is slower than row B. `checkout-api` stopped waiting at 2 seco
 
 PulsePay samples traces (keeps only some of them) to save money; that is the cost decision in [Chapter 2](#sre-otel). When the SDK or Collector keeps one request in ten, the kept row has **`ItemCount = 10`**. This means "I represent ten real requests".
 
-If you write `count()`, you count rows, not requests. Your numbers are then wrong by the sampling ratio. It is worse if services sample at different rates: then the ratios between them are wrong too.
+If you write `count()`, you count rows, not requests. Your numbers are then wrong by the sampling ratio. It is worse if services sample at different rates: then the ratios between them are wrong too. For example, 100 kept rows can mean 100 requests in one service and 1,000 in another.
 
 The rule:
 
@@ -396,7 +406,7 @@ Percentiles do not use `ItemCount` by default; `percentilew(DurationMs, ItemCoun
 
 **The everyday comparison:** an opinion poll. The pollsters do not ask every voter. Each person who answers represents thousands, and the results are weighted.
 
-It would be silly to read the raw count of answers as the election result. Where the comparison fails: pollsters weight evenly on purpose. Tail sampling keeps more failures on purpose.
+It would be silly to read the raw count of answers as the election result. And tail sampling goes one step further than a poll: it keeps more failures on purpose.
 
 So numbers without weights are not only rough; they look worse than the truth.
 
@@ -412,6 +422,14 @@ So numbers without weights are not only rough; they look worse than the truth.
 | `sum(ItemCount)` | 1,900 | 1,900 + 98,100 = 100,000 | **1.9%** |
 
 The data is the same, but one result is about eight times bigger. One number means a bad night. The other means a SEV1 (the most serious incident).
+
+"16% of our payments fail!" Amit says, and reaches for the phone.
+
+"Which column did you add up?" Kiran asks.
+
+"None. I counted the rows."
+
+The phone goes back on the desk.
 
 > **Boundary check:** `ItemCount` corrects counts for what sampling *removed on purpose*. It cannot bring back events that a head sampler never kept. A rare error that happens once an hour may simply not be in the data. That is why PulsePay's Collector keeps every error trace.
 
@@ -437,9 +455,9 @@ Use `percentile(DurationMs, 99)` for one percentile, or `percentiles(DurationMs,
 
 **In plain English:** an average mixes the fast and the slow into one number that describes nobody. A percentile says "99% of requests were faster than this". That shows what the slowest customers really felt.
 
-**The everyday comparison:** a river is 1 metre deep on average, so you try to walk across it. Then you drown in the 3-metre channel in the middle. Where the comparison fails: a river's depth does not change every minute.
+**The everyday comparison:** a river is 1 metre deep on average, so you try to walk across it. Then you're swimming in the 3-metre channel in the middle. And a river at least keeps the same depth from one minute to the next.
 
-Latency does, so you must calculate percentiles for each time bin, not once for the whole day.
+Latency doesn't, so you must calculate percentiles for each time bin, not once for the whole day.
 
 **Worked example (illustrative).**
 
@@ -496,6 +514,10 @@ flowchart TD
 
 *Always write the join kind. Then make the left side small, filter both sides on time, and use `project` before joining.*
 
+"Nine kinds," Anjali says. "Which one do I learn first?"
+
+"`inner`," Kiran says. "And you always type it. If you don't, you get another one, and nobody tells you."
+
 There are five traps. PulsePay hit all of them in the practice sessions of month 5:
 
 1. **The default kind removes duplicates.** `innerunique` keeps only one left row per key, chosen at random. In `AppDependencies | join (AppRequests) on OperationId`, the left side is dependencies, with many rows per operation. The join silently removes all but one. Your dependency counts become about ten times smaller, and there is no error. Always write `kind=inner` (or the kind you mean).
@@ -512,7 +534,7 @@ Some joins are between two big tables on a key with very many different values, 
 
 **The everyday comparison:** placing wedding guests from a reply list onto a seating plan. An inner join seats only guests who are on both lists. A left anti join lists the guests who replied but have no seat.
 
-`innerunique` is like a helper who finds three guests with the same family name, seats one, and sends the other two home without telling anyone. Where the comparison fails: KQL drops the rows with no sign at all.
+`innerunique` is like a helper who finds three guests with the same family name, seats one, and sends the other two home without telling anyone. But at a wedding you'd see two sad people leave. KQL drops the rows with no sign at all.
 
 > **Boundary check:** a join can only match what both sides contain. Suppose the right side's time filter is narrower than the left's. Operations at the edge of the time window then lose their partners. A `leftanti` query reports "broken context passing" when it is really only the time limit. Give the right side a slightly wider window, such as five minutes on each side.
 
@@ -594,7 +616,7 @@ Two warnings:
 
 **The everyday comparison:** a train board that just removes cancelled trains looks clean but misleads you. A board that shows "Cancelled" in the slot tells the truth. `make-series` shows the slot.
 
-Where the comparison fails: a cancelled train is a fact. An empty bin may mean "no failures" or "no data arrived", and `default = 0` cannot tell these apart. For counts this is usually fine; for latency (delay) it is not.
+But a cancelled train is a fact. An empty bin may mean "no failures" or "no data arrived", and `default = 0` cannot tell these apart. For counts this is usually fine; for latency (delay) it is not. For example, an hour with 0 failures is good news, but a p99 of 0 ms is nonsense.
 
 **Worked example: the bin that is not complete (illustrative).**
 
@@ -636,9 +658,13 @@ Use it when you refer to a filtered base set more than once. Keep that set small
 
 **In plain English:** `let` gives a name to something you will use again. `materialize()` makes sure a named table is calculated once, not each time you mention it.
 
-**The everyday comparison:** a cook chops the onions once into a bowl, then uses the bowl for three dishes. Without the bowl, you chop onions three times. Where the comparison fails: the bowl has a size limit. `materialize()` keeps its result in memory, so it works only for small, filtered sets.
+**The everyday comparison:** a cook chops the onions once into a bowl, then uses the bowl for three dishes. Without the bowl, you chop onions three times. The bowl has a size, though. `materialize()` keeps its result in memory, so it works only for small, filtered sets.
 
-> **Boundary check:** `materialize()` saves work only inside one query. It does not save results between queries or between dashboard panels. For that, use a saved function and data that is already summarised.
+"Then I'll put all 30 days into the bowl," Amit says.
+
+"It's a bowl," Kiran says, "not a swimming pool."
+
+> **Boundary check:** `materialize()` saves work only inside one query. It does not save results between queries or between dashboard panels. For example, six tiles with the same base set still calculate it six times. For that, use a saved function and data that is already summarised.
 
 **Edge cases and exceptions:**
 
@@ -664,7 +690,11 @@ flowchart TD
 
 *Six questions, each answered by one saved query. You stop as soon as you can mitigate (reduce the harm). The root cause can wait for the postmortem (the review after the incident).*
 
-The funnel finds the **mitigation**, not the root cause. At 03:12, Kiran did not need to know *why* Cosmos DB was throttling. She only needed to know that rolling back `fraud-svc` would stop it.
+The funnel finds the **mitigation**, not the root cause.
+
+"But *why* is Cosmos DB throttling?" you ask at 03:12.
+
+"That's a question for Monday," Kiran says. "Tonight I only need to know that rolling back `fraud-svc` stops it."
 
 **In plain English:** the funnel is a fixed order of questions. It goes from "something is wrong" to "roll back this". Each question has a saved query, so nobody has to think up the next step under pressure.
 
@@ -672,7 +702,7 @@ The funnel finds the **mitigation**, not the root cause. At 03:12, Kiran did not
 
 Which organ? What changed recently? Then one test to confirm.
 
-Good doctors do not order every test at once. Where the comparison fails: a doctor can wait for results. At 3 AM you stop at the first safe treatment (a rollback, or a switch to a backup) and leave the full diagnosis for the day.
+Good doctors do not order every test at once. But a doctor can wait for results. At 3 AM you stop at the first safe treatment (a rollback, or a switch to a backup) and leave the full diagnosis for the day.
 
 > **Boundary check:** the funnel sees only what PulsePay's telemetry sees. In month 6 the cause was inside acquirer 1 (an outside card company). So the "which leaf" step pointed at the acquirer call and stopped there. That was enough to fail over (switch to another acquirer), but no query could say *why* the acquirer was slow.
 
@@ -692,7 +722,7 @@ Good doctors do not order every test at once. Where the comparison fails: a doct
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when KQL is the right tool, when it isn't, and what its limits are.
+KQL can answer nearly every question about your data. That's why people also use it in the wrong places.
 
 > [!CAUTION]
 > The default join kind is `innerunique`. It can give wrong numbers without any error.
@@ -717,6 +747,10 @@ Here you learn when KQL is the right tool, when it isn't, and what its limits ar
   Moving a table to **Auxiliary / Lake stops its alerts**. This is how PulsePay lost an alert in month 4 ([Chapter 6](#sre-azure-monitor)). The four App tables stay on the **Analytics** plan.
 
 ### Hard boundaries and costs
+
+"My query ran into a limit," an engineer says. "How do I raise it?"
+
+"How many rows did you want to read at 3 AM?" Kiran asks.
 
 | Boundary | What it means for you |
 |---|---|
@@ -1510,7 +1544,7 @@ With PulsePay's data size, the first timed out. The second took under two second
 
 ## Azure and code implementation
 
-This section turns queries into saved tools and dashboards in Azure.
+A good query on one laptop helps one person. Here it becomes something that everybody on call can open.
 
 ### The dashboard architecture
 
@@ -1548,7 +1582,7 @@ PulsePay runs **Azure Managed Grafana on the Standard tier**, on **Grafana 12**.
 
 **The everyday comparison:** a car's dashboard and the garage's test computer. The driver needs speed, fuel and a warning light. The mechanic needs fault codes and sensor values.
 
-Both read the same engine. Where the comparison fails: the car maker builds the car's warning light. Yours is a query that someone wrote, so it can be wrong, and it needs review like code.
+Both read the same engine. But the car maker builds the car's warning light. Yours is a query that someone wrote, so it can be wrong, and it needs review like code.
 
 > **Boundary check:** two tools means two sets of permissions, two places to fix a broken panel and two bills for query load. It is worth it only because the two groups really are different. Do not add a third board for every new interested person; add a parameter to an existing one.
 
@@ -1558,14 +1592,16 @@ Vikram's question is "can merchants take money, and how much room do we have?". 
 
 | Tile | Source | Shows |
 |---|---|---|
-| Checkout availability, 30 days | Query 30 | `99.94%` against `99.9%`, green or red |
+| Checkout availability, 30 days | Query 30 | `99.98%` against `99.9%`, green or red |
 | Error budget left | Query 30 | `82%`, with a burn-down line over the 30 days |
 | Payouts on time | Payouts SLO query | % of payouts completed within 15 minutes against 99.5% |
 | Technical success by card scheme, 24 hours | Query 31 | One line per scheme; declines excluded |
 | Incidents this month | Incident tracker | Count by severity with time to mitigate |
 | Changes this week | Query 28 | Deployments per service and how many were rolled back |
 
-There are no CPU or pod counts. Those are causes, and leaders need results.
+"And where's the CPU?" Manoj asks.
+
+"On the other board," you say. "CPU is a cause. Vikram needs a result."
 
 ```mermaid
 quadrantChart
@@ -1608,7 +1644,7 @@ Pankaj wanted "Anjali shouldn't have to type". So the on-call board shows the fo
 | 5 · Who owns it? | Failures with owning team and channel | Query 18 |
 | 6 · Backlogs | `payouts` queue depth and age of oldest message | Service Bus metrics |
 
-Each panel calls a **saved function**. When you improve a function, every panel that uses it improves.
+Each panel calls a **saved function**. When you improve a function, every panel that uses it improves. For example, a better `LeafDeps` changes row 3, and nobody has to touch the board.
 
 > 🔗 **Deep dive:** [A Service Bus backlog monitor](#messaging-operations/h-3-a-service-bus-backlog-monitor-with-age-of-oldest-message) explains the Service Bus panels in row 6. It also explains why "age of the oldest message" is better than queue length.
 
@@ -1807,6 +1843,10 @@ if (throttledPct > 1.0)
 
 ### Production checklist
 
+"Which line would have helped Anjali on Saturday?" Pankaj asks.
+
+"The last one," Kiran says. "The queries were all there. But only one of us had practised them."
+
 - [ ] The four App tables are on the **Analytics** plan; nothing that feeds an alert is on Auxiliary / Lake.
 - [ ] Every service sets `service.name` (→ `AppRoleName`) and `service.version` (→ `AppVersion`).
 - [ ] Every count in the library uses `sum(ItemCount)`; latency SLIs say whether they use weights.
@@ -1821,7 +1861,7 @@ if (throttledPct > 1.0)
 
 ## War stories
 
-These short stories show how a query or an alert can mislead you. Read each lesson before you trust a result.
+Both queries did exactly what they were told. That was the problem. Read each lesson before you trust a result.
 
 > **War story:** *The join that halved the outage.* During a review, an engineer counted failed calls to the card acquirer. The query was `AppDependencies | join (AppRequests | where Success == false) on OperationId`. The engineer reported 400 failures. The real number was more than 9,000.
 > The default `innerunique` kind kept one dependency per operation. The review almost decided the acquirer was not involved.
@@ -1831,7 +1871,11 @@ These short stories show how a query or an alert can mislead you. Read each less
 
 ## Interview corner
 
-Practise saying how you would investigate. Talk through your steps before you read the answer.
+"I'd look at the logs," a candidate says.
+
+"Which ones, and for what?" the interviewer asks.
+
+That second answer is the one to practise. Say your steps aloud before you read ours.
 
 **Q1. How do you correlate a request across services and telemetry types in Application Insights?**
 

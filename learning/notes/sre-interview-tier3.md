@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Eighteen SRE scenarios at principal (very senior) level (Q39 to Q56). They cover workspace layout across regions, joining traces across regions, monitoring the monitoring, data residency, chaos programmes, failover drills, SLOs for dependencies, resilience scorecards, five rounds of finding the cause of live outages (including a hidden p99 bottleneck) and building an SRE team. Each answer has PulsePay diagrams, KQL, red flags and hard follow-up questions.
 ---
 
-This page has eighteen scenario questions at principal level. They cover several regions, chaos testing, live outage investigation and building an SRE team. Use it to practise explaining trade-offs, not just tools.
+A riddle. The processors, the memory and the database are all under 30%. There isn't one error. And still, people wait at the checkout. What are they waiting for?
+
+That's Q47, one of eighteen scenarios for the last round of an interview. Practise them, and you can say where you look first, what you don't build, and how you'd notice that you're wrong.
 
 ## Learning objectives
 
@@ -25,7 +27,7 @@ And can you stay calm and fast when the dashboards give you a wrong picture?
 
 These 18 questions (Q39 to Q56) are what a principal SRE, a staff observability engineer or an SRE manager gets in a final round. Some are design questions. Some are live fault finding, where the interviewer acts as the system and gives you symptoms.
 
-Some are about people and money. There is rarely one right answer, but some answers are clearly better than others. The difference is almost always **judgement**: what you look at first, what you choose not to build, and how you would know you were wrong.
+Some are about people and money. There is rarely one right answer, but some answers are clearly better than others. The difference is almost always **judgement**.
 
 Every answer uses **PulsePay**, the UK and EU payments platform from this track. It has about 40 microservices on AKS and Azure Container Apps, Service Bus and Event Hubs, Azure SQL, Cosmos DB and Azure Managed Redis.
 
@@ -89,6 +91,14 @@ Each question below has a **Short answer**, a **Full answer** with PulsePay diag
 ## Part A · Multi-region observability
 
 ### Q39. PulsePay is launching an EU stack in West Europe. Today all telemetry goes to one workspace in UK South. Design the observability topology for two regions, two DR regions and two data-residency zones.
+
+"UK South is gone," says Vikram. "How do you find out?"
+
+"I get an alert," says the candidate.
+
+"And where does the alert live?"
+
+It's quiet for a moment. "In UK South."
 
 > **The idea:** Where data is stored and where you look at it are separate choices. Keep raw data in its own zone and join the views on top.
 
@@ -253,7 +263,7 @@ The end-to-end transaction view in Application Insights can also show telemetry 
 When the trace is broken, find out what kind of break it is:
 
 1. **Context break.** One step starts a new trace ID. Sign: the later spans exist, with a different `OperationId`, and their first span has no parent. Common causes: a client library without instrumentation, an SDK version that does not write context into Service Bus application properties, or a proxy that removes headers. Front Door passes request headers on, but check any custom rules or an API gateway in the path. Passing context through queues is covered in [Chapter 3](#sre-async-tracing).
-2. **Sampling break.** The IDs match, but the spans of one region are missing. Sign: `checkout-api` spans exist for 5% of traces; `payments-svc` spans exist for a different 5%. Cause: each region uses its own **ratio** sampler and ignores the parent's decision, or uses a different ratio. Fix: **parent-based** samplers everywhere, so only the first service decides, and the decision travels in the `traceparent` flags.
+2. **Sampling break.** The IDs match, but the spans of one region are missing. Sign: `checkout-api` spans exist for 5% of traces; `payments-svc` spans exist for a different 5%. For example, if each side keeps 5% by its own luck, only 1 checkout in 400 is complete. Cause: each region uses its own **ratio** sampler and ignores the parent's decision, or uses a different ratio. Fix: **parent-based** samplers everywhere, so only the first service decides, and the decision travels in the `traceparent` flags.
 3. **Tail-sampling break.** Both regions run tail sampling in their own Collector gateways. The EU gateway sees the `checkout-api` half of a trace, the UK gateway sees the `payments-svc` half, and each decides alone. A trace that is slow because of `payments-svc` is kept in the UK and dropped in the EU.
 
 ```mermaid
@@ -370,6 +380,8 @@ AppRequests
 
 Remember that the canary only tests a service if the canary request passes through it. Its traces must not be sampled away (a tail-sampling rule on `canary.id`, like the tagging of experiments in [Chapter 9](#sre-postmortems-chaos)).
 
+For example, there are 1,440 canaries a day. When one of them is late, that's bad luck. When 300 are late, somebody has stopped sending.
+
 **Testing the alert path** with a dead man's switch:
 
 ```mermaid
@@ -386,6 +398,10 @@ sequenceDiagram
   Note over EXT: No heartbeat for 15 minutes
   EXT->>OC: Page through a separate channel
 ```
+
+"How do you know that the night guard is awake?" asks Kiran.
+
+"The guard rings me every hour," says the candidate. "The night without a call is the night when I get up."
 
 The query of the watchdog rule always returns a row (for example, a count of `Heartbeat` or `AppRequests` records greater than zero). If the workspace, the alert engine, the action group or the webhook breaks, the heartbeats stop.
 
@@ -623,7 +639,11 @@ There, faults are added at dependencies and inside the app behind feature flags.
 - Incidents in the last quarter whose way of failing **had** been tested (and so should have been limited), compared with those that had not.
 - Time from the stop condition to the fault being removed, measured in every run.
 
-"Experiments run" alone is a number that only looks good. A programme that runs 500 pod kills a month and never finds a wrong hypothesis is testing things that were already safe.
+"Experiments run" alone is a number that only looks good.
+
+"500 pod kills in a month, and every test was green," says Pankaj. "Isn't that wonderful?"
+
+"Then you've tested 500 times what was already safe," says the candidate. "Show me one that surprised you."
 
 **What great candidates add:**
 - They link chaos to the **error budget policy**: chaos uses budget on purpose, and stops when the budget is low.
@@ -763,6 +783,8 @@ In OpenTelemetry, the region is a resource attribute. Where it appears in the Ap
 3. **Runbook correctness:** every step that failed, was missing, was in the wrong order or needed someone who was not there.
 4. **Unbroken view:** any time when the drill team could not see checkout SLIs.
 
+For example, the first checkout fails at 06:22, and the first good minute that lasts is at 06:40. The RTO is 18 minutes, so the target is met.
+
 The drill report is a postmortem, with the same template and action time limits.
 
 **What great candidates add:**
@@ -840,6 +862,11 @@ New chain: 0.9995 × 0.9995 × 0.999999 × 0.9999 ≈ **99.89%**. It is closer, 
 The maths tells you where the work is. (Assuming independent failures is optimistic: two card networks can share a cause of failure, such as your own outgoing network. The maths is in the Azure track's [composite SLA section](#az-bcdr/h-composite-slas-the-maths-every-architect-must-do-by-hand).)
 
 **Dependency SLOs, measured from the caller.** `fraud-svc` can report 99.99% success for its own requests while `checkout-api` sees timeouts. The time is lost in the network, in DNS or in a connection pool.
+
+"Their dashboard says 99.99%, mine says timeouts," says Anjali. "Who's wrong?"
+
+"Nobody," says the candidate. "They start the clock when your question arrives. You start it when you ask."
+
 So every internal dependency SLO is measured on `AppDependencies` from the caller's side. It is stricter than the caller's own SLO.
 
 **Degraded-mode SLOs.** For soft dependencies, the question is not "is `fraud-svc` up?" but "does checkout behave well when it is not?". PulsePay writes:
@@ -950,8 +977,12 @@ quadrantChart
 
 The four-box chart (quadrant) is the real result of the scorecard. It tells Vikram where the next quarter's reliability work goes. That is `payout-worker` and `merchant-api` in the top left. Maybe less work goes on `reporting-svc`, which is better protected than it needs to be.
 
+"40 ticks for 40 runbooks," says Vikram. "Good work, everybody."
+
+The candidate opens the first runbook. It has one line: "To do."
+
 **Cheating, and how to stop it.** Goodhart's law applies: when a measure becomes a target, it stops being a good measure.
-Common tricks: a runbook that is only one empty line. A chaos experiment that kills one pod of a service with 40 replicas and is called "dependency tested". An SLO so easy that it is always met. The answers:
+Other tricks: a chaos experiment that kills one pod of a service with 40 replicas and is called "dependency tested". An SLO so easy that it is always met. The answers:
 
 - **Proof, not claims.** Every tick links to the real item. The SRE team reviews a sample of ticks each quarter.
 - **Result criteria** sit next to practice criteria. A service that ticks every practice box and still misses its SLO becomes visible.
@@ -1010,6 +1041,10 @@ Then confirm with one targeted metric and reduce the harm.
 A request blocked on a row lock in Azure SQL is a sleeping session; it uses no CPU and very little DTU. A thread waiting for a pooled connection does nothing. Even a thread pool with no free threads shows **low** CPU, because work is waiting, not running.
 
 **Little's law** tells you what is happening: requests in progress = requests per second × time per request. If the rate is flat and latency has jumped, the number of requests **in progress** has jumped too. They are all waiting somewhere. Your job is to find the queue.
+
+"As many people as always walk into a shop," says Kiran. "But ten times as many stand in it. What happened?"
+
+"Each of them stays ten times longer," says the candidate. "I don't ask who's busy. I ask where they're standing."
 
 **The preparation that makes "5 minutes" possible.** You can only be this fast if, before the incident, you already have:
 
@@ -1252,10 +1287,10 @@ To find slow leaks:
 
 Do the maths first. This is what the interviewer is testing:
 
-- Overall failure ratio = slice share × slice failure ratio = 0.05 × 0.02 = **0.001**.
+- Overall failure ratio = slice share × slice failure ratio = 0.05 × 0.02 = **0.001**. For example, of 10,000 checkouts, 500 are in the slice and 10 of them fail. The other 9,500 hide them.
 - Burn rate = observed failure ratio ÷ budget ratio = 0.001 ÷ 0.001 = **1**.
 - From the multi-window table for a 99.9% SLO: page at burn rate 14.4 (1 h and 5 m) or 6 (6 h and 30 m). Ticket at burn rate 1 (3 d and 6 h). So the leak uses about 10% of the monthly budget in 3 days and creates one ticket.
-  That is what happened to PulsePay in month 3. The ticket went into a queue during the weeks when Anjali was tired of alerts.
+  PulsePay's own leak in month 3 was twenty times bigger: 2% of all checkouts, so a burn rate of 20. It stayed hidden because no burn-rate alert existed yet. The smaller leak in this question hides even from a good alert.
 
 ```mermaid
 flowchart LR
@@ -1312,7 +1347,7 @@ Then 2% failure in a 5% slice is a burn rate of 20 for that slice: a page within
 
 **Red flags:**
 - "Lower the overall alert limit." You will page on noise and still miss the slice.
-- Per-merchant alerting for 40,000 merchants.
+- Per-merchant alerting for 48,000 merchants.
 - Not knowing what burn rate the leak represents.
 
 **Interviewer follow-up:** *Same question, but the slow leak is memory: `fraud-svc` pods are restarted by OOM kills every 26 hours. Nobody noticed. How do you find and prove it?*
@@ -1357,7 +1392,7 @@ flowchart LR
   S --> P["x 12 pods"]
   P --> N["= 2,880 series"]
   N --> X["x 48,000 merchant IDs"]
-  X --> Y["= about 138 million<br/>series, from one label"]
+  X --> Y["= up to 138 million<br/>series, from one label"]
 ```
 
 PulsePay's `MerchantId` label in week 1 was exactly this. It gave about 3.8 million active series instead of 54,000. A checkout panel's queries timed out and showed "No data" for two weeks.
@@ -1447,7 +1482,7 @@ Questions about single merchants go to logs and traces, or to exemplars that lin
 - They know the need for per-merchant data is real, and point to logs, traces and exemplars as the right tools.
 
 **Red flags:**
-- "Raise the limit." You will pay for 138 million series and the dashboards will still be unusable.
+- "Raise the limit." You will pay for millions of extra series and the dashboards will still be unusable.
 - Running a query over every series during the incident and making it worse.
 - Fixing only the scrape config and leaving the label in the code.
 
@@ -1591,6 +1626,10 @@ timeline
     18.10 : Channel readable, unrelated alerts still visible
 ```
 
+"It's one known problem," says Anjali. "Can't I mute all 300?"
+
+"You can," says the candidate, "if you know that none of them is a different problem. Have you read all 300?"
+
 **During the incident.** Three rules:
 
 1. **Do not mute everything.** If you mute all, you miss a second, unrelated failure. Block only alerts whose cause is known: here, timeout and retry alerts for scheme B authorisations through acquirer 1.
@@ -1682,6 +1721,14 @@ I would measure whether it reduces pages per incident without hiding real ones (
 
 ### Q52. Vikram asks you to build PulsePay's SRE function from two people (you and Kiran). What do you build in the first year, and what do you refuse to become?
 
+"An SRE team, at last!" says Pankaj. "When do you take over the night shifts?"
+
+"For which service?" asks the candidate.
+
+"For all 40."
+
+"Then you don't get an SRE team. You get your old team, with a new name on the door."
+
 > **The idea:** An SRE team should raise the standard for other teams, not take over running their services.
 
 **Short answer:** A small central SRE team that owns **reliability as a product**. It owns the SLO framework, standards for the observability platform, the incident and postmortem process, and the checks for being ready for production. It works by a mix of **advising** and short periods **inside** service teams. It also has a network of supporters ("champions") in teams.
@@ -1765,6 +1812,14 @@ And it can be undone: if the operations load of the service stays above the limi
 ---
 
 ### Q53. PulsePay has about 40 services. How do you roll out SLOs across all of them without drowning in dashboards and alerts?
+
+"40 services, two targets each," says Divya. "So I get 80 charts?"
+
+"Which one would you open first?" asks the candidate.
+
+"The one for the checkout."
+
+"Then we build that one."
 
 > **The idea:** Start from what users do, not from your list of services. A few journey SLOs are more useful than hundreds of charts.
 
@@ -1853,9 +1908,7 @@ The burn-rate pairs are the values the Google SRE Workbook advises for a 99.9% S
 
 **Answer:** I would ask what happens to a user when it fails, and how quickly they would notice. If a nightly batch can be run again in the morning with no effect on merchants, 99.99% is the wrong kind of target.
 
-A target for freshness or completion fits better ("reports complete by 07:00 on 99% of days"). Then I would show the cost of 99.99%: about 4.3 minutes of downtime a month. That needs several zones, fast rollback and on-call readiness for a service that nobody uses at night.
-
-Usually the team chooses a sensible target once they see this.
+A target for freshness or completion fits better ("reports complete by 07:00 on 99% of days"). For example, that still allows three late mornings a year. Then I would show the cost of 99.99%: about 4.3 minutes of downtime a month. That needs several zones, fast rollback and on-call readiness for a service that nobody uses at night.
 
 **Interviewer follow-up:** *How do you stop SLO definitions drifting from the real code paths?*
 
@@ -1884,6 +1937,10 @@ Every page that needs no action is a tax on your best people.
 The costs, with illustrative numbers. In month 3, PulsePay's alert channel got about 400 alerts a night. Say 20 of those reached a phone, and each page costs an engineer about 30 minutes, including going back to sleep or back to concentration.
 
 That is 10 hours a night of broken time, for perhaps one incident that needed action. Over a year, even before the human cost, that is thousands of engineer hours spent on noise.
+
+"Ten hours every night," says Seema. "Nobody ever sent me a bill for that."
+
+"You pay it the next day," says the candidate. "Somebody who slept for three hours changes your payment service."
 
 The bigger costs are not in that sum. A tired engineer makes more mistakes the next day, and the same people then release changes to `payments-svc`. An engineer who leaves takes months of production knowledge with them. Anjali missing the real page in month 3 is the safety cost.
 
@@ -2058,6 +2115,10 @@ As the budget runs low, risky changes need more care. When it is used up, the te
 Then show both of them that the real conflict is smaller than it looks. The habits that make releases safer (small changes, canaries for code **and** config, fast rollback) also make them faster. The DORA research (a long study of software delivery) has found for years that speed and stability tend to improve together.
 
 **Full answer:**
+
+"So who's right?" asks Vikram. "Divya or Pankaj?"
+
+"Yes," says the candidate.
 
 The month-2 war, which the story covers: Divya ("ship faster, competitors release daily") against Pankaj ("freeze deploys, every release breaks something"). Both are partly right. Divya is right that slow, big releases are risky and expensive.
 

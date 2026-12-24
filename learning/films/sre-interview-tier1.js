@@ -2,33 +2,34 @@ LabFilm.kit("sre-interview-tier1", `
 # sre-interview-tier1 | 🌶️ | All the chili / on one plate
 @title 🌶️ 🍽️
 - The cook puts all the chili on one plate. The others get none. On average, the food is perfect! {shake 1}
-@stall
-r: An interview question. The average time is fine, but customers complain. Why? {sign Average fine, customers angry?}
-j: Perhaps the customers are wrong?
-r: PulsePay's average was 120 milliseconds. That's very quick. {sign Average: 120 ms}
-p: I put ten spoons of sugar in one cup, and none in nine. Is the average good? {table 🥤🥤🥤😖}
-r: Exactly. Nobody drinks the average.
-@place 😀 Most | 🙂 Some | 😡 A few
-- Look at 10,000 payments. Most of them needed only 50 milliseconds. {bubble 1 50 ms}
-- Some needed 150. That's still fast. {bubble 2 150 ms}
-- But 1.5 in 100 people waited about 4 seconds. {bubble 3 4 seconds!} {shake 3}
-- Mix all of them together, and the slow ones disappear. {sign Average: 120 ms, looks fine} {hide 3}
-@map a 🛒 Payment > b ⚡ Cache > c 🗄️ Database
-- Why were they slow? Most answers come from a quick store, the cache. {a>b quick}
-- Sometimes the answer isn't there. Then the payment waits for the database. {b>c wait} {hot c}
-@decide How do you measure waiting? | ⏱️
-- Now you. You want to know if people wait too long. Which number do you watch?
-A* The time of the slowest few = Good choice! Now you see the people who really wait, and often leave.
-B The average = It mixes fast and slow, and looks healthy. A is better: look at the slowest few.
-C The fastest one = That's nice for a poster, but it helps nobody. A is better: look at the slowest few.
-@compare 🧮 Average | 📏 p99
-- This number is called p99. 99 of 100 people are faster than that. {right 99 of 100 are faster}
-- The average said 120 milliseconds. The p99 said about 4 seconds. {left 120 ms, all is fine} {right About 4 seconds}
-- The price: you must store more than one number. And with few visitors, it jumps up and down. {right Jumps with few visitors}
-- Don't ask how the average feels. Ask who waits longest. {rule Don't ask the average. | Ask who waits longest.}
-@lesson 🌶️ | The average hides people. | p99 shows the slowest few. | Who got the chili plate?
-r: The average hides the people who wait.
-j: So I look at p99, and I find them.
-p: And I'll find the cook. That chili plate was mine! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+@scene desk | Kiran, SRE lead ; Neha, candidate
+Kiran: How long do our customers wait when they pay? {sign ⏱️ How long do they wait?}
+Neha: 120 milliseconds, on average. {num 120 | milliseconds, on average}
+- Quick and correct. Neha is a little proud. {look neha}
+Kiran: Good. So what do I tell this man? {table 📱😠}
+@scene home | Raju, customer
+- Raju buys shoes on his phone. A small circle turns. {sign ⭕ Please wait …}
+Raju: One. Two. Three. Four.
+Raju: No, thank you. {sign ❌ He closes the page}
+@scene desk | Kiran, SRE lead ; Neha, candidate
+- Her number is still right. And it doesn't help him. {look neha}
+@bars Out of 10,000 customers | Most = 50 = 50 ms | Some = 150 = 150 ms | +150 people = 4050 = 4 s
+- Most customers wait 50 milliseconds, and some wait 150. {hot 1}
+- But 150 people wait about four seconds. {show 3} {hot 3}
+- Mix them all, and you get 120. Nobody here waited 120! {num 120 | the wait that nobody had}
+@decide Kiran asks for a better number | ⏱️
+- Now you. You sit on Neha's chair. Which number do you say?
+A The average, but every hour = Then you have 24 numbers that hide Raju. B is better: the time of the slowest few.
+B* The time of the slowest few = Good choice! Now you see the people who leave.
+C The fastest time = That's nice on a poster, but Raju is still waiting. B is better: the time of the slowest few.
+@scene desk | Kiran, SRE lead ; Neha, candidate
+Neha: 99 of 100 customers are faster than this number. It's called p99. {sign p99: about 4 seconds}
+Kiran: And at night, with ten customers?
+Neha: Then it jumps up and down. I'd look at more hours together.
+- Kiran takes her pen. It's the first thing that she writes down. {table 📝} {rule Don't ask the average. | Ask who waits longest.}
+@lesson 🌶️ | The average can be right. | It hides the people who wait. | Who got the chili plate?
+r: The average can be right, and help nobody.
+j: So I ask who waits longest, and I find Raju.
+p: And I need a glass of water. That plate was mine! {hop thing}
+- On the page, sixteen questions wait. And behind each one, there's a second one.
 `);

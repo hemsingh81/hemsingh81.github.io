@@ -1,34 +1,38 @@
 LabFilm.kit("sre-otel", `
 # sre-otel | 📹 | The camera was full / before the wedding
 @title 📹 💒
-- The uncle films everything: the car park, the chairs, the shoes. Then the bride comes. The camera is full! {shake 1}
+- The uncle films the car park, the chairs, the shoes. Then the bride comes. Camera full! {shake 1}
+@scene home night | Anjali, on-call engineer
+- Three in the morning. Some card payments fail. Anjali opens the page with the traces. {table 💻}
+Anjali: The newest line is from 22:41. I load it again. {sign 🖥️ 22:41}
+- Still 22:41. {dark}
+Anjali: But we keep every trace now. Why do I see less? {dark off}
+@bars Data in one day | Week 1 = 1 = normal | +Week 3 = 4.6 = x 4.6
+- A trace is the trail of one request. In week one, they kept some. {hot 1}
+- Then they kept all of them. {show 2} {hot 2}
+- The store has a daily limit. At 22:41, it was full. {sign ⛔ Full at 22:41}
 @stall
-r: One night, payments failed at PulsePay. We opened the screen. It showed nothing new. {sign 🖥️ Nothing since 22:41}
-j: Did somebody switch it off?
-r: No. The team wanted to keep every trace, the full trail of a request. {sign Keep everything!}
-r: So the daily limit was reached, and the store closed its door. {sign ⛔ Daily limit reached}
-p: Like the uncle! He has two hours of chairs, and no bride. {table 📹🪑}
+r: So they paid four times more, to see less. {sign 🧾 Four times more}
+p: Like my uncle! Two hours of chairs, and no bride. {table 📹🪑}
 @map a 📱 Apps > b 📮 Collector > c 🗄️ Store
-- Now put a helper in the middle. It's called the Collector. {hot b}
-- All apps send their trails there, in one common language: OpenTelemetry. {a>b trails}
-- It waits until a request is finished. Then it decides what to keep. {b>c the best ones}
-@decide A request has just started | 🎬
-- Now you. You can't keep all the trails. When do you decide which ones to keep?
-A At the start = You don't know yet which one will fail. B is better: decide at the end.
-B* At the end = Good choice! Now you know if it failed or was slow. Those you always keep.
-C Stop when the store is full = Then you're blind on the worst night. B is better: decide at the end.
-@place ❌ Errors | 🐌 Slow ones | 😀 Normal
-- So keep all the errors. {hot 1} {bubble 1 Keep all}
-- Keep all the slow ones too. {hot 2} {bubble 2 Keep all}
-- And of the normal ones, keep just 1 in 100. {bubble 3 Keep 1%}
-- That's only about 2.5% of everything, and nothing important is lost. {num 2.5% | of all trails kept}
-@compare 📹 Keep the best | 🧾 It costs
-- You pay less, and you see the bad moments. {left A smaller bill} {left All errors are there}
-- But you need the helper. And count the requests before you throw trails away. {right One more helper} {right Count first}
-- Count everything. Keep what's unusual. {rule Count everything. | Keep what's unusual.}
-@lesson 📹 | Decide at the end. | Keep errors and slow ones. | Save room for the bride!
-r: Decide at the end, when you know what happened.
+- Now there's a helper in the middle, the Collector. All trails go there first. {a>b trails} {hot b}
+@decide A new request comes in | 🎬
+- Now you. You can't keep all the trails. When do you choose?
+A* When it's finished = Good choice! Now you know if it failed or was slow.
+B When it starts = You can't know yet if it will fail. A is better: choose at the end.
+C When the store is full = Then you're blind again. A is better: choose at the end.
+@place ❌ Failed | 🐌 Slow | 😀 Healthy
+- Failed ones? Keep them all. {bubble 1 All}
+- Slow ones? Keep them all, too. {bubble 2 All}
+- Healthy? Keep 1 in 100. {bubble 3 1 in 100}
+- That's about 3% of the data. {num 3% | of the data, every error}
+@scene home night | Anjali, on-call engineer ; Seema, cost analyst
+Anjali: A failed payment. And here's its whole trail! {sign 🧵 Found}
+Seema: And no hard limit at night. I get a warning instead.
+Anjali: Most healthy trails are gone. We only count them. {rule Count everything. | Keep what's unusual.}
+@lesson 📹 | Choose at the end. | Keep errors and slow ones. | Save room for the bride!
+r: Choose at the end, when you know what happened.
 j: Keep the errors, the slow ones, and a few normal ones.
-p: And tell the uncle: chairs don't get married! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: And tell my uncle: the chairs didn't get married! {hop thing}
+- On the page, you calculate what's left of 40 million trails a day.
 `);
