@@ -1,8 +1,8 @@
 /* Voice control: "Hey Hem, skip this topic". This file has the microphone, the wake words and what you see while it listens and works.
    commands.js understands the words, voice-actions.js does the work. For now it starts only on the pages in PAGES */
-import { player, state, i, items, pause, play, unlock, duck } from "lab/player";
+import { player, state, i, items, pause, play, unlock } from "lab/player";
 import { cfg, save } from "lab/voice-settings";
-import { wakeAt, weakAt, plain, understand } from "lab/commands";
+import { wakeAt, weakAt, understand } from "lab/commands";
 import { act } from "lab/voice-actions";
 import { loadBrain, think } from "lab/brain";
 
@@ -55,9 +55,9 @@ const ask = $(".ear-ask");
 const shut = () => { ask.hidden = true; ask.dataset.is = ""; ask.innerHTML = ""; };
 const help = () => {
   ask.dataset.is = "help";
-  ask.innerHTML = `<h3>What can I say?</h3><p>Say <b>“Hey”</b> or <b>“Hey Hem”</b>, then what you want, <b>in your own words</b>. These are only examples. You can also press them.</p>
+  ask.innerHTML = `<h3>What can I say?</h3><p>Say <b>“Hey Hem”</b>, then what you want, <b>in your own words</b>. These are only examples. You can also press them.</p>
     <dl>${HELP.map(([n, l]) => `<div><dt>${n}</dt><dd>${l.map((c) => `<button type="button" data-say="${c}">${c}</button>`).join("")}</dd></div>`).join("")}</dl>
-    <label><input type="checkbox" data-e="wake"${cfg.wake === false ? "" : " checked"}> Wait for “Hey” all the time. Off: it listens only after you press 🎤</label>
+    <label><input type="checkbox" data-e="wake"${cfg.wake === false ? "" : " checked"}> Wait for “Hey Hem” all the time. Off: it listens only after you press 🎤</label>
     <p class="ear-where">${cfg.mic === "local" ? "Your voice stays on this computer." : `When somebody speaks near the computer, the sound goes to ${WHO}, which writes down the words.`} What you mean is worked out in this browser by a small open language model. <button type="button" data-e="where">Change</button></p>
     <button type="button" class="ear-x" data-e="shut" aria-label="Close">✕</button>`;
   ask.hidden = false;
@@ -87,18 +87,18 @@ const level = () => {
   bars.forEach((b, k) => { const v = d.slice(5 + k * 16, 21 + k * 16).reduce((a, x) => a + x, 0) / 16 / 255; b.style.transform = `scaleY(${(0.18 + v * 0.95).toFixed(2)})`; });
 };
 // The page itself notices that somebody speaks: clearly louder than the sound of the last seconds (the lesson, a fan). Only then the
-// sound goes to the speech service, half a second late (tape), so the first word isn't lost. A lesson that plays gets quiet too (duck)
-let past = [], loud = [], heard = [], duckT, till = 0, began = 0, over = false, was = "", still = 0;
+// sound goes to the speech service, half a second late (tape), so the first word isn't lost. The lesson keeps its volume all the time: it only waits after “Hey Hem”
+let past = [], loud = [], heard = [], till = 0, began = 0, over = false, was = "", still = 0;
 // What happened in the last minutes, only in the memory of this tab: LabEar.log() helps to find out why it didn't work
 const log = [], note = (...x) => { log.push(`${new Date().toTimeString().slice(0, 8)} ${x.join(" ")}`); if (log.length > 150) log.shift(); };
 let top = 0; setInterval(() => { if (on && meter) { note(`loudest ${top.toFixed(4)}, usual ${([...past].sort((a, b) => a - b)[Math.floor(past.length * 0.9)] || 0).toFixed(4)}, ${state}, ${mood}, sound ${ctx.state}`); top = 0; } }, 5000);
 const wave = new Float32Array(1024), DELAY = 0.5, LONG = 7000;
-const gate = () => !!meter && cfg.wake !== false, near = (yes) => ear.classList.toggle("near", yes);
-const nobody = () => { if (till && Date.now() - began >= LONG) { past = past.concat(heard).slice(-90); } till = 0; near(false); if (mood === "hear" || mood === "work") return; const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ } };
+const gate = () => !!meter && cfg.wake !== false;
+const nobody = () => { if (till && Date.now() - began >= LONG) { past = past.concat(heard).slice(-90); } till = 0; if (mood === "hear" || mood === "work") return; const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ } };
 setInterval(() => {
   if (!on || !meter) return;
   meter.getFloatTimeDomainData(wave); const v = Math.sqrt(wave.reduce((a, x) => a + x * x, 0) / wave.length), now = Date.now();
-  ear.style.setProperty("--lv", Math.min(1, Math.sqrt(v * 6)).toFixed(2));          // the ring round the microphone moves with every sound
+  ear.style.setProperty("--lv", mood === "hear" ? Math.min(1, Math.sqrt(v * 6)).toFixed(2) : 0);          // the ring moves with your voice, but only after "Hey Hem"
   still = v < 1e-6 ? still + 1 : 0; top = Math.max(top, v);
   if (still === 90 && mood === "wait") { show("wait", "No sound from this microphone. Choose another one with 🎙️"); note("silent microphone"); }
   if (!gate()) return;
@@ -108,8 +108,7 @@ setInterval(() => {
   if (till) { heard.push(v); if (more) till = Math.min(began + LONG, Math.max(till, now + 1800)); if (now >= till) nobody(); return; }
   loud.push(more); loud = loud.slice(-5); past.push(v); past = past.slice(-90);
   if (past.length > 14 && loud.filter(Boolean).length > 2) {
-    loud = []; heard = []; began = now; till = now + 3200; note("somebody speaks", v.toFixed(4)); over = state === "play"; near(true); listen();
-    if (over) { duck(true); clearTimeout(duckT); duckT = setTimeout(() => duck(false), 2800); }
+    loud = []; heard = []; began = now; till = now + 3200; note("somebody speaks", v.toFixed(4)); over = state === "play"; listen();
   }
 }, 45);
 // Microphones: the computer's own, a headset, a monitor. "Automatic" is the one the computer uses
@@ -119,7 +118,7 @@ const short = (s) => s.replace(/^Default - /, "").replace(/ \((?:[0-9a-f]{4}:[0-
 let usual = "";
 const reopen = async () => {
   if (!on || !CHROME) return; const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ }
-  if (stream) stream.getTracks().forEach((t) => t.stop()); meter = tape = null; till = 0; still = 0; near(false); duck(false);
+  if (stream) stream.getTracks().forEach((t) => t.stop()); meter = tape = null; till = 0; still = 0;
   try { await openMic(); } catch (e) { return trouble(denied(e)); }
   note("microphone", stream.getAudioTracks()[0].label);
 };
@@ -177,7 +176,7 @@ const start = async () => {
 const off = (keep) => {
   clearTimeout(wakeT); clearTimeout(quietT); job++;
   on = false; const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ }
-  if (stream) stream.getTracks().forEach((t) => t.stop()); stream = meter = tape = null; till = 0; near(false); duck(false); btn.setAttribute("aria-pressed", "false");
+  if (stream) stream.getTracks().forEach((t) => t.stop()); stream = meter = tape = null; till = 0; btn.setAttribute("aria-pressed", "false");
   if (!keep) { shut(); ear.hidden = true; show("off"); }
   here();
 };
@@ -192,13 +191,13 @@ const local = async () => {
 const idle = () => {
   dictate = offer = ""; clearTimeout(wakeT); clearTimeout(quietT); if (gate() && !till) nobody();
   if (cfg.wake === false) { const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* off */ } show("wait", "Press 🎤 and speak"); }
-  else show("wait", "Say", "“Hey, …”");
+  else show("wait", "Say", "“Hey Hem”");
 };
 const goOn = () => { const h = held; held = false; if (h && state === "pause") play(); };
 // It listens to you. The lesson waits. word: woken by "Hey Hem", so the command comes after it
 const attend = (word, label = "I'm listening…") => {
   if (!on) return; job++; named = word; lastUse = Date.now(); unlock();
-  clearTimeout(duckT); if (state === "play") { held = true; pause(); }
+  if (state === "play") { held = true; pause(); }
   if (mood !== "hear") beep([660, 880]);
   show("hear", dictate === "note" ? "Your note…" : dictate === "search" ? "Search for…" : label); listen();
   clearTimeout(wakeT); wakeT = setTimeout(() => { if (mood === "hear") { idle(); goOn(); } }, LISTEN);
@@ -218,11 +217,9 @@ const hear = (results) => {
     else if (mood !== "hear") for (const a of last) { const k = weakAt(a.transcript, over && till > 0); if (k >= 0 && !read(a.transcript.slice(k))) { said = a.transcript; at = k; break; } } }
   if (mood !== "hear") {
     if (final) from = results.length;
-    // Without "Hey Hem": a whole command counts too, two words or more while the lesson plays. Not if the lesson itself says it
+    // Without "Hey Hem" nothing happens. Only when it was nearly said, the bar shows what was heard
     if (at < 0 && final && cfg.wake !== false && text && mood !== "work") {
-      const one = list[list.length - 1][0].transcript.trim();
-      if (plain(one) && !read(one) && (state !== "play" || / /.test(one))) { attend(false); return work(one, [...last].slice(1).map((a) => a.transcript)); }
-      note("no wake words"); if (!ear.classList.contains("more")) show("wait", `I heard “${text.slice(-60)}”. Start with`, "“Hey”"); clearTimeout(hintT); hintT = setTimeout(() => { if (on && mood === "wait") idle(); }, 4000); }
+      note("no wake words"); if (/^\W*(?:hey|hay|hem|ham)\b/i.test(list[list.length - 1][0].transcript) && !ear.classList.contains("more")) show("wait", `I heard “${text.slice(-60)}”. Start with`, "“Hey Hem”"); clearTimeout(hintT); hintT = setTimeout(() => { if (on && mood === "wait") idle(); }, 4000); }
     if (at < 0 || cfg.wake === false || state === "play" && items[i] && wakeAt(items[i].say) >= 0) return;
     if (final) from = results.length - 1;
     attend(true);
@@ -299,7 +296,7 @@ const invite = async () => {
   if (mood === "invite") { if (!there) { ear.hidden = true; show("off"); } else if (state !== "play" || cfg.ear !== "on") return; }
   if (!there || mood !== "off" && mood !== "invite") return;
   if (state === "play" && cfg.ear === "on" && cfg.mic) { let p = {}; try { p = await navigator.permissions.query({ name: "microphone" }); } catch (e) { /* it can't tell */ } if (on) return; if (p.state === "granted") return start(); }
-  if (mood === "invite") return; show("invite", "The microphone is off", "Talk to this lesson: “Hey, start”"); ear.hidden = false;
+  if (mood === "invite") return; show("invite", "The microphone is off", "Say “Hey Hem, start”"); ear.hidden = false;
 };
 setInterval(invite, 700);
 window.LabEar = { think, understand, hear, work, help, log: () => log.join("\n"), state: () => ({ on, mood, held }) };      // for checks from the console

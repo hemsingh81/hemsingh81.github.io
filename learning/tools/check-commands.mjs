@@ -3,13 +3,13 @@ import { V, B, short } from "./voice-load.mjs";
 import { readFileSync, readdirSync } from "fs";
 const { wakeAt, weakAt, plain, understand, bestOf } = V;
 // say "a sentence" ...: what the page would do
-if (process.argv[2] === "say") { for (const s of process.argv.slice(3)) console.log(`${s}\n   ${short(understand(s))}${wakeAt(s) >= 0 ? " (Hey Hem)" : weakAt(s) >= 0 ? " (Hey)" : plain(s) ? " (also without Hey)" : ""}`); process.exit(0); }
+if (process.argv[2] === "say") { for (const s of process.argv.slice(3)) console.log(`${s}\n   ${short(understand(s))}${wakeAt(s) >= 0 ? " (Hey Hem)" : weakAt(s) >= 0 ? " (nearly Hey Hem)" : " (only after Hey Hem)"}`); process.exit(0); }
 const lab = (f) => new URL("../" + f, import.meta.url), lines = (f) => { let w = ""; const o = []; for (const l of readFileSync(new URL(f, import.meta.url), "utf8").split("\n")) { const m = /^\[(.+)\]$/.exec(l.trim()); if (m) w = m[1]; else if (w && !/^#/.test(l)) for (const s of l.split("|").map((x) => x.trim()).filter(Boolean)) o.push([w, s]); } return o; };
 // site: sentences of all lessons, which must not start a command by mistake
 if (process.argv[2] === "site") {
   const all = new Set(); for (const f of readdirSync(lab("notes")).filter((x) => x.endsWith(".md"))) for (const s of readFileSync(lab("notes/" + f), "utf8").split(/(?<=[.!?:;])\s+|\n|\|/)) { const t = s.replace(/[*_`#>\[\]]/g, "").trim(), k = t.split(/\s+/).length; if (k > 1 && k < 17) all.add(t); }
-  const p = [...all].filter((s) => plain(s)), w = [...all].filter((s) => wakeAt(s) >= 0 || weakAt(s) >= 0);
-  console.log(`${all.size} sentences. A command without “Hey”: ${p.length}. Heard as “Hey”: ${w.length}\n` + [...p.slice(0, 15).map((s) => `  ${short(understand(s))}  <-  ${s}`), ...w.slice(0, 15).map((s) => `  Hey  <-  ${s}`)].join("\n")); process.exit(0);
+  const w = [...all].filter((s) => wakeAt(s) >= 0 || weakAt(s) >= 0);
+  console.log(`${all.size} sentences. Heard as “Hey Hem”: ${w.length}\n` + w.slice(0, 20).map((s) => `  ${s}`).join("\n")); process.exit(0);
 }
 // brain: how well new sentences are understood (voice-brain/test.txt)
 if (process.argv[2] === "brain") {
@@ -57,6 +57,7 @@ const T = {
 };
 let n = 0; for (const [want, all] of Object.entries(T)) for (const s of all) { n++; is(s, short(understand(s)), want); }
 is("second guess", short(understand("skip this tropic", "skip this topic")), "part 1");
+for (const s of ["hey stop", "hey please stop", "hey skip this topic", "skip this topic", "hey you go back", "okay stop", "hey mom"]) is("only after Hey Hem: " + s, Math.max(wakeAt(s), weakAt(s)), -1);
 const names = ["09:58 on drop day", "Meet the cast", "Meet MelaPass", "The growth timeline", "The pattern map", "The final architecture at a glance", "Glossary", "Gateway and BFF", "CQRS and event sourcing", "Resilience: retry, timeout, circuit breaker"].map((t) => ({ t }));
 for (const [s, w] of [["pattern map", "The pattern map"], ["patterns map", "The pattern map"], ["meet the cast", "Meet the cast"], ["growth timeline", "The growth timeline"], ["cqrs", "CQRS and event sourcing"], ["circuit breaker", "Resilience: retry, timeout, circuit breaker"], ["final architecture", "The final architecture at a glance"], ["bananas", null], ["glosary", "Glossary"], ["meet the cost", "Meet the cast"], ["mela pass", "Meet MelaPass"]]) is("name: " + s, (bestOf(s, names) || {}).t ?? null, w);
 // Many ways to say one thing: voice-phrases.txt

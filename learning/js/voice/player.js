@@ -252,8 +252,8 @@ const go = (k) => {
   early = true; if (mode === "natural") pump();
   gapT = setTimeout(begin, ms);
 };
-const pause = () => { duck(false); if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
-const stop = () => { duck(false); quiet(); sleep(); state = "stop"; unlight(); shade(null); note = ""; draw(); };
+const pause = () => { if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
+const stop = () => { quiet(); sleep(); state = "stop"; unlight(); shade(null); note = ""; draw(); };
 const onScreen = () => {
   if (detail.scrollTop < 150) return 0;
   const top = detail.getBoundingClientRect().top + 70;
@@ -411,16 +411,8 @@ export const block = (d) => {
 // Back to a sentence that was read before
 export const goTo = (say, k) => { const n = items.reduce((b, x, j) => (x.say === say && (b < 0 || Math.abs(j - k) < Math.abs(b - k)) ? j : b), -1); if (n >= 0 && state !== "stop") jump(n); return n >= 0; };
 // Louder and softer, 0.2 to 1. Only the natural voices can do it
-export const volume = (v) => { if (v != null) { cfg.vol = Math.min(1, Math.max(0.2, +v.toFixed(1))); save(); audio.volume = full() * loud; } return mode === "device" ? null : full(); };
+export const volume = (v) => { if (v != null) { cfg.vol = Math.min(1, Math.max(0.2, +v.toFixed(1))); save(); audio.volume = full(); } return mode === "device" ? null : full(); };
 const full = () => cfg.vol || 1;
-// Somebody speaks: the lesson gets quiet for a moment, so the microphone hears the person and not the speakers
-export let loud = 1;
-let upT;
-export const duck = (on) => {
-  if (on === (loud < 1)) return; loud = on ? 0.1 : 1; clearInterval(upT);
-  if (mode === "device") { if (synth && !phone) try { on ? synth.pause() : synth.resume(); } catch (e) { /* not possible here */ } return; }
-  if (on) audio.volume = loud * full(); else upT = setInterval(() => { audio.volume = Math.min(full(), audio.volume + 0.15); if (audio.volume >= full()) clearInterval(upT); }, 50);
-};
 export const left = () => (after ? after.left : (total() - pos()) / cfg.speed);
 // The sentence of the page that is read, or was read last
 export const sentence = () => {

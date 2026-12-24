@@ -12,21 +12,17 @@ export const wakeAt = (text) => { let at = -1; for (const m of text.matchAll(WAK
 
 // Weaker forms ("he have", "hey I'm", "he hemopen"): they count only when a real command follows
 const WEAK = /(?:^|\s)(?:(?:hey|he|hay|hi|who)[ ,.!-]+(?:have|i'm|i am|am|hand|and|hey|then|him|hum|hen|end|en)[ ,.!-]+|(?:hey|he|hay|hi)[ ,.!-]+(?:hem|ham)(?=[a-z]{2,})|(?:jai|jay|jaya)[ -]*(?:hind|bheem|bhim|him|hem)[ ,.!-]+|(?:him|hem) (?:him|hem)[ ,.!-]+)/gi;
-// While the lesson is quiet because somebody speaks, the start of "Hey Hem" may be lost ("hem skip this topic", "him slower")
-const LOOSE = /(?:^|\s)(?:hem|ham|him|hum|hymn|hen|them|'em|em|am|have|hey|m)[ ,.!-]+/gi;
+// While the lesson plays, the start of "Hey Hem" may be lost ("hem skip this topic", "him slower")
+const LOOSE = /(?:^|\s)(?:hem|ham|him|hum|hymn)[ ,.!-]+/gi;
 export const weakAt = (text, loose = false) => {
   for (const re of loose ? [WEAK, LOOSE] : [WEAK]) for (const m of text.matchAll(re)) { const at = m.index + m[0].length, rest = text.slice(at); const c = !/^(?:read|done|said)\b/i.test(rest) && understand(rest); if (c && !c.own && !c.rest && c.do !== "guess") return at; }
-  // Only "Hey": "hey stop", "hey skip this topic"
-  const hey = /(?:^|[^a-z'])(?:hey|hay|hi|hello|arey|okay|ok)[ ,.!-]+(?=\S)/i.exec(text); if (hey && plain(text.slice(hey.index + hey[0].length), true)) return hey.index + hey[0].length;
   // "Hey" and any one word in place of "Hem": "hey name where am I"
-  const any = /(?:^|\s)(?:hey|hay|hi|hello|okay|ok)[ ,.!-]+[a-z']{1,8}[ ,.!-]+(?=\S)/i.exec(text), rest = any && text.slice(any.index + any[0].length);
+  const any = /(?:^|\s)(?:hey|hay|hei)[ ,.!-]+(?!(?:please|just|can|could|you|now|i|let|let's|the|this|and|so|yaar|bhai|stop|start|play|go|skip|repeat|hey|hi|page|sir)\b)[a-z']{1,8}[ ,.!-]+(?=\S)/i.exec(text), rest = any && text.slice(any.index + any[0].length);
   return any && plain(rest) ? any.index + any[0].length : -1;
 };
-// A whole command and nothing else, so it can also be meant without "Hey Hem": "where am I", "skip this topic"
-export const plain = (text, called = false) => {
-  const n = text.trim().split(/\s+/).length, c = n < (called ? 18 : 7) && understand(text);
-  // After "Hey" it is meant for the page: any clear command counts
-  if (called) return c && c.do !== "guess" && !c.rest && !(c.own && c.p < 0.75) ? c : null;
+// A whole command and nothing else: only then a word that isn't "Hem" may stand after "Hey"
+export const plain = (text) => {
+  const n = text.trim().split(/\s+/).length, c = n < 7 && understand(text);
   if (!c || c.own || c.rest || c.more || c.or || /^(nothing|note|what|open|knew|sleepy|guess|more|press|finish)$/.test(c.do) || /^\W*(?:yes|yeah|no|ok|okay|enough|that's enough|find|look)\b/i.test(text) || /^\W*(?:\w+ )?minutes?\W*$/i.test(text)) return null;
   // Other people talk too: the small model must be sure that it is a command, and the same one
   const b = think(text); if (b && (b[0].p < 0.75 || b[0].label === "none" || b[0].label !== "stop" && !alike(command(b[0].label), c))) return null;

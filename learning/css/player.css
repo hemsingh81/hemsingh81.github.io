@@ -211,7 +211,6 @@
 .ear-ring, .ear-spin { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; }
 /* waiting: it breathes · listening: rings and bars that follow your voice · working: a light runs round, the words shine · done: a tick is drawn */
 .ear[data-mood="wait"] .ear-orb { animation: ear-soft 2.6s ease-in-out infinite; }
-.ear.near[data-mood="wait"] .ear-orb { transform: scale(1.12); background: var(--h1); } .ear.near[data-mood="wait"] .ear-ring { border: 2px solid var(--h1); animation: ear-ring 1.2s ease-out infinite; }
 .ear[data-mood="hear"] .ear-orb { width: 58px; border-radius: 22px; }
 .ear[data-mood="hear"] .ear-mic, .ear[data-mood="done"] .ear-mic, .ear[data-mood="what"] .ear-mic { display: none; }
 .ear[data-mood="hear"] .ear-wave { display: flex; } .ear[data-mood="done"] .ear-ok, .ear[data-mood="what"] .ear-what { display: block; }
@@ -247,8 +246,19 @@
 .ear-ways b { color: var(--strong); } .ear-ways span { color: var(--muted); font-size: .88rem; }
 .ear-where { font-size: .88rem; } .ear-where button { padding: 0; border: 0; background: none; color: var(--c1); text-decoration: underline; }
 .ear-ask .ear-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 9px; background: none; color: var(--dim); }
-body.ear-on .dock { bottom: calc(80px + var(--pl-h, 0px)); }
+@media (max-width: 699px) { body.ear-on .dock { bottom: calc(80px + var(--pl-h, 0px)); } }
 body.ear-on .toast { bottom: calc(84px + var(--pl-h, 0px)); }
+/* The voice bar in the middle and the section buttons on the right stand in one row above the player */
+@media (min-width: 700px) {
+  .dock { bottom: calc(18px + var(--pl-h, 0px)); }
+  .ear { max-width: min(620px, calc(100vw - 840px)); }
+  .ear-ask { --w: min(600px, calc(100vw - 16px)); position: absolute; bottom: calc(100% + 10px); left: calc(50% - var(--w) / 2); width: var(--w); }
+}
+/* Less room: the voice bar stands left of the section buttons */
+@media (min-width: 700px) and (max-width: 1239px) {
+  .ear { left: auto; right: 418px; transform: none; max-width: calc(100vw - 434px); }
+  .ear-ask { left: auto; right: 0; --w: min(600px, calc(100vw - 434px)); }
+}
 body.ear-on .hit-link { position: relative; }
 body.ear-on .hit-link[data-say]::before { content: attr(data-say); float: right; min-width: 24px; height: 24px; margin-left: 10px; border-radius: 12px; display: grid; place-items: center; font: 700 .82rem/1 var(--font); color: #fff; background: var(--pri); }
 @keyframes ear-in { from { opacity: 0; transform: translateY(14px) scale(.96); } }

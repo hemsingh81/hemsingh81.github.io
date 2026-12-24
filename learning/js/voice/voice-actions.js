@@ -100,7 +100,7 @@ const DO = {
   speed: ({ by, to }) => { const was = cfg.speed; P.setSpeed(to != null ? to : was + by, true); return { t: cfg.speed === was ? `Speed stays at ${was}×` : `Speed ${cfg.speed}×${cfg.speed === 1 ? ", normal" : ""}` }; },
   pause: () => { P.pause(); return { t: "Paused. Say “Hey Hem, continue”", stay: true }; },
   // The place is kept: "start" goes on there
-  stop: () => { roll(false); P.pause(); return { t: "Stopped. Say “Hey, start” to go on", stay: true }; },
+  stop: () => { roll(false); P.pause(); return { t: "Stopped. Say “Hey Hem, start” to go on", stay: true }; },
   block: ({ by }, on) => {
     P.home(true); if (P.state === "stop") return by ? DO.part({ by }, on) : DO.read({}, on);
     const t = P.block(by); return t ? { t: `${by > 0 ? "Next" : by < 0 ? "Back to" : "Again"}: ${quote(t)}` } : no("This was the last part here");
