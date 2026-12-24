@@ -1,5 +1,5 @@
 /* Voice control: does what was understood (commands.js). Each action gives back
-   t: the words to show · ask: it listens again, without "Hey Hem" · stay: the lesson doesn't go on by itself · bad: it didn't work */
+   t: the words to show · ask: it listens again, without "Hey" · stay: the lesson doesn't go on by itself · bad: it didn't work */
 import { bySlug, all, detail, showMenu, menuShown, isCv, V } from "lab/core";
 import { isRead, setRead } from "lab/progress";
 import { cfg, save } from "lab/voice-settings";
@@ -98,9 +98,9 @@ const DO = {
   },
   skip: ({ by, again }) => { if (P.state === "stop") return no("Nothing is playing yet. Say “play”"); P.skip(by); const s = Math.abs(by); return { t: again ? "Once more" : `${by < 0 ? "Back" : "Forward"} ${s >= 60 && s % 60 === 0 ? mins(s) : s + " seconds"}` }; },
   speed: ({ by, to }) => { const was = cfg.speed; P.setSpeed(to != null ? to : was + by, true); return { t: cfg.speed === was ? `Speed stays at ${was}×` : `Speed ${cfg.speed}×${cfg.speed === 1 ? ", normal" : ""}` }; },
-  pause: () => { P.pause(); return { t: "Paused. Say “Hey Hem, continue”", stay: true }; },
+  pause: () => { P.pause(); return { t: "Paused. Say “Hey, continue”", stay: true }; },
   // The place is kept: "start" goes on there
-  stop: () => { roll(false); P.pause(); return { t: "Stopped. Say “Hey Hem, start” to go on", stay: true }; },
+  stop: () => { roll(false); P.pause(); return { t: "Stopped. Say “Hey, start” to go on", stay: true }; },
   block: ({ by }, on) => {
     P.home(true); if (P.state === "stop") return by ? DO.part({ by }, on) : DO.read({}, on);
     const t = P.block(by); return t ? { t: `${by > 0 ? "Next" : by < 0 ? "Back to" : "Again"}: ${quote(t)}` } : no("This was the last part here");
@@ -182,7 +182,7 @@ const DO = {
   quiz: (c, on) => {
     const p = detail.querySelector(".pane"), v = p && LabStudy.voice(p); if (!v) return no("Open a lesson first, then I can ask you");
     v.card.scrollIntoView({ block: "center" }); const said = P.aside(() => talk(v.card, v.ask || v.card.querySelector(".st-q").textContent, { gap: 0.4, role: "S" }), false);
-    return { t: "Say your answer aloud. Then: “Hey Hem, show the answer”", stay: said || true };
+    return { t: "Say your answer aloud. Then: “Hey, show the answer”", stay: said || true };
   },
   answer: () => {
     const card = detail.querySelector(".st-card"); if (!card || !openLesson() || !openLesson().on()) return no("There is no question here");

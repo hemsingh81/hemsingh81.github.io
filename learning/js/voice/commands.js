@@ -4,26 +4,22 @@
 import { NUM, num as said, meaning } from "lab/meaning";
 import { think, command } from "lab/brain";
 
-// "Hey Hem": speech recognition also writes it as hey Ham, he Ham, hey him, hey Hum … ("he him" and "he hum" are normal English)
-const HEM = "hem|ham|hum|hemm?|hems|him|hymn|hm+|hemp|ham's|hem's|aim|m|em|en|hen|ham?m|home|hemsingh";
-const WAKE = new RegExp(`(?:^|[^a-z])(?:(?:hey|hay|hei|heya|ok|okay)[ ,.!-]+(?:${HEM})|(?:he|hi|hello)[ ,.!-]+(?:hem|ham|hemm|hems|hemp|hymn)|(?:heyhem|heyham|hayhem|mayhem))(?![a-z'])[ ,.!?-]*`, "gi");
-// Where the words after the last "Hey Hem" start; -1: it wasn't said
+// "Hey" wakes it. "Hey Hem" works too; speech recognition also writes that as hey Ham, he Ham, hey him, hey Hum …
+const HEM = "hem|ham|hum|hemm?|hems|him|hymn|hm+|hemp|ham's|hem's|hen|m|hemsingh";
+const WAKE = new RegExp(`(?:^|[^a-z'])(?:(?:hey|hay|hei|heya|heyy+)(?![a-z'])(?:[ ,.!-]+(?:hey|hay|${HEM})(?![a-z']))*|(?:he|hi|hello|ok|okay)[ ,.!-]+(?:hem|ham|hemm|hems|hemp|hymn)(?![a-z'])|(?:heyhem|heyham|hayhem|mayhem)(?![a-z']))[ ,.!?-]*`, "gi");
+// Where the words after the last "Hey" start; -1: it wasn't said
 export const wakeAt = (text) => { let at = -1; for (const m of text.matchAll(WAKE)) at = m.index + m[0].length; return at; };
 
-// Weaker forms ("he have", "hey I'm", "he hemopen"): they count only when a real command follows
-const WEAK = /(?:^|\s)(?:(?:hey|he|hay|hi|who)[ ,.!-]+(?:have|i'm|i am|am|hand|and|hey|then|him|hum|hen|end|en)[ ,.!-]+|(?:hey|he|hay|hi)[ ,.!-]+(?:hem|ham)(?=[a-z]{2,})|(?:jai|jay|jaya)[ -]*(?:hind|bheem|bhim|him|hem)[ ,.!-]+|(?:him|hem) (?:him|hem)[ ,.!-]+)/gi;
-// While the lesson plays, the start of "Hey Hem" may be lost ("hem skip this topic", "him slower")
-const LOOSE = /(?:^|\s)(?:hem|ham|him|hum|hymn)[ ,.!-]+/gi;
-export const weakAt = (text, loose = false) => {
-  for (const re of loose ? [WEAK, LOOSE] : [WEAK]) for (const m of text.matchAll(re)) { const at = m.index + m[0].length, rest = text.slice(at); const c = !/^(?:read|done|said)\b/i.test(rest) && understand(rest); if (c && !c.own && !c.rest && c.do !== "guess") return at; }
-  // "Hey" and any one word in place of "Hem": "hey name where am I"
-  const any = /(?:^|\s)(?:hey|hay|hei)[ ,.!-]+(?!(?:please|just|can|could|you|now|i|let|let's|the|this|and|so|yaar|bhai|stop|start|play|go|skip|repeat|hey|hi|page|sir)\b)[a-z']{1,8}[ ,.!-]+(?=\S)/i.exec(text), rest = any && text.slice(any.index + any[0].length);
-  return any && plain(rest) ? any.index + any[0].length : -1;
-};
-// A whole command and nothing else: only then a word that isn't "Hem" may stand after "Hey"
+// "Hey" was written as another word ("he skip this topic", "hi stop", "who Hem go back"). These are normal words too, so only a whole, clear command counts
+const WEAK = /(?:^|\s)(?:(?:he|hi)[ ,.!-]*(?:hem|ham)(?=[a-z]{2,})|who[ ,.!-]+(?:hem|ham|him)[ ,.!-]+|(?:he|hi|hello|eh|ay|aye|arey)[ ,.!-]+(?:(?:have|i'm|i am|am|hand|and|then|him|hum|hen|end|en)[ ,.!-]+)?|(?:jai|jay|jaya)[ -]*(?:hind|bheem|bhim|him|hem)[ ,.!-]+|(?:him|hem) (?:him|hem)[ ,.!-]+)/gi;
+export const weakAt = (text) => { if (/^\W*(?:he|hi)\W*$/i.test(text)) return text.length;      // only "Hey", then you wait
+  for (const m of text.matchAll(WEAK)) { const at = m.index + m[0].length; if (/^\W*$/.test(text.slice(0, m.index)) && plain(text.slice(at))) return at; } return -1; };
+// A whole command and nothing else
 export const plain = (text) => {
-  const n = text.trim().split(/\s+/).length, c = n < 7 && understand(text);
-  if (!c || c.own || c.rest || c.more || c.or || /^(nothing|note|what|open|knew|sleepy|guess|more|press|finish)$/.test(c.do) || /^\W*(?:yes|yeah|no|ok|okay|enough|that's enough|find|look)\b/i.test(text) || /^\W*(?:\w+ )?minutes?\W*$/i.test(text)) return null;
+  const n = text.trim().split(/\s+/).length, c = n < 10 && understand(text);
+  if (c && c.do === "press") return /^\W*(?:click|press|tap)(?: on)?(?: number)? \S+\W*$/i.test(text) ? c : null;
+  if (!c || c.own || c.rest || c.or || /^(nothing|note|knew|sleepy|guess|finish)$/.test(c.do) || /^\W*(?:yes|yeah|no|ok|okay|enough|that's enough|find|look)\b/i.test(text) || /^\W*(?:\w+ )?minutes?\W*$/i.test(text)) return null;
+  if (n < 6 && c.do === "lesson" && /^\W*(?:open|go to|play|start) /i.test(text)) return c;
   // Other people talk too: the small model must be sure that it is a command, and the same one
   const b = think(text); if (b && (b[0].p < 0.75 || b[0].label === "none" || b[0].label !== "stop" && !alike(command(b[0].label), c))) return null;
   return c.do !== "search" || /^\W*search for /i.test(text) ? c : null;
@@ -36,6 +32,7 @@ const nice = (s) => s.trim().replace(/^(?:the|a|an|about|word|words|term|topic|c
 export const clean = (s) => ` ${s} `.toLowerCase().replace(/[“”"?!,;:]|\.(?=\s)/g, " ").replace(/['’]/g, "'").replace(/\s+/g, " ")
   .replace(/ (do|did|does|ca|is|are|was|wo|would|should|could)nt(?= )/g, " $1n't").replace(/ (what|that|it|let|where|who)s(?= )/g, (x, a) => (a === "it" || a === "let" ? x.replace("s", "'s") : ` ${a}'s`)).replace(/ im(?= )/g, " i'm")
   // Words that are often heard wrongly
+  .replace(/^ (?:hey |he |hi )?(?:paul|fauj|paws|pose|cause|pours|poise) $/, " pause ")
   .replace(/ (?:allison|alison|listen|lessen|leson|less than|a lesson) (?=(?:number )?(?:\d|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|(?:to|too|tree|free|for|ate) $))/, " lesson ").replace(/ as{1,2}(?= )/g, (x) => (x.length > 3 ? "s" : x)).replace(/^ (?:cause|paws|pose|boss|pos|pass|falls?|false|force) $/, " pause ")
   .replace(/^ (?:what's|what is|what|which) (?=the (?:film|movie|video) $)/, " watch ")
   .replace(/^ (?:who is|who's|quiz to|quick|whiz|which) me $/, " quiz me ")

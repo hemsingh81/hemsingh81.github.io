@@ -3,13 +3,13 @@ import { V, B, short } from "./voice-load.mjs";
 import { readFileSync, readdirSync } from "fs";
 const { wakeAt, weakAt, plain, understand, bestOf } = V;
 // say "a sentence" ...: what the page would do
-if (process.argv[2] === "say") { for (const s of process.argv.slice(3)) console.log(`${s}\n   ${short(understand(s))}${wakeAt(s) >= 0 ? " (Hey Hem)" : weakAt(s) >= 0 ? " (nearly Hey Hem)" : " (only after Hey Hem)"}`); process.exit(0); }
+if (process.argv[2] === "say") { for (const s of process.argv.slice(3)) console.log(`${s}\n   ${short(understand(s))}${wakeAt(s) >= 0 ? " (Hey)" : weakAt(s) >= 0 ? " (nearly Hey)" : " (only after Hey)"}`); process.exit(0); }
 const lab = (f) => new URL("../" + f, import.meta.url), lines = (f) => { let w = ""; const o = []; for (const l of readFileSync(new URL(f, import.meta.url), "utf8").split("\n")) { const m = /^\[(.+)\]$/.exec(l.trim()); if (m) w = m[1]; else if (w && !/^#/.test(l)) for (const s of l.split("|").map((x) => x.trim()).filter(Boolean)) o.push([w, s]); } return o; };
 // site: sentences of all lessons, which must not start a command by mistake
 if (process.argv[2] === "site") {
   const all = new Set(); for (const f of readdirSync(lab("notes")).filter((x) => x.endsWith(".md"))) for (const s of readFileSync(lab("notes/" + f), "utf8").split(/(?<=[.!?:;])\s+|\n|\|/)) { const t = s.replace(/[*_`#>\[\]]/g, "").trim(), k = t.split(/\s+/).length; if (k > 1 && k < 17) all.add(t); }
   const w = [...all].filter((s) => wakeAt(s) >= 0 || weakAt(s) >= 0);
-  console.log(`${all.size} sentences. Heard as “Hey Hem”: ${w.length}\n` + w.slice(0, 20).map((s) => `  ${s}`).join("\n")); process.exit(0);
+  console.log(`${all.size} sentences. Heard as “Hey”: ${w.length}\n` + w.slice(0, 20).map((s) => `  ${s}`).join("\n")); process.exit(0);
 }
 // brain: how well new sentences are understood (voice-brain/test.txt)
 if (process.argv[2] === "brain") {
@@ -23,15 +23,14 @@ if (process.argv[2] === "page") {
   console.log(`${names.length} headings, ${no} sentences open something else`); process.exit(0);
 }
 let bad = 0; const is = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.log("✗", name, "\n   got ", JSON.stringify(got), "\n   want", JSON.stringify(want)); } };
-// Said with "Hey Hem", as the recogniser writes it
-for (const s of ["hey Ham skip this topic", "he Ham skip this topic", "he Hem skip this topic", " hey him skip this topic", "hey Hum skip this topic", "Hey, Hem. Skip this topic", "hi Hem skip this topic", "so the fans wait hey Hem skip this topic", "ok Hem skip this topic", "mayhem skip this topic", "hey M skip this topic", "hey hey hem skip this topic"]) { const k = wakeAt(s); is(s, k < 0 ? null : s.slice(k).toLowerCase(), "skip this topic"); }
+// Said with "Hey" or "Hey Hem", as the recogniser writes it
+for (const s of ["hey Ham skip this topic", "he Ham skip this topic", "he Hem skip this topic", " hey him skip this topic", "hey Hum skip this topic", "Hey, Hem. Skip this topic", "hi Hem skip this topic", "so the fans wait hey Hem skip this topic", "ok Hem skip this topic", "mayhem skip this topic", "hey M skip this topic", "hey hey hem skip this topic", "hey skip this topic", "Hey, skip this topic", "hay skip this topic", "hey hey skip this topic", "so the fans wait hey skip this topic"]) { const k = wakeAt(s); is(s, k < 0 ? null : s.slice(k).toLowerCase(), "skip this topic"); }
 // Normal sentences of a lesson don't wake it
-for (const s of ["he hummed a song", "they told him to wait", "he him", "the theme of the day", "hey, wait for me", "a home for data", "the home page", "he ate ham", "say hi to him", "they say hey to everyone", "a man in a hat", "an empty queue", "a hemisphere", "okay, homework", "the ham radio", "a him or her", "a hen and a fox"]) is("not awake: " + s, wakeAt(s), -1);
-for (const s of ["he have go to the pattern map", "hey I'm open lesson 2", "hey hey pause", "he hemopen lesson 3", "who Hem skip this topic", "Jai Hind normal speed", "Jaihind normal speed", "Jay Bheem continue", "him him pause"]) is("weak: " + s, weakAt(s) >= 0 || /^who/.test(s), true);
-for (const s of ["hey name where am I", "hey Emma skip this topic", "hi him go back"]) is("any word: " + s, weakAt(s) >= 0 || wakeAt(s) >= 0, true);
+for (const s of ["he hummed a song", "they told him to wait", "he him", "the theme of the day", "they wait", "Haymarket", "heyday", "a home for data", "the home page", "he ate ham", "say hi to him", "a man in a hat", "an empty queue", "a hemisphere", "okay, homework", "the ham radio", "a him or her", "a hen and a fox"]) is("not awake: " + s, wakeAt(s), -1);
+for (const s of ["he have go to the pattern map", "he skip this topic", "hi stop", "he where am I", "he hemopen lesson 3", "who Hem skip this topic", "Jai Hind normal speed", "Jaihind normal speed", "Jay Bheem continue", "him him pause"]) is("weak: " + s, weakAt(s) >= 0 || /^who/.test(s), true);
 for (const s of ["where am I", "skip this topic", "Slower.", "next lesson", "go back", "how much time is left"]) is("without wake words: " + s, !!plain(s), true);
 for (const s of ["we need to go back to the old design today", "yes", "what is for lunch", "I will open the door", "the next lesson is hard for me I think"]) is("not a command: " + s, plain(s), null);
-for (const s of ["hey I'm Amit from the team", "he had a queue", "hey hey what happened here", "he and the fans wait", "he has the ticket", "hi there I'm new", "Jai Hind to all of you"]) is("not awake (weak): " + s, weakAt(s), -1);
+for (const s of ["he had a queue", "he stops the server", "he goes back to the old design", "he and the fans wait", "he has the ticket", "hi there I'm new", "Jai Hind to all of you"]) is("not awake (weak): " + s, weakAt(s), -1);
 const T = {
   "part 1": ["skip this topic", "Skip.", "next topic", "next", "skip the topic please", "change the topic", "please skip this", "skip to the next topic", "go to the next part", "move on"],
   "part 0": ["repeat this topic", "read this topic again", "rewind this topic", "replay this part"], "part -1": ["previous topic", "go back one topic", "go to the previous part"],
@@ -57,7 +56,8 @@ const T = {
 };
 let n = 0; for (const [want, all] of Object.entries(T)) for (const s of all) { n++; is(s, short(understand(s)), want); }
 is("second guess", short(understand("skip this tropic", "skip this topic")), "part 1");
-for (const s of ["hey stop", "hey please stop", "hey skip this topic", "skip this topic", "hey you go back", "okay stop", "hey mom"]) is("only after Hey Hem: " + s, Math.max(wakeAt(s), weakAt(s)), -1);
+for (const s of ["Hey", "he", "hey."]) is("only Hey: " + s, Math.max(wakeAt(s), weakAt(s)) >= 0, true);
+for (const s of ["skip this topic", "stop", "okay stop", "next lesson", "please go back", "hello how are you"]) is("only after Hey: " + s, Math.max(wakeAt(s), weakAt(s)), -1);
 const names = ["09:58 on drop day", "Meet the cast", "Meet MelaPass", "The growth timeline", "The pattern map", "The final architecture at a glance", "Glossary", "Gateway and BFF", "CQRS and event sourcing", "Resilience: retry, timeout, circuit breaker"].map((t) => ({ t }));
 for (const [s, w] of [["pattern map", "The pattern map"], ["patterns map", "The pattern map"], ["meet the cast", "Meet the cast"], ["growth timeline", "The growth timeline"], ["cqrs", "CQRS and event sourcing"], ["circuit breaker", "Resilience: retry, timeout, circuit breaker"], ["final architecture", "The final architecture at a glance"], ["bananas", null], ["glosary", "Glossary"], ["meet the cost", "Meet the cast"], ["mela pass", "Meet MelaPass"]]) is("name: " + s, (bestOf(s, names) || {}).t ?? null, w);
 // Many ways to say one thing: voice-phrases.txt
