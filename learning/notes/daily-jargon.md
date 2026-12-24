@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The words and phrases that experienced architects use in stand-ups, client meetings, design reviews and AI talks. Each has its meaning, when to use it and a real example sentence.
 ---
 
-This page is a word list for your working day. Each term comes with a meaning and an example sentence. Knowing the right word helps you say exactly what you mean.
+"On Wednesday, we release a canary," you tell the client. Silence on the line. Then a careful question: "And who looks after the bird?" The word was right, but only half of the call knew it. After this page, you know what such words mean, when they help, and which plain sentence works better.
 
 ## Learning objectives
 
@@ -80,6 +80,10 @@ Imagine a client call at 16:30. You say "the migration is on the critical path",
 **An everyday comparison:** pilots and air traffic controllers use fixed phrases ("hold short", "cleared to land"). The radio is busy, so there is no time for extra talk. Everyone knows what each phrase means. But aviation phrases are fixed, while team words slowly change. So check that new people understand them the same way.
 
 > **Limit:** short words only work between people who share them. A new team member, a partner in another country or a client at the stand-up may not understand "bandwidth" or "spike".
+
+> You: "Neha, do you have bandwidth for a review?"
+> Neha: "I think so. My internet is quite fast."
+> You: "Sorry. Do you have an hour this afternoon?"
 
 **Special cases:**
 
@@ -188,7 +192,7 @@ stateDiagram-v2
   Hypercare --> [*]: extra support period ends
 ```
 
-**In plain English:** delivery words say where a piece of work is on its way to users, and what happens if something goes wrong.
+**In plain English:** delivery words say where a piece of work is on its way to users, and what happens if something goes wrong. Some of them name a thing that you'd miss without the word. For example, nobody asks for scope creep. They ask for "one small filter", and next week for "the same filter in the export".
 
 **An everyday comparison:** think of a wedding. Booking the venue is on the **critical path** (if it moves, the date moves). The practice run is **UAT**. Checking in the morning that the food company has arrived is the **go/no-go**. Moving guests from the ceremony to the party is the **cutover**. The aunt who solves problems all evening is **hypercare**. But you can roll back a release. You cannot roll back a wedding.
 
@@ -263,7 +267,7 @@ flowchart LR
 
 Four exact terms, and each one does real work. There are no empty words.
 
-**In plain English:** architecture words name qualities (how fast, how safe, how easy to recover). They also name decisions (what we chose and why). So a design talk can be about facts, not personal taste.
+**In plain English:** architecture words name qualities (how fast, how safe, how easy to recover). They also name decisions (what we chose and why). So a design talk can be about facts, not personal taste. For example, somebody asks a year later: "Why did we take two databases?" With an ADR, the answer takes two minutes. Without one, it takes a meeting.
 
 **An everyday comparison:** think of building a house. The NFRs are "must sleep six and survive a monsoon (heavy rain season)". Blast radius is why you add fire doors. A single point of failure is the only staircase. But a house rarely gets twice as many people in one night. A system can.
 
@@ -310,7 +314,7 @@ No. If it fails just before the next backup, you could lose up to one hour of da
 | **MCP (Model Context Protocol)** | An open standard for connecting AI assistants to tools and data | "Exposing our systems through MCP would let different AI assistants use them in the same way." |
 | **Responsible AI** | Designing AI to be fair, safe, transparent and accountable | "Our responsible AI checklist covers bias, privacy and explainability." |
 
-This diagram shows where the main terms appear in one RAG request, from question to answer:
+Follow one question from top to bottom. Look at the end, where the assistant may also say that it found nothing:
 
 ```mermaid
 sequenceDiagram
@@ -378,7 +382,7 @@ The executive hears that you know the name of the risk, and that you have a clea
 | **Single source of truth** | One trusted place for a piece of data | "The warehouse becomes the single source of truth for positions." |
 | **Latency / throughput** | How long one request takes / how many requests per second | "Latency is fine. Throughput at month-end is the concern." |
 
-**In plain English:** these words describe how software is built, released, paid for and given data, in a safe and repeatable way.
+**In plain English:** these words describe how software is built, released, paid for and given data, in a safe and repeatable way. Two of them are often mixed up, latency and throughput. For example, a lift needs 30 seconds to the tenth floor: that's latency. At nine o'clock, 200 people wait in front of it. The lift is as fast as before, but its throughput is too low.
 
 **An everyday comparison:** a restaurant's **soft opening** is like a canary release. First a few tables of friends, then everyone when the kitchen is ready. A **feature flag** is a dish that is cooked but not yet on the menu. But diners notice a bad dish. With a 5% canary, you need dashboards to notice problems.
 
@@ -476,6 +480,13 @@ The words are exact, each has a clear meaning, and the sentences are simple.
 2. **Use each one once** in a real meeting or message.
 3. **Explain each one in one plain sentence** out loud. If you can't, don't use it yet.
 4. **Notice** which terms your client and senior leaders use, and use the same words.
+
+Step 3 is easy to try with a colleague:
+
+> Amit: "We need better observability."
+> Anjali: "In one plain sentence, please?"
+> Amit: "I want to see that something is wrong before the users call us."
+> Anjali: "Nice. Say that one to the client."
 
 ## Check your understanding
 

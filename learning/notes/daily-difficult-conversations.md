@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Calm, respectful ways to say no, give bad news, push back on unrealistic requests and escalate problems, with ready scripts for team and client situations.
 ---
 
-This page helps you when you must say something that is hard to hear. That includes bad news, saying no and raising a problem. A clear method keeps you calm and keeps the talk respectful.
+It's 08:20. The phone is in your hand, John's number is on the screen, and nobody dials. You have practised the first sentence three times. After this page, you know what to say in the first minute. And you can bring bad news, or a no, together with a way out.
 
 ## Learning objectives
 
@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 Difficult conversations go better when you **prepare, stay calm, say the facts, show that you care about their goal, and offer options**. Bad news gets worse with time, so share it early. "No" is easier to hear when it comes with "here's what we can do".
 
-It is 08:20. John's number is on your screen and your thumb is over "Call". You have practised the first sentence three times. Each minute you wait, the news gets a little worse. This page is about pressing the button in the right way.
+And the phone in your hand? John will hear the news sooner or later. You can only choose who tells it: you, or a surprised colleague with a wrong number on the screen.
 
 ## Words you need
 
@@ -85,7 +85,7 @@ Marshall Rosenberg's NVC is a simple way to raise a problem without blame:
 3. **Need:** what matters. "We need confidence that releases are safe."
 4. **Request:** a specific ask. "Can we make the test report a required step before release?"
 
-**In plain English:** describe what happened as a camera would see it. Then say why it matters and what you are asking for.
+**In plain English:** describe what happened as a camera would see it. For example, a camera can't see "careless". It can see a release without a test report. Then say why it matters and what you are asking for.
 
 > **Limit:** if you say the NVC words exactly, a stand-up can sound like a therapy session. Keep the four steps and use your normal voice. At work, the feeling step can be as small as "I'm concerned". Be careful with "I feel that you…": it is a judgement that only looks like a feeling.
 
@@ -153,6 +153,18 @@ A good escalation is **early, based on facts, and says what you have already tri
 
 > **Limit:** "live, not email" does not always work. When you need a record, call first and then confirm in writing. Also, prepare short points, not paragraphs. If not, you will read a speech to someone who wants to talk.
 
+Arjun has to tell a client about a delay, and shows you a full page of text.
+
+"Read me only the first line," you say.
+
+"Due to several unexpected dependencies in the area of…"
+
+"And how would you tell a friend?"
+
+Arjun thinks. "We're a week late, and I have two ideas."
+
+"Start with that."
+
 ## During the conversation
 
 - Speak **slowly and calmly**. Your tone decides theirs.
@@ -165,6 +177,8 @@ A good escalation is **early, based on facts, and says what you have already tri
 - **They are silent after the bad news.** Wait. If you keep talking, you usually make the message weaker until it is lost.
 - **They become upset or cry.** Stop and offer a break. The decision can wait an hour. Lost trust takes much longer to rebuild.
 
+The silence is harder than it sounds. For example, you say: "We'll go live one week later." Nobody speaks. After four seconds you want to add: "But maybe we can still do it…" Don't. Count to ten. The next sentence belongs to John, and it's often the one that you need: "Can I still show something to my boss on Monday?"
+
 ## Words to avoid
 
 | Avoid | Use instead |
@@ -174,6 +188,8 @@ A good escalation is **early, based on facts, and says what you have already tri
 | "It's impossible" | "Here's what is possible by that date" |
 | "As I said before…" | "Let me put it another way" |
 | "Calm down" | "I can see this matters a lot" |
+
+Read the last row twice. Nobody has ever become calm because somebody said "Calm down". For example, a client says: "This is the third time!" Try: "Yes, it is. I can see this matters a lot. Tell me what it stopped today."
 
 > **Limit:** better words will not fix an unfair message. If they understood you and disagree, "Let me put it another way" sounds like you think they are slow. Ask what they see differently.
 
@@ -208,7 +224,7 @@ Sarah has to go back to her leaders with nothing and feels that you did not help
 
 **The temptation (what you may want to do):** say nothing and hope nobody notices.
 
-**The right action:** tell them first, quickly and honestly. **Bad news gets worse with time**, especially if the client finds out alone.
+**The right action:** tell them first, quickly and honestly. If the client finds out alone, you have two problems: the bug and your silence.
 
 **Call script:**
 > "Good morning, John. I want to tell you about an issue before you hear about it elsewhere. Between 6 and 8 am, the regional totals on the morning report were wrong because of a bug in last night's release. We rolled back at 8, and the numbers are correct now. Anyone who looked at that report before 8 may have seen wrong figures. I'm sorry. Here's what we're doing: we've added a test that would have caught this, and from now on we'll release on Tuesday evenings so we're not rushing before the Monday report. I'll send a short written summary by noon."

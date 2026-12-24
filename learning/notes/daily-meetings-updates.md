@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to run short, useful meetings, write status updates that leaders read and send clear emails, with templates that you can copy.
 ---
 
-This page helps you with meetings, status updates, emails and chat messages. You'll get simple rules and templates to copy. Clear messages save time for you and your readers.
+The call is over. "So we take option A," says Amit at the coffee machine. "A? I've just written B to the client," says Anjali. After this page, you can end a meeting with one answer for everybody, and write updates and emails that people read to the end.
 
 ## Learning objectives
 
@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 Every meeting needs a **purpose, an agenda (list of topics) and an outcome (result)**. Every update should start with **the overall status and what you need**. Every email should be easy to read: **a subject that says it all, main point first, clear ask, short**.
 
-Wednesday, 16:55. Eight people leave a one-hour call. Ask each one what was decided. You get five different answers, and three people do not know. Nobody was lazy. The meeting just never said why it was happening.
+Wednesday, 16:55. Eight people leave a one-hour call. Ask each one what was decided. You get five different answers, and three people do not know. Nobody was lazy, not Amit and not Anjali. The meeting just never said why it was happening.
 
 ## Words you need
 
@@ -43,7 +43,7 @@ Wednesday, 16:55. Eight people leave a one-hour call. Ask each one what was deci
 - Status updates start with the **status and the ask**.
 - Keep stand-ups to 15 minutes. Solve problems later.
 - Emails: the subject says it all, main point first, one topic, clear ask.
-- Never reply to an angry email immediately.
+- Never reply to an angry email immediately. Take a break first. If it's urgent, a short and calm answer is enough for tonight.
 
 ## Running a meeting
 
@@ -73,13 +73,23 @@ flowchart TB
 
 **In plain English:** a meeting costs a lot and has one job: to decide, solve or agree together. Use it only for that job. Leave with the result written down.
 
+**The question in action:**
+
+> Pooja: "Can all eight of us meet for 30 minutes? The test data is ready."
+>
+> You: "Great! Is there something to decide?"
+>
+> Pooja: "No, it's only news."
+>
+> You: "Then one line in the chat is enough. You've just saved us four hours."
+
 **An everyday comparison:** a bus shows where it is going and has a timetable and a last stop. Passengers know this before they get on. It does not turn into side streets. But a bus runs even if nobody gets on. A meeting with no purpose should be cancelled.
 
 ### Before
 
 - **Is a meeting needed?** If you only give information, send an update instead.
 - **Purpose in one line:** "Decide between option A and B for the data store."
-- **Agenda** with times, sent before the meeting.
+- **Agenda** with times, sent before the meeting. For example: "Costs, 10 minutes. Risks, 10 minutes. Decision, 10 minutes."
 - **Invite only the people needed** to decide or to add something.
 
 **Special cases:**
@@ -157,12 +167,22 @@ Each person answers:
 
 Solve problems **after** the stand-up, only with the people involved.
 
+Question 3 is the one that people forget to answer:
+
+> Karan: "Yesterday I worked on the export. Today I'll work on the export."
+>
+> You: "Is anything blocking you?"
+>
+> Karan: "No… well, I've been waiting for a test account since Monday."
+>
+> Kavya: "I can create one. Come to me right after this."
+
 > **Limit:** the three questions are a habit, not a rule. The 2020 Scrum Guide (the official Scrum rules) removed them. It keeps the 15-minute time limit and the focus on progress to the sprint goal.
 
 **Special cases:**
 
 - **Teams in different time zones.** Often it is better to write the stand-up in a chat channel. Add a short live call twice a week. Then nobody has to join a call at midnight.
-- **The stand-up becomes a report to the manager.** People talk to the boss, not to each other. The manager should speak last, or not at all.
+- **The stand-up becomes a report to the manager.** People talk to the boss, not to each other. The manager should speak last, or not at all. For example, stand a step behind the circle. Then people look at each other, not at you.
 
 ## Writing clear emails
 
@@ -171,7 +191,7 @@ Solve problems **after** the stand-up, only with the people involved.
 - **Subject line** says the topic and the action: "Decision needed by Thu: release date".
 - **First line** has the main point or the request.
 - **Short paragraphs**, bullet points for lists.
-- **One email, one topic.**
+- **One email, one topic.** For example, ask about the release date and the team lunch in one email. You'll get an answer about lunch.
 - **Clear ask** with a date.
 - **Read it once as the receiver** before sending.
 
@@ -206,7 +226,7 @@ Solve problems **after** the stand-up, only with the people involved.
 
 - **Start with the conclusion**, then the supporting points.
 - **One message per slide**, written as the slide title: "Option B costs less and ships two weeks earlier."
-- **Prepare for three likely questions.**
+- **Prepare for three likely questions.** For example: "What does it cost? Who does the work? What happens if we wait?"
 - **Finish with the decision or next step you need.**
 
 > **Limit:** starting with the conclusion can fail with a doubtful or surprised audience. If your advice goes against what they believe, first give one line of background ("costs doubled since March"). Then give the conclusion. SCQA in [Speaking clearly](#daily-speaking-clearly/h-rule-4-scqa-for-explaining-a-problem-or-proposal) is made for this.

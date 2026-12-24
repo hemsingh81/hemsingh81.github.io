@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to present with confidence, use light humour safely with clients, choose good small-talk topics and use polished phrases that make people notice you. All parts have real examples.
 ---
 
-This page helps you speak so that people listen and remember. You'll practise presenting, light humour, small talk and polished phrases. These skills matter because a good idea can fail when it is told badly.
+Two talks on the same Thursday. The first has 40 slides, and by lunch nobody can say what it was about. The second has one number, one story and a small joke about the Wi-Fi. People still talk about it in the lift. After this page, you can prepare the second kind, and you'll know what to say to a client before it starts.
 
 ## Learning objectives
 
@@ -53,7 +53,7 @@ Being articulate (able to say ideas clearly) does not mean using big words. It m
 
 ## Part 1: Presenting with confidence
 
-This part shows you how to build and give a presentation. It covers the shape, the opening, your voice, your slides and the questions at the end.
+Good presenters aren't born with it. They have a shape, an opening, a calm voice, slides with few words, and an honest answer when a hard question comes.
 
 ### The shape of a strong presentation
 
@@ -145,6 +145,13 @@ journey
 - **Eye contact:** in a room, say each sentence to one person. On video, look at the camera for important points.
 - **Breathe out slowly** before you start. It makes your voice calm.
 
+Karan learns to present, and Anjali has just listened to a practice run:
+
+> Karan: "I was finished in six minutes. I'd planned ten!"
+> Anjali: "I know. I heard one very long sentence."
+> Karan: "So what do I do?"
+> Anjali: "Say your number. Then look at me, and count to two."
+
 > **Limit:** these are normal rules, not fixed ones. On a bad video line, a long pause looks like a frozen screen. So fill it ("let me pause on that"). Eye contact rules also differ between cultures. Notice how people look at you and do the same.
 
 ### Slides that support you
@@ -153,6 +160,8 @@ journey
 - **Few words, big pictures.** If people are reading, they are not listening.
 - **Your slides are not your script.** Talk about the idea, do not read the bullet points.
 - **Put details in an appendix** (extra pages at the end) for questions.
+
+For example, the title "Performance" says nothing. "The report opens in two seconds, not nine" says it all, even to a person who joins late.
 
 > **Limit:** "few words" is for slides that you present. Slides that people read without you need full sentences. An example is a pre-read (sent before the meeting). Do not send your presenting slides and expect them to persuade alone.
 
@@ -224,7 +233,7 @@ Put the request in the first two minutes: "We'll miss March by four weeks unless
 
 ## Part 2: Using humour with clients and teams
 
-This part explains when humour helps and when it hurts. Read it before you try a joke with a client.
+A joke can open a meeting, or close it. Read this part before you try one with a client.
 
 ### Why humour helps
 
@@ -251,6 +260,8 @@ Light humour **reduces tension, builds a friendly connection and helps people re
 - **Jokes that say you are not good at your job**: "I have no idea what I'm doing." Clients may believe you.
 - **Private jokes** that leave some people in the meeting out.
 - **Anything that would worry you if HR read it in an email.**
+
+Private jokes look harmless. For example, somebody says "just like the printer in March!", and three people laugh. The client asks, "What happened to the printer?" Now you explain a joke for two minutes, and nobody laughs any more.
 
 > **Limit:** what is "safe" depends on your position. A joke about yourself sounds nice from a trusted person and weak from a new person. A joke about delays is not shared fun when the client pays for the delays.
 
@@ -332,7 +343,7 @@ Do not say it. People are upset about a real problem, and the joke is about thei
 
 ## Part 3: What to talk about: office and client small talk
 
-This part gives you topics and a simple method for short, friendly talk. Small talk helps people trust you.
+"So… how's the weather with you?" Many engineers fear this moment more than a hard question. But there's a simple method for it, and a list of topics that nearly always work.
 
 ### Why small talk matters
 
@@ -589,6 +600,14 @@ The back-and-forth way (ask, follow up, share, ask again). Five questions in a r
 | 4 | Polished phrases | Use one framing phrase and one balancing phrase in every design discussion |
 | 5 | Q&A | Ask a colleague to ask you five hard questions quickly. Practise the bridge |
 | 6 | Light humour | One gentle joke about the situation each week, only when the mood is right |
+
+For week 5, ask a colleague who enjoys it a little:
+
+> Anjali: "Question one. Why does it cost so much?"
+> You: "Well, it's quite complex, and there are many parts…"
+> Anjali: "Question two. Why don't you answer question one?"
+
+Five minutes of this with Anjali are easier than one minute of it with a finance director.
 
 ## Related case studies
 

@@ -1,33 +1,37 @@
 LabFilm.kit("daily-team-conflict", `
 # daily-team-conflict | 🍉 | The best melon: / big or sweet?
 @title 😠 🍉 😠
-- Two men shout about the best melon. One means the big one. The other one means the sweet one. {shake 2}
+- Two men shout about the best melon. One means the big one, the other one the sweet one. {shake 2}
+@scene home night | Anjali, developer
+- It's late. A light on the phone: comment number 34. {sign 💬 34 comments}
+Anjali: Arjun writes: nobody else can maintain this. In big letters! {sign NOBODY CAN MAINTAIN THIS!}
+Anjali: But it's four times faster… {look anjali}
+- Anjali writes an answer, and deletes it. And writes it again. {table 📱🗑️📱}
+@scene office | Arjun, developer ; Kavita, architect ; Anjali, developer
+Arjun: Good, you're here. Now tell us who's right! {look arjun}
+Kavita: We'll talk at three. Until then, nobody types. {sign ⏸️ At 3 pm, without phones}
+@place 🌙 Arjun's fear | 🐌 Anjali's fear | +🎯 They both want
+- First, Kavita hears each of them alone. {sign 👂 One after the other}
+- Arjun fears the night call. If it breaks at two, only Anjali can repair it. {hot 1}
+- Anjali fears the slow page. Customers wait there when they pay. {hot 2}
+- So they both want this: quick, and easy to repair. {show 3} {ok 3} {sign Quick, and easy to repair}
 @stall
-r: Anjali and Arjun did the same with their code. They had written 34 comments. {sign 💬 34 comments}
-r: She wrote: mine is four times faster! {sign Anjali: 4 times faster!}
-r: He wrote in big letters: nobody else can repair this! {sign Arjun: nobody can repair it!}
-j: Then you're the boss. Say who's right!
-p: Both are right. They only never said what best means. {table 🍉🍉}
-@place ⏸️ Stop the chat | 👂 Hear both | 🎯 Same goal
-- So first stop the chat. Say: this is important, let's talk at three. {hot 1}
-- Then hear both, one after the other. And repeat what you heard. {hot 2}
-- Then find what both want: it must work, and be ready in time. {ok 3}
-@compare 🗣️ You say | 👂 They hear
-- You say: Arjun is right, and that's the end. {left Arjun is right. Finished}
-- Anjali hears: my work doesn't count here. {right My work doesn't count}
-- Now say: what matters most for this project? {left What matters most here?}
-- Both hear: we'll look for it together. {right We look together}
+j: So who has the best melon?
+p: That depends. Is it for a party, or for you alone? {table 🍉🎉}
 @decide Two plans are on the table | ⚖️
-- Now you. There are two plans, and everybody loves his own. What comes first?
-A* Agree how you'll choose = Good choice! First say what counts. Then look at both plans with the same eyes.
-B Everybody defends his plan = Then the loudest one wins. A is better: first agree what counts.
-C You choose, to save time = It's quick, but one of them won't help you. A is better: first agree what counts.
-@place ⚖️ Decide | 📝 Write it down
-- Then decide, and say it clearly. {ok 1}
-- Write down the reason, too. So nobody starts again next month. {ok 2} {rule First agree what's best, | then compare.}
-@lesson 🍉 | Talk, don't fight in a chat. | First agree what counts. | Big or sweet?
-r: Tomorrow, ask: what matters most for this project?
-j: And I'll be hard on the problem, but kind to the people.
-p: I bought both melons. The big one is my table now! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- Now you. It's three o'clock, and there are two plans. What comes first?
+A You choose, to save time = It's quick, but one of them won't help you later. C is better: agree what counts.
+B Everybody defends their own plan = Then the loudest one wins. C is better: agree what counts.
+C* Agree what counts most = Good choice! Now they look at both plans with the same eyes.
+@scene office | Arjun, developer ; Kavita, architect ; Anjali, developer
+Anjali: We keep the quick code. But I'll write tests, so that anybody can repair it. {table 💻🧪}
+Kavita: And who checks the tests? {look kavita}
+- Everybody looks at Arjun. It's very quiet. {look arjun}
+Arjun: Yes. In small letters. {hop arjun} {sign yes}
+- Nobody has won. But both have what they need. {rule First agree what counts, | then compare the plans.}
+@lesson 🍉 | Stop the chat, and talk. | First agree what counts. | Big or sweet?
+r: Stop the chat, and hear both of them.
+j: Then ask what counts, before you ask who's right.
+p: I took both melons. The big one is my table now! {hop thing}
+- On the page, somebody says it aloud, before the whole team: your design won't scale.
 `);

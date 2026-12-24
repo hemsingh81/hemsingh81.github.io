@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Simple structures that make every answer, update and explanation clear, with before-and-after examples you can copy.
 ---
 
-This page gives you simple patterns for speaking clearly. You'll see how to use them in answers, updates and explanations. A clear shape helps your listener follow you and remember your point.
+"Can you say that again, but shorter?" It's a friendly question, and it still hurts a little. After this page, you won't hear it so often. You can give the answer first, add two or three reasons, and stop while people still want to know more.
 
 ## Learning objectives
 
@@ -85,6 +85,14 @@ Monday, 09:31. The director turns on her microphone: "Thirty seconds, where are 
 
 **An everyday comparison:** think of a lawyer's last speech in court. Here is my case, here is why, here is the proof, so agree with my client. You end on the point, so people remember it.
 
+This is what people hear when the point is missing:
+
+> Amit: "What do you think about the new library?"
+> You: "Well, it's popular. The documentation is nice. But the old one works, too."
+> Amit: "So… yes or no?"
+
+Every sentence was true, and Amit still knows nothing. "I'd stay with the old one, because…" helps at once.
+
 > **Limit:** one example helps to explain, but it does not prove anything. For people who like data, make the example a number. In writing, end with the point as an action.
 
 ## Rule 3: STAR, for telling a story about your work
@@ -139,7 +147,7 @@ A quick way to share any update or result.
 
 The three questions come from Terry Borton's 1970 model for thinking about experience. Later, professionals used it at work. It works because each part answers a question that the listener would ask.
 
-> **Limit:** "now what" needs an owner (a person) and a time. "We should look into it" is not a real plan.
+> **Limit:** "now what" needs an owner (a person) and a time. "We should look into it" is not a real plan. For example, on Friday it's still "we should look into it". "Amit checks it by Tuesday noon" is a plan.
 
 ## Explaining technical things to non-technical people
 
@@ -147,6 +155,15 @@ The three questions come from Terry Borton's 1970 model for thinking about exper
 2. **Use an everyday comparison.** For example: "RAG is like an open-book exam: the AI looks up the answer in our own documents before replying."
 3. **Avoid jargon** (special words), or explain it in one short sentence.
 4. **Check that they understand**: "Does that make sense for your team?" (not "Do you understand?").
+
+Look at point 4 in a real call:
+
+> You: "Do you understand?"
+> Client: "Yes, yes."
+> You: "What would be different for your team on Monday?"
+> Client: "Honestly? I have no idea."
+
+The first question only gets a polite yes. The second one gets the truth.
 
 Why is this so hard? Because of the **curse of knowledge**. In a 1990 Stanford study, Elizabeth Newton asked people to tap the rhythm of well-known songs on a table. The tappers expected listeners to name about half. Listeners named 3 out of 120. When you know something, it is hard to imagine not knowing it.
 
@@ -165,11 +182,15 @@ Why is this so hard? Because of the **curse of knowledge**. In a 1990 Stanford s
 - **Slow down on important numbers and names.**
 - **End clearly**: end with the point or the next step, not "…so yeah."
 
+Numbers need the most care. For example, "fifteen" and "fifty" sound almost the same on a bad line. Say "fifteen, one five", and wait a second.
+
 > **Limit:** you do not need zero filler words. Herbert Clark and Jean Fox Tree, who study language, found that "uh" and "um" show a pause is coming. Listeners use this. One sometimes sounds natural. One in every sentence distracts people.
 
 ## Before you speak: the 10-second check
 
 Ask yourself: **"What is the one thing I want them to remember?"** Say that first.
+
+For example, before a call about the budget, your one thing is "we need two more weeks". If it doesn't fit into one short sentence, you aren't ready to speak yet.
 
 Then choose the structure for the situation:
 

@@ -1,33 +1,37 @@
 LabFilm.kit("daily-articulate", `
 # daily-articulate | 🧸 | The bedtime story / with an agenda
 @title 🧸 📋
-- A child wants a story. Father says: today I'll cover three topics. The child is asleep. {hop 2}
+- A child wants a story. And father says: today, I'll cover three topics. {hop 2}
+@compare 📋 A list | 🐯 A story
+- With a list, you know what comes next. So you can sleep. {left Topic 1, 2, 3} {left Good night!}
+- With a story, you want to know what comes next. {right Where's the tiger?} {right And then?}
+@scene office | David, client ; Arjun, architect
+- Tuesday, two minutes to ten. Twelve people, and nine cameras are off. {sign 🙈 9 cameras off}
+David: We've got 20 minutes, not 30.
+Arjun: Of course. So, today I'm going to talk about our reports. In six parts. {table 📊📊📊}
+Arjun: Any questions? {look david}
+- Nothing. Not even a cough. {dark}
 @stall
-r: That happens in meetings, too. Twelve people were on the call. {sign 12 people on the call}
-r: Nine cameras were off. And we had 20 minutes, not 30. {sign 🙈 9 cameras off}
-j: Then speak faster, and show every slide!
-p: When I tell my granddaughter about a tiger, I don't start with a list. {table 🐯📋}
-r: Right. First the tiger.
-@compare 🗣️ You say | 👂 They hear
-- You say: today I'm going to talk about our reports. {left Today I'll talk about…}
-- They hear: this will be long. So they open their emails. {right This will be long}
-- Now say: today this takes three hours. By March, three minutes. {left 3 hours, then 3 minutes}
-- And they hear: this is about me. {right This is about me!}
-@place 🙂 Somebody | 🧗 A problem | 🌅 A better day
-- Then tell it like a story. First, one person who does the work. {hot 1}
-- Then the thing that makes the day hard. {hot 2}
-- Then the change, and the better day after it. {ok 3} {rule Start with their day, | not with your topic.}
+j: Then speak faster, and show more slides!
+p: When I tell my granddaughter a story, first comes the tiger. {table 🐯}
+@scene office | David, client ; Arjun, architect
+Arjun: Every morning, Kavya gets the same five questions. The answers are in old emails. {sign ✉️ 5 old questions}
+David: And how long does she look for one? {look david}
+- That's a question. And a camera goes on. {sign 📷 On}
+@bars Kavya, for one answer | Old emails = 30 = 30 min | +With the assistant = 2 = 2 min
+- Thirty minutes. {hot 1}
+- Now an AI assistant searches for her, and it's two. {show 2}
 @decide Your screen stops in the demo | 🖥️
-- Now you. Your screen stops in the middle of the demo. What do you do?
-A Say sorry many times = Then everybody only looks at the problem. C is better: a small joke, and the story.
-B Wait quietly for the screen = The silence gets long, and people leave. C is better: a small joke, and the story.
-C* Joke gently, tell the story = Good choice! Smile about your bad luck, and tell the story without slides.
-@place 🙂 About yourself | 😟 Sad customer
+- Now you. Everybody looks at a frozen screen. What do you do?
+A* Joke gently, tell the story = Good choice! Smile about your bad luck, and go on without the screen.
+B Say sorry many times = Then everybody only looks at the problem. A is better: a small joke, and the story.
+C Wait quietly = The silence gets long, and people leave. A is better: a small joke, and the story.
+@place 🙂 About yourself | 😟 Upset customer
 - A small joke about yourself is safe. {ok 1}
-- But when somebody is upset, don't joke. First listen. {no 2} {sign Upset? First listen}
+- But when somebody is upset, first listen. {no 2} {rule Start with their day, | not with your topic.}
 @lesson 🧸 | Begin with their day. | A person, a problem, a change. | First the tiger
-r: Tomorrow, begin with one sentence about their day.
-j: Then a person, a problem and a change.
+r: Your first sentence is about them, not about your slides.
+j: A person, a problem and a change. That fits on my hand.
 p: And if they still fall asleep, at least it was a good story! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, the finance chief stops you after five minutes. What do you say now?
 `);

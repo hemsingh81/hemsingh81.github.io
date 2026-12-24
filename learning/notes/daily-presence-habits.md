@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Habits that build calm confidence and trust. Learn active listening, body language, staying calm under pressure, emotional intelligence and a simple personal growth plan.
 ---
 
-This page is about the daily habits that make people trust you. You'll practise listening, staying calm and keeping promises. These are habits, so you can learn them.
+"What will this cost us per month?" The CFO has asked, and now nobody is typing any more. You don't know the number. Eight faces wait, and you have one second. After this page, you know what to do with that second, and which small habits make it easier long before the meeting.
 
 ## Learning objectives
 
@@ -97,6 +97,12 @@ Most people listen so that they can reply. Leaders listen so that they can **und
 4. **Paraphrase** (say it again in your words): "So the main concern is the go-live risk, not the cost. Is that right?"
 5. **Notice feelings**: "It sounds like this has been frustrating."
 
+It can also be too much:
+
+> Amit: "The build is broken."
+> You: "So what I'm hearing is that the build is broken."
+> Amit: "Yes. I said that."
+
 > **Limit:** paraphrase at important moments, not after every sentence. In an incident, answer first and listen later. Also, listening does not mean that you agree. "I see why you want Friday" does not mean "it'll be Friday".
 
 **Special case:** some people want to talk about a problem, not get it fixed. If they do not like your solution, ask: "Do you want ideas, or just to get it off your chest?"
@@ -138,6 +144,8 @@ The facts are the same. The second gives a date, not a fight.
 - **Pause** before important points.
 - **Camera on**, good light on your face, quiet background for client calls.
 
+For example, you say "We're ready for Monday", but your eyes are on the second screen. The client sees somebody who looks away. Say the same words into the camera, and then be silent for a second.
+
 > **Limit:** "93% of communication is non-verbal" wrongly reads Albert Mehrabian's studies from the 1960s. He studied single words, said in a clashing tone. Later studies also could not repeat the hormone effects claimed for "power posing" (standing in a strong pose).
 
 **Special case:** eye contact rules are different in different places. In some cultures, looking steadily at a senior person feels rude. So notice how people look at you, and do the same.
@@ -151,6 +159,8 @@ Trust comes from many small, kept promises:
 - Admit mistakes quickly: "I got that wrong. Here's the fix."
 - **Give credit publicly** (in front of others): "Amit found the root cause."
 - **Take responsibility publicly** when the team fails. Discuss the details in private.
+
+For example, a test was forgotten. In the client call you say: "We missed a test. The fix is live." Later, alone with the developer, you ask: "What would have helped you to see it earlier?"
 
 **A worked example: change the time at 3 pm, not at 5:01.**
 
@@ -166,6 +176,13 @@ Trust comes from many small, kept promises:
 - **Mentor someone** (guide a less experienced person). Teaching makes your own thinking clearer.
 - **Read one book every three months** from the sources below.
 
+"It depends" is often true, but it isn't an opinion yet:
+
+> Anjali: "You've heard us all now. Which option do you recommend?"
+> You: "It depends."
+> Anjali: "On what?"
+> You: "On who repairs it at night. That's us. So I recommend the simple one."
+
 > **Mini-challenge:** the team lists three design options. They ask you, the most senior person, what you think. Do you answer first or last?
 
 <details><summary>Answer</summary>
@@ -175,6 +192,8 @@ Usually last. When the senior person speaks first, others often just agree. List
 </details>
 
 ## A simple personal growth plan
+
+Choose goals that you can count. For example, "good job" doesn't count as specific praise. "Your error message saved us an hour" does.
 
 | Time frame | Goal | How to measure |
 |---|---|---|

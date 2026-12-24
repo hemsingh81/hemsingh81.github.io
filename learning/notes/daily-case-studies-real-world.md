@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Seven well-recorded public stories (from Google, GitLab, NASA, Knight Capital, Microsoft, Amazon and Pixar) that show why communication, trust and leadership skills matter, and what to do differently on Monday.
 ---
 
-This page shows seven real public stories about teams and companies. Each one explains what happened and what it teaches about communication. It ends with something you can try on Monday.
+At one company, 97 emails told the staff about an error, and nobody acted on them. At another company, the team repaired a big mistake live on YouTube, and many developers respected the honesty. Both stories are true. After this page, you can tell seven of them, and try something small from each one on Monday.
 
 ## Learning objectives
 
@@ -75,6 +75,8 @@ Teams do well when people **speak up**. People speak up when leaders **react wel
 - Run **blame-free** retrospectives and post-mortems.
 - Say "**I don't know, let's find out**" yourself. It gives others permission to say it too.
 
+"Any questions?" is hard to answer. For example, try: "Pooja, you know the login page best. What could go wrong?"
+
 > **Limit:** psychological safety does not mean comfort or low standards. Amy Edmondson joins it with high accountability (being responsible for results). Safety without standards gives a friendly team that does not deliver.
 
 > **Mini-challenge:** in a retro, a junior developer says, "My config change caused Tuesday's errors." A senior replies, "How did you not test that?" What happens next time?
@@ -113,7 +115,7 @@ Many companies hide bad news. GitLab chose to be very open. The outage was serio
 
 **Worked example:** "10:05. Report exports are failing for some users. We know the cause and are restoring last night's data. Next update 10:30, even if nothing changes."
 
-> **Limit:** openness has limits. During a security incident, do not publish details that an attacker could use. Laws about personal data, legal advice and contracts may also limit what you share. Be open about the effect and the time, but careful about how it happened.
+> **Limit:** openness has limits. During a security incident, do not publish details that an attacker could use. Laws about personal data, legal advice and contracts may also limit what you share. Be open about the effect and the time, but careful about how it happened. For example, "Some users can't log in since 10:05" belongs on the public page. The name of the weak setting doesn't.
 
 > **Mini-challenge:** at 10:30 you have no news. Skip the update?
 
@@ -200,6 +202,12 @@ There was no **checklist**, no clear **owner** and no **second person to check**
 
 The SEC also noted the 97 emails sent before the market opened. They were not designed as alerts, so nobody was responsible for them. If nobody is told to read a message, it is not communication.
 
+Kavya, a support engineer, reads this story and stops at the 97. "We have a mailbox like that, too."
+
+"Who reads it?" asks Neha.
+
+Kavya opens it. Its last reader has moved to another team. By evening, every message has an owner, or it's turned off.
+
 **An everyday comparison:** a team of surgeons reads its checklist aloud before the first cut, and a second person confirms each line. Nobody trusts memory alone.
 
 ### Apply it on Monday
@@ -247,6 +255,8 @@ Culture changes when **leaders show the behaviour every day**: they ask question
 - Praise **effort and learning**, not only results.
 - Ask more questions than you answer in design reviews.
 
+For example, somebody says: "We can't copy this data in one night." You ask: "What would have to be true for that to work?" The answer: "We'd have to leave out the old orders."
+
 > **Limit:** people can misuse growth mindset as "just try harder", and ignore real limits. Dweck has written about this "false growth mindset". Add real help: time, training and a realistic plan.
 
 > **Mini-challenge:** a developer says, "I'm just not a front-end person." Which reply fits a growth mindset?
@@ -279,6 +289,12 @@ Amazon also uses the **"working backwards"** method. Teams write a **press relea
 - For a new idea, write the **"press release"** first: what the client will say once it's delivered.
 - Start important meetings with **five minutes of silent reading** of a short pre-read.
 
+Pooja tries the second point for a new search page. The first line says: "We introduce a new search engine."
+
+"Would you stop and read that on a train?" asks Anjali.
+
+Pooja writes a new one: "Find any order in five seconds." Two planned features don't fit that sentence, so they can wait.
+
 > **Limit:** a narrative memo takes days to write. For a small decision that you can change later, a one-paragraph email is enough.
 
 > **Mini-challenge:** your proposal is three bullets: "Faster. Cheaper. Lower risk." What does writing it as sentences expose?
@@ -310,6 +326,12 @@ Honest feedback works when it is about **the work**, comes from **people who wan
 - In design reviews, critique **the design, not the designer**.
 - Let the **owner decide** what to do with feedback.
 - Share early drafts. **Early feedback is cheap; late feedback is expensive.**
+
+Amit shows an early draft in the next design review. "Neha, you first, please."
+
+Neha waits a moment. "I don't understand why we store the address twice."
+
+Amit was proud of exactly this part. "Now I don't understand it either." It's Amit's design, so Amit decides: one address is enough.
 
 > **Limit:** honest feedback becomes a show of power if the most senior person speaks first, because others repeat them. Let the most junior reviewer speak first.
 

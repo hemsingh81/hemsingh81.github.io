@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The SBI method for clear, fair feedback. How to be both kind and honest, and how to hear criticism without defending yourself. With examples.
 ---
 
-This page is about feedback, which means comments on how someone is doing. You'll learn to give it clearly and to hear it calmly. Good feedback helps people improve without feeling attacked.
+What do people say about your meetings when you're not in the room? Somebody knows. They haven't told you, because it isn't easy to say. After this page, you can say such a thing kindly and clearly, and you can hear one without a fight.
 
 ## Learning objectives
 
@@ -58,7 +58,7 @@ flowchart TB
   S --> B --> I --> Q
 ```
 
-**In plain English:** SBI uses only what a camera could record, and what happened because of it. You do not guess why they did it. So the person does not need to defend their character.
+**In plain English:** SBI uses only what a camera could record, and what happened because of it. You do not guess why they did it. For example, the camera films that somebody looked at their phone twice. It doesn't film that they were bored. So the person does not need to defend their character.
 
 **An everyday comparison:** a cricket umpire (referee) does not say "you're a cheat". They say "your bat landed short of the crease, so that's one short." Nobody argues with the video replay. But an umpire's decision is final. SBI ends with a question, because you may have missed something.
 
@@ -114,7 +114,7 @@ A teammate's client demo had too much jargon (special words). Here are four answ
 | Manipulative insincerity | "Great demo!" to their face, "what a mess" behind their back. |
 | **Radical candor** | "The client asked 'what's an SLO?' twice, then went quiet. Shall we strip the jargon out together before Friday?" |
 
-> **Limit:** you show care over weeks. You cannot just claim it in one sentence. Without trust, "I'm just being candid" sounds like permission to be rude.
+> **Limit:** you show care over weeks. You cannot just claim it in one sentence. For example, you asked how Neha's first release went, and next week you still knew the answer. Without trust, "I'm just being candid" sounds like permission to be rude.
 
 > **Mini-challenge:** a colleague points out mistakes in people's work in the team channel, "so everyone learns". Which box is this?
 
@@ -134,6 +134,14 @@ Obnoxious aggression: a challenge in public with no visible care. In private, wi
 - **Ask, don't only tell**: "How do you see it?"
 - **Agree a next step** and follow up.
 
+What happens when you save up a list:
+
+> You: "The tests came late, the names are too long, and your camera is always off."
+>
+> Karan: "Okay… which one do I change first?"
+>
+> You: "Fair question. Only the tests. Can they come together with the code on Thursday?"
+
 **Before and after:** if you keep three problems for the review every three months, you get three arguments. Instead, speak the day after the first one: "The login estimate was two days and it took five. What did we miss?" It is one fact and one question.
 
 > **Limit:** some people hate public praise, so ask first. Also, fixed numbers for praise against criticism come from research that experts disagree about. Give honest praise. Do not count it.
@@ -147,7 +155,7 @@ It is normal to want to defend yourself. Use these four steps:
 3. **Clarify**: "Can you give me an example, so I understand?"
 4. **Reflect and act**: "Let me think about it. I'll try X next week."
 
-Even if you disagree, wait a day before you answer. Look for the part that is true.
+Even if you disagree, wait a day before you answer. Look for the part that is true. For example, Vivek hears on Tuesday: "Your reviews are too strict." On Wednesday, Vivek reads the last five comments again. Three of them say only "no".
 
 The four steps as a diagram, with the pause when you do not agree yet:
 
@@ -199,7 +207,7 @@ Ask specific questions, not "Any feedback?":
 
 **A worked example:** after a design review, ask "From 1 to 10, how useful was today?", then "What would have made it a 10?" The second answer is the feedback.
 
-> **Limit:** when you ask, people expect a change. If nothing changes, they stop answering. Juniors rarely criticise seniors directly, so give them a way to answer without their name.
+> **Limit:** when you ask, people expect a change. If nothing changes, they stop answering. For example, somebody says that your invitations come too late. Send the next one two days earlier, and say why. Juniors rarely criticise seniors directly, so give them a way to answer without their name.
 
 ## Feedback for a whole team: the retrospective
 
@@ -209,6 +217,14 @@ At the end of each sprint, ask:
 - What will we try differently next sprint?
 
 Keep it **blame-free**: talk about the way of working, not about people.
+
+> Neha: "The deploy failed because somebody changed my file."
+>
+> You: "Let's leave out the somebody. What happened to the file?"
+>
+> Rohan: "We both edited it on the same day. It has no owner."
+>
+> Neha: "Then I'll own it until the next retro."
 
 **A worked example (illustrative):** *went well*: the hotfix (urgent fix) went out in 40 minutes. *Did not go well*: two people edited the same config file and the deploy failed twice. *We will try*: one named owner for each shared config file, checked at the next retro. Not "communicate better": an action needs an owner and a date.
 

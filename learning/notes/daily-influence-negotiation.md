@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to persuade people you do not manage and agree fair results on scope, time and budget, with Cialdini's principles of influence and the Harvard negotiation method. With real examples.
 ---
 
-This page shows how to move people who don't report to you. You'll also learn how to agree on scope, time and budget fairly. Architects need both, because they often have no official power.
+Two teams want the same test environment on Friday. There's only one, and neither team reports to you. Who gets it? After this page, you know what to ask before you answer, and you can agree on scope, time and budget without any official power.
 
 ## Learning objectives
 
@@ -71,6 +71,12 @@ The psychologist Robert Cialdini found six principles that make people more like
 - **Authority with experts.** Job titles do not persuade people who know more than you. Bring proof that they can check.
 - **Social proof from the wrong group.** "A famous streaming company does it" fails when your size is a hundred times smaller. Choose examples that are like the listener.
 
+Rohan, a junior developer, learns the last one in a design talk. "The biggest streaming company in the world uses this!"
+
+"And how many users do they have?" asks Amit. "And how many do we have?"
+
+The next day, Rohan is back: "The team next door is our size, and they've used it since May." Now Amit wants to see it.
+
 > **Mini-challenge:** you tell a client "we must sign the licence renewal by Friday", knowing renewal is open all year. Which principle is that, and what does it cost?
 
 <details><summary>Answer</summary>
@@ -94,7 +100,7 @@ Allan Cohen and David Bradford's model, *Influence Without Authority*, says infl
 **Example:** you need the platform team to give your project priority access to a new environment.
 > "I know your queue is full. If you can get us the environment by next week, I'll write the setup guide so the next three teams can self-serve, which takes load off you."
 
-**An everyday comparison:** you cannot pay in Tokyo with rupees. Find out which money the other person uses, then pay with that. But favours are not cash. If you keep a list of favours and say "you owe me", you damage the relationship at once.
+**An everyday comparison:** you cannot pay in Tokyo with rupees. Find out which money the other person uses, then pay with that. But favours are not cash. If you keep a list of favours and say "you owe me", you damage the relationship at once. For example, "I fixed your build last month, so now it's your turn" may work once. "I know your week is full. What would make this easier for you?" works again next month.
 
 > **Limit:** only offer what you control. If you promise praise in a meeting that you do not attend, or a reviewer who is not free, you break a promise.
 
@@ -123,7 +129,19 @@ flowchart TB
 
 **In plain English:** argue about the problem, not about each other. Find out why each side wants what it wants. Look for answers that help both. Solve disagreements with facts that both sides accept.
 
+The first box is the hardest one. Listen to two developers:
+
+> "Your design is too slow."
+> "And yours is never finished!"
+
+Now each has a new problem: the other person. The same start, done better:
+
+> "We both want this page to open in two seconds. Shall we measure both designs?"
+> "Yes. And if mine is slower, I'll help with yours."
+
 **An everyday comparison:** two people argue over one orange and cut it in half. One wanted the juice. The other wanted the skin for a cake. If they had asked "why?", each could have had all of what they needed. But at work, needs often really conflict, for example with a fixed budget. Then criteria and your BATNA matter most.
+
+And the two teams from the top of this page? Ask each of them what Friday is for. One needs the environment for a client demo at 11. The other one needs it for a long test that can run at night. Same Friday, no fight.
 
 ### Positions vs interests: the key idea
 
@@ -168,7 +186,7 @@ Stay firm about your value, but do not point at their weakness. You would win th
 
 **Special cases:**
 
-- **Anchoring.** The first clear number often sets the range. If your estimate is good, say it first. If they say a number first, go back to your criteria ("Here's how we sized it"). Do not just meet in the middle.
+- **Anchoring.** The first clear number often sets the range. If your estimate is good, say it first. If they say a number first, go back to your criteria ("Here's how we sized it"). Do not just meet in the middle. For example, you sized the work at nine weeks and the client says "five". If you answer "seven", you can't explain the seven. Show the nine, line by line, and ask what can go.
 - **Discounts on the same scope** teach the client that your first price was too high on purpose. Change the scope or the phases instead.
 
 > 🔗 **More detail:** how to show a negotiation as a set of options for a senior leader: [Enterprise Architecture · Ch 9 · Writing and presenting for executives — The decision ask: three options, always](#ea-exec-communication/h-the-decision-ask-three-options-always).

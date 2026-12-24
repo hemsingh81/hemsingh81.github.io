@@ -1,33 +1,37 @@
 LabFilm.kit("daily-speaking-clearly", `
 # daily-speaking-clearly | ⚽ | Did we win? / First, about the grass
 @title ⚽ 🌱
-- You ask: did we win? And your friend says: well, first the grass was wet. {hop 2}
+- Did we win? And your friend says: well, first of all, the grass was wet. {hop 2}
+@scene office | Sarah, product owner ; Arjun, architect
+- Sarah has a small gap between two meetings. {sign ⏱️ Thirty seconds}
+Sarah: Where are we with the move to the new system?
+Arjun: So, last week we looked at the old tables. And some dates were strange… {table 📅❓}
+Arjun: Then somebody wrote a script, and then the database people said…
+Sarah: Sorry. Are we on track, or not? {look arjun}
+@time Start 🗓️ Last week | +Middle 🧩 Small problems | +End 🚪 She must go
+- Those were her thirty seconds. They began with last week. {hot 1}
+- Then came every small problem. {show 2}
+- And the answer? It was still in his notes. {show 3} {no 3}
+@scene office | Sarah, product owner ; Arjun, architect
+Sarah: Where are we with the move?
+Arjun: One week behind, and we have a plan. {sign One week behind, with a plan}
+Arjun: I'll confirm the new date by Thursday. You don't need to do anything yet.
+- And she still has time for her coffee. {table ☕}
+@bars Songs, tapped on a table | Tapped = 120 = 120 | +Guessed = 3 = 3
+- In a study, people tapped songs on a table. They thought: the others will know half of them. {hot 1}
+- The others knew three. You hear the song in your head. They only hear tapping. {show 2}
+@decide Why two databases? | 🗄️
+- Now you. A finance manager asks this, and he isn't technical. What do you say?
+A The exact technical words = That's the tapping. He nods politely. C is better: something he knows.
+B Don't worry about it = Then he worries more. C is better: something he knows.
+C* A shop and its back office = Good choice! Sales in the shop, reports in the back office. He sees it at once.
 @stall
-r: A director came into our call. She asked: thirty seconds, where are we? {sign ⏱️ 30 seconds: where are we?}
-r: I started with last week, and with every small problem. {sign So, last week we…}
-j: But that's polite. She must know everything!
-p: No. She wants to know: did we win? The grass can wait. {table ⚽🌱}
-r: Yes. She stopped listening before I came to today.
-@compare 🗣️ You say | 👂 She hears
-- You say: so, last week we looked at the tables. {left So, last week we…}
-- She hears: something is wrong, and he hides it. {right He hides something}
-- Now say: we're one week late, and we have a plan. {left One week late, with a plan}
-- She hears: good, I know enough. {right Good, I know enough}
-@place 🎯 The answer | 🧱 The reasons | ✋ Stop
-- So the answer comes first, even when it's bad. {hot 1}
-- Then two or three reasons, in short sentences. {hot 2}
-- And then stop. If she wants more, she'll ask. {ok 3}
-@decide Your head is empty for a moment | 😶
-- Now you. You're speaking, and you look for the next word. What do you do?
-A* Stop for a moment, silently = Good choice! It feels long to you, but to others it sounds calm.
-B Say basically, actually, so = Then people hear only these little words. A is better: a short silence.
-C Speak faster = Then nobody can follow you. A is better: a short silence.
-@place 🧑‍💼 Not technical | 🍲 A picture
-- And if somebody isn't technical, say what it does for their work. {hot 1}
-- Then use a picture from normal life. {ok 2} {rule First the answer, | then the reasons.}
+j: But isn't it rude, without all the details?
+p: If I ask who won, the grass can wait. {table ⚽🌱}
+- And if she wants the grass, she'll ask. {rule First the answer, | then the reasons.}
 @lesson ⚽ | The answer comes first. | Then the reasons, then stop. | Did we win?
-r: Tomorrow, begin with the answer: we're in time, or we're late.
-j: Then the reasons. And then I stop.
+r: Begin with the answer, even when it's a bad one.
+j: Then two or three reasons. And then I stop.
 p: We lost, by the way. But the grass was really beautiful! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, five short patterns wait for you, one for each kind of question.
 `);

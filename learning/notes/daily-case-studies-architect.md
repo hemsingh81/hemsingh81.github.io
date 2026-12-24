@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Three full case studies of situations that a solution architect meets (a project in trouble, a sceptical client and a new way of working with AI). They show, step by step, how the skills in this section work together.
 ---
 
-This page tells three longer stories from a solution architect's work. Each one shows you several skills working together, step by step. That is useful, because real problems rarely need just one skill.
+A green status report can be like a watermelon: you only see the red when you cut it open. In these three practice stories, an architect cuts one open. Then they meet a client who's tired of AI promises, and ask a doubter to write the AI rules. Afterwards, you can choose your first step when several problems arrive in the same week.
 
 ## Learning objectives
 
@@ -62,6 +62,16 @@ A client in the US that manages investments has a project to modernise its repor
   3. "If you could change one thing, what would it be?"
 - Read the last six status reports and compared them with the backlog (the list of work).
 
+One of these talks:
+
+> The architect: "What's slowing you down?"
+>
+> Anjali: "Every morning, I learn what I needed to know yesterday evening."
+>
+> The architect: "Who could have told you?"
+>
+> Anjali: "Anybody. So nobody does."
+
 **What the architect found:** the real problem was not skill. It was **unclear handovers**, **one design decision that nobody had written down**, and **status reports that hid risk**.
 
 **Skills used:** active listening (*Presence and personal habits*), introducing yourself to a tired team (*Introducing yourself*).
@@ -84,7 +94,7 @@ A client in the US that manages investments has a project to modernise its repor
 
 **Skills used:** difficult conversations (pushing back on your own manager, giving bad news), BLUF status updates (*Meetings, updates and emails*).
 
-> **Limit:** early bad news only helps when it comes with a plan or a clear decision. An alarm with no options only passes your worry to your manager.
+> **Limit:** early bad news only helps when it comes with a plan or a clear decision. An alarm with no options only passes your worry to your manager. For example, "we're late" is an alarm. "We're late, and here are two ways out" is help.
 
 **Special cases:**
 
@@ -118,11 +128,19 @@ A client in the US that manages investments has a project to modernise its repor
 
 **What the architect did:** agreed with both team leads a written **end-of-day handover note**, a **14:00 US cut-off** for changing stories, and **build checks before merge**.
 
+The first version of the note was too long:
+
+> Onshore lead: "Twelve fields? Who's going to fill in all that at six in the evening?"
+>
+> Offshore lead: "I only need three. What's finished, what's broken, and what has changed?"
+>
+> The architect: "Then the note has three fields."
+
 **Result after three weeks:** broken builds fell from several a week to about one, and the blame messages stopped.
 
 **Skills used:** introducing a new process (*Introducing new things to the team*), offshore/onshore scenario (*Handling team conflict*).
 
-**Special case:** a stop time set in US time is late at night for an offshore team. So check what it means in their time zone. Review the handover note at the next retro. Remove any field that nobody reads, or people will stop using the note.
+**Special case:** a stop time set in US time is late at night for an offshore team. For example, in winter, 14:00 in New York is 00:30 in India. So check what it means in their time zone. Review the handover note at the next retro. Remove any field that nobody reads, or people will stop using the note.
 
 ### Outcome
 
@@ -292,6 +310,10 @@ The architect's company wants teams to use AI coding assistants. Some teams alre
 The architect made a small working group: **one enthusiast (keen user), one sceptic and one security lead**.
 
 > To the sceptic: "You see the risks clearest. I'd like you to write the review rules."
+>
+> The sceptic: "And if I write forty of them?"
+>
+> The architect: "Then nobody reads them. You have one page."
 
 **The agreed guidelines (one page):**
 1. AI-assisted code goes through the **same review** as any other code.
@@ -319,7 +341,7 @@ The architect joined the client call:
 
 - Two pilot projects for six weeks.
 - Monthly **show-and-tell**: teams share what worked and what didn't.
-- **Honest reporting**: one pilot found that AI-written tests often missed edge cases, so the guidelines added a rule for edge-case review.
+- **Honest reporting**: one pilot found that AI-written tests often missed edge cases, for example an empty file. So the guidelines added a rule for edge-case review.
 - After three months, most projects used the tools. Teams' own results led this, not orders from above.
 
 **Skills used:** early adopters, reinforcement (*Introducing new things to the team*), knowledge sharing (*Coaching and mentoring*).

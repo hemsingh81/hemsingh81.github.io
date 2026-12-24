@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A calm, step-by-step way to handle disagreements in a team, the five conflict styles and when to use each, and eight real conflict examples with what to say.
 ---
 
-This page helps you when people in your team disagree. You'll learn a calm method and see real examples with words to say. Handled well, a disagreement can lead to a better decision.
+Anjali is a good developer. Arjun is a good developer. Together, they've just written the worst thread of the year. After this page, you can stop a thread like that, hear both sides, and end with a decision that both of them support.
 
 ## Learning objectives
 
@@ -60,7 +60,7 @@ flowchart TB
 1. **Pause.** If people are very upset, say: "This is important. Let's take it offline and talk properly at 3 pm."
 2. **Listen.** Let each person explain without stopping them. Then repeat back: "So your concern is… Did I get that right?" People become calmer when they feel understood.
 3. **Find the shared goal.** "We both want the release to be stable and on time." The two people stop being enemies and become partners.
-4. **Explore options.** Ask: "What options do we have?" Compare them with facts: risk, time, cost, quality.
+4. **Explore options.** Ask: "What options do we have?" Compare them with facts: risk, time, cost, quality. For example, don't say "it's slow", say "the page needs nine seconds".
 5. **Decide and confirm.** Write down the decision, who owns each action and the date. Check again later.
 
 **In plain English:** the steps slow the conflict until the facts are as clear as the feelings. You end with a written decision, so it does not come back next week.
@@ -126,7 +126,15 @@ quadrantChart
 
 **In plain English:** ask how much it matters to you and to them, and how much time there is. The answers tell you which style to use.
 
-**An everyday comparison:** a cricket captain moves the players in the field. Many catchers behind the batter are good for a new ball. They are wrong when the score is 280 for 2 with ten overs left. But colleagues also notice your habit. If you always accommodate, they learn to push you.
+> Neha: "So which style is the best one?"
+>
+> You: "How much time do we have, and how much does it matter?"
+>
+> Neha: "It's the colour of one button, and we release in an hour."
+>
+> You: "Then let them have their colour."
+
+**An everyday comparison:** a cricket captain moves the players in the field. Many catchers behind the batter are good for a new ball. They are wrong when the score is 280 for 2 with ten overs left. But colleagues also notice your habit. If you always accommodate, they learn to push you. For example, after your fifth "as you like", nobody asks you any more.
 
 #### One disagreement, five ways
 
@@ -255,7 +263,17 @@ Agree a rule for severity (how serious a bug is) once. Payment problems, data lo
 - Taking sides before hearing both people.
 - Discussing a conflict in a group chat or email. Talk instead.
 - Blaming in public. **Praise in public, correct in private.**
-- Waiting too long. A conflict that is not solved grows.
+- Waiting too long. A conflict that is not solved grows. For example, on Monday two people don't talk. By Friday, their teams don't talk either.
+
+The first point is harder than it looks, because the first story always sounds true:
+
+> Karan: "Did you see what Vivek wrote in the channel? It's clear who's wrong!"
+>
+> You: "After one side, it's always clear. I haven't heard Vivek yet."
+>
+> Karan: "And if I'm right?"
+>
+> You: "Then you'll still be right after I've called Vivek."
 
 > **Limit:** "talk, don't type" does not mean "leave no record". Confirm the decision in two written lines afterwards. Also, some people dislike public praise, so ask.
 

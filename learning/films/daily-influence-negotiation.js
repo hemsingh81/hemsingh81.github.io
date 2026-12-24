@@ -1,32 +1,39 @@
 LabFilm.kit("daily-influence-negotiation", `
 # daily-influence-negotiation | 🍋 | One lemon, / two happy cooks
 @title 👩‍🍳 🍋 👨‍🍳
-- There's one lemon left, and two cooks want it. Must they cut it in two? {shake 2}
+- One lemon is left, and two cooks want it. Who gets it? {shake 2}
 @stall
-r: A customer said: all 20 reports by the 31st of March. {sign 📊 20 reports by 31 March}
-r: My team could finish 14. {sign We can do 14}
-j: Then take the middle, between 14 and 20!
-p: Ask the cooks first! One wants the juice, the other one only the yellow skin. {table 🍋🧃}
-@compare 🗣️ He says | 💭 He needs
-- He says: all twenty, and no discussion. {left All 20 reports!}
-- So ask: what happens on that day? {left And on 31 March}
-- Two days later, the big bosses meet. They need something to look at. {right A meeting on 2 April}
-- And they'll look at only six reports. {right Only 6 reports} {hot right}
-@place 1 | 🥇 The first 6 | +📦 8 more | +📅 The last 6
-- Now there's a plan. The six for the bosses come first. {ok 1}
-- The eight that people use most come with them. That's 14, in time. {show 2} {sign 14 by 31 March}
-- The last six come by the end of April. {show 3} {sign The last 6 by 30 April}
-@decide The date is not possible | 📅
-- Now you. Somebody wants a date that you can't reach. What do you say first?
-A Okay, we'll try = That only moves the trouble to later, and trust is lost. B is better: ask why.
-B* What happens on that date? = Good choice! Now you hear the reason, and you can offer something that helps.
-C That's impossible = Then you both only defend yourselves. B is better: ask why.
-@place 🧾 Real numbers | 🚪 Your plan B
-- Bring numbers, not opinions. {ok 1}
-- And know before what you'll do if you don't agree. {ok 2} {rule Don't ask only what. | Ask why.}
-@lesson 🍋 | Ask why they want it. | Offer a plan, not a no. | Juice or skin?
-r: Tomorrow, ask: what happens on that date?
-j: So the middle was a bad idea. It helps nobody!
-p: And I need the lemon now. My customers want it in their tea. {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: That's easy. Cut it in two!
+p: Then I have two unhappy cooks. I ask them one small question. {table 🍋🔪}
+j: Which one?
+p: First, you watch Arjun. He needs it more than the cooks! {sign ❓ One small question}
+@scene office | John, client ; Arjun, architect ; Amit, senior developer
+John: All 20 reports by the 31st of March. No discussion. {sign 📊 20 reports by 31 March}
+Amit: We can finish 14. {look amit}
+Arjun: Okay. We'll try. {shake amit}
+- Everybody in the room knows what that means. {dark}
+@bars Reports by 31 March | John wants = 20 = 20 | +We can finish = 14 = 14
+- John wants 20. {hot 1}
+- We can finish 14. Meet in the middle? Then we're late, and John still has no 20. {show 2} {shake 2}
+@scene office | John, client ; Arjun, architect ; Amit, senior developer
+- So, once more. The same room, the same date.
+Arjun: John, help me understand. What happens on that day? {look arjun}
+John: Two days later, the board meets. They want to see something. {sign 📅 2 April: the board}
+Arjun: And which reports will they open?
+John: Hm. Probably six. {look john}
+- Six! {num 6 | reports for the board}
+@decide Now you know the reason | 💡
+- Now you. What do you offer John?
+A Only the six, nothing more = Then 14 reports are missing. C is better: the important ones first.
+B All 20, with work at night = Then tired people make mistakes. C is better: the important ones first.
+C* The important ones first = Good choice! The board is happy, and nobody promises too much.
+@time 31 March 🥇 14 reports | +2 April 👔 The board | +30 April 📦 The last 6
+- The six for the board come first, with the eight that people use most. {hot 1}
+- The board sees what it needs. {show 2}
+- And the last six come in April. {show 3} {rule Don't ask only what. | Ask why.}
+@lesson 🍋 | Ask why, before you answer. | Offer a plan, not a no. | Juice or skin?
+r: Ask first: what happens on that day?
+j: So that's the small question. Why do you want it?
+p: Yes! One wanted the juice, the other one only the skin. {hop thing}
+- On the page, you prepare for the day when somebody still says no.
 `);

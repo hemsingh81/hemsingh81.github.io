@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Your learning path for the Daily section. It has six stages, from personal basics to leading teams and clients. It also has case studies, a 15-minute daily routine and a way to track progress.
 ---
 
-This page is your map of the Daily section. It shows what to learn, in which order, and how to practise a little every day. Start here, so you don't have to guess where to go next.
+You can't give a plant all its water for the month on one Sunday. The floor gets wet, and the plant is dry again by Thursday. Speaking and leading grow in the same way: a small cup every day. After this page, you can choose your first skill and practise it tomorrow, in fifteen minutes.
 
 ## Learning objectives
 
@@ -44,6 +44,8 @@ flowchart TB
 
 ## What is in each stage
 
+Read the last column first. Something in it will happen to you this week.
+
 | Stage | Page | Use it when |
 |---|---|---|
 | **1 · Foundations** | Presence and personal habits | Building calm confidence, listening and trust |
@@ -62,6 +64,12 @@ flowchart TB
 | | Turning ideas into client projects | Spotting a client's pain and proposing a solution |
 | **5 · Case studies** | Real-world case studies | Seeing why these skills matter: Google, GitLab, NASA and more |
 | | Architect case studies | Seeing the skills work together in end-to-end situations |
+
+Must you follow the order?
+
+> Karan: "I present my design on Thursday. Must I finish stage 1 first?"
+> You: "No. Read the part about openings in *Articulate* tonight. Stage 1 can wait until Friday."
+> Karan: "So it's a map, not a staircase."
 
 ## How each page is built
 
@@ -86,6 +94,8 @@ Every skill page has the same parts, so you always know where to look:
 | 9–11 | Clients and stakeholders | Map your stakeholders, find one client pain, one "no, but here's what we can do" |
 | 12 | Case studies | Re-read one architect case study; write what you'd do differently on your project |
 
+For example, in week 4 you put the result into the first sentence of every update (that's BLUF), and you learn five new words. On holiday in week 5? Then the plan just ends a week later.
+
 ## The daily 15-minute routine
 
 ```mermaid
@@ -98,7 +108,7 @@ flowchart TB
   D -. next day .-> A
 ```
 
-1. **Morning (5 minutes).** Choose one skill for the day. One example is "lead with the answer". Read that part of the page.
+1. **Morning (5 minutes).** Choose one skill for the day. For example, "lead with the answer". Read that part of the page.
 2. **During the day.** Use it at least once, in a stand-up, an email or a client call.
 3. **Evening (5 minutes).** Write three short lines in a notebook:
    - What did I say or do?
@@ -130,13 +140,15 @@ Every Friday, fill in a simple scorecard. Give yourself 1 to 5 on each line:
 - I gave at least one piece of clear, kind feedback.
 - I shared one idea with the team or a client.
 
+Add a few words to each number. For example, "Calm: 3, answered too fast in the review" tells you what to practise next. A 5 without a note tells you nothing.
+
 Small, regular progress is more important than perfect weeks.
 
 ## A real week, walked through
 
-This is the routine in a normal, busy week. The people and events are practice examples. But an architect really has weeks like this.
+This is the routine in a normal, busy week, with practice examples.
 
-Here is the whole week, with one skill a day and its result:
+One skill a day, and what came out of it:
 
 ```mermaid
 timeline
@@ -179,6 +191,13 @@ You say: "So you're suggesting we cache the code list in memory and refresh it o
 
 **What happened:** You give specific praise in the team channel: "Pooja's error messages in the retry logic made last night's incident a 5-minute fix instead of an hour. Thank you." In private, you give one suggestion to another developer. You use the SBI method (Situation, Behaviour, Impact; see the feedback page).
 
+In the afternoon, your own design is in a review, and it goes less well:
+
+> Amit: "Why do we need a queue here?"
+> You: "Because I've thought about it for two weeks."
+
+It gets quiet. Better, and just as short: "Because the other system is often slow. Do you see an easier way?"
+
 ### Friday: one client idea
 
 **What happened:** During a call, the client says their team spends Monday mornings copying numbers. They copy from three reports into a spreadsheet. You write it down: "Manual weekly consolidation: maybe 3 hours × 4 people. Possible automation." (Consolidation means putting data together.) Next week you will ask more questions (see the client-projects page).
@@ -214,6 +233,12 @@ The same people appear on many Daily pages. Each person always has the same role
 | **Sarah** | The client's product owner | Difficult conversations |
 | **John** | Client stakeholder who reads the morning report | Difficult conversations |
 | **David** | Client contact you talk to on calls and by email | Articulate, meetings and updates |
+
+They don't always agree:
+
+> Rohan: "There's a new AI tool. It writes the tests for us!"
+> Vivek: "And who tests the tests?"
+> You: "Good. We need both of you for this one."
 
 ## A note on these pages
 

@@ -1,33 +1,36 @@
 LabFilm.kit("daily-meetings-updates", `
 # daily-meetings-updates | 🚌 | The bus with no name / on the front
 @title 🚌 ❓
-- Eight people get on a bus. It drives for an hour. Nobody knows where it's going. {hop 1}
+- Eight people get on a bus. There's no name on the front. They drive for an hour. {hop 1}
+@scene office | Arjun, architect ; Amit, developer ; Anjali, developer
+- They must choose a message queue. That's the place where orders wait. {sign 📬 Which message queue?}
+Anjali: And where do we keep our logs? {table 📬📝}
+Amit: Good question! And who's on holiday next week? {table 📬📝🌴}
+Arjun: The hour is over. So, what did we decide? {look arjun}
+- Nobody says a word. {dark}
+Anjali: Let's continue next week! {dark off} {hop anjali}
+@bars After one hour | People = 8 = 8 | +Answers = 5 = 5 | +Don't know = 3 = 3
+- Eight people leave the room. You ask each of them what was decided. {hot 1}
+- You get five different answers. {show 2} {shake 2}
+- And three people only say: I don't know. {show 3} {sign 🤷 And no decision}
+@decide 25 of 30 minutes are gone | ⏰
+- Now you. Another meeting, and only five minutes are left. You still can't decide. What do you do?
+A Stay one hour longer = Everybody is tired, and the number that you need is still missing. B is better: say what's missing.
+B* Say what's missing, and by when = Good choice! One person brings the missing number by Thursday. Then you decide.
+C Let the loudest person decide = That's quick, but the others won't follow. B is better: say what's missing.
+@scene office | Arjun, architect ; Amit, developer ; Anjali, developer
+Arjun: Today we choose the queue. We have 30 minutes. {sign 🎯 Today: one queue}
+Anjali: And the logs? {table 📬📝}
+Arjun: Good point. They get their own meeting on Thursday. {table 📬} {sign 📝 Logs: Thursday}
+Arjun: So we take Service Bus. Any strong objections? {look arjun}
+- Silence again. But this time, it means yes. {sign ✅ One decision}
+Amit: I'll write it down by Wednesday. {rule First: what do we decide? | Last: who does what, and when?}
 @stall
-r: I saw that bus. It was a meeting: eight people, one hour. {sign 8 people, 1 hour}
-r: After it, I asked everybody: what did we decide? I got five different answers. {sign 5 different answers}
-r: And three people didn't know. {sign 🤷 3 people don't know}
-j: Then we need one more meeting!
-p: No! First write on the front where the bus goes. {table 🚌🪧}
-@place 🪧 Before | ⏱️ In the meeting | 📝 After
-- Before it, write one line: today we decide this. {hot 1} {sign Today we decide: A or B}
-- In the meeting, look at the time. Other topics wait for later. {hot 2}
-- After it, write down who does what, and until when. Do it the same day. {ok 3} {sign Who, what, until when}
-@compare 🗣️ You write | 👀 They read
-- You write a subject like: some news. {left Some news}
-- They read: not now. So nobody sees the danger further down. {right Not now}
-- Now write: please decide by Thursday, the date is in danger. {left Decide by Thursday}
-- They read: that's for me, and it's today. {right That's for me, today}
-@decide An angry email at 11 at night | 🌙
-- Now you. It's 11 at night. A customer writes: you broke it again! What do you do?
-A Answer at once = You're angry and tired, and it stays in writing. C is better: sleep first.
-B Send it to everybody = Now many people are upset. C is better: sleep first.
-C* Sleep, then answer with facts = Good choice! In the morning you know more, and you sound calm. Or just call.
-@place 📨 Only news | 🤝 A decision
-- And some buses needn't drive at all. For news, a message is enough. {hot 1}
-- Meet when you must decide something together. {ok 2} {rule No goal? | Then no meeting.}
-@lesson 🚌 | One line: what do we decide? | Write who does what, today. | Where does it go?
-r: Tomorrow, start with: today we decide this one thing.
-j: And at the end, who does what, and until when.
-p: One man got on the wrong bus here. He's my best customer now! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: So a meeting needs a name on the front, like a bus?
+p: Yes. And if it goes nowhere, leave it in the garage! {table 🚌🪧}
+@lesson 🚌 | Say the goal in the first minute. | Write who, what and when today. | Put a name on the front
+r: In the first minute, say what we decide today.
+j: And before we go, who does what, and by when.
+p: One man took the wrong bus here. He's my best customer now! {hop thing}
+- On the page, an angry email arrives at 11 at night. You'll read the calm answer.
 `);

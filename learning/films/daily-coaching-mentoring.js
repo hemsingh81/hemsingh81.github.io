@@ -1,33 +1,37 @@
 LabFilm.kit("daily-coaching-mentoring", `
 # daily-coaching-mentoring | 👟 | Forty years old, / and mum ties his laces
 @title 👟 🎀
-- Mum always ties his laces. It's quicker. Now he's a grown man, and he still calls her. {hop 2}
+- Mum always ties his laces, because it's quicker. Now he's forty, and he still calls her. {hop 2}
+@scene desk | Neha, junior developer ; Kavita, architect
+Neha: Quick one! How do I set up the pipeline again? {sign 💬 How do I set it up?}
+- The pipeline is the machine that sends out our work. {table 💻⚙️}
+Kavita: Click here, write this, and it's done. {sign ⏱️ Twenty seconds}
+Neha: Thank you! You're so quick. {hop neha}
+@time Week 1 💬 She asks | Week 2 💬 Again | Week 3 💬 Again | +Week 4 💬 Of course
+- It was a perfect answer. So was the one in week one, and in week two. {hot 1 2 3}
+- And what happens next week? {show 4} {shake 4}
+@scene desk | Neha, junior developer ; Kavita, architect
+Neha: Quick one! How do I… {sign 💬 Number 4}
+Kavita: Where would you look first? {look kavita}
+- Neha says nothing. Kavita says nothing, too. That's the hard part. {dark}
+Neha: Maybe in this file? Oh! It's this line! {dark off} {table 📄💡}
+Kavita: Exactly. Could you write one page for the next new person? {sign 📝 One page for the next one}
 @stall
-r: Neha asked me how to set up the pipeline. That's the machine that sends out our work. {sign How do I set it up?}
-r: It was the third time this month. {sign Question number 3}
-j: Just answer. It takes twenty seconds!
-p: And tomorrow she stands here again, with open laces. {table 👟👟}
-r: Yes. A fourth time.
-@compare 🗣️ You say | 👂 They hear
-- You say: I've told you this already. {left I've told you already}
-- She hears: don't ask again. And next time she hides the problem. {right Don't ask me again}
-- Now say: where would you look first? {left Where would you look?}
-- She hears: you can do this. {right You can do this}
-@place 🔍 She looks | 💡 She finds it | 📝 She writes it
-- So Neha looks for herself, and you stay next to her. {hot 1}
-- She finds the place, and says what it does. {ok 2}
-- Then she writes one page for the next new person. {ok 3} {sign One page for the next one}
-@decide It's his very first day | 🌱
-- Now you. A new man starts today. He has never done this work. How do you help him?
-A Ask him many questions = He can't find what he has never seen. B is better: show him first.
-B* Show him, step by step = Good choice! He's new, so he needs clear steps. The questions come later.
-C Leave him alone with it = He may lose his courage. B is better: show him first.
-@place 🌱 New to it | 💪 Knows enough
-- So look at the person. Somebody new needs you to show it. {hot 1}
-- Somebody who knows enough needs a good question. {ok 2} {rule New? Show it. | Knows enough? Ask.}
+j: She only asked me one question. And now I know it!
+p: My grandson is two. Do I ask him, too, how to tie his laces? {table 👟👶}
+j: No! First, somebody must show him.
+@decide It's their very first day | 🌱
+- Now you. A new colleague starts today, and has never sent out any work. How do you help?
+A* Show it, step by step = Good choice! It's all new, so clear steps help most. The questions come later.
+B Ask: where would you look? = Nobody can find what they've never seen. It feels like a test. A is better: show it first.
+C Leave them alone with it = They feel left alone on the first day. A is better: show it first.
+@compare 🌱 Never seen it | 💪 Seen it before
+- Somebody has never seen it? Then show it, and stay close. {left Show it, step by step} {hot left}
+- They've seen it before? Then ask, and wait. {right Ask, and then wait} {hot right}
+- One person can need both on the same day. {rule New to it? Show it. | Seen it before? Ask.}
 @lesson 👟 | A quick answer brings them back. | A good question helps them grow. | Let them tie it
-r: Tomorrow, ask once: where would you look first?
-j: It's slower today, but quicker for the whole year.
+r: Today, a question is slower than an answer.
+j: But I won't ask for the same thing next week.
 p: And please tell his mother. She's tired of the laces! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, Karan is afraid of a talk with the client. Four questions give him a plan.
 `);

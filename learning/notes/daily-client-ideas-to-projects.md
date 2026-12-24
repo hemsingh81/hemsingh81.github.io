@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to find client problems worth solving, present an idea in business words, run a small proof of concept and turn it into a paid project. TCW's RAG assistant is the worked example.
 ---
 
-This page shows how an idea becomes real client work. You start with a problem the client has, then test a small answer. This matters because clients pay for solved problems.
+"My team has a new hobby," says the client's operations manager while you all wait for the last person on the call. "Copying numbers on Monday mornings." Everyone laughs, and the meeting starts. But it wasn't a joke. After this page, you can hear the problem behind a sentence like this, and turn it into a small test that a client pays for.
 
 ## Learning objectives
 
@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 Clients do not buy technology. They buy **solutions to problems that cost them time, money or risk**. The best chances come when you listen carefully, notice a problem that repeats, and offer a **small, low-risk first step** that shows its value. Trust first, sales second.
 
-Imagine a status call, after fifty minutes. The client's operations manager says with a sigh: "Mondays are a write-off for my team." (A write-off means wasted.) Everyone laughs and continues. You write the sentence down. Six weeks later it is a paid proof of concept. This page is about those six weeks.
+Go back to that call. Everyone laughs and continues. You write the sentence down. Six weeks later it is a paid proof of concept. The steps below are those six weeks.
 
 ## Words you need
 
@@ -61,6 +61,14 @@ flowchart TB
 
 **In plain English:** notice a problem and show that it is worth fixing. Then offer the smallest test that shows your fix works. Each step earns the next one.
 
+Rohan, a junior developer, likes step 5 best. "I've already built it! It took me one weekend."
+
+"Nice," you say. "Who has the problem?"
+
+"Everybody?"
+
+That answer means that steps 1 and 2 are still open. The next day Rohan asks the support desk, and comes back with one name and one number. Now the weekend was worth it.
+
 **An everyday comparison:** a good family doctor asks where it hurts, how often and since when. Then they do one cheap test before anyone plans an operation. But the patient asked for help. A client usually has not, so first you need permission to look.
 
 > **Limit:** this path needs someone who owns the problem and has money. If nobody does, even a perfect pitch goes nowhere. Keep the numbers and raise it when they plan next year's budget.
@@ -91,6 +99,8 @@ Useful questions to ask clients:
 
 - **The complaint is about a person** ("Finance is always late"). That is office politics. Ask what the delay costs, and leave the person out.
 - **The loudest problem is not the biggest.** One angry executive (senior manager) can hide a quiet daily cost. Size both.
+
+For example, the client says: "Finance is always late." You ask: "What can't you do while you wait?" The answer: "We can't close the month." Now you have a problem that you can size, and nobody has to feel attacked.
 
 ## Step 2: Size the pain
 
@@ -154,12 +164,14 @@ A one-page proposal works best:
 - **The success measure is wrong.** For example, users care that it is never wrong about payments, not about 80% in total. Change it openly, in writing, with the owner. Never change it after you see the results.
 - **People start to use the POC for real work.** It has no support or monitoring. Say what must happen first.
 
+The last one often sounds like praise: "I used it for three real customers today!" Say thank you. Then say the important sentence: "Nobody watches it at night yet. Please check every answer yourself until we do."
+
 ## Step 6: Convert to a project
 
 - Present results with **before-and-after numbers**.
 - Offer a **roadmap** in phases: pilot → wider rollout → reusable platform.
 - Show **reuse value**: "The same design can serve other teams."
-- Help the client's business owner to **champion it** (support it inside their company): give them the slides and numbers.
+- Help the client's business owner to **champion it** (support it inside their company): give them the slides and numbers. For example, they meet their boss for five minutes, and you aren't in the room. Can they say it without you? "We lose 12 hours every Monday. We tested a fix for three weeks, and it works."
 
 > **Limit:** good results do not pay for themselves. If they arrive after budget planning ends, give your champion a small request for this year and the plan for next year.
 

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to help the people around you grow, with the GROW coaching model, situational leadership, delegation and knowledge-sharing sessions. With real examples of junior and senior engineers.
 ---
 
-This page is about helping other people grow. You'll learn when to ask questions and when to share your own experience. It matters because a strong team can solve problems without you.
+One short message lights up your screen. It's from Neha: "It works! And I didn't need you this time." It's one of the nicest messages that an architect can get. After this page, you know when to ask and when to explain, so that you get it more often.
 
 ## Learning objectives
 
@@ -92,7 +92,7 @@ flowchart TB
 
 **An everyday comparison:** a car's map system needs a destination, your position now and the possible routes. Then you drive. But the car knows where you are. In coaching, the Reality step is where people often find that they are not where they thought.
 
-> **Limit:** GROW is a guide, not a script. If Reality shows that the goal was wrong, go back to Goal.
+> **Limit:** GROW is a guide, not a script. If Reality shows that the goal was wrong, go back to Goal. For example, somebody wants to make better slides. Then they find out that the client never opens them.
 
 ### Questions for each stage
 
@@ -156,7 +156,19 @@ The **Situational Leadership** model was made by Paul Hersey and Ken Blanchard. 
 
 The same person may need **directing** for a new technology and **delegating** for a task they know well.
 
-**An everyday comparison:** teaching a teenager to drive. In an empty car park you give every instruction. By month three you sit quietly. On their first motorway (fast road) you talk again. But a senior engineer may dislike being directed, so explain why.
+Here are both on one afternoon:
+
+> Vivek: "You've checked my deployment script twice today. Is something wrong with it?"
+>
+> You: "No. You know it better than I do. I was just nervous."
+>
+> Vivek: "Then give me the goal, and you'll see the result on Friday."
+>
+> You: "Deal. And the new message queue?"
+>
+> Vivek: "That's new for me. There, please show me every step."
+
+**An everyday comparison:** teaching a teenager to drive. In an empty car park you give every instruction. By month three you sit quietly. On their first motorway (fast road) you talk again. But a senior engineer may dislike being directed, so explain why. For example: "This queue is new for you, and one mistake can lose orders. So today we go step by step."
 
 Blanchard shows the four styles on two lines: how much you direct and how much you support. Here are the table's examples on that chart. Their places are a judgement:
 
@@ -182,7 +194,7 @@ quadrantChart
 1. **Delegate the result**, not only the steps: "Own the reporting API. The goal is under 2-second responses at month-end."
 2. **Agree the limits**: which decisions they make alone, and which they check with you.
 3. **Agree check-in times** that match their experience: daily for new tasks, weekly when they are confident.
-4. **Do not take the task back** when they find it hard. Ask GROW questions instead.
+4. **Do not take the task back** when they find it hard. Ask GROW questions instead. For example, ask "What have you tried?" before you touch the keyboard.
 5. **Give the credit publicly** when they succeed.
 
 **A worked example: before and after.** Delegating to Amit:
@@ -197,7 +209,7 @@ quadrantChart
 - **Tell stories, not rules**: "On a project in Kazakhstan, we learned that…" is easier to remember than "Always do X."
 - **Share failures too.** They teach more than successes.
 - **Ask about their goals** before giving career advice.
-- **Open doors**: introduce mentees (the people you mentor) to others. Invite them to meetings they would normally miss.
+- **Open doors**: introduce mentees (the people you mentor) to others. Invite them to meetings they would normally miss. For example, Neha listens to one client call and writes the notes.
 - **Meet regularly**, for example 30 minutes every two weeks, with the mentee setting the agenda.
 
 > **Limit:** stories quickly become long "when I was young" speeches. Tell one story per meeting, then ask what they learn from it.
@@ -211,6 +223,16 @@ quadrantChart
 | **Written guide or ADR** | Lasting reference | Short, with examples |
 | **Pair programming / pair design** | Learning skills by doing | Let the less experienced person "drive" (type) |
 | **LinkedIn post** | Sharing lessons publicly | One lesson, one story, no client confidential details |
+
+Many people think that they have nothing to share:
+
+> Karan: "I can't teach anybody. I only fixed a slow query."
+>
+> You: "How long did you look for the reason?"
+>
+> Karan: "Two days. It was one missing index."
+>
+> You: "Then ten minutes from you can save the next person two days. Shall we say Thursday, at lunch?"
 
 > **Limit:** people forget a talk in a few weeks unless something written remains. Add a short guide to every lunch-and-learn.
 

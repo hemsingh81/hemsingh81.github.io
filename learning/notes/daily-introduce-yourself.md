@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Ready introductions for interviews, client meetings, new teams and networking. They take 15 seconds, 60 seconds or 2 minutes. The page also explains the method.
 ---
 
-This page gives you a simple way to introduce yourself. You'll find short and longer versions for different people. A good introduction matters because it starts the conversation that follows.
+How many people from your last big call can you still name? Two, maybe three? And what did they say that the others didn't? After this page, you can say who you are in 15 seconds, 60 seconds or two minutes. And people will know what to ask you next.
 
 ## Learning objectives
 
@@ -76,7 +76,7 @@ flowchart TB
 **Special cases:**
 
 - **They have just read your CV.** Do not repeat it. Say what the CV cannot show: the decision you made behind a result.
-- **Career change.** Put the change in the present. Use the past for proof that still counts in the new field.
+- **Career change.** Put the change in the present. Use the past for proof that still counts in the new field. For example, a former nurse says: "I test hospital software. I was a nurse for six years, so I know who uses it at three in the morning."
 
 > **Mini-challenge:** which part is missing? "I'm a solution architect working on Azure and AI. At TCW I designed the reporting platform and the firm's first live RAG assistant."
 
@@ -124,12 +124,19 @@ flowchart TB
 
 **Special cases:**
 
-- **A round of introductions with 20 people.** Speak for less than 15 seconds: name, role, one hook.
+- **A round of introductions with 20 people.** Speak for less than 15 seconds: name, role, one hook. For example: "Neha, junior developer. I'm new, so I'll ask the questions that nobody else asks any more."
 - **You do not know why you were invited.** Say so and ask: "I've been asked to join for the architecture view. What would be most useful from me today?"
 
 ### 15 seconds: in a meeting or call round
 
 > "Hi, I'm Hem, solution architect at 3Pillar Global. I design enterprise systems on Azure and .NET, and lately AI systems. Right now I'm building an AI clinical documentation engine for a healthcare client."
+
+A round before a call, tried out with a colleague:
+
+> Karan: "I'm Karan, developer. I've worked with three databases and two clouds."
+> You: "And why are you in this meeting?"
+> Karan: "Because I built the login. If it's slow, call me."
+> You: "Say that. They'll remember it."
 
 ### 60 seconds: interview "Tell me about yourself"
 
@@ -180,6 +187,8 @@ Keep it short and friendly, with a hook.
 - **Practise aloud** until it sounds natural, not learned by heart. Change a few words each time.
 - **Smile at the start and slow down.** Nervous people speak fast.
 
+Listen to the end of your introduction, too. "Happy to help with anything" sounds friendly, but nobody can answer it. "Which report annoys you most?" gets an answer in every meeting.
+
 **A worked example: making a number honest.** "I improved performance" becomes "I cut the report run from 3 hours to 40 minutes" (illustrative). Before you say it, check three things. Is it true? Did you do most of it? Can you explain how in one sentence? If not, say "we" or remove the number.
 
 > **Limit:** use only numbers that you are allowed to share. Never share client revenue (income) or anything under NDA, even in interviews. Relative numbers ("cut manual effort by 60%") are usually safe. With no number at all, a before/after fact works.
@@ -205,6 +214,8 @@ It is a list of technologies with no result. Nobody remembers item five. Keep on
 2. Listen to it. Count filler words and check the time.
 3. Rewrite one sentence to be shorter. Record again.
 4. Repeat for the client and new-team versions this week.
+
+The first recording is never nice to hear. For example, it takes 95 seconds, with "basically" eleven times. The third one takes 62 seconds, with "basically" twice (illustrative). Nobody else needs to hear the first one.
 
 > **Limit:** practise the **main parts**, not the exact words. If you learn a script by heart, one interruption breaks it. You are ready when you can say it in three slightly different ways.
 

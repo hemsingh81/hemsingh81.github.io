@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to get a team to start using a new tool, process or habit, with the ADKAR model and a step-by-step rollout. Your GitHub Copilot rollout is the worked example.
 ---
 
-This page helps you bring a new tool, process or habit to a team. You'll learn to explain why, start small and support people. Without this, people often go back to the old way.
+Monday morning. Vivek opens the laptop, and there's a new button in the editor. Nobody said why it's there, or who asked for it. After this page, you can bring in something new without such a surprise, so that people try it because they see the reason.
 
 ## Learning objectives
 
@@ -69,7 +69,7 @@ flowchart TB
 
 If people stop using it, find which step is missing for each person.
 
-**An everyday comparison:** an adult learning to swim. They need a reason (a beach holiday with the children) and the wish to join in. Then a lesson, practice in shallow water and a weekly time so it lasts. If you skip a step, they stay beside the pool. But a team is not one swimmer. Each person can be at a different step on the same day.
+**An everyday comparison:** an adult learning to swim. They need a reason (a beach holiday with the children) and the wish to join in. Then a lesson, practice in shallow water and a weekly time so it lasts. If you skip a step, they stay beside the pool. But a team is not one swimmer. Each person can be at a different step on the same day. For example, Rohan already practises, while Vivek still asks why.
 
 **A worked example: finding why it stopped.**
 
@@ -94,7 +94,7 @@ Ability. They know why, want it and know how. Something around them stops them. 
 1. **Start with the problem, not the solution.** "We spend about a day per sprint writing test scaffolding by hand."
 2. **Find early adopters.** Ask for 2 or 3 curious volunteers. (In Everett Rogers' book *Diffusion of Innovations*, about how new ideas spread, others watch early adopters before they try something.)
 3. **Run a small pilot** for 2 to 4 weeks, on real but low-risk work.
-4. **Measure something simple**: time saved, defects, team opinions.
+4. **Measure something simple**: time saved, defects, team opinions. For example, write down how long one test takes by hand, and how long it takes with the tool.
 5. **Share the results honestly**, including what did not work.
 6. **Write simple guidelines**: when to use it, when not to, how to check it.
 7. **Include the whole team** with a short demo and pair sessions.
@@ -159,7 +159,7 @@ If you ask for worries early, people help to make the decision. The decision is 
 
 **Filled in (illustrative):** "Twice this month we spent an hour re-debating the caching decision. The idea: half-page decision records. What's in it for you: fewer repeat debates. The ask: two of us try it for one month. What could go wrong?"
 
-> **Limit:** only ask for worries that you can do something about. If the decision is already made, say so and ask how to make it work. Pretending to ask is worse than not asking.
+> **Limit:** only ask for worries that you can do something about. If the decision is already made, say so and ask how to make it work. For example: "The tool is decided. The rules for it aren't. What should we write into them?" Pretending to ask is worse than not asking.
 
 ## Handling pushback
 
@@ -177,12 +177,30 @@ If you ask for worries early, people help to make the decision. The decision is 
 - **The objection is right.** "We don't have time" during a busy release is useful information. Move the pilot. Do not argue.
 - **Silence.** No objections often means no interest. Ask each person privately what would stop them using it.
 
+That private question can sound like this:
+
+> You: "You were quiet this morning. What would stop you from using it?"
+>
+> Pooja: "My tasks are tiny. I'd need longer to ask the tool than to write the code."
+>
+> You: "That helps me. Then we won't start with your tasks."
+
 ## Mistakes to avoid
 
 - Announcing a big change by email with no talk about it.
 - Changing many things at the same time.
 - Making everyone use it from the first day.
 - No follow-up. Without reinforcement, people quietly return to the old way.
+
+The second mistake often comes from the keenest person in the room, and sometimes that's you:
+
+> Rohan: "Can we change the task board, too? And the chat? I have a list!"
+>
+> You: "I like the list. Which one costs us the most time today?"
+>
+> Rohan: "The board, honestly."
+>
+> You: "Then the board first. In a month, we'll look at your list again."
 
 ## Real-life scenarios
 

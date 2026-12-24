@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to find everyone who can affect your project, decide how much attention each needs, keep them in agreement and handle the difficult ones. With the power–interest grid, RACI and real examples.
 ---
 
-A **stakeholder** is anyone your project affects, or who can affect it. This page shows how to find these people and keep them informed. It matters because a surprised stakeholder can stop good work.
+Eleven days before go-live, an email arrives from someone you have never met: "I'm the head of information security. Why am I only hearing about this today?" Your system works. It's your list of people that has a hole. A **stakeholder** is anyone your project affects, or who can affect it. After this page, you can find them before they find you, and give each one the right amount of time.
 
 ## Learning objectives
 
@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 Projects rarely fail only for technical reasons. They fail because **the wrong people were not involved, the right people were not told, or someone powerful was surprised**. Stakeholder management means: **know who matters, know what they care about, and give each one the right amount of attention.**
 
-Thursday, 11:20, eleven days before go-live. You get an email from someone you have never met, with your sponsor copied: "I'm the head of information security. Why am I only hearing about this today?" Every technical decision was good. You just never shared one with them.
+The email above came on a Thursday at 11:20, with your sponsor in copy. Every technical decision was good. You just never shared one with the person who can stop it.
 
 ## Words you need
 
@@ -61,7 +61,7 @@ Common stakeholders for a solution architect:
 | **Your team** | Developers, testers, offshore leads |
 | **Third parties** | Other vendors, platform providers, auditors |
 
-Do not forget the **quiet blockers**: security, compliance (following rules), procurement (buying) and operations. If you ignore them early, they can stop a project late.
+Do not forget the **quiet blockers**: security, compliance (following rules), procurement (buying) and operations. If you ignore them early, they can stop a project late. For example, the team is ready to start. Then procurement writes: "This is a new supplier. Our checks take six weeks."
 
 **Special cases:**
 
@@ -91,6 +91,12 @@ flowchart TB
 | **Keep informed** | End users, support teams | Regular updates and demos, ask for feedback |
 | **Monitor** | Others far from the project | Updates sometimes. Watch if their interest changes |
 
+Arjun, a senior developer, draws this grid for the first time and puts the support team into "Monitor". "They don't decide anything," says Arjun.
+
+"True," says Kavya from support. "But when it breaks at two in the morning, who do the users call?"
+
+Arjun moves the card to "Keep informed", and asks Kavya to join the next demo.
+
 People move between these groups. A security head with low interest becomes **very** interested when you suggest sending data to an AI service.
 
 > **Limit:** the grid shows one moment in time, and only official power. A respected senior developer with no budget can still stop a design by doubting it in private talks. Mitchell, Agle and Wood's 1997 "salience" (importance) model adds two more questions: **legitimacy** (is their claim fair?) and **urgency** (does it need attention now?).
@@ -114,6 +120,8 @@ For each important stakeholder, write down:
 | How do they measure **success**? | ROI, cost per report, headcount effort saved |
 | How do they like to **communicate**? | Short email, numbers first, no jargon |
 | Who **influences** them? | The COO and the sponsor |
+
+Write the fear as a sentence that the person could really say. For example, not "budget risk", but: "Please don't come back in October and ask for more money."
 
 Then **explain your message in their words**:
 - To the **CFO**: "Phase one costs X and saves about 12 hours a week, so it pays back within the year."
@@ -143,7 +151,13 @@ Same project, four different messages, all true.
 | Feature priority | C | I | — | **A / R** | C |
 | Go-live decision | C | **A** | C | R | I |
 
-A RACI stops two common problems: two people both think they decide, or nobody thinks they do.
+A RACI stops two common problems: two people both think they decide, or nobody thinks they do. The second one sounds like this, on the morning of the go-live:
+
+> "Who said yes?"
+> "I thought you did."
+> "Me? I was only informed."
+
+With one name in the A column, the same question takes ten seconds.
 
 **Special cases:**
 
@@ -170,6 +184,8 @@ There are two As. When they disagree, nobody can decide. Choose one, and make th
 
 **An everyday comparison:** pre-wiring has a Japanese name, **nemawashi**, from gardening. You dig carefully around a tree's roots before you move it, so it lives. Toyota made this a habit for decisions.
 
+For example, on Monday you ask the support lead: "What would worry you about this plan?" The answer: "Who picks up the phone at night?" On Thursday, the meeting sees a slide with exactly that answer.
+
 **A worked example:** the one-line Friday update for a sponsor who does not join meetings:
 
 > "Green. Data migration 70% done (target 75%). One decision needed by 15 March: keep the old reports for three more months, yes or no?"
@@ -188,6 +204,12 @@ It has a status, one number and one decision with a date. It takes 20 seconds to
 | **The scope expander** | Keeps adding "small" requests | Show the trade-off: "Yes, and here's what moves out." |
 | **The silent one** | Agrees in meetings, objects later | Ask privately: "What concerns would you have?" |
 | **Two conflicting stakeholders** | Want opposite things | Show the sponsor the conflict with options. Do not decide between them yourself |
+
+The silent one, two minutes after the meeting:
+
+> You: "You were quiet today. What would worry you about this date?"
+> They: "Half of my team is on holiday that week."
+> You: "Good to know now. Let's look at the calendar."
 
 > **Limit:** these labels are only for your private notes, never for the meeting or an email. Also, the "blocker" is sometimes right. The person who says no to everything may be the only one who has read the law.
 
