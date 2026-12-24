@@ -99,7 +99,7 @@ const noteForm = (title, value, onSave, extra = "") => {
   f.querySelectorAll("[data-x]").forEach((b) => b.addEventListener("click", () => { onSave(null, b.dataset.x); hideBar(); }));
   setTimeout(() => f.querySelector("textarea").focus({ preventScroll: true }), 0);
 };
-const addMark = (x, prose, k, q, h, n) => {
+export const addMark = (x, prose, k, q, h, n) => {
   const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s: x.slug, sec: h ? h.id : "", secT: secTitle(h), q: q.slice(0, 600), k, n: n || "", t: Date.now(), done: false };
   app.marks.push(m); saveMarks();
   if (q) paint(prose, m); else if (h) h.classList.add("has-ask");

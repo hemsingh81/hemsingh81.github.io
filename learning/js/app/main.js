@@ -13,6 +13,7 @@ import { hideBar } from "lab/highlights";
 import { showMe } from "lab/my-learning";
 import { showPractise } from "lab/practise-today";
 import "lab/tooltip";
+import "lab/listen";
 
 /* ---------- Routing: /learning/#<slug> ---------- */
 const route = () => {

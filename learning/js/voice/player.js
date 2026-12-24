@@ -191,6 +191,7 @@ const quiet = () => {
 const next = () => {
   if (items[i] && items[i].ask) { pause(); note = "Your turn: choose A, B or C"; draw(); return movie.ask(); }     // a film waits for your answer
   if (i + 1 < items.length) return go(i + 1);
+  if (after) return home();
   const m = movie; stop(); note = m ? "The end" : items[i] && items[i].demo ? (items.length > 1 ? "Those were the voices" : "That was the voice") : solo ? (items[i] && items[i].part ? "That was the recap." : "That was the explanation.") : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter.";
   if (!m && !solo && pane && LabStudy.ended(pane)) note = "Your turn: answer aloud, then finish the lesson";
   draw(); if (m) m.end(); };
@@ -251,8 +252,8 @@ const go = (k) => {
   early = true; if (mode === "natural") pump();
   gapT = setTimeout(begin, ms);
 };
-const pause = () => { if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
-const stop = () => { quiet(); sleep(); state = "stop"; unlight(); shade(null); note = ""; draw(); };
+const pause = () => { duck(false); if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
+const stop = () => { duck(false); quiet(); sleep(); state = "stop"; unlight(); shade(null); note = ""; draw(); };
 const onScreen = () => {
   if (detail.scrollTop < 150) return 0;
   const top = detail.getBoundingClientRect().top + 70;
@@ -284,7 +285,7 @@ const seek = (sel) => {
 export let solo = false, startEx = null, movie = null, startFilm = null, fresh = false, wanted = false;   // fresh: made when the page opened, not played yet
 const load = (p) => {
   if (movie) { const m = movie; movie = null; m.closed(); }
-  quiet(); forget(); shade(null); shared.moved = null; pane = p; solo = fresh = false; state = "stop"; i = 0;
+  quiet(); forget(); shade(null); shared.moved = null; pane = p; solo = fresh = false; after = null; state = "stop"; i = 0;
   items = build(p).filter((x) => (x.kw ? cfg.key !== false : x.st || (cfg.ex !== false ? !x.plain : !x.ex))); regroup();
 };
 // Explanations were switched on or off (or have just arrived): keep the place
@@ -372,6 +373,45 @@ const part = (d) => {
   // Like on a music player: "previous" first goes back to the start of this part
   if (d < 0) jump(n < 0 ? 0 : pos() - at[parts[n].k] > 4 * cfg.speed ? parts[n].k : n ? parts[n - 1].k : 0);
   else if (parts[n + 1]) jump(parts[n + 1].k);
+};
+
+// For the voice control (listen.js). An answer in between: it is spoken, then the lesson goes on where it was.
+// make(p) gives what to say; on: the lesson was playing. False when it can't be spoken here
+let after = null;
+export const aside = (make, on) => {
+  const p = detail.querySelector(".pane"); if (movie || unasked() || !p || !p.querySelector(".prose > :not(.note-loading)")) return false;
+  const was = after || { p, i, say: items[i] && items[i].say, live: pane === p && !solo && !fresh && state !== "stop", on, left: left(), at: items.length ? sentence() : null }, list = make(p); if (!list.length) return false;
+  load(p); after = was; solo = true; items = list; setTones(p, items); regroup();
+  if (mode === "natural" && !worker) startWorker();
+  note = ""; go(0); return true;
+};
+export const home = (still) => {
+  const a = after; after = null; if (!a) return;
+  if (!a.live || !a.p.isConnected) { stop(); return greet(); }
+  load(a.p); i = items.reduce((b, x, k) => (x.say === a.say && (b < 0 || Math.abs(k - a.i) < Math.abs(b - a.i)) ? k : b), -1); if (i < 0) i = Math.min(a.i, items.length - 1);
+  if (a.on && !still) go(i); else { state = "pause"; draw(); }
+};
+// The topic after (1) or before (-1) this one, or this one again (0). Gives its name, or null when there is none
+export const topic = (d) => {
+  const n = partAt(i) + d; if (state === "stop" || !parts.length || n >= parts.length) return null;
+  jump(n < 0 ? 0 : parts[n].k); return n < 0 ? "the start" : parts[n].name;
+};
+// Somebody speaks: the lesson gets quiet for a moment, so the microphone hears the person and not the speakers
+export let loud = 1;
+let upT;
+export const duck = (on) => {
+  if (on === (loud < 1)) return; loud = on ? 0.1 : 1; clearInterval(upT);
+  if (mode === "device") { if (synth && !phone) try { on ? synth.pause() : synth.resume(); } catch (e) { /* not possible here */ } return; }
+  if (on) audio.volume = loud; else upT = setInterval(() => { audio.volume = Math.min(1, audio.volume + 0.15); if (audio.volume === 1) clearInterval(upT); }, 50);
+};
+export const left = () => (after ? after.left : (total() - pos()) / cfg.speed);
+// The sentence of the page that is read, or was read last
+export const sentence = () => {
+  if (after) return after.at;
+  const page = (x) => x && !x.ex && !x.kw; let k = i;
+  while (k > 0 && !page(items[k])) k--;
+  if (!page(items[k])) k = items.findIndex(page);
+  return items[k] ? rangeOf(items[k]) : null;
 };
 
 /* ---------- 6. The floating player ---------- */
@@ -616,4 +656,5 @@ cfg.speed = cfg.speed || 1;
 cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
 setSpeed(cfg.speed);
 checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; if (!box.hidden) { fillVoices(); draw(); } });
+export { keepPlace, play, pause, stop, skip, setSpeed, pick, unlock, unasked, showCast };
 window.LabReader = { open: () => { unlock(); open(); }, pause, quiet: () => { if (state !== "stop" && !movie) stop(); }, playing: () => state === "play", voicesOf: () => { dress(); return items.map((it) => [it.who, it.nv, cfg.people !== false && it.who && deviceVoices().length ? (({ v, pitch }) => v && v.name + pitch)(deviceFor({ ...it, tone: "" })) : ""]); }, setCast: (c) => { shared.cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by js/app; the rest: checks from the console

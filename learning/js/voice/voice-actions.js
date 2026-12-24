@@ -1,0 +1,170 @@
+/* Voice control: does what was understood (commands.js). Each action gives back
+   t: the words to show · ask: it listens again, without "Hey Hem" · stay: the lesson doesn't go on by itself · bad: it didn't work */
+import { bySlug, all, detail, showMenu, menuShown, isCv, V } from "lab/core";
+import { isRead, setRead } from "lab/progress";
+import { cfg, save } from "lab/voice-settings";
+import { NATURAL } from "lab/voices";
+import { bestOf, nearest } from "lab/commands";
+import { TOPIC, explains, talks, explanation, talk } from "lab/page-script";
+import { LabStudy, openLesson } from "lab/lesson-page";
+import { addMark } from "lab/highlights";
+import { rest } from "lab/breaks";
+import { viewer } from "lab/viewer";
+import { enc } from "lab/search";
+import * as P from "lab/player";
+
+const $ = (s) => document.querySelector(s), press = (s) => { const b = $(s); if (!b || b.disabled) return false; b.click(); return true; };
+const until = async (ok, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = ok(); if (v) return v; await new Promise((r) => setTimeout(r, 60)); } return null; };
+const page = () => bySlug.get(location.hash.slice(1).split("/")[0]);
+const prose = () => detail.querySelector(".prose"), ready = () => { const p = prose(); return p && p.querySelector(":scope > :not(.note-loading)") ? p : null; };
+const name = (h) => { const c = h.cloneNode(true); c.querySelectorAll("button").forEach((b) => b.remove()); return c.textContent.trim(); };
+const short = (x) => x.title.replace(/^(Ch(apter)?|Case( study)?|Module) \d+ · /, "");
+const mins = (s) => { const m = Math.round(s / 60); return m < 1 ? "less than a minute" : m === 1 ? "1 minute" : `${m} minutes`; };
+const quote = (s) => `“${s.length > 70 ? s.slice(0, 68).replace(/\s+\S*$/, "") + "…" : s}”`;
+const no = (t, more) => ({ t, bad: true, ...more });
+
+// Goes to another page. play: the lesson was playing, so the voice goes on there
+const visit = async (hash, play, t) => {
+  leave(); const was = location.hash; if (was !== hash) location.hash = hash;
+  if (play) { await until(() => (was === hash || !P.pane || P.pane.isConnected) && ready() && detail.querySelector(".listen-btn")); await new Promise((r) => setTimeout(r, 350)); LabReader.open(); }
+  return { t, stay: true };
+};
+const readFrom = (h) => { const r = document.createRange(); r.selectNodeContents(h); r.collapse(true); LabReader.from(r); };
+const chapterBy = (d) => { const x = page(); if (!x) return null; const list = x.track.topics.filter((t) => t.md); return list[list.indexOf(x) + d]; };
+const lessonTo = (k, on) => { const m = openLesson(); m.open(k); if (on) LabReader.open(); return { t: `Lesson ${m.k + 1}: ${m.parts[m.k].name}`, stay: true }; };
+// The topic that is read or on the screen: the nearest heading that has what we need
+const headNow = (has) => {
+  const m = openLesson(), p = prose(); if (!p) return null;
+  const hs = [...p.querySelectorAll("h2, h3")], h = m && m.sec; let k = h ? hs.indexOf(h) : -1;
+  if (k < 0) { const top = detail.getBoundingClientRect().top + 160; hs.forEach((x, j) => { const r = x.getBoundingClientRect(); if (r.height && r.top < top) k = j; }); if (k < 0) k = hs.findIndex((x) => x.getBoundingClientRect().height); }
+  for (let j = k; j >= 0; j--) if (has(hs[j])) return hs[j];
+  return hs.slice(k + 1).find(has) || null;
+};
+let common = null;
+const keywords = async () => { const p = prose(); if (p && p.words) return p.words; common = common || fetch(`explain/keywords/common.json?v=${V}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})); return common; };
+const EG = /\b(example|imagine|think of|picture this|suppose|like when)\b/i;
+let spot = null;                                     // the lesson that was left for a search, and if it was playing
+const leave = () => { P.home(true); if (P.state !== "stop") P.keepPlace(); };
+const results = () => [...detail.querySelectorAll(".hit-link")];
+
+// Never leave the lesson only because a word was heard wrongly: ask first
+const offer = (q) => no(`I don't know ${quote(q)}. Say “yes” to search for it`, { ask: true, offer: q, stay: true });
+
+const DO = {
+  nothing: () => ({ t: "Okay" }),
+  help: () => ({ t: "Here is what you can say", help: true, stay: true, ask: true }),
+  micoff: () => ({ t: "Microphone off", off: true }),
+  // The player
+  part: ({ by }, on) => {
+    P.home(true); const t = P.topic(by);
+    if (t) return { t: `${by > 0 ? "Next" : by < 0 ? "Back to" : "Again"}: ${t}` };
+    if (P.state === "stop") return press(by < 0 ? ".dk-prev" : ".dk-next") ? { t: by > 0 ? "Next section" : by < 0 ? "Section before" : "Again" } : no("Press play first, then I can skip");
+    const m = openLesson(); if (by > 0 && m && m.on() && m.k < m.n - 1) return lessonTo(m.k + 1, on);
+    return no("This was the last topic here");
+  },
+  skip: ({ by, again }) => { if (P.state === "stop") return no("Nothing is playing yet. Say “play”"); P.skip(by); const s = Math.abs(by); return { t: again ? "Once more" : `${by < 0 ? "Back" : "Forward"} ${s >= 60 && s % 60 === 0 ? mins(s) : s + " seconds"}` }; },
+  speed: ({ by, to }) => { const was = cfg.speed; P.setSpeed(to != null ? to : was + by, true); return { t: cfg.speed === was ? `Speed stays at ${was}×` : `Speed ${cfg.speed}×${cfg.speed === 1 ? ", normal" : ""}` }; },
+  pause: () => { P.pause(); return { t: "Paused. Say “Hey Hem, continue”", stay: true }; },
+  stop: () => { P.stop(); return { t: "Stopped", stay: true }; },
+  play: () => { if (P.state !== "play") { if ($(".film:not([hidden])") || P.state === "pause") P.play(); else if (detail.querySelector(".listen-btn")) LabReader.open(); else return no("There is nothing to read aloud here"); } return { t: "Here we go", stay: true }; },
+  // Lessons, chapters and other pages
+  lesson: ({ k, by }, on) => {
+    const m = openLesson(); if (!m) return no("This page has no lessons");
+    const j = k != null ? k - 1 : (m.on() ? m.k : m.at < 0 ? 0 : m.at) + by;
+    if (j < 0) return no("This is the first lesson"); if (j >= m.n) return k != null ? no(`There are ${m.n} lessons here`) : no("This is the last lesson. Say “next chapter”");
+    return lessonTo(j, on || by === 0);
+  },
+  chapter: ({ by }, on) => { if (!page()) return no("Open a chapter first"); const x = chapterBy(by); return x ? visit("#" + x.slug, on, `Opening ${short(x)}`) : no(by > 0 ? "This is the last chapter here" : "This is the first chapter here"); },
+  finish: (c, on) => { const m = openLesson(); if (m && m.on()) { const k = m.k, end = k === m.n - 1; press(".st-next"); if (!end && on && P.state !== "play") LabReader.open(); return { t: end ? "Chapter finished. Well done!" : `Lesson ${k + 1} is done. Now: ${m.parts[m.k].name}`, stay: !end, cheer: true }; } const x = page(); if (!x) return no("There is no chapter open"); if (!isRead(x.slug)) setRead(x.slug, true); return { t: "Chapter marked as done. Well done!", cheer: true }; },
+  page: ({ to, name: n }) => { location.hash = "#" + to; return { t: `Opening ${/^(home|start|my|practi)/.test(n) ? n : "the " + n}`, stay: true }; },
+  back: () => {
+    if ($(".film:not([hidden])") || !viewer.hidden) return DO.close({});
+    leave(); history.back();
+    // Back in the lesson that was left for a search: it goes on at the same sentence
+    if (spot) setTimeout(async () => { const x = page(); if (!x || !spot || x.slug !== spot.slug) return; const go = spot.on; spot = null; if (!go || !await until(() => ready() && P.pane && P.pane.isConnected && P.items.length > 1)) return; await new Promise((r) => setTimeout(r, 300)); if (P.state === "pause") P.play(); else LabReader.open(); }, 300);
+    return { t: "Back", stay: true };
+  },
+  open: async ({ q }, on) => {
+    const p = prose(), x = page(), heads = p ? [...p.querySelectorAll("h2, h3")].map((h) => ({ t: name(h), h })) : [], m = openLesson();
+    const part = m && bestOf(q, m.parts.map((y, k) => ({ t: y.name, k })), 0.95), here = bestOf(q, heads, part ? 1.21 : 0.75);
+    if (here) { P.home(true); if (location.hash === `#${x.slug}/${here.h.id}`) here.h.scrollIntoView(); else location.hash = `#${x.slug}/${here.h.id}`; await new Promise((r) => setTimeout(r, 120)); if (on) readFrom(here.h); else here.h.scrollIntoView(); return { t: here.t, stay: true }; }
+    if (part) return lessonTo(part.k, on);
+    const list = all.filter((y) => y.md && !isCv(y)).map((y) => ({ t: short(y), y })), near = x && bestOf(q, list.filter((y) => y.y.track === x.track), 0.6), far = near || bestOf(q, list, 0.75);
+    return far ? visit("#" + far.y.slug, on, `Opening ${far.t}`) : offer(q);
+  },
+  search: async ({ q }, on) => {
+    if (!q) return { t: "What shall I search for?", ask: "search", stay: true };
+    leave(); if (page()) spot = { slug: page().slug, on }; const old = detail.querySelector(".search-pane"); location.hash = `#search/${enc(q)}`;
+    await until(() => { const s = detail.querySelector("#s-sum"); return s && detail.querySelector(".search-pane") !== old && !/Searching/.test(s.textContent); });
+    const n = results().length; results().slice(0, 9).forEach((a, k) => a.setAttribute("data-say", k + 1));
+    return n ? { t: `Found ${quote(q)}. Say “open the first one”`, ask: true, stay: true } : no(`Nothing found for ${quote(q)}`, { ask: true, stay: true });
+  },
+  result: async ({ k }, on) => {
+    const a = results()[k - 1]; if (!results().length) { const m = openLesson(); return m && k <= m.n ? DO.lesson({ k }, on) : no("Search for something first"); }
+    if (!a) return no(`There are only ${results().length} results`, { ask: true, stay: true });
+    const t = name(a.querySelector(".r-h")), go = on || !!(spot && spot.on); a.click();
+    if (go && await until(() => ready() && detail.querySelector(".listen-btn"))) { await new Promise((r) => setTimeout(r, 350)); const id = location.hash.split("/")[1], h = id && document.getElementById(id); if (h) readFrom(h); else LabReader.open(); }
+    return { t: `Opening ${t}`, stay: true };
+  },
+  // Understanding
+  what: async ({ q, also = [] }, on) => {
+    const list = Object.entries(await keywords()).flatMap(([k, text]) => k.split("|").map((t) => ({ t, text }))), qs = [q, ...also], hit = qs.map((x) => bestOf(x, list, 1)).find(Boolean) || qs.map((x) => nearest(x, list)).find(Boolean);
+    if (!hit) return offer(q);
+    const h = headNow(() => true); const said = h && P.aside(() => talk(h, hit.text, { gap: 0.8, role: "K" }), on);
+    return { t: hit.t, more: hit.text, stay: !!said };
+  },
+  explain: ({ fig }, on) => {
+    const p = detail.querySelector(".pane"); if (!p || !prose()) return no("Open a chapter first");
+    if (fig) { const ts = talks(p), mid = innerHeight / 2, el = [...ts.keys()].filter((e) => ts.get(e).type === "fig" && e.getBoundingClientRect().height).sort((a, b) => { const d = (e) => { const r = e.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - mid); }; return d(a) - d(b); })[0]; if (!el) return no("I found no picture here"); const b = ts.get(el); return { t: "The picture", stay: P.aside(() => explanation(el, `${b.b}\n${b.a}`, "Let me explain this picture.", { see: true, area: "block", fig: true }), on) }; }
+    const ex = explains(p), h = headNow((x) => ex.has(x)); if (!h) return no("There is no explanation for this part");
+    const said = P.aside(() => explanation(h, ex.get(h), "Let me explain this one.", TOPIC), on);
+    return said ? { t: `In simple words: ${name(h)}`, stay: true } : { t: name(h), more: ex.get(h).split("\n")[0] };
+  },
+  example: (c, on) => {
+    const p = detail.querySelector(".pane"); if (!p || !prose()) return no("Open a chapter first");
+    const ex = explains(p), eg = (h) => ex.has(h) && ex.get(h).split("\n").filter((l) => EG.test(l)), h = headNow((x) => (eg(x) || []).length); if (!h) return no("There is no example for this part");
+    const ls = eg(h), last = +(h.dataset.eg || 0); h.dataset.eg = last + 1; const line = ls[last % ls.length];       // asked again: the next one
+    return { t: `An example: ${name(h)}`, more: P.unasked() ? line : "", stay: P.aside(() => talk(h, line, { gap: 0.9, ...TOPIC }), on) };
+  },
+  recap: (c, on) => { const b = detail.querySelector(".recap-box"); if (!b) return no("This chapter has no recap"); P.home(true); LabReader.explain(b); return { t: "The chapter in short", stay: true }; },
+  quiz: (c, on) => {
+    const p = detail.querySelector(".pane"), v = p && LabStudy.voice(p); if (!v) return no("Open a lesson first, then I can ask you");
+    v.card.scrollIntoView({ block: "center" }); const said = P.aside(() => talk(v.card, v.ask || v.card.querySelector(".st-q").textContent, { gap: 0.4, role: "S" }), false);
+    return { t: "Say your answer aloud. Then: “Hey Hem, show the answer”", stay: said || true };
+  },
+  answer: () => {
+    const card = detail.querySelector(".st-card"); if (!card || !openLesson() || !openLesson().on()) return no("There is no question here");
+    if (!card.querySelector(".st-a") && !press('.st-card [data-st="show"]')) return no("This question is answered already");
+    const a = card.querySelector(".st-a"); card.scrollIntoView({ block: "center" }); if (!a) return { t: "Good. Speaking keeps you awake.", stay: true };
+    P.aside(() => talk(a, [...a.children].slice(1).map((e) => e.textContent.trim()).join("\n") || a.textContent, { gap: 0.4 }), false);
+    return { t: "Did you know it? Say “I knew it” or “not yet”", stay: true };
+  },
+  knew: ({ yes }) => (press(`.st-card [data-st="${yes ? "yes" : "no"}"]`) ? { t: yes ? "Great, that's yours now" : "No problem, you will see it again", cheer: yes, stay: true } : no("Ask for the answer first")),
+  where: () => { const x = page(), m = openLesson(), h = headNow(() => true); if (!x) return no("No chapter is open"); return { t: `${m && m.on() ? `Lesson ${m.k + 1} of ${m.n}` : short(x)}${h ? `, topic: ${name(h)}` : ""}`, long: true }; },
+  left: () => { const m = openLesson(), on = m && m.on(), later = on ? m.parts.slice(m.k + 1).reduce((a, p) => a + p.listen, 0) : 0; if (P.state === "stop" && !m) return no("Nothing is playing"); return { t: `${mins(P.left())} left in this ${on ? "lesson" : "chapter"}${later ? `, then ${m.n - m.k - 1} lessons with ${later} minutes` : ""}`, long: true }; },
+  // Notes and marks
+  mark: () => { const x = page(), r = P.sentence(); if (!x || !r) return no("Play the lesson first, then I know which sentence"); const q = r.toString().trim(), h = headNow(() => true); addMark(x, prose(), "hl", q, h); return { t: `Highlighted: ${quote(q)}`, long: true }; },
+  note: ({ text }) => { const x = page(); if (!x) return no("Open a chapter first"); if (!text) return { t: "What shall I write?", ask: "note", stay: true }; const h = headNow(() => true), r = P.sentence(), n = text[0].toUpperCase() + text.slice(1); addMark(x, prose(), "note", r ? r.toString().trim() : "", h, n); return { t: `Note saved: ${quote(n)}`, long: true }; },
+  // Voices, helpers
+  who: ({ who, on: want }) => { cfg[who] = want; save(); LabReader.sync(); return { t: `${{ talk: "Student", key: "Keywords", ex: "Explanations" }[who]} ${want ? "on" : "off"}` }; },
+  voice: ({ sort }) => { const l = NATURAL.filter(([v]) => !sort || v[1] === sort), k = l.findIndex(([v]) => v === cfg.voice), v = l[(k + 1) % l.length]; P.pick(v[0]); return { t: `Voice: ${v[1].split(" ·")[0]}` }; },
+  voices: () => { P.showCast(true); return { t: "Here are the voices", stay: true }; },
+  // Film, pictures, page
+  film: () => { P.home(true); return press(".film-btn") ? { t: "Film starts", stay: true } : no("This chapter has no film"); },
+  picture: () => {
+    const m = innerHeight / 2, fs = [...detail.querySelectorAll(".figure")].filter((f) => f.getBoundingClientRect().height), d = (f) => { const r = f.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - m); }, f = fs.sort((a, b) => d(a) - d(b))[0];
+    if (!f) return no("I found no picture here"); f.querySelector(".zoom-btn").click(); return { t: "Say “zoom in”, “zoom out” or “close”", ask: true };
+  },
+  zoom: ({ by }) => (viewer.hidden ? DO.picture() : (press(`#viewer [data-z="${by > 0 ? "in" : "out"}"]`), { t: by > 0 ? "Bigger" : "Smaller", ask: true })),
+  close: ({ menu }) => {
+    if (!viewer.hidden) press("#viewer [data-z=close]"); else if ($(".film:not([hidden])")) press('.film [data-f="close"]'); else if ($("dialog[open]")) $("dialog[open]").close(); else if (menu || $(".side-open")) showMenu(false); else P.showCast(false);
+    return { t: "Closed" };
+  },
+  scroll: ({ by, to }) => { const el = viewer.hidden ? detail : viewer.querySelector(".viewer-stage"); el.scrollTo({ top: to != null ? to * el.scrollHeight : el.scrollTop + by * el.clientHeight * 0.8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return { t: to === 0 ? "Top of the page" : to === 1 ? "End of the page" : by > 0 ? "Down" : "Up" }; },
+  theme: ({ dark }) => { const now = document.documentElement.dataset.theme !== "light"; if (dark == null || dark !== now) press(".theme-btn"); return { t: (dark == null ? !now : dark) ? "Dark colours" : "Light colours" }; },
+  menu: ({ on }) => { if (menuShown() !== on) showMenu(on); return { t: on ? "Menu is open" : "Menu is hidden" }; },
+  focus: ({ on }) => { if (document.body.classList.contains("focus") !== on && !press(".st-focus, [data-r=focus]")) return no("Open a lesson first"); return { t: on ? "Only the lesson" : "Everything is back" }; },
+  sleepy: () => { LabStudy.sleepy(); return { t: "Let's do something active", stay: true }; },
+  rest: () => { rest(true); return { t: "Enjoy your break", stay: true }; },
+};
+export const act = async (c, on) => { try { return await DO[c.do](c, on); } catch (e) { console.error(e); return no("That didn't work. Please try again"); } };

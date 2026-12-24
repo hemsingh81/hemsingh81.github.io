@@ -64,7 +64,7 @@ export const talks = (pane) => {
 };
 const EXAMPLE = /^(for example|for instance|here's (an|one|another) example|let's take|take an example|now, another example|one more example)/i;        // everyday scenes don't point at a picture
 // A teacher waits after a question, so that you can think
-const talk = (el, text, { gap = 0.5, think = 1.3, ...more } = {}) => {
+export const talk = (el, text, { gap = 0.5, think = 1.3, ...more } = {}) => {
   const list = [];
   text.split("\n").forEach((p) => p.split(/(?<=\?)\s+/).flatMap((q) => cut(q).map(([s, e]) => q.slice(s, e))).forEach((raw, k, all) => {
     const say = tidy(speak(raw)), end = k === all.length - 1;
