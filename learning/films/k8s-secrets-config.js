@@ -1,34 +1,36 @@
 LabFilm.kit("k8s-secrets-config", `
 # k8s-secrets-config | 🪞 | The secret / in mirror writing
-@title 🪞 ✍️
-- You write a secret in mirror writing. It looks very strange. But is it safe? {hop 1}
+@title 🪞 🚶
+- Tuesday, 11:30. Sanjay reads one line on his screen, and stands up. {hop 2}
+@scene office | Sanjay, security engineer ; Ritu, platform lead
+- He could send a message. He walks twenty metres to her desk. {look sanjay}
+Sanjay: Don't panic. How fast can checkout take a new payment key? {sign 🔑 A new payment key?}
+Ritu: The guide doesn't say. {table 📖}
+Ritu: Nobody has ever changed it. {look ritu}
 @stall
-r: Sanjay found a payment key in the shop's shared files. {sign 🔑 A key in the files}
-r: Sixty engineers could read it, for seven months. {sign Sixty people, 7 months}
-j: But it's encrypted! It looks like nonsense.
+r: The key was in the shared files for seven months. In very strange letters. {sign 📁 Seven months}
+j: Strange letters? Then it was encrypted!
 p: My daughter writes in mirror writing. I hold it to a mirror, and I read it. {table 🪞📝}
-@map k 🔑 Key > b 🔤 Base64 > g 📁 Git > r 👀 Reader
-- Kubernetes keeps passwords in a thing called Secret. {hot k}
-- It writes them in base64. That's only another way to write text. {k>b abc} {b>g YWJj}
-- Everybody who can read the file can turn it back. {g>r YWJj} {no b}
-- Sanjay looked at all the old files too. He found 27 secrets. {num 27 | secrets in the old files}
-@map a 🛒 App > i 🪪 Azure login > s 🗄️ Storage ; a > v 🔐 Key Vault
-- What's better? A password that doesn't exist. {hot i}
-- The app shows Azure who it is, and gets in without a password. {a>i it's me} {i>s OK} {ok s}
-- Some keys must stay, like the one for payments. They live in Key Vault, a locked store. {a>v key, please} {ok v}
+@map k 🔑 Key > b 🔤 Base64 > g 📁 Files > r 👀 Reader
+- Kubernetes writes a secret in base64. It's only another way to write text. {k>b abc} {b>g YWJj}
+- Everybody who opens the file can turn it back. {g>r YWJj} {no b}
+- Sanjay checks the old files too. It isn't one key. {num 27 | secrets in the old files}
 @decide A real key was in the shared files | 🔑
 - Now you. Many people could read this key. What do you do first?
 A* Make a new key = Good choice! The old key stops working. It doesn't matter who has a copy.
 B Delete the file = The old versions still have it, and so do the copies. A is better: make a new key.
 C Ask everybody to forget it = They're nice people, but copies don't forget. A is better: make a new key.
-@place | 🆕 New key | 📖 App reads it | 🔎 Scan
-- One surprise is left. You change the key, and the app still uses the old one. {hot 1}
-- Many apps read it only once, when they start. {bubble 2 I read it yesterday}
-- So the app must read again, or restart. {ok 2}
-- And scan the files every time, because people forget. {ok 3} {rule Strange letters | are not a lock.}
-@lesson 🪞 | Base64 hides nothing. | The best password doesn't exist. | Lock up the rest
+@place 1 | 🪪 No password | +🔐 Key Vault | +📖 Read again
+- For 15 of them, the best password is none. Azure knows the app itself. {ok 1}
+- The others move to Key Vault, a locked store. {show 2} {ok 2}
+- And the app must read a new key, or it uses the old one. {show 3} {ok 3}
+@scene office | Sanjay, security engineer ; Ritu, platform lead
+- Weeks later, Ritu gets a message from Sanjay. {table 💬}
+Ritu: You sent a message? Then it isn't serious. {hop ritu}
+Sanjay: Only a new payment key. The guide knows how. {rule Strange letters | are not a lock.}
+@lesson 🪞 | Base64 hides nothing. | The best password doesn't exist. | First a new key, then questions
 r: Base64 hides nothing. Everybody can turn it back.
-j: So first remove passwords. Then lock up the few that stay.
-p: And my daughter now has a box with a real lock! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: So remove passwords first, and lock up the few that stay.
+p: My daughter has a diary with a real lock now! {hop thing}
+- On the page, every pod has the new key, and payments still fail. Find out why.
 `);

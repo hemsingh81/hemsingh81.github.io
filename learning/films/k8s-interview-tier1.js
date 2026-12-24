@@ -1,35 +1,37 @@
 LabFilm.kit("k8s-interview-tier1", `
 # k8s-interview-tier1 | 🚦 | Restarting the car / at a red light
 @title 🚗 🚦
-- The light is red. The driver starts his engine again, and again. Does it get green? {shake 1}
-@stall
-r: This is a favourite interview question. A shop's database was away for 20 seconds. {sign 🗄️ Away for 20 seconds}
-r: Then every pod restarted, and the whole shop was down. {sign 💥 Everything restarted}
-j: But a restart helps! It always helps my laptop.
-p: The engine is fine. The light is red. Why start the car again? {table 🚗🚦}
-@place | 🌅 Started? | 🚦 Ready? | 💓 Stuck?
-- Kubernetes asks each program three questions. We call them probes. {hop 1}
-- Startup: are you awake? Until then, the others wait. {hot 1}
-- Readiness: can you take customers now? If not, it gets none for a while. {hot 2}
-- Liveness: are you stuck? If yes, it's restarted. {hot 3} {sign 🔁 Stuck means restart}
+- The light is red. So the driver starts his engine again. And again. {shake 1}
+@scene desk | Ritu, platform lead ; Neha, candidate
+Ritu: Our shop app doesn't answer. What do you do? {table 📱📋}
+Neha: I restart it!
+- That took one second. Ritu writes something down. {look ritu}
+Ritu: And if only the database is away, for 20 seconds? {sign 🗄️ Away for 20 seconds}
+Neha: Then I restart... hm. Why? {look neha}
 @map k 🩺 Checker > a 🛒 Shop app > d 🗄️ Database
-- In this shop, the stuck question went on to the database. {k>a stuck?} {a>d stuck?}
-- The database was away. So the answer was wrong. {no d} {shake a}
-- The checker restarted healthy apps, everywhere at the same time. {no a} {sign Healthy apps, restarted}
-- Then they all ran to the database together. {a>d all of us!}
-@decide What should the stuck question check? | 💓
-- Now you, in the interview. What should liveness look at?
-A The app and its database = Then a short trouble there restarts everything here. B is better: only the app itself.
+- It really happened. A checker asks each app: are you stuck? {k>a stuck?}
+- And each app asked the database first. {a>d and you?}
+- The database was away. So every app said: yes, I'm stuck. {no d} {a>k yes!}
+- They were fine. And they were all restarted. {no a} {shake a}
+@bars How long was it away? | Database = 2 = 20 seconds | +Shop = 137 = 23 min
+- The database was back after 20 seconds. {hot 1}
+- The shop was back after 23 minutes. {show 2} {hot 2}
+@stall
+p: The light is red. Is the engine broken? {table 🚗🚦}
+j: No! The engine is fine.
+p: Then leave it alone, and wait.
+@decide The checker may restart the app | 🩺
+- Now you. It asks: are you stuck? What should it look at?
+A The app and the database = Then a short trouble there restarts everything here. B is better: only the app itself.
 B* Only the app itself = Good choice! A restart can repair a stuck app. It can't repair a database.
-C Nothing at all = Then a stuck app stays stuck. B is better: ask only about the app itself.
-@compare 🚦 Ready? | 💓 Stuck?
-- So keep the two questions apart. A no to ready means: wait. {left No: no customers now}
-- A no to stuck means: start again. {right No: restart}
-- The price: somebody must think about each check, in each service. {hot left} {hot right}
-- One copied mistake can stop the whole shop. {rule Restart only | what a restart can repair.}
-@lesson 🚦 | Ready is about customers. | Stuck is about the app, nothing else. | A restart isn't medicine
-r: Readiness decides about customers. Liveness decides about a restart.
-j: So liveness never asks the database.
-p: And at a red light, I just wait. The engine likes it too! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+C Nothing at all = A crashed app starts again anyway. But a stuck one stays stuck. B is better: only the app itself.
+@scene desk | Ritu, platform lead ; Neha, candidate
+Ritu: So, again. The app doesn't answer. {table 📱📋}
+- Neha says nothing for three seconds. {look neha}
+Neha: Can a restart repair it? If not, it only waits, without customers. {rule Restart only | what a restart can repair.}
+@lesson 🚦 | Not ready? It waits. | Stuck? It's restarted. | The engine was fine
+r: An app that isn't ready gets no customers for a while. That's all.
+j: And only a stuck app is restarted.
+p: At a red light, I look out of the window. The engine likes it! {hop thing}
+- On the page, sixteen fast questions wait for a slow answer.
 `);

@@ -1,34 +1,38 @@
 LabFilm.kit("k8s-gitops", `
 # k8s-gitops | 🪑 | The chairs / that walk back
-@title 🪑 🌙
-- In the evening you move a chair. In the morning it's back in its old place. Magic? {hop 1}
+@title 🪑 🌙 🪑
+- In the evening, you move a chair. In the morning, it's back. Did you only dream it? {hop 3}
+@scene desk | Kiran, on-call lead
+- Tuesday, lunchtime. Some customers can't pay. {sign 💳 4% of payments fail}
+- Kiran opens one setting. How long do we wait for a payment? {table 💻}
+Kiran: Three seconds. But I changed this on Friday. To eight! {look kiran}
+- She reads the line again. {sign ⏱️ 3 seconds}
+Kiran: Didn't I? {dark}
+@map p 📁 Files in Git > b 🏭 Release > c ☸️ Cluster
+- She did. But by hand, in the running system. The files still said 3. {hot p}
+- Today, somebody released something else. {p>b 3} {b>c 3}
+- And the old 3 came along. No message, no alarm. {no c}
+@scene office | Ritu, platform lead ; Amit, developer
+Ritu: One small question. Does our system match our files?
+- Amit looks at his shoes. {look amit}
+- So they count. {num 41 | things didn't match}
 @stall
-r: In a big sale, Kiran changed a waiting time by hand, from 3 to 8 seconds. {sign ⏱️ 3 → 8 seconds}
-r: It helped. But on Tuesday it was 3 again, and payments failed. {sign ⏱️ 3 seconds again!}
-j: Somebody changed it back? Who?
-p: In our school, the caretaker has a drawing. Each night he puts the chairs back. {table 🪑📐}
-@map g 📐 Git > p 🏭 Pipeline > c ☸️ Cluster
-- The drawing is Git, the place where we keep our files. It still said 3. {hot g}
-- The next release carried the 3 into the cluster. {g>p 3} {p>c 3}
-- No message told anybody. Her good fix was gone. {no c} {sign Nobody was told}
-@map h 🙋 You > g 📐 Git > a 🤖 Agent > c ☸️ Cluster
-- So we make one rule. People change only Git. {h>g 8}
-- An agent, a small helper program in the cluster, reads Git all the time. {g>a 8}
-- It makes the cluster the same as the drawing, every few minutes. {a>c 8} {ok c}
-- This way of working is called GitOps. {sign GitOps}
+p: In our school, the caretaker has a drawing. Each night, he puts the chairs back. {table 🪑📐}
+r: Git is the drawing. And a helper in the cluster follows it, all the time. {sign That's GitOps}
+j: Then I don't push the chair. I change the drawing!
 @decide A new version is bad. Customers are waiting | 😟
-- Now you. The agent follows Git. How do you go back to the old version?
-A Change the cluster by hand = Minutes later, the agent brings the bad version back. C is better: undo it in Git.
-B Switch the agent off = Then nobody keeps order, and somebody forgets it. C is better: undo it in Git.
-C* Undo the change in Git = Good choice! The agent brings the old version back. And everybody can see why.
-@compare 👍 You get | 🧾 You pay
-- Now you always know what's running, and who changed it. {left You know what runs}
-- And the build system needs no keys to the cluster. {left Fewer keys outside}
-- But Git is now as precious as the shop itself. Protect it. {right Protect Git well}
-- And quick fixes by hand don't stay. {right No fixes by hand} {rule Change the drawing, | not the room.}
-@lesson 🪑 | Git holds the plan. | An agent keeps the cluster the same. | To go back, undo it in Git
-r: Git holds the plan for the cluster.
-j: And the agent repairs every difference.
-p: So don't fight with the chairs. Change the caretaker's drawing! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- Now you. The helper follows Git. How do you get the old version back?
+A Repair it by hand = Minutes later, the helper brings the bad version back. C is better: undo it in Git.
+B Send the helper home = Then nobody keeps order, and it's easy to forget. C is better: undo it in Git.
+C* Undo the change in Git = Good choice! The helper brings the old one back. And everybody sees why.
+@scene desk night | Kiran, on-call lead
+- The next sale. The waiting time must change again. {sign 🕢 19:20}
+- Kiran changes the drawing. Somebody reads it and says yes. {table 💻📐}
+- Three minutes later, it's live, with her name on it. {sign ✏️ Kiran: 8 seconds}
+Kiran: I did change it. Look! {hop kiran}
+- But guard the drawing well. It moves the whole shop. {rule Change the drawing, | not the room.}
+@lesson 🪑 | Git holds the plan. | A helper keeps the order. | To go back, undo it in Git
+r: Git holds the plan, and a helper keeps the order.
+p: So don't fight with the chairs at night. Visit the caretaker! {hop thing}
+- On the page, you find out what an undo in Git can't bring back.
 `);

@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Eighteen principal-level Kubernetes and AKS scenarios (Q39 to Q56). They cover CrashLoopBackOff, OOMKilled, NotReady nodes, DNS delay, the 502-during-rollout timing problem, surge upgrades, PDB deadlocks, blue-green clusters, the ingress-nginx migration, multi-region disaster recovery with Fleet Manager and GitOps, running out of IPs, sudden cost growth, multi-tenancy and AKS vs ACA for a whole organisation. Each is answered with CloudCart diagrams, YAML, red flags and hard follow-ups.
 ---
 
-This page holds eighteen hard interview questions about real incidents, upgrades, recovery and platform design. They test how you think when there is no simple answer.
+Nothing has moved for forty minutes. One command would remove the thing that is in the way, and your finger is already on the key. Then somebody next to you asks: "And what does that thing protect?"
+
+After these eighteen questions, you can investigate a failure, plan an upgrade, and rebuild a platform in another region. And you can ask that question yourself, before you press the key.
 
 ## Learning objectives
 
@@ -83,6 +85,14 @@ Each question below has a **Short answer**, a **Full answer** with CloudCart dia
 ---
 
 ## Part A · Production forensics
+
+"Sixty per cent of our pods are crashing," says Ritu. "What do you do?"
+
+"I open the logs of the first pod," says the candidate.
+
+"And after that?"
+
+"The second one?" The candidate counts on their fingers, and stops. "No. That takes until tomorrow."
 
 ### Q39. At 14:05, 60 per cent of CloudCart's pods across seven namespaces go into `CrashLoopBackOff` within two minutes. Walk me through it, end to end.
 
@@ -196,7 +206,7 @@ Also add a guardrail. A policy rule in the GitOps pipeline fails a pull request 
 **What great candidates add:**
 - They separate **who killed it** (kernel, kubelet liveness, eviction, the app itself) from **why**. They use exit codes and events to tell these apart before they read any logs.
 - They know chiseled images have no shell, so `kubectl exec` will not help. They use `kubectl debug -it --target=<container>` with a temporary debug container, or logs and metrics.
-- They see the **thundering herd** (everyone at once) on restart. Restarts at the same moment create a flood of connections that keeps the dependency unhealthy. Random retry delays and warming up connection pools matter as much as probe design.
+- They see the **thundering herd** (everyone at once) on restart. Restarts at the same moment create a flood of connections that keeps the dependency unhealthy. For example, 100 pods that open 10 connections each ask for 1,000 connections in the same second. Random retry delays and warming up connection pools matter as much as probe design.
 
 **Red flags:**
 - "Increase `failureThreshold` on liveness." That only delays the same restart storm.
@@ -305,8 +315,8 @@ The fix, in layers:
 ```yaml
 # basket-api memory settings after the review.
 resources:
-  requests: { cpu: 250m, memory: 768Mi }     # request = limit: Guaranteed memory, no overcommit surprises
-  limits:   { memory: 768Mi }                # sized from the measured reload peak plus headroom
+  requests: { cpu: 500m, memory: 1Gi }       # request = limit: Guaranteed memory, no overcommit surprises
+  limits:   { memory: 1Gi }                  # sized from the measured reload peak plus headroom
 env:
   - name: DOTNET_GCHeapHardLimitPercent      # explicit, so nobody's VM-era flag overrides it
     value: "0x46"                            # hex: 70 per cent of the container limit
@@ -353,6 +363,12 @@ Also, Node's default old-space size may not match the container limit. So set `-
 At CloudCart, VPA recommends, a weekly review applies changes through Git, and HPA or KEDA owns the number of replicas.
 
 ---
+
+"Two machines don't answer, and the sale is running," says Vikram. "Do you restart them?"
+
+"At once," says the candidate.
+
+"And tomorrow I ask you why they stopped. Where do you look?"
 
 ### Q41. During the month 8 flash sale, two `apps` nodes go `NotReady` and 40 pods are stuck. What happened inside the node, and what do you do in the first 15 minutes?
 
@@ -461,7 +477,7 @@ Fixes, in order:
 3. **This month:** check the node's reserved memory and eviction limits for the VM sizes that NAP chooses. Add alerts on `MemoryPressure` and on node `memory.available` going down over time.
 
 **What great candidates add:**
-- They explain why StatefulSet pods do not move by themselves. Kubernetes cannot know whether the node is dead or only cut off from the network. Moving the pod could mean two writers on one disk. This protects data correctness; it is not a bug.
+- They explain why StatefulSet pods do not move by themselves. Kubernetes cannot know whether the node is dead or only cut off from the network. Moving the pod could mean two writers on one disk. For example, the old `search-0` still writes, and nobody can see it, while a new `search-0` opens the same disk. This protects data correctness; it is not a bug.
 - They know AKS reserves memory and CPU on every node for the kubelet and system services (so usable space is less than VM size). Too many pods with no limits eat into this safety margin.
 - They mention network causes. A change to a UDR or firewall rule that blocks the path to the API server makes every node in the subnet NotReady at once. If many nodes fail together, look at the network, not the nodes.
 
@@ -856,6 +872,10 @@ Then the dashboard alert on 5xx during deploys catches a step backwards, instead
 
 ## Part B · Zero-downtime upgrades and migrations
 
+"I'd upgrade on a weekday at noon," says the candidate. "Then our team is in the office."
+
+"So are our customers," says Vikram. "They order their dinner."
+
 ### Q44. Plan CloudCart's next AKS minor-version upgrade so that customers notice nothing. What's your plan, step by step?
 
 > **The idea:** A quiet upgrade comes from order and checks. Test first, then change one layer at a time.
@@ -872,7 +892,7 @@ Automate both with channels or Fleet Manager update runs. Keep stop rules and a 
 
 **Full answer:**
 
-AKS supports 1.35 to 1.37 right now (1.34 on LTS only), and the portal and CLI choose N-1 by default. CloudCart moved to 1.37 in month 11. The next one is 1.38, expected on AKS in February 2027.
+AKS supports 1.35 to 1.37 right now (1.34 on LTS only), and the portal and CLI choose N-1 by default. CloudCart runs 1.37. The next one is 1.38, expected on AKS in February 2027.
 
 AKS does not let you skip minor versions on a supported cluster. So if you fall behind, one upgrade becomes several, with a deadline pushing you.
 
@@ -1067,6 +1087,16 @@ Do not add a PDB. Put it on a pool that is upgraded in a window the business acc
 Fixes: raise surge (with enough quota and IPs) and shorten grace periods that do not need to be long. Start apps faster (smaller images, readiness that shows the real state). Upgrade pools in separate windows.
 
 ---
+
+"I build a second cluster, move everybody, and delete the old one," says the candidate.
+
+"On the same evening?" asks Ritu.
+
+"Why not? The new one works."
+
+"Since when?"
+
+"Since... ten minutes." The candidate looks at the word "delete" again.
 
 ### Q46. When would you replace a cluster instead of upgrading it in place, and how do you do a blue-green cluster cutover with no downtime?
 
@@ -1270,13 +1300,21 @@ If something really cannot be expressed, it becomes app code, or a small proxy t
 
 ## Part C · Multi-cluster and disaster recovery
 
+"The whole region is down," says Vikram. "When can a customer pay again?"
+
+"In half an hour," says the candidate.
+
+"Good. When did you measure that?"
+
+This time, nobody says anything.
+
 ### Q48. Vikram asks for "multi-region AKS". Active-active or active-passive, and how do you decide?
 
 > **The idea:** The choice comes from how long the business can be down and how much data it can lose. Data is harder than clusters.
 
 **Short answer:** Active-active means both regions serve traffic. Active-passive means one serves and one waits. Start from **RTO and RPO for each business capability**, not from clusters.
 
-RTO is how long you may be down. RPO is how much data you may lose. Clusters are the easy part, because you can rebuild them from Git. The hard part is **data**.
+RTO is how long you may be down. RPO is how much data you may lose. For example, with an RPO of 15 minutes, a price that changed ten minutes before the failure may be gone. Clusters are the easy part, because you can rebuild them from Git. The hard part is **data**.
 
 - Run stateless layers **active-active** where the data layer supports writes in several regions or accepts slightly old reads (browsing the catalogue, the basket on a multi-region database).
 - Run **active-passive** where only one place may write (checkout and payments on a database with a failover group).
@@ -1670,6 +1708,12 @@ Each needs its own metric and alert.
 
 ---
 
+"The bill has almost doubled," says Vikram. "Did we sell twice as much?"
+
+"No," says the candidate.
+
+"Then who went shopping?"
+
 ### Q53. The finance partner forwards an invoice: AKS-related spend went from about £42,000 to about £79,000 (illustrative) in one month. Find the money.
 
 > **The idea:** Don't guess from the total. Split the cost by type and by owner, and the cause usually shows.
@@ -1702,7 +1746,7 @@ pie title Illustrative increase of about £37,000, by cause
 What happened at CloudCart in month 11:
 
 - **KEDA stuck at max.** A badly formed promotion message type could not be processed. `order-worker` gave it back, and it returned to the queue. KEDA saw a queue that never got smaller and kept 500 replicas. NAP kept the nodes. Fix: set a maximum delivery count and dead-lettering (moving failed messages aside) on the `orders` queue. Add an alert on "at max replicas for more than 30 minutes". Set a lower `maxReplicaCount` outside sale times.
-- **Requests too high.** Twelve services asked for 2 vCPU "to be safe" while using 0.3. NAP did exactly what it was told and bought capacity for the requests. Fix: VPA recommendations reviewed weekly and applied through Git.
+- **Requests too high.** Twelve services asked for 2 vCPU "to be safe" while using 0.3. For example, with only one replica each, that's about 20 vCPUs that nobody uses. NAP did exactly what it was told and bought capacity for the requests. Fix: VPA recommendations reviewed weekly and applied through Git.
 - **Logs.** A debug log level was left on in `catalog-api`. It sent tens of GB a day to the expensive (analytics tier) log tables. Fix: keep log levels in config with an end date. Use data collection rules that filter noisy namespaces. Use cheaper table plans for detailed logs where queries allow (check the current Log Analytics table plans).
 - **GPU minimum.** The data team's GPU pool had a minimum of 1 node, idle most of the month. Fix: minimum 0, and a talk about ACA serverless GPU for model requests that come in bursts ([Chapter 11](#k8s-aks-vs-aca)).
 - **Forgotten items.** PersistentVolumes with `Retain` stayed after their StatefulSets were gone. Fix: a weekly report of unused items and owner tags.
@@ -1746,7 +1790,7 @@ Never for checkout or anything with a PDB that expects calm evictions, because s
 
 > **The idea:** Decide by trust and damage. Ask who could cause harm, and how far that harm could spread.
 
-**Short answer:** Tenancy means how teams share or separate. Decide from **who could attack or make mistakes, and how far the damage spreads**, not from the company chart. CloudCart's teams are trusted internal teams. So **namespaces as soft tenancy** suit most of them:
+**Short answer:** Tenancy means how teams share or separate. Decide from **who could attack or make mistakes, and how far the damage spreads**, not from the company chart. For example, a squad that deletes its own namespace by mistake hurts itself. A cluster-admin who makes the same mistake can hurt everybody. CloudCart's teams are trusted internal teams. So **namespaces as soft tenancy** suit most of them:
 
 - one namespace per team or area;
 - Entra groups with rights limited to the namespace;
@@ -1889,6 +1933,16 @@ Then Sanjay runs the same security test checklist on both platforms twice a year
 
 ## Part E · Live architecture round
 
+The candidate takes the pen and draws a big box.
+
+"What's in it?" asks Ritu.
+
+"The cluster."
+
+"For which customers? In which country?"
+
+The candidate puts the pen down again. "May I ask you something first?"
+
 ### Q56. You have 45 minutes and a whiteboard. CloudCart will triple to 120 engineers, launch in two EU countries and add an AI recommendations product over three years. Design the container platform.
 
 > **The idea:** Ask about the limits before you draw. Data location, recovery targets, skills and budget shape the whole design.
@@ -1994,6 +2048,18 @@ Each result could change the plan, so they come first.
 ---
 
 ## Rapid-fire round
+
+"A new API, no data of its own. AKS or ACA?" asks Vikram.
+
+"It depends," says the candidate.
+
+"On what?"
+
+"On a hard requirement that somebody has written down."
+
+"Nobody has."
+
+"Then ACA."
 
 | Question | One-line answer |
 |---|---|

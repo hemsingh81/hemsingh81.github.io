@@ -1,34 +1,38 @@
 LabFilm.kit("k8s-containers", `
 # k8s-containers | 🎭 | A costume / is not a wall
 @title 🎭 🧱
-- Somebody wears a costume. Is he another person now? Containers play the same game. {hop 1}
+- Somebody puts on a costume. Is that a new person now? {hop 1}
 @stall
-r: One Wednesday, Sanjay wrote: somebody broke out of a container! {sign 🚨 A breakout?}
-r: He wanted to take the whole cluster off the network. {sign Take it off the network?}
-j: But a container is a small computer in a computer. How can you get out?
-p: My nephew wears a police costume for the school play. He's still my nephew. {table 🎭👮}
-@map a 🧺 Basket > k 🐧 Linux core ; b 📦 Orders > k ; c 📚 Catalog > k
-- That's it. A container is an ordinary program, in a costume. {hot a}
-- All of them run on one Linux core, the kernel. {a>k ask} {b>k ask} {c>k ask}
-- So Sanjay only saw a normal program, not a breakout. {ok k} {sign ✅ No breakout}
-@place | 👓 What it sees | ⚖️ What it uses | 🥞 Its files
-- The costume has three parts. The first limits what the program sees. {hot 1}
-- It believes that it's alone. {bubble 1 I'm alone here!}
-- The second limits processor and memory. Too much memory, and it's stopped. {hot 2}
-- The third gives it its own files, in layers. {hot 3}
-@decide A customer sends you code. You don't know it | 📩
-- Now you. You must run this unknown code. Where do you put it?
-A* In its own virtual machine = Good choice! A virtual machine has its own core. That's a real wall.
-B In a normal container = It would share the core with your other programs. A is better: give it its own machine.
-C In a very small container = Small is good, but the core is still shared. A is better: give it its own machine.
-@compare 🎭 Container | 🧱 Virtual machine
-- A container is light and quick, because it brings no core. {left Light and quick}
-- But one bug in the shared core can touch everybody. {left One shared core}
-- A virtual machine is heavier, with a stronger wall. {right Heavier} {right Its own core}
-- So never run as the all-powerful user. {rule A container is a program, | not a small computer.}
-@lesson 🎭 | A container is a program. | All containers share one core. | Unknown code needs a wall
-r: A container is an ordinary program with a limited view.
-j: And all of them share one Linux core.
-p: So a police costume doesn't make a police station! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: My nephew plays a policeman at school. Yesterday he wanted to arrest me! {table 🎭👮}
+j: Funny. But a container is a real small computer, right?
+r: Many people think so. One Wednesday, it nearly stopped a cluster. {sign 📅 Wednesday, 11:15}
+@scene office | Sanjay, security engineer ; Kavita, architect
+Sanjay: Somebody broke out of a container! I'm taking the cluster off the network. {alarm}
+Kavita: Give me ten minutes. Does it have full power over the machine? {look kavita}
+Sanjay: No. {look sanjay}
+Kavita: Can it see the machine's own files?
+Sanjay: No. So what did I see? {alarm off}
+@map a 🧺 Basket > k 🐧 Linux core ; b 📦 Orders > k ; c 📚 Catalogue > k
+- A container is an ordinary program in a costume. {hot b}
+- It has its own name and its own files. It thinks it's alone. {sign 🎭 I'm alone here!}
+- But all of them ask the same Linux core. {a>k ask} {b>k ask} {c>k ask}
+- Sanjay saw the boss of one costume, not of the machine. {ok k} {sign ✅ No breakout}
+@decide Suppliers send their own programs | 📩
+- Now you. You must run programs that nobody here has checked. Where?
+A* Each in its own small machine = Good choice! It has its own core. That's a real wall. It costs memory, and it starts more slowly.
+B In a normal container = It shares the core with your shop. A is better: a small machine of its own.
+C In a very small container = Small is good, but the core is still shared. A is better: a machine of its own.
+@place | 🙅 Not the boss | 🔒 Locked files | 🚫 No full power
+- The alarm was wrong. The worry wasn't. {hop 1}
+- So now, no shop program runs as the boss. {ok 1}
+- Its files are locked, and full power is forbidden. {ok 2} {ok 3}
+- Because one bug in the core can touch everybody. {rule A costume hides you. | It doesn't lock the door.}
+@scene office | Sanjay, security engineer ; Kavita, architect
+Sanjay: I nearly pulled the plug because of a costume. {shake sanjay}
+Kavita: You asked first. Now three questions are enough. {sign 📋 Three questions}
+@lesson 🎭 | A container is a program. | All of them share one core. | A costume is no police station
+r: A container is a program with a limited view.
+j: And they all share one Linux core.
+p: My nephew is in pyjamas now. So I'm a free man! {hop thing}
+- On the page, you find that program on the machine, with its two numbers.
 `);

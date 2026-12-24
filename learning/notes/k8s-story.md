@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The premise, cast, crisis map and platform before and after behind a story-driven Kubernetes and AKS masterclass, plus a map of where every related topic lives on this site, reading paths and the vocabulary you'll need.
 ---
 
-This page tells the story behind the Kubernetes and AKS track. You'll meet a company called CloudCart, its people and its problems. It also shows where to find each topic on this site.
+"It works, until it doesn't." Ritu says this on your first morning at CloudCart, about a cluster that a contractor built quickly. Twenty-seven more services are waiting to move onto it. After this page you know the company, its people and its first ten months. And you can go straight to the chapter that solves your own trouble.
 
 ## Learning objectives
 
@@ -71,7 +71,7 @@ This page is the map. It shows the starting situation, the people, the eleven cr
 
 ## Week 1: the image, the CVEs and the root prompt
 
-This section follows your first week at CloudCart. Each day brings a real problem that a later chapter solves. A **CVE** is a published security flaw.
+Five days, and almost every one brings a problem that a later chapter solves. You'll need one word at once: a **CVE** is a published security flaw.
 
 ### Monday, 09:30: the pilot cluster
 
@@ -79,7 +79,7 @@ You've been at CloudCart for half an hour. Ritu, the platform team lead, turns h
 
 "Meet `aks-cloudcart-prod-uks`," she says. "UK South. Three services are on it so far: `catalog-api`, `basket-api` and `order-worker`. The other twenty-seven are still on VMs or App Service. Vikram wants them all moved within the year."
 
-A contractor built the cluster quickly before you joined. It has one node pool. It runs on the Free tier. Every developer uses the same kubeconfig (the file that gives access to the cluster). Nobody has upgraded it yet. Ritu admits that nobody wants to be the first.
+A contractor built the cluster quickly before you joined. It has one node pool. It runs on the Free tier. Every developer uses the same kubeconfig (the file that gives access to the cluster). Its only upgrade got stuck and failed. Ritu admits that nobody wants to try the next one.
 
 "It works," she says, "until it doesn't. And when it doesn't, nobody can tell me why."
 
@@ -132,7 +132,7 @@ sequenceDiagram
   Note over U,API: Latency stays high while new capacity waits on the download
 ```
 
-The autoscalers reacted in three minutes. The image download took the other eight. All 24 pods were Ready by 14:17. By then the spike was almost over. You'll repeat one line from Kiran's incident summary for months: *"We scaled perfectly. We just scaled too late."*
+The autoscalers needed three minutes. The image download took the next eight. All 24 pods were Ready by 14:17. By then the spike was almost over. You'll repeat one line from Kiran's incident summary for months: *"We scaled perfectly. We just scaled too late."*
 
 ### Wednesday, 11:15: the breakout scare
 
@@ -194,7 +194,7 @@ timeline
 
 ## The premise
 
-Here you learn what CloudCart sells and what runs behind it. You'll also see why the team chose AKS, and what this track doesn't cover.
+Before the trouble makes sense, you need to know what CloudCart sells, what runs behind it, and why the team chose AKS.
 
 ### What CloudCart is
 
@@ -233,7 +233,7 @@ The decision to move to AKS was made before you joined, and it's not a bad one. 
 
 AKS gives them one platform with full control over networking, scheduling, storage and security.
 
-But "full control" means two things. You get to choose everything. You also have to choose everything. Each crisis in this track is a default that nobody chose, or a choice that nobody understood. The story follows these in the order a real platform team meets them.
+But "full control" means two things. You get to choose everything. You also have to choose everything. For example, nobody at CloudCart ever decided to put DNS and a nightly batch job on the same machines. There was one node pool, so that's where both went. Each crisis in this track is a default that nobody chose, or a choice that nobody understood. The story follows these in the order a real platform team meets them.
 
 > **Watch out!** None of CloudCart's crises are unusual. A big image. A single node pool. A health check that tests the database. A /24 subnet (small network range). A certificate nobody renewed. A Secret in Git. A disk tied to one zone. A network with no walls inside it. A slow autoscaler. A laptop with `kubectl apply`. If you've run Kubernetes for a year, you've probably met at least five of them.
 
@@ -245,9 +245,15 @@ But "full control" means two things. You get to choose everything. You also have
 
 ## Meet the cast
 
-These are the people you'll meet on every page. Each one has a fixed role and cares about different things.
+These are the people you'll meet on every page. Read the last column first. It explains most of their arguments.
 
-Each person has one fixed role on every page of this track.
+"I want one platform story for the board," says Vikram.
+
+"And I want to release loyalty features without learning what a CNI is," says Divya.
+
+"It's the network plug-in," says Manoj. "Shall I draw it for you?"
+
+"That's exactly what I mean," says Divya.
 
 | Who | Role | Where they help most | What they care about |
 |---|---|---|---|
@@ -273,9 +279,7 @@ These are the people outside CloudCart, all named by their role:
 
 ## The crisis map
 
-This table shows every chapter and the problem that starts it. Use it to jump to the trouble you have today.
-
-Every chapter opens with a cluster crisis. Here's the whole map, in story order:
+Every chapter opens with a cluster crisis. Look for the trouble you have today, and jump there. For example, do your pods restart whenever the database has a short problem? That's month 2, so go to Chapter 3.
 
 | Ch | Stage | The cluster crisis | What it forces |
 |---|---|---|---|
@@ -315,7 +319,7 @@ In week 1, Kiran and Sanjay put every known risk on one chart. The two sides of 
 - how likely each problem is to happen in the next three months;
 - how much of the business it stops when it does.
 
-Everything in the top-right box gets fixed first. The chapters follow roughly this order.
+Everything in the top-right box gets fixed first. For example, the single node pool sits near the corner: it's likely to fail, and it can stop everything. Huge images are just as likely, but they stop much less. The chapters follow roughly this order.
 
 ```mermaid
 quadrantChart
@@ -342,8 +346,6 @@ quadrantChart
 > **Aha!** Many of the high risks aren't Kubernetes bugs at all. Kubernetes is doing exactly what it was told. It evicts (removes) a pod with no priority. It restarts a container whose probe failed. It won't place a pod that has no IP address to use. Most cluster incidents are caused by settings.
 
 ## CloudCart's platform, before and after
-
-This section compares the platform in week 1 with the platform in month 10. It shows what changes and which chapter teaches each change.
 
 This is the whiteboard from Friday of week 1, made tidy. Every weak point on it becomes a chapter.
 
@@ -376,7 +378,13 @@ flowchart LR
   aks --> rmq
 ```
 
-Read it as a list of problems:
+"Where do I look first?" asks Vikram.
+
+"At the arrows," says Ritu. "Slow pulls. A shared access key. A password."
+
+"My biggest problem isn't in the drawing at all," says Sanjay. "Nobody draws a wall that isn't there."
+
+Here's the same drawing as a list of problems:
 
 | Finding | Where you can see it | Chapter |
 |---|---|---|
@@ -470,11 +478,17 @@ erDiagram
   }
 ```
 
-You can see the month 6 disk loss in this picture. A pod can move to any node. A volume on a zonal Azure Disk can't leave its zone. The node drain moved the pod to a node in another zone, and the disk couldn't follow. [Chapter 7](#k8s-stateful-storage) is the fix.
+You can see the month 6 disk loss in this picture. Amit reads it like most of us:
+
+"The pod moves to another node, and its disk moves with it. Right?"
+
+"The pod can move to any node," says Ritu. "But a zonal Azure Disk can't leave its zone. We emptied a node, the pod went to another zone, and the disk stayed behind."
+
+[Chapter 7](#k8s-stateful-storage) is the fix.
 
 ### One request, end to end
 
-Here's what happens when a customer adds an item to their basket on the month 10 platform. Every step in this diagram is taught in a chapter.
+Somebody taps "add" next to, for example, a loaf of bread. This is the month 10 platform. Count how many parts must answer before the bread is in the basket. Every step is taught in a chapter.
 
 ```mermaid
 sequenceDiagram
@@ -525,8 +539,6 @@ Every chapter has the same shape. Once you know it, you can find what you need q
 
 **Think of it like this:** a good doctor's visit has the same order each time: what hurts, what is happening inside, then what to do.
 
-Every chapter uses the same five steps, in the same order:
-
 ```mermaid
 flowchart LR
   s1["1 · The cluster crisis<br/>what broke, with numbers"]
@@ -550,7 +562,11 @@ Every chapter then ends with two or three war stories (real-life incident storie
 
 Step 3 is the most valuable part of this track. Most Kubernetes guides tell you what a feature does. But design reviews, outages and interviews depend on knowing when you *shouldn't* use it.
 
-They also depend on the limit you didn't know about. Step 4 keeps every chapter honest. If Container Apps would have solved the problem for you, the chapter says so.
+"And on the limit that nobody told you about," says Kiran. "On Tuesday, for example, both autoscalers were fine. The limit was a 1.21 GB download."
+
+Vikram points at step 4. "This is a Kubernetes track. Why does every chapter talk about Container Apps?"
+
+"To stay honest," you say. "If Container Apps would have solved the problem for us, the chapter says so."
 
 You'll see these boxes in the pages:
 
@@ -579,12 +595,16 @@ Check the current docs before you build.
 
 ## Dates that shape the story
 
-Some problems arrive on a date, not with more traffic. This section lists the dates that CloudCart plans around.
+Some problems arrive on a date, not with more traffic. For example, managed NGINX got its last patches on 2026-11-30. No customer noticed anything that day, and CloudCart still had to move.
 
 > [!IMPORTANT]
 > Products change fast. Check the current docs before you build on any date or version here.
 
-Many of CloudCart's crises are caused by dates, not by traffic. A platform team that doesn't track retirement dates learns about them from an outage. These are the dates this track uses most:
+"We didn't change anything," says Vikram. "So why do we have to move?"
+
+"Because the date came to us," says Ritu.
+
+A platform team that doesn't track retirement dates learns about them from an outage. These are the dates this track uses most:
 
 ```mermaid
 timeline
@@ -599,9 +619,7 @@ timeline
 
 ## The cross-link map
 
-Some topics are taught in other tracks. These tables tell you where, and what this track adds.
-
-This track has one main rule. **Explain what Kubernetes does once, here. Link to the full lesson where it already exists.** When a chapter touches a topic another track teaches, it does three things:
+This track has one main rule. **Explain what Kubernetes does once, here. Link to the full lesson where it already exists.** For example, Chapter 9 shows how KEDA controls the autoscaler and what happens in the flash sale. What KEDA is, you read in the Messaging track. When a chapter touches such a topic, it does three things:
 
 1. It explains how that topic connects to a pod, a node or the API server.
 2. It gives a summary of one or two sentences, not a second lesson.
@@ -635,7 +653,7 @@ flowchart LR
   db -.->|"state off the cluster"| k68
 ```
 
-The tables below list every topic this track links to, with the exact sections. They also show what this track adds instead of repeating. If you've already read the linked section, go straight to the Kubernetes part in the chapter.
+Have you already read a linked section? Then look only at the last column of the tables below. It says what is new here.
 
 ### Compute choice and delivery
 
@@ -696,7 +714,7 @@ The [Observability and SRE track](#sre-story) covers observability (seeing what 
 
 ## Master table of contents
 
-This is the list of every page in the track, with one line about each.
+Eleven chapters, one story, one cheat sheet and three interview banks. You're on the first line.
 
 | # | Page | One line |
 |---|---|---|
@@ -749,9 +767,11 @@ mindmap
 
 ## Choose your reading path
 
-You don't have to read in order. Pick the row that matches your job this month.
+"Do I have to read all eleven chapters?" asks Divya.
 
-Start from what you need this month:
+"No," you say. "Start with Chapter 11. It may save you some of the others."
+
+You don't have to read in order either. Start from what you need this month:
 
 ```mermaid
 flowchart TB
@@ -793,7 +813,7 @@ flowchart TB
 
 ## Vocabulary
 
-This table gives a plain meaning for the main terms. Come back to it when a word is new.
+Don't learn this list by heart. Come back when a word in a chapter stops you.
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
@@ -835,14 +855,12 @@ This table gives a plain meaning for the main terms. Come back to it when a word
 
 ## A promise before you begin
 
-This last section says what the track will and won't claim. It also gives the questions to ask about any workload.
-
 This track won't say that Kubernetes is simple. It also won't say it's too hard for anyone. It will show you exactly what happens under each command. Then "Kubernetes did something strange" becomes "the kubelet did exactly what the probe told it to do".
 
 It also won't pretend that CloudCart gets everything right:
 
 - Manoj's first IP plan is wrong in month 3.
-- Ritu's first upgrade in month 1 is delayed twice.
+- The first cluster upgrade gets stuck, and for weeks nobody wants to try again.
 - The loyalty squad's first ACA app needs a feature ACA didn't have. The team finds another way instead of moving to AKS.
 
 That's not failure. That's what running a real platform looks like.

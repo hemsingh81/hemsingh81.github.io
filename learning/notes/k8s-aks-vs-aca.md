@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Vikram's month-10 debate turned into rules. It covers what Azure Container Apps really is inside (managed Kubernetes with KEDA, Envoy and Dapr, workload profiles, Consumption and Dedicated plans), twelve points where AKS and ACA differ, an illustrative cost crossover, a decision playbook with real examples, and how CloudCart runs both platforms side by side on one VNet, one registry, one identity model and one Git repository.
 ---
 
-Both AKS and Azure Container Apps can run your containers. This chapter helps you choose between them for each workload. The choice affects cost, speed and who looks after the platform.
+Five developers have eight weeks to launch something new. Eleven days are already gone, and they're still waiting for a name in the cluster. Is the cluster too big for them, or are they too impatient for the cluster? After this page, you can say for each workload whether AKS or Azure Container Apps fits, and write the reason in one line.
 
 ## Learning objectives
 
@@ -74,7 +74,7 @@ Key facts to remember:
 
 ## The cluster crisis
 
-A team waits eleven days for a namespace. That starts an honest debate about who really needs AKS.
+Nobody in this story is lazy, and nobody is wrong. That's what makes it difficult.
 
 ### Month 10, Monday 09:00: the eleven-day namespace
 
@@ -116,7 +116,11 @@ You ask Ritu, the platform team lead, to explain the ticket. She does not argue.
 9. A Flux `Kustomization` and a folder in the GitOps repository, plus a review by the platform team.
 10. Dashboards and alert rules in the shared Azure Monitor workspace.
 
-Every step is correct. Every step is a lesson from an earlier crisis in this track. Together, they make a queue.
+"Which of these can we leave out?" you ask.
+
+Ritu reads the list again, from the top. "None. Each one is there because something went wrong without it."
+
+So every step is correct. Together, they make a queue.
 
 ```mermaid
 pie title Platform team tickets open in month 10, by type
@@ -206,11 +210,13 @@ The evidence from the meeting, in short:
 - **Cost depends on duty cycle and scale.** For small services that are mostly idle, ACA's bill was much lower. For the steady catalogue, and for the core services as they grow, well-packed AKS nodes were cheaper for each unit of compute. The `order-worker`, with its sudden peaks, came out about equal. All of these were illustrative estimates, not quotes.
 - **The real danger was that the two platforms would slowly become different**, not the platforms themselves. Two identity models, two secret patterns or two deployment pipelines would make every incident harder.
 
-The rest of this chapter explains these findings and the rules that came from them.
+"So who has won?" asks a developer from the loyalty squad, at the door.
+
+"Nobody," says Ritu. "But I have homework. It's a template."
 
 ## Under the hood
 
-This section looks inside a Container Apps environment. It then lists what AKS lets you see that Container Apps does not.
+Divya's laptop shows four green ticks. What stands behind them? Look there first, and then at the things that only AKS lets you see.
 
 ### The serviced apartment and the building you own
 
@@ -225,7 +231,7 @@ This idea matters because it corrects two wrong beliefs:
 
 **In plain English:** both platforms run Kubernetes. On AKS you get Kubernetes itself. On ACA you get a simpler product built on top of it, and someone else runs the Kubernetes.
 
-The apartment comparison is not perfect. A tenant cannot move furniture into the boiler room. But moving a container from ACA to AKS really is easy, because your furniture (your image) has the same shape in both buildings. What does not move is the paperwork: IaC (infrastructure as code), scale rules and ingress settings.
+A tenant cannot move furniture into the boiler room. But moving a container from ACA to AKS really is easy, because your furniture (your image) has the same shape in both buildings. What does not move is the paperwork: IaC (infrastructure as code), scale rules and ingress settings.
 
 > **Boundary check:** "it is Kubernetes inside" tells you about reliability, not about features. No setting on ACA reaches the hidden cluster, and no support ticket will install a CRD for you.
 
@@ -286,7 +292,7 @@ flowchart TB
 
 **The everyday comparison:** a shopping centre. The landlord gives the car park, the entrances, security and the fire alarms (the environment). Each shop (an app) sets up its own unit and has its own opening hours (revisions and scale rules).
 
-The comparison is not perfect. In a shopping centre, walls stop a fire in one shop. In an environment, apps share a subnet and an ingress.
+But in a shopping centre, walls stop a fire in one shop. In an environment, apps share a subnet and an ingress.
 
 So a change to the environment affects every app at once.
 
@@ -301,7 +307,7 @@ So a change to the environment affects every app at once.
 
 So `rewards-worker` can call `http://loyalty-api` by name, with no DNS work. Both apps appear in the same workspace. It also means that a mistake on the environment (an NSG rule, a full subnet) hits all four apps.
 
-> **Boundary check:** in ACA, the environment is the unit of separation. By default, apps in one environment can reach each other. Separation inside an environment comes from ingress settings and login checks in the app, not from network policy.
+> **Boundary check:** in ACA, the environment is the unit of separation. By default, apps in one environment can reach each other. For example, `rewards-worker` can call `loyalty-api`, and nobody has to open a door for it. Separation inside an environment comes from ingress settings and login checks in the app, not from network policy.
 
 **Edge cases and exceptions:**
 
@@ -349,7 +355,7 @@ sequenceDiagram
 
 **The everyday comparison:** a small hotel at night with the lights off and a bell on the desk. The first guest rings, and waits while someone gets dressed and comes down. Every later guest is served at once.
 
-After a long quiet time, the staff go back to bed. The comparison is not perfect. Envoy really does hold the request, but only as long as the caller's own timeout allows.
+After a long quiet time, the staff go back to bed. And no guest waits all night: Envoy really does hold the request, but only as long as the caller's own timeout allows.
 
 #### Worked example: will the airline partner wait?
 
@@ -401,7 +407,7 @@ In older setups you will also see the **Consumption-only** environment type. New
 
 **The everyday comparison:** Consumption is a taxi. You pay for each trip, and nothing when you stay home. A Dedicated profile is a rented van.
 
-You pay every month even if it does not move. It is cheaper per mile if you drive it all day. The comparison is not perfect: apps cannot share one taxi fare, but several apps can share a Dedicated profile's instances.
+You pay every month even if it does not move. It is cheaper per mile if you drive it all day. And a van has more than one seat: several apps can share a Dedicated profile's instances.
 
 ```mermaid
 flowchart LR
@@ -430,7 +436,7 @@ flowchart LR
 | `loyalty-api` | Steady, used by checkout | Dedicated `general-d4`, min 1 instance | Always ready, cost is easy to predict |
 | `points-expiry` | 20 minutes a night | Consumption job | No servers between runs |
 
-> **Boundary check:** a Dedicated profile charges for its minimum number of instances all day and night. If you set `minimumCount` to 1 for a mostly idle app, you pay the always-on cost that you chose ACA to avoid.
+> **Boundary check:** a Dedicated profile charges for its minimum number of instances all day and night. If you set `minimumCount` to 1 for a mostly idle app, you pay the always-on cost that you chose ACA to avoid. For example, `points-expiry` works 20 minutes a night. On such a profile, you'd also pay for the other 23 hours and 40 minutes.
 
 **Edge cases and exceptions:**
 
@@ -473,7 +479,7 @@ flowchart TB
 
 *On AKS, Azure manages the brain. On ACA, Azure manages the brain and the body, and gives you a smaller set of controls.*
 
-Everything in the lower box is both a feature **and** a task. That is the whole debate in one picture.
+Everything in the lower box is both a feature **and** a task. For example, a DaemonSet puts Ritu's audit-log agent on every node. It also gives Ritu's team one more thing to update.
 
 **In plain English:** everything AKS lets you change is also something you must keep working. The controls that ACA lacks are also jobs you do not have.
 
@@ -531,7 +537,7 @@ No, it is by design. The replicas were replaced one at a time. Each new one pass
 
 ## Boundaries, trade-offs and anti-patterns
 
-Running two platforms can be sensible. This section says when, and which mistakes make it costly.
+Two platforms can be a sensible plan or a very expensive one. It depends on what the two share.
 
 **Think of it like this:** you may rent one home and own another. You don't need two sets of family rules.
 
@@ -547,6 +553,10 @@ In this chapter, "it" means the **two-platform model**: ACA for some workloads, 
 - **You have many small services that are mostly idle or have sudden peaks.** Examples: webhook receivers, internal tools, back-office APIs, scheduled jobs and event handlers that run in bursts.
 - **Teams know Kubernetes to different levels.** Product teams that want to own their app without learning Kubernetes suit ACA. Teams that work deeply with the platform (search, data, ML) suit AKS.
 - **You want a cheap, real way out.** Start on ACA with standard containers, OpenTelemetry and managed identities. Then a move to AKS, or back, is only a change of deployment target.
+
+"And in six months, somebody asks for a third platform," says Ritu.
+
+"Then I'll ask for the need that the first two can't meet," says Vikram. "In writing."
 
 ### When NOT to use it
 
@@ -577,7 +587,7 @@ These points end the debate for a workload. Each one means either "ACA cannot do
 Some costs do not fit in a table:
 
 - **The fixed cost of AKS is people.** There are upgrades every few months, add-on versions and node images. There are Gateway migrations (the NGINX retirement in Chapter 5), policy, capacity and debugging. CloudCart pays four platform engineers. That is the real price of "full control".
-- **The fixed cost of ACA is its limits.** When you reach a limit, you cannot work around it. You redesign, open a support case or change platform.
+- **The fixed cost of ACA is its limits.** When you reach a limit, you cannot work around it. For example, if a service needs Windows containers, no setting helps. You redesign, open a support case or change platform.
 - **Running both costs a little more than running one.** You need a second landing zone, a second deployment target in pipelines and two sets of platform docs. A shared base keeps this cost small.
 
 > **Watch out!** "We might need a CRD one day" is not a hard requirement. It is a reason to keep your containers portable (easy to move). Write the requirement down when it is real, with the workload that needs it.
@@ -594,9 +604,7 @@ It fits ACA: a startup probe that allows time for the rebuild, a warm minimum so
 
 ## AKS vs Azure Container Apps lens
 
-This is the heart of the chapter. It compares the two on twelve questions and turns the result into rules.
-
-In most chapters, this section shows what ACA hides for one topic. In this chapter it **is** the topic. Here are the twelve points from Vikram's meeting, with what CloudCart found for each.
+In most chapters, this section shows what ACA hides for one topic. In this chapter it **is** the topic: the twelve points from Vikram's meeting, with what CloudCart found for each. Most of them won't decide anything for your workload. Look for the one that does.
 
 ```mermaid
 mindmap
@@ -798,12 +806,18 @@ quadrantChart
 
 *These positions come from CloudCart's illustrative model, not from measurements. The shape matters: idle and small favours ACA Consumption. Steady and large favours tightly packed nodes.*
 
+"Three pounds a month?" asks Vikram. "For the whole webhook receiver?"
+
+"It works 5 per cent of the time," says Divya. "The rest of the month it sleeps, and nobody sends a bill for sleep."
+
+"My catalogue never sleeps," says Ritu. "So please don't judge it by the same line."
+
 What the model teaches:
 
 1. **At small scale, ACA wins by far**, because there is nothing to share AKS's fixed cost over. A new AKS cluster for one squad is almost never cheaper.
 2. **On an existing, well-run AKS cluster, the extra cost of a steady workload is low.** The fixed cost is already paid. This is Ritu's point, and it is right for steady load.
 3. **At large steady scale, packed nodes plus savings commitments are cheaper than per-second billing.** In the example, today's core is 600 units. It costs about the same as ACA Consumption once you count the fixed cost. The 1,500-unit plan is clearly cheaper on AKS. ACA Dedicated profiles make the gap much smaller. So compare against them too, not just against Consumption.
-4. **Waste decides it.** An AKS cluster used at only 35 per cent loses to ACA Consumption at almost any scale. A badly set ACA app with min replicas at 10 "just in case" loses to everything.
+4. **Waste decides it.** An AKS cluster used at only 35 per cent loses to ACA Consumption at almost any scale. For example, a unit that costs £20 with perfect packing then costs about 57 pounds, almost double the £30 on ACA. A badly set ACA app with min replicas at 10 "just in case" loses to everything.
 
 > **Aha!** The cheapest platform is the one whose way of charging fits the **shape** of the workload. Sudden peaks and idle time: pay per second. Steady and large: pay for reserved capacity and fill it. Do not argue about platforms. Draw the workload on a chart.
 
@@ -845,7 +859,7 @@ timeline
 
 Dapr versions change below you. So fix the Dapr SDK version your apps use, and test it.
 
-**CloudCart finding:** about 40 per cent of the platform team's time goes on upgrades and add-on updates. None of that grows when Rewards moves onto ACA.
+**CloudCart finding:** about 40 per cent of the platform team's time goes on upgrades and add-on updates. For example, in Ritu's team of four, that's the work of more than one and a half people. None of that grows when Rewards moves onto ACA.
 
 > **Boundary check:** ACA removes Kubernetes upgrades, not change. Your IaC's API versions get old, the Dapr runtime changes below you, and base images still need patching. There is less repeated work, but there is still some.
 
@@ -978,6 +992,12 @@ journey
 
 ### Scoring the twelve dimensions for Rewards and for core commerce
 
+"Nine of twelve say ACA," says Divya, and puts her pen down.
+
+"For Rewards," says Ritu. "Now read the next column. Eight of twelve say AKS."
+
+"So we argued for two hours, and we were both right?"
+
 | Dimension | Rewards (loyalty squad) | Core commerce (basket, catalog, checkout, order-worker) |
 |---|---|---|
 | 1. Control plane access | Not needed: ACA | Needed for platform tools: AKS |
@@ -1001,9 +1021,7 @@ Vikram asked for rules that a team lead can use alone in ten minutes. Here are t
 
 **The everyday comparison:** a nurse's checklist in an emergency department. Most patients go to the minor injuries queue by default. A short list of clear signs sends someone straight to the emergency room.
 
-Nobody goes there just because they would feel safer. The comparison is not perfect. A patient who gets better does not go back to the minor injuries queue.
-
-A workload can move back, and rule 4 says it should.
+Nobody goes there just because they would feel safer. But a workload can also move back later, and rule 4 says it should.
 
 **Rule 1. Default to ACA for new workloads.** Unless rule 2 applies, a new service, worker or job goes to ACA, in the shared CloudCart environment for its trust zone.
 
@@ -1111,7 +1129,7 @@ Here is what "share everything around the compute" means in practice. Manoj's ne
 
 **The everyday comparison:** one company owns two restaurants next to each other. They have different kitchens and menus. But they have one supplier, one health inspector, one booking system and one set of fire exits.
 
-The comparison is not perfect. Diners do not walk between restaurants during a meal, but services call across platforms all the time. So the path between them needs its own rules.
+Diners do not walk between restaurants during a meal, but services call across platforms all the time. So the path between them needs its own rules.
 
 ```mermaid
 flowchart TB
@@ -1226,9 +1244,7 @@ The portal value stays until the next pipeline deploy replaces it, maybe days la
 
 ## Production YAML and commands
 
-Here one worker is deployed both ways. You can see how much more the AKS version needs.
-
-Here is the same workload, `rewards-worker`, on both platforms. It reads `order-placed` events from a Service Bus topic subscription. It adds points in Cosmos DB.
+The same workload, `rewards-worker`, stands here twice. While you read the AKS version, count the objects that the ACA version didn't need. The worker reads `order-placed` events from a Service Bus topic subscription. It adds points in Cosmos DB.
 
 It scales on the number of waiting messages in the subscription. CloudCart runs it on ACA. The AKS version shows how it would look after a move up. All core services already follow that pattern.
 
@@ -1514,6 +1530,10 @@ union
 
 ### Production checklist
 
+"And which box is mine?" asks Kiran.
+
+"Number ten," says Ritu. "At 3 a.m. you open one workspace, not two."
+
 - [ ] The decision record names the platform. For AKS, it also names the exact hard requirement.
 - [ ] One service, one platform. No service has replicas on both.
 - [ ] The ACA environment is internal, in its own subnet in the CloudCart spoke, sized for growth.
@@ -1531,7 +1551,7 @@ union
 
 ## War stories
 
-Two stories show a slow first request that broke a partner, and a second platform nobody owned.
+In both stories, everybody was happy at first, and for good reasons. Look for the question that nobody asked.
 
 > [!WARNING]
 > Scaling to zero makes the first caller wait while the app starts. Check how long your callers will wait.

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How the kube-apiserver, etcd, the scheduler and the controller manager turn a kubectl apply into a running pod, through admission, watches, Raft and reconciliation loops. What the kubelet, containerd and kube-proxy do on each node. What Azure manages and what you still own. How to choose between the Free, Standard and Premium tiers and AKS Automatic. How CloudCart separated system, app and batch node pools with taints and affinity, and learned to upgrade without fear.
 ---
 
-A cluster has a part that decides and a part that does the work. This chapter shows both, one piece at a time. It helps you when pods stay waiting, the API is slow or an upgrade stalls.
+It's 01:45 at night. Kiran types one short command, and the answer takes eleven seconds. Which part of the cluster is in trouble, and which part decides what happens next? After this chapter you know every part by its one job. So you can say why a pod keeps waiting, why the API is slow and why an upgrade stalls.
 
 ## Learning objectives
 
@@ -66,7 +66,7 @@ On **AKS**, Microsoft runs the control plane for you. You never see etcd or the 
 
 ## The cluster crisis
 
-Four problems hit CloudCart here: a batch job that harms DNS, an uptime question, too many API requests and an upgrade nobody wants to start.
+Four problems reach CloudCart in month 1. The first one comes at night, and the last one has been there all the time.
 
 ### Month 1, Thursday 01:40: the batch job that took DNS with it
 
@@ -138,7 +138,11 @@ Its API server has fewer resources than a Standard-tier one. Production has been
 
 ### Month 1, the next Tuesday: the CI script and the 429s
 
-The next Tuesday, around 11:00, deployments start to fail. The error is `the server has received too many requests and has asked us to try again later` (HTTP 429). Engineers on the incident channel can't run `kubectl get pods`.
+The next Tuesday, around 11:00, deployments start to fail. The error is `the server has received too many requests and has asked us to try again later` (HTTP 429).
+
+"I can't even list the pods," Kiran writes in the incident channel.
+
+"Neither can I," writes Ritu. "Who else is asking?"
 
 The cause is a CI script (part of the build pipeline) that was meant to help. Someone wanted to show rollout progress live in the pipeline logs. So they wrote a loop that runs `kubectl get pods -A -o json` every two seconds until the deployment finishes.
 
@@ -152,7 +156,13 @@ The API server *did* protect itself. **API Priority and Fairness** put the flood
 
 The last problem is the least visible one. The cluster runs 1.35. The nodes' OS image is three months old.
 
-When someone suggests an upgrade, nobody wants to do it. Two months before you arrived, the contractor tried a node pool upgrade. It was stuck for an hour on one node and then failed.
+"We need the new node images," says Sanjay. "They bring the security patches."
+
+Suddenly everybody is very busy with their laptop.
+
+"The last upgrade hung for an hour," says Ritu.
+
+Two months before you arrived, the contractor tried a node pool upgrade. It was stuck on one node and then failed.
 
 A service with one replica had a `PodDisruptionBudget` (a rule that limits how many pods may be removed) with `minAvailable: 1`. So the node could never be drained. Since then, "upgrade" has meant "risk".
 
@@ -194,9 +204,9 @@ To do this well, the team must first understand what is inside the cluster.
 
 ## Under the hood
 
-This section opens up the cluster. You'll meet the API server, etcd, the scheduler, the controllers and the node agents.
+Ask one question about every part that you meet: what is its one job? The names are strange at first, but the jobs are simple.
 
-It then covers the AKS choices: tiers, node pools, placement rules and upgrades. A **reconciliation loop** keeps comparing what you want with what exists.
+After the parts come the AKS choices: tiers, node pools, placement rules and upgrades. A **reconciliation loop** keeps comparing what you want with what exists.
 
 ### The anatomy in one picture
 
@@ -215,7 +225,7 @@ On AKS, Microsoft runs the counter, the order book, the head waiter and the mana
 
 **In plain English:** one part of the cluster remembers what you asked for and decides what should happen. The other part, the nodes, does the work. They only talk through one door, the API server.
 
-Where this comparison fails: in a real restaurant the head waiter walks to the chef and says "table six". In Kubernetes nobody walks anywhere. Each one writes in the order book and the others read it. So the restaurant still works when one of them goes home sick.
+In a real restaurant, the head waiter walks to the chef and says "table six". In Kubernetes nobody walks anywhere. Each one writes in the order book and the others read it. So the restaurant still works when one of them goes home sick.
 
 ```mermaid
 flowchart LR
@@ -307,7 +317,7 @@ Then it tidies your request and checks it against the cluster's rules. Only then
 | Security scans the case and can refuse it, but never repacks it | validating admission |
 | Your name goes on the flight list | etcd |
 
-Where this comparison fails: an airport checks you once per trip. The API server runs all the steps on **every write**. This includes the writes that controllers make thousands of times an hour.
+An airport checks you once per trip. The API server runs all the steps on **every write**. This includes the writes that controllers make thousands of times an hour.
 
 - **Authentication** asks "who are you?". On CloudCart's cluster, local accounts are turned off. Every person and pipeline shows a Microsoft Entra token, which `kubelogin` gets. The API server checks it and reads the user and groups from it.
 - **Authorisation** asks "may you do this action on this resource in this namespace?". AKS supports Kubernetes RBAC (role-based access control) with Entra users and groups. It also supports **Azure RBAC for Kubernetes authorisation**, where role assignments in Azure decide. [Chapter 8](#k8s-security) covers both.
@@ -373,7 +383,7 @@ The CI fix is simple. Replace the polling loop with `kubectl rollout status depl
 - The `resourceVersion` is the issue number. After a holiday you can ask for "everything since issue 88600".
 - The CI script was a reader who phoned the newsroom every two seconds and asked to hear the whole paper.
 
-Where this comparison fails: the newsroom only keeps recent old issues. After compaction, "everything since issue 88600" is refused. You must get a fresh copy, a full list, again.
+But the newsroom only keeps recent old issues. After compaction, "everything since issue 88600" is refused. You must get a fresh copy, a full list, again.
 
 #### Worked example: the Tuesday morning, in numbers
 
@@ -427,7 +437,7 @@ flowchart TB
 | A bus group with forty hurt ankles goes to a side room with two nurses | `ci-low` |
 | Each family may use only a few of the queues, so a big family can't fill every chair | shuffle sharding |
 
-Where this comparison fails: a hospital sees everyone in the end. When the queues are full, APF sends people away with a 429. It expects the client to come back later.
+A hospital sees everyone in the end. APF doesn't. When the queues are full, it sends people away with a 429. It expects the client to come back later.
 
 #### Worked example: the next Tuesday, before and after
 
@@ -510,7 +520,7 @@ On AKS you never run etcd. Microsoft runs the members, backups, defragmentation 
 - Helm release history that is never cleaned (each release is a Secret);
 - a controller that writes status every second.
 
-Keep objects small and change them rarely.
+Keep objects small and change them rarely. For example, a controller should write its status when something has really changed, not every second.
 
 **In plain English:** etcd is a small database. Several machines keep identical copies of it. A change only counts when more than half of them have written it down. So the cluster never has two different versions of the truth.
 
@@ -521,7 +531,7 @@ Keep objects small and change them rarely.
 - If the chair is ill, the other two choose a new chair.
 - If two members are ill, the one left can't make anything official. The club makes no new decisions until someone returns.
 
-Where this comparison fails: the committee isn't voting on whether a decision is *good*. Raft only agrees on the *order* of entries. The API server already decided whether an update is allowed.
+But the committee isn't voting on whether a decision is *good*. Raft only agrees on the *order* of entries. The API server already decided whether an update is allowed.
 
 #### Worked example: a zone goes dark
 
@@ -571,9 +581,13 @@ flowchart LR
 
 *Filtering is a strict yes or no. Scoring is a preference. If filtering leaves no node, the scheduler tries preemption. If that fails, the pod waits as `Pending`, with an event that says why.*
 
+"The nodes are almost empty," says Amit. "Why is my pod still waiting?"
+
+"Empty, but booked," says Ritu. "The scheduler reads only the bookings."
+
 Three behaviours explain most scheduling surprises:
 
-- **The scheduler only sees requests, never real use.** A node may really use 95 per cent of its memory but have only 40 per cent *requested*. It looks half empty. A node may use 5 per cent but be fully requested. It looks full. That is how the batch job filled every node without using much memory, and why CoreDNS couldn't come back.
+- **The scheduler only sees requests, never real use.** A node may really use 95 per cent of its memory but have only 40 per cent *requested*. It looks half empty. A node may use 5 per cent but be fully requested. It looks full. For example, each batch pod had booked 1.5 GiB, whether it used it or not. That is how the batch job filled every node without using much memory, and why CoreDNS couldn't come back.
 - **Preemption** happens in a step called `PostFilter`. A waiting pod may have a higher priority than running pods. Then the scheduler may evict lower-priority pods to make room. It allows time for clean shutdown, so it is slow. It tries to respect PodDisruptionBudgets but may break them.
 - **Pending isn't an error.** It is a waiting queue. `kubectl describe pod` shows the scheduler's reason, for example `0/6 nodes are available: 2 node(s) had untolerated taint, 4 Insufficient memory`. The **cluster autoscaler** (or NAP) watches for exactly these pods and adds nodes ([Chapter 9](#k8s-autoscaling)).
 
@@ -585,7 +599,7 @@ AKS runs the scheduler for you with the standard upstream profile. If you need d
 - Then she scores the other tables: near your friends is good, away from the speakers is good.
 - She seats people by what they *said* they would eat, not what they really eat (requests, not use).
 
-Where this comparison fails: the planner never moves anyone after dinner starts. The scheduler doesn't either. Evictions and separate tools, such as the descheduler, move running pods.
+The planner never moves anyone after dinner starts, and the scheduler doesn't either. Evictions and separate tools, such as the descheduler, move running pods.
 
 > **Boundary check:** the scheduler decides once, when it places the pod, using requests. It doesn't watch real use or rebalance an uneven cluster. It doesn't move pods when you change a node's labels (that is what `IgnoredDuringExecution` means).
 
@@ -612,7 +626,11 @@ A controller may crash and miss ten events. When it restarts, it reads the curre
 
 **kube-controller-manager** runs many controllers in one process, each with its own loop: Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, CronJob, EndpointSlice, Namespace, ServiceAccount, garbage collector, node lifecycle and more. It uses a **Lease** object for **leader election** (choosing one active copy). So if several replicas run, only one acts. On AKS Microsoft manages it for you.
 
-The **cloud-controller-manager** runs the loops for the cloud. On AKS, its service controller watches `Service` objects of type `LoadBalancer`. It creates rules and front-end IPs on the Azure **Load Balancer** in the node resource group. So deleting a rule by hand in the portal does not help: the controller puts it back.
+The **cloud-controller-manager** runs the loops for the cloud. On AKS, its service controller watches `Service` objects of type `LoadBalancer`. It creates rules and front-end IPs on the Azure **Load Balancer** in the node resource group.
+
+"I deleted that rule in the portal," says Manoj. "Now it's back."
+
+"The Service still asks for it," says Ritu. "Delete the wish, not the rule."
 
 ```mermaid
 stateDiagram-v2
@@ -629,7 +647,7 @@ stateDiagram-v2
 
 *Every controller in Kubernetes, and every operator (extra controller) you install, is this loop. Conflicts are normal. The loop just reads again and retries.*
 
-Where the thermostat comparison fails: a thermostat has one owner. In a cluster, two controllers can own the same field. Then they keep changing it back and forth without end, each "fixing" the other's change.
+But a thermostat has one owner. In a cluster, two controllers can own the same field. Then they keep changing it back and forth without end, each "fixing" the other's change.
 
 #### Worked example: three hands on the cluster
 
@@ -705,7 +723,7 @@ The exact amounts depend on the AKS version and VM size. Check the current docs,
 | The electrician | CSI drivers |
 | The person who puts up road signs | kube-proxy |
 
-The site manager phones head office (the API server) for new plans. Where this comparison fails: if the phone line dies, he keeps rebuilding fallen walls from the plans he has, but can't start anything new.
+The site manager phones head office (the API server) for new plans. If the phone line dies, he keeps rebuilding fallen walls from the plans he has, but can't start anything new.
 
 > **Boundary check:** a node that loses the API server keeps running and restarting its pods, but nobody else knows. After the lease expires and the 300-second toleration ends, controllers create new copies elsewhere. So for a while **two copies** may run. Stateless APIs do not mind. StatefulSets (for apps with their own data) wait on purpose for proof that the old pod is gone. So a cut-off node can keep a database replica blocked.
 
@@ -781,6 +799,10 @@ The scheduler doesn't tell the kubelet; it writes a node name, and the kubelet n
 
 AKS is a **shared responsibility** service. Microsoft runs the control plane and provides node images. You decide what runs, how it is set up and when nodes are upgraded.
 
+"So if checkout is down, we call Microsoft?" asks Vikram.
+
+"Look for checkout in the table," says Ritu. "It's in the row where Microsoft manages nothing."
+
 | Area | Microsoft manages | You manage |
 |---|---|---|
 | API server, etcd, scheduler, controller managers | Running, scaling, patching, backing up, high availability | Choosing the tier, the Kubernetes version and when to upgrade the control plane |
@@ -826,7 +848,7 @@ On AKS, Microsoft provides the patched node image. But your PodDisruptionBudgets
 
 > **Boundary check:** the Standard tier's SLA covers only whether the **API server** is up. It says nothing about your pods, your zones or your database. A cluster can meet its SLA while checkout is down because every replica was on one node.
 
-**Edge case: managed add-on versions follow the cluster.** KEDA (an event-based autoscaler), VPA and the Key Vault provider change with the AKS version. KEDA is 2.17 on 1.35, 2.19 on 1.36 and 2.20.2 on 1.37. So a Kubernetes upgrade can also be a KEDA upgrade. Read the release notes for both.
+**Edge case: managed add-on versions follow the cluster.** KEDA (an event-based autoscaler), VPA and the Key Vault provider change with the AKS version. For example, KEDA is 2.17 on 1.35, 2.19 on 1.36 and 2.20.2 on 1.37. So a Kubernetes upgrade can also be a KEDA upgrade. Read the release notes for both.
 
 ### AKS tiers: Free, Standard and Premium
 
@@ -887,6 +909,10 @@ CloudCart's new layout:
 | `apps` | User | 8 vCPU general purpose, autoscaled 3 to 30, across three zones | none | `basket-api`, `catalog-api`, `checkout-api` and the other services |
 | `batch` | User | 8 vCPU memory optimised, spot, autoscaled 0 to 20 | `workload=batch:NoSchedule` and the spot taint | `order-reconcile` and other jobs |
 
+"Three machines, only for the helpers of the cluster?" asks Vikram. "That's a lot of money for DNS."
+
+"Without them, we had nine minutes with no DNS," says Kiran. "And nobody could pay."
+
 Microsoft advises at least three nodes for production system pools, spread across [availability zones](#services-scale/h-availability-zones-vs-regions), with enough vCPUs and memory for the add-ons. Check the current docs for minimum sizes.
 
 **An everyday comparison:** operating rooms in a hospital. A sign that says "emergencies" (the pool's *mode*) doesn't stop someone booking a normal operation there. A locked door, with keys only for the emergency team (the *taint*), does stop it. CloudCart's month-1 cluster had the sign and no lock.
@@ -912,7 +938,7 @@ These three tools are easy to confuse. Use this rule: **taints repel (push away)
 - A **toleration** on a pod says "I can live with that taint". It *allows* the pod onto the tainted node but doesn't *send* it there.
 - **Node affinity** on a pod says "I must (`required...`) or would like to (`preferred...`) run on nodes with these labels". It *attracts* the pod but doesn't keep other pods away.
 
-To give a pool to one workload, you need **both**. Use a taint so others stay away. Use a toleration plus required affinity so the workload goes there and nowhere else.
+To give a pool to one workload, you need **both**. For example, with only a toleration, `order-reconcile` could still land on the `apps` pool, next to `basket-api`. Use a taint so others stay away. Use a toleration plus required affinity so the workload goes there and nowhere else.
 
 ```mermaid
 flowchart TB
@@ -946,7 +972,7 @@ Remember the lesson from Thursday. Priority decides the order for scheduling and
 - A membership card is the toleration: it lets you in but doesn't make you go.
 - "I will only drink at this club" is required affinity.
 
-Where this comparison fails: a `NoExecute` taint is a door guard who also removes people already inside. If their card says they may stay a while, he removes them after `tolerationSeconds`.
+A `NoExecute` taint goes further. It's a door guard who also removes people already inside. If their card says they may stay a while, he removes them after `tolerationSeconds`.
 
 **Edge case: the toleration that accepts everything.** `operator: Exists` with no `key` matches every taint, including `CriticalAddonsOnly`. One copied piece of YAML can let an app onto the system pool.
 
@@ -960,7 +986,7 @@ Where this comparison fails: a `NoExecute` taint is a door guard who also remove
 
 ### The upgrade cadence
 
-Kubernetes releases a new minor version about three times a year. AKS supports each minor version for about a year after it becomes generally available. If you do nothing, your cluster loses support within a year. Upgrades are not optional. They are a regular habit.
+Kubernetes releases a new minor version about three times a year. AKS supports each minor version for about a year after it becomes generally available. If you do nothing, your cluster loses support within a year. For example, 1.37 came to AKS in October 2026, and its normal support ends in October 2027. Upgrades are not optional. They are a regular habit.
 
 ```mermaid
 timeline
@@ -1047,7 +1073,7 @@ flowchart LR
 
 **An everyday comparison:** replacing the carriages of a train while it runs. First you connect a spare carriage (surge). Then you move the passengers across (drain).
 
-Only then you disconnect the old one. A passenger who refuses to move (a PDB that allows zero disruptions) holds up the whole train. Where this comparison fails: you can't disconnect the new engine and put the old one back.
+Only then you disconnect the old one. A passenger who refuses to move (a PDB that allows zero disruptions) holds up the whole train. But you can't disconnect the new engine and put the old one back.
 
 AKS doesn't downgrade a Kubernetes minor version. So you go forward, or you rebuild the cluster.
 
@@ -1076,7 +1102,7 @@ Each round needs three extra `Standard_D8s_v5` VMs. That means 24 spare vCPUs of
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn which features are worth using, and which add work for little gain.
+Not every feature here is worth its work.
 
 **Think of it like this:** every extra node pool is like an extra car. It may be useful, but you must look after it.
 
@@ -1094,7 +1120,7 @@ Here you learn which features are worth using, and which add work for little gai
 
 ### When NOT to use it
 
-- **Don't create too many pools.** Every pool has its own surge capacity, its own upgrade, its own minimum size and its own unused space. Three to five pools is usual. One pool per team is an anti-pattern (a bad habit). Use namespaces, quotas and policy to separate teams.
+- **Don't create too many pools.** Every pool has its own surge capacity, its own upgrade, its own minimum size and its own unused space. Three to five pools is usual. One pool per team is an anti-pattern (a bad habit). For example, CloudCart's seven product teams would get seven pools, and seven upgrades each time. Use namespaces, quotas and policy to separate teams.
 - **Don't use node affinity when a topology spread or a request would do the job.** When you fix a service to named nodes, the scheduler cannot help. It also breaks during upgrades.
 - **Don't treat Premium and LTS as your upgrade plan.** LTS is for workloads that really can't move (an approved vendor part, a freeze ordered by a regulator). It is not for teams that have not practised upgrading.
 - **Don't choose AKS Automatic if you need something it doesn't do yet**: Windows nodes or IPv6 under NAP, or networking and pool layouts it doesn't allow. Check the current limits before you decide.
@@ -1127,8 +1153,6 @@ Here you learn which features are worth using, and which add work for little gai
 
 ## AKS vs Azure Container Apps lens
 
-Container Apps hides the control plane completely. This section shows what you gain and lose when you can't see it.
-
 Container Apps runs on Kubernetes-based systems that Microsoft operates, but it hides the control plane completely. There is no `kubectl`, no API server you can reach, no etcd, no node pools and no upgrades for you to plan.
 
 | Control-plane concern | On AKS | On ACA | What you gain or lose with ACA |
@@ -1141,7 +1165,11 @@ Container Apps runs on Kubernetes-based systems that Microsoft operates, but it 
 | Batch work | Jobs and CronJobs on a tainted pool | **ACA jobs** (manual, scheduled or event-driven) | Similar result, less control. |
 | Versions | Pick from 1.35 to 1.37, or LTS on Premium (which still covers 1.34) | Not exposed | Lose: no way to pin a Kubernetes behaviour. |
 
-The month-1 problems match up clearly.
+"So on Container Apps, that Thursday can't happen?" asks Vikram.
+
+"Not in that way," says Ritu. "But look at what else is gone."
+
+Take the month-1 problems one by one:
 
 - The outage where batch pods pushed out CoreDNS can't happen on ACA in that way, because you don't share nodes with system add-ons.
 - The CI script flood can't happen either, because there is no Kubernetes API to flood.
@@ -1543,7 +1571,7 @@ kubectl top pods -A --sort-by=memory | head -20
 
 ## War stories
 
-These stories show how a safety tool or an upgrade can cause its own outage.
+In each story, somebody thought the cluster was protected. Guess what they missed before you read the lesson.
 
 > [!CAUTION]
 > A webhook that fails closed in every namespace can block its own repair. Leave out `kube-system` and its own namespace.

@@ -2,31 +2,36 @@ LabFilm.kit("k8s-networking", `
 # k8s-networking | 🛏️ | A house number / for every bed
 @title 🏠 🛏️ 🔢
 - One house, one number. But this man wants a number for every bed. {hop 2}
-@stall
-r: One night, new pods had to wait. A pod is one running copy of an app. {sign 02:07 ⏳ Pods are waiting}
-j: Then all the machines were full!
-r: No, they were half empty. But the addresses were gone. {sign 2 of 256 addresses are free}
-j: Who needs 256 addresses, with only 8 machines?
-p: A man in my street gave each bed its own house number. Now the street has no numbers left! {table 🏠🛏️}
+@scene home night | Kiran, SRE
+- Saturday, 02:07. New work is waiting, and nothing starts. {table 💻} {sign ⏳ Waiting}
+Kiran: Waiting for what? The machines are half empty! {look kiran}
+- At five, the warehouse packs the first orders. {sign 📦 Packing starts at 05:00}
+Kiran: Manoj? Are you awake? I have a riddle for you. {hop kiran}
+@bars 256 addresses, and who has them | Machines = 248 = 248 | +Free = 2 = 2
+- Manoj doesn't look at the machines. He counts their addresses. {hot 1}
+- Two are left. {show 2} {hot 2}
+- And the next machine asks for 31. {sign 🖥️ I need 31!}
 @map a 🏢 Network > b 🖥️ Machine > c 🛏️ 30 places
-- It was the same here. Each machine took 31 addresses. {a>b 31} {num 31 | addresses for one machine}
-- One for itself, and 30 for pods. Even for pods that weren't there! {b>c 30} {hot c}
-- So 8 machines took 248. The next machine got nothing. {num 248 | taken by 8 machines} {no a}
-@map a 🏢 Network > b 🖥️ Machine > c 📦 Pod ; b > d 📦 Pod
-- The better plan is called overlay. Only the machine gets a real address. {a>b 1 address}
-- Inside, the pods have their own numbers, like rooms in a hotel. {b>c room 1} {b>d room 2}
-- So the street has enough numbers again. {rule Real addresses for machines, | room numbers for pods.}
-@decide A new cluster, a small network | 🏢
-- Now you. You plan a new group of machines. Who gets a real address?
+- One is for the machine. Thirty are for pods, the running copies of our apps. {a>b 31} {b>c 30}
+- Even for pods that nobody has started! {hot c} {num 109 | numbers for nobody}
+@stall
+j: Then we need a longer street!
+p: My neighbour gave every bed a house number. Now he's buying more beds! {table 🏠🛏️}
+@decide A new street, a new plan | 🏢
+- Now you. You plan the next network. Who gets a real address?
 A Every pod = Then they're soon gone, for pods that don't even run. B is better: only the machines.
-B* Only the machines = Good choice! You can add many pods, and use few addresses.
-C We'll see when they're gone = Then it's 2 at night, and nothing can grow. B is better: plan it now.
-@compare ✅ Overlay | 🧾 It costs
-- Many pods need only a few addresses. And there's room for updates. {left Few addresses} {left Room for updates}
-- But nobody outside can call a pod directly. And the inside numbers need a plan, too. {right No direct way to a pod} {right Plan the numbers}
-@lesson 🏠 | Count your addresses, too. | Real ones only for machines. | One house, one number
-r: Not only power can run out. Count your addresses, too.
-j: Real addresses for machines, room numbers for pods.
-p: My bed has no number. But I find it every night! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+B* Only the machines = Good choice! Many pods can come, and the street stays half empty.
+C We'll see when they're gone = Then the phone rings at two again. B is better: plan it now.
+@map a 🏢 Network > b 🖥️ Machine > c 📦 Pod ; b > d 📦 Pod
+- The machine gets one real address. {a>b 1 address}
+- Inside, pods get room numbers, like in a hotel. {b>c room 1} {b>d room 2}
+- From outside, nobody can call a room directly. {rule Real addresses for machines, | room numbers for pods.}
+@scene office | Manoj, network engineer ; Kiran, SRE
+Kiran: And how many are left this time?
+Manoj: We plan for 104, and we have 1,019. {sign 104 of 1,019}
+@lesson 🏠 | Power isn't the only limit. | Count your addresses, too. | One house, one number
+r: A cluster can be half empty, and still full.
+j: So I count the addresses, too.
+p: My bed has no number. I find it every night! {hop thing}
+- On the page, Manoj finds something else that night: a wait of just over five seconds.
 `);

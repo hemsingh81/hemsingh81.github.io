@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why a base64 Secret in Git is a readable secret in Git, how ConfigMaps reach a pod as environment variables or files and when each one sees an update, what etcd encryption and KMS with Key Vault do and don't protect, how the Secrets Store CSI driver with Workload Identity mounts and rotates Key Vault secrets every two minutes, how to reload apps after rotation, where Azure App Configuration, Sealed Secrets and External Secrets Operator fit, and the regular checks that keep secrets out of manifests for good.
 ---
 
-Every service needs settings, and some of them are secrets. This chapter shows where to keep each one on AKS. It matters because a secret in Git is open to anyone who can read it.
+On a Tuesday morning, a security engineer reads one line on his screen and types nothing more. He stands up and walks twenty metres to a colleague's desk, instead of sending a message. After this page, you can say where every setting and every secret belongs on AKS. You can also explain how a new value reaches an app that is already running.
 
 ## Learning objectives
 
@@ -30,7 +30,7 @@ Base64 is a way to write bytes as text. It does not hide them. Anyone who can re
 
 A Secret saved in Git is a plain text secret saved in Git.
 
-Several layers of control protect a secret in Kubernetes. This chapter goes through them in order:
+Several layers of control protect a secret in Kubernetes. The first one is the best, because it leaves nothing to steal:
 
 1. **Don't create the secret at all.** Use **Workload Identity**, so pods get short-life Entra tokens (sign-in passes from Microsoft) for Azure services. The Security track's [managed identity chapter](#sec-managed-identity) explains it in detail. Here we deal with what is left.
 2. **Keep the rest in Key Vault** (Azure's store for secrets). Send them to pods with the **Secrets Store CSI driver** and its Key Vault provider (the AKS `azure-keyvault-secrets-provider` add-on). It signs in with Workload Identity. With `--enable-secret-rotation`, it checks Key Vault every **2 minutes** by default.
@@ -64,7 +64,7 @@ For configuration, the rules are simpler but just as important. **Git is the sou
 
 ## The cluster crisis
 
-CloudCart finds secrets in Git that everyone thought were encrypted. A second problem is settings that differ without reason.
+It starts with a file that nobody hid, and with a developer who did exactly what the guide said.
 
 ### Month 5, Tuesday 11:30: "it's fine, it's encrypted"
 
@@ -90,7 +90,7 @@ He runs one command:
 echo c2tfbGl2ZV9FWEFNUExFX05PVF9BX1JFQUxfS0VZ | base64 -d
 ```
 
-It prints a payment provider key in the live (production) format. The file has been in the repository for seven months. Sixty engineers can read it. So can eight contractors from the agency that is redesigning the shop.
+It prints a payment provider key in the live (production) format. The file has been in the repository for seven months. All 40 engineers can read it. So can eight contractors from the agency that is redesigning the shop.
 
 Sanjay types nothing else. He looks at the text on his screen, then at the commit date. Then he walks twenty metres to Ritu's desk instead of sending a message.
 
@@ -141,13 +141,15 @@ timeline
 
 While the security work continues, **Kiran** brings a second, quieter problem to the review. It has worried her since month 3.
 
-During a month 3 incident, someone ran `kubectl edit configmap checkout-config -n checkout` in production. They raised `PAYMENT_TIMEOUT_MS` from 3000 to 8000. Then three things happened:
+During a month 3 incident, Kiran ran `kubectl edit configmap checkout-config -n checkout` in production. She raised `PAYMENT_TIMEOUT_MS` from 3000 to 8000. Then three things happened:
 
 - **The change did nothing.** `checkout-api` reads that value from an **environment variable**, and environment variables are fixed when the container starts. The pods kept using 3000. The team decided the change "didn't help" and moved on.
 - **Two days later, it took effect** without anyone noticing, when a different deploy restarted the pods.
 - **It never reached Git.** Staging still had 3000. In month 5, a load test in staging passed and the release went to production. Then checkout's p99 latency (the slowest 1 in 100 requests) doubled under real traffic. Production waited 8 seconds for the slow payment provider, but staging stopped waiting after 3.
 
 Kiran compared staging and production. She found **14 ConfigMap keys that were different with no written reason**. She found two feature switches that were on only in production, and one ConfigMap that existed only in production.
+
+"I can't explain a single one of the 14," she says in the review. "Somebody had a good reason at the time. Nobody wrote it down."
 
 > **Aha!** Config drift and secret leaks have the same cause: **people typed values into the cluster by hand.** The fix for both is the same. Values come from exactly one place (Git for configuration, Key Vault for secrets), and a controller puts them in the cluster.
 
@@ -164,7 +166,7 @@ You write them on the whiteboard:
 
 ## Under the hood
 
-This section shows the ways a setting reaches a pod, and what updates when it changes. Then it moves secrets into Key Vault.
+Start with Kiran's question from month 3: "We changed the value. Why did nothing happen?" The answer depends on the way that the value takes into the pod.
 
 The **CSI driver** is a plugin that shows Key Vault secrets to a pod as files.
 
@@ -202,7 +204,11 @@ flowchart LR
 
 **In plain English:** a setting reaches your app in one of these ways. It can be an environment variable, a file, a live call to a service, or built into the image. The way you choose decides when the app sees a change and who else can see the value.
 
-The comparison has a limit. A welcome letter is private. Environment variables are not. Anyone who can run commands in the container can see them in `/proc/<pid>/environ`. They also appear in crash dumps and in debug pages that print configuration. For secrets, files on a tmpfs mount (a folder held in memory) are safer.
+"So a password is fine in the welcome letter," says the checkout developer. "A letter is private."
+
+"A letter is. An environment variable isn't," says Sanjay. "Anyone who can run commands in the container can see it in `/proc/<pid>/environ`. It also appears in crash dumps, and in debug pages that print configuration."
+
+For secrets, files on a tmpfs mount (a folder held in memory) are safer.
 
 > **Boundary check:** whichever way you choose, the value ends up in the program's memory. No delivery method protects a secret from the app that uses it, or from whoever controls that app. The choice affects how fresh the value is and where it can be seen on the way. It does not affect trust.
 
@@ -231,16 +237,16 @@ The important difference is **what happens when the ConfigMap changes**:
 | Volume mount with `subPath` | **No** | Never, until restart | `subPath` copies a single file and breaks the update mechanism. |
 | `immutable: true` ConfigMap | Can't change | Never | Create a new one with a new name instead. |
 
-Kiran's month 3 change was the first row.
+Kiran puts her finger on the first row. "That was month 3," she says. "We changed the value, and then we watched pods that couldn't see it."
 
 **In plain English:** a ConfigMap is a small set of settings stored in the cluster. If you read it as environment variables, you get a copy from start-up time. If you mount it as files, you get updates a little later.
 
-> **Boundary check:** file updates arrive **in each pod at a different time**. For a minute or two after a change, some `checkout-api` pods use the new value and some the old one. If a setting must change everywhere at once (a protocol version, a signing method), use a rollout or a planned feature flag, not a live file.
+> **Boundary check:** file updates arrive **in each pod at a different time**. For a minute or two after a change, some `checkout-api` pods use the new value and some the old one. For example, two customers pay in the same second. One pod waits 3 seconds for the payment provider, and the other waits 8. If a setting must change everywhere at once (a protocol version, a signing method), use a rollout or a planned feature flag, not a live file.
 
 **Edge cases and exceptions:**
 
 - **A missing ConfigMap or key** stops the container with `CreateContainerConfigError`, unless the reference has `optional: true`. A typing mistake in a key name causes an outage at the next restart, not when you apply it.
-- **`envFrom` skips keys that are not valid variable names** (a key like `log.level` in some setups) and records an event. The app then runs with its default value, without any error.
+- **`envFrom` skips keys that are not valid variable names** (a key like `log.level` in some setups) and records an event. The app then runs with its default value, without any error. For example, Kiran waits for debug lines that the app never writes.
 - **The 1 MiB limit** is for each object. A rules file that grows with the business, like the promotion rules from [Chapter 3](#k8s-pod-lifecycle), belongs in Storage.
 
 > **Mini-challenge:** a team mounts `appsettings.Production.json` from a ConfigMap with `subPath`, so it sits next to the other files in `/app`. They change a value and wait ten minutes. What do they see, and what is the fix?
@@ -290,7 +296,7 @@ sequenceDiagram
 This causes two problems for real teams:
 
 - **File watchers can miss the change.** The visible path `PAYMENT_TIMEOUT_MS` is a symlink that never changes. Only the folder it points to changes. Some watchers, including .NET's default file watcher in some setups, do not notice. In .NET, `DOTNET_USE_POLLING_FILE_WATCHER=true` makes reload reliable on ConfigMap and Secret volumes. Check how your framework behaves.
-- **`subPath` turns updates off.** Mounting one file with `subPath` copies it into place once. Teams use `subPath` to add one file to a folder that the image already uses. Later they ask why updates never arrive.
+- **`subPath` turns updates off.** Mounting one file with `subPath` copies it into place once. Teams use `subPath` to add one file to a folder that the image already uses. Weeks later, somebody asks: "Why does our update never arrive?"
 
 **In plain English:** the kubelet never edits your config files. It writes a complete new copy next to the old one and then moves one pointer. So the app sees the whole old set or the whole new set.
 
@@ -419,7 +425,11 @@ sequenceDiagram
 
 *Read the last line twice. KMS protects etcd's disks and backups. It does not stop an allowed API user from reading the value.*
 
-Teams often expect too much from KMS because of this. It protects against **someone who has the storage but not the API**: a stolen backup, a lost disk, a problem with control plane storage. It does **not** protect against:
+"So with KMS on, nobody can read our Secrets any more?" asks the checkout developer.
+
+"Nobody who steals the disk," says Sanjay. "You still can."
+
+KMS protects against **someone who has the storage but not the API**: a stolen backup, a lost disk, a problem with control plane storage. It does **not** protect against:
 
 - a developer with `get secrets` in production;
 - a pod that mounts the Secret;
@@ -431,9 +441,9 @@ Those are problems of RBAC, admission policy (rules that check objects before th
 
 **In plain English:** with KMS on, Secrets are encrypted before they are written to the cluster's database. The keys used are themselves locked by a key in your Key Vault. A copy of the database is useless without that vault key.
 
-**The everyday analogy:** a bank's room of safe boxes. Each box has its own key (the DEK). All the box keys are kept in a main safe that opens only with the manager's key (the KEK in Key Vault). If someone steals the boxes, they have locked boxes. The comparison has a limit. The cashier (the API server) still opens any box for a customer with the right papers (RBAC). KMS does not change that part.
+**The everyday analogy:** a bank's room of safe boxes. Each box has its own key (the DEK). All the box keys are kept in a main safe that opens only with the manager's key (the KEK in Key Vault). If someone steals the boxes, they have locked boxes. But the cashier (the API server) still opens any box for a customer with the right papers (RBAC). KMS does not change that part.
 
-> **Boundary check:** on AKS, KMS etcd encryption covers **Secrets**. ConfigMaps and other objects have only the platform's storage encryption. This is one more reason never to put secret values in a ConfigMap.
+> **Boundary check:** on AKS, KMS etcd encryption covers **Secrets**. ConfigMaps and other objects have only the platform's storage encryption. For example, a password that somebody puts into `checkout-config` "only for today" gets no second lock. So never put secret values in a ConfigMap.
 
 **Edge cases and exceptions:**
 
@@ -469,7 +479,9 @@ The CSI volume is the **locker in the pod** where the delivery person leaves the
 
 **In plain English:** when a pod starts, the CSI driver gets the named secrets from Key Vault. It puts them in the pod as files that live only in memory. The values never need to be Kubernetes objects.
 
-The comparison has a limit. The delivery person brings **copies**. If you delete or disable a secret in the vault, pods that already have it keep the old copy until the next check or restart.
+"Then I can delete a leaked key in the vault, and it's dead," says the checkout developer.
+
+"The delivery person brings **copies**," says Sanjay. "Pods that already have the key keep their copy until the next check or restart. And whoever stole it has a copy too."
 
 To really cancel a key, you must do it at the provider (the payment company or partner), not in the locker.
 
@@ -478,7 +490,7 @@ To really cancel a key, you must do it at the provider (the payment company or p
 **Edge cases and exceptions:**
 
 - **Certificates have two forms.** In the Key Vault provider, `objectType: cert` returns only the public certificate. `objectType: secret` with the same name returns the certificate with its private key. Gateways need the second one.
-- **File names follow `objectName`** unless you set `objectAlias`. If you rename a vault secret, the file name changes too, and the app can't find it. An alias keeps the file name the same.
+- **File names follow `objectName`** unless you set `objectAlias`. If you rename a vault secret, the file name changes too, and the app can't find it. For example, the vault now says `payment-key`, and the app still opens `payment-provider-api-key`. An alias keeps the file name the same.
 
 ### Workload Identity for the CSI driver
 
@@ -580,13 +592,17 @@ Illustrative. 300 pods each mount a SecretProviderClass with three objects and c
 - 900 ÷ 120 s = **7.5 Key Vault reads a second**, all day, before any app traffic.
 - With a 30 second interval, it is 30 a second.
 
-Compare this with the vault's limits. Remember that everything that uses the vault shares those limits.
+Kiran likes the 30 seconds. "A new key would arrive sooner," she says.
+
+"For four times the calls," says Ritu. "And everything that uses the vault shares its limits. How often does this key change?"
+
+The interval stays at two minutes.
 
 > **Boundary check:** rotation moves a new **version** from the vault into pods. It does not create the version. Something else must write it (a rotation Function, an event before expiry, or a person). The old credential must keep working until every user has moved to the new one.
 
 **Edge cases and exceptions:**
 
-- **Failed checks are quiet.** If the vault can't be reached, running pods keep the old file and only the provider's logs show errors. Alert on the provider's error metrics. If not, a new value may never arrive and nobody notices.
+- **Failed checks are quiet.** If the vault can't be reached, running pods keep the old file and only the provider's logs show errors. Alert on the provider's error metrics. If not, a new value may never arrive and nobody notices. For example, the vault can't be reached on Monday and the key changes on Tuesday. On Wednesday the pods still use the old key.
 - **A fixed `objectVersion`** keeps the old value, however many new versions appear. This is useful when you want to hold a value on purpose. It is a trap when you copy it from an example.
 
 ### Syncing to a Kubernetes Secret, and why to keep it rare
@@ -680,7 +696,11 @@ You can install it as a Helm chart or as an AKS extension. The CRD fields in thi
 
 When is it worth it? When settings must change **while running, across many services, without a deploy**. Also when the business wants **feature flags** aimed at chosen users. It can also be the shared store when the same settings serve AKS, Container Apps and App Service.
 
-When is it not worth it? When Git and Kustomize already give you configuration for each environment with review and history. A second source of truth for the same keys brings back the drift that CloudCart just removed. CloudCart's split is:
+"Then let's put all our settings there," says the checkout developer. "It even has a history."
+
+"Git has a history too, and a review," says Kiran. "If the same key is in both places, which one is right? I've just cleaned up 14 of those."
+
+A second source of truth for the same keys brings the drift back. CloudCart's split is:
 
 - **Git for configuration that changes with code.**
 - **App Configuration only for feature flags and a few operation switches** (like the payment timeout) that on-call must change in minutes. Every change is recorded in App Configuration's history.
@@ -806,7 +826,7 @@ These are CloudCart's checks, and the reason for each:
 
 **The everyday analogy:** airport security. Check-in, the scanner, the gate check and the cabin crew each catch some things that others missed. Nobody expects the scanner alone to stop everything.
 
-> **Boundary check:** scanners find only what they know. Your own tokens with no known format get past pattern matching. So the CI check blocks the **shape** (`kind: Secret` with values). It does not only search for the **content**.
+> **Boundary check:** scanners find only what they know. Your own tokens with no known format get past pattern matching. For example, a password made of three ordinary words looks like normal text. So the CI check blocks the **shape** (`kind: Secret` with values). It does not only search for the **content**.
 
 **Edge cases and exceptions:**
 
@@ -815,7 +835,7 @@ These are CloudCart's checks, and the reason for each:
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn which store fits which value, and which shortcuts cause trouble later.
+Of the 27 secrets that Sanjay found, 15 needed no store at all. Ask that question first, before you choose a place.
 
 **Think of it like this:** the best way to protect a spare key is not to have one. Removing a secret beats hiding it well.
 
@@ -843,6 +863,8 @@ Here you learn which store fits which value, and which shortcuts cause trouble l
 
 ### Hard boundaries and costs
 
+Kiran marks one row for the on-call guide, the CSI mount. "No vault, no new pods," she says. "I want to know that before the night, not during it."
+
 | Boundary | Detail |
 |---|---|
 | ConfigMap and Secret size | **1 MiB** each. Large files belong in Storage or the image. |
@@ -859,7 +881,7 @@ Here you learn which store fits which value, and which shortcuts cause trouble l
 
 ## AKS vs Azure Container Apps lens
 
-Container Apps gives you much less to manage here. This section compares the two, job by job.
+"Not every team needs all these parts," says Ritu. She's right.
 
 Container Apps gives you much less to manage for configuration and secrets:
 
@@ -1300,6 +1322,8 @@ AKSAudit
 
 ### Production checklist
 
+Watch the point about old credentials. People skip it when they're in a hurry, because "the new key is already there".
+
 - [ ] No `kind: Secret` with `data` or `stringData` is in any repository. CI blocks it, and the scanner decodes base64.
 - [ ] Every Azure service that accepts Entra tokens uses Workload Identity. No connection strings with keys are left.
 - [ ] One user-assigned identity per service per environment, linked to one service account, with data access roles at the smallest scope.
@@ -1315,7 +1339,7 @@ AKSAudit
 
 ## War stories
 
-These stories show that changing a secret is only half the job. The app and the network must also be ready.
+Three times, everything looked fine: a new file, healthy pods, a tidy setting. Look for the moment when somebody finds out.
 
 > [!IMPORTANT]
 > A new secret value doesn't help until the app reads it. Reload or restart the app after rotation.

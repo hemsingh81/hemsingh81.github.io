@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How CloudCart ended month-9 configuration drift by moving from push-based kubectl deployments to pull-based GitOps, covering the reconciliation loop, removing cluster-admin credentials from CI, repository structure with Kustomize overlays and Helm values, the AKS Flux v2 extension and the Argo CD extension, image automation, Argo Rollouts canaries with Gateway API traffic splitting, secrets that never sit in Git, multi-cluster delivery with Fleet Manager, and rollback by git revert.
 ---
 
-With GitOps, Git says what the cluster should look like. A program inside the cluster makes it match. This chapter shows how that stops surprise changes and makes rollback simple.
+You repaired it on Friday. You still remember the keys under your fingers. Now it's Tuesday, the old value is back, and you begin to doubt yourself. After this page, you can build a cluster that remembers better than you do: what should run, who changed it and why, and how to go back in minutes.
 
 ## Learning objectives
 
@@ -63,11 +63,11 @@ Other tools work around them:
 
 ## The cluster crisis
 
-A fixed problem comes back, and someone applies files from a laptop. Then nobody can say what is really running.
+At the end of this story, somebody asks a very small question about production. Before you read the answer, guess how long your own team would need for it.
 
 ### Month 9, Tuesday 12:15: the timeout that came back
 
-It is month 9, three weeks after the flash sale (short, sudden sale) from [Chapter 9](#k8s-autoscaling). The autoscaling fixes worked. But during the sale, people did what people do in an emergency: they fixed things by hand.
+It is month 9, four days after the second flash sale (short, sudden sale). The autoscaling fixes from [Chapter 9](#k8s-autoscaling) worked. But during the sale, people did what people do in an emergency: they fixed things by hand.
 
 At 19:20 that Friday, **Kiran**, the on-call lead, changed the payment provider timeout in `checkout-api`'s ConfigMap (a settings object) from 3 to 8 seconds, with `kubectl edit`. It stopped a wave of false payment failures. Everyone agreed it was the right choice. Nobody wrote it down in Git, because the weekend was so busy.
 
@@ -156,7 +156,7 @@ Kiran asks the question that everyone has in mind: "So next sale, when I need to
 
 ## Under the hood
 
-This section explains the pull model, the repository layout and the two main tools. Then it covers images, canaries, secrets, many clusters and rollback.
+Kiran's lost fix and Amit's old branch have one thing in common: something outside the cluster could write into it. So we start there.
 
 **Drift** means the cluster no longer matches what is in Git.
 
@@ -189,7 +189,7 @@ flowchart LR
 
 **In plain English:** with push, something outside the cluster signs in and makes changes. With pull, a program inside the cluster reads a list in Git and makes the changes itself. So nothing outside ever needs the keys.
 
-The example is not exact: a butler who finds a moved vase only puts it back. Flux also *removes* things that are not on the list (pruning). So a wrong list can empty a room.
+Be careful with one habit of the butler: Flux also *removes* things that are not on the list (pruning). So a wrong list can empty a room.
 
 #### Worked example: Kiran's timeout, both ways
 
@@ -222,7 +222,7 @@ Kubernetes is already built on control loops. The Deployment controller compares
 
 **An everyday example:** a gardener with a planting plan. Each morning she walks the garden with the plan in her hand. She plants what is missing, pulls up what is not on the plan, and straightens anything a visitor moved.
 
-If you want a new rose, you change the plan, not the garden. The example is not exact: she only straightens the plants on her plan. A garden statue that the plan never mentions is left alone.
+If you want a new rose, you change the plan, not the garden. And she only straightens the plants on her plan. A garden statue that the plan never mentions is left alone.
 
 In the same way, Flux ignores fields it never set.
 
@@ -316,7 +316,7 @@ NAP never adds five nodes, because the oversized requests last minutes, not days
 **Special cases and exceptions:**
 
 - **Immutable (unchangeable) fields.** A change to a Deployment's `selector` or a Job's template fails to apply, and the `Kustomization` shows `Ready=False`. `spec.force: true` lets Flux delete and recreate such objects. Use it for single objects and with care, because recreating means downtime.
-- **Git is down.** Fetching fails, the cluster stays on the last good version, and nothing is removed. Raise an alert when the source is old, not only when an apply fails.
+- **Git is down.** Fetching fails, the cluster stays on the last good version, and nothing is removed. For example, if Git is away for an hour at lunchtime, the shop goes on selling, only without new releases. Raise an alert when the source is old, not only when an apply fails.
 - **Admission says no.** If Azure Policy or Pod Security rejects an object, the whole apply reports the error. Run the same policies in CI, so a pull request fails before Flux does.
 
 > **Mini-challenge:** the base for `catalog-api` sets `replicas: 6`, and an HPA scales it between 6 and 40. It is 12:00 and the HPA wants 30. With a 5-minute interval, what happens to the replica count over the next 15 minutes?
@@ -359,7 +359,7 @@ After the change, Sanjay's open pen test item is closed. Before, "30 pipelines, 
 
 **An everyday example:** a hotel stops giving master keys to every delivery company. Deliveries now go to the front desk (Git). Only the housekeeper who lives in the building (Flux) has keys, and only for her own floors.
 
-The example is not exact: whoever can change the front desk's delivery list can still get anything carried upstairs. So the repository needs as much care as the keys did.
+But whoever can change the front desk's delivery list can still get anything carried upstairs. So the repository needs as much care as the keys did.
 
 > **Boundary check:** GitOps does not remove power. It moves it. The most valuable things are now the `main` branch of `platform-config`, the rights of the Flux controllers and the break-glass group. A hacked `infra` sync account is cluster-admin with another name.
 
@@ -466,7 +466,7 @@ CloudCart's rules for overlays:
 
 - Image tags are set with Kustomize's `images:` field in the overlay, never by editing the base.
 - Values that differ per environment (host names, Key Vault names, client IDs) go in a small patch or a generated ConfigMap, never in copied manifests.
-- You must be able to **review the difference between staging and production at a glance**: `diff apps/overlays/staging apps/overlays/production` should fit on one screen. The month 9 audit found 63 unplanned differences. They came from copies, not from patches.
+- You must be able to **review the difference between staging and production at a glance**: `diff apps/overlays/staging apps/overlays/production` should fit on one screen. For example, a payment timeout of 8 seconds in one and 3 in the other is one line, and even a tired person sees it. The month 9 audit found 63 unplanned differences. They came from copies, not from patches.
 
 #### Helm charts with values
 
@@ -615,7 +615,7 @@ Be careful about two things. Use **unique tags that never change** (date plus bu
 
 **An everyday example:** a library's catalogue. A new book on the shelf is not "in the library" until the catalogue lists it. Image automation is the librarian who adds new books to the staging catalogue automatically.
 
-The production catalogue changes only when a person signs for it. The example is not exact: the librarian trusts the label on the book. If a tag is moved to a different image, the catalogue still reads the same. So tags must never change.
+The production catalogue changes only when a person signs for it. But the librarian trusts the label on the book. If a tag is moved to a different image, the catalogue still reads the same. So tags must never change.
 
 **Special cases and exceptions:**
 
@@ -661,7 +661,7 @@ sequenceDiagram
 
 **An everyday example:** a restaurant tries a new menu. One table in twenty gets it for one evening. If those guests send food back, the kitchen returns to the old menu before the big crowd arrives.
 
-The example is not exact: guests complain out loud. Software does not. You only learn what your metrics measure.
+But guests complain out loud, and software doesn't. You only learn what your metrics measure.
 
 So a version that returns fast, polite, *wrong* answers passes a 5xx check.
 
@@ -685,7 +685,7 @@ Metrics, SLOs (service level targets) and alerts are covered in the [Observabili
 
 > **Watch out!** Canaries test **code**, not **data**. Both versions use the same database. So a change to the database structure (schema) must work with the old version too, before the canary starts (expand, migrate, contract). See [the database section of the Services deployments chapter](#services-deployments/h-the-database-where-zero-downtime-goes-to-die).
 
-> **Boundary check:** a canary judges only what it measures, and only during the time it measures. Slow memory leaks, jobs that run at midnight and bugs that hit only 0.1% of baskets will pass a 10-minute 5xx check. It makes the damage from clear failures smaller. It does not prove that a release is correct.
+> **Boundary check:** a canary judges only what it measures, and only during the time it measures. Slow memory leaks, jobs that run at midnight and bugs that hit only 0.1% of baskets will pass a 10-minute 5xx check. For example, a pod that needs six hours to fill its memory looks perfectly healthy after ten minutes. A canary makes the damage from clear failures smaller. It does not prove that a release is correct.
 
 **Special cases and exceptions:**
 
@@ -726,7 +726,11 @@ CloudCart's choices, best first:
 2. **A reference in Git, the value in Key Vault.** A `SecretProviderClass` (Key Vault CSI driver, with rotation, meaning regular replacement) is in Git. The secret never is. This covers the payment provider's API key.
 3. **Encrypted in Git, only if there is no other way.** Files encrypted with SOPS are decrypted by the kustomize-controller, using a key in Key Vault. The controller signs in with workload identity. This is useful for first-setup values in `infra`. It works, but every encrypted secret is still a secret with no plan for replacing it. So CloudCart keeps fewer than five.
 
-There is a simple test. Say the config repository was made public by mistake tomorrow. Would you need to change any secret? The answer should be "no".
+Sanjay has a simple test for the whole list. "Imagine that our config repository is public tomorrow, by mistake," he says. "Which secrets must we change?"
+
+Amit thinks for a long time. "None?"
+
+"Then we've done it right."
 
 **An everyday example:** a recipe says "a pinch of saffron from the locked cupboard". Anyone can read the recipe, but only the cook with the key can follow it. A plain Secret in Git is a recipe with the saffron taped to the page.
 
@@ -768,11 +772,15 @@ How CloudCart divides the work:
 - **Fleet resource placement** sends out the few things that must be **the same everywhere** from one hub that Flux manages. This is the `platform-shared` namespace with network policies, PriorityClasses and the headroom deployment.
 - **Fleet update runs** upgrade Kubernetes and node images in stages. So the West Europe cluster upgrades only after UK South has run well for a week.
 
-Do not create two sources of truth that compete. An object should be placed by Fleet *or* synced by a member's Flux, never both.
+"Can't we do both, to be safe?" asks Amit. "Fleet sends the network policy, and our own Flux keeps a copy."
+
+"Then one policy has two bosses," says Ritu. "What happens on the day when they disagree?"
+
+So an object is placed by Fleet *or* synced by a member's Flux, never both. For example, the headroom deployment comes from Fleet, so no member's path in Git may hold a second one.
 
 **An everyday example:** a restaurant chain. Head office sends the same food safety poster to every branch (resource placement), and plans kitchen repairs one branch at a time (update runs). Each branch still writes its own specials board (member Flux).
 
-The example is not exact: a poster is copied once, but placement keeps checking. So a branch that tears it down gets another one.
+But a poster is put up once, and placement keeps checking. So a branch that tears it down gets another one.
 
 > **Boundary check:** Fleet places objects and puts upgrades in order. It is not a release check for app changes. A bad network policy placed with `PickAll` reaches every cluster that serves customers as fast as Fleet can deliver it. So test it in staging through the same placement first.
 
@@ -799,7 +807,11 @@ sequenceDiagram
   Note over I,GH: about 2 minutes from merge to stable, with a full audit trail
 ```
 
-That is the three-minute path Kiran asked for. A webhook **Receiver** removes the wait for the next interval. A ready-made "revert" pull request template, approved by the on-call, removes the wait for a reviewer.
+"Two minutes after the merge," Kiran reads. "But who approves it for me at 19:20?"
+
+"You do," says Ritu. "For a revert, there's a ready-made pull request template, and the on-call may approve it."
+
+And a webhook **Receiver** removes the wait for the next interval. That is the three-minute path that Kiran asked for.
 
 Here is what `git revert` does **not** undo. CloudCart's runbook (written steps) lists them:
 
@@ -824,7 +836,7 @@ The only proper exception is Argo Rollouts' own automatic stop during a canary. 
 
 ## Boundaries, trade-offs and anti-patterns
 
-GitOps fits some things well and others badly. This section helps you draw the line.
+A loop that puts everything back is wonderful, until it puts back something that you changed on purpose. So decide early what belongs in it.
 
 **Think of it like this:** a shared recipe book works if everyone cooks from it. Private notes in one kitchen soon break it.
 
@@ -841,6 +853,10 @@ GitOps fits some things well and others badly. This section helps you draw the l
 
 ### When NOT to use it
 
+"My test cluster lives until five o'clock," says Amit. "Does it need a butler too?"
+
+"No," says Ritu. "Only a house where people stay."
+
 - **Azure resources.** Key Vaults, SQL databases and VNets (private networks) belong to Bicep or Terraform pipelines ([the IaC chapter](#az-iac)). You can manage Azure resources with controllers inside the cluster, but it hides Azure changes behind Kubernetes and ties their lifecycles together.
 - **Short experiments.** A test cluster that you will throw away after one afternoon does not need a sync loop.
 - **Secrets as values.** Git holds references, not secrets.
@@ -850,16 +866,14 @@ GitOps fits some things well and others badly. This section helps you draw the l
 ### Hard boundaries and costs
 
 - **The config repository becomes production.** Its branch protection, CODEOWNERS and reviewer list are now your system for controlling changes.
-- **Syncing has a delay.** The interval (or a webhook), then the apply, then the health checks. Include this when you plan "time to production".
+- **Syncing has a delay.** The interval (or a webhook), then the apply, then the health checks. For example, with a 5-minute interval and no webhook, a merge at 12:00 may sit there until almost 12:05. Include this when you plan "time to production".
 - **Pruning is dangerous.** A wrong path or a deleted folder deletes live objects. Turn off pruning on objects that hold data, and on CRDs.
-- **Order is your job.** CRDs before custom resources, namespaces before apps. Use `dependsOn` and layers, or the first install fails.
+- **Order is your job.** CRDs before custom resources, namespaces before apps. Use `dependsOn` and layers, or the first install fails. For example, a `Rollout` for `checkout-api` can't be created before the cluster knows what a `Rollout` is.
 - **Two owners of one field means a fight.** Leave `replicas` to the autoscaler. Never let Fleet placement and a member's Flux both manage one object.
 - **Emergencies need a fast route.** Without a quick way to revert and a written way to suspend, people will go around GitOps under pressure, and drift returns.
 - **Check the Argo CD extension's support status** in the current docs before you make it your standard.
 
 ## AKS vs Azure Container Apps lens
-
-Container Apps has no GitOps controller inside it. This section shows how releases work there instead.
 
 Azure Container Apps (ACA) has **no GitOps controller to install inside the environment**, because there is no cluster API to sync against. It releases by **pushing through Azure Resource Manager**. A pipeline, `az containerapp update` or Bicep creates a new **revision** (version of the app).
 
@@ -1301,6 +1315,10 @@ kubectl argo rollouts get rollout checkout-api -n checkout --watch
 
 ### Production checklist
 
+"Why do we practise the revert every month?" asks Amit. "It's one command."
+
+"Walking down the stairs is easy too," says Kiran. "We still practise the fire alarm."
+
 - [ ] No CI pipeline holds a kubeconfig. Local accounts are disabled. People are read-only unless they use break-glass.
 - [ ] `platform-config` has branch protection, CODEOWNERS for each folder and required reviews.
 - [ ] Infra and apps are separate `Kustomization`s, and apps `dependsOn` infra.
@@ -1318,7 +1336,7 @@ kubectl argo rollouts get rollout checkout-api -n checkout --watch
 
 ## War stories
 
-Read how a folder rename deleted a namespace, and how two owners of one setting fought each other.
+In each of these stories, Flux did exactly what it was told. Look for the person who didn't know what they had told it.
 
 > [!WARNING]
 > Pruning deletes things that disappear from Git. Check a renamed path carefully before you merge.

@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Twenty-two practical AKS questions. They cover Azure CNI Overlay, Cilium, IP planning, kubenet retirement, kube-proxy modes, CoreDNS ndots, Gateway API, the ingress-nginx migration, AGC, cert-manager, Workload ID, Key Vault CSI, network policies, PSA, Entra RBAC, HPA, KEDA, VPA, NAP, PDBs, Flux, Argo CD, Kustomize, Helm and Gateway API canaries, each with a CloudCart answer and 3 a.m. follow-ups.
 ---
 
-This page holds twenty-two interview questions on networking, identity, safety, scaling and delivery. They go one level deeper than the basics, into design choices and failures.
+On a quiet evening, you lock every door that nobody needs. It's a good step, and everybody agrees. The next morning, somebody stands outside who should be in.
+
+After these twenty-two questions, you can bring networking, identity, scaling and releases into production in small steps. And before each step, you can say who might stand outside.
 
 ## Learning objectives
 
@@ -35,6 +37,10 @@ The questions cover:
 ## How to use this tier
 
 ### How answers are scored
+
+"Then we simply move to Cilium," says the candidate.
+
+Ritu writes down the word "simply". "On which evening? And how do you get back?"
 
 | What they score | What it sounds like when you get it right |
 |---|---|
@@ -84,6 +90,14 @@ Keep the [AKS and kubectl cheat sheet](#k8s-cheatsheet) open, with its guides fo
 ---
 
 ## Pod networking
+
+"A /24 has 256 addresses," says the candidate. "That's plenty for our nodes."
+
+"For how many?" asks Ritu.
+
+"Two hundred, perhaps?"
+
+Ritu holds up eight fingers.
 
 ### Q17. Azure CNI vs Azure CNI Overlay vs Azure CNI Powered by Cilium: how do you choose?
 
@@ -428,7 +442,7 @@ sequenceDiagram
   U-->>P: answer, finally
 ```
 
-That is five queries for one name. With IPv4 and IPv6 lookups at the same time, it is often ten.
+That is five queries for one name. With IPv4 and IPv6 lookups at the same time, it is often ten. For example, a request that calls three outside services can start with thirty lookups.
 
 **CloudCart's month-3 symptom:** CoreDNS was answering about 9,000 queries a second, mostly `NXDOMAIN` ("no such name"). The cluster served only about 1,200 requests a second. About 1 in 2,000 `catalog-api` requests took just over 5 seconds, all of it before the SQL connection opened. The causes:
 
@@ -495,6 +509,14 @@ So unexplained 5-second delays point to DNS. A node-local cache, resolver option
 
 ## Ingress, Gateway API and TLS
 
+"The old proxy still works," says the candidate. "Why should we touch it?"
+
+"Somebody finds a hole in it tomorrow," says Sanjay. "Who repairs it?"
+
+"Nobody, any more."
+
+"So it works until tomorrow."
+
 ### Q22. Ingress vs Gateway API: what's the difference, and why is the industry moving?
 
 > **The idea:** Ingress describes very little, so each product added its own extras. Gateway API builds more into the standard and splits it by owner.
@@ -513,7 +535,7 @@ Header matching, traffic **weights**, mirroring (copying traffic), redirects and
 
 Ingress is **one shared whiteboard** in an office lobby. Every team writes its own directions in its own short form, and sometimes rubs out someone else's. Gateway API is a **building directory with locked panels**.
 
-The building managers own the frame and the doors. Each tenant owns its own panel, and can only add its name where the managers allow.
+The building managers own the frame and the doors. Each tenant owns its own panel, and can only add its name where the managers allow. For example, the loyalty squad can change its own route, but not the certificate of the whole shop.
 
 ```mermaid
 flowchart TB
@@ -805,7 +827,7 @@ sequenceDiagram
 
 The certificate expired at midnight going into a Saturday. The web shop used a different certificate that renewed itself, so it kept working. The mobile apps failed with TLS errors.
 
-Kiran was paged at 07:42. Mobile traffic recovered at 10:22, after someone bought and uploaded a new certificate by hand. That was about 7.5 hours of partial outage, with an illustrative £60,000 of lost and delayed orders. Nobody was careless. The system depended on someone remembering.
+Kiran was paged at 07:42. Mobile traffic recovered at 10:22, after someone bought and uploaded a new certificate by hand. That was more than ten hours of partial outage, with an illustrative £60,000 of lost and delayed orders. Nobody was careless. The system depended on someone remembering.
 
 The fix:
 
@@ -886,6 +908,14 @@ Also check ACME rate limits if someone has been retrying again and again.
 ---
 
 ## Identity and secrets
+
+"Where does the pod keep its password?" asks Sanjay.
+
+"In Key Vault," says the candidate.
+
+"And what does it show at the door of Key Vault?"
+
+"Another password?" The candidate starts to smile. "Then I need another vault."
 
 ### Q26. How does Workload ID work? Walk through the token exchange.
 
@@ -1101,6 +1131,10 @@ Keep a small "sync" pod that mounts the TLS items. Or let cert-manager or the Ga
 
 ## Isolation and access
 
+"I'd block everything tonight," says the candidate.
+
+"Very safe," says Sanjay. "And how does checkout look up an address tomorrow morning?"
+
 ### Q28. Network policies: what's the default, and how do you roll out default-deny without an outage?
 
 > **The idea:** At first every pod can talk to every pod. Learn the real traffic before you block the rest.
@@ -1188,7 +1222,7 @@ Outgoing traffic to Azure services (Private Endpoints in the VNet) uses `ipBlock
 > 🔗 **Deep dive:** splitting the network as a Zero Trust control is in [Security: NSGs, ASGs and segmentation](#sec-zero-trust/h-nsgs-asgs-and-segmentation). The IMDS attack is in [Security Q36](#sec-interview-tier2/h-q36-what-is-ssrf-and-why-is-the-azure-instance-metadata-service-the-classic-target).
 
 **What great candidates add:**
-- NetworkPolicies work at **L3/L4** (IP and port) and **add up**. The core API has no "deny" rule, only "allow". Cilium's own policies and ACNS add L7 and domain name rules.
+- NetworkPolicies work at **L3/L4** (IP and port) and **add up**. The core API has no "deny" rule, only "allow". For example, one policy lets the Gateway in, and a second one lets `basket` in. Then both may come in. Cilium's own policies and ACNS add L7 and domain name rules.
 - `namespaceSelector` and `podSelector` in the **same** `from` item mean AND. In **separate** items, they mean OR. One indentation mistake opens or closes whole namespaces.
 
 **Red flags:**
@@ -1418,6 +1452,10 @@ The shared admin certificate could not be cancelled without rotating the cluster
 
 ## Scaling pods, nodes and events
 
+"The CPU is low," says the candidate. "So we have enough pods."
+
+"Yesterday I stood in a long queue at the post office," says Vikram. "Nobody in it was busy, either."
+
 ### Q31. HPA vs KEDA vs VPA: what does each scale, and when do they fight?
 
 > **The idea:** One changes the number of pods and another changes their size. Trouble starts when two tools react to the same signal.
@@ -1477,7 +1515,7 @@ behavior:
 > 🔗 **Deep dive:** the main rule for the HPA `behavior` block is in [System Design: AKS HPA behaviour](#sd-scaling/h-aks-the-hpa-behavior-block-is-where-the-golden-rule-lives). Autoscaling theory is in [System Design: autoscaling](#sd-scaling/h-autoscaling-a-thermostat-for-servers). [Chapter 9](#k8s-autoscaling) is the full flash sale story.
 
 **What great candidates add:**
-- HPA's use percentage is **use ÷ request**. Wrong requests give wrong scaling. A request that is too high makes 30% look idle.
+- HPA's use percentage is **use ÷ request**. Wrong requests give wrong scaling. A request that is too high makes 30% look idle. For example, a pod uses 300m and asks for 1000m, so the HPA sees 30%. With a request of 400m, the same pod is at 75%.
 - VPA in `Auto` or `Recreate` mode restarts pods to apply new requests. With in-place resize (GA in 1.35), newer VPA versions can update without a restart. Check the current VPA docs for the mode names on your version.
 - Pod scaling only works if there are **nodes** for the pods. HPA and KEDA are half the story. Q33 is the other half.
 
@@ -1781,6 +1819,10 @@ kubectl get pdb -A -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,
 
 ## GitOps and delivery
 
+"I repaired it at night, with one command," says the candidate. "A minute later, it was broken again."
+
+"Good," says Ritu. "And who repaired your repair?"
+
 ### Q35. GitOps with Flux vs Argo CD: how do they work, and how do you choose?
 
 > **The idea:** Both tools keep the cluster matching Git from inside the cluster. They differ mostly in how you work with them.
@@ -1994,6 +2036,10 @@ That takes minutes. If it is a false alarm (test data), a bypass with a written 
 
 ---
 
+"Five percent of the customers get the new version," says the candidate. "If it's bad, we'll see it."
+
+"At three in the morning?" asks Vikram. "How many customers is that?"
+
 ### Q38. How do you run a canary release with Gateway API, and roll back automatically?
 
 > **The idea:** Send a little real traffic to the new version and watch it. Weights in the route let you go forward or back quickly.
@@ -2052,7 +2098,7 @@ The rollback takes seconds, and nobody needs to be awake.
 
 **What great candidates add:**
 - Weights apply **per request**. A user with a session may jump between versions. Make versions work together (change the database and API by expanding first and removing later), or use header or cookie matching to keep a user on one version.
-- 5% of low traffic at 3 a.m. proves nothing statistically. The analysis needs a **minimum number of requests**, not only a time window.
+- 5% of low traffic at 3 a.m. proves nothing statistically. For example, of 40 requests, the canary gets two. The analysis needs a **minimum number of requests**, not only a time window.
 - Measure the canary **separately**: metrics per backend from the Gateway, or a version label on app metrics. Mixed metrics hide a bad canary.
 
 **Red flags:**
@@ -2077,6 +2123,12 @@ Tell the GitOps tool to ignore those fields. Server-side apply records who owns 
 ---
 
 ## Rapid-fire round
+
+"NAP, NPM, PDB, PSA," says the candidate. "Do I need all these letters?"
+
+"Tell me what the thing does," says Ritu. "Then I'll tell you the letters."
+
+"One adds nodes. One is a network policy engine that retires. One stops a drain that takes too many pods. And one checks new pods."
 
 | Question | One-line answer |
 |---|---|

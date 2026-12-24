@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: One page to keep open on call and in design reviews, with kubectl by task, az aks commands, a pod status decoder, probe and resource rules, the termination sequence, CNI, ingress and autoscaler choosers, Pod Security levels, an AKS vs Container Apps matrix and rules of thumb.
 ---
 
-This page is a quick reference for working with AKS. Use it to find a command, read a pod status or make a choice. The chapters explain the reasons behind each line.
+You type `kubectl`, and the cursor blinks. You know exactly what you want to find out. Only the next word is missing. After one look at this page, you have the command, the meaning of a pod status, or the choice that fits. The reasons behind each line are in the chapters.
 
 ## Learning objectives
 
@@ -67,7 +67,7 @@ Start with your question in the first column. Then follow the link to that secti
 
 ## Versions, tiers and dates
 
-This table lists versions, tiers and dates that affect your choices.
+Look for the two bold dates in the second column. One is a deadline, and the other has already passed.
 
 > [!IMPORTANT]
 > These values were true at the time of writing. Check the current docs before you act on them.
@@ -95,7 +95,7 @@ This table lists versions, tiers and dates that affect your choices.
 | Workload Identity | GA since April 2023 | Pod-managed identity is deprecated | [Ch 6](#k8s-secrets-config), [Ch 8](#k8s-security) |
 | Flux v2 extension | GA (`microsoft.flux`) | Argo CD extension: GA date not confirmed, check the current docs | [Ch 10](#k8s-gitops) |
 
-AKS releases new minor versions often, so upgrades feel like they never stop. Each version gets about one year of community support on AKS. Upgrade your cluster at least two or three times a year, or it falls out of support:
+AKS releases new minor versions often, so upgrades feel like they never stop. Each version gets about one year of community support on AKS. Upgrade your cluster at least two or three times a year, or it falls out of support. For example, a cluster on 1.35 must move on before the end of March 2027:
 
 ```mermaid
 timeline
@@ -111,8 +111,6 @@ timeline
 ```
 
 ## kubectl by task
-
-These commands are grouped by the question you're asking. Replace CloudCart's names with your own.
 
 Every command here uses CloudCart's names. Replace them with your own.
 
@@ -333,8 +331,6 @@ kubectl get deploy -n basket basket-api -o yaml | kubectl neat       # plugin: s
 
 ## az aks commands
 
-These commands create and manage an AKS cluster. Option names can change, so check the help on your own CLI.
-
 Option names change between Azure CLI versions, and some below are new. Treat each block as the outline of the command. Check `az aks <command> --help` on your CLI before you run it.
 
 ### Create CloudCart's baseline cluster
@@ -491,7 +487,9 @@ az aks show -g rg-cloudcart-prod-uks -n aks-cloudcart-prod-uks \
 
 ## Pod status decoder
 
-Use this when a pod isn't running well. It turns a status or exit code into likely causes.
+"It says `Running`," says Amit. "So why does nobody get an answer?"
+
+"Look one column to the left," says Kiran. "`0/1`. It's running, but it isn't ready for guests."
 
 A pod has a **phase** (Pending, Running, Succeeded, Failed, Unknown). Each container in it has a **state** (Waiting, Running, Terminated) with a **reason**. The STATUS column in `kubectl get pods` shows whichever tells you the most. So it mixes phases (`Pending`) with reasons (`CrashLoopBackOff`).
 
@@ -540,7 +538,7 @@ stateDiagram-v2
 
 ### Exit codes
 
-Codes above 128 mean "killed by a signal". Subtract 128 to get the signal number.
+Codes above 128 mean "killed by a signal". Subtract 128 to get the signal number. For example, 137 - 128 = 9, and signal 9 is SIGKILL.
 
 | Exit code | Meaning | What to check |
 |---|---|---|
@@ -561,7 +559,7 @@ Codes above 128 mean "killed by a signal". Subtract 128 to get the signal number
 
 ### Pending reasons
 
-Read the `FailedScheduling` event in `kubectl describe pod`. It tells you, for each node, why the scheduler said no.
+Read the `FailedScheduling` event in `kubectl describe pod`. It tells you, for each node, why the scheduler said no. For example, a node has 4 cores, and 3.9 of them are requested. It says no to a pod that asks for half a core, even if all its other pods are asleep.
 
 | Event message contains | Meaning | Fix |
 |---|---|---|
@@ -598,9 +596,7 @@ A tainted `system` pool and requests on every container made it impossible to ha
 
 ## Probe rules
 
-A **probe** is a health check. This section shows what each of the three probes should and shouldn't check.
-
-There are three probes, and each asks a different question. Mixing them up caused CloudCart's month 2 storm of `CrashLoopBackOff` restarts.
+A **probe** is a health check. There are three probes, and each asks a different question. Mixing them up caused CloudCart's month 2 storm of `CrashLoopBackOff` restarts.
 
 | Probe | The question it answers | On failure | Check | Never check |
 |---|---|---|---|---|
@@ -656,8 +652,6 @@ readinessProbe:
 
 ## Resource rules
 
-Requests reserve room for a container, and limits cap what it can use.
-
 **Requests** are what the scheduler sets aside for a container. **Limits** are the maximum that the kernel allows. They do completely different jobs.
 
 | | CPU | Memory |
@@ -666,6 +660,10 @@ Requests reserve room for a container, and limits cap what it can use.
 | **Limit** | A time budget (CFS quota). When the container uses it all, it is **slowed** (throttled) until the next period | A hard maximum. Go over it and the kernel **kills** the process (`OOMKilled`, 137) |
 | **Too low** | Slow under load; the slowing shows up in p99 latency | Restarts, often at the worst moment |
 | **Too high** | Wasted nodes; pods stay `Pending` while CPU sits idle | Wasted nodes; fewer pods per node |
+
+"So over the CPU limit I'm slow, and over the memory limit I'm out?" asks Amit.
+
+"That's the whole table," says Kiran.
 
 The QoS class (quality of service) comes from requests and limits. It decides which pods are removed first when a node runs short:
 
@@ -707,8 +705,6 @@ resources:
 ```
 
 ## The termination sequence
-
-This explains why a rollout can drop connections, and how to stop it.
 
 A pod is deleted during a rollout, a scale-in or a drain. Then two things start **at the same time**:
 
@@ -762,6 +758,8 @@ spec:
 | **SIGTERM handling in the app** | Stops taking new work and finishes the work already started | The ASP.NET Core host does this; set its shutdown timeout below the grace period |
 | **`terminationGracePeriodSeconds`** | The total time allowed for preStop plus app shutdown | Default 30 seconds; the preStop time counts as part of it |
 
+For example, with a pause of 10 seconds and a grace period of 45, the app has 35 seconds to finish its work.
+
 > **Watch out!** The older fix, `exec: { command: ["sleep", "10"] }`, needs a `sleep` program and usually a shell. Chiselled images have neither. So the hook fails and the timing problem returns. Use the built-in `sleep` action if your cluster version supports it. Check the current docs for its status on your version.
 
 > **Interview tip:** This race is the subject of the hardest question in [Tier 3](#k8s-interview-tier3). The question is about a burst of `502` errors during every rolling deployment, even though readiness probes pass. A strong answer:
@@ -771,15 +769,15 @@ spec:
 
 ## CNI chooser
 
-The **CNI** is the network plugin. Use this to pick where pod addresses come from.
-
-The CNI decides where pod IP addresses come from. This one choice decides:
+The **CNI** (the network plugin) decides where pod IP addresses come from. This one choice decides:
 
 - how many pods you can run;
 - whether anything outside the cluster can reach a pod directly;
 - how much of your VNet (virtual network) the cluster uses.
 
-It's very hard to change later. That is why Manoj's month 3 migration took six weeks.
+"Can't we change it later?" asks Amit.
+
+"We did, in month 3," says Manoj. "It took six weeks. Choose slowly."
 
 ```mermaid
 flowchart TD
@@ -882,9 +880,7 @@ Each Gateway API resource in one sentence:
 
 ## Autoscaler comparison
 
-Each autoscaler answers a different question. This table shows what each one changes and how fast.
-
-There are five autoscalers, and each answers a different question. CloudCart's flash sale in month 8 needed four of them working together.
+There are six tools here, and each answers a different question. CloudCart's flash sale in month 9 went well because several of them worked together. Compare the reaction times first: some need seconds, others minutes or even days.
 
 | Autoscaler | Scales | On what signal | Typical reaction time | Scale to zero? | On AKS |
 |---|---|---|---|---|---|
@@ -930,7 +926,7 @@ gantt
   Queue drains :c1, after a3, 240s
 ```
 
-> **Aha!** KEDA creates pods fast. It can't create nodes fast. Three things together won the flash sale:
+> **Aha!** KEDA creates pods fast. It can't create nodes fast. Three things together won the month 9 flash sale:
 > - KEDA watching queue length;
 > - NAP choosing node sizes;
 > - small images from [Chapter 1](#k8s-containers) that start in seconds instead of minutes.
@@ -1006,7 +1002,9 @@ securityContext:
 
 ## AKS vs ACA quick matrix
 
-This is a short comparison of the two platforms, point by point.
+"Which column is the better one?" asks a new team lead.
+
+"Neither," says Vikram. "Which row do you need?"
 
 Vikram's month 10 debate compared the two platforms on 12 points. The short version:
 
@@ -1052,7 +1050,7 @@ CloudCart's rule in one line: **use ACA by default for new workloads. Use AKS on
 
 ## Rules of thumb
 
-These are short rules to check before a design or a release.
+Don't learn them by heart. Before a design or a release, take the group that fits, and ask at every line: is this true for us?
 
 **Images and containers**
 
@@ -1103,7 +1101,7 @@ These are short rules to check before a design or a release.
 
 31. Scale on the signal that shows the coming work: queue length for workers, not CPU.
 32. KEDA adds pods in seconds. Nodes still take minutes. For known busy times, keep spare room or placeholder pods.
-33. Limit the number of copies to what your database's connection limit can handle.
+33. Limit the number of copies to what your database's connection limit can handle. For example, 500 workers with 5 connections each need 2,500.
 34. If it isn't in Git, it isn't real. Flux keeps the cluster matching Git, and people review pull requests.
 35. Choose ACA when the team needs containers, not Kubernetes. Choose AKS when you need what only the Kubernetes API gives you, and you have people to run it.
 

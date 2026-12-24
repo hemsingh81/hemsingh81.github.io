@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Sixteen basic Kubernetes questions. They cover what a container really is, namespaces, cgroups, image layers, pods, workload controllers, Service types, probes, requests, limits, QoS, ConfigMaps, Secrets, labels, namespaces, kubectl debugging, the pod status decoder and the control plane, each with a CloudCart answer and 3 a.m. follow-ups.
 ---
 
-This page holds sixteen basic Kubernetes interview questions with full answers. Practise them to show that you understand how things work, not just their names.
+"The service doesn't answer. What do you do?" "I restart it," says almost everybody, and it takes two seconds. The interviewer nods and asks: "And why would that help?"
+
+After these sixteen questions, you can say what really happens behind the words pod, probe and limit. And you can find out why a pod is broken before you touch it.
 
 ## Learning objectives
 
@@ -50,7 +52,7 @@ Every full answer uses **CloudCart**. It is a grocery marketplace in the UK and 
 
 ### The answer framework
 
-Use the same five steps for almost every question:
+Use the same five steps for almost every question. Step 3 is the one that people leave out: what do you see in the terminal when a pod reaches its memory limit?
 
 ```mermaid
 flowchart TB
@@ -69,6 +71,12 @@ flowchart TB
 | **Tier 1 (this page)** | Q1–Q16 | Containers, pods, Services, probes, resources and the control plane |
 | [Tier 2](#k8s-interview-tier2) | Q17–Q38 | CNI, Gateway API, Workload ID, Key Vault CSI, policies, KEDA, NAP and GitOps |
 | [Tier 3](#k8s-interview-tier3) | Q39–Q56 | Investigations, upgrades with no downtime, multi-cluster disaster recovery and AKS vs ACA |
+
+"Which of these would you repair first?" asks Ritu.
+
+"The Secrets in Git," says the candidate. "That sounds the worst."
+
+"It's bad. But look at the top right corner. What hurts every week *and* takes the whole site down?"
 
 ```mermaid
 quadrantChart
@@ -96,6 +104,12 @@ Keep the [AKS and kubectl cheat sheet](#k8s-cheatsheet) open while you practise.
 ---
 
 ## Containers and images
+
+"A container is a small machine," says the candidate.
+
+"Good," says Vikram. "Then where is its kernel?"
+
+The candidate looks at the ceiling. It isn't there, either.
 
 ### Q1. What is the difference between a container and a virtual machine?
 
@@ -398,6 +412,12 @@ Low-priority placeholder pods hold the space, so a new pod lands on a node that 
 
 ## Pods and workloads
 
+"How many containers do you put into one pod?" asks Ritu.
+
+"As many as fit," says the candidate.
+
+"The catalogue needs ten copies tonight, and the basket needs two. And now?"
+
 ### Q4. Pod vs container: why does Kubernetes schedule pods, not containers?
 
 > **The idea:** Some programs must live together on one machine and share an address. The pod is the wrapper that keeps them together.
@@ -578,6 +598,12 @@ You create a new Deployment with the right selector, move the traffic, then dele
 
 ## Services and discovery
 
+"The pod has an IP address," says the candidate. "Why don't we just call it?"
+
+"Do that," says Ritu. "And tomorrow, after the rollout?"
+
+"Then it has a new one. Who tells the others?"
+
 ### Q6. What are the Service types, and how does traffic actually reach a pod?
 
 > **The idea:** Pods come and go, so callers need one stable address. The Service type says who can reach that address.
@@ -629,7 +655,7 @@ spec:
       targetPort: http                      # the named containerPort, 8080
 ```
 
-**What "ready" means here:** only pods that pass their **readiness probe** (health check) count as ready endpoints. This links to Q9: a pod that is alive but not ready gets no Service traffic.
+**What "ready" means here:** only pods that pass their **readiness probe** (health check) count as ready endpoints. This links to Q9: a pod that is alive but not ready gets no Service traffic. For example, a new `basket-api` pod that is still warming up shows `Running`, and no customer reaches it yet.
 
 **`externalTrafficPolicy`:** there are two settings.
 
@@ -920,7 +946,7 @@ containers:
 
 Then "slow" becomes "503 everywhere", which may be worse than giving reduced answers. CloudCart's rule has two parts. Readiness checks **local** readiness, plus dependencies that one pod **alone** might lose (its own connection pool).
 
-When a shared dependency fails, the app keeps working with fewer features.
+When a shared dependency fails, the app keeps working with fewer features. For example, customers can still look through the catalogue while new orders wait for the database.
 
 > 🔗 **Deep dive:** the pattern is [Design Patterns: Health Endpoint Monitoring](#dp-ops-security/h-pattern-health-endpoint-monitoring) and [Design Patterns Q17](#dp-interview-junior/h-q17-what-is-health-endpoint-monitoring-and-what-s-the-difference-between-liveness-and-readiness). There is a well-known problem: "502s during every rollout although readiness passes". It is a question in [Tier 3](#k8s-interview-tier3).
 
@@ -1038,11 +1064,15 @@ In the morning I take a memory dump from a pod near the limit (with `dotnet-dump
 
 **Interviewer follow-up:** *Pods are Pending with "Insufficient cpu", but `kubectl top nodes` shows nodes at 20% CPU. Explain.*
 
-**Answer:** The scheduler places pods by **requests**, not by real use. The nodes are fully **reserved** but mostly idle, because requests are much higher than real use. The short-term fix is the cluster autoscaler or NAP adding nodes.
+**Answer:** The scheduler places pods by **requests**, not by real use. For example, two pods that each ask for 2 cores fill a node with 4 free cores, even if both sleep all day. The nodes are fully **reserved** but mostly idle, because requests are much higher than real use. The short-term fix is the cluster autoscaler or NAP adding nodes.
 
 The real fix is to set requests from usage data. VPA (Vertical Pod Autoscaler) in recommendation mode (Tier 2, Q31) helps, and can halve the number of nodes.
 
 ---
+
+"Then I leave the requests out," says the candidate. "And every pod fits!"
+
+"They all fit," says Vikram. "And when the memory is full, who has to leave first?"
 
 ### Q11. What are the QoS classes, and who gets evicted or OOM-killed first?
 
@@ -1054,7 +1084,7 @@ The real fix is to set requests from usage data. VPA (Vertical Pod Autoscaler) i
 - **Burstable:** at least one request or limit is set, but it is not Guaranteed.
 - **BestEffort:** nothing is set.
 
-When a node runs low on memory, the **kubelet evicts** (removes) pods that use more than they requested first. It ranks them by priority and by how far over their request they are. So BestEffort pods go first.
+When a node runs low on memory, the **kubelet evicts** (removes) pods that use more than they requested first. It ranks them by priority and by how far over their request they are. For example, two pods have the same priority. One asked for 200 MiB and uses 700. The other asked for 1 GiB and uses 900 MiB. The first one goes. So BestEffort pods go first.
 
 The kernel's OOM killer may act before the kubelet. It then uses `oom_score_adj`, a score that the kubelet sets from the QoS class. BestEffort gets the highest score and Guaranteed the lowest.
 
@@ -1128,6 +1158,10 @@ The `Evicted` pod entries stay as records until they are cleaned up. Deleting th
 
 ## Configuration
 
+"It's called Secret," says the candidate. "So it's safe."
+
+"My grandmother has a box called Biscuits," says Sanjay. "It's full of buttons."
+
 ### Q12. ConfigMap vs Secret: what's the real difference?
 
 > **The idea:** The two objects look almost the same. A Secret is not safe by itself; the protection you put around it makes it safer.
@@ -1178,7 +1212,7 @@ flowchart LR
   end
 ```
 
-**Env vars vs files:** env vars are read once when the process starts. They can appear in crash dumps, in `/proc/<pid>/environ` and sometimes in logs, and they never change. Mounted files can be rotated and are easier to protect. Use files for secrets, and make the app read them again.
+**Env vars vs files:** env vars are read once when the process starts. They can appear in crash dumps, in `/proc/<pid>/environ` and sometimes in logs, and they never change. For example, a pod that started on Monday still uses Monday's password on Friday. Mounted files can be rotated and are easier to protect. Use files for secrets, and make the app read them again.
 
 > 🔗 **Deep dive:** the rule "no secrets in pipelines or Kubernetes" is in [Services: security](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either). The Key Vault side is in [Security: Key Vault for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist).
 
@@ -1207,6 +1241,12 @@ Tonight: `kubectl rollout restart deploy/checkout-api -n checkout`. Properly: su
 ---
 
 ## Operating and debugging
+
+"The pod is broken," says Ritu. "What do you type first?"
+
+"`kubectl delete pod`. The new one is fine."
+
+"And what can you still read about the old one?"
 
 ### Q13. A pod is broken. Walk me through your kubectl debugging basics.
 
@@ -1574,6 +1614,16 @@ If the scheduler crashes, running pods are not affected, and a new scheduler pic
 ---
 
 ## Rapid-fire round
+
+Listen to the small words.
+
+"Exit 137?" asks Ritu.
+
+"Out of memory," says the candidate.
+
+"Always?"
+
+"No. It's a SIGKILL. Out of memory is only one of the reasons."
 
 | Question | One-line answer |
 |---|---|

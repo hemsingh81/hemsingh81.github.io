@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why Kubernetes schedules the pod and not the container. How init containers and native sidecars start and stop. What pod phases and container states really mean. How a Deployment rolls out with maxSurge and maxUnavailable. Why a liveness probe that checks the database can restart a whole cluster. How a timing race during shutdown drops connections and how a preStop sleep fixes it. How requests, limits, QoS classes, CFS throttling, OOMKilled, in-place resize and .NET GC settings decide whether a pod survives midnight.
 ---
 
-A pod starts, proves it is healthy, gets replaced and stops. Most service problems happen in one of these moments. This chapter shows how to control each one.
+The database was away for twenty seconds. The shop was away for 23 minutes, although every service knew how to try again. After this chapter, you can decide how a pod starts, how it proves that it's healthy, how it is replaced and how it stops.
 
 ## Learning objectives
 
@@ -70,8 +70,6 @@ Key facts to remember:
 | p99 latency | 99 out of 100 requests are faster than this |
 
 ## The cluster crisis
-
-CloudCart's services start to fail in four ways here. A database switch, a memory kill, slow requests and errors on every rollout all have lifecycle causes.
 
 CloudCart moved its first nine services to `aks-cloudcart-prod-uks` in month 1. The cluster survived its first month after Ritu split the one node pool into `system`, `apps` and `batch` (see [Chapter 2](#k8s-control-plane)). In month 2 the services themselves start to fail.
 
@@ -148,6 +146,10 @@ In the review, Ritu says it before anyone else can: "Amit's service did exactly 
 
 On Friday, the checkout team brings a graph to the platform stand-up (short daily meeting). `checkout-api`'s average CPU is 30% of its limit. But its p99 latency is 850 ms, and the target is 200 ms. Adding pods doesn't help.
 
+"It uses 30% of what it may use," a developer from the checkout team says. "So why is it slow?"
+
+"30% on average," you say. "Ask what happens inside a tenth of a second."
+
 The template set a **CPU limit of 500m** (half a core) on every container. Half a core sounds like enough for a service that uses 150m on average. But the kernel does not check a CPU limit as an average.
 
 It checks in **100-millisecond slices** (short time windows). In each slice, the container may use 50 ms of CPU time, across all its threads. A burst of requests can wake eight .NET threads at once.
@@ -159,6 +161,10 @@ The averages look quiet, but the slowest requests are very slow.
 ### Every rollout: 15 seconds of dropped connections
 
 The fourth problem had existed since week 1, and everyone had learnt to live with it. Every release of any service causes about 15 seconds of `502 Bad Gateway` and connection reset errors at the ingress. The checkout team had started to release at 6 a.m. to hide it.
+
+"Why six in the morning?" you ask.
+
+"Because almost nobody shops then," their developer says. "I've got used to the alarm clock. My family hasn't."
 
 The readiness probes pass. The new pods are healthy. The errors come from the **old** pods. The ingress controller keeps sending them requests for several seconds after Kubernetes told them to stop. The .NET apps stop listening almost at once when they get `SIGTERM`.
 
@@ -196,7 +202,7 @@ The rest of this chapter is what you teach the team over the next two weeks, and
 
 ## Under the hood
 
-This section follows a pod through its whole life. You'll see start-up, states, rollouts, health checks, shutdown, resources and .NET settings.
+Four symptoms stand on the whiteboard. To find the causes, follow one pod from its first second to its last.
 
 ### The pod, not the container, is the unit
 
@@ -256,7 +262,7 @@ Why does Kubernetes add this extra layer instead of scheduling containers direct
 
 **In plain English:** Kubernetes never runs a container alone. It runs a pod: a wrapper with one or more containers. They must live on the same machine, share an address, and live and die together.
 
-Where the flat comparison fails: people can leave a flat one at a time. Containers in a pod can restart one at a time, but they can't **leave**. You can't move one container to another node, or add a container to a running pod. To change the group you need a new pod.
+But people can leave a flat one at a time. Containers in a pod can only restart one at a time. They can't **leave**. You can't move one container to another node, or add a container to a running pod. To change the group you need a new pod.
 
 #### Worked example: two flatmates, one front door
 
@@ -322,7 +328,7 @@ Notice three things:
 
 - The **scheduler only looks at requests**, never at real use and never at limits. A pod that requests 128 MiB is placed as if it needs 128 MiB, however much it really uses.
 - **Readiness** opens the door to traffic. Until the kubelet reports `Ready`, the pod's IP is listed in the EndpointSlice (list of pod addresses) as not ready, and no traffic goes to it.
-- The last step, routing, is **eventually consistent** (it becomes correct after a short time). That small fact causes the rollout errors you fix later in this chapter.
+- The last step, routing, is **eventually consistent** (it becomes correct after a short time). For example, a pod can be `Ready` on its node while one proxy still doesn't know its address. That small fact causes the rollout errors you fix later in this chapter.
 
 **In plain English:** nobody gives orders to anybody. You write your wish into the API server. Each part notices its own piece and does its job. A running pod is the result of about six small reactions.
 
@@ -366,7 +372,11 @@ Good uses:
 Risky uses:
 
 - **Running database migrations** (changes to the database structure). Every copy runs its init container, so six pods compete to change the same schema. A rollout with 25% surge runs migrations again on every new pod. Run migrations once, as a Kubernetes `Job` or a pipeline step, before the rollout.
-- **Long waits with no time limit.** An init container that waits for ever hides the real problem behind `Init:0/1`.
+- **Long waits with no time limit.** An init container that waits for ever hides the real problem behind `Init:0/1`. For example, it waits all night for a database, because somebody mistyped the name.
+
+"We run our migration in an init container," a developer from the catalog team says. "Then it's always done before the app starts."
+
+"With six pods, it's done six times," Ritu says. "All at the same moment."
 
 **In plain English:** init containers are set-up steps that must finish, in order, before the real app starts. If a step fails, the pod waits and retries. It does not start half-ready.
 
@@ -431,7 +441,7 @@ sequenceDiagram
 
 **An everyday comparison:** a theatre's stage crew. They arrive before the actors to set up the lights. They stay for the whole show and pack up only after the last actor leaves.
 
-Where the comparison fails: if a crew member walks out during the show, Kubernetes quietly replaces them. The app keeps running while the sidecar restarts.
+And if a crew member walks out during the show, Kubernetes quietly replaces them. The app keeps running while the sidecar restarts.
 
 #### Worked example: the nightly Job that never finished
 
@@ -601,7 +611,7 @@ flowchart TB
 
 **In plain English:** you describe the pod you want and how many. The Deployment keeps that many running. When the description changes, it swaps old pods for new ones slowly. It keeps the old description so you can go back quickly.
 
-Where the comparison fails: the manager keeps only the **job description** (the pod template). The manager does not keep the ConfigMaps, Secrets or database schema that the old pods used. Suppose someone edited a ConfigMap in place and you roll back.
+But this manager keeps only the **job description** (the pod template), not the ConfigMaps, Secrets or database schema that the old pods used. Suppose someone edited a ConfigMap in place and you roll back.
 
 The "old" pods then start with the **new** config. That is one reason [Chapter 6](#k8s-secrets-config) puts a content code in ConfigMap names.
 
@@ -652,6 +662,10 @@ The controller then repeats these steps. It creates new pods up to the top limit
 
 (The exact order depends on how fast pods become ready. Two rules never change: total ≤ 13 and available ≥ 8.)
 
+Amit points at step 1. "Only 8 of our 10 pods are working. We get smaller at the moment when we release?"
+
+"With the defaults, yes," Ritu says. "Set `maxUnavailable` to 0, and we stay at 10. But then the cluster needs room for three more."
+
 What to choose:
 
 | Setting | Behaviour | Use it for |
@@ -671,7 +685,7 @@ What to choose:
 >
 > </details>
 
-`minReadySeconds` is the cheapest safety setting in the spec. With `minReadySeconds: 10`, a new pod must stay Ready for 10 seconds before it counts as available. So a pod that passes readiness once and then crashes doesn't let the rollout move too fast.
+`minReadySeconds` is the cheapest safety setting in the spec. With `minReadySeconds: 10`, a new pod must stay Ready for 10 seconds before it counts as available. For example, a new pod passes readiness once and crashes four seconds later. It never counted, so the rollout waits.
 
 For canaries and automatic analysis, which go further, see [Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting). For Argo Rollouts on AKS, see [Chapter 10](#k8s-gitops).
 
@@ -874,7 +888,9 @@ sequenceDiagram
 
 *The fix. The preStop sleep covers the delay, the app finishes its requests on `SIGTERM`, and the grace period has room for both and the sidecar.*
 
-How long should the sleep be? Long enough for your slowest part to learn about the change. Measure it; don't guess.
+"So how long should it sleep?" Amit asks. "A minute, to be safe?"
+
+"As long as our slowest part needs to hear the news," Kiran says. "We measure that. We don't guess."
 
 Five to fifteen seconds is enough for most clusters. To measure, watch the ingress logs for requests that reach a pod after its `deletionTimestamp`. A harder version of this race, a 30-second 502 peak, is in [Interview bank · Tier 3](#k8s-interview-tier3).
 
@@ -983,11 +999,15 @@ This is what the kubelet really sets, on the **cgroup v2** nodes that AKS runs t
 | `requests.memory` | Used by the scheduler and to rank pods for eviction | The kernel reserves nothing by default. |
 | `limits.memory` | `memory.max` | Allocate past this and the OOM killer acts. |
 
+"I asked for 128 MiB, and on a normal day I got 420," Amit says. "So the request doesn't matter?"
+
+"It matters to the scheduler," Ritu says. "It planned 128 for you. Nobody planned the other 292."
+
 The scheduler subtracts requests from a node's **allocatable** capacity. This is the node's full capacity minus what AKS keeps for the kubelet, the operating system and the eviction threshold. These amounts vary by node size and version. So check the current docs, and run `kubectl describe node` to see the real numbers.
 
 **In plain English:** a request is what the scheduler keeps for your pod. A limit is the most the kernel will let it use. The scheduler plans with requests; the kernel enforces limits.
 
-Where the restaurant comparison fails: a booked table that nobody uses stays empty. Booked **CPU** does not: other pods can use it until you need it back. It does block **seating**. The scheduler won't put another pod on capacity that is already reserved, even if it is unused.
+But a booked table that nobody uses stays empty. Booked **CPU** does not: other pods can use it until you need it back. It does block **seating**. The scheduler won't put another pod on capacity that is already reserved, even if it is unused.
 
 #### Worked example: how many basket pods fit on a node?
 
@@ -1004,7 +1024,7 @@ Seven pods fit, limited by CPU. Halve the CPU request to 250m and memory becomes
 
 **Edge cases and exceptions:**
 
-- **A request bigger than any node can offer** leaves the pod `Pending` for ever, with `Insufficient cpu` or `memory` in the events. The autoscaler won't add a node that can't fit it either.
+- **A request bigger than any node can offer** leaves the pod `Pending` for ever, with `Insufficient cpu` or `memory` in the events. For example, a pod that asks for 5 CPUs never fits if every node has 4. The autoscaler won't add a node that can't fit it either.
 - **Temporary disk space is a resource too.** Logs and `emptyDir` writes use the node's disk. Set `ephemeral-storage` requests and limits on pods that write a lot. If you don't, eviction for low disk space will choose for you.
 
 ### QoS classes: who gets evicted first
@@ -1045,7 +1065,7 @@ Both are different from a container reaching its **own** memory limit. That is a
 | Much more luggage than they booked | Burstable, well over requests | Next |
 | Luggage exactly as booked | Guaranteed | Last |
 
-Where the comparison fails: the airline also checks loyalty status. Kubernetes checks **priority classes** too.
+An airline also looks at loyalty status. Kubernetes looks at **priority classes** in the same way.
 
 > **Boundary check:** QoS only matters when the **node** is short of memory or disk. It does nothing for a container that reaches its **own** limit. A Guaranteed pod that goes over its memory limit is OOMKilled like any other.
 
@@ -1149,7 +1169,7 @@ How it works:
 
 Where it helps most:
 
-- **Extra power at start-up.** Give a .NET or Java service more CPU while it compiles and warms up, then reduce it. This is the clearest benefit for CloudCart's slow-starting services.
+- **Extra power at start-up.** Give a .NET or Java service more CPU while it compiles and warms up, then reduce it. For example, 2 CPUs for the first 40 seconds, and 500m after that. This is the clearest benefit for CloudCart's slow-starting services.
 - **The Vertical Pod Autoscaler** (VPA, which changes a pod's requests) can apply its advice in place instead of evicting pods. The AKS VPA add-on is v1.7.1 on 1.37. [Chapter 9](#k8s-autoscaling) covers its in-place update mode and status.
 - **Fixing a live problem** at midnight without a rollout.
 
@@ -1198,6 +1218,10 @@ pie title basket-api memory at midnight, illustrative, MiB
 
 *About 530 MiB in total, with a limit of 512 MiB. The heap was still under its own limit of 384 MiB, so the GC raised no error. The process total went over `memory.max` and the kernel killed it.*
 
+"My heap was fine?" Amit asks. "Then who killed us?"
+
+"The kernel," Kiran says. "It has never heard of your heap. It counts everything in the container."
+
 The fix had three parts, and only one was in Amit's code:
 
 1. **Limit the cache.** Use `MemoryCache` with a `SizeLimit` and a size for each entry, plus a metric for entries and removals. Amit released that on Thursday morning.
@@ -1218,7 +1242,7 @@ The fix had three parts, and only one was in Amit's code:
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn which tool to use for which problem, and what each safety step costs.
+Every safety step in this chapter has a price: spare room, reserved memory or slower drains.
 
 **Think of it like this:** a smoke alarm should test the room it is in. A fire somewhere else is no reason to knock down your wall.
 
@@ -1259,16 +1283,18 @@ Here you learn which tool to use for which problem, and what each safety step co
 | Native sidecars | Stable since 1.33 |
 | In-place pod resize | GA since 1.35; pod-level resize Beta in 1.36 |
 
+"So on a quiet day, we pay for memory that nobody uses?" Vikram asks.
+
+"On a quiet day, yes," you say. "At four minutes past midnight, somebody uses it."
+
 Costs to remember:
 
-- **Surge costs capacity.** `maxSurge: 25%` needs 25% spare room in nodes, IP addresses and quota during every rollout.
+- **Surge costs capacity.** `maxSurge: 25%` needs 25% spare room in nodes, IP addresses and quota during every rollout. For example, a service with 40 pods needs room for 10 more.
 - **Memory request = limit costs money.** You pay for reserved memory even when it is unused. That is still cheaper than a midnight outage for important services. Use Burstable memory for low-risk internal tools.
 - **No CPU limits needs good requests.** Without limits, a pod with too small a request can still take CPU from others on a busy node. This lasts until sharing rules start to apply. Requests must be measured and reviewed, and that takes work.
 - **Longer grace periods slow drains.** A 45-second grace period across 200 pods makes a node drain take longer. That is fine. A fast drain that loses requests is not.
 
 ## AKS vs Azure Container Apps lens
-
-Container Apps runs on Kubernetes but hides most pod details. This section shows the lifecycle in both places.
 
 Azure Container Apps (ACA) runs on Kubernetes, but it hides most of this chapter. Whether that is good or bad depends on the team. The basic comparison of compute services is in [3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [4. Azure Kubernetes Service (AKS): owning the building](#services-compute/h-4-azure-kubernetes-service-aks-owning-the-building). Here is the lifecycle view.
 
@@ -1299,6 +1325,14 @@ quadrantChart
 ```
 
 *AKS Automatic is in the middle: Kubernetes control, with many defaults chosen for you. AKS with no shared template is the worst corner: all of the work and, in real life, little of the control.*
+
+"In which column do I have less to learn?" Divya asks.
+
+"In the right one," you say.
+
+"And in which one can I repair more?"
+
+"In the left one."
 
 What you **gain** on ACA:
 
@@ -1687,7 +1721,7 @@ az aks nodepool upgrade -g rg-cloudcart-prod-uks --cluster-name aks-cloudcart-pr
 
 ## War stories
 
-Read how a readiness check stopped checkout, and why an exit after exactly 30 seconds is a clue.
+Two short stories. In both of them, the app itself was fine.
 
 > [!TIP]
 > Exit code 137 at exactly the grace period often means your app never got the stop signal.
@@ -1698,7 +1732,13 @@ Read how a readiness check stopped checkout, and why an exit after exactly 30 se
 
 ## Interview corner
 
-These questions are very common in interviews. Say each answer aloud before you open it.
+"I once said that liveness is readiness, only more serious," a developer from the checkout team says.
+
+"And what did they ask next?"
+
+"What happens when the database blinks."
+
+Say each answer aloud before you read it.
 
 **Q1. What's the difference between liveness, readiness and startup probes, and what should each check?**
 

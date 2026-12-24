@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The four rules of the Kubernetes network model. How ClusterIP, NodePort, LoadBalancer and headless Services and EndpointSlices really work. kube-proxy in iptables, IPVS and eBPF modes. CoreDNS and the ndots:5 trap. The AKS network plugins (kubenet until its 2028 retirement, flat Azure CNI and its IP maths, dynamic pod subnets, CNI Overlay and Azure CNI Powered by Cilium with ACNS), with a chooser. IP planning inside a hub-and-spoke network, traffic out through Azure Firewall or a NAT gateway, and the internal load balancer.
 ---
 
-Every pod needs an address, and every pod must reach the others. This chapter shows how that works on AKS. It helps when pods wait for addresses or name lookups are slow.
+The cluster is half empty, and still there's no room. How can both be true at two o'clock on a Saturday morning? After this chapter, you can choose a network plugin and follow a call from one pod to another. You can also plan a network that still has room next year.
 
 ## Learning objectives
 
@@ -76,13 +76,11 @@ Key facts to remember:
 
 ## The cluster crisis
 
-Pods stay waiting on a half-empty cluster here. The cause is addresses, not CPU, and a DNS problem hides behind it.
-
 ### Month 3, Saturday 02:07: Pending pods on a half-empty cluster
 
 At 02:07 on a Saturday, Kiran's phone alert rings. `order-worker` pods have been `Pending` (waiting) for six minutes. The `orders` queue on Service Bus (Azure's message queue) is growing. The nightly price import has just started on the `batch` pool. The cluster autoscaler is trying to add a node for it. It can't.
 
-Kiran opens her laptop in the dark. `kubectl top nodes` says the `apps` pool uses 41% CPU and 52% memory. "Pending," she types into the incident channel, "on a cluster that's half empty." This matters a lot.
+Kiran opens her laptop in the dark. `kubectl top nodes` says the `apps` pool uses 41% CPU and 52% memory. "Pending," she types into the incident channel, "on a cluster that's half empty."
 
 The queue holds Saturday's first grocery orders. The warehouse workers start picking at 05:00 with whatever has been processed by then.
 
@@ -132,6 +130,10 @@ pie title snet-aks 10.40.1.0/24 at 02.04, all 256 addresses
 
 *The real number of pods that night was 131. Another 109 pod addresses were reserved and unused, and still nothing could grow.*
 
+"We ran out of addresses for pods that don't exist?" Kiran asks.
+
+"Think of a car park," Manoj says. "240 places have a 'reserved' sign, and 131 cars are in it. The next driver sees only the signs."
+
 Upgrades make it worse. An upgrade with one surge node needs 31 free addresses before it can start. The cluster was one upgrade away from being unable to patch (update) itself.
 
 > **Mini-challenge:** keep the same /24 and the same one ILB (internal load balancer) address. How many nodes could the subnet hold with `maxPods: 20`? And with `maxPods: 110`, a value some teams choose "to be safe"?
@@ -162,13 +164,15 @@ You list the decisions the team has to make, in order:
 4. **Fix DNS**: lower `ndots`, use full names for outside hosts, and cache on each node.
 5. **Make outgoing traffic clear and planned**: all of it goes through Azure Firewall in the hub. Incoming traffic uses an internal load balancer.
 
-The rest of this chapter explains how each part works, so the team understands what it is choosing.
+"Can't we simply take a bigger subnet?" Ritu asks.
+
+"We can," Manoj says. "Then we get the same night again, only later."
 
 ## Under the hood
 
-This section builds the network from the bottom up. You'll see how pods get addresses, how Services work and how names are looked up.
+Start at the bottom: how does one pod get one address? Services and names stand on top of that. When you know them, the choice between the AKS plugins is much easier.
 
-Then it compares the AKS plugins and shows how to plan ranges and outgoing traffic. A **Service** is a stable address in front of pods that change.
+A **Service** is a stable address in front of pods that change.
 
 ### The four rules of the Kubernetes network model
 
@@ -206,7 +210,7 @@ flowchart LR
 
 **In plain English:** every pod gets its own address. Any pod can call any other pod by that address, as if they were all on one big network.
 
-Where the office comparison fails: an office phone number stays with a desk for years. A pod's IP lasts only as long as the pod. The next pod gets a different number. A minute later the old number can go to a stranger.
+But an office phone number stays with a desk for years. A pod's IP lasts only as long as the pod. The next pod gets a different number. A minute later the old number can go to a stranger.
 
 #### Worked example: one call, four rules
 
@@ -282,7 +286,7 @@ The CNI sections below explain how each mode gives out addresses and routes traf
 - Flat Azure CNI is a hotel that gives 30 room numbers to every floor as soon as the floor opens, booked or not.
 - Overlay is a hotel where each floor numbers its own rooms from a private list that the city's post office never sees.
 
-Where this comparison fails: hotel guests always check out at the desk. A node that crashes never runs `DEL`. So the address manager must notice and take back the lost addresses itself.
+But hotel guests check out at the desk. A node that crashes never runs `DEL`. So the address manager must notice and take back the lost addresses itself.
 
 #### Worked example: Pending versus ContainerCreating
 
@@ -293,11 +297,15 @@ Saturday's pods were `Pending` because no node could be added. A different failu
 | `Pending`, event `FailedScheduling` | No node has room, and the autoscaler couldn't add one | Capacity, or the node subnet (Saturday) |
 | `ContainerCreating`, event `FailedCreatePodSandBox` with an IP allocation error | The pod has a node, but the CNI couldn't get it an address | The pod subnet or the node's IP pool |
 
+"To me, both of them look stuck," a developer from the catalog team says.
+
+"Ask one question," Manoj says. "Does the pod have a node already?"
+
 > **Boundary check:** `ADD` runs once for each pod **sandbox**, not for each container. A crashed app container restarts inside the same sandbox and keeps its IP. A new sandbox (pod created again, node rebooted) gets a new IP.
 
 **Edge cases and exceptions:**
 
-- **`maxPods` is chosen when the node pool is created.** On flat CNI it also sets how many addresses are reserved. Changing it usually means a new node pool and a move, so choose it carefully.
+- **`maxPods` is chosen when the node pool is created.** On flat CNI it also sets how many addresses are reserved. Changing it usually means a new node pool and a move, so choose it carefully. For example, to go from 30 to 50 pods per node, you build a second pool and move everything.
 - **A dynamic pod subnet can run out on its own.** Nodes join without problems, then pods stay in `ContainerCreating`. Alert on free addresses in the **pod** subnet, not only the node subnet.
 
 ### Services: a stable name in front of moving pods
@@ -338,7 +346,7 @@ Two settings change how a LoadBalancer or NodePort Service behaves:
 
 **In plain English:** a Service is a permanent name and address for a changing group of pods. Callers use the Service. Kubernetes keeps track of which pods are behind it today.
 
-Where the phone number comparison fails: a real switchboard is one box that you could unplug. A ClusterIP is not on any box. Every node's kernel has its own copy of the forwarding rule. So a broken kube-proxy on one node only hurts callers on that node. The fault then looks random.
+But a real switchboard is one box that you could unplug. A ClusterIP is not on any box. Every node's kernel has its own copy of the forwarding rule. So a broken kube-proxy on one node only hurts callers on that node. The fault then looks random.
 
 #### Worked example: the uneven `Local` gateway
 
@@ -383,9 +391,13 @@ Splitting into slices matters for large systems. The older `Endpoints` object he
 
 With slices, each update sends only the slice that changed. The old `Endpoints` API is deprecated (being phased out) in recent releases. Anything that still reads it, such as old ingress controllers or scripts, should move to EndpointSlices.
 
-A related setting is **`trafficDistribution: PreferClose`**. It asks the proxy to prefer endpoints in the caller's own zone. On Azure, **traffic between availability zones has been free since May 2024**. So on AKS this is a choice about speed, not cost. Check the current docs for its status on your version.
+A related setting is **`trafficDistribution: PreferClose`**. It asks the proxy to prefer endpoints in the caller's own zone. For example, a `basket-api` pod in zone 1 then calls a `catalog-api` pod in zone 1. On Azure, **traffic between availability zones has been free since May 2024**. So on AKS this is a choice about speed, not cost. Check the current docs for its status on your version.
 
 **In plain English:** the Service is the name on the door. The EndpointSlice is the list of who is inside now and whether each one is ready to help. Everything that sends traffic reads that list.
+
+"So when a pod dies, the Service gets a new address?" Amit asks.
+
+"No," Manoj says. "The name stays, and its address stays. Only the list behind it changes."
 
 **An everyday comparison:** a list of who is on duty, kept next to the switchboard. It is printed on separate pages of up to 100 names. When one person goes home, you print only one page again, not the whole book. Every operator swaps in the new page.
 
@@ -489,7 +501,7 @@ flowchart TB
 | **IPVS** | The clerk has an index and goes straight to the right page |
 | **eBPF** | The address is corrected at the sender's own desk, before the letter reaches the mail room |
 
-Where this comparison fails: in all three, only the **first** packet of a connection is looked up. Every later packet follows the conntrack entry or the connected socket.
+But in all three, only the **first** packet of a connection is looked up. Every later packet follows the conntrack entry or the connected socket.
 
 #### Worked example: how "random" is the iptables choice?
 
@@ -541,9 +553,13 @@ options ndots:5
 
 **An everyday comparison:** a receptionist with the company phone list. Ask for "basket" and she knows the number. Ask for an outside company and she calls a number enquiry service for you.
 
-Where the comparison fails: this receptionist is a pod. She can be evicted, slowed down or moved like any other pod. That is how CoreDNS lost its node in [Chapter 2](#k8s-control-plane).
+But this receptionist is a pod. She can be evicted, slowed down or moved like any other pod. That is how CoreDNS lost its node in [Chapter 2](#k8s-control-plane).
 
-> **Boundary check:** CoreDNS only knows cluster names. For everything else it is only as correct as the upstream DNS it asks. If the VNet's own DNS servers can't resolve `privatelink` zones, pods get public addresses for private endpoints, and the firewall drops the traffic.
+"A name lookup fails," Kiran says. "Where do I look first?"
+
+"Is it one of our names?" Manoj asks. "Then ask CoreDNS. If it isn't, look at the DNS that CoreDNS asks."
+
+> **Boundary check:** CoreDNS only knows cluster names. For everything else it is only as correct as the upstream DNS it asks. If the VNet's own DNS servers can't resolve `privatelink` zones, pods get public addresses for private endpoints, and the firewall drops the traffic. For example, `catalog-api` asks for its SQL database and then waits for an answer that never comes.
 
 **Edge cases and exceptions:**
 
@@ -634,7 +650,7 @@ AKS offers several ways to keep the four rules. The most important difference is
 | **kubenet** | The same, but with a handwritten list of flats taped to the front door (the route table) |
 | **Cilium** | Not a numbering method. It is how the building sorts its post after it arrives |
 
-Where this comparison fails: in Overlay there is no doorman step in between. Azure's network itself knows which node holds which pod range.
+But in Overlay, there is no doorman step in between. Azure's network itself knows which node holds which pod range.
 
 #### kubenet: the legacy you migrate away from
 
@@ -831,7 +847,7 @@ flowchart TB
 
 Manoj manages CloudCart's IPAM. The cluster must fit a plan that already covers the hub, every spoke, and the warehouse and office networks reached over ExpressRoute. The general method, and why a subnet decision is hard to undo, is in [CIDR planning and IPAM: the decision you can't undo](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo).
 
-For AKS, the plan has **three different kinds of range**, and they follow different rules:
+For AKS, the plan has **four different ranges**, and they follow different rules:
 
 | Range | CloudCart's choice | Rule |
 |---|---|---|
@@ -976,11 +992,19 @@ AKS manages one internal Standard Load Balancer per cluster for all internal Ser
 
 **An everyday comparison:** an internal phone number. Colleagues can call it from any office. The public can't, because it isn't in the public phone book.
 
+"What makes this address private?" Sanjay asks.
+
+"One line," Manoj says.
+
+"And if somebody deletes the line?"
+
+"Then it's public. And nothing turns red."
+
 > **Boundary check:** "internal" is just one annotation. If you spell it wrong, or a Helm chart removes it, AKS treats it as a normal `LoadBalancer` Service and creates a **public** IP. Add a policy that blocks public `LoadBalancer` Services on this cluster ([Chapter 8](#k8s-security)).
 
 **Edge cases and exceptions:**
 
-- **The fixed IP is already used.** The Service stays with `EXTERNAL-IP <pending>`, and an event explains why. Record ILB addresses in IPAM like any other address.
+- **The fixed IP is already used.** The Service stays with `EXTERNAL-IP <pending>`, and an event explains why. For example, a second team copies the gateway's file, with its address in it. Record ILB addresses in IPAM like any other address.
 - **NSGs on `snet-aks-ilb`** must allow the Azure Load Balancer's health probes, or every backend looks down.
 
 > **Mini-challenge:** after a chart upgrade, `kubectl get svc gateway-internal` shows an external IP of `20.x.x.x`. What happened, and what should have stopped it?
@@ -1043,7 +1067,7 @@ mindmap
 
 - **Don't** build new clusters on **kubenet**. It retires on 2028-03-31, and moving later means doing the work twice.
 - **Don't** use **flat Azure CNI** in a shared address plan. It costs `maxPods + 1` addresses per node, whether pods exist or not.
-- **Don't** choose a pod subnet "just in case" something needs to reach pods. Ask for the exact need. A Service or an ILB usually meets it.
+- **Don't** choose a pod subnet "just in case" something needs to reach pods. Ask for the exact need. A Service or an ILB usually meets it. For example, the scanner company above needed one small node pool, not an address for every pod.
 - **Don't** open **public LoadBalancer Services** on a cluster whose outgoing traffic must go through a firewall. You will get different paths in and out, and lost replies.
 - **Don't** depend on the firewall for outgoing rules **for each workload** with Overlay. It only sees node IPs. Enforce the rules in the cluster.
 - **Don't** keep `ndots:5` and short outside names on services that make many calls.
@@ -1064,6 +1088,10 @@ mindmap
 | Cilium dataplane | Linux node pools; switching a cluster to it is one-way |
 | Network plugin and CIDRs | Pod and service CIDRs are effectively fixed once chosen; check the current docs before any in-place change |
 
+"And what does the move cost us, apart from the bill?" Vikram asks.
+
+"Practice," Manoj says. "The step to Cilium has no way back. I'd like to make my mistakes on a test cluster."
+
 Costs to keep in mind:
 
 - **ACNS** is a paid add-on, billed per node. Check the current pricing page, not a number you remember.
@@ -1072,8 +1100,6 @@ Costs to keep in mind:
 - **Moving is the hidden cost.** Moving from flat CNI or kubenet to Overlay rebuilds (reimages) nodes. Moving to Cilium can't be reversed. Practise on a test cluster first.
 
 ## AKS vs Azure Container Apps lens
-
-Container Apps hides almost all of this. You give it a subnet, and the platform does the rest.
 
 Azure Container Apps (ACA) hides almost everything in this chapter. You give an ACA **environment** a subnet, and the platform does the rest. There is no CNI to choose, no pod CIDR, no kube-proxy, no CoreDNS to tune and no network policy objects.
 
@@ -1443,7 +1469,7 @@ kubectl -n kube-system exec ds/cilium -- cilium-dbg status --brief
 
 ## War stories
 
-Read about a range that clashed with warehouses, one busy pod and a hidden outgoing limit.
+Three short stories. Before you read each lesson, try to guess it.
 
 > [!WARNING]
 > A service range that is never routed can still clash. Write it into your IP address plan.
@@ -1456,7 +1482,7 @@ Read about a range that clashed with warehouses, one busy pod and a hidden outgo
 
 ## Interview corner
 
-These questions check the network basics that interviewers ask most. Try each one first.
+Say each answer aloud before you read it. And if you have time for only one, take Q2: it is Kiran's Saturday night.
 
 **Q1. What are the rules of the Kubernetes network model, and who implements them?**
 

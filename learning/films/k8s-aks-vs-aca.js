@@ -1,34 +1,36 @@
 LabFilm.kit("k8s-aks-vs-aca", `
 # k8s-aks-vs-aca | 🍳 | A hotel kitchen / for one omelette
-@title 🍳 🏨
-- You want one omelette. Do you need a hotel kitchen? Some teams get one, and wait for it. {hop 2}
+@title 🍳 🥚 🏨
+- You want one omelette. How long do you wait for a hotel kitchen? {hop 3}
+@scene office | Divya, loyalty lead ; Vikram, CTO
+Divya: We have eight weeks to launch. And my team is waiting.
+Vikram: Since this morning? {look vikram}
+Divya: For eleven days. For a name. {num 11 | days for a name}
+- The name of a small place in the big cluster, where they may start. {clear}
+Divya: On Friday, we tried the simple service. One afternoon, and it all ran. {look divya}
 @stall
-r: Divya's team had eight weeks to build a points service. {sign 8 weeks to launch}
-r: They waited eleven days, only to get a space on the cluster. {sign 11 days of waiting}
-j: So Kubernetes is too slow. We should drop it!
-p: When I want one omelette, I don't rent a hotel kitchen. {table 🍳🥚}
+j: So the big one is bad. Throw it out!
+p: No, no! For one omelette, I take my pan. For a wedding, I want the hotel. {table 🍳🏨}
+@scene office | Ritu, platform lead ; Vikram, CTO
+- Ritu leads the team behind the queue. Four people. {sign 🎫 Thirty-four open tickets}
+Ritu: Ten steps for each new team. And every step protects somebody. {look ritu}
+Vikram: So nobody's wrong. Then tell me who needs what.
 @compare 🍳 Container Apps | 🏨 AKS
-- Azure has two ways to run containers. Both are Kubernetes inside. {hot left} {hot right}
-- In Container Apps, Microsoft runs it and hides most controls. {left Microsoft looks after it}
-- In AKS you see everything, and you look after it. {right You see everything} {right You look after it}
-- So ask: how much do you need to see? {sign How much do you need to see?}
-@map p ✈️ Partner > a 📦 Points app
-- The small one can sleep. At night, the points app shrinks to zero. {sign 😴 Zero copies at night}
-- Then a partner calls. The first call must wait until the app wakes up. {p>a points} {hot a}
-- That is the price of sleeping. {sign ⏳ The first call waits}
-@decide A new team: small web services, quiet nights | 🧑‍💻
-- Now you. The team has small services and no Kubernetes skills. Where do they start?
-A AKS, to be ready = They'd care for a big kitchen that they don't use. B is better: start simple.
-B* Container Apps = Good choice! It covers all their needs. They can move later, if a real need appears.
-C Let the team vote = Taste changes with every new person. B is better: let the needs decide.
-@place | 📜 Written need | 🚚 Move to AKS | 🤝 Same basics
-- When do you move up? When a hard need is written down. {hot 1}
-- Special storage is one, or control of the machines. Then AKS is right. {ok 2}
-- Both can live together, if they share network, identity and monitoring. {ok 3}
-- Without that, every problem gets harder. {rule Start simple, | move for a written reason.}
-@lesson 🍳 | Both are Kubernetes. | Start with the simple one. | Move for a written need
-r: Both are Kubernetes. The question is who looks after it.
-j: So start simple, and move when a hard need is written down.
-p: And for one omelette, my small pan is enough! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- Both are Kubernetes inside. Here, Microsoft runs the kitchen. {left Microsoft runs it}
+- It can sleep at night. But the first caller waits. {left Sleeps at night} {left First caller waits}
+- There, you may touch everything. And you repair it, too. {right You control it all} {right You repair it all}
+@decide Points: small, quiet nights. Shop: big, busy all day | 🧭
+- Now you. Two kinds of work, and two kitchens. Who goes where?
+A All to AKS = Divya's team must first learn for six weeks. B is better: each one where it fits.
+B* Each one where it fits = Good choice! The points go to Container Apps. The big shop stays on AKS.
+C All to Container Apps = The shop's search needs its own disks, and there are none. B is better: each one where it fits.
+@scene office | Kiran, on-call lead ; Ritu, platform lead
+Kiran: Two kitchens? At 3 a.m., I want one place to look. {look kiran}
+- So they share the network, the keys and the logs. {table 🌐🔑📊}
+Ritu: And the next team gets a template. Not a queue. {hop ritu}
+- And who wants to move, writes down why. {rule Start simple, | move for a written need.}
+@lesson 🍳 | Ask what the work needs. | Start with the simple one. | A pan for one, a hotel for 200
+r: Don't ask which one is better. Ask what the work needs.
+p: And if 200 guests want omelettes, I'll call the hotel! {hop thing}
+- On the page, twelve questions show you where your own work belongs.
 `);
