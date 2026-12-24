@@ -2,7 +2,7 @@
 title: Ch 6 · Medicines and decision support
 track: Health Domain
 date: 2026-12-24
-summary: How a medicine travels from the prescription to the patient, where software can catch a mistake, and how a hospital turned 18,000 ignored warnings a week into 3,600 useful ones.
+summary: How a medicine travels from the prescription to the patient, where software can catch a mistake, and how a hospital cut its warnings from 18,000 to 3,600 a week, and checked what it had made silent.
 ---
 
 This page shows how medicines move through a hospital and how software helps people to notice a mistake in time. It matters for architects, because a warning is easy to build and hard to make useful. You'll learn to measure warnings, remove the bad ones and test the good ones. All medicines and doses here are invented. This is not medical advice.
