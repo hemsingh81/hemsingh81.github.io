@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to stop one bad message from eating a CPU, wedging a partition or half-finishing a checkout, with error classification, backoff, consumer circuit breakers, dead-letter triage and replay, and choreography vs orchestration sagas on Service Bus, Kafka, RabbitMQ and Durable Functions.
 ---
 
-Some messages can never be processed. This chapter shows how to stop them blocking your system, and how to undo a half-finished business action.
+A scanner sends one short word: "two", where the number 2 should be. Every person can read it. The program can't, and a whole warehouse stops. After this page, you can keep one bad message away from the good ones, and undo a business action that failed halfway.
 
 ## Learning objectives
 
@@ -55,7 +55,7 @@ One business action can span several services and fail halfway. Then you need a 
 
 ## The production crisis
 
-This Black Friday incident shows several failures in one evening.
+The evening starts with a cake.
 
 ### 18:42, Black Friday, year 3: the warehouse consumer that would not die
 
@@ -202,9 +202,13 @@ The broker's default settings decide if a poison message is a small note or an o
 | HTTP 401, 403 | **Configuration** | Stop and alert. Do not waste retries | A password or key expired. Every message will fail until someone fixes it |
 | An error you have never seen | **Unknown** | Retry a few times, then dead-letter | Treat it as transient, with a strict limit |
 
-The "configuration" row is easy to miss. Say a managed identity (an Azure login for a service) loses its permission. Then **every** message fails. A simple consumer dead-letters your whole backlog (waiting messages) in minutes. A configuration failure is a reason to **pause the consumer**, not to use up messages. We build that below.
+Suresh stops at one row. "A `401` will fail every time. So that's permanent, and it goes to the dead-letter queue?"
 
-**In plain English:** before you decide *how* to retry, decide *if* you should. Ask this about every error: "Would the same message work if I tried again in a minute, and nobody changed anything?"
+"The message is fine. Our login isn't," you say. "Now **every** message fails, and a simple consumer dead-letters the whole backlog (waiting messages) in minutes. So **pause the consumer**, and keep the messages."
+
+This happens, for example, when a managed identity (an Azure login for a service) loses its permission. We build the pause below.
+
+**In plain English:** before you decide *how* to retry, decide *if* you should. Ask this about every error: "Would the same message work if I tried again in a minute, and nobody changed anything?" For example, a `503` from PayGate may be gone in a minute. The word "two" will still be the word "two".
 
 **The everyday example:** a hospital nurse who sorts patients.
 
@@ -212,9 +216,9 @@ The "configuration" row is easy to miss. Say a managed identity (an Azure login 
 - A patient has a broken leg. Waiting will not mend it, so they go to the fracture clinic (permanent: send to an expert).
 - Every patient who arrives says the lifts are broken. The nurse does not treat them one by one. She calls the building team (configuration: stop and tell someone).
 
-The example has one limit. Your classifier cannot ask questions. It sees only an error type and a status code.
+But a nurse can ask questions. Your classifier sees only an error type and a status code.
 
-**Black Friday night, classified.** Here are five real failures from that night, and the decision for each:
+**Black Friday night, classified.** Here are four real failures from that night, and what the new classifier does with each one:
 
 | What the consumer saw | Classified as | What happened next |
 |---|---|---|
@@ -256,7 +260,7 @@ stateDiagram-v2
   Failed --> Head: BasicNack with requeue true, no delay
 ```
 
-The cure has two parts. **Count the tries**, so there is an exit. **Wait between tries**, so the loop does not spin. Every broker gives you a way to do both.
+The cure has two parts. **Count the tries**, so there is an exit. **Wait between tries**, so the loop does not spin. For example, with a limit of 5, the Rotterdam message leaves after its fifth try. Then the nineteen pick lists behind it can move.
 
 **The everyday example:** a revolving door with a pushchair stuck in it. Each turn brings the pushchair back to the same place, and nobody behind can get through. "Put it back so we don't lose it" sounds careful. Here it means "block the door for ever".
 
@@ -362,7 +366,9 @@ No person was needed and nothing went to the DLQ. The consumer never held a lock
 
 ### Retry budgets: the multiplication nobody does
 
-This sum can ruin a Black Friday. Checkout calls Payments. Payments calls PayGate. Each layer is set to "3 retries":
+Checkout calls Payments, and Payments calls PayGate. Amit reads the settings aloud. "Checkout: 3 retries. Payments: 3 retries. The PayGate client: 3 retries. That looks careful."
+
+Anjali has strong opinions about the word "retry". She takes a pen. "And how many calls does PayGate get for one click?"
 
 ```
 Checkout:   1 + 3 retries = 4 attempts
@@ -389,7 +395,7 @@ A **retry budget** puts a limit on this. There are two common forms:
 | 3 retries at the PayGate client only | Up to 4,500 | 2.5× normal traffic, during an incident |
 | 10% retry budget | At most 300 | 1.1× normal traffic |
 
-The cost: requests that the budget refuses go to tier 2 and succeed a minute later. A short delay for some customers is better than a long outage for all of them.
+The cost: requests that the budget refuses go to tier 2 and succeed a minute later. For example, one customer gets the confirmation a minute later, but the shop stays open for everybody.
 
 > **Boundary check:** a budget limits load. It does not find the problem. Budgets per pod still add up to 10% in total. But nobody will know a budget ran out unless you send a metric (a measured number) when it does.
 
@@ -415,7 +421,7 @@ The circuit breaker for a consumer works like this:
 3. **Half-open** (after a break, say 60 s): start again and let a few messages through as a test.
 4. If the tests work, go back to closed. If they fail, open again, maybe with a longer break.
 
-The fuse example has one limit. A home fuse waits for a person. A consumer breaker resets **itself** by testing with a few messages. So the break length matters. Too short, and you hit a sick service again and again. Too long, and you waste time.
+But a home fuse waits for a person. A consumer breaker resets **itself** by testing with a few messages. So the break length matters. Too short, and you hit a sick service again and again. Too long, and you waste time.
 
 The same four rules as a state diagram:
 
@@ -472,9 +478,9 @@ Teams often forget that last part. A DLQ only works if:
 
 > **Watch out!** A DLQ that nobody watches slowly loses data. The messages are not deleted. But nobody will look at them until a customer asks why the order never arrived. Chapter 11 tells that story in full.
 
-**In plain English:** a dead-letter queue is a side shelf for messages you cannot process now. The main line keeps moving, and nothing is thrown away.
+**In plain English:** a dead-letter queue is a side shelf for messages you cannot process now. The main line keeps moving, and nothing is thrown away. For example, the Rotterdam pick list waits there with its reason, and the forklifts drive on.
 
-The lost-property example has one limit. Lost property is cleared out after some months. On Service Bus, dead-lettered messages are not cleaned up automatically.
+But an airport clears out its lost property after some months. On Service Bus, dead-lettered messages are not cleaned up automatically.
 
 They stay until something receives them (check the current docs for how they count against the entity's size). If you never empty the DLQ, it slowly fills the space your live messages need.
 
@@ -520,7 +526,7 @@ For QuickCart's stock events, "park and skip" is dangerous. Say `StockAdjusted(-
 - Pull over every lorry from the **same transport company**, because their loads must arrive in order. Let other traffic pass (park the key).
 - Close the road until the mechanic arrives (stop the line).
 
-The example has one limit. The "transport company" is the record key. A badly chosen key makes unrelated records get parked together.
+In Kafka, the "transport company" is the record key. A badly chosen key makes unrelated records get parked together.
 
 Here is the choice as a flow you can use in a design review:
 
@@ -590,11 +596,11 @@ A failure before the pivot costs only a stock release and a cancelled hold. The 
 
 The answer is a semantic lock. The order is marked `Pending`, and other actions respect that. A cancel request waits, or goes in a queue, until the saga finishes.
 
-**3. Timeouts.** Some steps wait for something outside, such as the warehouse confirming a pick. A saga must never wait forever. Every wait needs a deadline and a plan for when it passes.
+**3. Timeouts.** Some steps wait for something outside, such as the warehouse confirming a pick. A saga must never wait forever. For example, QuickCart gives the warehouse 15 minutes. After that, it cancels the hold on the card and releases the stock.
 
 **4. A state store.** Something must remember "order QC-58817 is at step 3 of 5". This memory must survive crashes, restarts and deploys.
 
-The holiday example has one limit. Compensations leave traces. A cancelled hold still shows for a while in Sonu's banking app. A compensation puts the **business** position right. It does not remove the past.
+But compensations leave traces. A cancelled hold still shows for a while in Sonu's banking app. A compensation puts the **business** position right. It does not remove the past.
 
 **Sonu's order, again with the new design.** Same laptop, same €1,249, same old stock count:
 
@@ -663,11 +669,15 @@ sequenceDiagram
 | **Risk** | Missing listeners (the Sonu bug), events that loop | The orchestrator becomes a slow point, or a "god service" (does too much) |
 | **Best for** | 2 to 3 steps, simple flows, events many teams want | 4+ steps, compensations, timeouts, money |
 
+Amit doesn't like the row "Risk". "So everybody waits for my team when they need a new step?"
+
+"Yes, that's the price," you say. "Without a leader, the price was 2,914 orders that nobody finished."
+
 > **Aha!** The Sonu bug is the typical choreography failure. A `StockReservationFailed` event was published and nobody listened. In choreography, **a compensation that nobody subscribed to does not exist**. No compiler will warn you.
 
 QuickCart's rule after Black Friday: **an orchestrator runs anything that involves money**. Notifications, analytics and loyalty points stay choreographed. They are retriable steps that many teams use.
 
-The orchestra example has one limit. A human conductor cannot fall ill in the middle and restart from bar 212. A software orchestrator can, because it saves its progress (checkpoints). That is why orchestration engines require deterministic code (same input gives the same steps). To resume, they run the plan again from the start.
+But a human conductor cannot fall ill in the middle and restart from bar 212. A software orchestrator can, because it saves its progress (checkpoints). That is why orchestration engines require deterministic code (same input gives the same steps). To resume, they run the plan again from the start.
 
 **Worked example: adding a fraud check to checkout.** Anjali wants a fraud check between authorise and capture:
 
@@ -694,9 +704,7 @@ The orchestra example has one limit. A human conductor cannot fall ill in the mi
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
-The products differ a lot here. This section compares counting, delayed retry, dead-lettering and sagas.
-
-The three brokers give very different amounts of help. Here is an honest comparison.
+The three brokers give very different amounts of help. Service Bus counts the tries for you. On Kafka, you count them yourself.
 
 ### Counting attempts and stopping the loop
 
@@ -726,6 +734,10 @@ The three brokers give very different amounts of help. Here is an honest compari
 | **Automatic reasons** | Max delivery count exceeded, TTL expired, filter evaluation error, header size | None | Rejected, expired, delivery limit, max length |
 | **Replay** | Receive from the DLQ, send again to the queue or topic | Produce again from the DLQ topic (keep the original key!) | Publish again to the original exchange and routing key from `x-death` |
 | **Work to build** | Almost none: a drain job (a job that empties the DLQ) | 2–3 weeks: DLQ topic, headers, retry topics, triage tool | Some: DLX, parking queue, retry queues |
+
+Nisha reads the middle column. "Nothing built in. So partition 17 had no side queue at all?"
+
+"No," you say. "On Kafka, a DLQ exists only when somebody has built it. The topic, the headers, the retry topics, and a tool to look inside."
 
 > **Mini-challenge:** someone creates a Kafka DLQ topic with the cluster's default retention (how long data is kept) of 7 days. The team looks at Black Friday's dead letters the next Monday, ten days later. What is left to replay?
 >
@@ -757,6 +769,10 @@ The three brokers give very different amounts of help. Here is an honest compari
 | Inventory and clickstream (Kafka) | Limited in-process retry → retry topics → DLQ topic. **Park the key** for stock events | Choreographed events, no money involved |
 | Warehouse (NorthStar RabbitMQ) | `requeue: false` everywhere. TTL retry tiers. DLX to a parking queue. `x-delivery-limit` as a safety net | The warehouse sends pick confirmation back to the checkout orchestrator as an event |
 
+Arjun, NorthStar's last platform engineer, reads the last row twice. "`requeue: false` everywhere? Then the next bad pick list is gone."
+
+"It goes to the parking queue," Suresh says. "One pick list waits there for you. The other nineteen go on."
+
 ## The Azure and C# implementation
 
 You classify errors, settle messages, pause consumers, replay safely and build a checkout saga.
@@ -766,7 +782,7 @@ You classify errors, settle messages, pause consumers, replay safely and build a
 
 ### Azure architecture at a glance
 
-This is how retries, dead-lettering, replay and the checkout saga work together on Azure. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+Follow one message from the consumer. It can come back later, go to the side, or start a checkout saga. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
 flowchart TB
@@ -1530,6 +1546,8 @@ For the wider view of sagas, idempotency and the outbox (saving outgoing message
 
 ### 8. Other orchestration options on Azure
 
+Read the last column first. Every option has a price.
+
 | Option | How state is kept | Timers | Best for | Watch out |
 |---|---|---|---|---|
 | **Durable Functions** | Durable storage provider, history of events | Durable timers | Azure teams. Complex flows with timeouts | Determinism rules. Replay gets costly for very long histories |
@@ -1539,7 +1557,9 @@ For the wider view of sagas, idempotency and the outbox (saving outgoing message
 | **NServiceBus sagas** | Storage of your choice | Timeouts | .NET teams that want paid support | Commercial licence |
 | **Hand-rolled** (write your own) | Your own table | Your own scheduler | Almost never | You will rebuild half of the above, badly |
 
-The Service Bus session pattern is worth knowing because it needs only the broker.
+"Can't the broker do it alone?" Amit asks. "Each of these is one more thing to run."
+
+"For a short chain, it can," you say. "Service Bus sessions need nothing else."
 
 1. Each order's commands go to a session-enabled queue with `SessionId = orderId`.
 2. One worker at a time owns the session.
@@ -1608,6 +1628,12 @@ resource dlqAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
 
 ### Production guardrails
 
+"Fourteen boxes," Meera says. "Which one do you check first?"
+
+"The DLQ alert and its owner," Suresh says. "If nobody sees a dead letter, nobody sends the order."
+
+"Good. And next year, the cake comes after the list."
+
 - [ ] Every consumer sends errors through **one classifier**: transient, permanent, configuration, unknown.
 - [ ] **No `requeue: true`** on RabbitMQ without a retry limit. Search the code for it.
 - [ ] **No endless retry loops** on Kafka. Every loop has a maximum and a way out to a DLQ topic.
@@ -1624,8 +1650,6 @@ resource dlqAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
 - [ ] Compensations are **idempotent**, retried, and given to a person if they still fail.
 
 ## Hands-on lab
-
-This is your chance to try the ideas yourself. Run the steps and watch what happens.
 
 Put a poison message into each broker and watch what each one does. Allow about an hour.
 
@@ -1665,7 +1689,7 @@ docker exec -it kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhos
 
 ## Production war stories
 
-These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+Three more incidents. Each one began with something that looked right: a cleaner name, a correct decision, a finished fix.
 
 ### The filter that dead-lettered everything
 

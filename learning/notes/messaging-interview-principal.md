@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Eighteen messaging questions for principal engineers, Q41 to Q58, including six full system design rounds, each with model answers, red flags and hard interviewer follow-ups, based on QuickCart's growth to 100,000 events a second.
 ---
 
-This page has principal-level messaging questions and system design rounds. They test how you decide, explain and plan.
+It's 02:40, and a pager rings on the table next to a bed. The laptop is open, and everybody in the call waits for the first command. The most experienced hand of all doesn't touch the keyboard.
+
+After these 18 questions, you can say why. You can also make a decision as big as QuickCart's, name its price, and defend both.
 
 ## Learning objectives
 
@@ -18,7 +20,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is the last and hardest part of the interview bank. Parts one and two are [Foundational](#messaging-interview-foundational) and [Intermediate and production](#messaging-interview-production). They test if you know how brokers work, and if you have run them. This part tests something different. **Can you make a decision that a whole company will live with for five years?** **And can you defend it when the interviewer asks deeper questions?**
+This is the last and hardest part of the interview bank. Parts one and two are [Foundational](#messaging-interview-foundational) and [Intermediate and production](#messaging-interview-production). They test if you know how brokers work, and if you have run them. **Can you make a decision that a whole company will live with for five years?** **And can you defend it when the interviewer asks deeper questions?**
 
 It has two groups:
 
@@ -29,9 +31,7 @@ Every question has follow-ups, because at this level the follow-up *is* the inte
 
 ## What changes at principal level
 
-Here you see how these answers differ from senior ones. It also shows how a design round usually runs.
-
-This is the hard truth about principal interviews: **nobody is checking if you know what a partition is.** They assume you do. They check if you can think about five competing things at once: correctness, cost, team skills, operations work and time.
+**Nobody is checking if you know what a partition is.** They check if you can think about five competing things at once: correctness, cost, team skills, operations work and time.
 
 Then you must choose a plan that you can explain to a CFO (finance head), an SRE and a junior developer in the same meeting.
 
@@ -66,6 +66,16 @@ In any design round, spend the first five minutes on steps 1 and 2. At this leve
 
 ### How a 45-minute system-design round usually runs
 
+"Design our Black Friday pipeline," says Meera.
+
+"With Kafka," says the candidate, after one minute.
+
+"How long do we have to keep the events?"
+
+The candidate looks at the clock. There are 44 minutes left. "May I start again? How many events a second, how long do you keep them, and what must never happen?"
+
+"Now it's an interview," says Meera.
+
 | Minutes | What you do | What they are checking |
 |---|---|---|
 | 0–5 | Make clear what is required and what is not | Do you set priorities, or treat everything as top priority (P0)? |
@@ -79,6 +89,14 @@ In any design round, spend the first five minutes on steps 1 and 2. At this leve
 ## Part A · Principal questions
 
 ### Ordering, correctness and recovery
+
+"All messages of a customer must stay in order," says Meera.
+
+"Of a customer, or of an order?" asks the candidate.
+
+"Is there a difference?"
+
+"One reseller, ten thousand orders. Per customer, they stand in one line. Per order, they can run side by side."
 
 ### Q41. One customer generates 100× the traffic of everyone else. Design an ordering guarantee that survives them.
 
@@ -373,6 +391,12 @@ Monitor the *result*. Alert on "no new records on `orders.v1` for 2 minutes duri
 
 ### Multi-region and governance
 
+"Both regions take orders at the same time," says the candidate.
+
+"There's one game console left," says Meera. "Europe sells it, and so does the US, in the same second. Who writes the email to the customer who doesn't get it?"
+
+"So the last console needs *one* owner." The candidate draws a new line. "The US has to ask first, and that costs some milliseconds."
+
 ### Q44. Design multi-region messaging for QuickCart. Active-active or active-passive?
 
 > **The idea:** The right design depends on why you want more regions. Each extra region brings delay, copying and choices about who owns writes.
@@ -462,7 +486,7 @@ flowchart TB
 
 **What great candidates add:**
 - They say the RPO out loud: "async copying means RPO is not zero. Zero RPO across regions needs synchronous copying (wait for both regions), and the delay is usually too high."
-- They insist on a **scheduled failover practice** and an alert on copying delay (not on whether the copy tool is running).
+- They insist on a **scheduled failover practice** and an alert on copying delay (not on whether the copy tool is running). For example, the tool can run all day and still be 20 minutes behind.
 - They handle data residency clearly: EU personal data is not copied to the US just because it is easy.
 
 **Red flags:**
@@ -571,6 +595,12 @@ Less than people think. The value of a registry is the compatibility check at bu
 ---
 
 ### Operations and economics
+
+"This broker costs nothing," says the candidate. "It's open source."
+
+"Who installs the updates?" asks Suresh. "And whose phone rings on Sunday night?"
+
+The candidate adds two lines under the zero: engineers, and on-call. "It's free to download," they say.
 
 ### Q46. Every RabbitMQ publisher in the cluster has stopped. Walk me through the incident.
 
@@ -698,7 +728,7 @@ Treat these as illustrative, not as real quotes. The point is the shape of the c
 
 **What great candidates add:**
 - They refuse to give prices without a date and a source, and use the Azure pricing calculator live.
-- They calculate **peak and normal load** separately, and consider changing capacity by season.
+- They calculate **peak and normal load** separately, and consider changing capacity by season. For example, QuickCart has 8,000 messages a second on a normal Tuesday, and 100,000 on Black Friday.
 - They name what decides it: "if we already have a strong Kafka team, running it ourselves makes sense. If not, the managed option is cheaper once people are counted."
 
 **Red flags:**
@@ -781,7 +811,7 @@ Then test the *operations*: run the runbooks (written steps), the DLQ replay and
 **What great candidates add:**
 - Tests use **production-like settings** (lock durations, prefetch, partition counts), because default values hide the bugs.
 - Contract tests between producers and consumers in CI.
-- A **shadow mode** before going live: new consumers process real traffic and compare results, but do not write anything.
+- A **shadow mode** before going live: new consumers process real traffic and compare results, but do not write anything. For example, the new shipping consumer works out every label, and no printer moves.
 
 **Red flags:**
 - "We have unit tests with fake brokers."
@@ -806,6 +836,14 @@ The fix is to replay sampled real traffic patterns and to run longer.
 ---
 
 ### Estate design
+
+"We have three brokers," says Meera. "Is that one too many?"
+
+"Who decided on the third one?" asks the candidate.
+
+"Nobody," says Meera. "It came with a company that we bought."
+
+"Then I'd write down first which work goes where. After that, I can tell you if three is too many."
 
 ### Q49. When would you deliberately run two brokers, and how do you stop it becoming a mess?
 
@@ -1004,7 +1042,7 @@ flowchart TB
 
 **What great candidates add:**
 - **Scorecards**: a weekly report that shows each team's queues and topics with no owner, DLQs with no alert, and consumers without idempotency tests. Teams fix what they can see.
-- The platform team treats other teams as **customers**. The golden path wins by being faster than other ways, not by being a rule.
+- The platform team treats other teams as **customers**. The golden path wins by being faster than other ways, not by being a rule. For example, one template gives a team its queue, its alert and its dashboard.
 - Azure Policy to *block* the worst cases (for example namespaces with local SAS password sign-in enabled, or open public network access). Everything else is advice.
 
 **Red flags:** a 60-page standards document that nobody reads; a central team that must approve every queue.
@@ -1027,6 +1065,14 @@ Idempotent consumers, with a real duplicate-delivery test in the template. Every
 ---
 
 ## Part B · System design rounds
+
+"You've drawn nine boxes," says Meera. "Which one can we leave out?"
+
+"None," says the candidate.
+
+"Then tell me for each one what breaks without it."
+
+At box six, the candidate stops and takes it out again.
 
 Each round has the same shape: clarify, estimate, draw, choose, follow the data, break it, weigh the trade-offs, and plan the first year. The numbers are illustrative capacity maths for the exercise, not measurements. For anything about Azure limits, "check the current docs", because limits change.
 
@@ -1533,7 +1579,7 @@ It is a gap in the process, not one person's fault. Treat source tables that fee
 
 **1 · Clarify.** The current system has 3 clusters, about 60 queues, topic exchanges and 25 services. It has priority queues, the delayed-message plugin, a consistent-hash exchange and a stream of scanner measurement data. Limits: warehouses run 24/7. There is no time when you may stop the system. You have one quarter (three months).
 
-**2 · Match the ideas first.** This table is half of the migration.
+**2 · Match the ideas first.** Half of the migration is done when every row has an answer.
 
 | RabbitMQ | Azure equivalent | Be careful |
 |---|---|---|
@@ -1609,9 +1655,17 @@ Thinking behaviour is the same because the ideas match. Delivery counts, lock ex
 
 ## Questions to ask your interviewer
 
-Good questions show how you think. Pick a few that matter to you.
+"Who gets the call when a dead-letter queue fills at 3 AM?" asks the candidate.
 
-At principal level, your questions are also judged. These show that you think about the system *and* the organisation.
+Suresh raises a hand.
+
+"And who got it the last time?"
+
+"Also me."
+
+"Then I know what I'd do in my first month."
+
+Your questions are judged too. Pick a few that matter to you.
 
 1. Which messaging decisions here would you most like to change, and what is stopping you?
 2. How many brokers do you run today, and was that number decided, or did it just happen?
@@ -1624,7 +1678,7 @@ At principal level, your questions are also judged. These show that you think ab
 
 ## Your 14-day messaging interview prep plan
 
-This plan spreads your practice over two weeks.
+The right column counts most. For example, on day 5 you explain a rebalance loop without notes, and you hear which step is missing.
 
 | Day | Read | Practise |
 |---|---|---|

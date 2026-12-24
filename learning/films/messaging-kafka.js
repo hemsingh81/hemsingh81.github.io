@@ -1,32 +1,38 @@
 LabFilm.kit("messaging-kafka", `
-# messaging-kafka | 🔖 | Read the page, / don't tear it out
-@title 📖 🔖
-- Imagine a book. You read a page, and then you tear it out. Can you read it again? {hop 1}
-@stall
-r: A shop showed a screen, and next to it a garden hose. {sign Buy a screen, and a hose?}
-r: A small mistake in the code. It made wrong tips for four days. {sign Four days of wrong tips}
-j: So correct the code, and count the four days again!
-p: Can you? My order slips go in the fire every evening. {table 🧾🔥}
+# messaging-kafka | 🔖 | Who buys a hose / with a new screen?
+@title 🖥️ 🌻 ❓
+- You look at a new screen. And the shop says: people also buy a garden hose. {hop 1}
+@scene office | Meera, co-founder ; Nisha, data engineer ; Amit, engineer
+Meera: Customers who bought this screen also bought a garden hose? And forty-seven cables? {sign 🖥️ + a hose + cables?}
+- Nisha has been here for eleven working days. {look nisha}
+Amit: Found it! One line is wrong. Since Monday. {hop amit}
+Meera: Great. Now build the tips again from Monday.
+Amit: Build them again from what? {dark}
+- A phone makes a sound. Nobody looks at it.
 @map a 🛒 Shop > q 📬 Queue > t 💡 Tips
-- That was the problem. The events came through a queue. {a>q event} {q>t event}
-- A queue forgets a message, when the work is done. {still q} {sign Done means deleted}
-- So 31 million events were gone for ever. {num 31 million | events are gone} {no q}
-@map a 🛒 Shop > l 📖 Log > t 💡 Tips ; l > r 📊 Reports
-- Kafka works in another way. It writes each event in a log, like a ship's book. {a>l event} {hot l}
-- Reading deletes nothing. Each reader only moves a bookmark. {l>t read} {sign Each reader has a bookmark}
-- So a second team can read the same book, at its own speed. {l>r read} {ok r}
-@decide The tips are wrong since Monday | 🔖
-- Now you. The events are in a log, and the code is correct again. What now?
-A Ask the shop to send again = The shop sent it once, and it's all in the book. B is better: move the bookmark.
-B* Move the bookmark to Monday = Good choice! The reader starts at Monday, and counts everything again.
-C Start fresh from today = Then the wrong tips stay. B is better: move the bookmark back.
-@compare 📖 A log | 📬 A queue
-- A log is good for things that happened, with many readers. {left Read it again} {left Many readers}
-- A queue is good for jobs. It can plan one message for later. {right One job, one worker} {right Send it later}
-- And a log isn't endless. You decide how long it keeps the pages. {rule A queue forgets, | a log remembers.}
-@lesson 🔖 | Reading deletes nothing. | Each reader has its own bookmark. | Never tear out the page
+- The clicks came through a queue. It deletes what is done. {a>q click} {q>t click}
+- So 31 million events are gone. {num 31 million | events are gone} {no q}
+@stall
+p: My order slips go into the fire every evening, too! {table 🧾🔥}
+r: Until the day when you must count them again.
+@map a 🛒 Shop > l 📖 Log > t 💡 Tips ; l > +r 📊 Reports
+- So Nisha draws a log. It's a book, and nobody tears out a page. {a>l click} {hot l}
+- Each reader only moves a bookmark. {l>t read} {sign 🔖 Each reader has a bookmark}
+- A second team can read the same book. {show r} {l>r read}
+@decide Wrong tips again, since Monday | 🔖
+- Now you. This time, the events are in a log, and the code is correct again. What now?
+A Ask the shop to send again = It's all in the book already. C is better: move the bookmark.
+B Start fresh from today = Then the wrong tips stay. C is better: move the bookmark back.
+C* Move the bookmark to Monday = Good choice! The reader starts at Monday, and counts again.
+@compare 📬 After a queue | 📖 After a log
+- After the queue, it took two days. And the new tips were only a rough guess. {left 2 days of work} {left Only rough tips}
+- With a log, it's twenty minutes. {right 20 minutes} {right The right tips}
+@scene office | Meera, co-founder ; Nisha, data engineer
+Meera: So we keep every page for ever?
+Nisha: No. We choose how many days. {rule A queue forgets, | a log remembers for a while.}
+@lesson 🔖 | Reading deletes nothing. | Each reader has a bookmark. | Don't burn the page
 r: In a log, reading deletes nothing.
 j: So after a mistake, I move the bookmark back.
-p: Then I stop burning my slips. But what do I burn now? {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: I'll keep my slips. But who ordered the hose? {hop thing}
+- On the page, this log wakes the team at 3 AM. Find out why.
 `);

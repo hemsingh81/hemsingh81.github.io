@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: QuickCart inherits a RabbitMQ estate and learns why RabbitMQ is the best router and task queue of the three brokers, and exactly how it hurts you when prefetch, unbounded queues and silent drops are left on their defaults.
 ---
 
-RabbitMQ is good at deciding which queue gets each message. This chapter shows how to use that strength and avoid its common traps.
+In a warehouse in Berlin, forty people stand next to empty trolleys, and the screens on the wall say "No work available". Upstairs, another screen says that 48,000 jobs are waiting. Both screens are right. After this page, you can route messages with RabbitMQ, share the work fairly between many workers, and close the traps in its default settings.
 
 ## Learning objectives
 
@@ -54,7 +54,7 @@ This chapter is about using the strength and closing the traps.
 
 ## The production crisis
 
-Two incidents show the traps: more workers that changed nothing, and publishing that stopped everywhere.
+Two incidents came in the same week, and both times the health checks were green.
 
 ### Tuesday, 09:40 — "We scaled to twenty. Nothing changed."
 
@@ -98,6 +98,10 @@ At QuickCart, 2,300 orders stayed on "Processing", because Shipping could not gi
 Arjun found the cause first. Three days earlier, a cost-saving script had reduced NorthStar's **forklift telemetry consumer** to zero copies. (Telemetry is data that machines report.) Nobody noticed. The `forklift.telemetry` queue grew silently to **12 million messages**, all in the broker's memory.
 
 At 13:52, memory passed RabbitMQ's **high watermark** (the memory limit). RabbitMQ then did exactly what it is designed to do: it **blocked every publisher in the cluster**, on every queue, to protect itself.
+
+"Who needs the forklift data right now?" asked Meera.
+
+"Nobody," said Arjun. "That's why nobody looked."
 
 > **Production war story:** *A backlog of forklift data stopped QuickCart from shipping orders.* Read that sentence twice. A job with little value, that nobody watched, caused an outage for the most valuable job in the company. They shared the same memory, and the queue had no size limit.
 
@@ -185,9 +189,9 @@ rabbitmqadmin declare binding source=shipments destination=fraud.review routing_
 
 **No changes to the publisher. No deployments. No meetings.** Messages start to arrive seconds later.
 
-The example is not perfect. A real post office keeps letters that it cannot deliver in a dead-letter office. RabbitMQ's sorting room, by default, throws them away. Also, it never sorts old letters again. The fraud queue sees only shipments published **after** its binding exists.
+But a real post office keeps letters that it cannot deliver in a dead-letter office. RabbitMQ's sorting room, by default, throws them away. Also, it never sorts old letters again. The fraud queue sees only shipments published **after** its binding exists.
 
-> **Boundary check:** Routing separates who **receives** from what the message **means**. Fraud still depends on the structure of `AllocateShipment` and on the rules for routing keys. If you change either one, you break consumers that the publisher does not know about ([Chapter 10](#messaging-schemas)).
+> **Boundary check:** Routing separates who **receives** from what the message **means**. Fraud still depends on the structure of `AllocateShipment` and on the rules for routing keys. If you change either one, you break consumers that the publisher does not know about ([Chapter 10](#messaging-schemas)). For example, Shipping renames one field, and the fraud team's code stops working.
 
 **Special cases:**
 
@@ -247,13 +251,21 @@ With this shape, every future question has a clear binding:
 | Everything about returns | `return.#` |
 | Literally everything (audit) | `#` |
 
+"Can I change `eu` to `europe`? It's easier to read," said Amit.
+
+"Who listens to `shipment.eu.*`?" asked Arjun.
+
+"I don't know."
+
+"The broker won't tell you either. It just stops sending them letters."
+
 > **Watch out!** Routing keys are a contract (an agreement). If you rename `shipment.eu.allocated` to `shipment.europe.allocated`, every binding that matched `shipment.eu.*` breaks silently. Treat a key change like a schema (message structure) change. [Chapter 10](#messaging-schemas) explains how.
 
 **Special cases:**
 
 - **`#` also matches zero words.** `shipment.#` matches `shipment.eu.allocated` and also just `shipment`. `shipment.*` matches neither of those.
 - **Dots inside values.** A region code like `eu.west` adds a word and moves every position: `shipment.eu.west.allocated` no longer matches `shipment.*.allocated`. Change such values (to `eu-west`) before you put them into keys.
-- **Key length.** A routing key can be at most 255 bytes. Do not put IDs like order IDs in keys; put them in message properties.
+- **Key length.** A routing key can be at most 255 bytes. Do not put IDs like order IDs in keys; put them in message properties. For example, the key says `shipment.eu.allocated`, and a property says QC-20417.
 
 > **Mini-challenge:** QuickCart's bindings are: `pick.list.work` on `shipment.*.allocated`, `eu.customs.work` on `shipment.eu.*`, `audit.all` on `#`, and fraud on `shipment.eu.*`. Which queues receive `shipment.eu.cancelled`? Which receive `return.eu.received`?
 >
@@ -271,7 +283,7 @@ With this shape, every future question has a clear binding:
 | **Stream** | A copied log that only adds at the end; reading does not delete | Replay and many readers, the Kafka-like work, without leaving RabbitMQ |
 | **Classic** | On one node; no copies in 4.x | Only for temporary data: reply queues for one connection, caches that you can rebuild |
 
-**Why classic mirrored queues were removed.** Older RabbitMQ could "mirror" (copy) a classic queue to other nodes. During a network split, both halves of the cluster could still accept writes. When the network worked again, the messages of one half were **thrown away**.
+**Why classic mirrored queues were removed.** Older RabbitMQ could "mirror" (copy) a classic queue to other nodes. During a network split, both halves of the cluster could still accept writes. When the network worked again, the messages of one half were **thrown away**. For example, both halves accept new pick lists for ten minutes, and then the pick lists of one half are gone.
 
 This is documented behaviour. It is why mirroring was deprecated and then **removed in RabbitMQ 4.0**.
 
@@ -384,7 +396,7 @@ Never use `autoAck: true` for work that matters. With auto-ack, the broker delet
 **Special cases:**
 
 - **Acking on the wrong channel.** A delivery tag works only on the channel that received it. An ack on another channel causes `PRECONDITION_FAILED - unknown delivery tag`. This closes that channel and returns all its unacked messages. That was NorthStar's "noise".
-- **`multiple: true` with several handlers at once.** It also acks every earlier tag on the channel, including messages that another handler is still working on. Use it only when you process in order on one thread.
+- **`multiple: true` with several handlers at once.** It also acks every earlier tag on the channel, including messages that another handler is still working on. For example, an ack for tag 12 also confirms tag 9, and nobody has finished that one. Use it only when you process in order on one thread.
 - **"Redelivered" is a hint, not a count.** `redelivered = true` means "this may have been delivered before". It does not say how many times. Use the quorum queue's delivery count header, or your own idempotency store (list of processed IDs).
 
 ### Prefetch: how many letters a postman carries
@@ -403,7 +415,9 @@ A useful simple rule from the repo's runbooks (operation guides):
 
 > **prefetch ≈ (messages per second one consumer can handle) × (round-trip time in seconds) × 2**
 
-In practice:
+"So is 200 always better than 20?" asked Amit.
+
+"For jobs of 5 milliseconds, it can be," said Arjun. "For slow jobs, one pod fills its bag, and the others stand and wait again."
 
 | Handler speed | Typical prefetch |
 |---|---|
@@ -501,7 +515,7 @@ Now a queue that grows too large rejects new messages **only for itself**. It do
 **Special cases:**
 
 - **Quorum queues support fewer overflow modes.** They support `drop-head` and `reject-publish`, but not `reject-publish-dlx` (check your version). A policy that sets it on a quorum queue will not work as you expect.
-- **One node's disk alarm blocks publishers on every node.** Alarms cover the whole cluster, even if only one node is short of disk. Set an alert for each node.
+- **One node's disk alarm blocks publishers on every node.** Alarms cover the whole cluster, even if only one node is short of disk. For example, the disk in zone 2 is full, and a publisher in zone 3 stops. Set an alert for each node.
 
 Here is Thursday again, with and without the limit:
 
@@ -672,6 +686,10 @@ sequenceDiagram
 - **Never stretch one cluster over regions.** The delay between nodes causes false network splits. Connect regions with **federation** or **shovel**. Federation links exchanges or queues between separate clusters and accepts delay. Shovel moves messages from A to B; it is very good for migrations and for replaying dead letters.
 - **Restart one node at a time.** A quorum queue with three replicas needs two alive. If you restart all five at once, every queue loses its majority at the same moment.
 
+"One cluster for Europe and the US would be simpler," said Meera.
+
+"Until the line between them is slow for a minute," said Arjun. "Then each side thinks that the other one is dead."
+
 **An everyday example:** a committee needs a minimum number of members to vote. If three of five members take a coffee break together, the committee cannot decide anything, however good the other two are.
 
 > **Boundary check:** Three nodes in three zones survive one zone failure, not two. Also, an AKS node-pool upgrade removes nodes on its own schedule. Without a PodDisruptionBudget of `maxUnavailable: 1`, it can stop two RabbitMQ pods at once.
@@ -702,8 +720,6 @@ The real cause of Thursday was not a missing setting. It was a **design mistake*
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
-This section says when RabbitMQ is the right choice, and when it isn't.
-
 All the ideas above exist in some form in all three brokers, but each makes a different choice.
 
 **One request, three brokers.** Fraud wants "expensive EU shipments" without changing Shipping:
@@ -733,7 +749,7 @@ All the ideas above exist in some form in all three brokers, but each makes a di
 
 - **Task queues and background jobs.** Creating PDFs, resizing images, printing labels. Handlers that take minutes are fine. On Kafka, long handlers go past `max.poll.interval.ms` and cause rebalance loops.
 - **Routing that changes without new deployments.** A shared message system between teams where consumers come and go.
-- **Priority work.** Jobs of paying customers or urgent jobs go first.
+- **Priority work.** Jobs of paying customers or urgent jobs go first. For example, a parcel for today is picked before a parcel for Friday.
 - **Request/reply.** Calls that feel like normal calls, but travel over messages.
 - **Lowest latency.** A few milliseconds from start to end.
 - **Runs anywhere.** Warehouses on their own servers, edge sites, any cloud, a laptop. NorthStar's warehouses run RabbitMQ on site for exactly this reason.
@@ -753,7 +769,11 @@ All the ideas above exist in some form in all three brokers, but each makes a di
 > **Service Bus** is the managed, strong worker for business commands, and it is **not a log** either.
 > **Kafka** is the log, and it is a poor job queue.
 
-Here are the same short sentences on two axes. The positions are judgements from the table above, not measurements:
+"So which one is the best?" asked Meera.
+
+"Best at what?" asked Arjun.
+
+Look at the top right corner of this picture. It's empty, because nobody does both things well. The positions are judgements from the table above, not measurements:
 
 ```mermaid
 quadrantChart
@@ -790,7 +810,7 @@ You define queues as code, write the publisher and consumer, and add security an
 
 ### Azure architecture at a glance
 
-This picture shows NorthStar's RabbitMQ setup after the clean-up, running on Azure. Every box with an icon is a real Azure service, with Microsoft's official icon. Click **Enlarge** to see it full screen.
+NorthStar's RabbitMQ after the clean-up runs on Azure. Look for the parked queue: there, a person reads what has failed. Every box with an icon is a real Azure service, with Microsoft's official icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
 flowchart TB
@@ -1308,6 +1328,10 @@ public sealed class PickListConsumer(IConnection conn, IIdempotencyStore seen, I
 
 ### Parked-queue triage and replay
 
+"A thousand parked messages? That's a week of work!" said Amit.
+
+"Usually it's one bug," said Arjun. "Read first, replay later."
+
 **The method, in plain English:**
 1. **Look before you act.** Get messages one at a time with `BasicGet`. Never connect a normal streaming consumer to a parking queue.
 2. Read **`x-death`**: first queue, exchange, routing key, reason, count. (Text values arrive as `byte[]`, which surprises everyone the first time.)
@@ -1331,6 +1355,10 @@ rabbitmqctl set_parameter shovel replay-picklist \
 [Chapter 8](#messaging-failures) explains DLQ checking for all three brokers in more detail.
 
 ### Security: TLS, vhosts, permissions and Entra ID
+
+"Service Bus came with its certifications. And this one?" asked Meera.
+
+"Read the last row," you said. "Here, that's our work."
 
 | Layer | QuickCart's setting |
 |---|---|
@@ -1372,6 +1400,8 @@ If you ignore that too, "Memory near the limit" fires well before 13:52. That is
 
 ### Production guardrails
 
+The second and the third point alone would have prevented both incidents.
+
 - [ ] Every durable queue is a **quorum** queue; `rabbitmqctl list_queues name type` shows no classic mirrored queues.
 - [ ] Every queue has a **size limit** from a policy for the whole vhost: `max-length` + `overflow: reject-publish`.
 - [ ] **Prefetch** is set in the shared client library (20 by default), not left to each service.
@@ -1391,9 +1421,7 @@ If you ignore that too, "Memory near the limit" fires well before 13:52. That is
 
 ## Hands-on lab
 
-This is your chance to try the ideas yourself. Run the steps and watch what happens.
-
-You need Docker and the .NET SDK. Fifteen minutes.
+Here you make Tuesday and Thursday happen again, but on your own laptop. You need Docker and the .NET SDK. Fifteen minutes.
 
 ```bash
 docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:4-management
@@ -1422,7 +1450,7 @@ docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:4-management
 
 ## Production war stories
 
-These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+Three ordinary days: a short network problem, a normal upgrade, and a few strange lines in a log.
 
 ### The partition that ate 8,000 messages
 
@@ -1450,7 +1478,7 @@ The lesson: **"rare, harmless-looking" errors from a messaging client are almost
 
 ## Interview corner
 
-Use this section to practise. Read each question, try your own answer, then compare.
+Answer aloud before you read on. Arjun knows the third question from real life.
 
 **Q: What is a routing key, and why does RabbitMQ's exchange model matter?**
 It is a label on the message that the exchange compares with binding patterns. With a topic exchange, `shipment.eu.allocated` matches `shipment.*.allocated`, `shipment.eu.*` and `#`. Publishers never name queues. So new consumers subscribe by adding bindings, with no change and no new deployment of the producer. Full answer in the [foundational bank](#messaging-interview-foundational).

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A deep dive into Azure Service Bus told through QuickCart's move to Premium, covering queues, topics, filters, PeekLock and lock renewal, settlement, sessions, scheduling, TTL, duplicate detection, transactions, geo options, security, monitoring and cost, with C# and Bicep for each.
 ---
 
-Azure Service Bus gives each message, a piece of work, to one worker. This chapter shows how to use its features without losing or repeating work.
+Geeta is a loyal QuickCart customer. Today her email to support has one single word: "Really?" The team reads it, and nobody types anything for a full minute. After this page, you know what a worker really holds when it takes a message. And you can set up Azure Service Bus so that work isn't lost or done twice.
 
 ## Learning objectives
 
@@ -24,7 +24,7 @@ Almost every Service Bus outage has the same cause. Somebody forgot that the loc
 
 > **Related tracks:** [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration); [Observability and SRE: Ch 3 · Tracing across async boundaries](#sre-async-tracing).
 
-This chapter covers every feature you will use in production:
+You meet every feature that you'll use in production:
 
 - queues, topics, filters, PeekLock, lock renewal and prefetch;
 - the four ways to settle (finish) a message;
@@ -56,7 +56,7 @@ You will see how Kafka and RabbitMQ handle the same problems. You also get the C
 
 ## The production crisis
 
-This incident starts with one customer receiving four invoices.
+Three surprises in one week, and not one error message.
 
 ### "Why did Geeta get four invoices?"
 
@@ -134,7 +134,7 @@ Kafka (Chapter 5) keeps a **log**: a permanent diary that many readers can read 
 
 A worker takes a card, and the board marks it as taken. The card disappears when the worker says the job is finished. If the worker never comes back, the card returns to the board for someone else.
 
-The example is not perfect. A real card does not move if the worker forgets it. It just stays there. On Service Bus, the card returns automatically and silently. That is why the next three sections are about clocks.
+But a real card stays where it is when the worker forgets it. On Service Bus, the card goes back by itself, and silently. That is why the next three sections are about clocks.
 
 Everything in this chapter comes from one idea:
 
@@ -171,7 +171,7 @@ Everything in this chapter comes from one idea:
 | **Dead-letter queue (DLQ)** | A built-in side queue on every queue and subscription, for messages that will never succeed | The "return to sender" shelf |
 | **Messaging unit (MU)** | A block of capacity in Premium that only you use | Renting more counters at the post office |
 
-Here is how these blocks fit inside one namespace:
+For example, one `PaymentCaptured` for Geeta's order goes into a topic once. Each subscription gets its own copy, and each copy can end in its own dead-letter queue:
 
 ```mermaid
 flowchart TB
@@ -217,7 +217,7 @@ PeekLock is like a **library loan**. You borrow the book (the message). It is yo
 
 Choice 3 is how Geeta got four invoices. The library did not know that the first borrower was still reading. It saw a late book and lent it again.
 
-The example is not perfect. A library cannot lend the same real book twice. Service Bus can, and does. When the lock expires, worker A still has its copy and continues to work. Nobody takes it back. Now two people have the "only" copy.
+But a library can't lend the same book to two people at once. Service Bus can, and does. When the lock expires, worker A still has its copy and continues to work. Nobody takes it back. Now two people have the "only" copy.
 
 ```mermaid
 sequenceDiagram
@@ -257,7 +257,15 @@ sequenceDiagram
 
 **Prefetch** lets the client download messages into a local buffer before your code asks for them. It saves round trips (trips to the server and back). The problem is that **a prefetched message is already locked**.
 
-Its clock starts when it reaches the buffer, not when your handler takes it. The processor's automatic lock renewal starts only when the message reaches your handler. So a message that waits in the buffer is not renewed.
+Its clock starts when it reaches the buffer, not when your handler takes it.
+
+"Then we switch renewal on, and prefetch can stay at 200," says Amit.
+
+"Renewal starts only when the message reaches your handler," you say. "In the buffer, nobody renews anything."
+
+"So the loan can end before I open the book?"
+
+"Yes. That's what happened on the sale day."
 
 A simple formula shows if you are safe:
 
@@ -371,7 +379,7 @@ flowchart TB
 
 > **Watch out!** This is the most common wrong Service Bus setting in production, and it fails silently. "Too much data" does not raise an alarm the way "no data" does. Always **delete `$Default` before you add your own rule**. Or create the subscription with your rule from the start. Then add a test that counts the rules on each subscription.
 
-> **Boundary check:** Rules run only once, when a message enters the topic. Changing a rule does not sort old copies again. So after you fix the fraud team's rules, many normal orders are still waiting there. You must process or delete them. Also, a filter is only as good as the properties that the sender sets.
+> **Boundary check:** Rules run only once, when a message enters the topic. Changing a rule does not sort old copies again. So after you fix the fraud team's rules, many normal orders are still waiting there. You must process or delete them. Also, a filter is only as good as the properties that the sender sets. For example, if Checkout forgets `high-value` on a €1,500 order, the fraud team never sees it.
 
 There are three kinds of filter:
 
@@ -405,7 +413,7 @@ A normal queue is like a group of bank tellers. Any free teller takes the next c
 
 A **session** is like a **personal banker**. All messages with the same `SessionId` (QuickCart uses the order ID) go to **one worker at a time, in order**. That worker holds a **session lock**, not only a message lock. No other worker can touch that session until the lock is released.
 
-The example is not perfect. A personal banker's customers are not the only ones, because other customers wait for **other** bankers. A queue with sessions has exactly as many "bankers" as there are customers with work today. With 8 customers, the other 52 bankers have nothing to do, however many you hire.
+But a real bank has a fixed number of bankers. A queue with sessions uses exactly as many "bankers" as there are customers with work today. With 8 customers, the other 52 bankers have nothing to do, however many you hire.
 
 Sessions give two benefits and have one big cost:
 
@@ -419,7 +427,7 @@ That is what happened in the Friday load test: 8 sessions and 60 pods, so 52 pod
 
 > **Aha!** Sessions do not make Service Bus slower. They make it **as parallel as your data is**. Real Black Friday traffic has tens of thousands of active orders, so sessions are fine in production. The load test was wrong because its data had only 8 sessions. Always load-test with a **realistic number of different keys**: how many different order IDs are in progress at the same time.
 
-> **Boundary check:** Sessions keep messages of one `SessionId` in the order that the broker **received** them. Two producers may send events for one order, or a producer may retry in the wrong order. Then the broker keeps the wrong order faithfully. Sessions give one message at a time. They cannot repair what the sender mixed up.
+> **Boundary check:** Sessions keep messages of one `SessionId` in the order that the broker **received** them. Two producers may send events for one order, or a producer may retry in the wrong order. Then the broker keeps the wrong order faithfully. For example, if "cancelled" comes in before "placed", the worker gets them that way round, too. Sessions give one message at a time. They cannot repair what the sender mixed up.
 
 **Special cases:**
 
@@ -453,7 +461,7 @@ That is what happened in the Friday load test: 8 sessions and 60 pods, so 52 pod
 
 No cron job ran at any time.
 
-> **Boundary check:** A scheduled time means "not before this time", not "exactly at this time". When the system is busy, delivery can be a little late. The broker checks TTL when it looks at a message, so expiry is not an exact timer either. Check the current docs for how idle entities behave. Do not use either feature for anything that needs timing to the exact second.
+> **Boundary check:** A scheduled time means "not before this time", not "exactly at this time". When the system is busy, delivery can be a little late. The broker checks TTL when it looks at a message, so expiry is not an exact timer either. Check the current docs for how idle entities behave. Do not use either feature for anything that needs timing to the exact second. For example, a reminder around 09:00 is fine. The start of a sale at exactly 09:00:00 isn't.
 
 **Special cases:**
 
@@ -481,7 +489,11 @@ It works only if the `MessageId` is **deterministic** (always the same for the s
 
 The broker saw that `MessageId` inside the 10-minute window. So it accepts the send and drops the copy. No subscriber ever sees it.
 
-> **Aha!** Duplicate detection protects only the **sending** side, and only inside a time window. It does not help with expired locks, abandon and redelivery, or a replay from the DLQ next week. Your consumers still need to be **idempotent** ([Chapter 2](#messaging-delivery)). It is like a seatbelt, not a car that cannot crash.
+"If the broker throws copies away, why did Geeta get four invoices?" asks Meera.
+
+"Because nobody sent four messages," you say. "There was one, and it was delivered again and again. The bouncer stands at the entrance. This happened inside."
+
+> **Aha!** Duplicate detection protects only the **sending** side, and only inside a time window. It does not help with expired locks, abandon and redelivery, or a replay from the DLQ next week. Your consumers still need to be **idempotent** ([Chapter 2](#messaging-delivery)).
 
 > **Boundary check:** The memory belongs to one entity and lasts only for the window. You choose it when you create the entity; you cannot turn duplicate detection on later. A longer window means more IDs to remember, which reduces speed a little. So choose the shortest window that covers your longest realistic resend delay.
 
@@ -563,7 +575,7 @@ flowchart TB
 
 In year four, QuickCart learns the Geo-DR lesson the hard way ([Chapter 11](#messaging-operations)). A failover practice "worked" but lost every waiting message. For now, remember: **Geo-DR moves the building, not the post.**
 
-> **Boundary check:** Neither geo feature does these things: run your **consumers** in two regions, keep your database in step, or decide when to fail over. Copying can be late, so even Geo-Replication can lose the last few messages in some modes. The broker is only one part of your plan for a region failure.
+> **Boundary check:** Neither geo feature does these things: run your **consumers** in two regions, keep your database in step, or decide when to fail over. Copying can be late, so even Geo-Replication can lose the last few messages in some modes. For example, an order from the last second before the failure may be missing. The broker is only one part of your plan for a region failure.
 
 > **Mini-challenge:** In a practice run, the `qc-orders-sb-eu` alias (the shared name) is switched with Geo-DR. About 12,000 messages (illustrative) are waiting in its queues and subscriptions. What happens to them, and how does QuickCart still get the work done?
 >
@@ -576,8 +588,6 @@ In year four, QuickCart learns the Geo-DR lesson the hard way ([Chapter 11](#mes
 ---
 
 ## How Service Bus, Kafka and RabbitMQ handle it
-
-This section says when Service Bus fits, and how Kafka and RabbitMQ handle the same needs.
 
 All the ideas above exist in some form in all three brokers, but they are built very differently. Keep this table. [Chapter 7](#messaging-choosing) gives the full decision.
 
@@ -641,11 +651,11 @@ You set up the service with Bicep and write the senders and receivers in C#.
 
 ### Azure architecture at a glance
 
-This picture shows all of QuickCart's Service Bus setup from this chapter. Every box with an icon is a real Azure service, with Microsoft's official icon. Click **Enlarge** to see it full screen.
+Look for the fraud subscription: its catch-all rule is gone. Every box with an icon is a real Azure service, with Microsoft's official icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
 flowchart TB
-  CO["Checkout<br/>Container Apps"] -->|"OrderPlaced"| T["Service Bus Premium<br/>topic: orders"]
+  CO["Checkout<br/>Container Apps"] -->|"OrderPlaced"| T["Service Bus Premium<br/>topic: order-events"]
   T --> S1["Subscription: fulfilment<br/>SQL filter"]
   T --> S2["Subscription: invoices<br/>sessions keyed by order"]
   T --> S3["Subscription: fraud<br/>correlation filter, catch-all rule removed"]
@@ -670,6 +680,12 @@ flowchart TB
 4. On Premium, capacity comes in **messaging units** in fixed steps (1, 2, 4, 8, 16). Each step doubles both capacity and cost. There is no "6".
 5. Estimate from a load test, not from marketing numbers. A rough planning number is about a thousand small messages per second per messaging unit. But measure your own message sizes and patterns.
 6. If one namespace at its maximum is still not enough, **split it by business area** (orders, notifications, telemetry) before you shard (split) by key. Move very high streams to Event Hubs.
+
+"Standard has topics and sessions," says Meera. "Why do we pay for Premium?"
+
+"10:05," says Amit. He still remembers the Spring Sale.
+
+"On Standard, we share the capacity with strangers," you say. "That morning, one of them was busy too."
 
 The same choice as a decision tree:
 
@@ -1452,9 +1468,13 @@ Then check how many messages may not have been copied in your mode, and fix the 
 
 ### 13. Monitoring: you can't look inside, so instrument around it
 
-The most important fact: **you cannot log in to the broker.** There are no broker logs, no shell and no thread dumps. You get Azure Monitor metrics, the diagnostic logs that you turned on **before**, and the telemetry from your own client code.
+"Let me log in to the broker and look," says Amit.
 
-**Important broker metrics:**
+**"You can't,"** you say. "There are no broker logs, no shell and no thread dumps."
+
+You get Azure Monitor metrics, the diagnostic logs that you turned on **before**, and the telemetry from your own client code.
+
+**Important broker metrics.** For example, a queue that gets 100 messages a minute should call somebody when about 1,000 are waiting.
 
 | Metric | Means | Alert when |
 |---|---|---|
@@ -1565,6 +1585,10 @@ flowchart TB
 
 ### Production guardrails
 
+"Eighteen points," says Amit. "Which ones would have saved our week?"
+
+"Prefetch, `$Default` and the number of sessions," you say. "One for each bad day."
+
 - [ ] **Premium** for production; never Basic.
 - [ ] `disableLocalAuth: true`; only managed identities; **roles given for each entity**.
 - [ ] Private endpoint with public access disabled (Premium).
@@ -1588,7 +1612,7 @@ flowchart TB
 
 ## Hands-on lab
 
-This is your chance to try the ideas yourself. Run the steps and watch what happens.
+Now you cause every surprise of that week yourself, on a queue where nobody waits for an invoice.
 
 **Goal:** watch the lease model fail, and then fix it.
 
@@ -1644,7 +1668,7 @@ flowchart LR
 
 ## Production war stories
 
-These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+Four stories, and in three of them everything looked normal for a while.
 
 ### "Finance found it, three months late"
 
@@ -1676,7 +1700,9 @@ Going to 8 MUs took about 90 seconds and fixed it. **Lesson:** alert on namespac
 
 ## Interview corner
 
-Use this section to practise. Read each question, try your own answer, then compare.
+Anjali plays the interviewer, and one word makes her look up. "You said 'retry'," she says. "So what happens the second time?"
+
+Have an answer to that for each question. Say it aloud, then compare.
 
 **Q: What's the difference between PeekLock and ReceiveAndDelete, and which do you use?**
 PeekLock locks the message and deletes it only when you complete it. This gives at-least-once delivery. ReceiveAndDelete deletes at delivery, which gives at-most-once: a crash loses the message with no record. Use PeekLock for anything that matters, and make consumers idempotent. More in the [foundational bank](#messaging-interview-foundational).

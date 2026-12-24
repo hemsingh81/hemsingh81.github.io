@@ -1,33 +1,39 @@
 LabFilm.kit("messaging-operations", `
 # messaging-operations | 🛁 | The full bath / and the small bucket
 @title 🛁 🪣
-- A big bath is full, but the water runs out. A small bucket fills, drop by drop. Which one worries you? {hop 1}
+- A big bath runs empty. In the corner, a small bucket fills, drop by drop. Who looks there? {hop 2}
+@scene control night | Suresh, SRE lead ; Nisha, data engineer ; Anjali, payments lead
+Suresh: Two minutes to Black Friday. Anyone nervous? {sign 🕛 23:58}
+- Nobody says a word. {look nisha}
+Nisha: 2.1 million messages are waiting! {alarm} {num 2.1 million | messages are waiting}
+Nisha: Wait. It's falling. In four minutes, it's done. {alarm off} {sign Big, but falling}
 @stall
-r: On our biggest sales night, 2.1 million messages were waiting. {sign 2.1 million are waiting}
-j: Oh no! Wake up everybody!
-r: We looked at it, and drank some water. It was fine. {sign It was fine}
-p: My line is long at five. But is it getting longer, or shorter? {table 🧍🧍🧍}
-@place | 🛁 Stock list | 🪣 Payments
-- Here are two queues. The stock list had 2.1 million messages. {hot 1} {num 2.1 million | but falling}
-- But they went down fast. In four minutes, all would be done. {ok 1} {sign Empty in 4 minutes}
-- Payments had only 6,000, so nobody looked there. {cool 1} {hot 2} {num 6,000 | but rising}
-- And that one was growing. First 9 minutes to empty it, then 11, then 14. {shake 2} {sign 9, 11, 14 minutes}
-@decide You set an alarm for a queue | 🔔
-- Now you. The alarm may wake somebody at night. When should it ring?
-A When many messages wait = It rings at every busy hour. Soon nobody listens. B is better: ring when it won't get empty.
-B* When it takes longer to empty = Good choice! It rings when we're really falling behind.
-C When the program stops = It can run and still be too slow. B is better: look at the time to empty.
-@map q 📬 Queue > w 👷 Worker > r 📦 Parcel ; w > s 🧳 Side queue
-- One more trouble was hidden. The worker was running, all green. {q>w message} {ok w}
-- But failed messages went to a side queue. For three weeks, nobody saw it. {w>s failed} {hot s}
-- There were 12,000. A customer had to tell us. {num 12,000 | nobody saw them} {no r}
-@compare 👀 Look at | 🙈 Not enough
-- So look at the time to empty. The number alone isn't enough. {left Time to empty} {right How many wait}
-- And look at the result. Did the parcel really go? Green isn't enough. {left Did it arrive?} {right The light is green}
-- The price is work on quiet days: alarms, and clear steps for each one. {rule Don't ask how many. | Ask if it's getting better.}
-@lesson 🛁 | Big and falling is fine. | Small and rising is a problem. | Watch the water move
+p: At five, my line is always long. I only ask: does it get shorter? {table 🧍🧍🧍}
+@scene control night | Suresh, SRE lead ; Anjali, payments lead
+- 02:13. A customer asks for her parcel. She ordered it three weeks ago. {sign 📦 3 weeks ago}
+Suresh: Here's a side queue, with 12,000 messages. {num 12,000 | parcels never left}
+Anjali: And who looks after it? {look anjali}
+- Silence. {dark}
+@time Week 1 🏷️ The first | +Week 2 📬 More | +Week 3 📬 12,000
+- The delivery company changed one small thing. The first message failed, and went to the side. {hot 1}
+- Then the next one, and the next one. No alarm, because this queue was new. {show 2}
+- Three weeks. It wasn't a secret. It just had no owner. {show 3} {hot 3}
+@decide A side queue is normally empty | 🔔
+- Now you. When should its alarm ring?
+A At 100 messages = Then 99 customers wait, and nobody knows. C is better: ring at the first one.
+B When a customer calls = That was after three weeks. C is better: ring at the first one.
+C* At the very first one = Good choice! The normal number is zero. So one is already news.
+@map n 📬 New queue > +a 🔔 Alarm > +t 👥 One team
+- Now every new queue gets its alarm by itself. {show a} {n>a 1}
+- And the alarm goes to one team, with a name. {show t} {a>t yours} {ok t}
+@scene control night | Meera, CTO ; Suresh, SRE lead
+- One year later, 02:50. An alarm, for a queue that didn't exist last week. {sign 🔔 02:50}
+Suresh: Twelve messages. Not 12,000. {num 12 | not 12,000}
+Meera: And how often were we lucky tonight?
+Suresh: Not once. The alarm was always first. {rule Don't ask how big it is. | Ask who looks at it.}
+@lesson 🛁 | Big and falling is fine. | Small and rising needs you. | Put a name on the bucket
 r: A big number that falls is fine.
-j: A small number that rises is a problem.
-p: So first turn off the tap, then take a bath! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: A small number that grows needs somebody.
+p: So who takes the bucket? Not me, I'm in the bath! {hop thing}
+- On the page, the night isn't over: a disk is getting full, and messages disappear.
 `);

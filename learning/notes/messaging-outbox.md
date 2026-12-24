@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Why "save to the database, then publish" silently loses or invents events, why distributed transactions will not save you, and how the transactional outbox, the inbox and change data capture make it impossible on Azure SQL, Cosmos DB and Kafka.
 ---
 
-Saving to a database and publishing a message are two separate writes. This chapter shows why that can lose data, and how the outbox pattern fixes it.
+A customer taps "Buy", and a party animation dances over the screen. Then come four quiet days, and everybody at QuickCart thinks that quiet is good. After this page, you can find the gap between two lines of tidy code. And you can build the small table that closes it.
 
 ## Learning objectives
 
@@ -22,7 +22,7 @@ Almost every service writes these two steps on day one: save the order, then pub
 
 The order exists, and no later service ever hears about it. If you swap the two steps, later services hear about an order that does not exist.
 
-This chapter shows:
+So this chapter answers two questions:
 
 - why retries, try/catch and two-phase commit cannot close that gap;
 - how the **transactional outbox** closes it by design: write the message into the database in the **same** transaction as the business row. Then a separate relay (a sender program), or change data capture, delivers it.
@@ -50,8 +50,6 @@ You will build it with EF Core and Service Bus, then with Cosmos DB's change fee
 | Ghost event | A message about something that never really happened |
 
 ## The production crisis
-
-This incident shows orders that were saved but never passed on.
 
 **Year 2. The Spring Sale Saturday.** At 09:58 Amit is watching the live order counter and eating a bacon roll. The counter passes 400 a minute and he smiles.
 
@@ -112,9 +110,9 @@ If you post first and have an accident before you write, the invoice is sent and
 
 Your database is the diary. The broker is the post box. No single action does both.
 
-Where the example does not fit: later you would remember the letter you meant to post. A service has no memory between requests. When the process dies between the two lines, nothing knows that a second step was still owed.
+But you would probably remember the letter the next morning. A service can't, because it has no memory between requests. When the process dies between the two lines, nothing knows that a second step was still owed.
 
-> **Boundary check** (how far this idea goes): the problem is not only about brokers. It is the same with a database plus a cache, a search index, a PayGate call or a file (blob) upload. Any two systems with no shared transaction behave this way. The "one write, deliver later" idea in this chapter fixes all of them.
+> **Boundary check** (how far this idea goes): the problem is not only about brokers. It is the same with a database plus a cache, a search index, a PayGate call or a file (blob) upload. Any two systems with no shared transaction behave this way. For example, a new price is saved in the database, but the cache still shows the old one. The "one write, deliver later" idea in this chapter fixes all of them.
 
 ### The four outcomes
 
@@ -216,14 +214,12 @@ sequenceDiagram
 
 **The everyday example:** a wedding. The official asks each partner "do you?", and only after two "I do"s says they are married. If the official faints in between, both stand at the front.
 
-They cannot leave or marry anyone else until someone wakes the official. They are the locked rows. Where the example does not fit: wedding guests wait patiently.
-
-A busy checkout makes every new order wait behind those locks.
+They cannot leave or marry anyone else until someone wakes the official. They are the locked rows. Wedding guests wait patiently. But at a busy checkout, every new order must wait behind those locks.
 
 It fails in the cloud for four reasons:
 
 1. **The participants do not support it.** Azure Service Bus does not join a database transaction. Kafka transactions cover only Kafka. RabbitMQ has no XA (a standard for distributed transactions) support. Azure SQL's *elastic transactions* cover several Azure SQL databases, not a broker. You cannot stretch a distributed transaction coordinator such as MSDTC across Azure SQL Database and Service Bus.
-2. **Availability multiplies down.** The transaction can only commit when *every* participant is up. Then your checkout needs a healthy broker at the exact moment of every order. Messaging was meant to remove exactly this dependency (Chapter 1).
+2. **Availability multiplies down.** The transaction can only commit when *every* participant is up. For example, two systems that are each up 99% of the time are both up only about 98% of the time. And your checkout needs a healthy broker at the exact moment of every order. Messaging was meant to remove exactly this dependency (Chapter 1).
 3. **Locks stay held across the network.** Between prepare and commit, rows stay locked. Add network delay and throughput (work per second) collapses under load.
 4. **The coordinator is a single point of failure.** If it dies after prepare, participants are left "in doubt". They hold locks until a person or a recovery process sorts it out.
 
@@ -262,7 +258,15 @@ flowchart TB
 4. Only after the confirmation does it mark the row as sent.
 5. If it crashes between 3 and 4, the row is published again next time. That is fine, because consumers are idempotent (Chapter 2).
 
-Case C is now impossible: if the order exists, the message row exists too, and the database guarantees it. Case E is impossible: if the transaction is rolled back, the message row is rolled back too. **A broker outage no longer stops checkout.** It only delays the news reaching other services.
+"But that's still two writes," says Amit. "The order, and then the message."
+
+"Two rows, one commit," you say. "The database saves both or none. So case C is impossible, and case E too."
+
+Meera puts down her mug. "And if the broker is down for an hour?"
+
+"Then we sell for an hour, and the news goes out later."
+
+**A broker outage no longer stops checkout.** It only delays the news.
 
 **The Spring Sale again, with an outbox:**
 
@@ -273,7 +277,7 @@ Case C is now impossible: if the order exists, the message row exists too, and t
 | Later | Throttling ends | The relay clears the waiting rows in `Sequence` order | Every order paid and shipped, late |
 | Wednesday | | | The comparison finds 0 orders left behind |
 
-> **Boundary check:** the outbox guarantees the message is published **in the end**, not when. And only for writes in the **same** database. If checkout also calls PayGate and waits, or writes to a second database, those are still dual writes.
+> **Boundary check:** the outbox guarantees the message is published **in the end**, not when. For example, an order from 10:05 is safe, but the warehouse may hear of it at 10:45. And it covers only writes in the **same** database. If checkout also calls PayGate and waits, or writes to a second database, those are still dual writes.
 
 **Edge cases and exceptions:**
 
@@ -335,7 +339,7 @@ sequenceDiagram
 
 **Edge cases and exceptions:**
 
-- **A relay outage longer than the window.** Duplicate detection remembers IDs only for its window (one hour on `order-events`). A second send after a three-hour outage gets past it. Then only the inbox stops a double effect.
+- **A relay outage longer than the window.** Duplicate detection remembers IDs only for its window (10 minutes on `order-events`). A second send after a three-hour outage gets past it. Then only the inbox stops a double effect.
 - **A version that did not change.** A bug may raise two `OrderUpdated` events without increasing `Version`. Both then share a `MessageId`, and duplicate detection silently drops the second, real change. Test that every state change increases the version.
 
 ### Ordering through the outbox
@@ -388,9 +392,11 @@ Chapter 2 built the inbox. This chapter builds the outbox. Most teams need both.
 
 ### Polling or log tailing?
 
-The relay can find new outbox rows in two ways.
-
 **The everyday example:** checking your letter box every five minutes, or the post room phoning you as soon as something arrives. The first is simple but costs a walk even when the box is empty. The second is instant, but you need a phone line and someone to answer it.
+
+"I'd take the phone," says Amit. "Why would anybody still walk to the box?"
+
+"Because you must look after the phone line," you say. "Read the row 'Parts to run' first."
 
 | | Polling relay | Change data capture (log tailing) |
 |---|---|---|
@@ -431,7 +437,7 @@ The relay can find new outbox rows in two ways.
 
 - **The event *is* the record.** In event sourcing, you add events to a store and work out the current state from them. There is only one write, so there is no dual write.
 - **The data store is the stream.** If later services need the Cosmos DB document itself, the change feed of the orders container publishes it for you. You do not need a separate outbox document.
-- **Losing a message is acceptable.** Telemetry (usage data), cache hints, "user viewed product" events.
+- **Losing a message is acceptable.** Telemetry (usage data), cache hints, "user viewed product" events. For example, nobody misses one look at a kettle.
 - **The broker is the only write.** Take an API that only puts a command on a queue. It writes nothing to its own database. Then it has nothing to keep in step.
 
 > **Mini-challenge:** Outbox or not? (a) Cart writes baskets to Cosmos DB, and Recommendations wants basket changes. (b) Search logs "search performed" for analytics. (c) Inventory reduces stock in Azure SQL and must tell the warehouse to reserve it.
@@ -444,9 +450,7 @@ The relay can find new outbox rows in two ways.
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
-Brokers don't join your database transaction. This section shows what each product can and can't do for you.
-
-None of the three can join a transaction with your database. That is the point of this chapter. But each has its own *internal* transaction features and its own way of confirming, which the relay must wait for. Each also helps (or does not help) with the duplicate you cannot avoid.
+None of the three can join a transaction with your database. That is the point of this chapter. But each has its own *internal* transaction features and its own way of confirming, which the relay must wait for. Each also helps (or does not help) with the duplicate you cannot avoid. For example, Service Bus can drop the relay's second copy, and RabbitMQ can't.
 
 | | Azure Service Bus | Apache Kafka / Event Hubs | RabbitMQ |
 |---|---|---|---|
@@ -795,7 +799,7 @@ resource orderEvents 'Microsoft.ServiceBus/namespaces/topics@2022-10-01-preview'
   name: 'order-events'
   properties: {
     requiresDuplicateDetection: true               // must be set at creation
-    duplicateDetectionHistoryTimeWindow: 'PT1H'    // longer than your worst relay restart
+    duplicateDetectionHistoryTimeWindow: 'PT10M'   // the default; choose it longer than your worst relay restart
     supportOrdering: true
     defaultMessageTimeToLive: 'P14D'
   }
@@ -882,7 +886,7 @@ await processor.StartAsync();
 
 ### 7. Variant B: Debezium, Azure SQL CDC and Event Hubs
 
-For the Analytics pipeline in Chapter 5, Nisha wants every order event on an Event Hubs stream in strict commit order, with no polling.
+For the Analytics pipeline in Chapter 5, the data team wants every order event on an Event Hubs stream in strict commit order, with no polling.
 
 **The steps:**
 
@@ -892,7 +896,7 @@ For the Analytics pipeline in Chapter 5, Nisha wants every order event on an Eve
 4. Debezium remembers its position in the log. There is no `ProcessedAt` to update.
 5. Remove old outbox rows on a schedule (CDC has already captured them).
 
-These are the parts of Nisha's pipeline:
+These are the parts of this pipeline:
 
 ```mermaid
 flowchart TB
@@ -982,7 +986,11 @@ This is the most valuable thing Dapr gives a team that has not built an outbox. 
 | **DotNetCore.CAP** | Outbox with its own table of published messages | Table of received messages | RabbitMQ, Kafka, Service Bus, others | Open source |
 | **Dapr** | State-store outbox | No (build idempotency yourself) | All Dapr pub/sub components | Open source |
 
-Libraries do a lot of the basic work for you: choosing a leader, retries, cleanup, tracing. The price is one more dependency with its own upgrades and, sometimes, its own licence cost. Build your own if you need one outbox in one service. Use a library when twenty services need the same thing.
+Meera reads the last column first. "Some of these cost money. Can't we just build it ourselves?"
+
+"For one service, yes," you say. "For twenty services, somebody looks after twenty copies. Each needs a leader, retries, cleanup and tracing."
+
+So build your own for one outbox in one service, and use a library when twenty services need the same thing. The price is one more dependency with its own upgrades and, sometimes, its own licence.
 
 ### 10. Cleanup and retention
 
@@ -1008,7 +1016,11 @@ END
 
 ### 11. Monitor the outbox like a queue
 
-The outbox **is** a queue, only inside your database. Watch it like a queue:
+The outbox **is** a queue, only inside your database. So which number do you watch?
+
+"The row count," says Amit. "Above 1,000, wake me up."
+
+"On a sale day, 1,000 rows are two minutes of orders," you say. "On a quiet night, ten rows can be an hour old. Measure the age first."
 
 | Signal | Why | Alert when |
 |---|---|---|
@@ -1042,6 +1054,8 @@ customMetrics
 
 ### Production guardrails
 
+Anjali stops at the third point. "The relay never creates IDs. Can we print that one in red?" Amit asks for the first one in red too: "Save and send in one method looks so harmless."
+
 - [ ] No handler writes to a database **and** publishes to a broker directly. Code review looks for `SaveChanges` followed by `Send`/`Publish` in the same method.
 - [ ] The business row and the outbox row commit in **one** transaction (or one Cosmos DB transactional batch).
 - [ ] `MessageId` comes from the outbox row and is deterministic (same input, same ID). The relay never creates IDs.
@@ -1056,7 +1070,7 @@ customMetrics
 
 ## Hands-on lab
 
-This is your chance to try the ideas yourself. Run the steps and watch what happens.
+Now you break the broker yourself, on purpose. Keep the `Outbox` table open while you do it.
 
 **Goal:** prove that the outbox survives a broker outage and that the relay's duplicate is harmless.
 
@@ -1078,7 +1092,7 @@ Use a Service Bus dev namespace, or the Service Bus emulator (check its current 
 
 ## Production war stories
 
-These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+In three of these four stories, an outbox table rescues the messages. In the last one, the table says "sent", and it isn't true.
 
 > **Production war story: `acks=all` that guaranteed nothing (incident K3).** A Kafka cluster lost a broker, and about 4,000 acknowledged order events disappeared. Producers had logged success for every one. `acks=all` was set, but `min.insync.replicas` was 1. So "all" meant "one", and that one died. The data was recovered only because an **outbox table existed**: the team replayed the affected time period from it. **Lesson:** `acks=all` needs `min.insync.replicas=2`, and the outbox is also your source for disaster recovery.
 
@@ -1090,7 +1104,9 @@ These short incidents show what happens when this chapter's ideas are missed, an
 
 ## Interview corner
 
-Use this section to practise. Read each question, try your own answer, then compare.
+Meera plays the interviewer. "Don't start with the pattern," she says. "Tell me what the customer sees."
+
+So begin every answer with the trouble, for example "the order was saved, and nobody was told". Then name the solution, and compare.
 
 **Q: What is the dual-write problem?**
 Writing to a database and publishing to a broker are two actions on two systems with no shared transaction. So one can work while the other fails: lost events (save then publish) or ghost events (publish then save). Retries cannot fix it, because the process can die between the two. (More in [Interview bank · Foundational](#messaging-interview-foundational).)

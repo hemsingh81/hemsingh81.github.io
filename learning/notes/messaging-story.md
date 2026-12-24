@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The premise, the cast, the crises and the map of a story-driven masterclass on messaging with Azure Service Bus, Kafka, Event Hubs, RabbitMQ and Dapr, plus a hands-on lab kit.
 ---
 
-This page starts the messaging track with a story about QuickCart, an online shop. It's also your map to every chapter.
+Your new job title makes everybody laugh at lunch: *messaging architect*, in a company that has no messaging. Two days later, somebody turns around and looks at you. After this page, you know the five questions that help you choose a broker, and you know which chapter solves which problem.
 
 ## Learning objectives
 
@@ -56,7 +56,7 @@ Every chapter:
 
 ## Launch week
 
-The story starts with a checkout that stops working. Read it to see why messaging matters.
+Read this part like a story. Chapter 1 comes back to every number.
 
 > [!TIP]
 > Don't try to learn every term now. Each chapter explains its own.
@@ -69,9 +69,9 @@ Meera is co-founder and CTO. Her mug says *Ship it*. Her laptop shows a chart th
 
 "Is it holding up?" Meera asks.
 
-Amit refreshes. "Checkout's a bit slow. Two seconds. Three. Eight..."
+Amit refreshes. "So far, yes. Just over a second."
 
-You started on Monday. Your title is **messaging architect**. Everyone laughed about it at your welcome lunch, because QuickCart has no messaging.
+You started on Monday. Your title is **messaging architect**, and the joke from your welcome lunch is still on the whiteboard: *Messages sent so far: 0*.
 
 It has one ASP.NET Core application. When a customer taps **Buy**, it does these calls one after the other:
 
@@ -127,9 +127,13 @@ You will learn every lesson the way real teams learn it: at the worst possible t
 
 ## The premise
 
-This section explains why the track starts with problems, not products.
+Most messaging courses start with the products: "Here is Kafka. Here is RabbitMQ. Here is a feature table." That is the wrong order.
 
-Most messaging courses start with the products: "Here is Kafka. Here is RabbitMQ. Here is a feature table." That is the wrong order, for one simple reason:
+"Can't you just draw us a table?" asks Meera. "Three products, ticks and crosses?"
+
+"I can," you say. "Which one would get the most ticks from you?"
+
+She thinks. "The one with the name that I already know."
 
 > **Aha!** You cannot really compare three things you do not understand yet. If you read a feature table too early, you just see what you already believed.
 
@@ -144,11 +148,11 @@ Every page makes three promises:
 
 1. **Plain English before special words.** Each term is explained the first time it appears, usually with an everyday example.
 2. **The steps before the code.** Each solution gives the steps in words first. The steps work in any language and with any broker. C# is just one way to write them.
-3. **Honest trade-offs.** No broker is best at everything. Each chapter shows what you *give up* with each choice, not only what you get.
+3. **Honest trade-offs.** No broker is best at everything. Each chapter shows what you *give up* with each choice, not only what you get. For example, Kafka lets you read last week again, but you build the dead-letter queue yourself.
 
 ## Meet the cast
 
-These are the people and companies you'll meet again in later chapters.
+Everybody here wants something different from the same message. Read the last column.
 
 | Character | Role | What they care about |
 |---|---|---|
@@ -171,9 +175,7 @@ Some other names come up often:
 
 ## The growth timeline and crisis map
 
-QuickCart grows, and each stage breaks something new. This map shows what and when.
-
-QuickCart sells electronics and home goods. It starts in one city. Then it grows into the EU, the US and APAC. Each stage brings more traffic, and each stage breaks something new.
+QuickCart sells electronics and home goods. It starts in one city. Then it grows into the EU, the US and APAC. Each stage brings more traffic, and each stage breaks something new. Often, today's repair is part of tomorrow's problem. For example, the queue that ends the lunch outage loses 1,100 orders a year later.
 
 | Stage | Volume | Brokers in use | The crisis | Chapter |
 |---|---|---|---|---|
@@ -187,15 +189,13 @@ QuickCart sells electronics and home goods. It starts in one city. Then it grows
 | Black Friday, year 3 | Peak \~100,000 events a second, \~12× a normal Tuesday | All three | A poison message keeps CPU at 100%. A partition gets stuck. A checkout is half done (payment taken, stock not reserved) | [Ch 8](#messaging-failures) |
 | Year 4 | 40 consumer services | + Dapr and KEDA | Scaling by hand is too slow. The CloudEvents envelope surprise | [Ch 9](#messaging-dapr-keda) |
 | Year 4 | Same | Moving NorthStar off RabbitMQ | A renamed field breaks 14 consumers at 2 a.m. The step-by-step move using a bridge and a shadow copy | [Ch 10](#messaging-schemas) |
-| Black Friday, year 4 | Peak again | Two brokers, on purpose | The emergency room: rising lag, a DLQ that filled quietly for three weeks, a region failover that lost messages in progress, a disk filling up | [Ch 11](#messaging-operations) |
+| Black Friday, year 4 | Peak again | Two brokers, on purpose, and one last RabbitMQ on its way out | The emergency room: rising lag, a DLQ that filled quietly for three weeks, a region failover that lost messages in progress, a disk filling up | [Ch 11](#messaging-operations) |
 
 > **Watch out!** The volumes and timings in this story are illustrative. They are realistic for a shop of this size, but your numbers will be different. Measure your own.
 
 ## How the architecture evolves
 
-The system grows one step at a time. Each step fixes one real problem.
-
-This picture shows the whole journey. A crisis forces each step, never a blog post.
+The system grows one step at a time. Read the words on the arrows first: each one is a crisis, and never a blog post.
 
 ```mermaid
 flowchart TB
@@ -212,11 +212,9 @@ flowchart TB
   S5 -->|"three brokers, one team"| S6
 ```
 
-Notice what *does not* happen. QuickCart never decides in a meeting to "adopt event-driven architecture". It adds one thing at a time, and each thing fixes one real pain. This is the healthiest way to grow a messaging platform. It is the main habit this section wants you to learn.
+Notice what *does not* happen. QuickCart never decides in a meeting to "adopt event-driven architecture". It adds one thing at a time, and each thing fixes one real pain. For example, nobody compares three products and then picks RabbitMQ. It arrives with a company that QuickCart buys. This is the healthiest way to grow a messaging platform. It is the main habit this section wants you to learn.
 
 ## The destination: Black Friday at 100,000 events a second
-
-This is where the story ends up. You don't need to understand all of it yet.
 
 At the end of the story, QuickCart's messaging system looks like this. Do not worry if half the boxes mean nothing yet. Each chapter adds one piece.
 
@@ -260,11 +258,19 @@ QuickCart writes this dividing rule on the wall. You will see it again in Chapte
 
 > **Aha!** Past-tense facts go to the log. Commands (orders to do something) go to the queue.
 
+"Ship Geeta's parcel?" asks Amit, to test it.
+
+"That's a job," you say. "Queue."
+
+"Geeta's parcel was shipped?"
+
+"Already true," says Meera. "Log. Now even I can do it."
+
 And NorthStar's RabbitMQ? For a while it is very useful, because it routes messages well. In Chapter 10 it is retired gently through a bridge (a program that copies messages across). There is no single big switch day.
 
 ## The three brokers in one sentence each
 
-Here is a first short look at the three products.
+One sentence each is enough for today. Chapters 4, 5 and 6 do the rest.
 
 | Broker | In one sentence |
 |---|---|
@@ -287,7 +293,17 @@ The same facts in one table. The numbers are only a guide, from load tests on ty
 | **Operations work** | High if you host it yourself. Low on Event Hubs | Lowest: fully managed | Medium |
 | **Best for** | Streams, CDC, analytics, event sourcing | Business workflows on Azure | Task queues, routing, low-delay work |
 
-The chart below compares two rows of that table: throughput and operations work. The positions are opinions, not test results:
+Amit reads one row and is ready. "Kafka does millions a second. So Kafka wins."
+
+"How many orders do we have?" you ask.
+
+"Twenty thousand. A day."
+
+"Then speed isn't our problem. Look at the row about operations work, and count the people at this desk."
+
+"Three," says Amit.
+
+In the chart, look at the height first. That's the work that stays with your team. The positions are opinions, not test results:
 
 ```mermaid
 quadrantChart
@@ -307,13 +323,11 @@ quadrantChart
 Four facts are true for all three. The whole section is built on them:
 
 1. **At-least-once is the real promise.** Exactly-once only exists inside Kafka, from Kafka to Kafka. What you build is *effectively once*: at-least-once delivery plus an idempotency key (an ID that spots repeats). Duplicates are normal, not a fault ([Chapter 2](#messaging-delivery)).
-2. **Dual writes do not work.** "Save the order, then publish" can fail halfway. Use the **outbox pattern** ([Chapter 3](#messaging-outbox)).
+2. **Dual writes do not work.** "Save the order, then publish" can fail halfway. For example, the server restarts between the two steps, and the warehouse never hears of the order. Use the **outbox pattern** ([Chapter 3](#messaging-outbox)).
 3. **A dead-letter queue needs an owner and an alert at depth > 0.** If nobody reads a DLQ, you slowly lose data ([Chapter 8](#messaging-failures)).
 4. **Ordering always reduces parallel work.** Choose the *smallest* unit that needs order. Usually it is one order or one customer, almost never "everything" ([Chapter 2](#messaging-delivery)).
 
 ## The five questions
-
-These questions help you choose a broker. The first one asks whether you need one.
 
 Someone asks, "Which broker should we use?" Do not start with the feature table. Ask these five questions, in order. For most systems, the first three decide it.
 
@@ -323,7 +337,7 @@ Someone asks, "Which broker should we use?" Do not start with the feature table.
 - a database table that a worker checks again and again;
 - a batch job that runs on a schedule.
 
-[Chapter 1](#messaging-why) shows exactly when.
+For example, a sales report that Meera reads every Monday needs a clock, not a broker. [Chapter 1](#messaging-why) shows exactly when each one is enough.
 
 1. **Do several teams need the same message, at different times, and need to read old messages again?** Yes → question 2. No → question 4.
 2. **Is your steady peak above about 50,000 messages a second?** Yes → **Kafka** (or Event Hubs). No, but replay still matters → question 3.
@@ -363,13 +377,13 @@ flowchart TB
   Q5 -->|"no"| RMQ
 ```
 
-**If two options both fit**, choose the one your team can debug at 3 a.m. A broker your team knows well is better than a 15% speed advantage, every time.
+**If two options both fit**, choose the one your team can debug at 3 a.m. A broker your team knows well is better than a 15% speed advantage, every time. For example, a new and faster broker doesn't help if its error message means nothing to the person who was just woken up.
 
 > **Mini-challenge:** Answer the five questions for a system you work on today. Write down the answer *and* what you would give up. If you cannot name what you would give up, you have not finished choosing. [Chapter 7](#messaging-choosing) shows how.
 
 ## The master table of contents
 
-This is the list of all the pages in the track.
+Look at the middle column first. If you know one of these bad days from your own work, start there.
 
 | Page | The crisis | What you will know afterwards |
 |---|---|---|
@@ -390,8 +404,6 @@ This is the list of all the pages in the track.
 | [Interview · Principal and system design](#messaging-interview-principal) | | 18 principal-level questions and full design exercises |
 
 ## How every chapter works
-
-Every chapter has the same parts. Knowing them helps you find things fast.
 
 Every chapter from 1 to 11 has the same parts. Once you know them, you can find anything quickly.
 
@@ -430,7 +442,11 @@ You can read in order or follow a path that fits your goal.
 | **Interview in 2 weeks** | Week 1: Ch 1–3 and Ch 7, plus the [foundational](#messaging-interview-foundational) bank. Week 2: your broker, Ch 8 and Ch 11. Then say the [production](#messaging-interview-production) and [principal](#messaging-interview-principal) answers out loud | 2 weeks |
 | **Building on Azure right now** | Ch 1 → Ch 2 → Ch 3 → [Ch 4](#messaging-service-bus) → Ch 8 → [Ch 9](#messaging-dapr-keda) | 4–5 evenings |
 
-> **Watch out!** Do not start with the comparison. You may want to open Chapter 7 first and pick a winner. It does not work, because you cannot compare three things you do not understand yet. **Learn one broker properly first, then compare.** After that, everything makes more sense.
+"Can't I start with Chapter 7?" asks Amit. "The answer is in there."
+
+"The answer, yes," you say. "But not yet your question. Do one lab first, and watch one broker work. Then you know what you compare."
+
+> **Watch out!** Do not start with the comparison. **Learn one broker properly first, then compare.** After that, everything makes more sense.
 
 Which broker should you learn first?
 
@@ -441,8 +457,6 @@ Which broker should you learn first?
 | **Kafka** | Your job needs it, or streams and replay are your real problem. |
 
 ## Your hands-on lab kit
-
-You can try most ideas on your own laptop. This section sets that up.
 
 You do not need a big budget. Everything below runs on a laptop with Docker. Add one small Azure resource if you want the real Service Bus.
 
@@ -580,15 +594,17 @@ You need about thirty words. Here are honest meanings, not sales language, with 
 
 ## A promise before you begin
 
-This section says what you'll be able to do at the end.
+"Is messaging hard?" asks Meera.
 
-People say messaging is hard. It is not, really. It is a few simple ideas:
+"Not really," you say. "It's a few simple ideas."
 
 - *ack before or after* the work;
 - *a key gives you order*;
 - *write the outbox in the same transaction*.
 
-These ideas affect each other in ways that only appear under real load, at real scale, at the worst possible time.
+"And where's the catch?"
+
+"They affect each other. And you only see how under real load, at the worst possible time."
 
 That is why this section is a story. You will see each idea fail before you see it work, and that helps you remember it. At the end, you will be able to:
 

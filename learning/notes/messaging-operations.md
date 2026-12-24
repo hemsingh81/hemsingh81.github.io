@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: QuickCart's Black Friday war room meets climbing lag, a dead-letter queue that filled silently for three weeks, a failover that lost in-flight messages and a Kafka disk running out, and comes out with the alerts, runbooks and habits that make 3 AM boring.
 ---
 
-Building a messaging system is only half the job. This chapter shows how to run it, spot trouble early and recover.
+A list has been getting longer for three weeks. Behind every line, somebody waits for a parcel. The list isn't secret. It just has no owner. After this page, you can choose the alerts, owners and written steps that find such a list on day one.
 
 ## Learning objectives
 
@@ -50,7 +50,7 @@ Know what your disaster recovery (your plan for losing a whole region) **really 
 
 ## The production crisis
 
-This busy Black Friday night shows several problems, some obvious and some well hidden.
+Some problems are loud tonight. Others don't make a sound.
 
 **Black Friday, year 4. The war room (incident room) is a meeting room with three screens, a whiteboard and far too much coffee.**
 
@@ -124,7 +124,7 @@ timeline
   05.30 : 2,950 commands lost with the old primary, recovered from the outbox
 ```
 
-This chapter shows how QuickCart stopped needing luck.
+The rest of this page is the work that replaced the luck.
 
 ## The core concept in plain English
 
@@ -141,7 +141,7 @@ You only see gauges (meters). So everything depends on three things: having the 
 
 **In plain English:** once a messaging system is live, you cannot watch messages move. You watch numbers about them. You decide early which numbers mean "act now".
 
-The example has one limit. A plane's gauges are designed with the plane, and every pilot learns the same ones. Your gauges are only what someone remembered to set up. The Black Friday DLQ had no gauge at all, because its subscription was added after the dashboards were built.
+But a plane's gauges are designed with the plane, and every pilot learns the same ones. Your gauges are only what someone remembered to set up. The Black Friday DLQ had no gauge at all, because its subscription was added after the dashboards were built.
 
 **Black Friday night, by what found each problem:**
 
@@ -151,6 +151,10 @@ The example has one limit. A plane's gauges are designed with the plane, and eve
 | 12,000 stuck shipments | A customer, three weeks late | A DLQ-above-zero alert on every queue and subscription |
 | Broker 4's disk | Nisha's habit | A days-until-full alert |
 | 2,950 lost commands | A reconciliation job, afterwards | A known, written RPO and a drill |
+
+Suresh reads the second column aloud. "You, a customer, a habit and a night job."
+
+"I'm not an alert," you say. "If I had gone for a coffee at 00:41, nobody would have seen the payments line."
 
 > **Boundary check:** good gauges help you **notice** faster. They do not fix anything. A team with perfect dashboards and no runbooks still makes it up at 3 AM. Instruments, checklists and practice are three separate investments, and you need all three.
 
@@ -164,9 +168,9 @@ Raw depth ("400,000 messages") pages someone at every traffic peak. A team that 
 
 "Lag is 400,000" means nothing to an incident commander. "We will catch up in 12 minutes" is something they can decide on.
 
-**2. Watch the result, not the part.** A replication connector (a copying tool) can show `RUNNING` and copy nothing. A consumer pod can show `Ready` and consume nothing. A Service Bus namespace can be healthy while one subscription's DLQ fills. Ask **"is data arriving where it should?"**, not "is the process running?".
+**2. Watch the result, not the part.** A replication connector (a copying tool) can show `RUNNING` and copy nothing. A consumer pod can show `Ready` and consume nothing. A Service Bus namespace can be healthy while one subscription's DLQ fills. Ask **"is data arriving where it should?"**, not "is the process running?". For example, count the parcels that got a label, not the pods that are green.
 
-**3. Every page links to a runbook.** An alert with no written response is only a notice. At 3 AM nobody invents a good procedure.
+**3. Every page links to a runbook.** An alert with no written response is only a notice. At 3 AM nobody invents a good procedure. For example, the runbook for slow payments can say: "First, check PayGate's connection limit."
 
 **4. DLQ depth above zero is never normal.** Not "above 100". **Zero.** A dead-lettered message is a customer whose order, refund or email is stuck. One alert on `DLQ > 0` would have found QuickCart's 12,000 stuck shipments on day one, not in week three.
 
@@ -258,7 +262,7 @@ Backpressure is the system telling producers it cannot keep up, so they slow dow
 - **Service Bus** pushes back **per namespace or per queue/topic**. When you go over the tier's capacity, sends are throttled (`ServiceBusy`). When a queue reaches its maximum size, sends are rejected.
 - **RabbitMQ** pushes back **very hard**. When a node passes its **memory or disk watermark** (limit line), it **blocks every publisher in the cluster**. One deep queue can stop checkout. The fix is to limit every queue (`x-max-length` + `x-overflow: reject-publish`), so one workload's growth is only that workload's problem.
 
-The three behaviours side by side, with the RabbitMQ fix as the dashed line:
+Follow the dashed line. That's the RabbitMQ fix:
 
 ```mermaid
 flowchart LR
@@ -338,7 +342,7 @@ A service level objective (SLO) is a promise written as a number. For messaging,
 | **Order loss** | **0** | **None** | Orders in the database vs orders fulfilled or cancelled |
 | **Duplicate charges** | **0** | **None** | Reconciliation against PayGate |
 
-The two zero-budget SLOs are **business promises**, not engineering targets. Any failure gets an incident review, however short.
+The two zero-budget SLOs are **business promises**, not engineering targets. Any failure gets an incident review, however short. For example, one customer who paid twice is enough.
 
 **The everyday example:** a train company promises "95% of trains within five minutes of the timetable". The promise tells passengers what to expect. It also tells the company how many late trains it can have before it must stop and fix things. The error budget is the number of late trains allowed.
 
@@ -437,7 +441,7 @@ sequenceDiagram
 
 **The everyday example:** Geo-DR is a photocopy of the labels on your office filing cabinets, kept in another building. If the office floods, the other building has drawers with perfect labels and nothing inside. Geo-Replication copies the papers too, a little behind the originals.
 
-> **Boundary check:** even data copying has an RPO when it is asynchronous. Whatever was not copied at the moment of a forced switch is lost. Synchronous modes, where they exist, avoid this loss but make every send slower (check the current Geo-Replication docs for the modes on your tier). Decide for each workload what you can afford.
+> **Boundary check:** even data copying has an RPO when it is asynchronous. Whatever was not copied at the moment of a forced switch is lost. Synchronous modes, where they exist, avoid this loss but make every send slower (check the current Geo-Replication docs for the modes on your tier). Decide for each workload what you can afford. For example, a lost page click is a small gap in a chart. A lost payment command is a customer.
 
 **Edge cases and exceptions:**
 
@@ -468,11 +472,11 @@ After every incident, QuickCart writes a postmortem (review). "Blameless" does n
 
 The first version gives you one careful engineer. The second gives you a system where the mistake cannot happen.
 
-> **Boundary check:** blameless does not mean no actions. Every postmortem ends with actions that have an owner and a date. "Be more careful" is not one of them. It also does not cover harm done on purpose, which is a different process with different people.
+> **Boundary check:** blameless does not mean no actions. Every postmortem ends with actions that have an owner and a date. "Be more careful" is not one of them. For example, "DLQ alerts in Bicep, Suresh, by Friday" is. Blameless also does not cover harm done on purpose, which is a different process with different people.
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
-Each product shows you different things. This section lists what you can see and the metrics that matter.
+Each broker hides something else. Find out what yours hides before the night when you need it.
 
 ### What you can see, and what you can't
 
@@ -500,7 +504,11 @@ You calculate it in your client from the last sequence number added and your pos
 | Is the position moving? | `ActiveMessages` and oldest-message age over 5 minutes | Committed offset per partition, twice, 30 s apart | `messages_ready` and ack rate |
 | What is at the front? | `PeekMessagesAsync`: look without locking, no delivery count | Console consumer at the exact offset, in a new group | "Get messages" with requeue (it does count as a delivery) |
 
-On Service Bus, every step needs measuring code that you added earlier. On Kafka and RabbitMQ, you can ask the broker during the incident.
+"So I just ask the broker," Anjali says.
+
+"With Kafka, you can, even in the middle of the incident," Nisha says. "RabbitMQ answers, too."
+
+"On Service Bus, every step needs measuring code that you added earlier," you say. "And payments run on Service Bus."
 
 > **Mini-challenge:** at 02:13 you need to know why 12,000 messages were dead-lettered. Diagnostic logs were never turned on for that namespace. What can you still find out, and what is lost for ever?
 >
@@ -513,6 +521,10 @@ On Service Bus, every step needs measuring code that you added earlier. On Kafka
 > **Boundary check:** "you can't look inside Service Bus" is about the **data plane** (the messages moving). You can always read counts and sizes of queues and topics through the management API. What you cannot get afterwards are logs you never turned on.
 
 ### The metrics that matter
+
+"Twenty-eight rows," Meera says. "Who looks at all of them at 3 AM?"
+
+"Nobody," Suresh says. "The alerts look at them. I look at three: time to drain, failed orders, and new dead letters."
 
 **Azure Service Bus**
 
@@ -670,7 +682,7 @@ You add telemetry, monitors, alerts, a dashboard, runbooks and drills.
 
 ### Azure architecture at a glance
 
-This is QuickCart's monitoring setup for the Black Friday war room. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+Start at the four sources, and look for the arrow that ends at a person. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
 flowchart TB
@@ -1183,7 +1195,7 @@ flowchart TB
 1. **Do not fix anything yet.** Group dead letters by reason (the KQL above). A thousand dead letters is usually one bug.
 2. Read a few messages with peek. Is it a **poison message** (bad data), a **change in another service** (like the carrier's field), a **filter error** (incident A9), or **expiry** (TTL)?
 3. Fix the cause and deploy.
-4. **Replay** from the DLQ and keep the original message IDs, so idempotent consumers ignore anything already done ([Chapter 8](#messaging-failures)).
+4. **Replay** from the DLQ and keep the business key of each message, so idempotent consumers ignore anything already done ([Chapter 8](#messaging-failures)). Is duplicate detection on? Then each copy needs a new `MessageId`.
 5. Check that the DLQ is back to **zero**, and that its alert exists in code.
 
 **Publishers blocked (RabbitMQ):**
@@ -1255,6 +1267,10 @@ Orders now wait safely in the outbox and are sent when the broker returns. **Thi
 4. Check that nobody was charged twice (check, do not guess).
 5. Bring traffic back step by step: 10%, 50%, 100%.
 
+"In step 3, the lag jumps, and somebody wants to restart everything," Nisha says.
+
+"Then I say: let it run," Suresh answers. "The orders are coming out of the outbox. That's the repair, not the next outage."
+
 **T+24h · blameless review** (template below).
 
 The whole runbook as one diagram:
@@ -1323,7 +1339,7 @@ Messaging bills surprise people in two ways. QuickCart met both in year 2:
 - **Storage and data transfer:** Kafka retention adds up over time. Copying data between regions is charged, and people often forget it.
 - **Protections:** Azure budgets with alerts per resource group, cost labels per team, and row 4 of the wall dashboard.
 
-This shows where incident A4's thirteen operations per event come from:
+One event goes in, and thirteen operations are on the bill (incident A4):
 
 ```mermaid
 flowchart LR
@@ -1354,8 +1370,6 @@ flowchart LR
 
 ## Hands-on lab
 
-This is your chance to try the ideas yourself. Run the steps and watch what happens.
-
 **Lab 1: watch lag shapes on Kafka (30 minutes).**
 
 1. Start a one-node Kafka in Docker (for example the `apache/kafka` image) and create a topic with 6 partitions.
@@ -1380,7 +1394,7 @@ It goes to the DLQ on the next delivery attempt. **See:** how long until the ale
 
 ## Production war stories
 
-These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+Thirty incidents sound like thirty things to learn. Read the root causes, and it's far fewer.
 
 ### The gallery of thirty
 
@@ -1404,7 +1418,7 @@ The same thirty incident shapes keep appearing wherever these brokers run. Quick
 | A4 | Service Bus | Bill up by thousands per month, constant throttling | Clickstream on Standard: 13 operations per event | Finance, three months late | Move the heavy stream to Event Hubs | Cost per resource; operations per day |
 | A5 | Service Bus | Operations 20× messages on a quiet queue | Hand-written receive loop with a 1 s timeout | Cost review | `ServiceBusProcessor`, default long polling | Ratio of operations to messages |
 | A6 | Service Bus | `ServiceBusy` during a sale | Messaging units sized for average, not peak | Throttling alert, on time | Scale units (about a minute); scale up before peaks | CPU > 70% as an early warning |
-| A7 | Service Bus | Orders from 3 weeks ago never shipped; 12,000 in a DLQ | Another service's response changed; no DLQ alert | **A customer** | Fix, replay with original IDs | **DLQ > 0**, named owner |
+| A7 | Service Bus | Orders from 3 weeks ago never shipped; 12,000 in a DLQ | Another service's response changed; no DLQ alert | **A customer** | Fix, replay with the same business keys | **DLQ > 0**, named owner |
 | A8 | Service Bus | \~3,000 waiting messages gone after failover | Geo-DR copies metadata only | The drill (or, at QuickCart, a real night) | Outbox replay; separate namespaces or Geo-Replication | Written RPO; drills |
 | A9 | Service Bus | DLQ filling with `FilterEvaluationExceptionOccurred` | A producer renamed a property that a SQL filter used | The A7 alert, within minutes | Fix filter; shared contracts package | DLQ > 0 (the fix from the last incident caught this one) |
 | A10 | Service Bus | \~200 notifications never sent, with no sign | `ReceiveAndDelete` (deleted on receive) + pods killed mid-batch | A customer | PeekLock; longer shutdown time | Code review rule; counts of sent vs expected |
@@ -1428,6 +1442,10 @@ The same thirty incident shapes keep appearing wherever these brokers run. Quick
 | **Silence instead of failure** | R5, A2, A7, A9: unrouted messages dropped, `$Default` matching everything, DLQs filling with nobody watching |
 | **Using a broker as something it is not** | R7, A4, K1: a queue as an archive, a command broker for very high volume, a log as a queue for slow jobs |
 | **Watching the part, not the result** | K8, R6: a running connector that copies nothing, a healthy pod that consumes nothing |
+
+"Which one was our dead-letter queue?" Anjali asks.
+
+"Silence," you say. "12,000 labels, and not one alarm. The failover is the row above: a guarantee that wasn't what it seemed."
 
 A customer, finance or a drill found **eight of the thirty** (K3, K8, K10, A4, A5, A7, A8, A10), not monitoring. In every case, the alert that would have caught them was **cheap**.
 
@@ -1583,7 +1601,7 @@ Page. Early warnings need two limits: a ticket when there is about a week left, 
 
 ## Epilogue: QuickCart, a year later
 
-This closing part looks back at how the QuickCart story turned out.
+The same night, one year and one long list of fixes later.
 
 On the next Black Friday, the war room has two screens and much less coffee.
 

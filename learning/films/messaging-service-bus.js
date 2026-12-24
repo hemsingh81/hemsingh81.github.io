@@ -1,34 +1,37 @@
 LabFilm.kit("messaging-service-bus", `
 # messaging-service-bus | 📕 | The library book / with two readers
 @title 📕 ⏰
-- You borrow a library book, and read very slowly. One day, somebody else has it too. How? {hop 2}
+- You're a slow reader. One evening, your library book lies on your neighbour's sofa. How? {hop 1}
+@scene control | Amit, Checkout lead ; Anjali, payments lead
+- 09:14, and the big sale is running. {sign 📈 09:14}
+Amit: People get the same invoice two, three, four times! {look amit}
+- Geeta, a loyal customer, has four. She writes back one word. {sign ✉️ "Really?"}
+- For a full minute, nobody types anything. {dark}
+Anjali: Do they pay four times, too? {dark off} {look anjali}
+- No. The payments were protected. The invoices weren't. {sign Paid once, 4 invoices}
 @stall
-r: A customer, Geeta, got the same invoice four times. {sign 1 order, 4 invoices}
-j: So the shop sent four messages. Somebody clicked too often!
-r: No. There was only one message, in Azure Service Bus. {sign Only one message!}
-p: I lend my umbrella for an hour. After that, I lend it again. {table ☂️⏰}
+j: So the shop sent four messages?
+r: Only one. The workers don't own it. They borrow it. {sign Only one message}
+p: I lend my umbrella for an hour. Then I lend it again. {table ☂️⏰}
+@bars Seconds | The loan = 60 = 60 | +The last in line = 625 = 625
+- Here, the loan was 60 seconds. {hot 1}
+- But each worker took 200 messages at once. The last one waited 625 seconds. {show 2} {hot 2}
 @map q 📬 Queue > a 👷 Worker 1 ; q > b 👷 Worker 2
-- A worker doesn't own the message. He only borrows it. {q>a borrow} {hot a}
-- The loan is called a lock. Here it was 60 seconds. {sign A loan of 60 seconds}
-- But the worker took 200 messages at once, and each invoice was slow. {num 200 | messages in one hand} {shake a}
-- The time was over. So the queue gave the same message to another worker. {clear} {q>b borrow}
-- Both made an invoice. Nothing was broken, and no error came. {ok a} {ok b}
+- The time was over. So the queue lent the same message again. {q>b again} {hot b}
+- And the first worker? It still had its copy, and it sent the invoice, too. {ok a b} {sign 2 invoices, no error}
 @decide The work takes longer than the loan | ⏰
-- Now you. An invoice sometimes needs more time than the lock gives. What do you do?
-A Delete the message first = If the worker then crashes, the invoice is lost. C is better: make the loan longer.
-B Add more workers = The loan still ends too early, and more copies go out. C is better: renew it.
-C* Renew the loan while working = Good choice! The worker says: I'm still reading. So nobody else gets it.
-@place | 📥 Take few | +⏰ Renew the loan | +✅ Say done
-- Take only a few messages. The clock runs for each one. {hot 1}
-- For slow work, renew the lock. {show 2}
-- At the end, say done. Only then is the message deleted. {show 3}
-@compare 👍 It's good | 🧾 Take care
-- The loan has a good side. If a worker crashes, the message comes back. {left Nothing gets lost}
-- But then it can come twice. So check the order number first. {right It can come twice} {right Check the number}
-- Remember what you really have in your hand. {rule You don't own the message, | you only borrow it.}
-@lesson 📕 | A lock is a loan with an end. | Renew it, and say when you're done. | Bring the book back
-r: A lock is a loan, and it ends.
-j: So I renew it, and I say when I'm done.
+- Now you. On a slow day, one invoice needs more time. What do you do?
+A* Renew the loan while working = Good choice! The worker says: I'm still busy. So nobody else gets the message.
+B Add more workers = The loan still ends too early, and more copies go out. A is better: renew it.
+C Say "done" before the work = If the worker then stops, the invoice is lost. A is better: renew it.
+@scene control | Amit, Checkout lead ; Anjali, payments lead
+- After that, no worker takes 200 messages any more. {sign 1 order, 1 invoice}
+Anjali: And if a worker stops in the middle? {look anjali}
+Amit: Then the loan ends, and another one does the job. {hop amit}
+- That's why there is a clock. {rule You don't own the message, | you only borrow it.}
+@lesson 📕 | A lock is a loan with an end. | Take little, and renew in time. | Bring the book back
+r: The loan is called a lock. And it ends.
+j: So I take little, and I renew in time.
 p: And who has my umbrella now? {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, you calculate how long your last message waits.
 `);

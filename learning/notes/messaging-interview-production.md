@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Twenty-two messaging interview questions from production work (Q19–Q40) on exactly-once, ordering, the outbox, Kafka durability, prefetch, locks, sessions, scaling, poison messages, DLQ replay, schemas, migration, alerting, Dapr and KEDA, each with follow-ups.
 ---
 
-This page has intermediate messaging interview questions, with answers. They focus on what goes wrong in production.
+The lift doesn't come, so you press the button again, and harder. No lift has ever come faster. Production systems have buttons like that too.
+
+After these 22 questions, you can say what really broke, which setting did it, and which quick repair changes nothing.
 
 ## Learning objectives
 
@@ -18,7 +20,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is where messaging interviews become serious. These 22 questions are for mid-level and senior engineers and SREs (people who keep systems running) who will be on call for the system.
+These questions are for mid-level and senior engineers and SREs (people who keep systems running) who will be on call.
 
 Each question has:
 
@@ -36,7 +38,7 @@ Suresh joined QuickCart as SRE lead. He added one question to every set of inter
 
 Candidates who said "we had some issues with Kafka" were not.
 
-This is the difference between part 1 and part 2. The same five steps from part 1 still apply (define, mechanism, trade-offs, failure modes, Azure specifics). But good answers about production sound different:
+The five steps from part 1 still apply (define, mechanism, trade-offs, failure modes, Azure specifics). But a good answer about production has something that you can check:
 
 | Interviewers listen for | Weak | Strong |
 |---|---|---|
@@ -46,11 +48,17 @@ This is the difference between part 1 and part 2. The same five steps from part 
 | **A boundary** (where a promise stops) | "Kafka has exactly-once" | "Exactly-once inside Kafka; effectively-once into SQL" |
 | **A rollback** (going back) | Not mentioned | "We could undo each step in under 15 minutes" |
 
-Practise the same way: answer out loud first, then read. The follow-ups are the real test.
-
 ---
 
 ## Delivery guarantees
+
+"Do we have exactly-once?" asks Meera.
+
+"Yes," says the candidate. "Kafka can do that."
+
+"Does PayGate know about our Kafka transaction?"
+
+"No." The candidate starts again. "Then my yes ends where Kafka ends. For PayGate, I need a check for repeats."
 
 ### Q19. Explain exactly-once semantics. Is it real?
 
@@ -115,7 +123,7 @@ using (var ts = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
 
 > **Aha!** Neither transaction includes the SQL row you wrote, or the charge PayGate made, in the middle. That is the boundary. Everything outside the broker still needs idempotency.
 
-Here is that boundary on the Kafka loop:
+The arrow to "SQL or PayGate" is the only one that a rollback can't take back:
 
 ```mermaid
 sequenceDiagram
@@ -134,7 +142,7 @@ sequenceDiagram
 ```
 
 **What great candidates add:**
-- The goal is "exactly-once **processing**" (the effect happens once). "Exactly-once **delivery**" is not possible across a network.
+- The goal is "exactly-once **processing**" (the effect happens once). "Exactly-once **delivery**" is not possible across a network. For example, the payment message for `QC-20417` may arrive twice, but Geeta pays once.
 - If you use the Event Hubs Kafka endpoint, they would check that your tier supports transactions before designing around them.
 
 **Red flags:**
@@ -187,7 +195,7 @@ WHERE OrderId = @OrderId AND Version < @Version;
 Add a state machine (a set of allowed steps) that rejects impossible changes. You cannot cancel an order that does not exist yet. Do not apply the message. Instead, set it aside with Service Bus `Defer`, or retry later.
 
 **What great candidates add:**
-- Ordering across everything means one partition and one consumer, so nothing runs in parallel. It is almost never really needed.
+- Ordering across everything means one partition and one consumer, so nothing runs in parallel. It is almost never really needed. For example, Geeta's cancellation must wait for Geeta's order, but not for other people's orders.
 - Ordering is only as good as the retry design. Retries and DLQs (dead-letter queues, for failed messages) are where order breaks without warning.
 
 **Red flags:**
@@ -339,7 +347,7 @@ resource ordersQueue 'Microsoft.ServiceBus/namespaces/queues@2022-10-01-preview'
 - "Duplicate detection gives us exactly-once."
 
 **Follow-up:** "The relay was down for three hours and re-sends a batch, with a one-hour window. Are you protected?"
-**Answer:** Not by the broker. The window has ended, so the duplicates get through. The consumers' idempotency check protects you. This is exactly why you need both layers.
+**Answer:** Not by the broker. The window has ended, so the duplicates get through. The consumers' idempotency check protects you.
 
 **Follow-up:** "Why not just set the window to the maximum?"
 **Answer:** You can. But tracking more IDs reduces throughput, and it still does nothing about delivering again to consumers. Choose a window that covers realistic producer retries and relay restarts. For everything else, rely on idempotent consumers.
@@ -347,6 +355,16 @@ resource ordersQueue 'Microsoft.ServiceBus/namespaces/queues@2022-10-01-preview'
 ---
 
 ## Durability and Kafka internals
+
+"With `acks=all`, who has a copy of the order?" asks Suresh.
+
+"All brokers," says the candidate.
+
+"All? One has been slow since lunch."
+
+"Then all that are up to date right now. And on a bad day, that could be... one?"
+
+A word like "all" needs a number next to it.
 
 ### Q23. How does Kafka achieve durability?
 
@@ -374,7 +392,7 @@ enable.idempotence=true
 
 > **Production war story:** QuickCart's analytics cluster had `acks=all` everywhere and still lost data (the repo's incident K3). Two followers had fallen behind, so the ISR was only the leader. With the default `min.insync.replicas=1`, "all" meant "one". Then the leader's disk failed. The fix was `min.insync.replicas=2`. This makes Kafka **refuse** writes when only one copy exists. A clear failure is better than silent loss.
 
-This is how "all" came to mean "one":
+The two bad cases differ in one setting:
 
 ```mermaid
 sequenceDiagram
@@ -549,7 +567,7 @@ Details that matter:
 
 **What great candidates add:**
 - Tombstones are one of the few ways to erase personal data from Kafka, with limits (see the follow-up).
-- Compacting an event stream destroys the events in between, which are the whole point of an event stream.
+- Compacting an event stream destroys the events in between, which are the whole point of an event stream. For example, an order was placed, paid, packed and sent, and only "sent" is left.
 
 **Red flags:**
 - Turning on compaction for `orders.v1`.
@@ -563,6 +581,18 @@ Details that matter:
 ---
 
 ## Consumer tuning
+
+"We tuned the consumer," says the candidate.
+
+"What did you turn?" asks Suresh.
+
+"Prefetch, from 100 down to 0."
+
+"Down? Why?"
+
+"Our handler needs 2 seconds, and the lock lasts 60. The last of 100 messages would wait about 200 seconds."
+
+Now the answer has a setting, a number and a reason.
 
 ### Q27. What is prefetch, and why is the default dangerous?
 
@@ -597,7 +627,7 @@ A simple starting rule for RabbitMQ: messages per second you handle × round-tri
 **Follow-up:** "Service Bus prefetch 100, a 2-second handler, a 60-second lock. What happens?"
 **Answer:** With one handler, the last messages wait about 200 seconds in your local memory. Their locks expire at 60 seconds. So the broker gives them to other workers while they are still waiting with you. You get duplicate processing, then lock-lost errors when you try to complete them. Prefetch must stay well under (lock duration ÷ handler time) × concurrency (work done at once), and 0 is usually right.
 
-The same answer in time order:
+Watch message 31. It's finished two seconds too late:
 
 ```mermaid
 sequenceDiagram
@@ -855,6 +885,14 @@ The **outbox** absorbs backpressure naturally, because the database is the buffe
 
 ## Failure handling
 
+"PayGate says: card declined," says Meera. "What does your consumer do?"
+
+"It tries again," says the candidate. "Three times."
+
+"Does the card get better while we wait?"
+
+"No. The third no is the same as the first. I retry when *waiting* can help. Here, I tell the customer at once."
+
 ### Q32. How do you handle a poison message?
 
 > **The idea:** Some failures pass if you wait, and some never will. Treat them differently.
@@ -910,7 +948,7 @@ catch (Exception ex)
 
 **What great candidates add:**
 - Sometimes the problem is not the message but the dependency. If every message fails, a service is down. It is not poison (see the follow-up).
-- The total retry time should fit the business promise for that flow.
+- The total retry time should fit the business promise for that flow. For example, you can try to send a receipt for an hour, but not the message "your parcel arrives in 10 minutes".
 
 **Red flags:**
 - `requeue: true` with no limit.
@@ -1004,6 +1042,14 @@ A safer way is often this. Start a **new** consumer group that builds a fresh re
 
 ## Architecture choices
 
+"Kafka or Service Bus?" asks Meera. "Which one is better?"
+
+"Better for what?" asks the candidate.
+
+Meera names two jobs: payment commands, and clicks on the website.
+
+"Service Bus for the payments, because one bad payment mustn't stop the next. Event Hubs for the clicks, because somebody will want to read them again."
+
 ### Q34. Compare fan-out on Kafka, RabbitMQ and Service Bus.
 
 > **The idea:** Fan-out gives one message to many readers. The cost differs between a shared log and separate copies.
@@ -1023,7 +1069,7 @@ A safer way is often this. Start a **new** consumer group that builds a fresh re
 On Service Bus Standard, count **operations**, not messages. Take one message through a topic with three subscriptions, completed by each one:
 - 1 send + 3 deliveries + 3 completions = **7 operations**.
 
-Here is the difference in one picture:
+Count the boxes that hold data, left and right:
 
 ```mermaid
 flowchart LR
@@ -1223,6 +1269,16 @@ flowchart TB
 
 ## Operations and platform
 
+"When does your alert wake me?" asks Suresh.
+
+"When 10,000 messages are waiting," says the candidate.
+
+"They're gone in two minutes, and I'm standing in the kitchen in one sock."
+
+"Then I wake you when it takes longer to empty than we promised the customers."
+
+"For that," says Suresh, "I'd look for the other sock."
+
 ### Q38. What metrics would you alert on?
 
 > **The idea:** An alert should show that users or data are at risk. Failed messages and growing delay are the key signs.
@@ -1259,7 +1315,7 @@ These ideas matter more than any single metric:
 4. Every DLQ has a **named owner**.
 
 **What great candidates add:**
-- On a managed service, client metrics (handler time, settle results) matter as much as broker metrics.
+- On a managed service, client metrics (handler time, settle results) matter as much as broker metrics. For example, the broker looks fine while every handler waits four seconds for the database.
 
 **Red flags:**
 - Alerting on consumer CPU, or on a raw lag number with nothing about time.
@@ -1353,7 +1409,7 @@ How it works:
 3. It gives a metric to the Horizontal Pod Autoscaler, which scales from one pod to many.
 4. After the work stops, it waits for the cooldown period (300 seconds by default) before going back to zero.
 
-The same life cycle as states:
+The way back to zero is the slow one, on purpose:
 
 ```mermaid
 stateDiagram-v2
@@ -1446,6 +1502,8 @@ Anything not completed is delivered again. That is fine if sending the email is 
 ---
 
 ## Rapid-fire round
+
+Cover the last column, and answer out loud:
 
 | # | Question | One-line answer |
 |---|---|---|

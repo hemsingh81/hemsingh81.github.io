@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Why an append-only log changes everything — partitions, consumer groups, offsets, rebalancing, retention and replay — and how to run it on Azure with Event Hubs, Confluent Cloud or Strimzi on AKS, in C#.
 ---
 
-Kafka keeps every event in a log that many readers can read, even again later. This chapter covers Kafka and Azure Event Hubs.
+A customer looks at a 4K monitor, and the shop has a tip. People who bought this also bought a garden hose, a baby monitor and forty-seven HDMI cables. The bug behind it is one line long, so the repair sounds easy. After this page, you can work with a log: choose keys and partitions, keep data safe, and decide between Kafka, Event Hubs and Service Bus.
 
 ## Learning objectives
 
@@ -52,9 +52,7 @@ On Azure you can get the log in three ways. **Event Hubs** gives the Kafka proto
 
 ## The production crisis
 
-This incident shows a need that a normal queue can't meet: going back to read past events.
-
-**Year 3. A Thursday in October. 10:42.**
+**Year 3. A Thursday in June. 10:42.**
 
 Nisha had worked at QuickCart for exactly eleven working days when the recommendations became strange.
 
@@ -92,7 +90,7 @@ Three weeks later, the new projector caused the first 3 AM alert. Under load, it
 
 Then it gave them back, and took them away again. All night, the speed graph looked like the teeth of a saw. This problem has a name, **the rebalance loop**, and it is explained below.
 
-Here is the whole incident and what came after it:
+Look at how long each step took. Finding the bug was the short part:
 
 ```mermaid
 timeline
@@ -146,7 +144,7 @@ LOG: keeps everything, hands out bookmarks
 
 > **Aha!** A Kafka broker keeps only **one number per partition** for each reading team: "this group has read up to here". A fourth team just means a fourth number. The data is not copied, and the other readers are not affected. That is why the eleventh consumer group costs almost nothing.
 
-The example is not perfect. A ship's logbook is kept for ever. A Kafka log is cut by **retention**, by age or size, even if nobody has read it.
+But a ship's logbook is kept for ever. A Kafka log is cut by **retention**, by age or size, even if nobody has read it.
 
 > **Boundary check:** "Nothing is removed when it is read" does not mean "nothing is ever removed". A reader may fall further behind than the retention time. Then the records that it has not read are deleted, and the broker never warns the reader that it missed something.
 
@@ -173,7 +171,11 @@ Three limits also follow, because **a log is a file**, and files do not work on 
 | You cannot cheaply delete one line | **Deleting one chosen record** (a real problem for GDPR privacy law, see below) |
 | The broker does not track single messages | **A built-in dead-letter queue**: you build it yourself |
 
-Nobody forgot these features. They do not fit with "a file that you add to". Remember both lists, and most Kafka design decisions become clear.
+"So I can't tell Kafka to deliver this one first?" asked Amit.
+
+"No. It's a file that you add to," said Nisha. "Line 5 comes after line 4, even for our best customer."
+
+Nobody forgot these features. They just don't fit in a file.
 
 **An everyday example:** a library has a reading-room copy and a lending copy of a book. The reading-room copy stays on the shelf, and anyone can read it as often as they like (a log).
 
@@ -276,13 +278,15 @@ flowchart TB
   P2 --> RA
 ```
 
-There are two groups, one copy of the data and two separate sets of bookmarks. Payments can read live while Recommendations replays last week.
+"Three copies, so three teams can each read their own copy?" asked Amit.
+
+"No. The copies are for the day when a broker dies," said Nisha. "All teams read the same log, each with its own bookmarks. Payments can read live while Recommendations replays last week."
 
 **An everyday example:** A wedding planner keeps the main guest list, and two helpers copy every change into their own notebooks. If the planner loses her phone, a helper whose notebook is **up to date** takes over.
 
 A helper who stopped copying an hour ago may not take over, or some guests would disappear. The up-to-date helpers are the ISR.
 
-> **Boundary check:** Copies protect you from losing a **broker**, not from bad **data**. A producer bug that writes nonsense, or a poison record (one that always fails), is copied to all three replicas within milliseconds. Replication is not a backup. Use retention, Capture and the outbox to recover.
+> **Boundary check:** Copies protect you from losing a **broker**, not from bad **data**. A producer bug that writes nonsense, or a poison record (one that always fails), is copied to all three replicas within milliseconds. For example, an order with a price of zero is then wrong three times. Replication is not a backup. Use retention, Capture and the outbox to recover.
 
 **Special cases:**
 
@@ -350,7 +354,11 @@ One more broker setting belongs here: `unclean.leader.election.enable=false`. If
 | Broker 2 restarted **before broker 1 has caught up** | 1 | **Rejected**: `NOT_ENOUGH_REPLICAS` |
 | Broker 1 back in sync | 2 | Accepted again |
 
-The rejection shows that the system works. The lesson for operations: a rolling restart must wait until the previous broker is **in sync** again, not only **running** again. Strimzi does this check for you.
+"Rejected? That looks like an outage," said Meera.
+
+"It's a loud no, and the outbox tries again later," said Nisha. "A quiet yes with only one copy is what loses orders."
+
+The lesson for operations: a rolling restart must wait until the previous broker is **in sync** again, not only **running** again. Strimzi does this check for you.
 
 > **Boundary check:** `min.insync.replicas` applies only to producers that ask for `acks=all`. A producer with `acks=1` ignores it completely. So one team's "faster" setting can silently remove the cluster's safety promise for their topic.
 
@@ -363,7 +371,11 @@ The rejection shows that the system works. The lesson for operations: a rolling 
 
 Someone must remember *which broker leads which partition*, which topics exist and who is in the ISR. For years, a separate system called ZooKeeper did this. Modern Kafka uses **KRaft**: a small set of **controller** nodes inside Kafka that agree using the Raft protocol (a way for machines to vote). ZooKeeper was removed completely in **Kafka 4.0**.
 
-For you it means fewer parts, faster failover and many more partitions per cluster. Run **three** controllers (you can lose one). Never run two, because two cannot form a majority after losing one.
+For you it means fewer parts, faster failover and many more partitions per cluster.
+
+"Can we save a machine and run two controllers?" asked Amit.
+
+"If one of the two dies, the other has nobody to vote with," said Nisha. "Two can't form a majority after losing one. Run **three**, then you can lose one."
 
 **An everyday example:** a club committee that decides by voting. Three members can still decide when one is away. Two members cannot decide anything if one is ill. Four are no safer than three, because losing two still gives a tie.
 
@@ -384,7 +396,7 @@ A good producer does five things. People often skip the first:
 4. **Batch** (group messages). `linger.ms` means "wait up to N ms to fill a batch before sending". `linger.ms=5` often gives much more speed for a very small delay. It is the most forgotten setting in Kafka.
 5. **Compress.** `zstd` or `lz4` on batches makes JSON much smaller on the network and on disk.
 
-Then **wait for the delivery report**. A message that is still in the producer's memory buffer has not been sent. If the process dies, it is gone.
+Then **wait for the delivery report**. A message that is still in the producer's memory buffer has not been sent. If the process dies, it is gone. For example, a pod is stopped for a new version, and its last few events never leave the memory.
 
 > **Watch out!** Idempotence removes duplicates **caused by producer retries**. It does *not* stop your application from calling `Produce` twice for the same business event (for example, after a crash and restart). For that you need an idempotency key in a header and an idempotent consumer. See [Chapter 2](#messaging-delivery).
 
@@ -407,7 +419,15 @@ Kafka has real transactions. A producer can write to several partitions **and** 
 
 That gives **exactly-once processing from Kafka to Kafka**. You read from `orders.v1`, calculate, write to `payments.v1` and save the offset as one unit.
 
-The limit is clear: **a Kafka transaction does not include your database, an HTTP call or an email.** When anything outside Kafka takes part, you are back to at-least-once plus idempotency. Some teams read "exactly-once semantics" on a slide. They think it covers their SQL write. They learn this in an expensive way.
+The limit is clear: **a Kafka transaction does not include your database, an HTTP call or an email.** When anything outside Kafka takes part, you are back to at-least-once plus idempotency.
+
+"Exactly-once!" said Amit. "So Anjali can delete her idempotency keys?"
+
+"Is PayGate inside the transaction?" asked Anjali.
+
+"No," said Nisha.
+
+"Then my keys stay."
 
 **An everyday example:** a shop till prints your receipt and updates the stock record in one action: both happen or neither. But the till cannot make the delivery van leave. Anything outside the till still needs its own protection.
 
@@ -458,7 +478,7 @@ Remember this detail: the offset that you commit means **"the next record I want
 
 Above 12, more pods add cost and rebalances, not speed. Set the autoscaler's maximum to the number of partitions.
 
-> **Boundary check:** One consumer per partition means that one **slow** record stops its whole partition. The group cannot give the next record of that partition to a free worker. That is the price of order. It is why poison records need a limited number of retries and a DLQ topic (see section 3).
+> **Boundary check:** One consumer per partition means that one **slow** record stops its whole partition. The group cannot give the next record of that partition to a free worker. For example, one order that fails again and again holds back every order behind it in partition 7. That is the price of order. It is why poison records need a limited number of retries and a DLQ topic (see section 3).
 
 **Special cases:**
 
@@ -563,11 +583,11 @@ flowchart TB
 **Special cases:**
 
 - **Retention works on whole files, not single records.** A segment (log file) is deleted only when its newest record is older than `retention.ms`. On a quiet topic with large segments, data can live much longer than you set. Change `segment.ms` if this matters.
-- **Tombstones do not stay for ever.** A tombstone is kept for `delete.retention.ms` (one day by default) and then removed. A consumer that was offline longer never sees the delete and keeps the deleted key in its own copy.
+- **Tombstones do not stay for ever.** A tombstone is kept for `delete.retention.ms` (one day by default) and then removed. For example, a consumer that was off for a three-day weekend never sees the delete and keeps the deleted key in its own copy.
 
 ### GDPR in an append-only world
 
-"Delete everything about this customer" conflicts directly with "you cannot edit the middle of a file". There are three honest answers:
+"Delete everything about this customer" conflicts directly with "you cannot edit the middle of a file". For example, Geeta asks QuickCart to delete her data, and her order events sit in the middle of partition 7. There are three honest answers:
 
 1. **Crypto-shredding** (destroying the key). Encrypt each customer's personal fields with a key for that customer. To erase, destroy the key. The data stays but can never be read. This is the standard answer.
 2. **Compacted topic + tombstone.** It works only for *state* topics with keys.
@@ -601,7 +621,7 @@ Two production rules make replay safe:
 
 **Special cases:**
 
-- **Times that you did not set.** "Reset to Monday 06:00" uses the record times, which normally come from the producer's clock. If a producer's clock is wrong, the start point is not exact. Start a little earlier and trust idempotency.
+- **Times that you did not set.** "Reset to Monday 06:00" uses the record times, which normally come from the producer's clock. If a producer's clock is wrong, the start point is not exact. Start a little earlier and trust idempotency. For example, the bug came at 06:00, so start at 05:55.
 - **History older than retention.** Those offsets no longer exist. Replay from Capture or tiered storage. That is different code, so test it before you need it.
 
 > **Mini-challenge:** After fixing the projector bug, Amit suggests resetting **every** group on `orders.v1` to Monday 06:00 "to be safe". Which groups would you not touch?
@@ -682,7 +702,7 @@ It is new. It arrived as early access in Kafka 4.0 and has improved since then. 
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
-This section maps the ideas across products, and shows the ways to run a log on Azure.
+All three products can carry the same `OrderPlaced`. The big difference is what is left after somebody has read it.
 
 ### Concept by concept
 
@@ -716,7 +736,11 @@ In one sentence: **Kafka is excellent for "many readers of one saved stream".** 
 
 ### Event Hubs — Kafka-shaped, Azure-managed
 
-**Azure Event Hubs** is Azure's own event log with partitions, where new events are only added at the end. It speaks two protocols: its own (AMQP, with the `Azure.Messaging.EventHubs` SDK) and the **Kafka protocol**. You point an existing Kafka client at it, and it mostly just works. Here is how the words match:
+**Azure Event Hubs** is Azure's own event log with partitions, where new events are only added at the end. It speaks two protocols: its own (AMQP, with the `Azure.Messaging.EventHubs` SDK) and the **Kafka protocol**. You point an existing Kafka client at it, and it mostly just works.
+
+"Mostly?" asked Meera.
+
+"Read the last three rows first," said Nisha. "There you see what is still in preview, what we must run ourselves, and what we can't touch."
 
 | Kafka concept | Event Hubs equivalent | Notes |
 |---|---|---|
@@ -808,7 +832,11 @@ quadrantChart
 | All of the Kafka tools (Connect, Streams, Flink, ksqlDB) on Azure | **Confluent Cloud** or Strimzi on AKS | More than Event Hubs offers |
 | Azure-native, very little operations work, Kafka clients already written | **Event Hubs** | Change a connection string, not your code |
 
-**The decision rule:** *If the question is "who else needs to know that this happened, now and later?", use a log. If the question is "who will do this job, exactly once, with retries?", use a queue.* QuickCart uses both.
+**The decision rule:** *If the question is "who else needs to know that this happened, now and later?", use a log. If the question is "who will do this job, exactly once, with retries?", use a queue.*
+
+"So can we switch Service Bus off now?" asked Meera.
+
+"Then who makes the invoices?" asked Nisha. "We need both."
 
 **Event Hubs** holds clickstream, inventory and order **events**. **Service Bus** carries commands like `CapturePayment` and `GenerateInvoice`.
 
@@ -1418,7 +1446,11 @@ flowchart TB
 
 ### 9. Monitoring lag the way that actually helps
 
-Lag is the one number that shows if you keep up. But **look at the direction, not only the size**. A lag of 50,000 that is falling is fine. A lag of 5,000 that is rising is an incident.
+Lag is the one number that shows if you keep up. But **look at the direction, not only the size**.
+
+"A lag of 50,000! Do we call everybody?" asked Amit.
+
+"It's falling, so it's fine," said Nisha. "Call me when it's 5,000 and rising."
 
 Put these two numbers on the dashboard:
 
@@ -1450,6 +1482,8 @@ The short list of alerts (more in [Chapter 11](#messaging-operations)):
 
 ### Production guardrails
 
+Read the first two points together. A team that has only the first one can still lose orders, as in incident K3.
+
 - [ ] Producer: `acks=all`, `enable.idempotence=true`, `linger.ms` ≈ 5, compression on, **wait for** delivery reports, one producer per process.
 - [ ] Topic/broker: replication factor 3, `min.insync.replicas=2`, `unclean.leader.election.enable=false`, `auto.create.topics.enable=false`.
 - [ ] Every message has a **key** (the ordering unit), a **message-id** header and a **correlation-id** header.
@@ -1467,9 +1501,7 @@ The short list of alerts (more in [Chapter 11](#messaging-operations)):
 
 ## Hands-on lab
 
-This is your chance to try the ideas yourself. Run the steps and watch what happens.
-
-Run Kafka on one node (KRaft mode, no ZooKeeper) and watch how the log behaves.
+Here you can break things, and nobody gets an alert. Run Kafka on one node (KRaft mode, no ZooKeeper) and watch how the log behaves.
 
 ```bash
 docker run -d --name kafka -p 9092:9092 apache/kafka:latest
@@ -1509,7 +1541,7 @@ Start the `recs` consumer again (without `--from-beginning`) and watch every mes
 
 ## Production war stories
 
-These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+Nobody was careless in these four stories. A quiet graph, a shared thread pool, a new certificate and an old default setting were enough.
 
 > **Production war story — K2, disk full, broker down.** Retention was set to 30 days when the cluster was quiet. Traffic became three times bigger over eight months, and nobody watched the disk graph. One broker filled its disk and crashed again and again, and the number of under-replicated partitions grew. The team noticed only **after** the failure, from the pod crash alert. To recover, they reduced retention on the biggest topic for a while, let the cleaner run, and then made the disk bigger. **Never delete `.log` files by hand.** The broker keeps these files open and keeps data about them, so you will damage the partition. To prevent it, alert on "days until the disk is full", not on "disk at 90%".
 
@@ -1533,7 +1565,7 @@ flowchart TB
 
 ## Interview corner
 
-Use this section to practise. Read each question, try your own answer, then compare.
+Cover the answer, say your own one aloud, then compare.
 
 **Q: What is a partition, and why does the count matter so much?**
 A partition is one ordered part of a topic. It sets the limit of both order (strict inside one, none between them) and parallel work (one consumer per partition per group). You can increase the number but never reduce it. Increasing it moves keys, which breaks order for keys with waiting messages. Size it for the peak at the start. → [Foundational bank](#messaging-interview-foundational)

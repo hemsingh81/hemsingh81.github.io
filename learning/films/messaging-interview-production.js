@@ -1,34 +1,37 @@
 LabFilm.kit("messaging-interview-production", `
-# messaging-interview-production | 🚲 | New air / in a broken tyre
+# messaging-interview-production | 🚲 | Pump, ride, / and pump again
 @title 🚲 💨
-- The tyre is flat. You pump it up, and ride off. After ten metres, it's flat again. Why? {hop 1}
+- The tyre is flat, so you pump. After a few metres it's flat again. So you pump. {hop 1}
+@scene desk | Meera, CTO ; Rohan, candidate
+Meera: Payments from last week have failed. They wait in a side queue. {sign 10,000 failed messages}
+Meera: What do you do with them?
+Rohan: There's a button for that. I send them all again. {table 🔘}
+Meera: All right. Let's press it. {hop meera}
+@map s 📥 Side queue > w 👷 Worker > p 💳 PayGate
+- All of them go back at once. {s>w all}
+- But the old mistake is still in the worker. They fail again. {no w} {w>s failed}
+- And now? As many as before. {num 10,000 | failed messages, again} {shake s}
 @stall
-r: Here's an interview question. Many failed messages lie in a side queue. How do you send them again? {sign Send them again. But how?}
-j: There's a button for that. Press it, and all go back!
-r: And if the mistake is still there? {sign Is the mistake still there?}
-p: Then you pump, and there's a hole in the tyre. {table 🚲🕳️}
-@map s 🧳 Side queue > q 📬 Queue > w 👷 Worker > d 🗄️ Database
-- Let's press the button. All messages go back at once. {s>q all} {q>w all}
-- The worker still has the old mistake. So they all fail again. {no w} {sign All fail again}
-- And the database gets everything at once. {w>d all} {shake d}
-@place | 🔍 Find why | +🔧 Repair it | +🔟 Try 10 | +🐢 Then slowly
-- So do it in four steps. First, sort them. Why did they fail? {hot 1}
-- Then repair the cause. That's the hole in the tyre. {show 2}
-- Now send only 10, and look at the result. {show 3}
-- If that's fine, send the rest in small groups. {show 4}
-@decide A failed order is two days old | 📦
-- Now you. The mistake is repaired. One message says: send this parcel. It's two days old. What do you do?
-A* Check if it's still wanted = Good choice! Maybe the customer cancelled the order. So ask before you send it.
-B Send it at once = Maybe she cancelled, and gets a parcel anyway. A is better: check first.
-C Delete it, it's old = Maybe she's still waiting for it. A is better: check if it's wanted.
-@compare 🐢 Slow and careful | 🔘 One button
-- The careful way costs time, and somebody must watch. {left It takes time} {left Few surprises}
-- The button is quick. But it can do the harm a second time. {right Quick} {right Harm, twice}
-- At the end, write down what you sent, and who said yes. {left Write it down}
-- In the interview, say the order of the steps. {rule First repair the cause, | then send again.}
-@lesson 🚲 | Repair the cause first. | Try 10, then the rest, slowly. | First the hole, then the air
-r: Repair the cause, before you send again.
-j: Then try 10, and send the rest slowly.
-p: And I walk. My feet never get a hole! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: But the button was there! So why didn't it help?
+p: My pump works very well too. Only the hole was happy. {table 🚲🕳️}
+@decide The mistake is repaired. The payments wait | 🔧
+- Now you. The worker is repaired. But the payments are from last week. What do you do?
+A Send them all at once = Some of these orders are cancelled by now. You'd take the money anyway. B is better: check, then try 10.
+B* Check them, then try 10 = Good choice! You ask which orders are still wanted. And 10 messages show you if the repair works.
+C Delete them, they're old = Then some orders are never paid, and nobody decided that. B is better: check, then try 10.
+@place | 🔧 Repair | +❓ Still wanted? | +🔟 Try 10 | +🐢 Small groups
+- So, first find the hole. Why did they fail? {hot 1}
+- Then look at each order. Does the customer still want it? {show 2}
+- Send 10, and follow them to the end. {show 3}
+- Then the others, in small groups. That's slow, and somebody must watch. {show 4}
+@scene desk | Meera, CTO ; Rohan, candidate
+Meera: Once more, please. What do you do with them? {sign 10,000 failed messages}
+Rohan: I ask why they're there. The button can wait. {look rohan}
+Meera: And when all of them are through?
+Rohan: Then I write down what I sent, and who said yes. {rule First the hole, | then the air.}
+@lesson 🚲 | Repair the cause first. | Try 10, then small groups. | A pump can't close a hole
+r: Repair the cause, before you send anything again.
+j: Try 10 first. Then the others, in small groups.
+p: Today I walk. My shoes have holes too, but they don't need air! {hop thing}
+- On the page, you find out why nobody should turn one number up to 100.
 `);

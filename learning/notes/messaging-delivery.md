@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The three ideas every messaging system rests on, at-least-once delivery, per-key ordering and idempotent consumers, taught through the day QuickCart lost 1,100 orders, charged Geeta twice and shipped a cancelled order.
 ---
 
-Messages can arrive twice or out of order. This chapter shows you how to build services that stay correct when that happens.
+"Where is my order?" On one Thursday morning, 340 customers write this email. Every order is in the database, and not one alarm has rung. After this page, you can build services that stay correct when a message gets lost, comes twice or arrives in the wrong order.
 
 ## Learning objectives
 
@@ -51,11 +51,9 @@ These are the three main ideas. Everything in chapters 3 to 11 is built on them.
 
 ## The production crisis
 
-This incident shows lost orders and a customer who is charged twice.
-
 **Year 2. QuickCart now handles 200,000 orders a day.** After the lunchtime failure in [Chapter 1](#messaging-why), Amit changed checkout to work asynchronously (without waiting). The API saves the order and puts an `OrderPlaced` message on an Azure Service Bus queue.
 
-Worker services (background programs) pick it up. Checkout response times fell from 4 seconds to 180 milliseconds. Everyone celebrated. Meera bought cake.
+Worker services (background programs) pick it up, and since this year they also take the payment. So checkout answers in 180 milliseconds, not in half a second. Everyone celebrated. Meera bought cake.
 
 Then came one Tuesday that taught QuickCart all three main ideas in one afternoon.
 
@@ -128,7 +126,7 @@ The broker keeps a message until it is acked. That is how it knows whether to gi
 
 Then if the chef faints, nobody knows the dish was ordered. Or the chef can do it *after* the dish is served. Then if the chef faints after cooking but before spiking, the next chef sees the ticket and cooks it again.
 
-There is no third choice. You pick which failure you prefer. Where the example does not fit: a second plate of pasta is a small problem. A second €1,249 charge means a refund, a complaint and questions from a regulator. So choose by what a repeat would cost you.
+There is no third choice. You pick which failure you prefer. A second plate of pasta is a small problem. A second €1,249 charge means a refund, a complaint and questions from a regulator. So choose by what a repeat would cost you.
 
 **The same order, both ways.** Here is Geeta's QC-20417 at 12:42 with each choice, when the pod is stopped at the worst moment:
 
@@ -139,7 +137,7 @@ There is no third choice. You pick which failure you prefer. Where the example d
 
 You can fix the second row's problem with a key. The first row leaves no sign that you could fix. That is why business messages always use the second row.
 
-> **Boundary check** (where this rule stops being true): this decision covers only the step between the broker and **one** consumer. It says nothing about the producer's step (did the send really arrive?) or about the database write inside the work. Each step makes its own before-or-after choice. The guarantee from start to end is only as strong as the weakest step.
+> **Boundary check** (where this rule stops being true): this decision covers only the step between the broker and **one** consumer. It says nothing about the producer's step (did the send really arrive?) or about the database write inside the work. Each step makes its own before-or-after choice. The guarantee from start to end is only as strong as the weakest step. For example, a perfect payments worker doesn't help if checkout never managed to send the message.
 
 ### At-most-once: ack first
 
@@ -163,7 +161,7 @@ sequenceDiagram
     Note over C,D: Message lost. No error, no retry, no DLQ.
 ```
 
-`ReceiveAndDelete` did exactly this to 1,100 QuickCart orders. At-most-once is acceptable for **telemetry (usage data), metrics and cache-clearing hints**. These are things where losing 0.01% is really fine, *and you have measured that it is fine*. It is never acceptable for orders, payments or anything a customer will ask about.
+`ReceiveAndDelete` did exactly this to 1,100 QuickCart orders. At-most-once is acceptable for **telemetry (usage data), metrics and cache-clearing hints**. These are things where losing 0.01% is really fine, *and you have measured that it is fine*. It is never acceptable for orders, payments or anything a customer will ask about. For example, one lost click on a product page changes nothing. One lost order means that Geeta has no laptop.
 
 **The everyday example:** a leaflet pushed through a letter box. Once it drops in, the delivery person moves on. If the dog eats it, nobody will ever know. For a pizza menu that is fine. You would never send a court order that way.
 
@@ -230,7 +228,7 @@ Duplicates come from more than crashes:
 
 **The everyday example:** a courier delivers a parcel that needs a signature. The signature does not reach the depot's system. So the depot thinks the parcel never arrived and sends another van tomorrow.
 
-You get two identical boxes. It is annoying, but nothing was lost. Where the example does not fit: the second van comes **after** the first.
+You get two identical boxes. It is annoying, but nothing was lost. And a courier's second van always comes **after** the first.
 
 A broker can deliver again **while the first worker is still working**, because an expired lock does not stop the first worker. So your duplicates can run at the same time.
 
@@ -349,7 +347,7 @@ Three facts together give the guarantee:
 
 And the good part: QC-20455 is in lane 0, handled by worker A **at the same time**. You get order *inside* each order and parallel work *across* orders.
 
-Where the checkout example does not fit: in a shop you may move to a shorter queue. Here you must never do that. If a message for QC-20488 moves to another lane, the guarantee is gone. Adding partitions does exactly this (incident K10, below).
+But in a shop, you may move to a shorter queue. Here you must never do that. If a message for QC-20488 moves to another lane, the guarantee is gone. Adding partitions does exactly this (incident K10, below).
 
 **Raju's order again, this time with sessions.** Both messages carry `SessionId = QC-20488`:
 
@@ -378,6 +376,8 @@ The cancellation waited three seconds. Raju got his refund, not a parcel.
 | **None** | Independent events (page views, emails) | Yes, and it is the cheapest. Choose it whenever you can. |
 
 > **Aha!** Ordering always reduces parallel work. So the design question is never "do we need ordering?" It is **"what is the smallest unit that needs to be in order?"** Usually it is one order, one account or one device. Make that your key. Pay for ordering only there.
+
+For example, Raju's cancellation must come after Raju's order. But it makes no difference if Geeta's order is handled before his or after it.
 
 **What the choice is worth, in numbers.** Say each order event takes 50 ms to handle (illustrative). One global lane limits you to about 20 events a second, however much you spend on pods. Keys per order across 32 partitions or sessions raise the limit to about 640 a second.
 
@@ -492,10 +492,20 @@ Examples of natural idempotency:
 
 ### The rules for idempotency keys
 
-1. **The key must be deterministic** (the same input always gives the same key). Build it from the business event: `QC-20417:OrderPlaced`, `QC-20417:capture`. Never use `Guid.NewGuid()` at send time. A retry makes a new GUID, and then nothing works.
+"We need a unique number for each message," says Amit. "So let's take a random one."
+
+"Then it's too unique," says Anjali. "You send the same payment again, and it gets a new number. PayGate thinks it's a new payment, and I'm on the phone with Geeta again."
+
+"So the same payment must always get the same number."
+
+"Always. These are my four rules:"
+
+1. **The key must be deterministic** (the same input always gives the same key). Build it from the business event: `QC-20417:OrderPlaced`, `QC-20417:capture`. Never use `Guid.NewGuid()` at send time.
 2. **Record the key and do the work in the same transaction.** If they can get out of step, they will. If you record first in a separate transaction and then crash, work is marked "done" that never happened. That is much worse than a duplicate.
 3. **When the work is a call to another system, pass the key to it.** PayGate (like most serious payment providers) accepts an `Idempotency-Key` header. Send `QC-20417:capture`, and PayGate itself refuses to take the money twice.
 4. **Keep keys longer than your longest redelivery period.** This includes DLQ replays and Kafka offset resets. So think days or weeks, not minutes.
+
+Rule 4 is easy to forget. For example, you delete your keys after seven days, and somebody replays the DLQ on day nine. Every old payment in it looks new.
 
 **Edge cases and exceptions:**
 
@@ -518,7 +528,7 @@ When services call each other and wait, an error report (stack trace) shows what
 
 To follow Geeta's checkout, you need **IDs that travel with the message**.
 
-**The everyday example:** a letter with a reference number. Every reply quotes "your ref" and "our ref", so anyone can rebuild the conversation from the files. Where the example does not fit: letters form a chain, but messages branch out.
+**The everyday example:** a letter with a reference number. Every reply quotes "your ref" and "our ref", so anyone can rebuild the conversation from the files. But letters form a chain, and messages branch out.
 
 One `OrderPlaced` causes three messages in three services. So the causes form a tree, and the trace is only complete if every branch copies the IDs.
 
@@ -550,9 +560,7 @@ With these four IDs, one query in Application Insights shows Geeta's whole check
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
-Each product offers its own tools for delivery, order, duplicates and tracing. This section sets them side by side.
-
-The same problem, three different sets of tools.
+The same problem, three different sets of tools. In the first three tables, look for the row that says what can still go wrong.
 
 ### Delivery semantics
 
@@ -564,6 +572,12 @@ The same problem, three different sets of tools.
 | **What causes redelivery** | Lock expiry, `Abandon`, receiver crash, lost `Complete` | Offset not saved after a crash or rebalance | Channel or connection closed with unacked messages, `nack` with requeue |
 | **Exactly-once claim** | None, apart from duplicate detection on send | Yes, **inside Kafka**, with transactions | None |
 | **Built-in limit on redelivery** | `MaxDeliveryCount`, then automatic dead-lettering | None. You build it | Quorum queues: `x-delivery-limit` |
+
+"So it was one word," says Amit. He's looking at the second row. "`ReceiveAndDelete`. It doesn't even sound dangerous."
+
+"And nothing told us," says Meera. "We found it two days later, in the support inbox."
+
+"That's what at-most-once feels like," you say. "The loss is allowed, so nobody reports it."
 
 ### Ordering
 
@@ -583,7 +597,11 @@ The same problem, three different sets of tools.
 | **What it does NOT protect against** | A consumer getting the message again after a lost `Complete`; second sends after the window | A consumer getting the message again; a producer restart (new producer ID) unless transactional | Everything |
 | **Conclusion** | A useful extra safety net. You still need an idempotent consumer. | A useful extra safety net. You still need an idempotent consumer. | An idempotent consumer is the only safety net. |
 
+For example, checkout sends `QC-20417:OrderPlaced`, gets no answer, and sends it again. The broker keeps one of them. But it can't see what happens later, between the broker and your worker.
+
 ### Correlation
+
+The names differ, the rule doesn't: every worker copies the correlation ID into the next message. For example, if the payments worker forgets it, Geeta's shipment seems to come from nowhere.
 
 | | Azure Service Bus | Apache Kafka / Event Hubs | RabbitMQ |
 |---|---|---|---|
@@ -1026,6 +1044,10 @@ If you do not, the consumer's position in memory has already moved past the reco
 
 ### Production guardrails
 
+"And if we only manage one of these this week?" asks Meera.
+
+"The test in the third box," says Anjali. "Send the same message twice, and count the charges. If the answer is two, it doesn't go live."
+
 - [ ] `ReceiveAndDelete` and `autoAck: true` are not allowed for business messages. Any exception needs a written reason in the pull request.
 - [ ] Every message has a **deterministic** `MessageId` built from the business event.
 - [ ] Every consumer is idempotent: an inbox table with a unique key, or an action that is naturally idempotent. There is a test that **delivers the same message twice and checks for one side effect**.
@@ -1040,7 +1062,7 @@ If you do not, the consumer's position in memory has already moved past the reco
 
 ## Hands-on lab
 
-This is your chance to try the ideas yourself. Run the steps and watch what happens.
+Here you may lose as many messages as you like. No customer will write to you.
 
 **Goal:** see at-most-once lose a message, at-least-once repeat one, and an inbox catch the repeat. RabbitMQ is the fastest way to *see* this.
 
@@ -1067,7 +1089,7 @@ docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:4-management
 
 ## Production war stories
 
-These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+Nobody did anything strange here. Somebody added partitions, somebody added pods, and somebody had a long weekend.
 
 > **Production war story: adding partitions (incident K10).** In year 4, the analytics team increased the `orders.v1` topic from 60 to 120 partitions on a Wednesday afternoon. Two days later, support reported orders shown as "shipped" before "paid". Adding partitions changes `hash(key) % partitions`. So keys moved to new partitions while their earlier events were still waiting in the old ones. Two consumers handled the same order at the same time. **Lesson:** choose enough partitions for peak load at the start. If you must add more, finish the waiting events first. Also add a sequence number per key that the consumer checks. It would have found the problem in minutes, not days.
 
@@ -1077,7 +1099,7 @@ These short incidents show what happens when this chapter's ideas are missed, an
 
 ## Interview corner
 
-Use this section to practise. Read each question, try your own answer, then compare.
+Say your own answer aloud before you read ours. The second question is a small trap.
 
 **Q: What does at-least-once delivery mean, and why is it the default?**
 The broker promises that the message arrives, but it may deliver it more than once. This is because the consumer acks after the work, and an ack can be lost. It is the default because the other choice, at-most-once, loses messages silently. Duplicates are normal, so consumers must be idempotent. (More in [Interview bank · Foundational](#messaging-interview-foundational).)

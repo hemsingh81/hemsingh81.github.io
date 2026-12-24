@@ -1,33 +1,38 @@
 LabFilm.kit("messaging-story", `
-# messaging-story | 💊 | The medicine / before the illness
-@title 💊 ❓
-- Would you buy medicine first, and look for the illness later? Many teams choose software like that. {hop 1}
+# messaging-story | 🔔 | The school bell / waits for nobody
+@title 🔔 🏫
+- A school bell rings once. It doesn't ask each child: did you hear me? {hop 1}
+@scene office | Meera, CTO ; Amit, engineer ; Kavita, architect
+- Wednesday, 11:52. Three people, one desk, and a number that runs. {num 40 | orders a minute}
+Amit: That's a record! {clear} {hop amit}
+Meera: Pizza for everybody! {table 🍕💻}
+- Kavita started on Monday. She's the messaging architect.
+Amit: And we have no messaging! {sign ✉️ Messages sent: 0}
+- Everybody laughs. Kavita too. {look kavita}
+@time 11:52 🎉 Record | +12:09 📧 Slow email | +12:14 🛑 Shop stops
+- Then the email service gets tired. Suddenly it needs thirty seconds. {show 2} {hot 2}
+- And at 12:14, nobody can buy. {show 3} {hot 3}
+@scene office | Meera, CTO ; Amit, engineer ; Kavita, architect
+- Nobody touches the pizza. {table 🍕💻} {dark}
+Meera: It's only a thank-you email. Why does the whole shop wait for it?
+Meera: Kavita, this is your job now, isn't it? {dark off} {look kavita}
 @stall
-r: A small shop asked me: which message broker should we buy? {sign Which one should we buy?}
-r: A broker is a program that keeps messages, and passes them on.
-j: Easy. We compare all the features, and take the longest list!
-p: Do you buy medicine because the box is big? {table 💊📦}
-@map a 📱 Shop app > p 💳 Payment > s 📦 Stock > e 📧 Email
-- So look at the illness first. One tap on Buy made three calls. {a>p buy}
-- The app waited for every answer. Then the email got slow. {p>s next} {s>e next} {shake e}
-- At 12:14, nobody could buy. Only because of a slow email. {no a} {sign 12:14, checkout stops}
-@place | 📧 Slow email | +💬 Tell it | +📬 Keep it safe
-- Now we know the illness. The app waits for something that can happen later. {hot 1}
-- So it only tells: here's a new order. Then it goes on. {show 2} {cool 1}
-- Somebody must keep that message safe. That's the job of a broker. {show 3}
-@decide The team wants to choose a broker | 🤔
-- Now you. Your team asks: which broker is the best? What do you ask first?
-A Which one is the fastest? = Fast is nice. But maybe you don't need one at all. B is better: ask that first.
-B* Do we need one at all? = Good choice! Sometimes a direct call or a simple table does the job.
-C Which one do others use? = They may have another problem. B is better: first ask if you need one.
-@compare 📞 Ask and wait | 📬 Tell and go on
-- Ask and wait, when the customer needs the answer now. {left Is my card charged?}
-- Tell and go on, when it can happen later. {right Send the email}
-- But a broker is one more thing to look after. {right One more thing to run}
-- So let the problem choose the tool. {rule First the problem, | then the product.}
-@lesson 💊 | First find the problem. | Ask if you need a broker at all. | Then choose the medicine
-r: First find the problem that somebody really has.
-j: Then ask if we need a broker at all.
-p: And don't take my cough medicine for your computer! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: My son's school has a bell. It rings, and the teacher goes on. {table 🔔🏫}
+j: And the child who didn't hear it?
+r: Good question. In a shop, a broker keeps the message for later. {sign Broker: keeps and passes on}
+@decide Email and points need every order | 📣
+- Now you. How do they hear about a new order?
+A Call each one, and wait = Then one slow helper stops the shop again. B is better: tell it once, and go on.
+B* Tell it once, and go on = Good choice! The customer is done, and the others work when they can.
+C First buy the fastest broker = Speed isn't the problem yet. B is better: stop waiting first, then choose a product.
+@scene office night | Meera, CTO ; Amit, engineer ; Kavita, architect
+- Four years later, 40 services listen. It's Black Friday. {num 100,000 | events a second}
+Meera: Kavita, how many messages did we send? {clear} {look meera}
+Kavita: Today? Or since the pizza? {hop kavita}
+- It all grew from one idea. {rule Tell it once, | and don't wait.}
+@lesson 🔔 | Need the answer now? Then ask. | For the rest: tell, don't wait. | The bell waits for nobody
+r: Ask, when you need the answer now.
+j: For the rest, tell it and go on.
+p: My son only hears the last bell. But that one, from far away! {hop thing}
+- On the page, a map shows every bad day between the two numbers.
 `);

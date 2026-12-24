@@ -1,31 +1,37 @@
 LabFilm.kit("messaging-delivery", `
 # messaging-delivery | 🐕 | The dog says: / nobody gave me dinner!
 @title 🐕 🥣 🥣
-- The dog looks hungry. He always looks hungry. Did he already get his dinner? {hop 1}
+- The dog looks at you with big eyes. Did he have his dinner, or not? {shake 1}
+@scene desk | Amit, engineer ; Anjali, payments lead
+- Thursday, 9:15. The support inbox is full. {num 340 | times: Where is my order?}
+Amit: But on Tuesday, everything was green! {sign ✅✅✅ Tuesday}
+Anjali: Then read this one. It's from Geeta. {clear} {table ✉️💻}
+Anjali: One laptop. And the bank took the money twice. {look anjali}
+@place | ✅ First "done" | +🔨 First the work
+- When does a worker say "done"? Some workers said it first. Then they stopped. {hot 1}
+- 1,100 orders were gone. No error, no alarm. {no 1}
+- The payment worker did it better: first the work, then "done". {show 2} {ok 2}
+@map b 📬 Broker > w 👷 Worker > p 💳 Payment
+- It got Geeta's order, and took the money. {b>w order} {w>p pay}
+- Then it said "done". But that word never arrived. {cut b>w}
+- So the broker sent the message again. And Geeta paid again. {b>w again} {w>p again} {num 2 | payments, one laptop}
 @stall
-r: A customer bought one laptop. But the bank took the money twice. {sign 💻 One laptop, paid twice}
-j: Then somebody pressed the button twice!
-r: No. The worker took the money and said: done. But that word got lost on the way. {sign "Done!" ... never arrived}
-r: So the message came again, to another worker. {sign ✉️ The same message again}
-p: My dog knows this trick. My son feeds him, then I feed him. Now he's round like a pot! {table 🐕🥣}
-@place 1 | ✅ First done | 🔨 First work
-- Can't we say done before the work? Then a crash loses the message. {hot 1} {no 1}
-- So first the work, then done. Nothing gets lost, but some messages come twice. {hot 2} {ok 2}
-@map a ✉️ Message > b 👷 Worker > c 📒 List ; b > d 💳 Payment
-- So each message gets a fixed number. The worker looks at his list. {a>b number 7} {b>c 7?}
-- Not there? He does the work, and writes the number down. {b>d pay} {b>c 7 is done}
-- Already there? Then he does nothing. {a>b number 7} {ok c} {rule It may come twice. | It must work only once.}
+j: Then he must say "done" louder!
+p: My son feeds the dog. Then I come home, and the dog looks hungry. {table 🐕🥣}
+p: Now he's as round as my pot. {sign 🐕 Round like a pot}
 @decide The same message comes again | ✉️
-- Now you. It's an order. Your worker gets it a second time. What does he do?
-A* Look for its number in the list = Good choice! It's there, so he does nothing, and says done.
-B Do the work again = Then the customer pays twice. A is better: look for the number first.
-C Stop, and report an error = But a second message is normal. A is better: look for the number, and go on.
-@compare ✅ You get | 🧾 It costs
-- No order is lost, and nobody pays twice. {left No order is lost} {left Nobody pays twice}
-- But you keep a list. And the work and the number must be saved together. {right A list of numbers} {right Save both together}
+- Now you. Your worker gets Geeta's order a second time. What does he do?
+A Take the money again = Then she pays twice. C is better: first look for the number.
+B Stop, and report an error = But a second message is normal. C is better: look for the number, and go on.
+C* Look for its number = Good choice! It's in his list. So he does nothing, and says "done".
+@scene desk | Amit, engineer ; Anjali, payments lead
+- A few weeks later, another word gets lost. The message comes twice. {sign ✉️✉️ The same order}
+Amit: Please tell me nobody wrote. {look amit}
+Anjali: One customer did. One order, one payment. And one word: Really? {table 🧾💻}
+- Really. {rule It may come twice. | It must work only once.}
 @lesson 🐕 | First the work, then "done". | Write the number down. | One dog, one dinner
-r: First do the work, then say done.
+r: First do the work. Then say "done".
 j: And write the number down, because messages come twice.
-p: Now we have a list on the kitchen door. The dog ate it! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: We have a list on the kitchen door now. The dog ate it! {hop thing}
+- On the page, a third customer waits. He cancelled, and still got the parcel.
 `);

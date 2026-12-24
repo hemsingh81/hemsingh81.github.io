@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: QuickCart's board asks why the company runs three message brokers, nine weeks before a 100,000-events-a-second Black Friday, and the architecture review that follows shows how to choose honestly between Service Bus, Kafka, Event Hubs, RabbitMQ and their Azure cousins.
 ---
 
-No broker is best at everything. This chapter gives you a way to choose one, or two, and to explain your choice.
+Slide 14 shows three logos side by side, and a short question above them: why three? All three products carry messages, and all three send a bill. It's a fair question, and nobody in the room has a short answer. After this page, you can sort your own messages, choose a broker with five questions, and write down what you give up.
 
 ## Learning objectives
 
@@ -28,7 +28,7 @@ There is no best broker. There is only the right broker **for one kind of traffi
 
 Most large systems have **two kinds of traffic**: a very large stream of events (a firehose) and a stream of commands. So the honest answer is often **two brokers, chosen on purpose, with the border between them written down**.
 
-This chapter shows how to reach that answer and how to explain it to a finance chief (CFO).
+And the answer must also make sense to a finance chief (CFO).
 
 ## Words you need
 
@@ -82,7 +82,7 @@ You did not start from zero. Every chapter until now had taught a painful lesson
 
 | What happened | What it says about choosing |
 |---|---|
-| Nisha's team needed to **replay seven days** of order events to build recommendations again, but Service Bus had deleted them when they were completed ([Chapter 5](#messaging-kafka)) | Anything that may be **read again** cannot live only in a queue |
+| Nisha's team needed to **replay four days** of order events to build recommendations again, but Service Bus had deleted them when they were completed ([Chapter 5](#messaging-kafka)) | Anything that may be **read again** cannot live only in a queue |
 | Expired locks made Service Bus process invoices three or four times ([Chapter 4](#messaging-service-bus)) | Every broker has its own typical failure, and the team must know it |
 | NorthStar's RabbitMQ blocked every publisher because a telemetry queue grew to 12 million messages ([Chapter 6](#messaging-rabbitmq)) | A **queue is not an archive**, and shared systems spread one team's mistake to everyone |
 | An early test version created PDFs through Kafka and hit rebalance loops | A **log is a bad job queue** |
@@ -95,7 +95,7 @@ You did not start from zero. Every chapter until now had taught a painful lesson
 
 ## The core concept in plain English
 
-Each product makes a different promise. This section gives you the questions to ask, in order.
+Each product makes a different promise. So sort the promises first, and then ask the questions in order.
 
 > [!TIP]
 > Name the promise you need, a log, a queue or a router, before you name a product.
@@ -163,6 +163,16 @@ Look at what really flows through a system like QuickCart's. It splits into two 
 | Replay | Expected and useful | **Dangerous**: replaying `CapturePayment` charges people twice |
 | Grammar | **Past tense**: `OrderPlaced`, `ProductViewed` | **Command form**: `CapturePayment`, `AllocateShipment` |
 | Best home | **Log** (Kafka / Event Hubs) | **Queue** (Service Bus / RabbitMQ) |
+
+"But both are only messages," said Ashok.
+
+"What happens if we read yesterday's `ProductViewed` again?" you asked.
+
+"Nothing. Somebody counts the clicks once more."
+
+"And yesterday's `CapturePayment`?"
+
+Seema put down her pen. "Then every customer pays twice."
 
 If your system has only one kind, use one broker. It may have **both**. If you force both onto one product, you must build the other product's strengths in your own code, badly and for ever.
 
@@ -265,7 +275,7 @@ Design for a growth **line** that you can already see in your data, never for gr
 | Anything → another cloud | Easy for Kafka/RabbitMQ; **a rewrite** for Service Bus | Being able to move costs nothing until the day you need it |
 
 Three habits keep leaving affordable. All are cheap at the start and expensive to add later:
-- **Put publish and consume behind your own interface.** But do not build a layer with only the common features. It hides the features that you chose the broker for.
+- **Put publish and consume behind your own interface.** But do not build a layer with only the common features. It hides the features that you chose the broker for. For example, it would hide the sessions that keep the payment steps of one order in sequence.
 - **Make messages describe themselves**, with type, version and ID in the body or in standard headers.
 - **Make every consumer idempotent.** That is what makes every step-by-step move in [Chapter 10](#messaging-schemas) possible.
 
@@ -291,6 +301,7 @@ Three habits keep leaving affordable. All are cheap at the start and expensive t
 | "The team wants to learn it" | A good goal for training. Not a reason to choose for production. Say which of the two you are doing. |
 
 The test is simple: **does the reason still sound right when you write it down?** "We chose Kafka because two of us have run it in production and we need replay" is a good decision record.
+
 "We chose Kafka because it's the standard" is a mistake that you will regret later.
 
 > **Mini-challenge:** A draft decision record says: "We chose RabbitMQ because it has the lowest latency. It's free and open source. NorthStar's warehouse team already runs it in production." Which reasons still sound right when written down?
@@ -305,13 +316,17 @@ The test is simple: **does the reason still sound right when you write it down?*
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
-Here the three products are compared side by side, with other Azure services where they fit.
+Ashok wanted one name. First, he got a table with eighteen rows.
 
 ### The side-by-side table
 
 The delay and speed numbers are **rough planning numbers from load tests in the source material, not promises from the vendors**. Measure your own load before you depend on them.
 
-**In plain English:** this table is a map, not a final answer. Use it to see where each product is strong and where you must write code. Then go back to your own needs to decide which rows matter.
+**In plain English:** this table is a map, not a final answer.
+
+"So I count the rows that each product wins?" asked Ashok.
+
+"Only the rows that we need," you said. "Nobody here sends messages of 128 MB. But we do need replay."
 
 | Attribute | Apache Kafka | Azure Service Bus | RabbitMQ |
 |---|---|---|---|
@@ -398,13 +413,21 @@ sequenceDiagram
   Note over PW,PG: 20 to 80 percent of the 1-second budget
 ```
 
-A bad day at the payment provider costs more than any broker choice. Make the broker faster only when the time budget shows that it matters.
+A bad day at the payment provider costs more than any broker choice. For example, PayGate needs 800 ms and not 200. That is 600 ms more, and no broker can save so much. Make the broker faster only when the time budget shows that it matters.
 
 **Speed** numbers assume the kind of work that each product is made for. Kafka's millions per second are real for batched, keyed, sequential traffic. Kafka used as a job queue, with one message per poll and slow handlers, is not fast and rebalances all the time.
 
-**Operations work** is the row that people give **too little** importance. "High" for self-hosted Kafka means most of one person's year, every year. That salary is usually much bigger than every infrastructure cost in the spreadsheet, and most spreadsheets forget it.
+**Operations work** is the row that people give **too little** importance.
 
-**The limit on consumers** is the row that hurts in year two. Parallel work on Kafka and Event Hubs is limited by the number of partitions that you chose in year one.
+"But Kafka is free," said Ashok.
+
+"The licence is," you said. "If we host it ourselves, it takes most of one person's year, every year."
+
+"That person isn't in my spreadsheet," said Seema.
+
+Most spreadsheets forget that salary, and it is usually much bigger than every infrastructure cost.
+
+**The limit on consumers** is the row that hurts in year two. Parallel work on Kafka and Event Hubs is limited by the number of partitions that you chose in year one. For example, with 12 partitions and 20 pods, 8 pods have nothing to do.
 
 > **Boundary check:** The latency argument changes when the broker is **inside** a tight loop. Suppose a request/reply over messages makes five broker steps for each user action. It pays the broker's p99 five times. Then latency really is a reason to choose, or a sign that the design needs fewer steps.
 
@@ -475,7 +498,7 @@ Failed payments retry three times with waits, then go to a person. Analytics mus
 
 - **"It's just a queue" that is really a stream.** Someone asks for a queue. Six months later, four teams want copies and one wants last month's data. That was always a log. The sign at design time: *"Could another team ever want this data?"* If nobody can say a firm "no", it is a log.
 - **"It's a stream" that is really a job queue.** High volume suggests Kafka. But if each message is a long job that is retried on its own, it is a queue, whatever the volume.
-- **"We need real time" that means "within five minutes".** Real time is expensive. Data that is five minutes old is almost free. Ask what breaks if the data is one minute old. Usually nothing, and that answer changes the design.
+- **"We need real time" that means "within five minutes".** Real time is expensive. Data that is five minutes old is almost free. Ask what breaks if the data is one minute old. Usually nothing, and that answer changes the design. For example, Seema's sales chart can be five minutes old, and she decides the same.
 
 **Special cases:**
 
@@ -486,7 +509,7 @@ Failed payments retry three times with waits, then go to a person. Analytics mus
 
 ## The Azure and C# implementation
 
-You follow a real review: three designs, a score, a recommendation and a written record.
+You have three weeks, three drawings and one recommendation to write.
 
 > [!IMPORTANT]
 > Remove options that break a hard limit first. Score only the ones that are left.
@@ -549,6 +572,10 @@ flowchart TB
 
 ### Candidate A: Kafka-centric
 
+"One system for everything," said Ashok. "What don't I see in this drawing?"
+
+"The parts that we must build ourselves," you said. "Retry waits, dead letters and scheduling."
+
 ```mermaid
 flowchart TB
   FD["Azure Front Door"]
@@ -574,6 +601,10 @@ flowchart TB
 
 ### Candidate B: Azure-native (Event Hubs + Service Bus)
 
+"I said: use the Azure one," said Seema. "You drew two."
+
+"One of them can't keep events for seven years," you said. "The other one can't send a failed payment to a person."
+
 ```mermaid
 flowchart TB
   FD["Azure Front Door"]
@@ -598,6 +629,10 @@ flowchart TB
 - **Where it hurts:** there are two products with different behaviour and scaling. **Event Hubs is compatible with Kafka, but is not Kafka.** It has no managed Connect or Streams. So check the current feature list before you assume compaction or transactions. You are **fully locked in** to Azure. Service Bus **p99 of 100–200 ms** uses part of the 1-second budget. **Messaging units grow in steps**: 8 → 16 doubles the bill.
 
 ### Candidate C: RabbitMQ-centric
+
+"Be honest, even if I'm in the room," said Arjun.
+
+"For the commands, it's very good," you said. "Now look at the box at the bottom. That's a second system."
 
 ```mermaid
 flowchart TB
@@ -1013,6 +1048,7 @@ flowchart TB
   Q4{"Need scheduling, TTL, priority<br/>or routing without redeploys?"}
   Q5{"Small ops team is<br/>the hard constraint?"}
   LOG["Event Hubs or managed Kafka"]
+  EH["Event Hubs"]
   KAF["Kafka, managed if possible"]
   SB["Service Bus"]
   RMQ["RabbitMQ"]
@@ -1022,7 +1058,7 @@ flowchart TB
   Q1 -->|"no"| Q4
   Q2 -->|"yes"| LOG
   Q2 -->|"no"| Q3
-  Q3 -->|"yes"| SB
+  Q3 -->|"yes"| EH
   Q3 -->|"no"| KAF
   Q4 -->|"yes, on Azure"| SB
   Q4 -->|"yes, not on Azure"| RMQ
@@ -1053,7 +1089,7 @@ You ended the review with one page. It went into the code repo and into Seema's 
 | **We will revisit if** | Constant volume grows 10×; we need Kafka Streams or Connect; we leave Azure; or everyone in the team that decided has left |
 | **Leaving would cost** | The command side must be written again (Service Bus is only on Azure); the log side is a medium job (Kafka protocol) |
 
-> **Boundary check:** A decision record protects the decision only if someone reads it when things change. "We will revisit if" needs a named owner and a calendar date. If not, it becomes an old history document on the day it is merged.
+> **Boundary check:** A decision record protects the decision only if someone reads it when things change. "We will revisit if" needs a named owner and a calendar date. For example: Meera, the first Monday in February. If not, it becomes an old history document on the day it is merged.
 
 > **Aha!** If the **"we gave up"** row is empty, the analysis is not finished. Every option costs something. A record that says otherwise has not been thought through.
 
@@ -1066,6 +1102,8 @@ Ashok had one more question. "And if we need Kafka later?"
 "The log side already speaks Kafka's protocol," you said, "and the boundary rule tells us which messages move. It is in the record, under 'revisit if'."
 
 ### Production guardrails
+
+Do the first two before anybody says a product name.
 
 - [ ] **Question zero** asked and answered in writing: two or more real reasons for a broker.
 - [ ] The **boundary rule** is one sentence, in the repo, with a table that sorts each message type.
@@ -1081,8 +1119,6 @@ Ashok had one more question. "And if we need Kafka later?"
 ---
 
 ## Hands-on lab
-
-This is your chance to try the ideas yourself. Run the steps and watch what happens.
 
 **Score your own system.** Take thirty minutes with a whiteboard or an empty page, and one real system that you work on.
 
@@ -1105,7 +1141,7 @@ This is your chance to try the ideas yourself. Run the steps and watch what happ
 
 ## Production war stories
 
-These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+All three systems worked well at first. The trouble came with a bill, a long job and a restart.
 
 ### The bill nobody saw coming
 
@@ -1144,7 +1180,7 @@ When the VM was patched and restarted, the bridge did not start again, and shipm
 
 ## Interview corner
 
-Use this section to practise. Read each question, try your own answer, then compare.
+Say your answer aloud first. Does it start with the traffic, or with a product name?
 
 **Q: Compare fan-out in Kafka, RabbitMQ and Service Bus.**
 Kafka keeps one copy on disk, and each consumer group reads it with its own offset. So the eleventh reader is almost free. RabbitMQ writes a full copy into every bound queue, and Service Bus keeps a separate copy for each subscription. With those two, "we may add consumers later" is a real capacity decision. More in the [foundational bank](#messaging-interview-foundational).

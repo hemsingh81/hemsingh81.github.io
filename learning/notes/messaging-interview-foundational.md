@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Eighteen basic messaging interview questions (Q1–Q18) with short answers, full answers, follow-ups and red flags, explained through QuickCart on Azure Service Bus, Kafka, Event Hubs and RabbitMQ.
 ---
 
-This page has basic messaging interview questions, with answers. Use it to check the core ideas before an interview.
+The parcel is still on the van, and you've already signed for it. Almost everybody does this once a week, without a thought. Messaging interviews ask exactly that: who has confirmed what, and when?
+
+After these 18 questions, you can explain each basic idea in two lines, and you still have an answer when the follow-up comes.
 
 ## Learning objectives
 
@@ -18,7 +20,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Almost every messaging interview starts with these questions, for graduate roles and for architect panels. There are 18 of them.
+Almost every messaging interview starts with these questions, for graduate roles and for architect panels.
 
 Each question has:
 
@@ -36,7 +38,7 @@ Meera is QuickCart's CTO (head of technology). When she started hiring for the p
 
 > *"I don't need people who know the answers. I need people who know when the answer is wrong."*
 
-This shows how messaging interviews are scored. Almost everyone can explain what a queue is. Far fewer can say what happens to that queue when a consumer (the program that reads messages) stops halfway through a payment at 3 AM. These questions train the second skill.
+Interviews are scored in the same way. Almost everyone can explain what a queue is. Far fewer can say what happens to that queue when a consumer (the program that reads messages) stops halfway through a payment at 3 AM. These questions train the second skill.
 
 **How to practise:**
 
@@ -57,7 +59,7 @@ This shows how messaging interviews are scored. Almost everyone can explain what
 
 ### The answer framework
 
-Use the same five steps for almost every question. This keeps you calm. It also shows experience, even on easy questions.
+Use the same five steps for almost every question. They keep you calm.
 
 ```mermaid
 flowchart TB
@@ -77,11 +79,19 @@ flowchart TB
 | **2 · Intermediate and production** | Q19–Q40 | Mid-level to senior engineers, and SREs (people who keep systems running) |
 | **3 · Principal and system design** | Q41–Q58 | Staff engineers, principal engineers and solution architects |
 
-If a senior candidate struggles with these questions, that is a warning sign. If a junior candidate answers one of them in real depth, the interviewer will notice.
+If a junior candidate answers one of them in real depth, the interviewer will notice.
 
 ---
 
 ## Brokers and the shape of messaging
+
+"A broker makes the shop faster," says the candidate.
+
+"Geeta presses Buy, and the email provider needs 30 seconds," says Meera. "What's faster now?"
+
+"Only Geeta's page. The email still needs its 30 seconds, and a little more."
+
+"That's the better answer," says Meera. "You told me who stops waiting, and what stays slow."
 
 ### Q1. What is a message broker, and why use one instead of a direct API call?
 
@@ -170,7 +180,7 @@ At QuickCart:
 - "Order QC-20417 was placed" is an **event** (a fact) that several services care about. So it goes on a **topic**.
 - Every click on the website goes into a **stream**. Analytics and Recommendations want to process old data again when their models change.
 
-Here are the same three examples as a diagram:
+Follow one arrow in each box, and ask: is the message still there afterwards?
 
 ```mermaid
 flowchart LR
@@ -310,6 +320,12 @@ The Service Bus SDK is between the two. Inside, it uses AMQP links with credit (
 
 ## Delivery and acknowledgement
 
+"Acknowledge means: I've got the message," says the candidate.
+
+"And if your program crashes one second later?" asks Meera. "Who sends Geeta's receipt?"
+
+"Nobody. The broker has already deleted the message." The candidate thinks. "Then it has to mean: my work is done."
+
 ### Q5. Why do we need message acknowledgement?
 
 > **The idea:** The broker can't know your work succeeded unless you tell it. An acknowledgement is that signal.
@@ -376,7 +392,7 @@ processor.ProcessMessageAsync += async args =>
 
 **Full answer:**
 
-This is how Geeta was charged twice for order QC-20417:
+Geeta was charged twice for order QC-20417. Look for the one arrow that never arrives:
 
 ```mermaid
 sequenceDiagram
@@ -449,7 +465,7 @@ How PeekLock works:
 
 4. If the lock expires first, the message becomes available again, and the delivery count goes up. When it reaches `MaxDeliveryCount` (10 by default), the broker dead-letters it.
 
-This is the life of one message under PeekLock:
+There are four ways out of "Locked" that you choose. If you choose none, the lock timer chooses for you:
 
 ```mermaid
 stateDiagram-v2
@@ -598,7 +614,7 @@ await channel.BasicPublishAsync("warehouse", "pick.eu.standard",
 
 **What great candidates add:**
 - Durable does not mean **delivered**. You need publisher confirms (the broker replies "I have it") to know the broker really has the message.
-- Durable on one disk does not mean **highly available**.
+- Durable on one disk does not mean **highly available**. For example, when that one server is down for an hour, every message is safe, and nobody can read any of them.
 
 **Red flags:**
 - Thinks "durable" means a message can never be lost.
@@ -635,7 +651,7 @@ var msg = new ServiceBusMessage(body) { TimeToLive = TimeSpan.FromMinutes(2) };
 > **Aha!** A TTL on a RabbitMQ queue plus a dead-letter exchange gives you a **delayed retry** with no plugins. Put the failed message in a "wait 30 seconds" queue with no consumers. When its TTL ends, it is dead-lettered back to the work queue. [Chapter 6](#messaging-rabbitmq) builds this.
 
 **What great candidates add:**
-- TTL is per message and is about old data. Retention is per topic and is about storage.
+- TTL is per message and is about old data. Retention is per topic and is about storage. For example, a flash-sale price may be worthless after one hour, while the click events stay for seven days.
 - Expired messages disappear with no warning, unless you dead-letter them when they expire.
 
 **Red flags:**
@@ -647,6 +663,14 @@ var msg = new ServiceBusMessage(body) { TimeToLive = TimeSpan.FromMinutes(2) };
 ---
 
 ## Failure basics
+
+Two candidates get the same question on the same afternoon: where do failed messages go?
+
+"To the dead-letter queue," says the first one. That's correct, and it's thin.
+
+"To the dead-letter queue," says the second one, "and then somebody's phone has to ring. Who's the owner here?"
+
+Meera has to look it up.
 
 ### Q11. What is a dead-letter queue?
 
@@ -682,7 +706,7 @@ catch (OrderValidationException ex)
 
 **What great candidates add:**
 - A DLQ needs a **process**, not only a place. You need an alert when the count is above zero, and a named owner. You need a triage runbook (written steps for sorting the messages) and a safe replay tool.
-- Clear reason codes that software can read make sorting possible.
+- Clear reason codes that software can read make sorting possible. For example, all messages with `OrderValidationFailed` go to one person, and the timeouts go to another.
 
 **Red flags:**
 - "We check it sometimes."
@@ -728,7 +752,7 @@ Ways to fix it:
 On Black Friday, QuickCart's Notifications queue was 20 minutes behind. That was fine, because a receipt email that is 20 minutes late is acceptable. A Payments queue 20 minutes behind would not be.
 
 **What great candidates add:**
-- They judge a backlog by the **time to empty it** compared with the business promise, not by the number of messages.
+- They judge a backlog by the **time to empty it** compared with the business promise, not by the number of messages. For example, 9,000 receipts wait, 40 leave each second and 10 new ones arrive: empty in five minutes.
 - They add consumers based on queue depth or lag, not CPU.
 
 **Red flags:**
@@ -750,6 +774,14 @@ Compare it with the business promise for that flow, for example "receipts within
 ---
 
 ## Kafka and RabbitMQ basics
+
+"50,000 messages are waiting," says Meera. "Good or bad?"
+
+"Bad," says the candidate. "That's a lot."
+
+"Ten minutes ago, it was 80,000."
+
+"Oh. Then it's good!" The candidate laughs. "I should've asked you that before I answered."
 
 ### Q13. What is a partition in Kafka and Event Hubs?
 
@@ -862,7 +894,7 @@ flowchart TB
 
 **Full answer:**
 
-Every broker has something similar:
+Every broker has another name for it:
 
 | Broker | Lag signal |
 |---|---|
@@ -949,6 +981,14 @@ A message published with `pick.eu.priority` arrives in all three queues. To add 
 
 ## Azure and tracing basics
 
+"I'd take Service Bus for everything," says the candidate. "It can do the most."
+
+"I have a pile of product photos that need small versions," says Meera. "No order, no hurry, and it should be cheap."
+
+"Then most of what I'd pay for stays unused. A Storage Queue is enough."
+
+"Now you've chosen," says Meera. "Before, you had a favourite."
+
 ### Q17. What is a correlation ID in an asynchronous flow?
 
 > **The idea:** One business action crosses many services. A shared ID lets you find all its parts again.
@@ -1006,7 +1046,7 @@ Where the ID travels on each broker:
 [Services Chapter 4](#services-observability) shows the full tracing setup.
 
 **What great candidates add:**
-- The correlation ID must survive the outbox, retries and the DLQ.
+- The correlation ID must survive the outbox, retries and the DLQ. For example, a message that lay in the DLQ all weekend must still say `QC-20417` on Monday.
 - Never put personal data in IDs that are written to logs.
 
 **Red flags:**
@@ -1084,6 +1124,8 @@ flowchart TB
 ---
 
 ## Rapid-fire round
+
+Cover the last column. "Can you make a Kafka topic smaller, with fewer partitions?" asks Meera. "No, never," says the candidate.
 
 | # | Question | One-line answer |
 |---|---|---|

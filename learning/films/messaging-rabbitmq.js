@@ -1,34 +1,36 @@
 LabFilm.kit("messaging-rabbitmq", `
-# messaging-rabbitmq | 📮 | One postman / took every letter
-@title 📮 ✉️ ✉️ ✉️
-- There are twenty postmen, and a mountain of letters. Nineteen postmen sit and wait. Why? {hop 1}
-@stall
-r: A warehouse had 48,000 jobs waiting in RabbitMQ. That's a program that passes messages on. {sign 48,000 jobs are waiting}
-j: So add more workers! Twenty are faster than one.
-r: They did that. Nothing got faster. {sign 20 workers, same speed}
-p: Did one boy take all the plates to wash? {table 🍽️🍽️}
+# messaging-rabbitmq | 📮 | So much work, / and nobody works
+@title 🛒 🛒 🛒 ❓
+- Can there be too much work, and nothing to do? At the same time? {hop 1}
+@place | 👷 40 people | +📺 On the wall | +💻 Upstairs
+- Berlin, 07:15. Forty people stand next to empty trolleys. {hot 1}
+- The screen on the wall says: no work available. {show 2} {bubble 2 No work}
+- The screen upstairs says: 48,000 jobs are waiting. {show 3} {bubble 3 48,000 jobs}
+- Both screens are right. And the shift manager is on the phone. {shake 2 3}
+@scene control | Amit, Checkout lead ; Arjun, platform engineer
+Amit: Let's start twenty workers. We have room. {sign 20 programs do the work}
+- 09:40. All twenty are running. {sign 09:40, all twenty are running}
+Arjun: And the queue?
+Amit: As slow as before. {look amit}
+- One works very hard. Nineteen do nothing. {sign One works, nineteen wait}
 @map q 📬 Queue > a 👷 Worker 1 ; q > b 👷 Worker 2 ; q > c 👷 Worker 3
-- Gopal is right. The first worker came, and the queue gave him everything. {q>a all} {hot a}
-- He held all the jobs in his memory. {num 48,000 | jobs in one bag}
-- For the others, the queue had nothing left. {still b} {still c}
-- Nobody had set a limit. How many letters may one postman carry? {sign How big is the bag?} {shake a}
-@decide One worker holds all the jobs | 📮
-- Now you. Twenty workers, and one of them holds everything. What do you change?
-A* Give each worker a small bag = Good choice! Each one takes 20 jobs, and comes back for more.
-B Add twenty more workers = They would sit and wait too. A is better: limit what one worker holds.
-C Buy a faster worker = One is still alone with all the work. A is better: a small bag for each.
-@place | 🎒 Small bag | +📏 Queue limit | +🔔 An alarm
-- This limit is called prefetch. Start with 20 jobs for each worker. {hot 1}
-- Two days later came the next trouble. A forgotten queue grew to 12 million messages. {num 12 million | forgotten messages}
-- Memory was full, so nobody could send anything. Every queue needs a limit too. {clear} {show 2}
-- And an alarm tells you when a queue grows. {show 3} {hop 3}
-@compare 🎒 Small bag | 🧳 Big bag
-- With a small bag, the work is shared. But the worker walks more often. {left Work is shared} {left More walking}
-- A big bag saves walking. But the others may have nothing to do. {right Less walking} {right Others sit and wait}
-- So look at the limits, before you add workers. {rule First limit the bag, | then add workers.}
-@lesson 📮 | Limit what one worker holds. | Limit how long each queue can get. | A small bag for everyone
-r: Limit what one worker may hold.
-j: And give every queue a limit too.
-p: Tell that to my cousin at the wedding buffet! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- Worker 1 came first. The queue gave it everything. {q>a all} {hot a}
+- It holds them all in its own bag. For the others, nothing is left. {still b c} {num 48,000 | jobs in one bag}
+@stall
+r: I was the one who knew that RabbitMQ cluster. By default, a bag had no limit. {sign No limit}
+p: So one postman took every letter in the building? {table ✉️✉️✉️🎒}
+@decide One worker holds all the jobs | 🎒
+- Now you. Twenty workers, and one holds everything. What do you change?
+A Add twenty more workers = They'd wait too. B is better: limit what one worker holds.
+B* Give each one a small bag = Good choice! Each one takes 20 jobs, and comes back for more.
+C Buy a faster worker = It's still alone with all the work. B is better: a small bag for each.
+@scene control | Amit, Checkout lead ; Arjun, platform engineer
+- 11:05. The mountain of jobs is gone. {sign 11:05, nothing is waiting} {hop amit}
+Amit: So the smallest bag is the best?
+Arjun: No. With one letter in the bag, you only walk. {rule First limit the bag, | then add workers.}
+@lesson 📮 | More workers aren't enough. | Limit what each one holds. | A small bag for everyone
+r: First limit what one worker may hold.
+j: Then more workers really help.
+p: At my stall, one man works, and everybody waits! {hop thing}
+- On the page, two days later, nobody can send anything. And it starts with a forklift.
 `);

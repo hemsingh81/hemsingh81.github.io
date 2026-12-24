@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A field renamed at 2 AM breaks 14 consumers, so QuickCart learns to treat every message as a contract, test the system it cannot see, and move NorthStar from RabbitMQ to Service Bus without losing a single order.
 ---
 
-Other teams read your messages, sometimes years later. This chapter shows how to change message formats safely, test them and move to another broker.
+A small clean-up ticket has waited for months: give one field a better name. Tonight it's finally done, with tests and two approvals. At 02:04, a green tick appears in the team chat, and nobody is awake to see it. After this page, you can change a message that other teams read, and test it. And you can plan a move to another broker that you can roll back.
 
 ## Learning objectives
 
@@ -52,8 +52,6 @@ When you move between brokers, **never move messages. Move producers and consume
 
 ## The production crisis
 
-This incident shows what one change to a message can do to readers.
-
 **Year 4. Tuesday, 02:04. QuickCart is handling about 300,000 orders a day.**
 
 The Checkout team has a clean-up ticket that has waited for months: *"`OrderPlaced.totalAmount` is a confusing name. Rename to `orderTotal`. Also store money as integer minor units (cents), like PayGate does."* It is a good idea.
@@ -92,13 +90,13 @@ One deploy made two changes: a **rename** and a **change of meaning** (euros bec
 | 02:41 | The Checkout deploy is rolled back. New events use the old shape again. |
 | 03:15 | Payments' DLQ (6,300 messages) is replayed after a quick fix that understands both shapes. |
 | 09:20 | Finance finds that Fraud approved 6,300 orders it never really scored. Loyalty gave zero points to 6,300 customers. Both need manual clean-up. |
-| Week 2 | Nisha finds the worst part: **41,000 broken events now stay in the Kafka topic**, which keeps data for 30 days. Any consumer that **replays** that period will hit them again. |
+| Week 2 | Nisha finds the worst part: **6,300 broken events now stay in the Kafka topic**, which keeps data for 30 days. Any consumer that **replays** that period will hit them again. |
 
 The post-mortem (review after an incident) is short and uncomfortable.
 
 > **Meera:** "Which of the fourteen consumers told us something was wrong?"
-> **Suresh:** "One. Payments. Because it threw an error. The other thirteen ignored it or did the wrong thing without any sign."
-> **You:** "The loud failure was the *good* result. The quiet ones cost us money."
+> **Suresh:** "Two. Payments and the NorthStar bridge. Both said no, loudly. The other twelve ignored it or did the wrong thing without any sign."
+> **You:** "The loud failures were the *good* result. The quiet ones cost us money."
 > **Amit:** "How was I supposed to know who reads it?"
 > **You:** "You weren't. That is exactly the problem we must fix. Today the contract exists only in fourteen people's heads."
 
@@ -153,11 +151,11 @@ When you call an API, you know who answers, and you both know at once if somethi
 
 Think of posting a letter to a big office. They copy it and give it to whoever asked for copies. You cannot phone each reader to explain what you meant. **The letter must explain itself.**
 
-The example has one limit. A letter is read once. A message on a log can be read again and again, by readers who came after you wrote it. Each time it must make sense by itself.
+But a letter is usually read once. A message on a log can be read again and again, by readers who came after you wrote it. Each time it must make sense by itself.
 
 **In plain English:** an API has a caller you can see. A message has readers you cannot see. So the message must carry everything a stranger needs to understand it. Assume the strangers exist, even when you cannot name them.
 
-> **Boundary check:** "contract with strangers" is about messages that cross team or service borders. A service may send messages only to itself (a work queue behind one API, read by its own worker, deployed together). You can change these as freely as internal code. This is only true if both sides really deploy as one and nothing replays the messages.
+> **Boundary check:** "contract with strangers" is about messages that cross team or service borders. A service may send messages only to itself (a work queue behind one API, read by its own worker, deployed together). For example, only the photo service fills and reads its queue "make this picture smaller". You can change these as freely as internal code. This is only true if both sides really deploy as one and nothing replays the messages.
 
 **Edge cases and exceptions:**
 
@@ -171,7 +169,7 @@ Every good message has two parts, like a parcel:
 - **The envelope (the label):** facts *about* the message. Who sent it, its type, version, time and which order it belongs to. The broker, routers, tracing tools and DLQ tools read this. It lives in **headers** (Service Bus application properties, Kafka headers, RabbitMQ basic properties and headers).
 - **The payload (inside the box):** the business data. Only the consumer that knows the type opens it.
 
-Why split them? A consumer should be able to decide **what to do with a message without opening it**. It can send it by type, reject it by version, or trace it by correlation ID. This matters most when the payload itself is broken.
+Why split them? A consumer should be able to decide **what to do with a message without opening it**. It can send it by type, reject it by version, or trace it by correlation ID. For example, one look at the type tells Shipping that a loyalty message isn't for them. This matters most when the payload itself is broken.
 
 QuickCart now puts this information on every message:
 
@@ -222,6 +220,10 @@ It means **every message still inside the retention window**. If you keep 30 day
 - Forward compatible: the old cook can follow the new edition, and skip the parts about an air fryer they do not have.
 
 Amit's change was a new edition that renamed "flour" and changed from cups to grams without saying so.
+
+"So which of the two did I break?" asks Amit.
+
+"Both," you say. "Old readers looked for a name that was gone. And a new reader can't find the new name in old messages."
 
 **Amit's change, checked in each mode:**
 
@@ -332,7 +334,11 @@ Shipping never reads the amount and carries on. The bad deploy is the same, but 
 
 ### Versioning strategies
 
-When adding fields is not enough, you have four tools. Choose with care.
+"Next time I call it `OrderPlacedV2`, and we're done," says Amit.
+
+"And who switches V1 off?" asks Suresh. "And when?"
+
+"Start in the first row," you say. "Most changes never need more."
 
 | Strategy | How it works | Best for | Cost and risk |
 |---|---|---|---|
@@ -348,7 +354,7 @@ When adding fields is not enough, you have four tools. Choose with care.
 - A map app that translates old directions as you drive is upcasting.
 - Building a whole second motorway (parallel topics) is sometimes right, and always expensive.
 
-> **Boundary check:** a new message type does not remove the old one by itself. Someone must track who still reads `OrderPlaced` and switch it off on a date. Without an owner, both types live forever and every producer change is made twice.
+> **Boundary check:** a new message type does not remove the old one by itself. Someone must track who still reads `OrderPlaced` and switch it off on a date. Without an owner, both types live forever and every producer change is made twice. For example, if only Loyalty still reads the old type, Checkout must still fill both.
 
 ### Serialisation formats
 
@@ -359,7 +365,11 @@ When adding fields is not enough, you have four tools. Choose with care.
 | **Avro** | Small | **Strong**, with a registry | **Excellent**: writer and reader schemas handle the differences | ❌ Binary | The Kafka/Event Hubs default for high volume |
 | **Protobuf** (Google's binary format) | Small | **Strong** | Very good: fields have numbers, never reuse a number | ❌ Binary | Best across many languages. Great for teams using gRPC |
 
-A simple rule for QuickCart:
+"Avro," says Nisha. "It's small, and the registry says no before I have to."
+
+"At 3 AM, I want to read a message with my own eyes," says Suresh. "JSON."
+
+They're both right, on different brokers. So QuickCart has a simple rule:
 
 - **Kafka and Event Hubs streams** (clickstream, inventory, the analytics archive): **Avro with a schema registry from day one**. Adding a registry to a live topic later is painful.
 - **Service Bus and RabbitMQ commands and events**: **JSON with a clear version header**, plus a shared contracts package and contract tests. These brokers have no built-in registry.
@@ -424,7 +434,7 @@ On Azure you have two common choices:
 **Edge cases and exceptions:**
 
 - **The registry is down.** Producers that saved their schema ID keep sending. A new schema cannot register. A consumer that sees an ID it has not saved cannot read it. Cache (keep copies) strongly, and treat the registry as a production service with its own alert.
-- **Schema IDs belong to one registry.** You may move to a new registry, or from Confluent to Event Hubs Schema Registry. Then old records carry IDs that the new one does not know. Plan it like a broker migration.
+- **Schema IDs belong to one registry.** You may move to a new registry, or from Confluent to Event Hubs Schema Registry. Then old records carry IDs that the new one does not know. For example, ID 17 is `OrderPlaced` in the old registry, and nothing at all in the new one. Plan it like a broker migration.
 
 > **Aha!** The best place for the registry check is **not** production. It is the **CI pipeline**. Turn off automatic registration in production producers. Let a CI step register (or test) the schema. Then a broken schema fails a pull request, not a Black Friday.
 
@@ -441,7 +451,7 @@ On Azure you have two common choices:
 Two open standards mean you do not have to invent your own:
 
 - **CloudEvents** (a CNCF standard) defines a **shared envelope**: `id`, `source`, `type`, `specversion`, `time`, `datacontenttype`, `subject`, and `data` for the payload. It has rules for HTTP, AMQP (Service Bus), Kafka and MQTT, so the same envelope fits each broker's headers. **Azure Event Grid uses CloudEvents natively**, and **Dapr wraps every pub/sub message in a CloudEvent by default** (that is the "envelope surprise" from [Chapter 9](#messaging-dapr-keda)).
-- **AsyncAPI** is "OpenAPI for messages" (OpenAPI describes web APIs). A YAML file describes channels (topics and queues), operations (send/receive) and message schemas. You can make documentation and check examples from it. Most important, you can **see who publishes and who subscribes to what**. Nobody could answer that question at 02:30.
+- **AsyncAPI** is "OpenAPI for messages" (OpenAPI describes web APIs). A YAML file describes channels (topics and queues), operations (send/receive) and message schemas. You can make documentation and check examples from it. Most important, you can **see who publishes and who subscribes to what**. For example, before the next change, Amit opens the file and sees fourteen names. At 02:30, nobody could answer that question.
 
 > **Boundary check:** an AsyncAPI file is a map, not the real land. It is only true if every consumer adds itself. A CI check that fails when a service subscribes without a matching `receive` entry keeps it true. CloudEvents standardises the envelope, not the data. Two `OrderPlaced` CloudEvents can still disagree about what `totalAmount` means.
 
@@ -531,7 +541,7 @@ flowchart TB
 | Duplicates | Yes (bridge retries). Consumers must be idempotent | Yes, and harder to understand |
 | Verdict | **Use this** | Only with an outbox feeding both, and even then the bridge is better |
 
-**Shadow mode** means the new consumers do all the work (read, check, calculate) but **write nothing** that matters. They record what they *would* have done. A comparison job checks this against what the old system really did. The differences are the whole point: each one is a bug you did not release.
+**Shadow mode** means the new consumers do all the work (read, check, calculate) but **write nothing** that matters. They record what they *would* have done. For example, the new label worker writes "I would print a label for Berlin", and prints nothing. A comparison job checks this against what the old system really did. The differences are the whole point: each one is a bug you did not release.
 
 **Switch over by message type, least important first.** Not by service, and not all at once. When you split one type by percentage, split **by key** (order ID), not randomly per message. If not, two messages for one order could go through different brokers and arrive in the wrong order.
 
@@ -576,6 +586,10 @@ What this means in practice:
 
 ### Migration traps per broker pair
 
+"I know every exchange in our cluster," says Arjun, NorthStar's platform engineer. "Isn't it a one-to-one move?"
+
+"What you know isn't the danger," you say. "It's what nobody wrote down." Find your pair in the left column:
+
 | From → To | The trap |
 |---|---|
 | **RabbitMQ → Service Bus** (QuickCart's case) | Each exchange becomes a topic. Each binding becomes a **subscription with a filter**. Remember to **delete `$Default`** on filtered subscriptions (incident A2 from [Chapter 4](#messaging-service-bus)). A message that matches **no** subscription is not stored anywhere, the same silent drop as an unrouted Rabbit message. So add an audit subscription. Dead-letter exchanges become the built-in DLQ. TTL retry loops become `ScheduledEnqueueTime` or abandon with delivery count. |
@@ -599,7 +613,7 @@ You build shared contracts, tolerant readers, registry checks and tests. Then yo
 
 ### Azure architecture at a glance
 
-This shows where contracts are checked and where the NorthStar migration fits. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+The contract is checked before a message leaves: by the CI pipeline and by the registry. NorthStar joins through the bridge. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
 flowchart TB
@@ -1328,6 +1342,10 @@ AzureMetrics
 
 ### Production guardrails
 
+"Which of these lets me sleep?" asks Suresh.
+
+"The fake test order," you say. "When a contract breaks, it's the first thing to fail. Not Geeta's order."
+
 - [ ] Every message type, header name and version is in **one contracts package** (or schema repo) owned by the producer.
 - [ ] **Type and version in headers**, not only in the body.
 - [ ] Only **added, optional** changes in place. Renames, removals, unit changes and meaning changes need a **new type or version** and a migration plan.
@@ -1351,7 +1369,7 @@ AzureMetrics
 
 ## Hands-on lab
 
-This is your chance to try the ideas yourself. Run the steps and watch what happens.
+In the first lab, nothing turns red, and that's the problem. Look at the amount.
 
 **Lab 1: break a consumer with a rename, then make it tolerant (30 minutes).**
 
@@ -1370,7 +1388,7 @@ This is your chance to try the ideas yourself. Run the steps and watch what happ
 
 ## Production war stories
 
-These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+Three times, somebody has a good reason to feel safe. Three times, there is a reader that nobody thought of.
 
 > **Production war story: the enum that became free text.** A team changed `OrderStatus` from an enum (`Placed`, `Paid`, `Shipped`) to a free-text string. The aim was to let a new market add `"Paid (pending review)"`. JSON Schema said it was still a string, so every check passed. Six consumers compared it with `"Paid"` exactly. Orders in the new market were never shipped. **Lesson:** a change of meaning can pass a schema check. Contract tests with real values caught the next one. So did a rule that enums only get new values through a reviewed change.
 
@@ -1380,7 +1398,9 @@ These short incidents show what happens when this chapter's ideas are missed, an
 
 ## Interview corner
 
-Use this section to practise. Read each question, try your own answer, then compare.
+Suresh asks the second question with a friendly face: "It's only a new name. That's safe, isn't it?"
+
+Don't nod. Say your answers aloud, with one example from your own work, and then compare.
 
 **Q: What is the difference between backward and forward compatibility?**
 Backward means new consumers can read old messages (upgrade consumers first). Forward means old consumers can read new messages (upgrade producers first). Full means both. On a log that can be replayed, "old messages" means everything inside retention. More in the [production interview bank](#messaging-interview-production).
