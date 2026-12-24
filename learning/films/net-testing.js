@@ -2,31 +2,37 @@ LabFilm.kit("net-testing", `
 # net-testing | 🧸 | I asked my teddy bear. / He said yes
 @title 🧸 💍
 - Will you marry me? The teddy bear says yes. But will she? {hop 2}
+@scene office | Deepak, test lead ; Neha, developer
+- Monday afternoon. A small change, and a row of green ticks. {sign ✅ 2,000 tests passed}
+Neha: 2,000 green ones! So it's safe.
+Deepak: It's true that they passed. But what did we ask them? {look deepak}
+- Nobody knows it yet. The change goes live.
+@scene harbour | Divya, product manager
+- Tuesday morning. Some vans are much too full. {alarm} {sign 🚚 Too many parcels}
+- And a retailer is on the phone. {table 📞}
+Divya: 4,100 orders say "booked". And no van has them! {num 4,100 | orders on no van}
 @stall
-r: A small change went live. 2,000 tests had said: all good. {sign ✅ 2,000 tests are green}
-r: The next morning, 1,870 delivery times had too many parcels. {sign ❌ 1,870 are too full}
-j: But 2,000 tests can't be wrong!
-r: They asked a mock. That's a fake database, and we write its answers ourselves.
-p: My nephew practised with his teddy bear. It always said yes. Then he asked the girl! {table 🧸💍}
-@compare 🧸 Fake database | 🗄️ Real database
-- The fake says what you believe. It thought that small and capital letters are different. {left Says what you believe} {left ab is not AB}
-- The real one said: they're the same. {right Says what is true} {right ab is AB}
-- The fake was as wrong as we were. So the test was green. {sign Same mistake, green test}
-@map a 🧪 Test > b 📦 Booking > c 🗄️ Real one ; d 🧪 Test 2 > b
-- Better: start a real database, only for the test. Afterwards, throw it away. {a>b book} {b>c save}
-- And let two requests come at the same moment. One place, two customers! {a>b me!} {d>b me!}
-- That's how it is in real life. {ok c} {rule Does the database decide it? | Then ask a real one.}
-@decide You wrote a new test, and it's green | 🧪
-- Now you. The test should find a mistake. How do you know that it can?
-A It's green, so it's good = Maybe it's always green, like the teddy bear. C is better: try it on the wrong code.
-B Write a hundred more = A hundred teddy bears also say yes. C is better: try it on the wrong code.
-C* Try it on the wrong code first = Good choice! It must be red there. Then you can believe it.
-@place 🧮 Rules, sums | 🗄️ Real database
-- The price: real tests are slower. So test rules and sums the fast way. {hot 1}
-- And keep the real database for the things that it decides. {hot 2} {sign Fast ones, and real ones}
+p: My nephew practised with his teddy bear. It always said yes! {table 🧸💍}
+r: Our bear is a mock. That's a fake database, and we write its answers.
+@compare 🧸 The fake one | 🗄️ The real one
+- Two orders, ab and AB. The fake says: two customers. {left ab is not AB}
+- The real one says: the same. So the second parcel gets no van. {right ab is AB}
+@map a 📦 Order 1 > b 🗄️ Real one ; c 📦 Order 2 > b
+- So start a real database, only for the test. {hot b}
+- Then let two orders come at once, for one last place. {a>b me!} {c>b me!}
+@decide Your new test is green | 🧪
+- Now you. How do you know that it can find a mistake?
+A It's green, so it's good = Maybe it's always green, like the bear. B is better: try the wrong code.
+B* Try it on the wrong code = Good choice! It must be red there. Then you can believe it.
+C Write a hundred more = A hundred bears also say yes. B is better: try the wrong code.
+@scene office | Deepak, test lead ; Neha, developer
+Neha: I ran our new test on Monday's code. 50 times.
+Deepak: And? {look deepak}
+Neha: Red. Every time! {num 50 | times red, out of 50}
+- Nobody was ever so happy about red. {rule Does the database decide it? | Then ask a real one.}
 @lesson 🧸 | A fake says what you believe. | See the test red first. | Now ask the real girl
-r: A fake only tells you what you already believe.
+r: A fake only says what you already believe.
 j: So ask a real database, and see the test red first.
 p: The girl said no. But the teddy bear still wants to marry him! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, you ask six kinds of tests who could have seen it. Only one says yes.
 `);

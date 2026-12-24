@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: Eighteen principal-level .NET situations, from upgrading 40 services across LTS versions without stopping releases, a platform golden path and modular monolith versus microservices to multi-tenant EF Core isolation, hosting for each workload, Native AOT, cost and performance budgets, observability standards, NuGet supply chain, Azure DevOps governance, peak readiness and a blameless review. Each one has a ParcelPath answer, red flags and follow-ups.
 ---
 
-This page has principal-level .NET scenarios, with answers. They ask how you'd lead many services, not just write one.
+It's Tuesday of peak week. An urgent fix is waiting, and the pipeline needs 50 minutes. Waiting costs something, and skipping the checks may cost more. After this page, you can make choices like this for 40 services: you name the price, and you say how you'd go back.
 
 ## Learning objectives
 
@@ -54,7 +54,7 @@ The questions cover:
 
 ### How answers are scored
 
-At principal level, the interviewer assumes you know the APIs. They score your judgement.
+At principal level, the interviewer assumes you know the APIs. They score your judgement. For example, "everybody moves to .NET 10" is a wish. "The first wave starts in January, and the previous revision stays ready" is a plan.
 
 | What they score | What it sounds like when you get it right |
 |---|---|
@@ -1017,6 +1017,14 @@ Each budget needs an owner and an agreed action when it is broken. Without that,
 
 You cannot add percentiles together, so these are planning numbers, not exact maths. They are still useful. When the SQL step starts taking 200 ms at p99, everyone can see the budget is used up before the user-facing SLO breaks.
 
+> **Interviewer:** "One night the lookup is too slow. Who gets the call?"
+>
+> **Candidate:** "The owner of the step that took more than its share."
+>
+> **Interviewer:** "And if that step has no owner?"
+>
+> **Candidate:** "Then I don't have a budget. I have a nice table."
+
 ```mermaid
 flowchart LR
   PR["Pull request"] --> UT["Unit and integration tests"]
@@ -1263,7 +1271,7 @@ flowchart TB
   CLASSIC["Classic release pipeline"] -.->|"creation disabled,<br/>no production connection"| ENV
 ```
 
-**The controls, and why each one:**
+**The controls, and why each one:** the right column is what you say in the interview. For example, don't stop at "we use an exclusive lock". Say "so that two deployments never run into each other".
 
 | Control | What it stops |
 |---|---|
@@ -1484,6 +1492,10 @@ flowchart LR
   SQLQ --> POOL["Connection pool and<br/>database capacity check"]
 ```
 
+> **Interviewer:** "2,500 a second. That was quick. Are you happy with it?"
+>
+> **Candidate:** "No. It's the average of an hour, and shoppers don't take turns. For example, a retailer sends an email, and thousands of people tap in the same minute."
+
 **The arithmetic, written out (all illustrative except the 9 million):**
 - 9,000,000 ÷ 3,600 = **2,500 requests a second** on average across the peak hour.
 - **Twice peak → 5,000 a second.** Retailer email campaigns and mobile push messages make traffic jump up and down within the hour. So on 9 December, ParcelPath decided to go ahead based on a load test at twice peak. Check this factor against last year's minute-by-minute data, not a guess.
@@ -1659,6 +1671,10 @@ mindmap
 | Q4 actions | Peak game days in October. Capacity model updated from load tests. A CI job to get ready for the next LTS |
 | Measures | Share of services on a supported LTS and current defaults. Lead time for changes. Change failure rate. Peak SLO results. Cost per million lookups |
 | Not doing | Moving to AKS. A required AOT programme. A central change board |
+
+> **Interviewer:** "Which row will people argue about?"
+>
+> **Candidate:** "The last one. Everybody likes a plan until it says no to their idea."
 
 **What great candidates add:**
 - A **"not doing"** list. It shows that you made choices.

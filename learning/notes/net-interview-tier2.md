@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: Twenty practical .NET on Azure questions, from thread-pool starvation, ValueTask, allocations and GC in containers to EF Core query shape and concurrency, the standard resilience handler, retry storms, HybridCache, Azure SDK client and credential lifetimes, Key Vault and App Configuration refresh, images and Native AOT, the Functions isolated worker, multi-stage YAML with approvals, workload identity federation and Testcontainers. Each one has a ParcelPath answer and interviewer follow-ups.
 ---
 
-This page has intermediate .NET interview questions, with answers. They cover speed, resilience, identity, hosting and pipelines.
+Your first answer was good. The interviewer nods, writes something down and asks: "And how do you know that?" This page is about that second question. Afterwards, you can answer it with a number, the mechanism behind it, and a fix that stays fixed.
 
 ## Learning objectives
 
@@ -46,6 +46,8 @@ The questions cover:
 
 ### How answers are scored
 
+Look at the second row first. For example, "I think it was the thread pool" is an opinion. "The queue grew while the CPU stayed at 18%" is evidence.
+
 | What they score | What it sounds like when you get it right |
 |---|---|
 | **Mechanism** | You explain what the runtime, the library or the platform really does, step by step. |
@@ -76,11 +78,11 @@ flowchart TB
 | **Tier 2 (this page)** | Q19–Q38 | Performance, resilience, identity, hosting and pipelines |
 | [Tier 3](#net-interview-tier3) | Q39–Q56 | Principal-level situations with .NET at large scale |
 
-Where ParcelPath's Tier 2 problems happened in your first week:
+Where ParcelPath's Tier 2 problems happened, in your first week and in peak week:
 
 ```mermaid
 quadrantChart
-  title ParcelPath Tier 2 problems in week one
+  title ParcelPath Tier 2 problems, December 2026
   x-axis Rare at peak --> Hit every peak hour
   y-axis Low impact --> High impact
   quadrant-1 Fix before peak
@@ -119,7 +121,7 @@ The usual cause is **sync-over-async**: `.Result`, `.Wait()` or `GetAwaiter().Ge
 
 **Full answer:**
 
-On Friday 4 December, a load test at peak rate pushed tracking-api's p99 from its 300 ms target to **14 s**.
+On Tuesday 1 December at 12:10, the lunchtime load pushed tracking-api's p99 from its 300 ms target to **14 s**.
 
 - CPU stayed at 18%.
 - The service scaled from its usual 12 replicas (running copies) to its maximum of 30. The p99 hardly moved.
@@ -678,6 +680,10 @@ Use pessimistic locks (lock first) only for short, busy critical sections.
 
 At a sorting depot, two scanners can report the same parcel within milliseconds. scan-ingest-worker processes both events at the same time. One says "arrived at depot". The other says "out for delivery". Without a token, the last writer wins, and the timeline can go backwards.
 
+> **Interviewer:** "The last one wins. Isn't that the newest news?"
+>
+> **Candidate:** "Not always. For example, one scanner loses its signal for a minute. Then the older scan is saved last."
+
 ```csharp
 public sealed class Parcel
 {
@@ -894,6 +900,10 @@ One booking tap could become 4 × 4 × 4 = **64** calls to Carrier A. Each of th
 | carrier-gateway only | 4 | 4 |
 | Plus booking-api | 4 × 4 | 16 |
 | Plus mobile app | 4 × 4 × 4 | 64 |
+
+> **Interviewer:** "You found three layers that retry. Is that everybody?"
+>
+> **Candidate:** "No. There's a fourth one, with a thumb. The shopper taps again."
 
 Three things turned a slow carrier into an incident:
 
@@ -1909,7 +1919,13 @@ They catch what mocks cannot: SQL translation, migrations, serialisation, middle
 
 The regression: someone changed the EF Core query behind `GET /parcels/{id}`. It used a C# method that EF Core could not turn into SQL. In one branch, it processed rows in memory.
 
-Every unit test used a fake repository, so all 2,000 passed. Deepak's answer was not "more unit tests". It was a thin layer of **real** tests at the edge of the service.
+Every unit test used a fake repository, so all 2,000 passed.
+
+> **Interviewer:** "So what did 2,000 green tests prove?"
+>
+> **Candidate:** "That our fake does what we told it to do."
+
+Deepak's answer was not "more unit tests". It was a thin layer of **real** tests at the edge of the service.
 
 ```mermaid
 flowchart TB
@@ -2099,6 +2115,8 @@ Do not run "down" migrations blindly in production. Most real rollbacks are fixe
 ---
 
 ## Rapid-fire round
+
+After each answer, ask yourself the second question. For example: the default heap limit in a container is 75%. And 75% of what? If you can say it, go on to the next row.
 
 | Question | One-line answer |
 |---|---|

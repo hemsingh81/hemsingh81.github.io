@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: How ParcelPath went from 2,000 mocked unit tests that missed a double-booking and collation regression, and a pipeline where 8% of runs failed because of unreliable tests, to a set of tests built on real behaviour. Covers xUnit v3, MSTest and NUnit on Microsoft.Testing.Platform and the .NET 10 dotnet test, WebApplicationFactory, Testcontainers for SQL Server, Azurite and Redis set up to behave like Azure, Aspire closed-box tests, Pact contract tests, test data, TimeProvider, flaky-test quarantine and retries, coverage, mutation testing with Stryker.NET and quality gates in Azure DevOps.
 ---
 
-This chapter is about tests that catch real problems. It shows why many passing tests can still miss a serious bug.
+"All 2,000 tests passed." The sentence was true. It stood on the screen in green, and everybody could check it. It just answered a different question from the one that mattered that evening. After this page, you can choose tests that ask the right question, clean up flaky ones, and build gates that nobody gets past by pressing "rerun".
 
 ## Learning objectives
 
@@ -86,7 +86,7 @@ The developer pressed **Rerun failed jobs**, as everyone on the team did several
 
 ### Monday evening: the surge
 
-Between 19:00 and 23:00, retailers send most of the next day's bookings all together. On a December Monday that is hundreds of thousands of booking calls in four hours (illustrative). Two things happened that no test had seen.
+Between 19:00 and 23:00, retailers send most of the next day's bookings all together. On a December Monday that is hundreds of thousands of booking calls in four hours (illustrative). Two things happened that no test had seen. And nobody saw them that evening either: every call was quick, and every answer said "booked".
 
 **The capacity check let slots become too full.** Two booking requests for the same slot arrived a few milliseconds apart. Both counted 11 bookings with a capacity of 12. Both inserted.
 
@@ -219,7 +219,7 @@ You start with a mix of test kinds. Then you meet the tools: real dependencies i
 
 ### A portfolio, not a pyramid poster
 
-**In plain English:** different tests look at different things. A portfolio means that you decide, for each kind of mistake your service can make, which kind of test should find it. You also decide how much speed and upkeep you will pay for that.
+**In plain English:** different tests look at different things. A portfolio means that you decide, for each kind of mistake your service can make, which kind of test should find it. You also decide how much speed and upkeep you will pay for that. For example, a booking window that closes an hour late is a sum, and a unit test finds it in milliseconds. A 13th parcel in a slot for 12 needs a real database.
 
 The test pyramid says: many unit tests, fewer integration tests, very few end-to-end tests. It is a good start and a weak rule. The Angular track's [The pyramid and the trophy](#ng-testing/h-the-pyramid-and-the-trophy) explains the two shapes.
 
@@ -347,7 +347,7 @@ Here is Monday's backup lookup, followed through the mock and through Azure SQL:
 | What the API does | Creates a second booking, `201 Created` | Returns the first order's booking again |
 | Test "a different order gets its own booking" | Passes | Fails |
 
-The code is the same in both columns. Only the thing it talked to changed.
+"So my test is right, and the answer is still wrong?" Neha asked. "Your test is right about C#," Deepak said. The code is the same in both columns. Only the thing it talked to changed.
 
 > **Where this stops:** a real database engine in a test proves behaviour, not speed or operations. It will not show a slower query plan at production data sizes, a failover in the middle of a transaction or throttling at peak. It also tests only what the test asks. A container with production's collation still passes if no test sends two references that differ only in case.
 
@@ -863,7 +863,7 @@ It fails only if all three attempts fail: (1/3)³ = 1/27. So it passes about 96%
 
 ### Coverage and mutation testing: measuring the tests
 
-**Code coverage** tells you which lines and branches ran during the tests. It is a good way to find code with no tests at all. It is a weak measure of whether tests are good: a test that calls a method and checks nothing covers it completely. `booking-api` had 86% line coverage on Monday.
+**Code coverage** tells you which lines and branches ran during the tests. It is a good way to find code with no tests at all. It is a weak measure of whether tests are good: a test that calls a method and checks nothing covers it completely. For example, a test can book a slot, read nothing, and turn green. `booking-api` had 86% line coverage on Monday.
 
 With MTP, `Microsoft.Testing.Extensions.CodeCoverage` collects coverage with `--coverage` and writes `coverage`, `xml` or `cobertura` format. Its `IncludeTestAssembly` default is `false` (VSTest's was `true`), so test projects no longer make the numbers look bigger. `coverlet.MTP` is the Coverlet version, with `--coverlet`.
 
@@ -877,7 +877,7 @@ From MTP 2.4, suitable collectors can publish minimum coverage limits, and a mis
 
 `--since` changes only code that differs from a target branch, which makes it cheap enough for pull requests. Its default test runner is VSTest. An MTP runner exists in preview.
 
-When Deepak ran Stryker on the booking business rules, the score was 41%, while line coverage was 86%. One surviving mutant told the whole story. Changing `bookedCount < capacity` to `bookedCount <= capacity` made no test fail. Not one of 2,000 tests booked the last place in a slot and then tried one more.
+When Deepak ran Stryker on the booking business rules, the score was 41%, while line coverage was 86%. "Which of the two do I show the board?" Vikram asked. "The one that hurts," Deepak said. One surviving mutant told the whole story. Changing `bookedCount < capacity` to `bookedCount <= capacity` made no test fail. Not one of 2,000 tests booked the last place in a slot and then tried one more.
 
 > **Where this stops:** mutation testing judges your tests against the code that you wrote, not against what the code should do. It would never have found Monday's collation bug. The C# was "correct", and the wrong belief was about the database.
 
@@ -953,7 +953,7 @@ flowchart LR
 
 Deepak ran the original pull request again against the new pipeline on Friday. Build and unit tests passed, as before. The component stage failed twice: on the upper and lower case test (section 6) and on the parallel test (section 5). The concurrency project has no retries, so there was no lucky second attempt. The mutation job reported the surviving `<=` mutant. Three separate failures, and any one was enough to block the merge.
 
-> **Where this stops:** a gate measures exactly what it measures. If you set a target on a number, such as coverage, people learn to move the number. Gates work best on results that nobody can fake cheaply, like "these tests fail on the buggy code".
+> **Where this stops:** a gate measures exactly what it measures. If you set a target on a number, such as coverage, people learn to move the number. For example, one extra test that calls ten methods and checks nothing helps the number, and nobody else. Gates work best on results that nobody can fake cheaply, like "these tests fail on the buggy code".
 
 **Special cases:**
 
@@ -962,7 +962,7 @@ Deepak ran the original pull request again against the new pipeline on Friday. B
 
 ## Boundaries, trade-offs and anti-patterns
 
-Every test has a cost. This section says when each kind is worth it and when it is not.
+Every test has a cost: somebody writes it, waits for it, and repairs it one day. So each kind must earn its place.
 
 ### When to use it
 
@@ -977,16 +977,24 @@ Every test has a cost. This section says when each kind is worth it and when it 
 
 ### When NOT to use it
 
+"So mocks are bad?" Neha asked.
+
+"No," Deepak said. "I'd use one for the carrier's API every day. I wouldn't ask it what Azure SQL thinks."
+
+The points below are the places where a test gives a comfortable answer:
+
 - **Fakes of the database, `DbContext` or `DbSet`.** They record your beliefs, not the engine's behaviour. Fake at the edge of the service (other services' HTTP APIs), not inside it.
 - **The EF Core in-memory provider as a fake database.** No transactions, no constraints, no collation, no translation errors.
 - **A shared, long-lived test database** that several pipelines write to. It is the biggest single cause of ParcelPath's flaky tests.
 - **End-to-end screen tests for business rules.** A browser test that books the 13th place in a 12-place slot takes a minute and breaks when a button moves. Test the rule in a unit test and the endpoint in a component test.
 - **Contract tests instead of provider tests.** A pact checks the fields that a consumer uses, not whether the provider calculates them correctly.
-- **Retries on unit tests or concurrency tests.** They hide real bugs.
+- **Retries on unit tests or concurrency tests.** They hide real bugs. For example, on 7 December one lucky second run was enough.
 - **Coverage targets as goals.** A team told to reach 90% writes tests that run code without checking anything. Use diff coverage to point at changes with no tests, and mutation score to judge quality.
 - **Aspire tests on every pull request** when they take ten minutes. Keep the pull request stage fast enough that nobody asks to skip it.
 
 ### Hard boundaries and costs
+
+Manoj had one worry about the plan: "More real tests means more waiting. If a pull request takes half an hour, people start to look for side doors." Keep that in mind for the slow kinds in this list.
 
 - **A container is not Azure.** SQL Server in Docker does not do Entra sign-in, Azure SQL's short faults, failover or throttling. Keep smoke tests against the real thing.
 - **Container start-up takes seconds to tens of seconds.** So share containers for each test assembly and separate tests by data.
@@ -1024,7 +1032,7 @@ These help you plan a service's tests, handle flaky tests and record your qualit
 
 ### Template 1: the service test portfolio
 
-Every ParcelPath service keeps this table in its README. Deepak reviews it when a service's bugs that reach users or its flaky rate go up.
+Every ParcelPath service keeps this table in its README. Deepak reviews it when a service's bugs that reach users or its flaky rate go up. His first question is always about the last column: "Which of these would have seen your last bug?"
 
 | Layer | Project | Runs when | Time budget | Owner | Must cover |
 |---|---|---|---|---|---|
@@ -1049,6 +1057,8 @@ Every ParcelPath service keeps this table in its README. Deepak reviews it when 
 
 ### Template 3: the quality gate register
 
+Look at the last column first. For example, a mutation score that is too low has a name next to it: Deepak. A gate without a name gets a side door sooner or later.
+
 | Gate | Stage | Blocks merge? | Blocks deploy? | Exception route |
 |---|---|---|---|---|
 | Build and analysers | PR | Yes | Yes | None |
@@ -1068,7 +1078,9 @@ P(run fails spuriously) = 1 − (1 − *p*)^*n*
 
 ParcelPath's shared database tests: 60 tests, 8% of runs red with no change. So (1 − *p*)^60 = 0.92, which gives *p* ≈ 0.0014 for each test in each run, or about one flaky failure in 720 runs for each test.
 
-Halving the number of flaky tests barely changes the run rate. Removing the shared database removes the cause.
+"One failure in 720 runs? That test looks healthy," Divya said. "Alone, yes," Deepak said. "But 60 of them go in together."
+
+Halving the number of flaky tests still leaves about 4% of runs red. Removing the shared database removes the cause.
 
 **Mutation score.** Killed mutants ÷ (total mutants − mutants with no coverage that your settings exclude). Report it for each project, not for the whole solution, so a well-tested library does not hide a weak business area.
 
@@ -1110,7 +1122,7 @@ Here you see the booking bug fixed, and the tests that would have caught it, in 
 
 There are two changes in `booking-api`. The capacity check became one guarded `UPDATE`. Order references became case-sensitive, with a unique index.
 
-Divya first checked 90 days of request logs: no retailer had ever retried with a reference in a different case. So making references exact was safe. Every retailer was told in the v2 API notes.
+"Could a retailer send the same order once in small letters and once in capitals?" Kavita asked. Divya checked 90 days of request logs: no retailer had ever done that. So making references exact was safe. Every retailer was told in the v2 API notes.
 
 ```csharp
 // Booking.Infrastructure/SlotsDbContext.cs (model configuration excerpt)
@@ -1748,6 +1760,8 @@ ParcelPath's xUnit v3 projects run on MTP. So Deepak's team keeps a small trial 
 The mutant that survived in the first nightly report, `BookedCount < Capacity` changed to `<=`. It now has a unit test: book the last place, then one more, and expect `Full`.
 
 ### Production checklist
+
+Don't start at the top. Start with the line about check-then-act, because it's the one that nobody notices when it's missing.
 
 - [ ] Every test project is on xUnit v3 (or the company's one framework) and runs in the .NET 10 `dotnet test` MTP mode.
 - [ ] No fakes of `DbContext`, `DbSet` or repositories in data access tests. No EF Core in-memory provider.

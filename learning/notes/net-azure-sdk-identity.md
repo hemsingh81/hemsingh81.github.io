@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: A leftover service principal (an app identity with a secret) won DefaultAzureCredential's chain at ParcelPath. Every new tracking-api replica then took 40 seconds longer to start. In a test service, the chain signed in as a developer. This page shows how ParcelPath fixed both. Topics: the Azure SDK for .NET design (Azure.Core clients, options, the HTTP pipeline, retries and diagnostics); client lifetimes and thread safety; the Azure.Identity credential families; DefaultAzureCredential's chain with fail-fast and resilient modes; AZURE_TOKEN_CREDENTIALS; ManagedIdentityCredential with a client ID and ChainedTokenCredential; Microsoft.Extensions.Azure registration; the Key Vault configuration provider and reload; Azure App Configuration with sentinel refresh, Key Vault references and feature flags; passwordless Azure SQL, Service Bus and Storage; and identity for local development.
 ---
 
-This chapter shows how a .NET service talks to Azure without stored passwords. It also covers how to load settings so new replicas start quickly.
+"One line to connect any service." No password, no long setup, and it works the first time. When something sounds that good, it's fair to ask what happens behind the line. After this chapter, you can connect a .NET service to Azure without a stored password. You can also say exactly which identity it uses, and start new replicas fast.
 
 ## Learning objectives
 
@@ -64,13 +64,13 @@ The ideas behind managed identity, tokens and Key Vault belong to the security t
 
 ## The 40-second start-up
 
-This story shows replicas that started too slowly. The cause was in how the service signed in and loaded settings.
+Nothing breaks in this story. No red light, no error message. That's why nobody asked a question on the first day.
 
 ### Wednesday 2 December: "one line to connect any service"
 
 You had been at ParcelPath for a day when **Neha**'s pull request was merged. Neha was in her first year and had taken a job nobody else wanted. Forty services each had their own copy of the same Azure connection code, written over five years in five styles.
 
-Some used connection strings with keys. Some built a new `BlobServiceClient` on every request. Some used managed identity directly and some did not.
+"If I ask how a service signs in, I get five answers," Neha said to Manoj. Some used connection strings with keys. Some built a new `BlobServiceClient` on every request. Some used managed identity directly and some did not.
 
 Her fix went into **`ParcelPath.Common`**, the shared library that every service already used, as one extension method:
 
@@ -101,7 +101,7 @@ At 14:16 Kavita turned her screen towards you. The replica count said 30, but th
 
 ### 16:30: what the logs said
 
-**Sanjay**, ParcelPath's security engineer, turned on the Azure SDK's identity logging in staging and ran the practice again. He expected to see managed identity. The `Azure-Identity` event source said something else:
+**Sanjay**, ParcelPath's security engineer, turned on the Azure SDK's identity logging in staging and ran the practice again. "I expect one line, and it says managed identity," he said. The `Azure-Identity` event source said something else:
 
 ```text
 EnvironmentCredential.GetToken invoked
@@ -121,7 +121,7 @@ Then why was it slow? Because the two credentials get tokens in completely diffe
 - A **managed identity** token comes from the platform's own local identity address. The request never leaves the machine.
 - A **client-secret** token comes from Microsoft Entra ID's public token address, over the internet. At ParcelPath that means going out through the firewall of the central network (hub).
 
-During the scale-out, 46 new replicas started at once. Each built **four separate credential objects** (App Configuration, Key Vault, the Azure clients, and SqlClient's own chain). Each object has its own empty token cache, so each found the sign-in server and asked for a token by itself.
+During the scale-out, 18 new replicas started at once. Each built **four separate credential objects** (App Configuration, Key Vault, the Azure clients, and SqlClient's own chain). Each object has its own empty token cache, so each found the sign-in server and asked for a token by itself.
 
 That burst of new outgoing connections hit a firewall whose outgoing ports were already busy with carrier API traffic.
 
@@ -167,7 +167,7 @@ The Key Vault line needs a note. The provider loads **every** secret in the vaul
 
 On Friday morning, Sanjay brought a second finding to your desk. Before peak, he was checking Microsoft Entra sign-in logs for the test environment for anything odd. One user account, of a developer on the carrier integrations team, signed in through the Azure CLI's application about once an hour.
 
-It came from one IP address, day and night. That included the days the developer had been on leave.
+It came from one IP address, day and night. "This person never sleeps," said Sanjay. "And they're on leave."
 
 The IP belonged to `vm-contract-test-01`, the long-lived test virtual machine (VM) where **Deepak**'s team runs `carrier-gateway` against carrier test systems. It has to be a VM because one carrier's test system only accepts traffic from a listed fixed IP.
 
@@ -228,7 +228,7 @@ Neha asked to own the fix to her own change. That was the right choice, and the 
 
 ## How it works under the hood
 
-You learn about clients first, then credentials, then configuration and passwordless connections.
+Two questions lead through this part. Who does the service say it is? And what does it wait for before it's ready?
 
 > [!IMPORTANT]
 > Build one credential per process and one client per target. Share them as singletons.
@@ -255,7 +255,7 @@ The parts that every library shares:
 
 The libraries that use AMQP (a messaging protocol), **Service Bus and Event Hubs**, follow the same design rules but do not use the HTTP pipeline. They keep a long-lived AMQP connection and have their own retry settings (`ServiceBusRetryOptions`, with a `TryTimeout` per attempt).
 
-Remember that when you set "global" retry defaults. Check the current docs for which settings each library respects.
+For example, a shorter `NetworkTimeout` for all clients changes Blob and Key Vault, but not the Service Bus sender. Check the current docs for which settings each library respects.
 
 > **Boundary check:** the shared design covers the **data-plane** libraries, which work with the data itself (`Azure.Storage.*`, `Azure.Messaging.*`, `Azure.Security.KeyVault.*`). The management libraries (`Azure.ResourceManager.*`) use the same Azure.Core engine but talk to Azure Resource Manager, with different roles. Being Contributor on a storage account does not let you read a blob.
 
@@ -270,7 +270,7 @@ Remember that when you set "global" retry defaults. Check the current docs for w
 
 **The everyday comparison:** a restaurant does not install a new oven for every order. It installs one, keeps it hot and lets every cook use it. Building a client per request is like installing an oven per order, and asking the gas company for a new connection each time.
 
-A client object is cheap to call and fairly costly to build. Building it creates the pipeline, reads the options and, for AMQP clients, later opens a connection. All Azure SDK HTTP clients share one internal `HttpClient` by default.
+"A new client each time feels cleaner. Nothing is shared," says Neha. Here, sharing is the clean way: a client object is cheap to call and fairly costly to build. Building it creates the pipeline, reads the options and, for AMQP clients, later opens a connection. All Azure SDK HTTP clients share one internal `HttpClient` by default.
 
 So you do not run out of sockets from them, as you do with a `new HttpClient()` per request. You do get:
 
@@ -332,7 +332,7 @@ The default values in `RetryOptions`, from the Azure.Core source code:
 | `Mode` | `Exponential` | Or `Fixed` |
 | `NetworkTimeout` | 100 s | Per network operation, per attempt |
 
-Two things make these defaults dangerous on a busy path:
+"100 seconds?" Kavita reads the last row again. "My page has 300 milliseconds." Two things make these defaults dangerous on a busy path:
 
 1. **The 100 s network timeout is per attempt.** With three retries, one stuck blob read can take minutes. On the tracking API, whose p99 target is 300 ms, a call to Storage must fail in about a second. Then the caller can use a fallback.
 2. **Retries multiply.** If your own code wraps the SDK call in a Polly retry, and the SDK retries three times inside it, count the attempts. One call becomes up to 16. The general maths is in [Retry with exponential backoff and jitter](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter). The .NET side of resilience pipelines is in [Chapter 5](#net-http-resilience).
@@ -403,7 +403,7 @@ What happens in a real call:
 
 If you call `GetTokenAsync` yourself (for SqlClient's callback, say), you take on part of that job. The same applies to an HTTP API with no Azure SDK client. Either call `GetTokenAsync` each time you need a token and let the credential's cache answer, or watch `RefreshOn` and renew early.
 
-Never keep a token behind a `Lazy` that blocks request threads. That is exactly the stall in [Q402](#sa-m09/h-q402-lazy-token-fetch-stalls-new-app-service-instances).
+For example, a token that you save in a field at start-up works all morning, and then every call fails at the same moment. Also never keep a token behind a `Lazy` that blocks request threads. That is exactly the stall in [Q402](#sa-m09/h-q402-lazy-token-fetch-stalls-new-app-service-instances).
 
 > **Boundary check:** saving tokens makes them cheap. It also makes removing access slow. Removing a role does not cancel tokens already issued. Until they expire, the old rights still work. In an incident, isolate the service as well as removing the role.
 
@@ -420,7 +420,7 @@ Never keep a token behind a `Lazy` that blocks request threads. That is exactly 
 
 **The everyday comparison:** ID types in a hospital. Staff badges are given out by the building to whoever works there (managed identity). A visiting doctor carries a signed letter that anyone could copy (a client secret).
 
-Your passport proves *you*, the person (developer tools). Only one of these should open the medicine cabinet at 03:00 with no human there.
+Your passport proves *you*, the person (developer tools). Only one of these should open the medicine cabinet at 03:00 with no human there. "The badge," says Deepak. "And on my test machine, it was the passport."
 
 Managed identity is an Entra identity that Azure attaches to your compute (the thing running your code). The platform can then give your code tokens without any secret. The idea, system-assigned against user-assigned, and the local token address on App Service and Container Apps are covered in [Managed identities and Key Vault](#sec-managed-identity).
 
@@ -520,7 +520,7 @@ Learn's own example is almost exactly ParcelPath's test VM. Managed identity sil
 
 **The everyday comparison:** phoning a busy doctor's surgery. Fail-fast is hanging up after one ring and calling the next number in your contacts. Resilient is calling again a few times with longer gaps, because this is the only number that can really help you.
 
-This is the other way the chain causes trouble. It is also why you should not just delete the old variables and keep `DefaultAzureCredential`. `ManagedIdentityCredential` behaves differently depending on how you reach it:
+"So we delete the three old variables, and we're done?" asks Vikram. Sanjay shakes his head. "Then the chain takes the next one that answers." That's the other trouble with the chain, and it depends on patience. `ManagedIdentityCredential` behaves differently depending on how you reach it:
 
 | Mode | How you get it | Behaviour | Built for |
 |---|---|---|---|
@@ -649,7 +649,7 @@ What it does, and what it does not do:
 
 Each reload lists the vault and reads the secrets again. With 40 services, many replicas and a short interval, that counts against Key Vault's limits. ParcelPath's on-sale version of that failure is [Q901](#sa-m19/h-q901-key-vault-429s-during-a-checkout-on-sale).
 
-A reload only helps code that reads configuration again. `IOptionsMonitor<T>` sees the new value. `IOptions<T>` never does. A value copied into a field at start-up stays old. Changing a secret without breaking callers needs two working credentials at once, as in [two alternating credentials](#sa-m19/h-q902-two-alternating-credentials-for-zero-downtime-rotation).
+"I changed the carrier's key an hour ago, and the service still sends the old one," says Manoj. That's normal: a reload only helps code that reads configuration again. `IOptionsMonitor<T>` sees the new value. `IOptions<T>` never does. A value copied into a field at start-up stays old. Changing a secret without breaking callers needs two working credentials at once, as in [two alternating credentials](#sa-m19/h-q902-two-alternating-credentials-for-zero-downtime-rotation).
 
 #### Worked example: 230 secrets times 30 replicas
 
@@ -794,7 +794,7 @@ That keeps working after shared-key access is turned off on the account.
 
 **The everyday comparison:** your house key works on your own front door and nowhere else. If it ever opens the office, something is very wrong with the office.
 
-A developer's laptop has no managed identity. The developer is the identity, and that is fine, as long as it stays on the laptop:
+"Then `DefaultAzureCredential` is forbidden now?" asks Neha. No. A developer's laptop has no managed identity. The developer is the identity, and that is fine, as long as it stays on the laptop:
 
 - **Sign in once with a tool** that the credential can reuse: `az login`, `azd auth login`, Visual Studio's account settings, or VS Code with the broker package. On Windows, the broker credential can use the account signed in to the operating system.
 - **Build a short chain for development**, such as `ChainedTokenCredential(new AzureCliCredential(), new VisualStudioCredential(), new AzureDeveloperCliCredential())`. Or use `DefaultAzureCredential` with `AZURE_TOKEN_CREDENTIALS=dev`, which drops the deployed-service credentials and so skips the managed identity check.
@@ -811,9 +811,11 @@ A developer's laptop has no managed identity. The developer is the identity, and
 
 ## Boundaries, trade-offs and anti-patterns
 
-This section says when these tools fit, when they don't, and where their limits are.
+The same line of code can be right on a laptop and wrong on a server. For example, `az login` helps Neha at the desk, and it turned a test VM into a person.
 
 ### When to use it
+
+Sanjay reads this list with one question: "If this identity does something wrong at night, do I know whose it is?" With the first point, the answer is yes.
 
 - **`ManagedIdentityCredential` with a user-assigned client ID** for every service on App Service, Functions, Container Apps or a VM. Use `WorkloadIdentityCredential` on AKS.
 - **`Microsoft.Extensions.Azure`** for every ASP.NET Core or worker service that uses more than one Azure client. It gives you singletons, one credential, settings bound from configuration and logging in one place.
@@ -823,6 +825,8 @@ This section says when these tools fit, when they don't, and where their limits 
 - **`AZURE_TOKEN_CREDENTIALS`** as a protection when a library or tool insists on `DefaultAzureCredential`.
 
 ### When NOT to use it
+
+"But it worked in every test," says Neha about the first point. "It worked," says Kavita, "and it didn't tell us as whom." Most of these points work well, until the day when somebody asks a second question.
 
 - **Unrestricted `DefaultAzureCredential` in a deployed environment.** It is slow when managed identity has a short problem, and it can succeed as the wrong identity.
 - **A new credential for each client, provider or request.** Every new object is a new token cache and a new walk through the chain.
@@ -834,6 +838,8 @@ This section says when these tools fit, when they don't, and where their limits 
 - **Feature flags as permanent settings.** A flag that has been 100% on for three months is dead code that depends on the network. Remove it.
 
 ### Hard boundaries and costs
+
+"I took the role away. Why can it still read?" That's the question for the first point, and it always comes on a bad day.
 
 - **Saved tokens delay role changes.** Grant roles before you deploy. When you remove a role in an incident, also isolate the service.
 - **Every refresh and reload is a request.** App Configuration and Key Vault both limit requests per store or vault. Check the current limits for your tier and choose refresh intervals from them.
@@ -855,7 +861,7 @@ This section says when these tools fit, when they don't, and where their limits 
 
 ## Templates, checklists and commands
 
-Use these to record each service's identity, layer its settings and check who it really signs in as.
+Fill in the first template for one service today. The empty row is your next task.
 
 ### Template 1: the service identity record
 
@@ -899,7 +905,7 @@ Rules
 
 ### Template 3: the start-up budget
 
-The practice run showed that nobody knew where start-up time went. ParcelPath now logs each phase with a `Stopwatch` and checks it in the pipeline's scale-out test. ([Chapter 9](#net-azure-devops) runs it, and [Chapter 7](#net-hosting-aot) covers image and runtime start-up.)
+The practice run showed that nobody knew where start-up time went. "Four seconds for what?" asked Vikram, and nobody could say. ParcelPath now logs each phase with a `Stopwatch` and checks it in the pipeline's scale-out test. ([Chapter 9](#net-azure-devops) runs it, and [Chapter 7](#net-hosting-aot) covers image and runtime start-up.)
 
 | Phase | Budget | Measured after the fix |
 |---|---|---|
@@ -943,7 +949,7 @@ AADNonInteractiveUserSignInLogs
 
 ## Azure and code implementation
 
-Here the rules become code and Bicep.
+Section 1 is short, and it's the heart of the fix. All other sections only pass its credential on.
 
 > [!CAUTION]
 > `DefaultAzureCredential` is for laptops. In deployed services, use `ManagedIdentityCredential` with a client ID.
@@ -1329,7 +1335,7 @@ A new developer's first-day steps are `az login`, joining `grp-parcelpath-devs`,
 
 ## War stories
 
-These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+In these stories, too, everything works for a long time. Look for the moment when the good news should have made somebody curious.
 
 > **War story:** *The helpful package.* This is ParcelPath's own week one. A shared library change that built `DefaultAzureCredential` four times removed keys from 14 services. It also added 40 seconds to every new tracking-api replica. Two-year-old service principal variables were still set on the Container App. So `EnvironmentCredential`, first in the chain, won four times per replica. Every token request went out through a busy firewall, while the App Configuration provider quietly retried for up to 100 seconds. The same change let a test service on a VM with no identity sign in as a developer. **Lesson:** easy defaults belong on laptops. In a deployed service, the code should say exactly which identity it is, once.
 

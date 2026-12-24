@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: How ParcelPath's tracking API went from a 14-second p99 at lunch time on 1 December to a steady time under 300 ms. It covers the thread pool and how it adds threads, sync-over-async starvation and how to prove it with dotnet-counters, dotnet-stack and dotnet-trace, the async state machine, Task vs ValueTask, ConfigureAwait in ASP.NET Core, cancellation, timeouts and time budgets, bounded channels and backpressure, Span, Memory and ArrayPool, Workstation, Server and DATAS garbage collection, and what .NET reads from a container's CPU and memory limits on Azure Container Apps.
 ---
 
-This chapter explains how a .NET server uses threads and memory. It helps you understand why an API can be very slow while the CPU looks quiet.
+Fourteen seconds for one parcel, and the CPU is bored: 18%. Nothing has crashed, the database is healthy, and still the phones ring. How can a server be so slow while it does almost nothing? After this chapter, you can find the reason on your own servers, repair it, and let the build stop it next time.
 
 ## Learning objectives
 
@@ -308,7 +308,9 @@ flowchart TD
 
 *The pool is designed for short CPU work, not for holding waiting threads. Anything that blocks pays the delay for new threads.*
 
-Why is it so slow? Because more threads are not free. Each one needs a stack (8 MB reserved by default on Linux, used only as needed).
+"Why so slowly?" Neha asked. "If all the cooks are stuck, send a hundred new ones!"
+
+"And where do they all stand?" Kavita asked. Threads are not free. Each one needs a stack (8 MB reserved by default on Linux, used only as needed).
 
 More threads mean more switching between them, and one more stack for the GC to check. A pool that added threads at once would turn every blocking bug into a memory bug.
 
@@ -505,7 +507,7 @@ A cook with headphones never hears it. That is code that ignores the token. The 
 
 Cancelling a call that already reached the carrier does not undo what the carrier did.
 
-A `CancellationToken` is a polite request to stop. Nothing is cancelled unless the code checks the token, or passes it to something that does: `HttpClient`, EF Core, `Task.Delay`, `Channel` reads and writes.
+A `CancellationToken` is a polite request to stop. Nothing is cancelled unless the code checks the token, or passes it to something that does: `HttpClient`, EF Core, `Task.Delay`, `Channel` reads and writes. For example, a shopper closes the page. Without the token, the database still looks for the parcel, and nobody reads the answer.
 
 These are the sources of tokens in ASP.NET Core:
 
@@ -598,6 +600,10 @@ The limiter's 400 permits are much higher than both, on purpose. It does nothing
 
 Items in a channel are lost when the process restarts.
 
+Manoj didn't like the word "full". "Why don't we simply make it bigger?"
+
+"A longer belt fills up, too," Kavita said. "Only later, and then you lose more parcels."
+
 A `Channel<T>` is an async queue between a producer and a consumer. Writers call `WriteAsync`. Readers call `ReadAllAsync`, or `WaitToReadAsync` and then `TryRead`. It is the right tool to hand work from a request to a background worker inside one process.
 
 These are the choices that matter:
@@ -608,7 +614,7 @@ These are the choices that matter:
   - `DropOldest`, `DropNewest`: remove an item that is already in the channel. Fine for telemetry, or data where only the latest position matters. Never for anything that you have acknowledged (confirmed).
   - `DropWrite`: drop the item being written. The method `CreateBounded(options, itemDropped)` tells you what was dropped.
   
-  Which one to use is a business decision, not a technical one ([Full mode for billable usage events](#sa-m09/h-q442-full-mode-for-billable-usage-events)).
+  For example, a scan that says "delivered" must never be dropped. The position of a van may be, because the next one comes soon. Which one to use is a business decision, not a technical one ([Full mode for billable usage events](#sa-m09/h-q442-full-mode-for-billable-usage-events)).
 - **`SingleReader` and `SingleWriter`** allow faster code, but only if they are true ([SingleReader broken by four parallel readers](#sa-m09/h-q444-singlereader-broken-by-four-parallel-readers)).
 - **You must see when the consumer stops.** Say the reading `BackgroundService` throws and stops. The bounded channel fills up and every writer waits for ever ([Dead channel consumer hangs every writer](#sa-m09/h-q443-dead-channel-consumer-hangs-every-writer)).
 - **Channels with priority.** .NET 9 added `Channel.CreateUnboundedPrioritized`, which reads items in priority order. It has no size limit, so put another limit in front of it.
@@ -653,7 +659,11 @@ Nothing that was confirmed was lost, and memory never grew past 2,000 envelopes.
 
 **An everyday comparison:** a `Span<T>` is a window onto a shelf, not a copy of the shelf. `ArrayPool<T>` is a box rental company: you borrow boxes, use them and return them. If they held someone's letters, you empty them first. The comparison is not perfect: a rental company checks returned boxes. The pool checks nothing. If you return one twice, or keep using it after returning it, two users share it and nobody is told.
 
-Allocation is not free on a busy path. Every allocation brings the next gen0 GC closer, and big ones go to the large object heap. Three types let you work with memory without allocating.
+Vikram had read an article. "Spans make code faster. Why don't we use them everywhere?"
+
+"Because our page waits for a carrier," Kavita said. "No span makes a carrier answer faster."
+
+They do help on a busy path, because allocation is not free. Every allocation brings the next gen0 GC closer, and big ones go to the large object heap. For example, at 2,500 lookups a second, one extra string per lookup is 2,500 strings a second. Three types let you work with memory without allocating.
 
 - **`Span<T>`** and **`ReadOnlySpan<T>`** are a view of one block of memory: part of an array, a string, a `stackalloc` buffer or native memory. Taking a slice of a span allocates nothing. A span is a `ref struct`, so it lives only on the stack. It cannot be a field of a class, cannot be boxed (copied to the heap) and **cannot be used across an `await`**. Since C# 13 you can declare one in an `async` method, but you cannot use it after an `await`.
 - **`Memory<T>`** and **`ReadOnlyMemory<T>`** are the versions that can live on the heap. Store them in fields and pass them across awaits. Call `.Span` when you need to work on the data.
@@ -726,6 +736,10 @@ This is what DATAS changes, from Learn:
 - **The trade-off**: this is from Learn's TechEmpower tests. You get **2–3% lower peak RPS (requests per second) for over 80% less working set** (memory in use), with many more gen0 and gen1 GCs.
 - **Turn it off** with `System.GC.DynamicAdaptationMode = 0` (or `DOTNET_GCDynamicAdaptationMode=0`, MSBuild `GarbageCollectionAdaptationMode`). Setting `GCHeapCount` also turns it off. Do this only after measuring, one service at a time.
 
+"So we give away 2–3% of our top speed?" Manoj asked.
+
+"On Microsoft's test," Kavita said. "For ours, I believe Deepak's numbers, not a table."
+
 This means for ParcelPath:
 
 - **The tracking API on .NET 10 has DATAS**, so the heap of a 2 vCPU replica follows its live data, not its cores.
@@ -758,6 +772,10 @@ On **Azure Container Apps**, the CPU and memory that you choose for a container 
 | 1 vCPU, 2 Gi | 1 | 1 thread | Workstation | 1.5 GiB |
 | 2 vCPU, 4 Gi | 2 | 2 threads | Server with DATAS | 3 GiB |
 
+"Four times the processor," Vikram said. "Is that the price for one line of code?"
+
+"No, that line we repair," you said. "This is the price for a replica that doesn't start a bad day with one thread."
+
 The two older services on **App Service** see the instance's processors and memory, which they share with other apps in the same plan. Server GC there sizes itself to the instance. With several apps per plan, think about DATAS (on .NET 9+) or Workstation GC, and measure.
 
 > **Try this yourself:** run any ASP.NET Core app in Docker with `--cpus=0.5`, then with `--cpus=2`. At start-up, log `Environment.ProcessorCount`, `GCSettings.IsServerGC` and `ThreadPool.GetMinThreads`. Then send 200 requests at once to an endpoint that blocks on purpose, and watch `dotnet.thread_pool.thread.count` with `dotnet-counters`. The difference between the two runs is a small copy of 1 December's lunch time.
@@ -780,6 +798,10 @@ Memory leaks are the other half of container memory. From outside they look the 
 Not every tool here fits every job. This section says when to use async and `ValueTask`, when not to, and what they cost.
 
 ### When to use it
+
+"I have a lot of rules in my head already," Deepak said. "If I keep only one?"
+
+"If the code waits for somebody else, it awaits," Kavita said. "The rest is detail."
 
 - **`async` all the way** for any code that waits for I/O: HTTP, SQL, Redis, Service Bus, Blob Storage, files.
 - **`ValueTask`** on busy interfaces where most calls finish at once, after you measure, and only where callers await it once.
@@ -811,7 +833,7 @@ Not every tool here fits every job. This section says when to use async and `Val
 - **A span cannot cross an `await`.** Move the work into a synchronous helper, or use `Memory<T>`.
 - **You can use a `ValueTask` only once.**
 - **Cancellation needs cooperation.** Code that ignores the token runs to the end and keeps its connection.
-- **`WaitAsync` and `WhenAny` stop waiting, not working.**
+- **`WaitAsync` and `WhenAny` stop waiting, not working.** For example, the carrier's answer still arrives, and holds its connection until then, but nobody reads it.
 - **The GC hard limit covers the GC heap only**; native memory and stacks share the other 25%.
 - **DATAS gives up a few per cent of peak throughput**, and some latency in bursts, for a much smaller heap.
 - **Chiseled images have no shell.** You diagnose from outside the container: a diagnostic port, a dotnet-monitor sidecar (helper container), or exported metrics.
@@ -838,6 +860,10 @@ Use this section when something is slow right now. It has a runbook, commands, a
 
 ### Runbook: is it thread pool starvation?
 
+"Which tool do I start first?" Neha asked.
+
+"None," Kavita said. "First, look at the numbers that we already have."
+
 ```mermaid
 flowchart TD
   S["p99 up, CPU low,<br/>dependencies look normal"] --> A{"Thread pool queue<br/>above zero for minutes?"}
@@ -854,7 +880,7 @@ flowchart TD
 
 These are the signs, starting with the cheapest to see:
 
-1. **Request time rises, but the time of calls to other services does not.** The difference is time spent waiting in a queue inside the process.
+1. **Request time rises, but the time of calls to other services does not.** The difference is time spent waiting in a queue inside the process. For example, on 1 December a page took 14 seconds, and a typical carrier call took 240 ms.
 2. **`dotnet.thread_pool.queue.length` stays above zero** and **`dotnet.thread_pool.thread.count` rises by one or two a second**, with CPU well below 100%.
 3. **`dotnet.thread_pool.work_item.count`** (finished items, a counter) grows slowly compared with normal.
 4. **Stacks** show many pool threads in `GetResultCore`, `InternalWaitCore`, `ManualResetEventSlim.Wait` or `Monitor.Wait`.
@@ -1018,7 +1044,7 @@ pie title tracking-api replica memory at peak, 4 GiB limit, MiB, illustrative
 
 ### Template: the async review checklist
 
-ParcelPath added this to the pull request template for every service that answers requests:
+ParcelPath added this to the pull request template for every service that answers requests. If you only have two minutes, check the first three rows. Each of them points straight at the change of 1 December:
 
 | Check | Why |
 |---|---|

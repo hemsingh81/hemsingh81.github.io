@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: How ParcelPath cut the time a new tracking API replica needs to serve from 25 seconds to about 6, and fixed the slow first start of the label-printing Functions app. Covers SDK container publishing without a Dockerfile, .NET 10 base images (chiseled, composite, Alpine, Azure Linux distroless), non-root by default, ReadyToRun, trimming and Native AOT (what works in ASP.NET Core and why EF Core AOT is still experimental), start-up and memory trade-offs, honest startup, readiness and liveness probes, and how to choose between App Service, Container Apps, Azure Functions isolated worker on Flex Consumption and AKS.
 ---
 
-This chapter is about how fast a new copy of your service can start serving. It covers container images, start-up code, Native AOT and where .NET runs.
+At 06:00, millions of phones show the same message, and people tap it. ParcelPath's platform calls for help in time, and the help really comes. Only, it comes too late. After this page, you can find where a new copy of your service loses its time. Then you can choose an image, a compile mode and a host that give it back.
 
 ## Learning objectives
 
@@ -23,8 +23,6 @@ A new replica (one more running copy of your service) is useless until it serves
 At peak (the busiest time), this time matters a lot. It decides whether scale-out (adding replicas) saves you or arrives too late.
 
 The things you can change, from the outside in:
-
-The levers, from outside in:
 
 1. **Image size.** The machine must download every megabyte before your process starts. Build images with the .NET SDK's own container support (`dotnet publish /t:PublishContainer`) or a multi-stage Dockerfile. Use a small base image.
 2. **Base image choice.** For .NET 10, Microsoft publishes these images:
@@ -88,7 +86,7 @@ It is 05:58. The meeting room smells of instant coffee. One screen shows the loa
 
 The other shows a flat green p99 line and a replica count of 12. Deepak has his hand on the trackpad. "Last December this was the worst ninety seconds of the year," he says. "Let's see if it still is." He presses play.
 
-Peak week starts on Tuesday 15 December. **Deepak** leads testing and quality at ParcelPath. Every Thursday in December, he runs a peak rehearsal (a practice run). It runs against the pre-production Container Apps environment. It replays a recorded morning from last year at this year's expected volume.
+Peak week starts on Tuesday 15 December. **Deepak** leads testing and quality at ParcelPath. Every Thursday since the end of November, he runs a peak rehearsal (a practice run). It runs against the pre-production Container Apps environment. It replays a recorded morning from last year at this year's expected volume.
 
 The important case is the **06:00 push**. Big retailers send "out for delivery today" notifications to millions of phones at once. People tap them.
 
@@ -176,7 +174,11 @@ What you found:
 3. **No `.dockerignore`.** So when someone built on a laptop, the local `bin/` and `obj/` folders went in too.
 4. **No fixed base version.** The tag could move. So two builds a day apart could ship different base layers.
 
-Nobody had done anything unusual. Thirty services were built from a template that worked. Nobody had measured what that template cost at large scale.
+"So we send a compiler to production, and no parcel ever needs it?" Neha asked. She is a developer in her first year.
+
+"In thirty services," Manoj said. "It worked in 2022, so everybody copied it. I'd have copied it too."
+
+Nobody had done anything unusual. Nobody had measured what that template cost at large scale.
 
 ### The label printer that fell asleep
 
@@ -249,6 +251,10 @@ The Kubernetes track teaches multi-stage builds and chiseled images in full, in 
 
 **The everyday analogy:** a new depot (a warehouse for parcels) opens for the Christmas rush. The depot may already have the standard shelves and forklifts (the shared base layers). Then the van brings only this week's stock (your app layer). Or every delivery may come as one giant box with shelves, forklifts and stock together. Then the depot waits for the whole box. Where the analogy fails: a depot can start unloading while the van is still arriving. A node must download and unpack the layers before your process starts at all.
 
+"On my laptop it starts at once," Neha said. "Why does the cloud need 11 seconds only to download?"
+
+"Your laptop already has the layers," Manoj said. "A new node has an empty shelf."
+
 ParcelPath's numbers show this. The old image was 900 MB, with almost nothing shared. So a new node downloaded all of it: about 11 seconds.
 
 The new image is about 120 MB. Most of that is Microsoft's base and framework layers. Suppose a node already runs another service with the *same* base digest (the exact ID of an image).
@@ -295,20 +301,20 @@ Shoppers do not care how fast the manager saw the queue. They care when the ligh
 
 A replica admitted too early gets its full share of requests from the ingress, ready or not. That makes p99 worse for everyone.
 
-Here is rehearsal one in these steps:
+Here is the rehearsal of 3 December in these steps:
 
 - Decide and Place took a few seconds. They were fine.
 - Pull took 11 s. Start and Initialise took 8 s. Admit took 6 s.
 - Nobody had measured Warm at all. It appeared only as the cold replica tax after admission.
 
-The rule that came from this: if a step is not in your logs, you are not planning time for it either.
+The rule that came from this: if a step is not in your logs, you are not planning time for it either. For example, the logs of the 3 December rehearsal had no line for "warm". So nobody could say why the new replicas made p99 worse.
 
 > **Where this stops:** these steps tell you how long one replica takes. They do not tell you how many you need. That is the headroom (spare capacity) formula later in this chapter. Making steps shorter also has a limit. Decide and Place mostly belong to the platform. After a point, the only thing left is to have the capacity before the load arrives.
 
 **Special cases:**
 
 - **Placing a replica can stop.** On a dedicated workload profile, a new replica waits if the profile already has its maximum number of nodes. Check that maximum before peak, not during it.
-- **Slow steps make the scaler add too many.** While one group of replicas is still starting, the scaler sees the same high load. So it asks for the next group. That is how rehearsal one went straight to its maximum of 30.
+- **Slow steps make the scaler add too many.** While one group of replicas is still starting, the scaler sees the same high load. So it asks for the next group. That is how the 3 December rehearsal went straight to its maximum of 30.
 - **Crash loops look like slow starts.** A replica that fails and restarts shows up as a long time-to-serve in averages. Count restarts separately. Otherwise a bug hides inside a delay number.
 
 > **Watch out!** The "Decide" step has its own delay. On Container Apps, KEDA checks HTTP concurrency (requests being handled at the same time) every 15 seconds. It adds replicas in steps (1, then 4, 8, 16, 32 and so on). For event sources, it checks every 30 seconds. A slow time-to-serve makes this worse. Each step's replicas are late, so the scaler sees more load and asks for more.
@@ -352,7 +358,7 @@ When do you still need a Dockerfile? When you need operating system packages, a 
 
 The Kubernetes track has a ParcelPath-style [multi-stage .NET 10 Dockerfile](#k8s-containers/h-1-the-net-10-dockerfile) if you need one.
 
-The example is `tracking-api`'s old build next to its new one:
+Read the first row and the last row first. Less to look after also means less to download:
 
 | | 2022 Dockerfile | SDK container publish |
 |---|---|---|
@@ -478,6 +484,10 @@ Where the analogy fails: a restaurant has slow first guests once a day. A .NET p
 A worked example for `tracking-api` (illustrative): the first request to the status endpoint uses several thousand methods across routing, DI, `System.Text.Json`, EF Core and SqlClient. Each takes a fraction of a millisecond to compile at tier 0.
 
 Together that is a second or two of compiling, spread over the first requests, on top of the real work.
+
+"Then let's send one request ourselves before the shoppers come," Neha said.
+
+"One isn't enough, but the idea is right," Kavita said. "That's a warm-up. The readiness probe has to wait for it."
 
 > **Where this stops:** tiers make busy code fast. They do nothing for code that runs once. Turning tiers off does not help either. Then every method is compiled with full optimisation on its first call, which makes start-up slower.
 
@@ -695,7 +705,7 @@ flowchart TD
 >
 > <details><summary>Answer</summary>
 >
-> It is a strong choice for Native AOT: a worker service with no EF Core and sharp changes in replica count. Its scaler that adds replicas exactly when delay matters. First check that `dotnet publish` with `PublishAot` gives zero warnings, especially from the Service Bus client and the template library. Check that every message and data type is registered in a `JsonSerializerContext`. Then run the published container against a real queue in the pipeline. If the template library uses reflection or `Reflection.Emit`, replace it, or stay on ReadyToRun until it is fixed.
+> It is a strong choice for Native AOT: a worker service with no EF Core and sharp changes in replica count. Its scaler adds replicas exactly when delay matters. First check that `dotnet publish` with `PublishAot` gives zero warnings, especially from the Service Bus client and the template library. Check that every message and data type is registered in a `JsonSerializerContext`. Then run the published container against a real queue in the pipeline. If the template library uses reflection or `Reflection.Emit`, replace it, or stay on ReadyToRun until it is fixed.
 >
 > </details>
 
@@ -705,7 +715,7 @@ Native AOT and fewer dependencies reduce the basic memory use. But the GC (garba
 
 DATAS changes the number of memory areas (heaps) to match the load. The GC also respects container memory limits. GC modes and limits are the subject of [Chapter 2](#net-async-memory).
 
-The Kubernetes view is in [.NET in containers: GC settings that matter](#k8s-pod-lifecycle/h-net-in-containers-gc-settings-that-matter). What matters here is how you measure. Compare memory in use per replica at the *same* request rate.
+The Kubernetes view is in [.NET in containers: GC settings that matter](#k8s-pod-lifecycle/h-net-in-containers-gc-settings-that-matter). What matters here is how you measure. Compare memory in use per replica at the *same* request rate. For example, a replica that rests at night always looks small. Compare two replicas at 100 requests a second each.
 
 A cheaper replica lets you keep more warm replicas for the same money.
 
@@ -775,6 +785,8 @@ During the 06:00 push, ParcelPath added 18 replicas. At 5 waiting seconds each, 
 
 ### Where .NET runs on Azure
 
+"Why don't we put everything in one place?" Vikram asked. Manoj pointed at the label printer. "That one works in waves and sleeps at night. The tracking API never sleeps."
+
 ParcelPath uses three of the four main places to run .NET on Azure. The general comparison of Azure compute is in [Azure App Service](#azs-compute/h-azure-app-service), [Azure Container Apps](#azs-compute/h-azure-container-apps) and [Azure Functions](#azs-compute/h-azure-functions). Here is the .NET view.
 
 **The everyday analogy:** four ways to give a team a place to work.
@@ -831,7 +843,7 @@ Defaults to know:
 
 **The everyday analogy:** KEDA is a shift manager. Every few seconds the manager looks at the queue and calls in more staff, at most about double each time. A revision is a numbered version of the staff plan. The old one stays on the wall until the new one is checked. Where the analogy fails: a manager can see a bus full of customers arriving. The scaler reacts only to load that has already arrived. That is why ParcelPath adds a cron rule for the push it knows is coming.
 
-The example is the HTTP rule during the second rehearsal. Little's law (requests in progress = requests per second × time each takes) gives the number:
+Take the HTTP rule in the rehearsal on 10 December. Little's law (requests in progress = requests per second × time each takes) gives the number:
 
 - About 2,600 requests a second, each about 86 ms, is about 224 requests in progress.
 - With a target of 8 per replica, the wanted count is `ceil(224 / 8)` = **28**.
@@ -892,7 +904,7 @@ How a cold start works, and the comparison between always-ready and Premium, are
 
 AKS gives you Kubernetes itself. You size the node pools. You get DaemonSets, operators, service meshes, admission control, and image caching and tuning on each node.
 
-Choose AKS when you need those things, not only because you use containers. ParcelPath does not run AKS. Two weeks before peak is not the time to start.
+Choose AKS when you need those things, not only because you use containers. For example, a team that must run its own operator on every node needs AKS. A team with 37 quiet APIs doesn't. ParcelPath does not run AKS. Two weeks before peak is not the time to start.
 
 The full comparison, with scores on twelve points, is in [The decision playbook](#k8s-aks-vs-aca/h-the-decision-playbook).
 
@@ -933,9 +945,15 @@ flowchart TD
 
 ## Boundaries, trade-offs and anti-patterns
 
-Each choice has a price. This section says when to use them and when to leave things alone.
+Each choice has a price, and somebody pays it. Often it's the person who has to repair the service at night.
 
 ### When to use it
+
+"So Native AOT everywhere?" Neha asked. "It starts in no time."
+
+"Ask first who waits for the start," Kavita said. "`tracking-edge` starts often, and it's small. The admin API starts rarely, and nobody waits."
+
+Go through the list with one service of your own in mind:
 
 - **SDK container publishing** for every standard ASP.NET Core, worker and console service. You get non-root images on Microsoft bases, with no Dockerfile to fall out of date.
 - **Chiseled images** for production by default. **`-extra`** when you need ICU or time zones. **composite** when start-up matters and you are framework-dependent.
@@ -947,6 +965,8 @@ Each choice has a price. This section says when to use them and when to leave th
 - **The isolated worker on Flex Consumption** for new and moved .NET functions.
 
 ### When NOT to use it
+
+Divya wanted the retailer portal on the new platform before the rush. "Two weeks before peak?" Manoj asked. "Then we learn the new platform's surprises together with the retailers." The portal stayed where it was. Most points below are good ideas at the wrong time or place.
 
 - **The SDK image to run the app.** Never.
 - **Native AOT for EF Core services in production**, while EF's support is experimental.
@@ -960,10 +980,12 @@ Each choice has a price. This section says when to use them and when to leave th
 
 ### Hard boundaries and costs
 
+You can't argue with these limits. You can only know them early. For example, a developer with a Windows laptop can't build the Linux AOT program there.
+
 - **Native AOT cannot build for another operating system.** Linux AOT builds need a Linux agent with the native build tools, or the `-aot` SDK image.
 - **AOT programs depend on the libc (C library) version of the build machine.** Build on the oldest Linux version you will run on.
 - **ReadyToRun output is for one runtime identifier** and takes more disk space. A wrong RID fails at start-up.
-- **Chiseled images have no shell.** Your incident tools must work without `exec`. Practise this.
+- **Chiseled images have no shell.** Your incident tools must work without `exec`. Practise this on a calm afternoon, not at 06:05 in peak week.
 - **Composite images tie your app to the exact framework build in the image.** Patch by rebuilding on the new base.
 - **Flex Consumption is Linux-only.** It allows one app per plan, has no slots, has a 30-second limit for host start-up, and shares a regional core limit.
 - **The in-process Functions model and .NET 8 have had no support since 10 November 2026.** Linux Consumption cannot run .NET 10, and ends on 30 September 2028.
@@ -990,6 +1012,8 @@ Each choice has a price. This section says when to use them and when to leave th
 These give you safe container defaults, publish profiles, a start-up budget and commands to measure it.
 
 ### Template 1: container defaults for every service
+
+"Last time, a template gave us thirty bad images," Sanjay said. "Why a template again?" Manoj had an answer: "Because now we repair one file, not thirty."
 
 ParcelPath puts this in the `Directory.Build.props` file at the top of the repository. So every service gets the same image rules. A service changes only what it must.
 
@@ -1110,6 +1134,8 @@ az containerapp replica list -n ca-tracking-api -g rg-tracking-uks -o table
 The table and column names in the KQL comment depend on how your environment sends logs. This shows only the shape, so check the current docs. KQL itself is taught in the coming Observability and SRE track.
 
 ### Production checklist
+
+Deepak reads each line aloud and asks one question: "Who has seen it?" A tick without a name doesn't count.
 
 - [ ] Image built by SDK container publishing or a reviewed multi-stage Dockerfile. Never run on the SDK image.
 - [ ] Chiseled base (or `-extra` when ICU or tzdata is needed), fixed by digest, rebuilt automatically when Microsoft patches it.
@@ -1477,7 +1503,7 @@ resource trackingApi 'Microsoft.App/containerApps@2025-07-01' = {
 How the pieces fit together:
 
 - **The cron rule** keeps 24 replicas from 05:30 to 10:00 UK time. The HTTP rule adds more on top, up to 30, when each replica handles more than 8 requests at once. Container Apps follows whichever rule asks for more.
-- **`minReplicas: 12`** is the night-time minimum. It was sized with the spare-capacity formula for a sudden unplanned ramp, using the new 6-second time-to-serve. **`maxReplicas: 30`** is a limit set on purpose. It protects Azure SQL Database from too many connection pools. The first rehearsal reached it, and the second did not.
+- **`minReplicas: 12`** is the night-time minimum. It was sized with the spare-capacity formula for a sudden unplanned ramp, using the new 6-second time-to-serve. **`maxReplicas: 30`** is a limit set on purpose. It protects Azure SQL Database from too many connection pools. The rehearsal on 3 December reached it, and the second did not.
 - **Probes** are all HTTP. Readiness checks every second, so a warm replica waits at most a second to join.
 - **Single revision mode** means a new image gets traffic only after its replicas pass startup and readiness, at the old replica count.
 - **The image is named by its digest**, set by the pipeline.
@@ -1655,7 +1681,7 @@ Three changes, all with low risk:
 
 At 06:00, the push ran again at the same volume. The cron rule had already raised `tracking-api` to 24 replicas at 05:30. During the ramp, the HTTP rule added 4 more, to 28.
 
-Each one served warm traffic about 6 seconds after it was scheduled. The highest p99 was **270 ms** (illustrative). `tracking-edge` answered most repeat lookups from cache, so `tracking-api` got fewer requests than in the first rehearsal.
+Each one served warm traffic about 6 seconds after it was scheduled. The highest p99 was **270 ms** (illustrative). `tracking-edge` answered most repeat lookups from cache, so `tracking-api` got fewer requests than on 3 December.
 
 The first label of the 06:00 warehouse wave printed in under a second.
 

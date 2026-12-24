@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: Eighteen basic .NET questions, from value types, records, nullable reference types and LINQ deferred execution to async/await, DI lifetimes, middleware, minimal APIs, configuration, EF Core tracking, N+1 and migrations, HttpClient and the .NET support lifecycle. Each one has a ParcelPath answer, red flags and likely follow-up questions.
 ---
 
-This page has the basic .NET interview questions, with answers. Use it to check that your foundations are solid before an interview.
+You type `await` many times a day. Then an interviewer asks what it does, and the only word that comes to you is "await". After this page, you can explain 18 basics like this one in a single sentence. You can also say how each of them breaks in production.
 
 ## Learning objectives
 
@@ -52,7 +52,7 @@ The questions cover:
 
 ### How answers are scored
 
-At this level, interviewers rarely check only if you know a definition. They check five things:
+At this level, interviewers rarely check only if you know a definition. They check five things. For example, many people can say "scoped means one per request". The panel wants to hear what breaks when a singleton keeps one.
 
 | What they score | What it sounds like when you get it right |
 |---|---|
@@ -141,7 +141,7 @@ A simple comparison:
 - A value type is a paper note with the number written on it. Copy it, and you have two separate notes.
 - A reference type is a paper note with a locker number on it. Copy it, and you have two notes that open the same locker.
 
-The real difference is **what a copy means and what identity means**, not where the data is stored. Here is what ParcelPath's tracking API holds while it builds one response:
+The real difference is **what a copy means and what identity means**, not where the data is stored. For example, copy a `GeoPoint` and change the copy: the first point stays where it was. Copy a reference to a `Parcel` and mark it as delivered: now both variables say "delivered". Here is what ParcelPath's tracking API holds while it builds one response:
 
 ```mermaid
 flowchart LR
@@ -435,6 +435,12 @@ sequenceDiagram
 
 The declared type was `IEnumerable`, so the compiler used the **in-memory** `Enumerable.Where`. EF Core ran `SELECT * FROM Parcels` and sent every parcel into the app, to be filtered in C#. It worked in tests with 200 rows. In December, with tens of millions of rows, it did not.
 
+In an interview, this story leads to a short exchange:
+
+> **Interviewer:** "The tests were green. What did they miss?"
+>
+> **Candidate:** "The size. All 200 rows came into the app, and nobody noticed. All of December came too, and everybody noticed."
+
 The fix was to return `IQueryable<Parcel>` from a narrow query method. Even better is to offer methods built for one purpose that return DTOs.
 
 **What great candidates add:**
@@ -638,7 +644,7 @@ A simple comparison: every waiter now stands at the kitchen door and waits for t
 **The ParcelPath opening incident.** In your first week, Neha made a small change. It put a blocking call on an async path in the tracking API. A carrier-status lookup returned a `Task`. A synchronous helper read it with `.Result`.
 
 - The code review passed. The tests passed. Nothing in the pipeline looked for this pattern.
-- At the busy evening time, p99 latency (99 out of 100 requests are faster than this) on the tracking API reached **14 seconds**. The target was **300 ms**. CPU was at about 20%.
+- At 12:10, with lunchtime load, p99 latency (99 out of 100 requests are faster than this) on the tracking API reached **14 seconds**. The target was **300 ms**. CPU was at 18%.
 
 The system allowed the change. So the fix was in the system as much as in that line of code.
 
@@ -817,6 +823,10 @@ A simple comparison: a singleton is the office building. Scoped is a meeting roo
 - In Development, the app refused to start, with "Cannot consume scoped service from singleton".
 - In production, scope validation was off. So the container silently gave the singleton one `DbContext` from the root provider. It stayed alive as long as the app ran.
 
+> **Interviewer:** "So it failed on the laptop and started in production. Which one was the good result?"
+>
+> **Candidate:** "The laptop. It said no before a retailer could see the problem."
+
 Then two things went wrong at the busy time:
 
 - requests running at the same time used the same context. They failed with "A second operation was started on this context instance before a previous operation completed";
@@ -923,6 +933,16 @@ The request goes in through the chain. The response comes back out in the revers
 - a rate limiter that counts per retailer must run after authentication has found the retailer.
 
 **Full answer:**
+
+The last point is a favourite of interviewers:
+
+> **Interviewer:** "You put the rate limiter first. Whom does it count?"
+>
+> **Candidate:** "The retailer."
+>
+> **Interviewer:** "And who told it which retailer this is?"
+>
+> **Candidate:** "Nobody yet. So it has to stand behind authentication."
 
 ```mermaid
 sequenceDiagram
@@ -1797,6 +1817,8 @@ Run the load test before and after on the same infrastructure. Compare p99 and C
 ---
 
 ## Rapid-fire round
+
+Cover the right column and answer aloud, in one breath. For example, does your answer about `await` begin with "well, it's complicated"? Then read Q6 once more.
 
 | Question | One-line answer |
 |---|---|

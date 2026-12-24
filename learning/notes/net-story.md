@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: The setting, the people, the problem list and the .NET systems for a .NET 10 and Azure course told as a story, for a developer moving into a principal role. Also reading paths, key words and a map of where related topics live on this site.
 ---
 
-This page starts the .NET track with a story about ParcelPath, a parcel tracking company. It's also your map to every chapter.
+It's 12:14 on your first day, and you don't know yet where the coffee is. Then Divya's phone rings: a large fashion retailer, and its customers see nothing but a loading spinner. By 12:20, four more have called. After this page, you know ParcelPath, its people and its problems, and you can find the chapter that solves each one.
 
 ## Learning objectives
 
@@ -205,7 +205,7 @@ You ask her three questions.
 
 "Then the system released it," you tell her. "You wrote a sensible line inside a synchronous method that you did not design. A reviewer agreed with you. The tests could not see it, because mocks never make you wait. The pipeline sent it to every user at once, with no canary (a small first group of users). We are going to fix the system. Don't send the apology. Help me make it impossible for this to happen again."
 
-She does. By January, Neha owns the analyzer rules that show a build warning for blocking calls in every ParcelPath repository. She also wrote the first load-test gate on the tracking API's pipeline.
+She does. By January, Neha owns the analyzer rules that stop the build at blocking calls in every ParcelPath repository. She also wrote the first load-test gate on the tracking API's pipeline.
 
 > **Watch out!** Do not end an incident review with a person's name. End it with a control (a check that stops the mistake). Without it, the same incident happens next month to another person. Neha is in this track because she made the change. She is never shown as the cause.
 
@@ -239,7 +239,7 @@ Vikram books a room for Friday morning. He invites you, Kavita, Manoj, Sanjay, D
 
 Divya starts. "Retailers loved the delivery window for the hour it was live. Two of them use it in their peak marketing. I need it back before the fifteenth."
 
-Kavita shakes her head. "Not on the tracking API, and not before peak. We almost lost lunch time on Tuesday. I want a change freeze (no new changes) from Monday."
+Kavita shakes her head. "Not on the tracking API, and not before peak. We almost lost lunch time on Tuesday. And I want a change freeze (no new changes) for all of peak week."
 
 Deepak has a number too. "Every service shows green. `booking-api` alone has 2,000 unit tests. On Tuesday, the tracking path passed all of its tests. They will all pass next time too. I no longer know what a green build means."
 
@@ -322,6 +322,12 @@ These are ParcelPath's numbers. All are illustrative unless the table says so:
 
 ### The dates that frame the story
 
+On Friday, Divya looks at the first date. "Support ended in November. But everything still runs. So what has ended?"
+
+"The repairs," you say. "If somebody finds a security hole in .NET 8 tomorrow, for example, nobody fixes it for us."
+
+"Like a parcel without insurance," Divya says. "All is well, until it's lost."
+
 | Date | What it means |
 |---|---|
 | 10 November 2026 | Support ends for .NET 8 and .NET 9. Support for the Azure Functions in-process model ends the same day. .NET 11 is released, as an STS version |
@@ -343,7 +349,7 @@ These are ParcelPath's numbers. All are illustrative unless the table says so:
 - The Observability track adds OpenTelemetry (standard monitoring data) to .NET.
 - The Solution Architect encyclopedia has a hundred answers on the .NET runtime, web APIs and data access.
 
-Each one is right for its own topic. But none of them teaches the platform as one connected thing. This means how the runtime, framework, data layer, Azure SDK, host and pipeline work together in one service that you own.
+Each one is right for its own topic. But none of them teaches the platform as one connected thing: runtime, framework, data layer, Azure SDK, host and pipeline, in one service that you own. For example, one slow lookup at 12:10 touches the runtime's threads, a shared library, a carrier client and the pipeline that released the change.
 
 That is the job of this track. It owns the **.NET how**: which lifetime, which API, which package, which publish option, which credential, which pipeline feature, and why. It does not own the general ideas behind them.
 
@@ -357,9 +363,7 @@ Resilience patterns, caching, identity protocols, observability and schema (data
 
 ## Meet the cast
 
-The same people appear on every page. This table shows each person's role and what they care about.
-
-Each person has one fixed role on every page of this track.
+The same people appear on every page, each with one fixed role. Read the last column first, because it tells you who will argue with whom. For example, Divya wants the delivery window back before peak, and Kavita wants no new change at all.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
@@ -372,6 +376,10 @@ Each person has one fixed role on every page of this track.
 | **Deepak** | Test and quality lead | The 2,000 unit tests with mocks that all passed ([Ch 10](#net-testing)). The quality gates in the pipeline ([Ch 9](#net-azure-devops)) | A green build that means something |
 | **You** | ParcelPath's new principal engineer | Every chapter | Systems where the right way is also the easy way |
 
+"Why does your row have so many chapters?" you ask Manoj.
+
+"Every change goes through my pipelines," Manoj says. "Or around them. That's the problem."
+
 These are the people outside ParcelPath, described by role:
 
 | Who | Role in the story |
@@ -383,9 +391,7 @@ These are the people outside ParcelPath, described by role:
 
 ## The crisis map
 
-Every chapter begins with a problem or a deadline. This section shows all of them in one place.
-
-Every chapter starts with an incident, a problem that almost happened, or a hard deadline. This is the whole map:
+Every chapter starts with an incident, a problem that almost happened, or a hard deadline. Read the third column as a list of phone calls that you don't want to get. For example, chapter 3 is the call from a retailer who sees another retailer's logo.
 
 | Ch | When it surfaces | The crisis | What it forces |
 |---|---|---|---|
@@ -400,6 +406,10 @@ Every chapter starts with an incident, a problem that almost happened, or a hard
 | [9](#net-azure-devops) | Week 1 | An emergency fix reaches production without approval through a classic release | Multi-stage YAML, templates, environments, approvals and checks, workload identity federation, Managed DevOps Pools and secrets |
 | [10](#net-testing) | Week 2 | A new bug passes 2,000 unit tests that use mocks | A test pyramid for services, xUnit v3, MSTest and Microsoft.Testing.Platform, `WebApplicationFactory`, Testcontainers, contract tests, control of flaky (randomly failing) tests and pipeline gates |
 | [I–III](#net-interview-tier1) | Any time | The interviews for ParcelPath's next senior hire, and for yours | Fifty-six questions in three levels, with model answers and the interviewer's next questions |
+
+Neha finds her change in the second row and goes quiet.
+
+"Now look at the column next to it," you say. "Eight rows say week 1. Seven of them have nothing to do with you."
 
 The same problems, in time order:
 
@@ -419,6 +429,10 @@ timeline
 On Friday afternoon, you and Kavita put every finding on one chart. The two axes are your estimates: how much each one could hurt during peak, and how much work it needs to fix. Everything in the top-left quarter gets done before the fifteenth.
 
 Everything on the right waits for January, unless a one-line change can reduce the risk.
+
+Sanjay doesn't like that. "Eleven services with no security fixes, and we wait?"
+
+"We wait with a plan," you say. "A new runtime in peak week could stop the same services that we want to protect."
 
 ```mermaid
 quadrantChart
@@ -445,8 +459,6 @@ quadrantChart
 > **Aha!** The cheapest fixes protected peak the most. Removing a classic release's production rights is one setting. Changing a singleton to scoped is one line. Changing from an SDK base image to a runtime one is one line in a Dockerfile. The .NET 8 upgrade matters more for the whole year than for these two weeks. So it goes in January with a plan, not in peak week with only hope.
 
 ## ParcelPath's .NET estate, before and after
-
-Here you see the systems as they are now, and as they should look later. It makes each problem visible.
 
 This is Friday's whiteboard, made tidy. Every warning sign on it becomes a chapter.
 
@@ -479,7 +491,11 @@ flowchart LR
   ado -.->|"three ways to production"| aca
 ```
 
-Read it as a list of findings:
+Vikram stops at the words "three ways to production". "Which one is the right one?"
+
+"That depends on who you ask," Manoj says. "And that's the finding."
+
+Read it as a list of findings. Three of them aren't in the drawing at all, because nobody draws what is missing:
 
 | Finding | Where you can see it | Chapter |
 |---|---|---|
@@ -527,7 +543,11 @@ flowchart LR
 
 In the January upgrade, the two App Service APIs moved to Container Apps. So the Container Apps box grows from 37 to 39 services. [Chapter 7](#net-hosting-aot) explains why this was right for those two, and why it is not right for every App Service app.
 
-The changes, in one table:
+"One road for everybody," Kavita says. "And if something burns at night?"
+
+"Then the approval comes at night, too," Manoj says. "That costs us some minutes. Since Wednesday, I know what the quick way costs."
+
+The changes, in one table. Start with the row that you know from your own work. For example, "Local development": from three days and a wiki page to under an hour.
 
 | Concern | Before | After | Taught in |
 |---|---|---|---|
@@ -545,7 +565,7 @@ The changes, in one table:
 
 ### The numbers that changed
 
-All these numbers are illustrative. Two weeks of focus plus one January can produce changes like these.
+All these numbers are illustrative. Two weeks of focus plus one January can produce changes like these. For example, the tracking page asked the database 120 questions for one parcel. Now it asks three.
 
 | Measure | Week one | End of January |
 |---|---|---|
@@ -595,7 +615,7 @@ Read it from the top.
 - An Azure SDK client should usually be a singleton, and it signs in with one **credential**.
 - The service is released through one **pipeline** into **environments** that have approvals and checks.
 
-In week one, at least one link broke in every row of that diagram.
+In week one, at least one link broke in every row of that diagram. For example, the wrong logo on Wednesday: a cache with the lifetime singleton held a `DbContext` that should have been scoped.
 
 ### Your first local run, before and after
 
@@ -640,9 +660,7 @@ The fix was to stop blocking, not to add capacity. [Chapter 2](#net-async-memory
 
 ## The 5-step loop
 
-Every chapter teaches in the same order. Knowing the order helps you find things quickly.
-
-Every chapter teaches with the same steps, in the same order:
+Every chapter teaches with the same steps, in the same order. So you can jump. For example, if your design review starts in ten minutes, read only step 3:
 
 ```mermaid
 flowchart LR

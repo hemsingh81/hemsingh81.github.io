@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: How ParcelPath replaced a 40-step wiki page and a three-day laptop setup with one command. Covers what Aspire is in December 2026 (version 17, no longer ".NET Aspire"), the AppHost and its resource model, what happens when you type aspire run, service discovery and configuration injection, service defaults and their production traps, hosting and client integrations for SQL Server, Azure Managed Redis, the Service Bus emulator and other Azure resources, the dashboard on a laptop and on its own, closed-box tests with Aspire.Hosting.Testing, aspire publish and aspire deploy to Container Apps (and why azd is no longer the default), what Aspire is not, and a step-by-step adoption plan for 40 services two weeks before peak.
 ---
 
-Aspire describes a system of many services in code, so you can run and test it on your laptop. This chapter shows how it can cut a new starter's setup time.
+Day one: a new laptop, hot coffee and a wiki page with 40 steps. Day two: everything builds, and nothing runs. Day three: the first parcel on the screen, and a message in the team channel that nobody wants to get. After this page, you can describe a system of many services in code, start it with one command, and say where Aspire must stop.
 
 ## Learning objectives
 
@@ -121,6 +121,8 @@ flowchart LR
 
 On Friday, **Vikram** asked you to look at onboarding "after peak". You asked for an hour now instead. The same problems were slowing the peak work too. Every engineer who changed `tracking-api` spent the first part of each day getting their laptop working again.
 
+"How many engineers use this page?" Vikram asked. "All 70," Manoj said. Vikram moved the next meeting.
+
 **Sanjay** joined because of step 22. The shared access key for the dev Service Bus namespace had been on the wiki for 14 months. Every contractor with wiki access could read it.
 
 ```mermaid
@@ -221,7 +223,9 @@ Here is what happened to the wiki's manual tasks after the recipe existed:
 
 Aspire no longer follows the .NET release schedule. Microsoft describes about one major release a year, minor releases during the year and patch releases between them. For ParcelPath, the AppHost packages, the CLI and any client integrations need an update every couple of months to stay supported.
 
-That is a job for the platform team, not a task for every team.
+"So I get a second calendar," Manoj said. "Who pays for that time?"
+
+"Forty services on a version without support cost more," you said. The platform team took the job, so not every team has to do it.
 
 > **Where this stops:** every version number in this table is good for months, not years. These things stay true: only the latest is supported, Aspire's own packages need at least .NET 10, and local resources need a container runtime. Write versions in files (the tool install line, the package references). Never write them in a wiki sentence, which will quietly go out of date like the 40 steps did.
 
@@ -303,7 +307,9 @@ flowchart LR
 
 *Twelve resources. Every arrow is a line of reviewed code, not a paragraph on a wiki.*
 
-The example is the wiki itself. Each of the worst steps became one line, or nothing at all:
+Neha read the new file and searched for step 22. "Where do I paste the key?"
+
+"You don't," you said. "There's no key any more." Each of the worst steps became one line, or nothing at all:
 
 | Old wiki step | In the AppHost |
 |---|---|
@@ -554,7 +560,7 @@ You can use either half without the other. A service can take a plain connection
 
 `aspire add <name>` adds a hosting integration to the AppHost, for example `aspire add azure-appcontainers`.
 
-The example is the Service Bus pair, on a laptop and in Azure:
+Compare the Service Bus pair on a laptop and in Azure. The last row is the surprise:
 
 | | Laptop (`aspire run`) | Azure (`aspire deploy`) |
 |---|---|---|
@@ -657,6 +663,8 @@ Container Apps also has its own Aspire dashboard option for the whole environmen
 The `Aspire.Hosting.Testing` package starts your real AppHost inside a test: containers, emulators and service processes, with random ports. Then it gives you `HttpClient`s and connection strings to talk to it. You start with `DistributedApplicationTestingBuilder.CreateAsync<Projects.ParcelPath_AppHost>()`.
 
 It is a **closed-box** test. The services run in separate processes. So you cannot replace a DI registration or fake a class inside them. You can change their behaviour only through settings and environment variables. You can watch them only from outside: HTTP, the database, the broker and telemetry.
+
+Deepak wanted to replace the carrier's answer inside `booking-api`. "Not here," Kavita said. "Change the stub outside. What's inside the service stays closed." For example, the stub can answer "no van today", and the test checks what the API makes of it.
 
 ```mermaid
 sequenceDiagram
@@ -823,7 +831,7 @@ The written decision says:
 
 ### What Aspire is not
 
-**In plain English:** people are usually disappointed with Aspire because they ask it to do a job that belongs to something else. This list shows that "something else".
+**In plain English:** people are usually disappointed with Aspire because they ask it to do a job that belongs to something else. For example, they ask it to restart a service at night. That's the job of Container Apps.
 
 ```mermaid
 mindmap
@@ -855,9 +863,11 @@ mindmap
 
 ## Boundaries, trade-offs and anti-patterns
 
-This section says when Aspire helps, when it doesn't, and what it costs to keep.
+The question isn't whether Aspire is good. It's which job you give it, and who looks after it next year.
 
 ### When to use it
+
+"My service has one database and nothing else," a developer said in the channel. "Do I need this too?" Kavita answered: "No. You need it when your morning starts with three terminals."
 
 - **Any system with more than two parts that developers run on their laptops.** The AppHost is the runnable description you did not have.
 - **Faster onboarding and daily work** (code, run, check). One command, one dashboard, generated local secrets, persistent containers.
@@ -868,7 +878,11 @@ This section says when Aspire helps, when it doesn't, and what it costs to keep.
 
 ### When NOT to use it
 
-- **As a second, unofficial way to production** next to a pipeline that the platform team owns. Choose one source of truth for each environment.
+The first wish came the same week. "It starts seven services with one command," Neha said. "Then let's start all 40!"
+
+"On which laptop?" Manoj asked. Someone who works on labels doesn't need the invoices running next to them.
+
+- **As a second, unofficial way to production** next to a pipeline that the platform team owns. Choose one source of truth for each environment. For example, if both can change `booking-api`, nobody knows on Friday evening which version is live.
 - **One AppHost for all 40 services.** Laptops will be very slow, and every change to the AppHost affects everyone. Use one AppHost for each business area, plus stubs for the rest.
 - **Copying the ServiceDefaults template into each service.** The copies become different. Make it a package.
 - **The template's health addresses in production as they are.** They exist only in Development. Plan probes on purpose.
@@ -878,6 +892,8 @@ This section says when Aspire helps, when it doesn't, and what it costs to keep.
 - **Staying on an old Aspire release "for stability".** Only the latest release is supported.
 
 ### Hard boundaries and costs
+
+The start is quick, so these costs are easy to forget. For example, an AppHost that nobody updates for a year still starts. It just has no support any more.
 
 - **Support window**: only the latest release. So plan time for regular upgrades (AppHosts, ServiceDefaults package, client integrations, CLI on build machines).
 - **.NET 10 is the minimum** for Aspire 17's C# AppHosts and library packages. Aspire can run older services, but they cannot use Aspire client integrations.
@@ -1038,6 +1054,8 @@ Notes for reviewers:
 
 ### Template 2: the packaged service defaults
 
+"It's one file. Why don't I just copy it?" Neha asked. "Copy it 40 times," Manoj said, "and then change the health path in all of them."
+
 `ParcelPath.ServiceDefaults` is an internal NuGet package built from the Aspire template, with three changes on purpose:
 
 - probes work in every environment, on paths that the ingress does not expose;
@@ -1121,7 +1139,7 @@ Problems: #platform-help, not the wiki.
 
 ### Template 4: the adoption plan for 40 services
 
-Adding Aspire to an existing system of 40 services is mostly a question of order. ParcelPath ranked services by two things. How hard are they to run locally today? How risky is any change to them during peak?
+Adding Aspire to an existing system of 40 services is mostly a question of order. ParcelPath ranked services by two things. How hard are they to run locally today? How risky is any change to them during peak? For example, `label-print` took messages from the shared queue. In an AppHost it takes only its own, and no customer sees the change.
 
 ```mermaid
 quadrantChart
@@ -1316,7 +1334,7 @@ If you want to test a file-based one, check the current docs. Method names such 
 
 ### 4. Slice tests in Azure DevOps
 
-Microsoft-hosted Ubuntu build machines have Docker, so the slice tests run on every pull request that changes the tracking slice. Manoj's template fixes the CLI version. It does not send an install script straight into a shell. This keeps the supply chain (everything that goes into your software) reviewable ([Secure SDLC and incident response](#sec-devsecops)).
+Microsoft-hosted Ubuntu build machines have Docker, so the slice tests run on every pull request that changes the tracking slice. Manoj's template fixes the CLI version. It does not send an install script straight into a shell. "I want to read what we install," Sanjay said, "before it runs." This keeps the supply chain (everything that goes into your software) reviewable ([Secure SDLC and incident response](#sec-devsecops)).
 
 ```yaml
 # templates/aspire-slice-tests.yml (shape only)
@@ -1387,6 +1405,8 @@ dotnet run --project "src/$APP_PROJECT"
 That works because both apps already use the OpenTelemetry SDK through the Azure Monitor distro, which also sends OTLP when set up to. Without an SDK, the environment variables do nothing.
 
 ### Production checklist
+
+Start with the second-last line, the named owner. Without that person, the other ticks are true only until spring.
 
 - [ ] One AppHost for each business area. No AppHost tries to run all 40 services.
 - [ ] Resource names match the setting names that services already read, or are mapped clearly.

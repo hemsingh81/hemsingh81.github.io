@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: A carrier slowed down in peak week at ParcelPath. The results were a 64-fold retry storm, SNAT exhaustion (no outgoing ports left) on App Service and 41 duplicate slot bookings. This page shows how that became one written client contract per dependency. Topics: HttpClient and SocketsHttpHandler lifetimes; IHttpClientFactory, named and typed clients; the standard resilience handler's real defaults and validation rules; Retry-After and 429s; retry budgets; idempotency per operation; hedging; HybridCache and its per-instance stampede protection; output caching for the public tracking endpoint; and Azure Managed Redis underneath.
 ---
 
-This chapter is about calling other services over HTTP. It shows how one slow partner stays a small problem instead of taking your service down.
+A man calls the doctor's office. Nobody answers, so he calls again, and again, every ten seconds. Now the line is busy for everybody, and he's angry that nobody picks up. Software does the same, only faster. After this chapter, you can write HTTP calls that wait, stop and try again politely, so one slow partner stays a small problem.
 
 ## Learning objectives
 
@@ -77,17 +77,15 @@ ParcelPath's rule after this chapter: **every outgoing dependency has a written 
 
 ## The night the carriers slowed down
 
-This story shows a slow carrier causing trouble in the booking service. It counts how one tap became many calls.
-
 At 19:20 on the first evening of peak week, Divya's laptop made a sound. It was an email from a retailer's operations desk. The subject was in capital letters: TWO DRIVERS BOOKED FOR ONE PARCEL.
 
-Three desks away, Manoj was looking at a box on App Service's diagnostics page that he had never seen red before. Carrier A had been slow for forty minutes. Nobody at ParcelPath had changed any code that week.
+"Two drivers for one parcel? Then who booked the second one?" Divya asked. Nobody answered. Three desks away, Manoj was looking at a box on App Service's diagnostics page that he had never seen red before. Carrier A had been slow for forty minutes. Nobody at ParcelPath had changed any code that week.
 
 To see how a slow partner led to double bookings and dead sockets, start with what was running.
 
 ### What ParcelPath was running
 
-On Thursday 4 December, two lines on Vikram's list were about outgoing HTTP: "retries without a budget" and "`new HttpClient()` in two services". The tracking path was fixed before the change freeze (no changes allowed) for peak began on Monday 8 December.
+On Friday 4 December, two lines on Vikram's list were about outgoing HTTP: "retries without a budget" and "`new HttpClient()` in two services". The tracking path was fixed before the change freeze (no changes allowed) began with peak week on Tuesday 15 December.
 
 Kavita's team changed `tracking-api`'s call for the carrier ETA (estimated arrival time). It got an 800 ms timeout per attempt, a 250 ms deadline of its own and a cached ETA as a fallback. This was part of the [Ch 2](#net-async-memory) clean-up.
 
@@ -164,7 +162,7 @@ The tracking page stayed up. `tracking-api`'s p99 stayed under 300 ms all evenin
 
 ### 19:05: the booking service runs out of ports
 
-At 19:05, `booking-api` started throwing `SocketException` on calls to the gateway. Calls failed after a few seconds, even when the gateway would have answered. **Manoj** opened App Service's *Diagnose and solve problems* page. The SNAT port exhaustion check was red on every instance.
+At 19:05, `booking-api` started throwing `SocketException` on calls to the gateway. "Is the gateway down?" asked Neha. It wasn't. The calls never got out of the house. **Manoj** opened App Service's *Diagnose and solve problems* page. The SNAT port exhaustion check was red on every instance.
 
 Here is what happened, in simple steps:
 
@@ -248,7 +246,7 @@ It was peak week and the freeze was on. So every change had to be small and go t
 
 ## How it works under the hood
 
-You start with connections, then timeouts and retries, then caching.
+The order is the order of that evening: first the connections that ran out, then the waiting and the retries, then the calls that nobody needed to make.
 
 > [!IMPORTANT]
 > In each chain of calls, give only one layer the job of retrying.
@@ -261,7 +259,7 @@ Think of a taxi stand outside a station. Each taxi is a **TCP connection** that 
 
 The **dispatcher** who sends people to taxis is the handler, `SocketsHttpHandler`. An `HttpClient` is only a booking form that hands passengers to a dispatcher.
 
-Creating a client for each call is like building a new stand, hiring a dispatcher and ordering new taxis for every passenger. Then you scrap them all when the passenger arrives. Where this comparison fails: a taxi carries one passenger at a time, and so does an HTTP/1.1 connection.
+"But `HttpClient` has a `Dispose`, so I dispose it," says Neha. "That's clean code, no?" It looks clean. But a client for each call is like building a new stand, hiring a dispatcher and ordering new taxis for every passenger. Then you scrap them all when the passenger arrives. Where this comparison fails: a taxi carries one passenger at a time, and so does an HTTP/1.1 connection.
 
 An HTTP/2 connection carries many requests at once, so one "taxi" can serve a whole queue.
 
@@ -308,7 +306,7 @@ If each `new HttpClient()` has its own handler, each call does a DNS lookup, a T
 1. **`TIME_WAIT`.** The side that closes a TCP connection first keeps the socket in `TIME_WAIT` for a while, usually about 60 seconds on Linux. With hundreds of closes a second, you hold tens of thousands of dead sockets. In the end the operating system runs out of temporary ports, and you see `SocketException` while CPU is at 20%.
 2. **SNAT.** In Azure, outgoing connections to public IPs have their source address translated (SNAT). On shared App Service, each instance has a small, fixed SNAT allowance. A port is reused for the same destination IP and port only after its connection has closed and a waiting time has passed. Constantly opening new connections uses up that allowance far faster than reusing pooled ones.
 
-The cure for both is the same: **reuse connections.** A shared pool keeps a few long-lived connections per carrier and sends thousands of requests through them. On App Service, add a **NAT Gateway** when you truly need more outgoing connections at once. Do not use it to hide a client-per-call bug.
+"CPU is at 20%, so the machine is fine," a developer had said that evening. Manoj now has an answer: "A phone with no free line is also not hot." The cure for both is the same: **reuse connections.** A shared pool keeps a few long-lived connections per carrier and sends thousands of requests through them. On App Service, add a **NAT Gateway** when you truly need more outgoing connections at once. Do not use it to hide a client-per-call bug.
 
 The 15 December numbers, roughly (illustrative):
 
@@ -378,14 +376,14 @@ The static client is your own car: always there, but you must arrange its servic
 
 > **Watch out!** Learn says to avoid `IHttpClientFactory` if your client relies on **cookies**. Pooled handlers share their `CookieContainer`. So cookies can leak between unrelated callers, and all cookies are lost when the handler is replaced. ParcelPath's one integration that uses cookies, a scraper for an old retailer website, keeps its own long-lived client.
 
-> **Boundary check:** all three lifetimes fix constant reconnecting and old DNS. None of them limits how many requests you send, or how long each one waits. The next few sections do that.
+> **Boundary check:** all three lifetimes fix constant reconnecting and old DNS. None of them limits how many requests you send, or how long each one waits. For example, a perfect pool still waits 8 seconds for a carrier that needs 8 seconds. The next few sections do that.
 
 ### Named clients, typed clients and the singleton trap
 
-**In plain English:** a named client is a recipe you look up by a name. A typed client is a small class that wraps one dependency, with the recipe attached. The factory builds either one. Trouble starts only when something keeps one for ever.
+**In plain English:** a named client is a recipe you look up by a name. A typed client is a small class that wraps one dependency, with the recipe attached. The factory builds either one. Trouble starts only when something keeps one for ever. "So the class is right, and the owner is wrong?" asks Neha. Exactly that.
 
 - **Named clients** are set up under a string name and created with `factory.CreateClient("carrier-a")`. They help when one class needs several clients with different settings. Do not build the names from user input, because each name gets its own handler and pool.
-- **Typed clients** are classes that take an `HttpClient` in their constructor, such as `CarrierAClient`. `AddHttpClient<CarrierAClient>()` registers them as **transient**, and each one gets a new client over the pooled handler. They are the best default: one class per dependency, with base address, headers, timeouts and resilience in one registration.
+- **Typed clients** are classes that take an `HttpClient` in their constructor, such as `CarrierAClient`. `AddHttpClient<CarrierAClient>()` registers them as **transient**, and each one gets a new client over the pooled handler. They are the best default: one class per dependency, with base address, headers, timeouts and resilience in one registration. For example, when Carrier A changes its address, you change one line and not twelve.
 - **The singleton trap.** A typed client injected into a singleton is created once and never replaced. It escapes the factory's replacement cycle and keeps the handler it got at start-up. That is the same DNS problem as a simple static client. Either inject `IHttpClientFactory` and create clients when needed, or give the client a `SocketsHttpHandler` with `PooledConnectionLifetime`.
 
 > **Watch out!** Handlers run in **their own DI scope**, which lasts as long as the handler, not the incoming request. A `DelegatingHandler` that takes a scoped service, such as the current retailer's context, can give that context to a different request two minutes later. Read request data from the `HttpRequestMessage` or an `IHttpContextAccessor` at the moment of sending. Never store it in a handler field. This is the outgoing version of the captured-scope bug in [Ch 3 · ASP.NET Core minimal APIs, middleware and DI](#net-aspnetcore).
@@ -651,7 +649,7 @@ The hard case is a **timeout on a call that is not safe to repeat**. A timeout d
 
 A cancelled HTTP request may already be running on the carrier's server, so the losing request still costs them work.
 
-It helps with **tail latency** (the few very slow requests) on a dependency that is otherwise healthy. One example is a GC (memory clean-up) pause on one carrier server or one slow replica.
+"Two calls at once? We just learned not to do that!" says Neha. Kavita agrees, almost: "Not when they're drowning. Only when they're fine, and one answer got stuck." So it helps with **tail latency** (the few very slow requests) on a dependency that is otherwise healthy. One example is a GC (memory clean-up) pause on one carrier server or one slow replica.
 
 `AddStandardHedgingHandler()` chains:
 
@@ -828,9 +826,11 @@ The cache design itself (tiers, clustering policy, eviction, saving to disk) is 
 
 ## Boundaries, trade-offs and anti-patterns
 
-This section helps you pick a tool, and warns you when not to use it.
+Every tool here can also make a bad evening worse. For example, a retry helps with one lost call, and hurts when the carrier is already too busy.
 
 ### When to use what
+
+"Seven tools," says Divya. "Which one do I pay for first?" Kavita needs no time for this one: "The timeout. Without it, none of the others gets a chance." It comes with the standard resilience handler.
 
 - **`IHttpClientFactory` with typed clients** for every outgoing HTTP dependency in an ASP.NET Core or worker service. One typed client per dependency, with its settings in one place.
 - **A static `HttpClient` on `SocketsHttpHandler` with `PooledConnectionLifetime`** in libraries, command-line tools, Azure Functions helpers without DI, and anywhere a factory is too much.
@@ -843,7 +843,7 @@ This section helps you pick a tool, and warns you when not to use it.
 ### When NOT to use them
 
 - **A new client for each call**, anywhere, ever. Not even "only in this helper".
-- **Retries at several layers** of the same call chain, or retries without jitter.
+- **Retries at several layers** of the same call chain, or retries without jitter. For example, 1,000 clients that all wait exactly 2 seconds come back at the same moment.
 - **Retries on operations that are not safe to repeat**, without a key the other side respects, or a check-then-retry step.
 - **Hedging** on writes, during overload, or against a dependency that limits you tightly.
 - **A typed client captured in a singleton** without `PooledConnectionLifetime`.
@@ -874,11 +874,11 @@ This section helps you pick a tool, and warns you when not to use it.
 
 ## Templates, formulas and runbooks
 
-These help you write down each client's rules, check how retries multiply, and fix socket problems.
+The first template is a promise on paper, the second is a small sum, and the runbook is for the evening when the box is red.
 
 ### Template 1: the client contract
 
-Every outgoing dependency at ParcelPath now has one of these contracts. It is saved in the calling service's repository next to the typed client. Manoj's pipeline template fails the build if a typed client has none ([Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops) shows the check).
+Every outgoing dependency at ParcelPath now has one of these contracts. "Who fills in the line about what users see?" asks Neha. "I do," says Divya. "It's the only line that my retailers will ever notice." The contract is saved in the calling service's repository next to the typed client. Manoj's pipeline template fails the build if a typed client has none ([Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops) shows the check).
 
 ```yaml
 # client-contracts/carrier-a.yaml
@@ -992,7 +992,7 @@ Each replica adds a few as keys expire. That is well inside the contracts. Witho
 
 ### KQL: who is calling the carrier, and how often do they retry?
 
-Application Insights records each outgoing HTTP attempt as a dependency. A retry storm shows up as more dependency calls than incoming requests, grouped by the operation that caused them. The KQL chapter in the Observability and SRE track goes deeper ([#sre-kql](#sre-kql)).
+"Can we see the 64 without a whiteboard?" asks Vikram. Yes. Application Insights records each outgoing HTTP attempt as a dependency. A retry storm shows up as more dependency calls than incoming requests, grouped by the operation that caused them. The KQL chapter in the Observability and SRE track goes deeper ([#sre-kql](#sre-kql)).
 
 ```kusto
 // Attempts per user operation to Carrier A, last hour
@@ -1017,7 +1017,7 @@ On 15 December this query would have shown `carrier-gateway` with an average of 
 
 ## Azure and code implementation
 
-Here you see typed clients, rate limits, safe booking, hedging, caching and fault tests in code.
+Short of time? Read section 4 first. It's the code that ends the second driver at the door.
 
 > [!CAUTION]
 > By default, retry applies to every HTTP method, including `POST`. A retried booking can happen twice.
@@ -1156,7 +1156,7 @@ public static class CarrierBLabels
 
 ### 3. Honouring the contract: a token-bucket limiter and a simple retry budget
 
-The standard handler's first strategy is a **concurrency** limiter, with 1,000 permits by default. Carrier A's contract is a **rate** (requests per second). So `carrier-gateway` uses a token bucket instead. It also adds its own retry budget, until ParcelPath is willing to depend on the experimental `RetryBudget`.
+The standard handler's first strategy is a **concurrency** limiter, with 1,000 permits by default. It counts how many people are in the shop. Carrier A's contract is a **rate** (requests per second): how many come through the door. So `carrier-gateway` uses a token bucket instead. It also adds its own retry budget, until ParcelPath is willing to depend on the experimental `RetryBudget`.
 
 ```csharp
 using System.Threading.RateLimiting;
@@ -1411,7 +1411,7 @@ The test Sanjay asked for runs with the integration tests. It calls the endpoint
 
 ### 8. Proving it before peak: fault injection in tests
 
-**Deepak** wanted a test to fail if any claim above stopped being true. There are two layers:
+"All our fake carriers are friendly," said **Deepak** after the review. "They answer at once and never say no." So now there is an unfriendly one. A test must fail if any claim above stops being true. There are two layers:
 
 1. **Integration tests with a fake carrier.** A `WebApplicationFactory` test host replaces Carrier A's base address with a local stub (fake server). The stub can be made slow, full of 429s or unreliable. The tests check that:
   - one slot read causes at most 2 carrier calls, and one booking at most 1 `POST` per idempotency key;
@@ -1449,7 +1449,7 @@ Polly v8 sends out metrics on the **`Polly`** meter:
 - `resilience.polly.strategy.attempt.duration`: for each attempt, with `attempt.number` and `attempt.handled`;
 - `resilience.polly.pipeline.duration`.
 
-ParcelPath adds the `Polly` meter to its OpenTelemetry setup, next to the HTTP client instrumentation. It builds three alerts per carrier: breaker opened, 429 rate above 1% for 5 minutes, and average attempts per operation above 1.2.
+ParcelPath adds the `Polly` meter to its OpenTelemetry setup, next to the HTTP client instrumentation. "Ring before the retailer does," is Divya's only wish. So the team builds three alerts per carrier: breaker opened, 429 rate above 1% for 5 minutes, and average attempts per operation above 1.2.
 
 ```csharp
 builder.Services.AddOpenTelemetry()
@@ -1481,7 +1481,7 @@ builder.Services.AddOpenTelemetry()
 
 ## War stories
 
-These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
+In all three stories, the settings looked careful on paper. Look for the number that nobody had checked.
 
 > **War story:** *The 64-fold evening.* This is ParcelPath's own 15 December, the first evening of peak week. A national carrier slowed from about 400 ms to 8 seconds. Three layers each made a sensible retry choice, and one of them knew nothing about `Retry-After`. The result was up to 64 calls per booking tap to a partner that was already struggling. A four-year-old `new HttpClient()` in an App Service app turned the slowness into SNAT exhaustion, and blind `POST` retries booked 41 duplicate delivery slots. The tracking path, fixed a week earlier with a short deadline and a cached fallback, kept its p99 all evening. **Lesson:** retries belong to the whole call chain, not to one client. Name one owner, budget the rest, and give every `POST` a plan for being repeated.
 

@@ -1,32 +1,40 @@
 LabFilm.kit("net-story", `
-# net-story | 🦷 | The dentist / who only waits
-@title 🦷 💺
-- The waiting room is full. But inside, the dentist's drill is silent. What's he doing? {hop 2}
+# net-story | 🧂 | Salt in the cake. / Who was it?
+@title 🍰 🧂 ❓
+- The cake is salty. Do you look for the cook, or for the jar? {hop 2}
+@scene office | Vikram, CTO ; Divya, product manager
+- It's Arjun's first day. 12:14, and Divya's phone rings. {sign 📞 12:14}
+Divya: A big fashion shop. Their parcel page shows nothing! {hop divya}
+Vikram: Only one shop?
+Divya: Five now. And peak week starts in 14 days. {sign 📞📞📞📞📞 Five shops}
+@map a 👥 Shoppers > b 🧑‍🔧 Workers > c 🚚 Carrier
+- This morning, one small change went live. The page asks the carrier now. {a>b where?} {b>c when?}
+- And each worker stands there until the answer comes. {hot b}
+- At lunch, they all stand there. {no b} {num 14 | seconds for one page}
+@scene desk | Neha, developer ; Arjun, principal engineer
+- Three o'clock. The page is quick again. Neha has written a sorry letter. {look neha}
+Neha: It was my change. Should I stay away in peak week? {dark}
+Arjun: A colleague said yes to it. 31 tests said yes. What warned you? {dark off}
+Neha: Nothing. {sign ⚠️ No warning}
 @stall
-r: My first day at ParcelPath. At lunch time, the tracking page needed 14 seconds. {sign 🐌 14 seconds}
-j: Then the computer was working too hard!
-r: No. The processor was only 18 percent busy. {sign 😌 Only 18% busy}
-p: My dentist gives the injection. Then he stands there until my tooth sleeps. {table 🦷💉}
-p: Outside, ten people hold their cheeks!
-@map a 👥 Requests > b 🧑‍🔧 Workers > c 🚚 Carrier
-- Each request needs a worker. The worker calls a delivery company. {a>b where?} {b>c ask}
-- A new piece of code made him stand and wait for the answer. {hot b} {sign He stands and waits}
-- Soon all workers were waiting. New requests stood in a queue. {no b} {num 14 | seconds for one answer}
-@compare 📊 The graphs | 🪑 The queue
-- Waiting needs no power. So the graphs looked calm. {left Processor: calm} {left Memory: normal}
-- But thousands stood in a queue that nobody watched. {right Thousands waiting} {right On no graph}
-@decide The service is quick again | 🩹
-- Now you. The old version is back, and all is calm. What comes next?
-A Find who did it = Then people hide their mistakes. B is better: fix the system.
-B* Build a check that stops it = Good choice! The next person can't make the same mistake.
-C Nothing, it works again = Until the busy week comes. B is better: build a check that stops it.
-@place 1 | 🧍 Stand and wait | +🔔 Call me | +📊 Show the queue
-- The better way: the worker serves others until the answer comes. {show 2} {no 1} {ok 2}
-- And put the queue on a graph. It costs a little work, once. {show 3}
-- Waiting can look like resting. So watch the queue. {rule Waiting looks like resting. | So watch the queue.}
-@lesson 🦷 | Calm isn't always healthy. | Fix the system, not the person. | Next patient, please!
-r: A calm processor can hide a long queue.
-j: And we fix the system, not the person.
-p: I told my dentist: my tooth sleeps alone. Please look at the others! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: My cake was salty once. Two jars, and no label! {table 🧂🍚}
+p: I kept the cook, and wrote "salt" on the jar.
+@decide All is calm again. What comes next? | 🩹
+- Now you. The old version is back. What do you do now?
+A Find who did it = Then people hide their mistakes. B is better: build a check.
+B* Build a check = Good choice! It warns the next person in time.
+C Nothing, it works = Until peak week comes. B is better: build a check.
+@bars Problems in week one | All of them = 14 = 14 | +Hidden until live = 1 = 1
+- They count the problems of that week. 14! {hot 1}
+- And only one of them could hide until it was live. {show 2} {hot 2}
+- A check finds the others earlier. {rule End with a check, | not with a name.}
+@scene desk | Neha, developer ; Arjun, principal engineer
+Neha: January, and the build says no to a line like mine! {sign 🛑 This line waits!}
+Arjun: And who wrote that check?
+Neha: I did. {hop neha}
+@lesson 🧂 | Don't look for a name. | Build a check that warns in time. | Write "salt" on the jar
+r: Don't end with a name.
+j: End with a check that warns the next person.
+p: Same cook, new cake. And today it's sweet! {hop thing}
+- On the page, one graph says that all is fine. Find out why it's wrong.
 `);

@@ -1,31 +1,38 @@
 LabFilm.kit("net-aspnetcore", `
 # net-aspnetcore | 🪥 | One toothbrush / for the whole hotel
 @title 🏨 🪥
-- A hotel shares the pool with all guests. But not the toothbrush. Why does software forget this? {hop 2}
+- In a hotel, all guests share the lift. But please, not the toothbrush! {hop 2}
+@scene desk | Divya, product manager ; Sanjay, security engineer
+- The phone rings. A shop for homeware is very angry. {sign 📞 10:05, a retailer calls}
+Divya: Their customers see the logo of a sports shop! {sign 🏷️ The wrong logo}
+Sanjay: Is it only the logo? {look sanjay}
+Divya: No. The address for returns is wrong, too. {sign 📦 The wrong address, too}
+Sanjay: How many pages show this, right now? {sign ❓ How many pages?}
+- Nobody knows. {dark}
 @stall
-r: One morning, a homeware shop's tracking page showed a sports shop's logo. {sign 🏷️ The wrong logo!}
-r: Even the address for returns was wrong. {sign 📦 The wrong address, too}
-j: So somebody typed in the wrong logo?
-r: No. One line of code had changed how long an object lives.
-p: In a hotel, the pool is for all. The toothbrush is for one guest. {table 🏊🪥}
-@place 🏊 Singleton | 🪥 Scoped
-- A singleton is one object for the whole app. Everybody shares it. {hot 1} {bubble 1 For everybody}
-- A scoped object is made for one request, then thrown away. {cool 1} {hot 2} {bubble 2 For one request}
-@map a 🏬 Shop one > c 🏊 Shared cache > d 🪥 Database link ; b 🏟️ Shop two > c
-- Here, the shared cache kept a database link that was made for one request. {hot c} {c>d keeps it}
-- So shop two's data came back to shop one. {b>c my logo} {c>a wrong logo} {no a}
-@decide The one line is repaired | 🔧
+r: In October, one line of code made this service much faster. {sign ⚡ Fast, thanks to one line}
+r: But now, all shops used one object. It was made for one request.
+p: One toothbrush, for the whole hotel! {table 🏨🪥}
+@map a 🏬 Shop one > c 🧺 Shared cache > d 🪥 One session ; b 🏟️ Shop two > c
+- Two shops ask in the same moment. {a>c my logo?} {b>c my logo?}
+- Both questions go through the same database session. {hot d} {c>d whose?}
+- And shop one gets the logo of shop two. {c>a wrong logo} {no a}
+@scene office | Neha, developer ; Deepak, test lead ; Manoj, platform lead
+Neha: How did this pass every test for two months? {sign ✅ Two months, all green}
+Deepak: My tests asked for one shop at a time. {look deepak}
+Manoj: And the automatic check was off. Everywhere. {sign 🔕 The check was off}
+@decide The line is repaired. What about the next one? | 🔧
 - Now you. How do you stop the next mistake like this?
-A* Automatic checks at the start = Good choice! The app checks all lifetimes, and a bad one stops the start.
-B Tell reviewers to look harder = Even good reviewers miss one line. A is better: automatic checks never get tired.
-C Make everything a singleton = Then even more is shared. A is better: automatic checks at the start.
-@compare 🔎 Checks see | 🙈 Checks miss
-- By default, this check runs only in Development. Turn it on everywhere. {left Wrong lifetimes} {left In every environment}
-- It can't see everything. So write a test with two shops at once. {right Some hidden sharing} {right So test two shops}
-- Depend only on things that live as long as you. {rule Depend only on things | that live as long as you.}
-@lesson 🪥 | Know how long it lives. | Let the app check at the start. | Not the toothbrush!
+A* The app checks itself at start = Good choice! A wrong mix stops the start, before any shop sees it.
+B Reviewers look harder = Two people looked, and both said yes. A is better: a check never gets tired.
+C Share nothing any more = Then every request asks the database again. A is better: check it, and share what's safe.
+@place 🛗 For everybody | 🪥 For one request
+- Share what never changes. What belongs to one request ends with it. {ok 1} {hot 2}
+- The check sees a lot, but not all. So Deepak now tests two shops at once. {sign 🏬🏟️ Two shops at once}
+- Ask how long each thing lives. {rule Share what never changes. | Keep the rest for one.}
+@lesson 🪥 | Know how long it lives. | Let the app check at every start. | Not the toothbrush!
 r: For each object, ask how long it lives.
-j: And let the app check it at every start.
-p: Share the pool, share the garden. But please, bring your own toothbrush! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: And let the app check it, everywhere.
+p: Share the lift, share the garden. But bring your own toothbrush! {hop thing}
+- On the page, you see the three milliseconds that mixed two shops.
 `);

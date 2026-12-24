@@ -1,32 +1,38 @@
 LabFilm.kit("net-azure-devops", `
-# net-azure-devops | 💯 | My own exam, / my own marks
+# net-azure-devops | 💯 | I marked my own exam. / Full marks!
 @title 📝 💯
-- A pupil writes an exam. Then he marks it himself. Full marks, every time! {hop 2}
+- A pupil writes an exam. Then he marks it himself. What a surprise! {hop 2}
+@place 1 | 🚧 The gate | +🚪 Side door
+- Every change goes through the gate. Two people must say yes. {bubble 1 Two yeses?}
+- And there's a side door. Everybody knows it. Nobody mentions it. {show 2}
+@time 16:18 🔧 Repair | +16:40 🏭 Live | +17:20 👀 Seen
+- One afternoon, a small repair is ready. {hot 1}
+- At 16:40 it's live. Nobody was asked. {show 2}
+- At 17:20, Manoj looks at a list by chance. {show 3}
+@scene office night | Manoj, platform lead ; Sanjay, security engineer
+Manoj: Who said yes to this one? {sign 📋 No name, no yes}
+Sanjay: Nobody. It took the side door. Our own wiki shows the way.
+Manoj: But no changes without two people! That's the rule.
+Sanjay: The rule is in a calendar. Can a calendar hold a door? {look sanjay}
+- The repair was good. The next one may not be. {dark}
 @stall
-r: At ParcelPath, no changes were allowed before the busy weeks. It was called the freeze. {sign ❄️ Freeze!}
-r: Then, at 16:40, a change went to production. Nobody was asked. {sign 16:40 a change went live}
-j: But there was a rule!
-r: Yes, in a calendar invite. A calendar can't stop anything. {sign 📅 The rule was only a note}
-p: In my school, the teacher kept the red pen. Never the pupil. {table 📝🖍️}
-@map a 🧑‍💻 Developer > b 📜 Pipeline > c 🚧 Gate > d 🏭 Production
-- A pipeline is a list of steps that brings code to production. {a>b code}
-- The steps live in Git, and people review them like code. {hot b} {sign Steps: in Git}
-- But the gate stands at production. Only the owners of production can change it. {cool b} {hot c} {sign Gate: with the owners}
-@decide Where does the approval live? | 🚧
-- Now you. You want an approval before production. Where do you put it?
-A In the pipeline file = Whoever edits the file can take it out. B is better: put it on production itself.
-B* On production itself = Good choice! Editing the pipeline doesn't touch the gate.
-C In a friendly message = A message can't stop a run. B is better: put it on production itself.
-@map a 📜 Pipeline > b ❄️ Freeze check > c 🏭 Production ; b > +d 🚑 Emergency
-- Now the freeze is a real check. It says no, and the run stops. {a>b may I?} {no b}
-- For an urgent fix there's an emergency path. It's written down each time. {show d} {b>d recorded}
-@compare 🚧 It helps | 🧾 It costs
-- Everybody uses one road, and the rules hold. {left One road for all} {left Rules that hold}
-- The price: moving old pipelines is work. So they did it after the busy weeks. {right Moving takes time} {right Not before the rush}
-- Put the gate where the pipeline can't change it. {rule Put the gate where | the pipeline can't change it.}
-@lesson 💯 | Steps in Git. | Gates with the owners. | Who holds the red pen?
-r: Keep the steps in Git, where all can read them.
-j: And keep the gate with the owners of production.
-p: I marked my own exam once. I was the best in the class! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+r: And whoever could edit the release could also switch off the gate.
+p: Like me at school! I wrote the exam, and I had the red pen. {table 📝🖍️}
+@decide You want two people to say yes | 🚧
+- Now you. Where do you put this gate?
+A* On production itself = Good choice! Whoever edits the steps can't touch the gate.
+B In the file with the steps = Whoever edits the file can take it out. A is better: put it on production.
+C In a friendly message = A message can't stop anything. A is better: put it on production.
+@map a 📜 Pipeline > b 🚧 Gate > c 🏭 Production
+- The pipeline is the list of steps to production. The team can change it. {hot a} {a>b code}
+- But the gate belongs to the owners of production. {cool a} {hot b}
+@scene control | Divya, product manager ; Manoj, platform lead
+Divya: It's urgent! Can we take the side door? {sign 🚑 Urgent!}
+Manoj: It's gone. But two people are looking right now. {look manoj}
+- It goes live, with two names next to it. {rule Steps with the team. | Gates with the owners.}
+@lesson 💯 | One road for every change. | The gate is not in the file. | Who has the red pen?
+r: One road for every change, also for the urgent ones.
+j: And the gate isn't in the file that I edit.
+p: I was the best in my class. Until the teacher took the pen back! {hop thing}
+- On the page, you send the same repair again, and see where it stops.
 `);

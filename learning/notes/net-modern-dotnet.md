@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: How ParcelPath moved 11 services off .NET 8, which had no support since 10 November 2026, two weeks before peak. It covers the .NET support policy (LTS, STS, staying on the latest patch and why .NET 10 was chosen over .NET 11 for this upgrade), what C# 14, the .NET 10 runtime and libraries, the SDK, ASP.NET Core 10 and EF Core 10 change for services, the breaking changes that hurt when you jump from .NET 8, the upgrade method (global.json, Directory.Build.props, central package management, NuGet audit, analyzers and the GitHub Copilot upgrade agent), releasing the change across 40 services with canary revisions, and what .NET 11 tells us.
 ---
 
-This chapter is about moving services to .NET 10 and C# 14. You'll see what support really means, what changes, and how to upgrade safely.
+10 November 2026 was a normal Tuesday at ParcelPath. No alarm, no ticket, no red light. Something ended that day, and nobody looked at the calendar until three weeks later. After this chapter, you can read the support dates, choose a version, and move many services to it in safe steps.
 
 ## Learning objectives
 
@@ -249,7 +249,7 @@ timeline
 The policy gives each release phases:
 
 - **Active**: most of its life. It gets fixes for bugs and security.
-- **Maintenance**: the **final six months**. It gets security fixes only.
+- **Maintenance**: the **final six months**. It gets security fixes only. For example, for .NET 10 that begins in May 2028.
 - **End of life**: no fixes, no updates and no technical help.
 
 ```mermaid
@@ -500,9 +500,13 @@ Then add a unit test for each shape of rule, because the compiler will not warn 
 
 ### The .NET 10 runtime: what got faster
 
-**An everyday comparison:** a better engine in the same van. You drive exactly as before and use less fuel. The comparison is not perfect: a new engine helps on every road. JIT improvements help code that uses a lot of CPU. A service that spends its time waiting for Azure SQL will hardly notice them.
+**An everyday comparison:** a better engine in the same van. You drive exactly as before and use less fuel. The comparison is not perfect: a new engine helps on every road. JIT improvements help code that uses a lot of CPU. A service that spends its time waiting will hardly notice them. For example, `scan-ingest-worker` waits for Service Bus and Azure SQL. A better engine doesn't make that road shorter.
 
-You do not need to change code to get most runtime improvements. The .NET 10 JIT works hard to remove the extra cost of clean, abstract code:
+"So what must I change in my code?" Neha asked.
+
+"For most of it, nothing," Kavita said. "Write clean code. The JIT removes the extra cost."
+
+This is what the .NET 10 JIT does for you:
 
 - **Array interface devirtualisation.** Looping over an array through `IEnumerable<T>` used to need a virtual call on every step. The JIT can now turn these into direct calls, put them inline, and in some cases keep the enumerator on the stack.
 - **Stack allocation.** Small, fixed-size arrays of value types *and* of reference types can live on the stack (fast memory, freed automatically) if they never leave the method. The check now covers local struct fields and delegates. So a lambda that never leaves its method can avoid a heap allocation (its closure is still on the heap, for now).
@@ -558,7 +562,13 @@ You will use most new library features later. These are the ones that matter for
 
 **An everyday comparison:** a building inspector used to check only the materials on the delivery note. Now he also checks what is inside the walls. It is the same house, he finds more problems, and the problems were always there.
 
-The comparison is not perfect: an inspector visits once. NuGet audit runs on every restore. So a build that passed yesterday can fail today, because a new security warning was published last night.
+The comparison is not perfect: an inspector visits once. NuGet audit runs on every restore.
+
+"The build was green yesterday, and I changed nothing," Neha said.
+
+"The code didn't change," Sanjay said. "The list of known holes did. Last night."
+
+For example, the old JSON library in `address-lookup` had its hole for 14 months. The upgrade didn't bring the problem in. It switched the light on.
 
 The SDK is what breaks your pipeline, before anything reaches production:
 
@@ -734,7 +744,7 @@ quadrantChart
 
 ### When to upgrade, and how fast
 
-- **Upgrade to the current LTS within six months of its release.** Never let a service reach the last six months of its runtime's support. ParcelPath's policy now says this in one line.
+- **Upgrade to the current LTS within six months of its release.** Never let a service reach the last six months of its runtime's support. ParcelPath's policy now says this in one line. For example, .NET 10 came out in November 2025. With this rule, the eleven would have moved by May 2026, half a year before the end date.
 - **Take every patch within a week of Patch Tuesday.** Rebuild images automatically and release them through the normal canary.
 - **Upgrade shared libraries before services.** During the change, build them for both versions.
 - **Upgrade the simple way**: change only the target framework and packages. No refactoring and no new C# features in the same pull request. **Do not release a runtime upgrade during a change freeze.** Learn it in staging before the freeze and release it after, unless a security hole forces you.
@@ -742,6 +752,10 @@ quadrantChart
 > **Boundary check:** "within six months of release" assumes your packages are ready. A package that you cannot replace may have no version for the new runtime yet. Then the time starts when it does, and you write down the exception with a date.
 
 ### When NOT to do it (or not yet)
+
+Divya had a small wish. "Booking needs one new field. Can it travel with the upgrade?"
+
+"Then the canary goes wrong, and we ask: was it the runtime, or was it the field?" Kavita said. "With two changes, nobody knows."
 
 - **Do not mix the runtime upgrade with feature work.** If a canary goes wrong, you want only one possible cause.
 - **Do not use new language features in the upgrade pull request.** Add them later, on purpose, with an analyser or code-style rule.
@@ -751,11 +765,15 @@ quadrantChart
 
 ### Hard boundaries
 
+Manoj looked for a smaller step. "Could we take EF Core 10 now, and the runtime in January?"
+
+"No," you said. "Some limits don't move, however nicely you ask."
+
 - **EF Core 10 needs .NET 10.** You upgrade EF and the runtime in one step, not two.
 - **C# 14 needs the .NET 10 SDK and is supported on `net10.0`.** Fix the SDK version with `global.json`. If not, developers and build agents use whatever SDK they happen to have.
 - **Linux Consumption can't run .NET 10 or later** for Azure Functions. Move such apps to Flex Consumption first ([Chapter 7](#net-hosting-aot) covers the hosting choice).
 - **Support for the Azure Functions in-process model also ended on 10 November 2026.** Every in-process app must move to the isolated worker model, not only change version.
-- **No Debian base images for .NET 10.** If you need Debian, you must build and patch your own images.
+- **No Debian base images for .NET 10.** If you need Debian, you must build and patch your own images. For example, a Dockerfile that installs a Debian package by name stops working here.
 - **An unsupported runtime is a fact, not an opinion.** Scanners, auditors and cloud platforms all use the same end dates.
 
 > **How to choose:**
@@ -771,7 +789,12 @@ This section gives you a method you can repeat. You list, prepare, test, release
 
 ### Step 1: the inventory
 
-You cannot plan what you cannot see. Manoj's first script listed every target framework in ParcelPath's repositories. It read the code, not the wiki:
+You cannot plan what you cannot see. Manoj's first script listed every target framework in ParcelPath's repositories.
+
+"But the wiki has a list already," Neha said.
+
+"The wiki was last edited in March," Manoj said. "The code was edited this morning. I ask the code."
+
 
 ```bash
 # Run from a folder that holds a clone of every ParcelPath service repo.
@@ -867,6 +890,10 @@ How it works:
 3. It writes **`plan.md`**, then splits the plan into **`tasks.md`**. Each task has its own check.
 4. It does the tasks and **makes a Git commit for each step**, so you can review or undo any one of them.
 
+Vikram liked it at once. "So the agent does the upgrade, and we go home?"
+
+"The agent writes," Sanjay said. "And we read every line."
+
 ParcelPath used it for the older App Service API, which had the messiest code. Its study found an obsolete `WebHostBuilder` start-up and a hand-written forwarded-headers setup. The eight Container Apps services are very similar. For them, a script that changed the shared props files was faster and more predictable.
 
 > **Watch out!** The agent is like a capable junior colleague, not a reviewer. Its commits go through the same pull request, tests and canary as anyone's. It also collects usage data (no source code, according to Microsoft). Sanjay checked the opt-out settings for each environment before anyone used it on a ParcelPath repo.
@@ -906,7 +933,7 @@ The ordering rules:
 1. **Shared libraries first**, built for both versions (`<TargetFrameworks>net8.0;net10.0</TargetFrameworks>`). Then a service can move without waiting for others. Remember: the EF Core 10 tools need `--framework` when a project has more than one target.
 2. **Start with the most exposed services that have the most evidence.** The tracking-path services go in wave 1. They matter most to retailers, so they gain most from getting patches again. December's staging runs also gave them the most evidence.
 3. **Inside a wave, start with the service that can do the least harm.** **Move workers before the APIs that read their data.** Then a problem shows as a delay in a queue, which you can see and clear, not as errors for users. `address-lookup` fails gently (booking forms switch to manual entry). `booking-api` does not.
-4. **Platform-specific services go last**, because App Service and Functions need setting changes outside the container image.
+4. **Platform-specific services get more time.** App Service and Functions need setting changes outside the container image. So the two App Service APIs go last, and `label-print` gets ten days of its own.
 5. **One named owner on call for each service in each wave**, written on the card.
 
 > 🔗 **Deep dive:** for canary releases in general, see [Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting). For Container Apps revisions used as canaries, see [Q96. Canary revisions for exam submissions](#sa-m02/h-q96-canary-revisions-for-exam-submissions). For why a small canary can miss a rare failure, see [Q943. Canary blind to a 0.4% card scheme](#sa-m19/h-q943-canary-blind-to-a-0-4-card-scheme).
@@ -965,7 +992,13 @@ The pass rules (gates) were written down before wave 1, so nobody argued about t
 
 ### Step 6: make it never happen again
 
-The real fix was not eleven upgrades. It was a policy that the pipeline enforces:
+The real fix was not eleven upgrades. It was a policy that the pipeline enforces.
+
+"I don't want to hear this story again in two years," Vikram said.
+
+"Then don't ask me to remember it," Manoj said. "I have forgotten it by then. The pipeline hasn't."
+
+So each rule has something that checks it:
 
 | Rule | How it's enforced |
 |---|---|
@@ -1083,7 +1116,7 @@ Projects that still build for two versions during the change set `<TargetFramewo
 
 ### 3. `Directory.Packages.props` and `nuget.config`: central package management
 
-With **central package management** (CPM), every version is in one file at the root of the repository, and projects list packages without versions. That is also the cleanest answer to the .NET 10 error for references with no version.
+With **central package management** (CPM), every version is in one file at the root of the repository, and projects list packages without versions. For example, a security fix for one library is one changed line, not a search through every project. That is also the cleanest answer to the .NET 10 error for references with no version.
 
 ```xml
 <!-- Directory.Packages.props -->
@@ -1374,6 +1407,8 @@ AppRequests
 > 🔗 **Deep dive:** how to write KQL queries that investigate problems in Application Insights tables is taught in [KQL for production forensics](#sre-kql).
 
 ### Production checklist
+
+If you have time for only one line today, take the first. All the others need a list that is true.
 
 - [ ] A script reads every service's target framework from the code, not from a wiki.
 - [ ] `global.json` fixes the SDK feature band, and the pipeline uses it.

@@ -1,31 +1,37 @@
 LabFilm.kit("net-azure-sdk-identity", `
 # net-azure-sdk-identity | 📣 | Hey, you! / And the wrong man comes
 @title 📣 🚶 🚶
-- You shout "Hey, you!" in a busy street. Somebody comes. But is it the right one? {hop 1} {shake 3}
+- You shout "Hey, you!" Somebody comes, and he does the job. But who is he? {hop 3}
+@map a 📦 Service > b 🪄 One line > c 🗄️ Database ; b > d 🗝️ Key Vault
+- One new line of code, and a service can open everything it needs. {hot b} {b>c hello} {b>d hello}
+- No keys in the settings any more. Soon, 23 services use it. {ok b} {num 23 | services use it}
+@scene control | Kavita, staff engineer ; Neha, developer
+Kavita: The new copies are running. But they don't answer. {sign ⏳ 44 seconds to start}
+Neha: Last week, it was under 4! Is there an error? {look neha}
+Kavita: No error. No red light. Nothing. {dark}
+@scene office | Sanjay, security engineer ; Neha, developer
+Sanjay: I asked the log who signs in. Read the name. {sign 🪪 An identity from 2024}
+Neha: But that isn't our service!
+Sanjay: No. It's an old one that nobody removed. {shake neha}
 @stall
-r: New copies of our service needed 44 seconds to start. Before, it was under 4. {sign ⏳ 44 seconds to start}
-r: And they signed in with an old identity from 2024. {sign 🪪 Signed in as the wrong one}
-j: But the sign-in worked!
-p: I shout "Boy, two boxes!", and a stranger brings them. That also works. {table 📣📦}
-@place 📜 Old settings | 🪪 App identity | 🧑‍💻 Dev login
-- Azure code has a handy helper. It tries several ways to sign in, one after another. {hop 1 2 3}
-- It stops at the first one that works. {hot 1} {bubble 1 I'm here!}
-- Three old settings were still there. So the right identity was never asked. {no 2}
-@map a 📦 Service > b 🪪 Its identity > c 🗝️ Key Vault ; b > d 🗄️ Database
-- In production, name the exact identity. Azure manages it, so there's no password to store. {hot b} {a>b by name}
-- Then the owners give it only the roles it needs. {b>c may read} {b>d may read}
-@decide On your laptop, the helper is handy | 💻
-- Now you. The same code goes to production. How does it sign in?
-A With the same helper = It takes whatever it finds first. C is better: name the identity.
-B With a password in settings = A stored password can leak. C is better: name the identity, with no password.
-C* With one named identity = Good choice! Now you know who signs in, every time.
-@compare 🪪 It helps | 🧾 It costs
-- No stored passwords. And when old keys are switched off, a leaked key is useless. {left No stored password} {left Leaked keys are useless}
-- But new roles take time to work. So give them early. {right Roles need time} {right So plan them early}
-- On the laptop, try. In production, name the identity. {rule On a laptop, try. | In production, name it.}
-@lesson 📣 | Name the identity. | Build it once, and share it. | Call him by his name
-r: In production, name the exact identity.
-j: Build it once, share it, and switch the old keys off.
-p: Now I call my helper by his full name. The strangers can go home! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: I shout "Hey, you, two boxes!" A stranger brings them. Very good boxes! {table 📣📦}
+j: So everything works, and it's still wrong.
+@place 📜 Old login | 🪪 App identity | 🧑‍💻 A person
+- The line tries one after another. The first one that answers wins. {hop 1} {bubble 1 I'm here!}
+- On a test machine, a person answered. And this person was on leave! {cool 1} {bubble 3 Me, on leave?}
+@decide The service goes to production | 🚀
+- Now you. How does it sign in?
+A* Call one identity by its name = Good choice! Now the code decides who signs in, and not the machine.
+B Delete the old login = Then the next one answers. Maybe a person. A is better: call one by its name.
+C Go back to a password = A stored password can leak. A is better: one identity, by its name.
+@bars Seconds until a new copy is ready | Before = 44 = 44 | +After = 4 = under 4
+- This was a new copy with the wrong identity. {hot 1}
+- And this is one that knows its name. {show 2} {hot 2}
+- The price: somebody gives each identity its rights, before the start. {sign 🗝️ Rights first, then start}
+- The helper is still fine on your laptop. {rule On a laptop, try. | In production, name it.}
+@lesson 📣 | It works. But as whom? | Name the identity in production. | Call him by his name
+r: When it works, ask one more question. As whom?
+j: And in production, name the identity.
+p: Now I call my helper by his name. Three strangers went home! {hop thing}
+- On the page, you read the one log line that gave it away.
 `);

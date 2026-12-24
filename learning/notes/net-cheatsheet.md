@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: One page to keep open in design reviews, incidents and interviews. It has the .NET support dates and upgrade checklist, async rules, DI lifetimes, how to choose an EF Core query shape, HttpClient and resilience defaults, how to choose caching and credentials, hosting and test-type tables, an AOT readiness checklist, Aspire in short, a pipeline YAML skeleton and a list of diagnostic commands.
 ---
 
-This page helps you decide quickly. It collects the choices, defaults and commands for .NET on Azure in one place.
+Two minutes before the design review, Manoj stops you in the corridor. "The new service: Container Apps or Functions? Just say it." With this page open, you don't have to guess. You find the choice, the default or the command in one table, and the chapter that explains why.
 
 ## Learning objectives
 
@@ -108,6 +108,8 @@ gantt
 
 ### Which version should this service run?
 
+Find your row, and you're done. For example, a new service with no special wish gets .NET 10, like all the others.
+
 | Situation | Run | Why |
 |---|---|---|
 | Any production service today | **.NET 10** | Current LTS, the most support time left, and EF Core 10 and Aspire 17 need it |
@@ -144,6 +146,8 @@ The 11 services are moved to .NET 10 on a branch and tested in staging before th
 > - the support dashboard shows zero services on a runtime with no support
 
 ### C# 14 in one table
+
+None of these is needed for the upgrade itself. Take one when it makes your code easier to read. For example, the third row saves you a whole `if`.
 
 | Feature | One line | Use it for |
 |---|---|---|
@@ -191,6 +195,8 @@ app.MapGet("/track/{parcelId}", async (string parcelId, ITrackingService svc, Ca
 
 ### GC and container settings
 
+Keep the default until you have measured something. For example, `tracking-api` runs with DATAS on.
+
 | Setting | Default | When to change it |
 |---|---|---|
 | GC flavour for ASP.NET Core apps | Server GC (the Web SDK sets it) | Workstation only for tiny sidecars |
@@ -208,6 +214,8 @@ More detail: [Ch 2 · Async, threads and memory](#net-async-memory).
 Use this to pick a service lifetime and to put middleware in the right order.
 
 ### DI lifetime chooser
+
+Ask one question: how long must this object live? For example, a `DbContext` lives for one request, and an Azure SDK client as long as the app.
 
 | Lifetime | One instance per | Use it for | Never |
 |---|---|---|---|
@@ -255,6 +263,8 @@ Map... endpoints
 
 ### Minimal API defaults worth knowing
 
+The last column is where ParcelPath says no to a default. For example, a retailer over the limit gets 429 and a time to come back.
+
 | Thing | Default | What ParcelPath sets |
 |---|---|---|
 | Status returned when the rate limiter rejects | **503** Service Unavailable | `RejectionStatusCode = 429` plus a `Retry-After` header in `OnRejected` |
@@ -267,7 +277,7 @@ More detail: [Ch 3 · ASP.NET Core minimal APIs, middleware and DI](#net-aspnetc
 
 ## The EF Core 10 query-shape chooser
 
-Use this to pick how a query loads its data.
+Start with one question: do you only read? For example, the tracking page only reads, and does it all day. So it takes the first row and the fourth: a projection, compiled.
 
 | You need | Use | Watch out for |
 |---|---|---|
@@ -307,7 +317,7 @@ flowchart TD
 |---|---|---|
 | Query splitting | Single query | Set per query with `AsSplitQuery()`, or globally with `UseQuerySplittingBehavior` |
 | `AddDbContextPool` pool size | 1,024 contexts | Pooled contexts are reused: never keep tenant or user state in fields set by `OnConfiguring` |
-| SqlClient `Max Pool Size` | 100 connections per pool | 2,500 lookups a second at 20 ms each needs about 50 open connections per instance at the same time. One slow carrier call inside a transaction uses them all up |
+| SqlClient `Max Pool Size` | 100 connections per pool | 2,500 lookups a second at 20 ms each needs about 50 open connections at the same time, over all instances. One slow carrier call inside a transaction uses them all up |
 | `EnableRetryOnFailure` | Off unless you call it; 6 retries, up to 30 s delay when on | Explicit `BeginTransaction` needs `CreateExecutionStrategy().ExecuteAsync(...)` |
 | EF internal query cache | `IMemoryCache` with a size limit of 10,240 | Constants instead of parameters fill it. Watch the query cache hit-rate metric |
 | Logging of values written into the SQL | Hidden as `?` in EF 10 | Use `EnableSensitiveDataLogging` only on a developer machine |
@@ -317,7 +327,7 @@ flowchart TD
 1. At build time, create an **idempotent script** (safe to run again) with `dotnet ef migrations script --idempotent`, or a **migration bundle** with `dotnet ef migrations bundle`.
 2. Review the script in the pull request, like code.
 3. Apply it in its own pipeline stage, with its own approval, **before** the new app version is released.
-4. Never call `Database.Migrate()` at start-up when there are several replicas.
+4. Never call `Database.Migrate()` at start-up when there are several replicas. For example, 12 replicas that start together would all try to change the same table.
 5. Split changes that delete or break things into expand and contract steps (add the new, move, then remove the old).
 
 > 🔗 **Deep dive:** For expand and contract in general, see [Databases Ch 9 · Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases). Production failures: [Q451 · lazy loading turns one statement into 900 queries](#sa-m10/h-q451-lazy-loading-proxies-turn-a-statement-into-900-queries). [Q452 · five Includes and a cartesian explosion](#sa-m10/h-q452-five-includes-and-a-cartesian-explosion). [Q453 · split queries tear totals](#sa-m10/h-q453-split-queries-tear-order-totals-during-an-on-sale). And [Q473 · start-up migrations crash-loop 24 replicas](#sa-m10/h-q473-start-up-migrations-crash-loop-24-replicas).
@@ -329,6 +339,8 @@ More detail: [Ch 4 · EF Core 10 data access and performance](#net-efcore).
 Use this to see what the standard handler does before you change it.
 
 ### Which HttpClient pattern
+
+The last row is the one to look for in old code. For example, ParcelPath found it in two services in week one.
 
 | Pattern | Use when | Lifetime rule |
 |---|---|---|
@@ -401,7 +413,7 @@ More detail: [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
 
 ## The caching chooser
 
-Use this to pick where to keep cached data.
+Ask first who may see the answer. For example, a depot list is the same for everybody, so output caching is enough. A tracking view goes into `HybridCache`.
 
 | Option | Where the data lives | Stampede protection | Cross-instance invalidation | Use it for |
 |---|---|---|---|---|
@@ -438,7 +450,7 @@ More detail: [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
 
 ## The credential chooser and Azure SDK rules
 
-Use this to pick how a service signs in to Azure.
+The question is where the code runs, not who wrote it. For example, `tracking-api` uses a managed identity in Azure and your own sign-in on your laptop.
 
 | Where the code runs | Credential | Why |
 |---|---|---|
@@ -506,7 +518,7 @@ More detail: [Ch 6 · The Azure SDK, passwordless identity and configuration](#n
 
 ## The hosting chooser
 
-Use this to pick where a .NET service should run.
+Ask what wakes the service up. For example, a message in a queue wakes `label-print`, so it's a function. `tracking-api` answers all day, so it runs on Container Apps.
 
 | Question | App Service | Container Apps | Functions (isolated worker) | AKS |
 |---|---|---|---|---|
@@ -539,6 +551,8 @@ flowchart TD
 
 ### Image and start-up quick reference
 
+Take the smallest image that has what you need. For example, a service that calculates with time zones needs `-extra`.
+
 | Lever | Default or fact | Effect |
 |---|---|---|
 | Base image tag `10.0` | Ubuntu 24.04 "noble" | There are no Debian images for .NET 10 |
@@ -555,9 +569,7 @@ More detail: [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-a
 
 ## Native AOT readiness checklist
 
-Check these points before you decide to use Native AOT.
-
-Check every line before you set `PublishAot` on a service.
+Check every line before you set `PublishAot` on a service. One "no" is enough to stop. For example, one MVC controller ends the discussion at point 1.
 
 1. **It is a minimal API, gRPC service or worker.** These are not supported: MVC controllers, Razor Pages, Blazor Server, Session, SPA middleware, OData and authentication other than JWT.
 2. **The build has zero AOT and trim warnings,** including warnings from NuGet packages. A warning means it may fail at run time.
@@ -589,7 +601,7 @@ More detail: [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-a
 
 ## Aspire at a glance
 
-This is a short view of what Aspire does and doesn't do.
+Read each row as a pair. For example, the dashboard helps you while you develop, but it doesn't watch production for you.
 
 | Aspire is | Aspire isn't |
 |---|---|
@@ -638,9 +650,7 @@ More detail: [Ch 8 · Aspire for local development and deployment](#net-aspire).
 
 ## Azure DevOps pipeline YAML skeleton
 
-This is a starting shape for a safe pipeline.
-
-Every ParcelPath service follows this shape. Approvals, checks and locks are set on the **environments**, not in the YAML. So the person who writes the pipeline cannot remove them.
+Every ParcelPath service follows this shape. Approvals, checks and locks are set on the **environments**, not in the YAML. So the person who writes the pipeline cannot remove them. For example, you can edit every line of this file, and `tracking-prod` still asks for its approval.
 
 ```yaml
 # azure-pipelines.yml (shape only — check task versions in the current docs)
@@ -727,7 +737,7 @@ More detail: [Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops
 
 ## The test-type chooser
 
-Use this to match a kind of bug with the test that finds it.
+Start from the bug, not from the tool. For example, two middleware steps in the wrong order show up in the second row, never in the first.
 
 | Test type | Catches | Tooling | Runs | ParcelPath budget |
 |---|---|---|---|---|
@@ -763,7 +773,7 @@ More detail: [Ch 10 · Testing and quality gates for .NET services](#net-testing
 
 ## The diagnostics command card
 
-Use these commands when a service is slow, stuck or using too much memory.
+Start with what you see, not with the tool that you like. For example, a slow replica gets `dotnet-counters` first, because it only reads numbers.
 
 Install once with `dotnet tool install --global <tool>`. Or run without installing from the .NET 10 SDK with `dnx dotnet-counters ...`. All four tools need the same user as the target process (or root). On Linux they also need the same `TMPDIR`.
 
@@ -881,9 +891,7 @@ More detail: [Ch 2 · Async, threads and memory](#net-async-memory) for the runt
 
 ## The .NET on Azure decision matrix
 
-This puts the main choices side by side in one table.
-
-The whole page in one table. A team gets the ParcelPath default without a design review. You may do something different, but you must write down the reason.
+The whole page in one table. A team gets the ParcelPath default without a design review. You may do something different, but you must write down the reason. For example, a team that wants AKS writes down the Kubernetes feature that it needs.
 
 | Decision | ParcelPath default | Do something different when | Chapter |
 |---|---|---|---|

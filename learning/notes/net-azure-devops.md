@@ -5,7 +5,7 @@ date: 2026-12-12
 summary: How ParcelPath closed the old classic release path that let a hotfix reach production with no approval and a stored secret. Covers multi-stage YAML, deployment strategies, extends templates with required template checks, environments, approvals and checks, workload identity federation and the 2027 issuer retirement, Managed DevOps Pools, Key Vault-linked secrets and the limits of masking, .NET caching and test results, Container Apps canaries and App Service slots, and a comparison with GitHub Actions.
 ---
 
-This chapter shows how to build a safe road from code to production with Azure DevOps YAML pipelines. The goal is that nobody can quietly skip a check.
+Many buildings have a small door at the back. Everybody knows it, somebody uses it now and then, and nobody mentions it in a meeting. ParcelPath's way to production has a door like that. After this page, you can build one road from code to production with Azure DevOps YAML pipelines. Its gates stay shut, even when somebody edits the pipeline.
 
 ## Learning objectives
 
@@ -323,6 +323,8 @@ A deployment job runs one **strategy**, and each strategy runs **lifecycle hooks
 | `rolling` | Updates a fixed number or percentage of targets each round (`maxParallel`) | **Virtual machine resources only** | Not used (no VMs) |
 | `canary` | Runs `preDeploy` once, then repeats `deploy`, `routeTraffic`, `postRouteTraffic` for each value in `increments`, and provides `strategy.increment` and `strategy.action` | Designed for Kubernetes manifests (`KubernetesManifest` with `strategy.action`) | Not used directly. The same idea is built with `runOnce` and Container Apps revisions |
 
+"The table has a row called canary, and we say `runOnce`?" Neha asked. "The name is taken," Manoj said. "We do the same thing by hand."
+
 The built-in `canary` strategy is most useful with AKS, where the Kubernetes manifest task understands `deploy`, `promote` and `reject`. For Container Apps and App Service, ParcelPath writes the canary inside a `runOnce` job:
 
 1. deploy a new revision with no traffic;
@@ -638,6 +640,8 @@ How to change:
 
 ParcelPath had seven federated connections on the old issuer, created in 2024. Manoj changed them on Thursday 3 December, before the freeze. The change touches no pipeline and no application, and the warning already showed in every run.
 
+"It was only a warning. Couldn't it wait until spring?" Neha asked. "On 1 July it's not a warning any more," Sanjay said. "Then it's seven connections that can't sign in."
+
 Every principal engineer who joins an Azure DevOps setup in 2027 should have this on the checklist: **search for the warning before July**.
 
 > **Where this stops:** changing the issuer changes how a pipeline proves who it is, not what it may do. A connection with Contributor on a whole subscription is just as dangerous with the Entra issuer. So use this visit to limit its scope.
@@ -797,15 +801,21 @@ There are many wrong beliefs here, so keep to what Microsoft has said:
 - **Microsoft recommends YAML**, and new pipeline features arrive there. Some features do not exist for classic releases at all, for example pipeline caching.
 - **Creating new Azure Classic service connections** (the old Azure Service Management type) was stopped in 2025. That is a different "classic" from classic pipelines. Do not mix them up in a migration plan.
 
-So the reason to move is not a deadline. It is that classic releases keep **approvals in the definition**, and cannot be reviewed as code. They also cannot be forced through a required template, and they change without anyone noticing. That is exactly what happened on 2 December.
+"So Microsoft doesn't force us?" Vikram asked. "No," Manoj said. "Only the second of December does."
+
+The reason to move is not a deadline. It is that classic releases keep **approvals in the definition**, and cannot be reviewed as code. They also cannot be forced through a required template, and they change without anyone noticing. That is exactly what happened on 2 December.
 
 > **Where this stops:** turning off creation stops only *new* classic pipelines. Existing ones still run, can still be edited, and can still have production rights until you remove them.
 
 ## Boundaries, trade-offs and anti-patterns
 
-This section covers when YAML pipelines fit, what they cost, and how they compare with GitHub Actions.
+One road for everybody sounds simple. It costs work, it costs some freedom, and it isn't right for every task.
 
 ### When to use it
+
+"My team's pipeline is fine. Why should I change it?" a team lead asked.
+
+"It is fine," Manoj said. "It's also one of 31 different ones. If I find a mistake today, I must repair it 31 times." That's the reason behind most points here:
 
 - **Multi-stage YAML for every service**, with build and deploy in one pipeline, so the artefact that was tested is the artefact that ships.
 - **An extends template** as soon as more than a few teams own pipelines. One shape, versioned by tag, with a required template check on production resources.
@@ -813,7 +823,7 @@ This section covers when YAML pipelines fit, what they cost, and how they compar
 - **Workload identity federation** on user-assigned managed identities for every Azure connection, one for each service in each environment.
 - **Managed DevOps Pools** for jobs that need private network access or bigger machines.
 - **A freeze check** (Invoke Azure Function or REST API) whenever the business has freeze periods. A calendar invite does not stop anything.
-- **Auditing on, and streamed** to Log Analytics or a SIEM (a security log system), because the built-in log keeps only 90 days.
+- **Auditing on, and streamed** to Log Analytics or a SIEM (a security log system), because the built-in log keeps only 90 days. For example, a gate that somebody switched off in March can't be found there in December.
 
 ### When NOT to use it
 
@@ -821,14 +831,14 @@ This section covers when YAML pipelines fit, what they cost, and how they compar
 - **The built-in `canary` strategy for Container Apps or App Service.** It is built around Kubernetes manifests. Use `runOnce` hooks and the platform's own traffic splitting.
 - **`rolling` for anything except VM resources.** It does not apply to PaaS targets (managed platforms).
 - **Variable groups as a settings store.** Application settings belong in Azure App Configuration and Key Vault, read at run time with a managed identity ([Ch 6](#net-azure-sdk-identity)). Pipelines should pass only build IDs and environment names.
-- **Approvals as the only protection.** People approve what they are shown. Static checks (branch, template) and automatic checks (freeze, alerts) do the work that people are bad at.
-- **One giant "deploy everything" pipeline** for 40 services. Each service needs its own history, its own lock and its own rollback.
+- **Approvals as the only protection.** People approve what they are shown. For example, at 16:55 on a Friday, an approver sees "small fix" and a green tick. Static checks (branch, template) and automatic checks (freeze, alerts) do the work that people are bad at.
+- **One giant "deploy everything" pipeline** for 40 services. Each service needs its own history, its own lock and its own rollback. For example, a broken label shouldn't hold back a new tracking page.
 
 ### Hard boundaries and costs
 
 - **Checks are for each stage.** A stage waits for all checks on all resources that it uses. If you put the build and the production deployment in one stage, the build waits for production approvals. Split stages by gate.
 - **Approvers are fixed when checks start.** A change to the approver group does not affect runs that are already waiting.
-- **Skipping checks is a feature, not a bug.** Resource administrators can skip approvals, business hours and function or REST checks. Keep that role small and watch the audit stream for skips.
+- **Skipping checks is a feature, not a bug.** Resource administrators can skip approvals, business hours and function or REST checks. Keep that role small and watch the audit stream for skips. For example, three people at ParcelPath have it, and each skip carries a name.
 - **Auditing is off by default.** It is still marked preview, works only for organisations connected to Entra, and keeps data for 90 days. Stream it.
 - **Template repositories are production assets.** Whoever can change the ref of the required template controls every production deployment.
 
@@ -852,7 +862,9 @@ This section covers when YAML pipelines fit, what they cost, and how they compar
 
 **In plain English:** both tools can build the design in this chapter. The real difference is *where the gates are and who owns them*.
 
-Many .NET companies are asked this every year. The honest answer is that both can do this chapter's design, and the ideas match closely:
+Vikram had read an article. "Would GitHub Actions have stopped the fast lane?"
+
+"Only if somebody had put a gate there," you said. "That's true for both." Read the last row of the table first. It's the one that decides:
 
 | Concept | Azure Pipelines | GitHub Actions |
 |---|---|---|
@@ -871,7 +883,7 @@ The structural difference that matters for ParcelPath:
 - In Azure Pipelines, gates attach to **shared resources** (one service connection, many pipelines). This suits a central platform team.
 - In GitHub, gates attach to **environments in each repository**. This suits teams that own their repositories fully.
 
-Neither is safer by default. Both are unsafe if the people who can change the gates are the same people who want the gates gone.
+Neither is safer by default. Both are unsafe if the people who can change the gates are the same people who want the gates gone. For example, a team wants to ship at 17:30 and also owns the business hours check. Then there's no check at 17:30.
 
 ParcelPath stays on Azure DevOps, where its code, task boards and pipelines already are. For a new start with code on GitHub, GitHub Actions with environments and OIDC is the natural default. The wider comparison of the platforms is in [Azure DevOps vs GitHub Actions](#azs-observability-devops/h-azure-devops-vs-github-actions).
 
@@ -1012,7 +1024,7 @@ extends:
 
 ### Template 4: the environment and check matrix
 
-The platform team owns this. The administrators of each production environment are Manoj, Sanjay and one on-call lead.
+The platform team owns this. The administrators of each production environment are Manoj, Sanjay and one on-call lead. Read the "Why" column with 2 December in mind: which row would have stopped the push first?
 
 | Resource | Check | Setting | Why |
 |---|---|---|---|
@@ -1034,7 +1046,9 @@ The platform team owns this. The administrators of each production environment a
 4. Approvals as normal. Outside business hours, an environment administrator may **skip the business hours check only**. The checks panel records who did it.
 5. After deploying, add the link to the run to the change record. The audit stream keeps the record of the skip.
 
-There is no other path. If this one is too slow, fix this one.
+"And at three in the morning?" Divya asked. "A retailer won't wait for a form."
+
+"The same path, with people who are awake," Manoj said. There is no other path. If this one is too slow, fix this one.
 
 ### Template 6: classic release to YAML, concept by concept
 
@@ -1370,6 +1384,8 @@ Check the current settings pages for the exact labels.
 - **Pipeline permissions** on every production resource: never "all pipelines".
 
 ### Production checklist
+
+Sanjay goes through this list as a visitor would. He doesn't ask "is it on?". He tries the door.
 
 - [ ] Every service deploys through `service.v1.yml` at a fixed tag. Production service connections have a required template check.
 - [ ] Every production environment has branch control, approvals (not by the person who started the run) and the freeze function. It also has business hours, an alerts check and an exclusive lock. The platform team owns them all.
