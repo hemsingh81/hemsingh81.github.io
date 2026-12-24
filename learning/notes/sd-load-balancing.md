@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Why one server is a single point of failure, how L4 and L7 load balancers decide where each request goes, which balancing algorithm fits which traffic, how health checks and TLS work at the balancer, and which Azure load balancer to pick.
 ---
 
-One server can fail, and it can only do so much work. A load balancer lets you use several servers as if they were one. This page shows you how it works and how to set it up well.
+It's 19:58 on a Saturday evening. A phone leans against a paint tin, the countdown shows two minutes, and 2,600 people are waiting. In Pune, everybody looks at the number of viewers. Nobody asks how many servers there are. After this page, you'll ask that first. You can also choose how the work is shared, and notice a sick server before your users do.
 
 ## Learning objectives
 
@@ -51,15 +51,13 @@ This chapter takes PulseStream from 1,000 to 10,000 users, and from one server t
 
 ## The scaling crisis
 
-This section shows PulseStream with one server just before a big live sale. It is the moment the team learns that one server is not enough.
-
-**Month 3. 4,000 users.**
+**Month 6. 4,000 users.**
 
 PulseStream now sits behind Front Door ([Chapter 1](#sd-networking)). But behind Front Door there is still **one** VM in Central India.
 
-**Saturday, 19:58 IST.** Priya is two minutes from her biggest live stream yet. It is a live "Drop" of 300 limited-edition hoodies. 2,600 viewers are waiting. Her phone leans against a paint tin, and the countdown on screen shows 00:02:00.
+**Saturday, 19:58 IST.** Priya is two minutes from a special live stream. It is a live "Drop" of 300 limited-edition hoodies. 2,600 viewers are waiting. Her phone leans against a paint tin, and the countdown on screen shows 00:02:00.
 
-In Pune, Amit has the dashboard open on his laptop and a samosa in his other hand. "Two thousand six hundred," he says. "Biggest crowd we have ever had." Nobody in the room is looking at the disk graph.
+In Pune, Amit has the dashboard open on his laptop and a samosa in his other hand. "Two thousand six hundred," he says. "And all of them want a hoodie." Nobody in the room is looking at the disk graph.
 
 **19:59:40.** The VM's disk becomes full.
 
@@ -94,7 +92,7 @@ You write three problems on the board:
 
 ## The core mechanism in plain English
 
-This section explains how a load balancer works. You learn what it can see, how it picks a server and how it knows a server is healthy.
+Three questions lead through this part. What can a load balancer see? How does it choose? And how does it know that a server is well?
 
 ### Why a load balancer?
 
@@ -107,7 +105,7 @@ A load balancer is like a **traffic police officer at a junction**. Cars (reques
 3. **Give you one fixed address** while servers come and go (releases, autoscaling, failures).
 4. **Take over shared work**: TLS, compression, request limits, routing rules.
 
-One difference: a police officer can *see* the queue in each lane. A load balancer usually cannot. It only knows what its health checks and its own connection counts tell it. That is why the algorithm and the health check matter so much below.
+A police officer can *see* the queue in each lane. A load balancer usually cannot. It only knows what its health checks and its own connection counts tell it. That is why the algorithm and the health check matter so much below.
 
 ```mermaid
 flowchart TB
@@ -119,6 +117,10 @@ flowchart TB
   HC -.-> S2
   HC -.-> S3
 ```
+
+"Three servers! So the app is three times as fast?" Rajesh asks.
+
+"No," Amit says. "Just as fast as before. But at 20:00, it's still there."
 
 > **Aha!** A load balancer does not make your servers faster. It helps your **system keep working** when one server is slow, sick or gone. Priya's Drop needed exactly that.
 
@@ -180,7 +182,13 @@ But to open the envelope, the L7 sorter must have the key. To read HTTPS, the ba
 
 ### Forward proxy vs reverse proxy
 
-Both sit in the middle, but they work for opposite sides.
+"Our NAT Gateway sits between the servers and the internet," Amit says. "So it's a reverse proxy."
+
+"Who does it work for?" Ritu asks.
+
+"For our servers, when they call somebody outside."
+
+"Then they are the clients, and it's a forward proxy. Both kinds sit in the middle. Always ask which side they work for."
 
 **An everyday example:** a personal assistant and a company receptionist.
 
@@ -207,7 +215,7 @@ Here is every common algorithm, with the steps in plain English.
 - **Power of two choices**: you look at two counters and pick the shorter one.
 - **Consistent hashing**: you always go to the cashier who knows you.
 
-One difference: you can see how full each trolley is. A balancer that counts connections cannot tell a quick health check from a 4K video upload.
+In the shop, you can see how full each trolley is. A balancer that counts connections cannot tell a quick health check from a 4K video upload.
 
 **1. Round robin.** Take turns.
 
@@ -279,7 +287,7 @@ After seven choices every score is zero again, so the pattern repeats exactly: f
 3. Walk clockwise to the first server point: that's the owner.
 4. When a server joins or leaves, **only the keys next to its points move**, about 1/N of them. With `mod N`, almost all of them move.
 
-- Use it when **the same key should keep reaching the same server**: cache servers, data split in memory, chat rooms. More detail in [Chapter 4](#sd-replication-sharding).
+- Use it when **the same key should keep reaching the same server**: cache servers, data split in memory, chat rooms. For example, all viewers of Priya's stream reach the same chat server. More detail in [Chapter 4](#sd-replication-sharding).
 
 > **Boundary check:** every algorithm decides **where** a request goes, not **how many** are accepted. If all servers are overloaded, the smartest algorithm only shares the pain evenly. Refusing extra load is a different job ([Chapter 8](#sd-resilience/h-load-shedding-and-admission-control)).
 
@@ -313,9 +321,13 @@ So they all choose the same server at the same moment. Add a third server (this 
 
 ### The long-lived connection problem (PulseStream's month 8)
 
-Round robin and even least connections only choose a server **when a connection opens**. A WebSocket stays open for hours. So:
+Round robin and even least connections only choose a server **when a connection opens**. A WebSocket stays open for hours.
 
-**An everyday example:** a restaurant host seats people evenly as they arrive. That works when people eat in 30 minutes. But some people stay for three hours. Then the tables filled first stay full all evening, even though the host was fair at the door.
+"But the balancer was fair," Amit says. "One for you, one for you, one for you."
+
+"At the door, yes," Ritu says. "Like the host in a restaurant. That works when people eat in 30 minutes. But some of them stay for three hours. Then the tables that were filled first are full all evening, and the new ones are empty."
+
+So two things happen:
 
 - After a **rolling restart** (restarting servers one by one), the last server moves all its sockets to the others. The servers restarted first end up with too much load.
 - When autoscaling **adds** a server, it starts with **zero** sockets and gets only new ones. The old servers stay busy.
@@ -376,7 +388,7 @@ Without jitter, all 3,900 sockets opened in the same minute would expire in the 
 - **Passive** checks are noticing that one patient keeps pressing the call button.
 - **Draining** means a closing ward takes no new patients, while the current ones finish treatment.
 
-One difference: a nurse can tell "tired" from "very ill". A probe gets only one status code, and only for the path it checks.
+But a nurse can tell "tired" from "very ill". A probe gets only one status code, and only for the path it checks.
 
 **Active health checks.** The balancer sends a **probe** to every server every few seconds (`GET /health/ready`). After N failures in a row, the server is marked **unhealthy** and gets no new traffic. After M successes, it is healthy again.
 
@@ -398,7 +410,7 @@ One difference: a nurse can tell "tired" from "very ill". A probe gets only one 
 
 > 🔗 **Deep dive:** How each Azure service probes, and how their probes differ, is in [Azure Infrastructure · Ch 5 · Global and regional load balancing — Health probes: four different doctors](#az-load-balancing/h-health-probes-four-different-doctors).
 
-**Connection draining (deregistration delay).** When a server is being removed (a release, or scale-in, which means removing servers), the balancer stops sending it **new** requests. It lets **running** requests finish, for up to a set time (say 30 seconds). Without draining, every release loses some requests halfway.
+**Connection draining (deregistration delay).** When a server is being removed (a release, or scale-in, which means removing servers), the balancer stops sending it **new** requests. It lets **running** requests finish, for up to a set time (say 30 seconds). For example, Raju has just tapped "Pay". The server answers him first, and only then it stops. Without draining, every release loses some requests halfway.
 
 **Slow start.** A server that has just started has empty caches and code that is not warmed up. Slow start gives it very little traffic first. It raises the share to normal over a minute or two.
 
@@ -502,15 +514,21 @@ flowchart TB
 
 ### Who balances the balancer?
 
+"You put a load balancer in front of three servers," Meera says. "How many load balancers?"
+
+"One," Amit says. Then he hears it too.
+
 One load balancer machine is also a single point of failure. The answers:
 
 - **Active-passive pair** with a floating IP: one handles traffic, and the other takes the IP if it dies. A floating IP is an address that can move; it is common in your own datacentre.
 - **Active-active with DNS or anycast**: several balancer copies all work. Routing or DNS shares clients between them.
 - **Managed, zone-redundant services** (Azure Load Balancer Standard, Application Gateway v2, Front Door): Azure runs many machines behind one address, spread across availability zones. So you rarely think about it on Azure. But where there is a choice, **choose the zone-redundant option**.
 
-> **Boundary check:** a managed, zone-redundant balancer removes the **machine** as a single point of failure, but not the **settings**. One bad WAF rule or routing change goes to every copy at once. Also, zone-redundant is not region-redundant. If the region is down, its regional balancer is down too ([Chapter 11](#sd-multi-region)).
+> **Boundary check:** a managed, zone-redundant balancer removes the **machine** as a single point of failure, but not the **settings**. One bad WAF rule or routing change goes to every copy at once. For example, a rule that blocks `/api/*` by mistake blocks it in every zone. Also, zone-redundant is not region-redundant. If the region is down, its regional balancer is down too ([Chapter 11](#sd-multi-region)).
 
 ### Global vs regional load balancing
+
+The choice is made in steps, from the world down to one server. For example, a viewer in London is first sent to a region. There, the next balancer picks one server.
 
 | Layer | Decides | Azure |
 |---|---|---|
@@ -533,7 +551,7 @@ The mobile home screen makes **one** call to the mobile BFF, not nine calls to n
 
 ## Trade-offs and alternatives
 
-These tables compare L4 with L7, the algorithms, the TLS modes and sticky sessions.
+Read the rows "Hidden costs" first. They're the ones that you notice only after some months.
 
 > [!TIP]
 > Keep servers **stateless** when you can, which means they keep no user data between requests. Then any server can serve any user.
@@ -564,6 +582,8 @@ Fix it by balancing each request:
 
 ### Algorithm choice
 
+Ask how long the work stays on the server. For example, loading Raju's feed is over in a moment, so taking turns is fine. But 5,500 viewers stay for a whole stream, so count who is still there.
+
 | | Round robin | Least connections | Power of two choices | Consistent hashing |
 |---|---|---|---|---|
 | **Why** | Simplest even sharing | Follows how busy servers really are | Almost the best, cheap, no herding | Same key to same server, with few moves |
@@ -585,8 +605,6 @@ Fix it by balancing each request:
 **How to choose:** always keep no user data on servers for HTTP APIs. Use stickiness only for connections that really hold state, and then best through a managed service.
 
 ## The Azure blueprint and code
-
-Here you see PulseStream's layout on Azure, the main balancing services and some C# code.
 
 > [!CAUTION]
 > Keep readiness checks local. If every server checks a shared database, one short database problem can remove all servers at once.
@@ -676,6 +694,10 @@ az network application-gateway http-settings update -g rg-app --gateway-name agw
 ```
 
 ### Which Azure load balancer?
+
+"Eight names for one job?" Rajesh asks when he sees the table below.
+
+"Start with two questions," Ritu says. "Is it HTTP? And is it for the whole world, or for one region? Then only one or two names are left."
 
 ```mermaid
 flowchart TB
@@ -847,6 +869,12 @@ app.MapHealthChecks("/health/ready", new() { Predicate = r => r.Tags.Contains("r
 
 ### Production guardrails
 
+"Average CPU looks fine," Amit says.
+
+"It would also have looked fine in month 8," Ritu says. "App-1 was at 95%, and app-3 was asleep."
+
+That's why point 9 is on this list:
+
 - [ ] **No single copy** of anything in the request path: at least **2–3 copies across availability zones**, and zone-redundant balancers.
 - [ ] Readiness probes check **local** health only, so a shared service failure cannot remove every server.
 - [ ] **Connection draining** is on (30–60 s), so releases and scale-in do not drop running requests.
@@ -860,7 +888,7 @@ app.MapHealthChecks("/health/ready", new() { Predicate = r => r.Tags.Contains("r
 
 ## Back-of-the-envelope
 
-This section estimates how many servers you need. It also shows the cost of uneven balancing.
+200 requests a second don't sound like much. See what one spare server does to the result, and then what uneven sharing costs.
 
 **1. How many app instances for 10,000 users?**
 
@@ -894,7 +922,7 @@ That last line is why PulseStream moved sockets to **Web PubSub**. Sending so ma
 
 ## Production war stories
 
-These stories show how balancing and health checks can go wrong in real use.
+In all three stories, the servers were running. Something else kept the users out.
 
 **1. The rolling restart that put everything on app-1 (PulseStream, month 8).** Explained above. The fix:
 
@@ -938,7 +966,7 @@ Expired certificates are a classic cause of downtime, and it is fully preventabl
 
 ## Interview corner
 
-These are common load balancing questions. Say your answer aloud before you read the one given.
+Say your answer aloud before you read the one given.
 
 **Q: L4 vs L7 load balancing?**
 L4 shares connections using IPs and ports, without reading the content. It is fast and works with any protocol. L7 reads HTTP and shares requests. It routes by path, host or headers, and has WAF and TLS features. → [Tier 1](#sd-interview-tier1)

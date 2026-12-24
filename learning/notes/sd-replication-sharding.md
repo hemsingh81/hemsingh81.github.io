@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How PulseStream's single database grew from 100K to 5 million users with read replicas, read-your-writes fixes, sharding, consistent hashing and hot-key fixes for a celebrity creator, all on Azure.
 ---
 
-One database can only hold so much and do so much. This page shows you two ways to grow: keeping copies of your data and splitting it into parts. Each one brings new problems, and you learn how to handle them.
+One notice board hangs in the school hall, and 900 children want to read it. So somebody hangs a copy in every corridor. At ten o'clock, the head teacher changes one line on the first board. After this page, you can copy a database, split it into parts, and repair the new trouble that each of the two brings.
 
 ## Learning objectives
 
@@ -54,8 +54,6 @@ This chapter shows how both tools work, how to fix their side effects, and how t
 
 ## The scaling crisis
 
-This section shows one database reaching its limit. Read copies fix one problem and create another. Then writes become the next limit.
-
 **Month 12. 180,000 users.** The web servers are stateless (they keep no user data) and scale very well ([Chapter 3](#sd-scaling)). There is one problem. Every web server talks to **one Azure SQL database**.
 
 This week, **Nisha** joins PulseStream. She is its database and data engineer. On her first evening, she watches the database dashboard with Amit.
@@ -92,7 +90,7 @@ Raju's write went to the primary. His refresh read from a replica that did not h
 
 ### Fix 2: sharding, and a celebrity
 
-**Year 2, early. 1.2 million users.** Replicas solved the reads. Now **writes** are the limit: likes, comments, follows and views.
+**Year 2, early. 1.2 million daily users.** Replicas solved the reads. Now **writes** are the limit: likes, comments, follows and views.
 
 - Every write must go to the one primary.
 - Its log disk is full to its limit.
@@ -100,7 +98,7 @@ Raju's write went to the primary. His refresh read from a replica that did not h
 
 PulseStream **shards** (splits) its engagement data (likes, comments, follows, views) across 8 databases. A hash of the creator's ID chooses the shard. Writes spread evenly across all eight.
 
-**Year 2, summer. 5 million users.** **Priya** now has 6 million followers. She goes live for a sneaker Drop (a timed limited sale).
+**Year 2, summer. 5 million daily users.** **Priya** now has 6 million followers. Not all of them come every day. She goes live for a sneaker Drop (a timed limited sale).
 
 **18:30.** Priya's ID hashes to shard 6. Shard 6 reaches 100% CPU.
 
@@ -116,11 +114,9 @@ Suresh? Not yet. The SRE team (the people who keep the site running) does not ex
 
 Meera is the CTO. In the review after the incident, she says it simply: "Spreading data evenly isn't the same as spreading **load** evenly. Our users aren't even. Our design has to cope with that."
 
-This chapter is about that.
-
 ## The core mechanism in plain English
 
-This section covers copying first and splitting second. You learn about leaders, lag, failover, shard keys, hotspots and resharding.
+PulseStream copied first and split later, and we go the same way. Copies share the reads. Only a split shares the writes.
 
 > [!IMPORTANT]
 > The shard key is very hard to change later. Choose it with care.
@@ -145,7 +141,11 @@ Think of a popular recipe book in a cookery school.
 
 That update delay is the main issue in replication.
 
-The example has a limit. Photocopies do not help if people are waiting to **change** the recipe. Copies share reads. They never share writes. That is why this chapter also needs sharding.
+Rajesh hears "ten copies" and is happy. "Then we can take ten times more likes!"
+
+"Ten times more *readers*," Nisha says. "A like is a change. It goes to the one original, and then all ten copies must repeat it."
+
+So photocopies don't help when people want to **change** the recipe. For that, you need sharding.
 
 There are three ways to organise the copies.
 
@@ -213,6 +213,10 @@ In numbers:
 - A synchronous replica in a region 30 ms away adds 30 ms to every commit.
 - So one writer that waits for each commit can do only about 33 commits a second ([Numbers · latency numbers](#sd-numbers/h-latency-numbers-every-engineer-should-know)).
 
+Amit never wants to lose a comment. "Then let's wait for the far region on every write."
+
+"And every like pays 30 ms for it," Nisha says. "I'd wait for the copy in the next zone. That's 1 or 2 ms. The far copy may be late."
+
 That is why synchronous copies stay close, and far copies are asynchronous.
 
 ### Multi-leader replication
@@ -250,9 +254,13 @@ When the copies sync, which one wins? You need a rule: last-write-wins (keep the
 
 - Raju changes his bio in India at 10:00:00.200 (by India's clock).
 - Someone using the same account in Europe changes it at 10:00:00.100 (by Europe's clock).
-- Europe's clock runs 300 ms fast.
+- Europe's clock runs 300 ms slow.
 
 In real time, Europe wrote **last**. But its timestamp is earlier. So last-write-wins keeps India's version. Europe's edit is gone, and no error appears.
+
+Rajesh likes it. "Every region can write? Then we sell the Drops like that too!"
+
+"One pair of sneakers is left," Meera says. "India sells it, and Europe sells it in the same second. Which customer do you call?"
 
 > **Boundary check:** multi-leader works only for data where a conflict rule is **acceptable**. Bios, drafts and likes can merge or lose a write. Stock levels and account balances cannot. Keep those single-leader.
 
@@ -290,7 +298,7 @@ flowchart TB
 
 **Why use it:** there is no single leader that can fail. Writes keep working even if some replicas are down.
 
-**The price:** you must tune N, R and W. You must handle two writes to the same key at the same time. And "consistent" now depends on your quorum settings.
+**The price:** you must tune N, R and W. For example, with N = 3 and W = 3, one sleeping replica stops every write. You must handle two writes to the same key at the same time. And "consistent" now depends on your quorum settings.
 
 **Worked example: when the numbers do not add up.**
 
@@ -388,11 +396,15 @@ What can go wrong:
 
 - **Lost writes:** with async replication, the new leader may not have the old leader's last writes.
 - **Split brain:** the old leader was not dead, only disconnected. Now **two** leaders accept writes. The usual defence is **fencing**: every leader gets a higher epoch number (term number). Storage rejects writes from older numbers ([Chapter 9](#sd-coordination)).
-- **Flapping:** a short network problem causes a failover, and then another one back.
+- **Flapping:** a short network problem causes a failover, and then another one back. For example, the network is gone for a few seconds at 20:05, and by 20:07 you have changed the leader twice.
+
+"So we switch at the first missing heartbeat," Amit says. "Fast is good."
+
+"Fast loses more," Nisha answers. "The new leader hasn't seen the last writes yet. How many comments may we lose? I need that number before the night, not in the night."
 
 On managed Azure databases, the platform detects failures and chooses the new leader for you. Your job is to **know what it promises**: how much data a geo-failover can lose, and how long it takes. Also make your app **reconnect cleanly**.
 
-> **Boundary check:** automatic failover gives you **availability** and accepts **possible data loss**. With asynchronous replication, the faster you promote a follower, the more uncopied writes you lose. Decide this for each database before it happens ([Ch 11 · RPO and RTO](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything)).
+> **Boundary check:** automatic failover gives you **availability** and accepts **possible data loss**. Decide this for each database before it happens ([Ch 11 · RPO and RTO](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything)).
 
 ### Partitioning: vertical vs horizontal
 
@@ -413,7 +425,7 @@ Replication copies data. **Partitioning splits it.**
 | **Limit** | Each feature still lives on one machine | Queries and transactions across shards get hard |
 | **PulseStream example** | Payments in its own database | Engagement data split across 8, then 16 shards |
 
-> **Boundary check:** vertical partitioning gives you time, not real scale. Each feature still lives on one machine. If a feature grows too big for it, you still need sharding. Do it first because it is cheap, but it is not the final answer.
+> **Boundary check:** vertical partitioning gives you time, not real scale. For example, payments can move to their own database. All the likes still live on one machine. If a feature grows too big for it, you still need sharding. Do it first because it is cheap, but it is not the final answer.
 
 ### Choosing a shard key
 
@@ -464,7 +476,11 @@ Shard by **conversation ID** instead. All messages in a chat stay together, a re
 
 Hashing spreads **keys** evenly. It does nothing about **heavy keys**. Priya is one key with 40% of the load. No hash function can split one key across shards.
 
-**The everyday analogy:** a book signing with one queue per author. Sharing authors evenly between tables does not help when one author is a film star. Her queue goes out of the door while the others wait with nothing to do. Moving tables does not fix it. You give her a different system: wristbands, time slots and more signing desks.
+**The everyday analogy:** a book signing with one queue per author. Sharing authors evenly between tables does not help when one author is a film star. Her queue goes out of the door while the others wait with nothing to do. You give her a different system: wristbands, time slots and more signing desks.
+
+"Then we go from 8 shards to 16," Amit says. "Half the load on each."
+
+"Half of the *others*," Nisha says. "Priya is one key. She sits on one shard, even if we buy a hundred."
 
 Ways to fix it, from the simplest to the most work:
 
@@ -493,7 +509,7 @@ shard 1..5,7,8:   =            ...
 
 ### Consistent hashing, step by step
 
-Why not just use `shard = hash(key) % N`? Because when **N changes**, almost **every key moves**. Going from 8 to 9 shards with `% N` moves about **8 out of 9 keys**. Every cache misses at once, and you copy almost all the data.
+Why not just use `shard = hash(key) % N`? Because when **N changes**, almost **every key moves**. Going from 8 to 9 shards with `% N` moves about **8 out of 9 keys**. For example, a key with the hash 17 lives on shard 1, because 17 divided by 8 leaves 1. With 9 shards it leaves 8, so the key must move. Every cache misses at once, and you copy almost all the data.
 
 **Consistent hashing** moves only about **1/N** of the keys when a node (server) joins or leaves.
 
@@ -536,7 +552,11 @@ flowchart TB
 
 #### Virtual nodes: why each node appears many times
 
-With only one point per node, the gaps on the ring are random. One node might own 45% of the ring and another 10%. And when a node leaves, **all** its load goes to **one** neighbour.
+With only one point per node, the gaps on the ring are random. One node might own 45% of the ring and another 10%.
+
+"And if the big one stops at eight in the evening?" Amit asks.
+
+"Then **all** its load goes to **one** neighbour," Nisha says. "I'd guess the neighbour stops at one minute past eight."
 
 **Virtual nodes** fix both problems. Each real node is placed at **many** points (say 100–200), using `hash("shard-A#vn0")`, `hash("shard-A#vn1")`…
 
@@ -662,7 +682,7 @@ With change capture, the old layout stays the only source of truth. The new one 
 
 ## Trade-offs and alternatives
 
-Each way of copying or splitting data has a cost. These tables compare the main choices.
+Read the row **Hidden costs** first, where a table has one. It's the part that nobody mentions in the meeting.
 
 ### Replication topologies
 
@@ -684,6 +704,8 @@ Each way of copying or splitting data has a cost. These tables compare the main 
 | **Hidden cost** | A slow follower slows every write | Lag handling everywhere. Possible data loss on failover. | Harder to decide who counts in the quorum |
 
 ### Shard key strategies
+
+For example, only a directory can put Priya alone on her own shard. The price: when the directory is down, nobody finds anything.
 
 | | Range | Hash | Directory | Geo |
 |---|---|---|---|---|
@@ -740,14 +762,14 @@ Multi-leader would give little benefit here and would add conflict rules for not
 
 ## The Azure blueprint and code
 
-Here you see PulseStream's data layer on Azure. It covers Azure SQL, PostgreSQL, Cosmos DB and some C# patterns.
+Now the copies and the parts get their Azure names.
 
 > [!CAUTION]
 > Copies that update later can be behind. Don't read them when a user must see their own change at once.
 
 ### Azure architecture at a glance
 
-This picture shows PulseStream's data layer from this chapter. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+Follow the two arrows that leave the read router. Writes go to the primary, and so do users who must see their own change. Everybody else reads from the copies. Click **Enlarge** to see it full screen.
 
 ```mermaid
 flowchart TB
@@ -785,6 +807,10 @@ flowchart TB
 ```
 
 ### Azure SQL: replicas for reads, failover for safety
+
+Rajesh reads the bill. "And this second copy? What does it do all day?"
+
+"It waits for the day when the first one fails," Nisha says. "The named replica is another one. That one works all day, for the feed."
 
 | Feature | What it gives you | Use it for |
 |---|---|---|
@@ -914,7 +940,7 @@ At the time of writing, a physical partition supports up to **10,000 RU/s**. A l
 
 This is exactly the celebrity problem. Say the partition key is `creatorId`. Then **all** of Priya's comments are one logical partition. It is limited to one physical partition's throughput and 20 GB.
 
-This picture shows what a second key level changes for her:
+With a second key level, each of her posts can live somewhere else:
 
 ```mermaid
 flowchart TB
@@ -1116,6 +1142,10 @@ public static TNode PickRendezvous<TNode>(string key, IReadOnlyList<TNode> nodes
 
 ### Production guardrails
 
+"I'll measure the lag tomorrow at ten," Amit says.
+
+"At ten in the morning, it's always fine," Nisha says. "Measure at eight in the evening, when Raju is at home." So that's the first point on the list.
+
 - [ ] **Measure replica lag at the busiest time.** Alert when it is longer than your read-your-writes window.
 - [ ] **Every screen has a freshness rule:** "own data from the primary (or with a session token); other people's data from replicas."
 - [ ] **Pass Cosmos DB session tokens** between services that read for the user.
@@ -1131,7 +1161,7 @@ public static TNode PickRendezvous<TNode>(string key, IReadOnlyList<TNode> nodes
 
 ## Back-of-the-envelope
 
-This section estimates how many shards you need. It checks write rate, storage, one very busy post and replica lag.
+Rajesh wants one number for his plan: how many databases? Nisha counts the writes first and the storage second. The bigger answer wins.
 
 **Nisha's sizing question at 5 million users:** how many shards does engagement data need, for writes **and** storage, for the next three years?
 
@@ -1170,7 +1200,9 @@ Start with 1,024 logical partitions on 8 physical
 shards; grow to 16 by moving partitions.
 ```
 
-The result is 16 physical shards, because storage needs more shards than writes do.
+Rajesh is surprised. "So it isn't the speed?"
+
+"No, it's the space," Nisha says. "Nine shards could take all the writes. But one like is 100 bytes, and we keep 100 million of them a day."
 
 **Step 4: the celebrity.** Priya's post gets **2 million likes in an hour**:
 
@@ -1191,8 +1223,6 @@ Readers sum 32 values; cache the total for 2 seconds
 Lag is not only "network delay". It is also about **speed**: how fast the replica can apply changes. That is why the feed reads moved to a **named replica sized for them**.
 
 ## Production war stories
-
-This example story shows how a failover can lose the newest writes.
 
 **The failover that lost the last 4 seconds.** *(Illustrative, based on a common pattern.)* A team used asynchronous geo-replication. During an incident, they forced a failover. The new primary was 4 seconds behind. A few hundred orders that customers saw as confirmed did not exist after the switch.
 
@@ -1216,7 +1246,7 @@ This example story shows how a failover can lose the newest writes.
 
 ## Interview corner
 
-These are common questions on copying and splitting data. Try each answer yourself first.
+Cover the answer and say your own one aloud first. The fourth question is Priya's evening on shard 6.
 
 **Q: What's the difference between replication and partitioning?**
 A: Replication **copies** the same data to several machines. This gives availability and read scaling. Partitioning **splits** data so each machine holds a part. This gives write and storage scaling. Real systems do both: each shard is also replicated.

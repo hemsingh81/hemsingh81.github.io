@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Why adding servers is not enough by itself, where hidden state is kept, why sticky sessions cause problems, and how to autoscale PulseStream from 10K to 100K users on Azure.
 ---
 
-When traffic grows, you can add more servers. That only works if any server can handle any request. This page shows you how to get there and how to add servers automatically.
+The dashboard is green, and the phone doesn't stop buzzing. Both tell the truth. After this page, you can explain how that happens. You'll also find the things that a server secretly remembers, add servers before the crowd comes, and take one away without anybody noticing.
 
 ## Learning objectives
 
@@ -54,11 +54,9 @@ Once they are shared, scaling out (adding servers) is mostly about choosing a fe
 
 ## The scaling crisis
 
-This section shows autoscale switched on, and a viral video that still causes trouble.
-
 **Month 11. 41,000 users.** PulseStream runs on **four app servers** behind the Application Gateway (a load balancer) that you set up in [Chapter 2](#sd-load-balancing). Autoscale is switched on, with a maximum of 12. Everyone feels quietly proud.
 
-Then **Priya** joins. She makes videos about sneakers and has many followers on other apps. Tonight she posts her first PulseStream video. In it, she opens the box of a limited-edition pair.
+Then comes **Priya**. She sells sneakers and has many followers on other apps. Until now, she only went live here. Tonight she posts her first short video. In it, she opens the box of a limited-edition pair.
 
 **19:02.** Priya posts.
 
@@ -122,7 +120,7 @@ This chapter answers that question.
 
 ## The core mechanism in plain English
 
-This section explains what **stateless** means: a server keeps nothing you would miss. Then it covers sessions, WebSockets, autoscale and safe shutdown.
+There are two ways to grow, and we start with them. Then we look for the things that a server secretly remembers.
 
 > [!IMPORTANT]
 > Scale out fast and scale in slowly. Never let one server be special.
@@ -134,7 +132,11 @@ You run a delivery business. You have more parcels than your truck can carry. Yo
 - **Vertical scaling (scale up):** buy a **bigger truck**. Same driver, same route, more space. This is simple. But trucks can only be so big. The biggest ones cost far more than their extra space is worth. And while you change trucks, nothing is delivered.
 - **Horizontal scaling (scale out):** buy **more trucks**. Each one is normal and cheap. If one breaks down, the others keep going. But now you need a dispatcher (the load balancer). Every driver must be able to deliver any parcel. So **no parcel can be locked inside one particular truck.**
 
-Where the analogy breaks: trucks do not share one warehouse door, but your servers do. Every server talks to the same database. So ten trucks can still wait in line at one loading door.
+"Ten trucks, so ten times as many parcels?" Rajesh asks.
+
+"Only if they don't all load at the same door," Amit says.
+
+Your servers do have one door: every server talks to the same database. So ten trucks can still wait in line there.
 
 | | Vertical (scale up) | Horizontal (scale out) |
 |---|---|---|
@@ -186,7 +188,7 @@ If **95%** of the work runs in parallel:
 | 100 | 16.8× |
 | infinite | **20×** (the hard ceiling) |
 
-The 5% that runs one at a time (the serial part) limits you to 20× forever. In real systems, the serial part is usually **a shared database, a shared lock, or a single hot key** (one item that everyone uses). Adding web servers does not change it.
+The 5% that runs one at a time (the serial part) limits you to 20× forever. In real systems, the serial part is usually **a shared database, a shared lock, or a single hot key** (one item that everyone uses). Adding web servers does not change it. For example, if every like must change the same row, all likes stand in one line, with 10 servers or with 100.
 
 > **Boundary check:** Amdahl assumes the job stays the same size. Gustafson's law is more positive. When the **workload grows** with the servers (more users, not one user served faster), the parallel part grows too. So the limit goes up. Web traffic usually follows Gustafson, until it meets a shared row.
 
@@ -208,7 +210,7 @@ Half the value of your new servers is lost because of one row. Fix the row befor
 
 **In plain English:** a stateless server holds nothing in memory that you would miss. Turn it off in the middle of anything, and the next server continues as if nothing happened.
 
-A **stateless** server keeps nothing between requests that a user would miss if the server disappeared. **Any instance can serve any request. Any instance can die at any moment without losing anything important.**
+**Any instance can serve any request. Any instance can die at any moment without losing anything important.**
 
 The state (saved data) does not disappear. It moves to a **shared and durable** place (one that keeps data safely). This can be a cache, a database, blob storage, or a signed token that the client carries.
 
@@ -216,9 +218,9 @@ Think of a hotel front desk. Any receptionist can help any guest, because the **
 
 If that person went home sick, every booking would be lost. Stateless servers are the receptionists. The shared store is the booking book.
 
-Where the analogy breaks: reading a book on the desk costs nothing. A shared store is one network step away. If it stops, **every** receptionist is stuck at once. You have swapped many small single points of failure for one shared one. So that one must be highly available (almost always running).
+But a book on the desk costs nothing to read. A shared store is one network step away. If it stops, **every** receptionist is stuck at once. You have swapped many small single points of failure for one shared one. So that one must be highly available (almost always running).
 
-> **Boundary check:** stateless does not mean "no warm-up". An instance's local cache is allowed, because it is safe to lose. But many brand-new instances with empty caches will all ask the database at once. Plan for this "cold start" after every big deploy.
+> **Boundary check:** stateless does not mean "no warm-up". An instance's local cache is allowed, because it is safe to lose. For example, a copy of Raju's profile picture may be in it. His cart may not. But many brand-new instances with empty caches will all ask the database at once. Plan for this "cold start" after every big deploy.
 
 ### Where state hides
 
@@ -340,7 +342,13 @@ flowchart TB
 - **Cookie affinity (L7, works at the HTTP level):** on the first reply, the load balancer adds a cookie. App Service calls it `ARRAffinity`, and Application Gateway has *cookie-based affinity*. Later requests with that cookie go to the same instance.
 - **IP affinity (L4, works at the connection level):** a hash (a number calculated from the client's IP address) picks the instance. It is simple. But everyone behind one office or mobile network address (NAT) goes to the same server.
 
-It is a quick fix for sessions kept in memory. That is why Amit used it at 19:24. This is what it costs:
+"It stopped the logouts," Amit says the next morning.
+
+"It did, and quickly," you say. "And who came to the six new servers?"
+
+"Only people who had never been here before," Amit says. "So, almost nobody."
+
+This is what the quick fix costs:
 
 ```mermaid
 flowchart TB
@@ -385,7 +393,9 @@ Not until most old sessions have ended. That is at least 30 minutes, and longer 
 
 Live comments during Priya's streams use WebSockets. A WebSocket is a **long-lived connection to one particular server**. That creates two problems.
 
-**In plain English:** an HTTP request is like a letter. It arrives and gets an answer, and any clerk can handle the next one. A WebSocket is like a phone call that stays open. The call stays with the person who answered.
+"Why can't the next server simply take over?" Rajesh asks.
+
+"An HTTP request is like a letter," Ritu says. "It gets an answer, and any clerk can take the next one. A WebSocket is a phone call. It stays with the person who picked up."
 
 **Problem 1: fan-out across servers** (sending one message to people on many servers). Raju is connected to server 1. Viewers of Priya's stream are connected to servers 1 to 10. When Raju posts a comment, server 1 receives it. Servers 2 to 10 do not know about it.
 
@@ -429,7 +439,7 @@ flowchart TB
 
 Autoscaling is a **control loop**, like a thermostat (a device that keeps a room at one temperature): measure, compare with a target, adjust, wait, repeat.
 
-Where the analogy breaks: a room warms up slowly, so a thermostat can react slowly. Traffic can triple in five minutes, and a new instance needs 30 to 90 seconds before it is useful. Autoscale is like a thermostat in a room where someone keeps opening the oven door.
+But a room warms up slowly, so a thermostat has time. Traffic can triple in five minutes, and a new instance needs 30 to 90 seconds before it is useful. Autoscale is like a thermostat in a room where someone keeps opening the oven door.
 
 1. **Measure** a metric (a number you watch) at regular times, for example every minute.
 2. **Compare** it with a threshold (a limit), using the average over a time window. For example, average CPU over the last 5 minutes.
@@ -536,8 +546,13 @@ Having too many servers for a short time costs a few rupees. Having too few duri
 
 Scale-in, deployments and node maintenance all **stop instances on purpose**. With a graceful (careful) shutdown, users notice nothing:
 
-**The everyday analogy:** a shop at closing time. You turn the sign to "Closed", serve the customers already inside, and then lock the door. The mistake is to lock the door while customers are still paying.
+"Why does the server say that it's not ready, when it's still working?" Amit asks.
 
+"Think of a shop at closing time," Ritu says. "You turn the sign to 'Closed', and you still serve the people inside. Then you lock the door."
+
+"And if I lock it first?"
+
+"Then somebody stands at the till with an open wallet, and the light goes out."
 
 1. The platform sends a stop signal (SIGTERM, or App Service's shutdown).
 2. The instance **marks itself not ready**: its readiness check starts returning 503 (service unavailable).
@@ -570,7 +585,7 @@ sequenceDiagram
 - It finishes current requests in the next 10 seconds.
 - It exits at about second 22, with eight seconds to spare.
 
-> **Boundary check:** graceful shutdown helps only when the platform warns you first. Crashes, out-of-memory kills and machine failures give no warning. So the design must also survive a sudden stop. Graceful shutdown makes planned stops invisible. Durable queues and idempotency make unplanned stops safe.
+> **Boundary check:** graceful shutdown helps only when the platform warns you first. Crashes, out-of-memory kills and machine failures give no warning. For example, instance 3 got no stop signal at 19:38. It was just gone. So the design must also survive a sudden stop. Graceful shutdown makes planned stops invisible. Durable queues and idempotency make unplanned stops safe.
 
 **Edge cases and exceptions:**
 
@@ -626,7 +641,7 @@ With immutable servers, the fix would be a new image or an App Configuration val
 
 ## Trade-offs and alternatives
 
-These tables compare the ways to scale, to keep session data and to trigger autoscale.
+Everything in these tables works on a quiet Tuesday. Ask what it does on the evening when your traffic triples.
 
 ### Vertical vs horizontal scaling
 
@@ -698,6 +713,8 @@ flowchart TB
 
 ### Autoscaling modes
 
+Ask whether you could have known it. For example, Priya's Drop is in the calendar, so it gets a schedule. Her first video was in nobody's calendar. Only the reactive rules could help there.
+
 | | Reactive | Scheduled | Predictive |
 |---|---|---|---|
 | **When to use** | Always, as the safety net | Known events (Drops, launches, sales) | Strong daily or weekly patterns |
@@ -714,8 +731,6 @@ flowchart TB
 - Set the **maximum** at what the database can handle.
 
 ## The Azure blueprint and code
-
-Here you see a stateless web tier on Azure. It covers the compute choices, their settings and C# code.
 
 > [!CAUTION]
 > Set a maximum number of instances that your database can survive. Too many servers can overload it.
@@ -754,6 +769,12 @@ What changed after the problem:
 - **Live comments** go through Azure SignalR Service.
 
 ### Choosing the compute platform for scale-out
+
+"Which of the four is the best?" Rajesh asks.
+
+"The one that gives us the least work and still does the job," Amit says. "For example, the admin site is a simple web app. It doesn't need Kubernetes."
+
+So look at the row "Ops effort" early:
 
 | | App Service | VM Scale Sets (Flexible) | Container Apps | AKS |
 |---|---|---|---|---|
@@ -1150,6 +1171,10 @@ public sealed class LiveHub : Hub
 
 ### Production guardrails
 
+"Fifteen points," Meera says. "Which one is the cheapest?"
+
+"The first," you say. "It's one word in a settings file: `false`. But do point 2 before it. If the sessions are still in memory, everybody is logged out again."
+
 - [ ] **No affinity** on App Service, Application Gateway or Container Apps for stateless apps (`clientAffinityEnabled: false`).
 - [ ] **Sessions** are in Redis or a signed token, never `InMemory`, and stay under a few KB.
 - [ ] **Data Protection keys** are shared (Blob plus Key Vault), with the same application name everywhere.
@@ -1167,8 +1192,6 @@ public sealed class LiveHub : Hub
 - [ ] **Run on at least 3 instances across availability zones** (separate data centre areas). Then one failure never takes a third of capacity at peak without warning.
 
 ## Back-of-the-envelope
-
-This section works out how many instances a known event needs, and whether autoscale can add them in time.
 
 **Rajesh's question:** "Next month is Priya's live Drop, with three times last month's audience. How many instances do we need?"
 
@@ -1252,7 +1275,7 @@ A mid-sized Redis tier can easily handle that. Choose the size by memory **and**
 
 ## Production war stories
 
-This example story shows what happens when a timer runs on every copy of your app.
+In these stories, everything worked well until the number of servers changed.
 
 **The ten digest emails.** *(Illustrative, but very common.)* After scale-out, a nightly `BackgroundService` timer ran on every instance. Users got one email from each instance. Many emails bounced or were reported as spam. This harmed the reputation of the sending domain for weeks.
 
@@ -1276,7 +1299,7 @@ All night, instances kept starting and stopping. There were warm-up costs, dropp
 
 ## Interview corner
 
-These are common questions about stateless services and sticky sessions.
+Answer aloud first. Then add one sentence about what your answer costs.
 
 **Q: What does "stateless service" mean, and is any real service truly stateless?**
 A: No useful system is free of state. "Stateless" means the **instance** keeps nothing a user would miss if it disappeared. State lives in shared stores (Redis, databases, blob storage) or in signed tokens that the client carries. Any instance can serve any request.

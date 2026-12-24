@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Design PulseStream's direct messages and creator group chats for 100 million daily users, covering WebSocket gateways, per-conversation ordering, delivery and read receipts, offline sync, presence, typing indicators, media, storage tiering, end-to-end encryption trade-offs and the Azure blueprint.
 ---
 
-Chat apps feel simple, but the system behind them is not. This case study designs PulseStream's chat from the first question to the Azure services. You learn how to deliver messages in order, without duplicates, to millions of people.
+It is morning in Pune, and three identical parcels stand at one door. Nobody ordered three. After this page, you can design a chat that shows every message once and in the right order, to millions of people.
 
 ## Learning objectives
 
@@ -53,8 +53,6 @@ This case study designs PulseStream's DMs (direct messages) and creator chats fo
 
 ## The story
 
-This short story shows the problem from the user's side. A weak network turns one message into three orders.
-
 It is 21:40 on a Tuesday, on a crowded local train leaving Pune. Raju types "Yes, I'll take it" to a seller and presses send. Just then the train goes through a deep cut in the hills, and the signal drops.
 
 The message shows a clock, then a red "!". He taps retry. Twice.
@@ -84,7 +82,9 @@ Ritu, the network and edge engineer, is already drawing load balancers on the wh
 
 ## Step 1 · Requirements
 
-Here you decide what the system must do, how well it must do it, and what you leave out.
+"Chat is a text box and a send button," says Rajesh. "What is there to write down?"
+
+"Eleven promises," you say. "And some of them need completely different systems."
 
 ### Functional requirements
 
@@ -100,7 +100,7 @@ Here you decide what the system must do, how well it must do it, and what you le
 10. Search your own chat history (basic).
 11. Block, report, message requests from strangers, and spam controls.
 
-**In plain English:** requirements are promises. Each line above decides part of the design. So write them down before you draw any box.
+**In plain English:** each line above decides part of the design. So write them down before you draw any box.
 
 **The everyday analogy:** a wedding planner asks for the number of guests, the menu and the hall size before booking anything. A dinner for eight and a party for 800 are very different, even if both are "a meal". Small groups and creator channels are the same kind of trap.
 
@@ -128,7 +128,7 @@ Here you decide what the system must do, how well it must do it, and what you le
 | Delivery guarantee | At-least-once on the network (may arrive twice), **exactly-once as the user sees it** (dedup by client message ID) |
 | Durability | A message acknowledged as "sent" is never lost |
 | Availability | 99.99% for sending; presence and typing may become weaker first |
-| Concurrent connections | \~10 million at peak, \~100 million at 10× |
+| Concurrent connections | \~15 million devices at peak, \~150 million at 10× |
 | History | Kept indefinitely for 1:1 and groups (user can delete); creator channels per policy |
 
 **The everyday analogy:** "exactly-once as the user sees it" is like a ticket counter at a shop. If you take two tickets by mistake, the worker still serves you only once, because they know you. The network may make copies. The service removes them.
@@ -144,7 +144,7 @@ Here you decide what the system must do, how well it must do it, and what you le
 
 The two mobile network steps take most of the time. The server side has about 50 ms. That is why heartbeats and receipts must never use the same database as sending.
 
-> **Boundary check:** 99.99% for sending allows about 4.3 minutes of failure in a 30-day month. This is only possible because presence and typing may fail **first**. Turn them off under pressure, and keep messages flowing.
+> **Boundary check:** 99.99% for sending allows about 4.3 minutes of failure in a 30-day month. This is only possible because presence and typing may fail **first**. Turn them off under pressure, and keep messages flowing. For example, on New Year's Eve the word "typing" may disappear for a few minutes, and nobody loses a message.
 
 ### Out of scope
 
@@ -154,7 +154,7 @@ The two mobile network steps take most of the time. The server side has about 50
 
 ## Step 2 · Back-of-the-envelope
 
-This step is a quick estimate of users, messages, storage and connections. The hidden load from receipts and presence is often larger than you expect.
+The messages are the easy part of this estimate. The hidden load from receipts and presence is often larger than you expect.
 
 First the assumptions, then the maths. The method is in [Numbers every engineer should know](#sd-numbers).
 
@@ -163,8 +163,12 @@ First the assumptions, then the maths. The method is in [Numbers every engineer 
 ### Users and connections
 
 - 100M DAU; **40% use chat** daily = **40M chat DAU**.
-- Peak concurrency (connected at the same time): about **25%** of chat DAU at the busiest hour = **10M concurrent WebSocket connections**.
+- Peak concurrency (connected at the same time): about **25%** of chat DAU at the busiest hour = **10M people online at the same time**.
 - Each online user has on average **1.5 connected devices**. So device connections ≈ **15M** at peak. We plan for 15M.
+
+"Fifteen million open connections," says Meera. "Is that the number that breaks us first?"
+
+"Not on a normal day," says Ritu. "Ask me what happens when one region fails for a moment, and everybody comes back at once."
 
 > **Boundary check:** the dangerous number is the **connection rate** (new connections per second), not the total number. If one region fails for a moment, 5 million devices may reconnect within 60 seconds. That is about **83,000 new connections a second**. Each needs a TLS handshake (setting up encryption), a token check and a catch-up sync. Size the gateways and sign-in checks for that, not for a normal day.
 
@@ -189,8 +193,12 @@ First the assumptions, then the maths. The method is in [Numbers every engineer 
 - Per day: 1.6B × 200 B = **320 GB a day**.
 - Per year ≈ 320 GB × 365 ≈ **117 TB**; five years ≈ **584 TB**, before replicas and indexes.
 - Keep the **last 90 days hot** (fast to read) in Cosmos DB ≈ 320 GB × 90 ≈ **29 TB** (plus indexes). Older history moves to compressed Blob Storage (cheap file storage) and is fetched only when needed.
-- **Media:** 5% of messages have an image or short video, on average 300 KB after compression. 80M × 300 KB = **24 TB a day** into Blob Storage. It is served through the CDN (servers close to users), with lifecycle tiering (old files move to cheaper storage). Media, not text, is most of the storage cost.
+- **Media:** 5% of messages have an image or short video, on average 300 KB after compression. 80M × 300 KB = **24 TB a day** into Blob Storage. It is served through the CDN (servers close to users), with lifecycle tiering (old files move to cheaper storage).
 - **Edge case: forwarded media.** A popular meme forwarded a million times does not need a million copies. Deduplicate by content hash (a fingerprint of the file) when the server can see the file. This is not possible with E2EE, because each copy is encrypted differently.
+
+"320 GB of text every day," says Meera. "Should we compress the messages first?"
+
+"The media is 24 TB, 75 times more," says Nisha. "Most of the storage cost is there, not in the words."
 
 ### Gateways
 
@@ -225,9 +233,7 @@ Node liveness and the grace period (Deep dive 6) already mark a crashed gateway'
 
 ## Step 3 · API design
 
-This step defines how apps talk to the system. Chat uses a WebSocket, which is an open two-way connection, and normal HTTPS.
-
-Chat uses **two interfaces**: a WebSocket for live traffic, and normal HTTPS for history, setup and media.
+Chat uses **two interfaces**: a WebSocket (an open two-way connection) for live traffic, and normal HTTPS for history, setup and media.
 
 **The everyday analogy:** you keep a phone line open with a friend for quick, small remarks. You use the post for parcels and old letters. You would not read a 300-page book on the phone, and you would not post a letter that says "lol".
 
@@ -301,7 +307,7 @@ Now every retry has a **new** idempotency key. So the server cannot tell a retry
 
 ## Step 4 · Data model
 
-Here you choose where each kind of data lives and how it is split up.
+One question decides this whole step: what do people read together? In chat, it is one conversation.
 
 **The everyday analogy:** a filing cabinet with one drawer per conversation, and one folder per month inside each drawer. To read the newest page, you open one drawer and the front folder. You never search the whole cabinet.
 
@@ -374,7 +380,7 @@ erDiagram
 
 ## Step 5 · High-level design
 
-This step joins the parts into one picture. Follow one message from the sender to the receiver.
+Follow one message through the picture, from the sender to the receiver.
 
 > [!IMPORTANT]
 > Save the message first, then push it. Live delivery may lose packets, so the device must be able to fetch what it missed.
@@ -432,7 +438,11 @@ flowchart TB
 | About 220 ms | The seller's phone shows the message and sends an ack |
 | A second or two later | The double tick reaches Raju, because receipts are combined |
 
-> **Boundary check:** the single tick means **saved**, not delivered. Anything after step 3 may fail, and sync will repair it. Everything up to step 3 must succeed, or be tried again with the same `clientMsgId`.
+"One tick," says Rajesh. "So the seller has it."
+
+"No, **we** have it," you say. "One tick means **saved**, not delivered. The second tick comes from the seller's phone."
+
+> **Boundary check:** anything after step 3 may fail, and sync will repair it. Everything up to step 3 must succeed, or be tried again with the same `clientMsgId`.
 
 > **Mini-challenge:** step 3 works (seq 183 is saved), then Raju's gateway crashes before step 4. What does Raju see, and what happens next?
 
@@ -444,12 +454,15 @@ A clock on the message. His app reconnects to another gateway and sends the **sa
 
 ## Step 6 · Deep dives
 
-This step looks closely at the hard parts, one at a time. They include connections, ordering, receipts, groups, presence and security.
+The big picture above looks calm. Twelve places in it are not, and each of them gets a deep dive.
 
 ### Deep dive 1 · Connection management at 15 million sockets
 
 A WebSocket is like a phone call that stays open. HTTP is like a letter: send, get a reply, finished. Chat needs the phone call, so the server can speak first ([Chapter 1](#sd-networking) compares WebSockets, SSE and long polling).
-The difference from a phone call: when a call drops, both people notice. A dropped WebSocket can still look open to the server for minutes. That is why heartbeats exist.
+
+"When a phone call drops, both people notice," says Amit. "Doesn't our server notice too?"
+
+"Not always," says Ritu. "A dropped WebSocket can look open to the server for minutes. That is why heartbeats exist."
 
 **What a gateway does, in plain English:**
 1. Ends the WebSocket (TLS decryption happens at the load balancer or on the gateway).
@@ -468,7 +481,13 @@ The difference from a phone call: when a call drops, both people notice. A dropp
 | Direct gRPC (a fast service call) to the gateway | Registry stores the gateway IP; router calls it | Lowest delay; you can see when a gateway is overloaded | You must find 300 changing servers; many callers connect to each one |
 | Message broker topic per gateway | Service Bus or Event Hubs partition per gateway | Durable (not lost) | Adds delay; durability is not needed because the message is already saved |
 
-PulseStream uses **Redis pub/sub per gateway** for live delivery. Losing a live packet is fine. The message is already saved in Cosmos DB, and the device gets it with `afterSeq` on its next sync or reconnect. Live delivery only makes things **faster**; storage is the **truth**.
+PulseStream uses **Redis pub/sub per gateway** for live delivery.
+
+"Redis pub/sub never confirms anything," says Suresh. "So a packet can get lost, and nobody calls me?"
+
+"The packet, yes. The message, no," you say. "It is already saved in Cosmos DB. The device gets it with `afterSeq` on its next sync or reconnect."
+
+Live delivery only makes things **faster**; storage is the **truth**.
 
 > **Aha!** This is the most important idea in chat design: **save first, then push**. Push may lose messages, because sync is exact. If the live connection is your only delivery path, every dropped connection becomes a lost message.
 
@@ -567,7 +586,7 @@ Remember the three "Yes, I'll take it" messages. The network is not reliable, so
 
 A Cosmos DB transactional batch is atomic (all or nothing) within one logical partition. Both documents have the same partition key `/conv`. So you get **sequences with no gaps and no duplicates**, without a separate locking service.
 
-This shows two sends at the same time (a race) and then a retry, in one conversation, starting at `lastSeq = 182`:
+Raju and the seller send at the same time (a race), and then Raju's app retries. The conversation starts at `lastSeq = 182`. Watch who has to read the counter again:
 
 ```mermaid
 sequenceDiagram
@@ -772,7 +791,7 @@ A group of 8 friends and Priya's fan channel with 100,000 members look the same 
 
 **Why small groups use fan-out on write:** 256 members × a few devices is cheap. It gives instant delivery and correct unread counts.
 
-**Why creator channels use fan-out on read:** suppose Priya posts in a channel with 100,000 members. Fan-out on write means 100,000 inbox updates and up to 250,000 device deliveries **for one message**. If 2,000 fans each reply, it is billions. This is the [celebrity problem](#sd-case-news-feed) again, so we use the same answer:
+**Why creator channels use fan-out on read:** suppose Priya posts in a channel with 100,000 members. Fan-out on write means 100,000 inbox updates and up to 250,000 device deliveries **for one message**. If 2,000 fans each reply, it is about 700 million. This is the [celebrity problem](#sd-case-news-feed) again, so we use the same answer:
 
 1. Messages are saved once, in the channel's conversation (partitions split into buckets).
 2. Members who are **viewing the channel now** join a **pub/sub group** for it on their gateway. Only they get live packets.
@@ -784,7 +803,7 @@ A group of 8 friends and Priya's fan channel with 100,000 members look the same 
 
 **Edge cases and exceptions:**
 
-- **A group that grows past the limit.** Move it to the channel model as a clear, one-way change, with a system message. Do not do it silently in the middle of a chat.
+- **A group that grows past the limit.** Move it to the channel model as a clear, one-way change, with a system message. Do not do it silently in the middle of a chat. For example, when member 257 wants to join, everybody first sees a message about the change.
 - **A fan in 500 channels.** Calculating 500 badges when the app opens is expensive. Calculate badges only for recently opened channels, and show the others when needed.
 
 > **Mini-challenge:** at what group size would you change from fan-out on write to fan-out on read? Write the cost formula: members × average devices × messages per minute. Compare it with your delivery budget. (Many real products draw the line somewhere between hundreds and a few thousand members.)
@@ -804,7 +823,11 @@ If your delivery budget per conversation is, say, 1,000 a second, the limit is b
 
 Presence looks very simple ("is she online?"), but it causes more outages than messages do.
 
-**The everyday analogy:** fire wardens in an office, one per floor. Employees do not all shout "still here!" to reception every 30 seconds. Instead, each warden reports "my floor is here" every 10 seconds. If a warden goes silent, the whole floor is treated as gone. The difference: real employees do not appear on another floor at once. Users do, within seconds, on another gateway.
+"It is one small dot," says Rajesh. "How can a dot bring us down?"
+
+"15 million devices report it every 30 seconds," says Suresh. "And their friends want to know at once."
+
+**The everyday analogy:** fire wardens in an office, one per floor. Employees do not all shout "still here!" to reception every 30 seconds. Instead, each warden reports "my floor is here" every 10 seconds. If a warden goes silent, the whole floor is treated as gone. But users move faster than employees. Within seconds, they appear on another floor, which means on another gateway.
 
 **Simple (naive) presence:** write `presence:{user} = online` on every heartbeat, and tell all friends about every change. With 15M connections that ping every 30 s, this is 500,000 writes per second. A gateway crash then creates a storm of offline and online messages.
 
@@ -946,12 +969,16 @@ flowchart LR
 
 It decompresses it and caches it. The first older page takes clearly longer. The rest of that month is instant.
 
-> **Boundary check:** archiving changes **where** data is stored, not who may see it. Deletes, blocks and legal holds (data you must keep by law) must apply to the archive too. That is why the tombstone index exists.
+> **Boundary check:** archiving changes **where** data is stored, not who may see it. Deletes, blocks and legal holds (data you must keep by law) must apply to the archive too. For example, a message that Raju deleted for everyone must not come back when the seller scrolls to last year. That is why the tombstone index exists.
 
 ### Deep dive 10 · Search in chat (brief)
 
+"Raju wants to find a pickup address in an old chat," says Rajesh. "Can he just search for it?"
+
+"Yes, but who does the searching?" you ask. "The server cannot search what it cannot read."
+
 - **Search on the server** (when messages are not end-to-end encrypted): send new messages through the change feed into Azure AI Search. Keep a search index **per user**, with security filters on conversation membership ([Semantic search and vector stores](#azure-semantic-search)). Index only text, never media.
-- **Search on the device** (when they are encrypted): the app indexes messages on the phone. The server cannot search what it cannot read.
+- **Search on the device** (when they are encrypted): the app indexes messages on the phone.
 - In both cases search is **eventually consistent**: a new message may take a few seconds to show in search. That is fine.
 
 > **Boundary check:** an index per user stores a group message once for each member. For a 256-member group that is 256 index entries per message. So many teams index per **conversation**, and filter by membership when someone searches.
@@ -978,6 +1005,10 @@ With **end-to-end encryption (E2EE)**, only the devices of the people in the cha
 | Legal and trust position | Provider can read messages | Provider cannot read messages |
 | Complexity | Low | High (key management, device verification, groups) |
 
+"Then encrypt everything," says Rajesh. "Who can be against privacy?"
+
+"I'm not against it," says Amit. "But who finds the scammer in a channel with 100,000 fans, if nobody can read it?"
+
 **PulseStream's decision:**
 
 - E2EE for **1:1 DMs and small groups**, where privacy matters most.
@@ -985,7 +1016,7 @@ With **end-to-end encryption (E2EE)**, only the devices of the people in the cha
 
 Users see a clear label for each type. An abuse report from an E2EE chat includes the reported messages, decrypted by the reporter's device, with their consent.
 
-> **Watch out!** Even with E2EE, the server sees **metadata**: who talks to whom, when and how often. Log as little as possible, and keep it for a short time. Privacy is not only about content.
+> **Watch out!** Even with E2EE, the server sees **metadata**: who talks to whom, when and how often. For example, it knows that Raju wrote to one seller at 21:40, but not what he wrote. Log as little as possible, and keep it for a short time. Privacy is not only about content.
 
 **Edge cases and exceptions:**
 
@@ -1004,11 +1035,17 @@ Buyer–seller chats around Drops attract many scams. Controls, cheapest first:
 
 **The everyday analogy:** a good doorman at a club. Regular guests walk in, new guests are checked, troublemakers are quietly turned away. The doorman never needs to read anyone's diary.
 
-> **Boundary check:** behaviour signals also catch honest sellers. During a Drop, a real seller sends many first messages to buyers within minutes. That looks exactly like a scammer. Give verified sellers higher limits, instead of relaxing the rules for everyone.
+"Look at this account," says Suresh. "200 first messages to strangers in five minutes. Do I block it?"
+
+"Please don't," says Rajesh. "That is Priya. She is writing to her buyers after a Drop."
+
+> **Boundary check:** behaviour signals also catch honest sellers. For a few minutes, a good seller looks exactly like a scammer. Give verified sellers higher limits, instead of relaxing the rules for everyone.
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
-This step asks what breaks first and what you do about it. A **bottleneck** is the part that limits the whole system.
+"What breaks first?" asks Meera. She means the **bottleneck**, the part that limits the whole system.
+
+"Read the last column," says Suresh. "In many rows the messages are safe, because we saved them before we pushed them."
 
 | Failure or bottleneck | What happens | Mitigation |
 |---|---|---|
@@ -1033,6 +1070,10 @@ Sends still work, because the send path writes to Cosmos DB, not to the registry
 
 Each conversation has a **home region**, where its sequence numbers are given. Usually it is the region of the person who created it.
 
+"Why can't every region give numbers?" asks Meera. "Raju is in India, and the seller is in Europe."
+
+"Then both regions could give out number 183," says Nisha. "One conversation needs one place that counts."
+
 - Gateways in every region accept connections.
 - If Raju in India sends to a conversation whose home is Europe, the send is forwarded to the European Message service.
 - Reads come from local Cosmos DB replicas.
@@ -1049,7 +1090,7 @@ So ordering stays simple (one region writes each conversation), and users still 
 
 ## The Azure blueprint
 
-Here you match the design to Azure services and settings.
+One choice here is bigger than all others: rent the WebSocket servers, or run them yourself.
 
 ### Managed vs self-managed WebSockets
 
@@ -1063,7 +1104,7 @@ Here you match the design to Azure services and settings.
 | Best for | In-app notifications, live hints, medium-size chat | Existing SignalR apps, dashboards | Very large chat with its own protocol and routing |
 
 **PulseStream's choice:**
-- **Chat (DMs, groups, channels): gateways they run themselves on AKS** (Azure Kubernetes Service). There are \~15M device connections, a custom binary protocol, and custom routing and presence logic. So owning the gateway is worth the extra work. Ritu's team runs it as a platform, with drains, autoscaling and load tests.
+- **Chat (DMs, groups, channels): gateways they run themselves on AKS** (Azure Kubernetes Service). There are \~15M device connections, our own message protocol, and custom routing and presence logic. So owning the gateway is worth the extra work. Ritu's team runs it as a platform, with drains, autoscaling and load tests.
 - **In-app notifications and feed hints: Azure Web PubSub** ([Case study 3](#sd-case-news-feed)). Here a managed service is simpler, and the scale per resource is fine.
 
 A smaller company (under a few million connections at the same time) should usually **start with Web PubSub or SignalR Service**. Move only if cost, protocol or routing needs force you.
@@ -1128,6 +1169,10 @@ flowchart TB
 
 ### Production guardrails
 
+"Which of these boxes would have stopped the three parcels?" asks Rajesh.
+
+"The second one," says Suresh. "A duplicate send returns the original `seq`. The seller sees one message and packs one parcel."
+
 - [ ] Save first, then push. Live delivery may lose packets; sync must be exact.
 - [ ] Every send has a `clientMsgId`; a duplicate send returns the original `seq`.
 - [ ] Clients order by `seq`, never by time, and fetch missing messages automatically.
@@ -1141,7 +1186,11 @@ flowchart TB
 
 ## Trade-offs we chose
 
-This table shows each decision, what was rejected and why.
+"We run our own gateways for chat, but we rent Web PubSub for the in-app hints," says Amit. "One system would be simpler."
+
+"Simpler, yes," says Ritu. "But chat has 15 million connections and its own protocol. The hints don't."
+
+Read the **Rejected** column too. For example, polling worked for 50,000 people.
 
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|

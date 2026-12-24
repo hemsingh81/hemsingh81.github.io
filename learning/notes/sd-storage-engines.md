@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Why one database cannot be a bank ledger, a hit counter and a stream of events at the same time. How to choose the right data model, and what really happens inside B-trees, LSM-trees, write-ahead logs, indexes and Bloom filters, with an Azure design for PulseStream that uses several databases.
 ---
 
-No database is best at everything. This page helps you choose a database by how you use the data. You also see what happens inside the database, so the choice makes sense.
+Help a database to find things faster, and it writes more slowly. Delete a row, and some databases first write something *more*. After this page, you know why both are true. You can choose a database by the work it must do, and name the price before somebody asks.
 
 ## Learning objectives
 
@@ -52,9 +52,7 @@ This chapter teaches you to pick the right type for each job. It also shows what
 
 ## The scaling crisis
 
-This section shows the night when too many kinds of work land on one database.
-
-**Year 2, spring. 1.8 million users.**
+**Year 2, spring. 1.8 million daily users.**
 
 Since [Chapter 4](#sd-replication-sharding), PulseStream's data has been in Azure SQL. User and post data is split across shards. Read replicas (read-only copies) handle the browsing traffic.
 
@@ -99,13 +97,11 @@ The next morning, the review after the incident is short. Nisha draws three boxe
 >
 > **You:** "We need *the right* database for each job. And before we choose, everyone here should understand what a database really does with a write. If not, we will choose by brand name."
 
-This chapter is about that.
-
 > **Aha!** The problem was not "SQL is slow". It was **three kinds of work with opposite needs, sharing one database, one log and one lock manager**. Many "SQL was not enough for us" stories are really "we put the firehose in the ledger" stories.
 
 ## The core mechanism in plain English
 
-This section goes from the shapes of data to the inside of the storage engine, in thirteen short topics. Read them in order, because later ones use earlier ones.
+Thirteen short topics take you from the shapes of data down to the disk. Don't jump: the later ones use the earlier ones.
 
 > [!IMPORTANT]
 > Keep money, stock and similar data in a database with transactions. A **transaction** is a group of changes that all happen, or none of them.
@@ -122,7 +118,7 @@ Think of a big restaurant kitchen. Nobody keeps everything in one cupboard.
 
 It is the same building, but different storage, because each thing is *used differently*.
 
-The example has a limit. A kitchen can move butter from the cold room to the table in a second. Moving a billion rows from one database to another takes months. So the first choice matters more than it seems.
+But butter moves from the cold room to the table in a second. Moving a billion rows from one database to another takes months. So the first choice matters more than it seems.
 
 Databases are the same. Here are the eight types.
 
@@ -289,9 +285,9 @@ These are two ways of thinking, not two products.
 - **Soft state**: data may still be changing in the background (copies catching up).
 - **Eventually consistent**: if writes stop, all copies end up with the same value.
 
-Example: ACID is like a **notary** (a legal official): slow, careful, and every signature is checked by a witness. BASE is like **news passed by talking**: fast, and everyone hears it in the end. For a few seconds two friends may tell you different things.
+Example: ACID is like a **notary** (a legal official): slow, careful, and every signature is checked by a witness. BASE is like **news passed by talking**: fast, and everyone hears it in the end. For example, Raju sees 3,104,211 likes and his friend sees 3,104,212. A few seconds later, both see the same number.
 
-The example has a limit. ACID is not always slow. A good ACID transaction on one row takes about a millisecond. ACID gets costly when transactions **want the same rows**, or use several machines.
+But ACID is not always slow like a notary. A good ACID transaction on one row takes about a millisecond. It gets costly when transactions **want the same rows**, or use several machines. For example, two fans in two different Drops don't wait for each other. Two fans who want the same last pair do.
 
 **A worked example:** buying the last pair in a Drop.
 
@@ -341,13 +337,15 @@ PulseStream's rule: **normalise the source of truth, denormalise the read models
 - Her 4,000 post documents each hold the old name.
 - A background job updates 4,000 documents during the next minute.
 
-For that minute, some feed cards show the old name. Nobody notices. You accepted this when you chose to copy the data.
+For that minute, some feed cards show the old name. This time, somebody notices. "Here I'm Priya, and there I'm still Priya R!" says Priya on the phone.
+
+"Give it one more minute," Nisha says. "We keep 4,000 copies of your name, so that the feed needs only one read." That's the price you accepted.
 
 > **Boundary check:** denormalise only data that is **read far more often than it changes**. A display name changes a few times a year and is read millions of times a day: a good choice. A stock count changes every second. Copies of it would always be wrong.
 
 **Edge cases and exceptions:**
 
-- **Some copies must never be updated.** An order line stores the price and product name **at the time of buying**. That is not old data. It is history. Mark these fields clearly, so no sync job "fixes" them.
+- **Some copies must never be updated.** An order line stores the price and product name **at the time of buying**. For example, Raju's order keeps yesterday's price, even if the sneakers cost more today. That is not old data. It is history. Mark these fields clearly, so no sync job "fixes" them.
 - **The sync job can fail half way.** Make it safe to repeat and able to continue. Also run a regular check that compares the copies with the source.
 
 ### 4. Schema-on-write vs schema-on-read
@@ -381,7 +379,11 @@ The benefit is clear: each kind of work gets the right database. The costs are l
 - data copied between databases (so they agree only after a delay)
 - more ways for an on-call engineer to be confused at 3 a.m.
 
-The rule: **add a new database only when some work clearly suffers in the current one, and you can name the owner.** Two or three well-chosen databases is healthy. Nine is far too many.
+Rajesh looks at the eight shapes. "So we buy eight databases?"
+
+"Then write eight names next to them," Meera says. "Who gets up at night for each one?" It becomes quiet in the room.
+
+The rule: **add a new database only when some work clearly suffers in the current one, and you can name the owner.** For example, the `ClientEvents` stream hurts the checkout today. A graph of friends hurts nobody yet. Two or three well-chosen databases is healthy. Nine is far too many.
 
 **The everyday analogy:** a home kitchen with a bread maker, a rice cooker, a waffle maker and a yoghurt maker. Each is very good at one job. Each also needs a shelf, cleaning and a manual. After a few months, half of them are not used.
 
@@ -459,7 +461,7 @@ Most relational databases (Azure SQL, PostgreSQL, MySQL's InnoDB) store tables a
 
 Example: a library card catalogue with **drawers marked A–F, G–M, N–S, T–Z**. Inside each drawer, dividers split the cards further, until you reach your card. You never look through the whole catalogue. You follow the labels down.
 
-The example has a limit. A card drawer never splits itself. A full B-tree page does split. Most B-tree write costs and fragmentation (data scattered and half-empty) come from these splits.
+A card drawer never splits itself, but a full B-tree page does. For example, one more card for the full drawer N–S, and you have two half-empty drawers. Most B-tree write costs and fragmentation (data scattered and half-empty) come from these splits.
 
 **How it is built:**
 
@@ -534,7 +536,7 @@ Example: a busy journalist.
 - Sometimes she joins several old reports into one bigger, cleaner report, and throws away old facts.
 - To answer a question, she checks the notebook first, then the newest reports, then older ones.
 
-The example has a limit. A journalist can stop joining reports when she is tired. An LSM database cannot. If compaction (merging) is slower than the writes, reads get slower every hour until it catches up.
+A journalist can stop joining reports when she is tired. An LSM database cannot. If compaction (merging) is slower than the writes, reads get slower every hour until it catches up. For example, 100 new files come every hour, and it can merge only 90. After ten hours, 100 files are waiting.
 
 **The write path, step by step:**
 
@@ -894,15 +896,19 @@ The same query takes seconds instead of minutes.
 
 A long report reads a table while thousands of likes are changing it. How can neither wait for the other? The answer is **multi-version concurrency control (MVCC)**.
 
-**The everyday analogy:** a museum gives each visitor a printed map with the date of the morning they arrived. The museum can move things all day. Each visitor's map stays the same and makes sense. The limit of the example: the museum must keep every old item in place until the last visitor with an old map leaves. In a database, this is the version store, and it can grow.
+**The everyday analogy:** a museum gives each visitor a printed map with the date of the morning they arrived. The museum can move things all day. Each visitor's map stays the same and makes sense. But the museum must keep every old item in place until the last visitor with an old map leaves. In a database, this is the version store, and it can grow.
 
 The database does not overwrite a row and make readers wait. It keeps **versions**. The old version stays readable for transactions that started earlier, while the new version is being written.
 
-Readers see a consistent **snapshot** (the data as it was at one moment). Writers do not block readers, and readers do not block writers. (Writers still block other writers on the same row. This is exactly what hurt PulseStream's like counter.)
+Readers see a consistent **snapshot** (the data as it was at one moment). Writers do not block readers, and readers do not block writers.
+
+"But we *had* that," Amit says. "It's on by default. Why did the likes still wait?"
+
+"A snapshot helps the people who look," Nisha says. "Two likes don't look. Both want to *change* the same row, so one of them waits."
 
 PostgreSQL keeps old row versions in the table and removes them later with `VACUUM`. Azure SQL keeps them in a version store when **read committed snapshot isolation (RCSI)** or **snapshot isolation** is on. RCSI is on by default in Azure SQL Database.
 
-Here is a long report and two likes on the same row:
+Follow the long report first, and then Like 2. Only one of them has to wait:
 
 ```mermaid
 sequenceDiagram
@@ -947,7 +953,7 @@ The 40-minute snapshot makes the database keep 40 minutes of old row versions in
 
 ## Trade-offs and alternatives
 
-These tables compare the data models and engines. They also show the hidden cost of each design choice.
+Find the row for your data, and then read its last column. That's the bill that comes later.
 
 ### The data models
 
@@ -963,6 +969,10 @@ These tables compare the data models and engines. They also show the hidden cost
 | Vector | Similarity by meaning | Search by meaning, "more like this" | Exact matching | Finds things that word search misses | Results are approximate. Needs tuning. | Cost of creating embeddings. Creating them again when models change. |
 
 ### B-tree vs LSM-tree
+
+"The LSM-tree writes faster," Amit says. "So why don't we use it for everything?"
+
+"Because it tidies up later," Nisha says, "and *it* chooses when. I don't want it to choose a minute when people are paying."
 
 | | B-tree | LSM-tree |
 |---|---|---|
@@ -995,7 +1005,7 @@ The answers give you the model. The model gives you the Azure service.
 
 ## The Azure blueprint and code
 
-Here you see which Azure service fits each model, and how PulseStream splits its data across several stores.
+One evening showed that likes, clicks and orders need different homes. Here are the addresses on Azure.
 
 > [!CAUTION]
 > Don't send a heavy stream of analytics events into your transaction database. The two kinds of work can fail together.
@@ -1043,6 +1053,10 @@ flowchart TB
   COS -.->|"change feed"| SRCH
   RED -.->|"flush every few seconds"| COS
 ```
+
+Rajesh counts. "Yesterday we had one database. Now I see six boxes!"
+
+"And only one of them holds the money," Nisha says. "No like and no click stands in front of it any more."
 
 What changed, and why:
 
@@ -1185,7 +1199,11 @@ Nothing is lost while Redis is healthy. Deltas build up and are saved when the w
 
 ### Taming Azure SQL for the ledger
 
-The ledger stayed in Azure SQL, with a few good habits:
+Amit likes `NEWID()`. "It's always unique, and I don't need to ask anybody."
+
+"It's unique, but it lands on a random page," Nisha says. "In a ledger, the next order goes on the next line."
+
+So the ledger stayed in Azure SQL, with a few good habits:
 
 ```sql
 -- 1) Sequential clustered keys (a time-ordered BIGINT from Chapter 9), never random GUIDs.
@@ -1235,6 +1253,8 @@ You set retention and caching rules per table: how long data is kept, and how mu
 
 ### Production guardrails
 
+The fifth point brings the longest silence. "Which query uses this index?" Nisha asks. Nobody remembers. Then the index can go.
+
 - [ ] For every kind of work, write down how the data is used before you choose a database.
 - [ ] Keep money, stock and anything with rules across rows in a relational, ACID database.
 - [ ] No analytics firehose writes to a transaction database.
@@ -1248,7 +1268,7 @@ You set retention and caching rules per table: how long data is kept, and how mu
 
 ## Back-of-the-envelope
 
-These estimates show how large an index can become and how much write work the data causes.
+Before the first sum, Amit makes a bet: an index is small, because it's only an index.
 
 **1. How big is that comments index?**
 
@@ -1268,7 +1288,9 @@ leaf size: 2e9 x 142 B ~ 284 GB
            (plus ~15% page free space ~ 330 GB)
 ```
 
-That is almost a second copy of the table, because `INCLUDE (Body)` copies the comment text. Removing `Body` from the index makes it about 85 GB. The price is one lookup in the table for each of the 20 comments shown. For 20 rows, that is a very good trade.
+Amit loses his bet. "That's almost a second table!"
+
+"Yes, because `INCLUDE (Body)` copies the text of every comment," Nisha says. Removing `Body` from the index makes it about 85 GB. The price is one lookup in the table for each of the 20 comments shown. For 20 rows, that is a very good trade.
 
 **2. Write amplification on the old ClientEvents table**
 
@@ -1306,8 +1328,6 @@ The exact numbers depend on hardware and settings. The main point does not chang
 
 ## Production war stories
 
-This story shows how random keys can make an index large and slow to write.
-
 > **Production war story: the GUID that fragmented everything.** An early version of PulseStream's `Comments` table used `NEWID()` GUIDs as the clustered key. With a few million rows, nobody noticed. At 300 million, inserts went to random leaf pages and split them all the time. Pages ended up about 60% full. The index was nearly twice the size it should be, and the log volume grew in the same way. The fix: use a time-ordered `BIGINT` ID as the clustered key ([Chapter 9](#sd-coordination)). The GUID stayed as a unique secondary column for the public API. Inserts went back to the end of the table.
 
 > **Production war story: the tombstone graveyard.** A team at an imaginary partner company used a Cassandra table as a work queue: insert a job, process it, delete it. Reading "the next job" got slower every day. Every delete wrote a tombstone.
@@ -1318,7 +1338,7 @@ This story shows how random keys can make an index large and slow to write.
 
 ## Interview corner
 
-These are common questions about databases and engines. Say your own answer first.
+Say your own answer aloud first. For the second question, you really get only one breath.
 
 **Q: When would you choose a document database over a relational one?**
 When the data is read and written as one complete unit (a profile, a product page). It also suits a schema that changes often, when you do not need transactions across many records. If money moves, or rules cover several records, stay relational. More in [Tier 1](#sd-interview-tier1).

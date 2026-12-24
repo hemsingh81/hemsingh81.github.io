@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Designing PulseStream Drops, where 5 million people around the world press Buy on 10,000 limited sneakers at 18:00 IST. The system must not oversell, must not crash, and must not let bots win.
 ---
 
-In a flash sale, millions of people want a few items at the same second. This case study shows how to sell exactly the right number, fairly, without the system falling over. You learn to remove load before it reaches the hard part.
+How can a shop sell 837 pieces of something when it has only 800? The number stands on a screen in PulseStream's big room, and it is not a typing mistake. After this page, you can design a sale where 5 million people want 10,000 pairs in the same second. Exactly 10,000 are sold, and everyone has a fair chance.
 
 ## Learning objectives
 
@@ -57,8 +57,6 @@ The answer is a set of ideas. Each one removes load before it reaches the hard p
 
 ## The story
 
-This story shows last month's sale failing and selling more items than it had.
-
 It is Monday, 09:10, three weeks before the Drop (a timed limited sale). The big-room screen shows last month's hoodie Drop:
 
 - the request graph shoots straight up at 18:00:00;
@@ -75,7 +73,7 @@ Meera, the CTO, calls a meeting in the big room.
 
 Nisha, the database engineer, nods. "The stock check and the stock update were two separate statements. Under heavy load, two requests read 'one left' at the same time. A very common bug."
 
-Suresh, who leads the SRE team (keeps the site running), adds the numbers. "Priya has fifty times more followers than that hoodie creator. Marketing expects **5 million** people on the page at 18:00. Say even a third of them press Buy in the same ten seconds, with retries and refreshes. Then we get well over a million requests a second at the edge."
+Suresh, who leads the SRE team (keeps the site running), adds the numbers. "Priya has fifty times more followers than that hoodie creator. Marketing expects **5 million** people on the page at 18:00. Say they all press Buy in the same ten seconds, with retries and refreshes. Then we get well over a million requests a second at the edge."
 
 Meera looks at you. "I want three things. We never sell a pair we do not have. The site stays up for everyone, including people who are not in the Drop. And it is **fair**. A teenager in Pune on a slow phone has the same chance as a bot farm (many automated programs) on fast fibre. You have three weeks."
 
@@ -83,11 +81,11 @@ Meera looks at you. "I want three things. We never sell a pair we do not have. T
 
 ## Step 1 · Requirements
 
-Here you write down what the system must do and never do. Correct stock and fairness matter most.
+Two promises stand above all others: the stock is correct, and the sale is fair.
 
 ### Functional requirements
 
-These are the things the system must do.
+Look at F4. An unpaid pair goes back on sale, so "sold out" is not always the end.
 
 | # | Requirement |
 |---|---|
@@ -100,7 +98,7 @@ These are the things the system must do.
 
 **In plain English:** let people queue early. Choose the order by lottery. Let each winner hold one pair for 10 minutes. Give unpaid pairs to the next people waiting.
 
-**The everyday analogy:** a raffle at a village fair. Tickets are sold all afternoon. The draw decides the order. Each winner has ten minutes to collect the prize, or it goes to the next ticket. Where the analogy is not true: a village raffle has 300 tickets and no bots. This one has 5 million tickets and people trying to cheat.
+**The everyday analogy:** a raffle at a village fair. Tickets are sold all afternoon. The draw decides the order. Each winner has ten minutes to collect the prize, or it goes to the next ticket. But a village raffle has 300 tickets and no bots. This one has 5 million tickets and people trying to cheat.
 
 **Worked example: F3 and F4 together.**
 
@@ -119,7 +117,7 @@ These are the things the system must do.
 
 ### Non-functional requirements
 
-These say how well the system must work.
+The first row is the strictest one. Only zero is good enough there.
 
 | Property | Target |
 |---|---|
@@ -155,11 +153,7 @@ We will not build these:
 
 ## Step 2 · Back-of-the-envelope
 
-This step does quick maths on the crowd. The stored data is tiny, but the number of requests is huge.
-
-This means quick, rough maths.
-
-**In plain English:** the numbers decide which layer does the work. Here they show that the data is tiny and the crowd is huge.
+**In plain English:** this is quick, rough maths. The numbers decide which layer does the work. Here they show that the data is tiny and the crowd is huge.
 
 **The everyday analogy:** a football stadium plans its entry gates for the crowd that arrives in the last ten minutes before the match. It does not plan them for the number of season tickets.
 
@@ -243,7 +237,7 @@ The data is tiny. **This is only a problem of load and correctness.**
 
 > **Boundary check:**
 >
-> - Every number here assumes the edge cache works. If it breaks, the origin gets 1 million status requests a second instead of 100 (see the war story near the end).
+> - Every number here assumes the edge cache works. If it breaks, the origin gets 2.5 million status requests a second instead of 100 (see the war story near the end).
 > - "3 requests per person" assumes a human. A browser add-on that refreshes by itself can make it 30.
 
 **Edge cases and exceptions:**
@@ -282,7 +276,7 @@ flowchart TB
 
 ## Step 3 · API design
 
-This step defines the calls and the two tokens. A **token** is a signed note that proves what a user is allowed to do.
+A **token** is a signed note that proves what a user is allowed to do. This API needs two of them. Look for the two calls that return one:
 
 ```http
 GET  /drops/42                         → static HTML/JS, cached at the edge for the whole Drop
@@ -302,7 +296,13 @@ POST /payments/webhook                 ← from the payment provider (signed)
 | **Queue token** | userId, dropId, a random lottery **score**, joinedBeforeStart flag | PulseStream (HMAC or JWT, two ways to sign data) | Until the Drop ends |
 | **Checkout pass** | userId, dropId, device binding (tied to one device), expiry | PulseStream | 10 minutes |
 
-Why two tokens? The queue token proves you are in the lottery. The checkout pass proves it is **your turn**. The pass is tied to one device, so people cannot share it in a scalper group chat.
+"Why two tokens?" asks Amit. "One would be simpler."
+
+"The queue token proves that Raju is in the lottery," you say. "The checkout pass proves that it is **his turn**."
+
+"And if somebody sells the pass in a group chat?" asks Rajesh.
+
+"It is tied to one device. On another phone, it is worth nothing."
 
 **The everyday analogy:** a fair gives you a raffle ticket at the gate. If your number comes up, you get a wristband for the ride. The ticket proves you entered. The wristband proves it is your turn. It is on your wrist, so you cannot sell it.
 
@@ -322,8 +322,6 @@ Why two tokens? The queue token proves you are in the lottery. The checkout pass
 
 ## Step 4 · Data model
 
-Here you decide where the stock truth lives and what Redis is used for.
-
 > [!IMPORTANT]
 > Redis makes the sale fast, but it is never the truth. The stock truth is in the SQL database.
 
@@ -333,11 +331,15 @@ The source of truth is the master copy that everyone trusts.
 
 **The everyday analogy:** a cloakroom with exactly 10,000 numbered hooks. However many coats arrive, there is no hook 10,001.
 
+"10,000 rows for one kind of shoe?" asks Amit. "A counter is only one number."
+
+"One number can be wrong by 37," says Nisha. "But nobody can sell a row that does not exist."
+
 ```sql
 CREATE TABLE dbo.DropSlots (
     DropId         INT            NOT NULL,
     SlotNo         INT            NOT NULL,      -- 1 .. 10,000
-    Status         VARCHAR(12)    NOT NULL,      -- Free | Reserved | Sold | PaymentUnknown
+    Status         VARCHAR(20)    NOT NULL,      -- Free | Reserved | Sold | PaymentUnknown
     UserId         BIGINT         NULL,
     ReservationId  UNIQUEIDENTIFIER NULL,
     ExpiresAt      DATETIME2      NULL,
@@ -350,7 +352,7 @@ CREATE UNIQUE INDEX UX_DropSlots_User ON dbo.DropSlots (DropId, UserId) WHERE Us
 CREATE INDEX IX_DropSlots_Expiry ON dbo.DropSlots (DropId, Status, ExpiresAt);
 ```
 
-> **Aha!** There are exactly 10,000 rows. A reservation **claims a row** (takes it). You cannot claim row 10,001 because it does not exist. We do not depend on careful code to stop overselling. The design makes it **impossible**. All other layers are for speed, not correctness.
+> **Aha!** There are exactly 10,000 rows. A reservation **claims a row** (takes it). We do not depend on careful code to stop overselling. The design makes it **impossible**. All other layers are for speed, not correctness.
 
 **Worked example: what happens to slot 4,817 that evening.**
 
@@ -395,7 +397,7 @@ CREATE TABLE dbo.DropOrders (
 
 ## Step 5 · High-level design
 
-This step joins the parts and follows one lucky shopper from the page to the order.
+Two boxes in this picture protect all the others: Front Door at the top, and Redis next to the database.
 
 ```mermaid
 flowchart TB
@@ -429,7 +431,9 @@ This is the path of one lucky shopper, Raju in Pune:
 6. He taps **Buy**. The API checks the fast Redis stock gate, then **claims one slot row** in SQL. He has a reservation and 10 minutes.
 7. He pays on the provider's page. The provider sends a signed webhook. The order worker marks his slot **Sold** and his order **Paid**.
 
-The path of an unlucky shopper is the important part. Their app sees `soldOut: true` in `state.json` and **never calls the origin at all**.
+"That was a winner," says Meera. "But almost everybody loses. What do the losers cost us after 18:00?"
+
+"Nothing at the origin," you say. "Their app sees `soldOut: true` in `state.json` and **never calls the origin at all**."
 
 > **Mini-challenge:** Raju's score is 0.0045. The Drop sells out at a threshold of about 0.004 at 18:00:10. What does he see at 18:00:12 and at 18:10:30?
 
@@ -445,7 +449,7 @@ Whether it reaches 0.0045 depends on how many pairs come back. Each 0.0001 of th
 
 ## Step 6 · Deep dives
 
-This step explains each hard part in turn: the waiting room, the stock claim, payment, bots, the opening rush and failures.
+Nine hard parts follow. The first four go with the shopper, from the page to the payment. The other five are about what can go wrong around them.
 
 > [!CAUTION]
 > A payment timeout means the result is unknown, not failed. Don't free the reserved item only because of a timeout.
@@ -455,6 +459,10 @@ This step explains each hard part in turn: the waiting room, the stock claim, pa
 The cheapest request is the one that never reaches you.
 
 **The everyday analogy:** a printed programme at a concert. Thousands of people read the order of songs on paper. Nobody queues at the stage door to ask what is next.
+
+"Marketing expects 5 million people," says Suresh. "I can't size servers for a guess."
+
+"Then let people sign up some days before," you say. "You can count them."
 
 **Pre-registration (days before).** To enter a Drop, an account must have:
 
@@ -485,7 +493,7 @@ Pre-registration closes an hour before the Drop. This does three things:
 
 > **Watch out!** The app's countdown must use **`serverTime` from `state.json`**, not the phone's clock. Phone clocks are often wrong by some seconds. People will notice if a friend's countdown reaches zero first.
 
-> **Boundary check:** `max-age=2` means every status is up to 2 seconds old, plus the time between checks. A user may see "your turn" or "sold out" a few seconds late. That is the price of only 100 origin requests a second. It is also why the server checks admission again.
+> **Boundary check:** `max-age=2` means every status is up to 2 seconds old, plus the time between checks. A user may see "your turn" or "sold out" a few seconds late. For example, a friend on the same sofa may read "sold out" two seconds before Raju does. That is the price of only 100 origin requests a second. It is also why the server checks admission again.
 
 **Edge cases and exceptions:**
 
@@ -575,7 +583,7 @@ That is 0.0004 a second, the same rate as in Raju's story.
 
 </details>
 
-**The everyday analogy:** a raffle drum. Buying your ticket first does not put it on top, because the drum mixes them all. Where the analogy is not true: here each score is drawn **before** the Drop (at join). The "draw" is just a rising line that everyone can see.
+**The everyday analogy:** a raffle drum. Buying your ticket first does not put it on top, because the drum mixes them all. But nobody turns a drum at 18:00. Each score is drawn **before** the Drop (at join). The "draw" is just a rising line that everyone can see.
 
 > **Boundary check:** the lottery is fair **per ticket**. So it is only as fair as "one ticket per person". Pre-registration and limits per payment method do that job (Deep dive 5). Also, the lottery decides the order of entry, not of payment. A winner on a slow payment page still loses the pair after 10 minutes.
 
@@ -601,7 +609,7 @@ if left <= 0 then return -1 end
 return redis.call('DECR', KEYS[1])
 ```
 
-This is fast (under a millisecond) and atomic. But Redis copies data to its backup **later** (asynchronous). Say the main server fails just after a `DECR`. The backup that takes over may not have it. Then the counter is too high, and you could oversell by the number of lost writes.
+This is fast (under a millisecond) and atomic. But Redis copies data to its backup **later** (asynchronous). Say the main server fails just after a `DECR`. The backup that takes over may not have it. Then the counter is too high, and you could oversell by the number of lost writes. For example, five lost writes could mean five pairs too many.
 
 **Option B: conditional update (change only if a rule is true) in Cosmos DB (patch with a filter).**
 
@@ -805,6 +813,10 @@ stateDiagram-v2
   note right of Free: every release returns one unit to the Redis gate
 ```
 
+"The payment timed out," says Amit. "Do we give the pair to the next person?"
+
+"Not yet," says Nisha. "We don't know if the money moved."
+
 > **Watch out!** The most costly bug in flash sales is this: "the payment timed out, so we released the pair, and then the payment succeeded". Now you have charged someone for a pair that you sold to another person. A timeout is **not** a failure. It means **unknown**. Keep the slot until you know.
 
 **Worked example: a payment that times out.**
@@ -836,7 +848,7 @@ Bots do not need to beat your rate limiter. They only need to look like 5,000 pe
 | Checkout pass tied to a device | Pass works only on the device or session that was let in | Selling or sharing entry links |
 | After the Drop | Fraud review of orders (shared addresses, card BINs, which are the first digits of a card, and device fingerprints). Cancel and offer again to the waiting list. | Whatever got through |
 
-> **Aha!** The lottery is your strongest protection against bots, and it costs nothing while running. A bot's main advantage is speed. When speed does not matter, bots are just more lottery tickets. And pre-registration makes extra tickets expensive.
+> **Aha!** The lottery is your strongest protection against bots, and it costs nothing while running. A bot's main advantage is speed. For example, a program that clicks one millisecond after 18:00:00 wins nothing by it. When speed does not matter, bots are just more lottery tickets. And pre-registration makes extra tickets expensive.
 
 > **Boundary check:** every control sometimes blocks honest people by mistake (false positives).
 >
@@ -855,7 +867,7 @@ Even with a lottery, there is still a spike, because of how people behave: they 
 |---|---|---|
 | 17:45 → 17:59 | Load the static page, join | Edge (page); API (joins, about 5,600/s, 33,000/s in the last minute) |
 | 17:59 → 18:00 | Read `state.json` every 2 s | Edge only |
-| 18:00 → 18:00:10 | About 20,000 admits and claims | API + Redis + SQL (2,000/s) |
+| 18:00 → 18:00:10 | Up to 20,000 admits and claims | API + Redis + SQL (2,000/s) |
 | 18:00:10 onward | `soldOut: true` | Edge only |
 | 18:00 → 18:10 | Payments and webhooks | Provider + Service Bus + worker (under 200/s) |
 | 18:10 → 18:20 | Expired holds → second-chance entries | A small number |
@@ -866,7 +878,11 @@ Three more ways to break up the rush:
 - **Scaling up in advance.** KEDA (the autoscaler) reacts in seconds, but the rush arrives in milliseconds. So the Drop pipeline raises Container Apps `minReplicas` (the smallest number of copies) 30 minutes before the Drop. It lowers it an hour after.
 - **Warming everything up.** Open Redis connections, fill SQL connection pools, purge and cache the Drop page again, and prepare DNS and TLS sessions at the edge.
 
-> **Boundary check:** scaling up early costs money for an hour of mostly idle copies. It also does not help a part that cannot add more copies (the single SQL primary, the main server). Scale up the parts that keep no state. Protect the parts that keep data with admission control.
+"So from 17:30 we pay for servers that do almost nothing?" asks Meera.
+
+"Yes," says Suresh. "That is the price of not crashing at 18:00:04 again."
+
+> **Boundary check:** scaling up early does not help a part that cannot add more copies (the single SQL primary, the main server). Scale up the parts that keep no state. Protect the parts that keep data with admission control.
 
 ### Deep dive 7: one global inventory, or one per region?
 
@@ -878,11 +894,11 @@ PulseStream runs in three regions. Where does the stock live?
 | **A share per region** | EU 3,000, US 3,000, India 4,000, shares adjusted after 5 minutes | Local claims, fast | Unfair: one region sells out while another has stock. Needs logic to move stock. |
 | **Writes in many regions** (Cosmos DB, last-writer-wins) | Every region subtracts on its own | Fast | **Oversells.** Two writes at the same time in two regions both "win". Never use LWW (last-writer-wins) for stock. |
 
-PulseStream chooses **one global pool**. The claim is **one call for each shopper who is let in**. So an extra 200 ms is not noticed next to a payment page. The waiting room, `state.json`, the static page and the rest of the API stay in each region.
+PulseStream chooses **one global pool**. The claim is **one call for each shopper who is let in**. So an extra 200 ms is not noticed next to a payment page. For example, a fan in Germany needs much longer than that to find their card. The waiting room, `state.json`, the static page and the rest of the API stay in each region.
 
 If the primary region fails during the Drop, the Drop **pauses** (phase `paused` in `state.json`) while SQL switches to its backup in another region. A paused Drop is embarrassing, but overselling is worse. ([Chapter 11](#sd-multi-region) covers this trade-off in general.)
 
-This shows what stays in each region and what goes to the one pool:
+Only the claim travels to India. Everything else stays in the shopper's own region:
 
 ```mermaid
 flowchart TB
@@ -923,6 +939,10 @@ Offer the single global pool (the extra 150–250 ms is not noticed). If delay t
 
 ### Deep dive 8: when Redis fails in the middle of the Drop
 
+"It is 18:00:05, and Redis is gone," says Suresh. "Do we stop the Drop?"
+
+"No," you say. "Things get slower, but never wrong."
+
 Azure Managed Redis runs with a replica (a backup copy; across zones if you choose). If the main server fails, the replica takes over within seconds. This is what PulseStream does during those seconds and after:
 
 | What Redis does | If Redis is unavailable | If it lost recent writes |
@@ -938,15 +958,19 @@ After recovery, a resync job sets each stock shard from SQL's count of free slot
 
 1. The gate cannot be reached for a few seconds.
 2. There are 120 API copies, each limited to 50 claims at once.
-3. So SQL could get up to **6,000** claims at once. That is three times the planned 2,000 a second.
+3. So SQL could get up to **6,000** claims at the same moment. We planned for 2,000, spread over a whole second.
 
 Check this against the database's worker limit for your tier (check the current docs). Lower the limit per instance if needed. The admission rate should be the real limit, not the gate.
 
-> **Aha!** This is why you design Redis as a **speed helper**, never as the **only** place where a fact is kept. Every Redis key in this design can be built again from SQL or calculated again. If Redis fails, things get slower, but never wrong.
+> **Aha!** This is why you design Redis as a **speed helper**, never as the **only** place where a fact is kept. Every Redis key in this design can be built again from SQL or calculated again.
 
 ### Deep dive 9: reconciliation after the Drop
 
 **The everyday analogy:** a shop counts its cash at closing time. The receipts, the cash drawer and the card machine's report must all agree. You find out tonight, not at the end of the month.
+
+"The design cannot oversell," says Rajesh. "So why do we still count?"
+
+"Because of the money," says Nisha. "Somebody may have paid twice. The slots alone don't show that."
 
 After the Drop, three records must agree: SQL slots, SQL orders, and the payment provider's settlement report (its list of money paid).
 
@@ -960,14 +984,16 @@ A nightly reconciliation job does this for every Drop, and the results appear on
 **Edge cases and exceptions:**
 
 - **The settlement report arrives the next day.** Run a first check at 18:30 against the provider's API, and a final check when the report arrives.
-- **Partial captures or currency rounding** can make amounts differ by very small sums. Match on reservation ID first. Then compare amounts with a stated allowed difference.
+- **Partial captures or currency rounding** can make amounts differ by very small sums. Match on reservation ID first. For example, `r_9c1` is still Raju's order, even if the two amounts differ by a tiny sum. Then compare amounts with a stated allowed difference.
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
-This step lists what can fail on the day and what you do about each case.
+"What breaks first?" asks Meera.
+
+"My bet is the first row," says Suresh. "One wrong setting at the edge, and more than two million requests a second reach our origin."
 
 | Failure | What happens | What we do about it |
 |---|---|---|
-| Edge setting mistake: `state.json` not cached | 1 million requests/s reach the origin | Load-test the **edge path**, not only the origin. Alert on origin requests for `state.json`. |
+| Edge setting mistake: `state.json` not cached | 2.5 million requests/s reach the origin | Load-test the **edge path**, not only the origin. Alert on origin requests for `state.json`. |
 | SQL primary failover during the Drop | Claims fail for tens of seconds | Phase `paused`. Apps wait. Start again when healthy. |
 | Payment provider slows down | Payments take minutes, and reservations get close to expiry | Extend the expiry automatically when the provider is slow. Never release on a timeout. |
 | Flood of webhooks or repeats | The same event is delivered many times | Signature check, Service Bus duplicate detection, a worker that is safe to repeat |
@@ -994,7 +1020,7 @@ The edge cost does not grow with the number of people (the origin still gets abo
 
 ## The Azure blueprint
 
-Here you match each need to an Azure service and its key settings.
+Read the last column first. The service names are the easy part. The settings decide how the evening goes.
 
 | Need | Azure service | Settings that matter |
 |---|---|---|
@@ -1057,6 +1083,10 @@ To cache `state.json` for exactly 2 seconds, use a Front Door rule set with a **
 
 ### Production guardrails
 
+"And if everything goes wrong at once?" asks Rajesh.
+
+"Then we use the kill switch," says Suresh. "One word in `state.json` stops all entry: `paused`."
+
 - [ ] The stock truth lives in SQL slot rows. Nothing else can sell a pair.
 - [ ] A **unique index** enforces one pair per user, not app code.
 - [ ] Every Redis key can be built again from SQL. The resync job is tested.
@@ -1075,7 +1105,7 @@ T means the time of the Drop. So T-7 days is 7 days before it.
 
 | Time (IST) | Who | Action |
 |---|---|---|
-| T-7 days | Suresh, you | Full practice with Azure Load Testing: 50,000 joins/s, 5,000 claims/s, edge `state.json` at 1M requests/s from many places. Chaos Studio: Redis failover and SQL failover during the test. |
+| T-7 days | Suresh, you | Full practice with Azure Load Testing: 50,000 joins/s, 5,000 claims/s, edge `state.json` at 2.5M requests/s from many places. Chaos Studio: Redis failover and SQL failover during the test. |
 | T-3 days | Nisha | Create 10,000 slot rows. Check the counts. Practise reconciliation on a test Drop. |
 | T-1 day | Ritu | Front Door: Drop page published and cached. `state.json` rule checked. WAF rules in prevention mode (they block, not just log). |
 | T-1 h | Rajesh's team | Pre-registration closes. The final number of people is shared with SRE. |
@@ -1091,6 +1121,10 @@ T means the time of the Drop. So T-7 days is 7 days before it.
 | T+60 min | Pipeline | Scale back down. Allow deploys again. |
 | T+1 day | You | Blameless review (no one is blamed): what almost broke, and what we will change next Drop |
 
+"No deploys for any service?" asks Amit. "My fix is for chat. It has nothing to do with the Drop."
+
+"It can wait until T+60 minutes," says Suresh. "I want only one thing to change tonight: the stock."
+
 > **Production war story:** this was in an earlier PulseStream test Drop (illustrative).
 >
 > - The load test passed very well, because it sent traffic to the **origin** directly.
@@ -1102,7 +1136,11 @@ T means the time of the Drop. So T-7 days is 7 days before it.
 
 ## Trade-offs we chose
 
-This table shows what was chosen, what was given up and why.
+"You took away 'first come, first served'," says Rajesh. "That was the excitement."
+
+"It was also the rush, and the bots were always first," you say.
+
+So read the **We gave up** column. Somebody in the room wanted each of these things.
 
 | Decision | We chose | We gave up | Why |
 |---|---|---|---|

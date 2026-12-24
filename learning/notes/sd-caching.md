@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How caches make PulseStream fast, and how they almost broke it. Covers cache-aside to refresh-ahead, TTLs and invalidation, stampedes, penetration, avalanches, hot keys, eviction policies and Redis topology, with an Azure Managed Redis blueprint and .NET code.
 ---
 
-Caching means keeping a copy of data close by, so you don't fetch it from the database every time. It can make a system much faster. In this page you learn how to use it, and how to stop it from hurting you.
+Two minutes to eight in the Pune office. The big screen is green, a new trailer is ready, and Amit says, "We're fine." After this page, you know what to check before you say that. You can keep fast copies of your data, decide how old they may be, and protect the database behind them.
 
 ## Learning objectives
 
@@ -54,9 +54,7 @@ This chapter covers:
 
 ## The scaling crisis
 
-This section tells you what went wrong at PulseStream. Reads are far more common than writes, so the team added a cache early. Watch what that cache does when many requests miss at once.
-
-**Year 2, autumn. 6.5 million users.**
+**Year 2, autumn. 6.5 million daily users.**
 
 [Chapter 5](#sd-storage-engines) put PulseStream's data in the right stores. Now the problem is reads. The home feed, profile pages and post pages get about **200 times** more reads than writes.
 
@@ -76,9 +74,9 @@ Rajesh says from the door: "She posts at eight. The push notification goes to ei
 
 **20:00:00.** Priya now has 8 million followers. She posts the trailer (a short preview video) for her biggest Drop. Push notifications go out. Within ten seconds, her post page gets **180,000 requests a second**.
 
-**20:00:01.** The first request misses, because the post is not cached yet. It reads Cosmos DB (about 15 ms) and caches the result. During those 15 ms, about 2,700 other requests also miss and also go to the database. This is bad, but the system survives.
+**20:00:01.** The first request misses, because the post is not cached yet. It reads Cosmos DB (about 15 ms) and caches the result. The crowd is still small. During those 15 ms, about 200 other requests also miss and also go to the database. This is bad, but the system survives.
 
-**20:01:01.** The cache entry **expires**. All 180,000 requests in the next 15 ms miss together. They all ask Cosmos DB for the same document at the same time.
+**20:01:01.** The cache entry **expires**. Now the crowd has its full size. In the next 15 ms, about 2,700 requests miss together, and they all ask Cosmos DB for the same document. It cannot answer that many, so no new copy arrives, and the next requests miss too.
 
 - Cosmos DB returns **429 Too Many Requests** for the partition.
 - The app tries again. The retries also miss.
@@ -110,7 +108,7 @@ A smaller wave of misses hits the database. The person on night duty gets an ale
 
 ## The core mechanism in plain English
 
-This section builds up caching one idea at a time. First you see why and where to cache. Then you see how data gets in and out, and how a cache can fail.
+First comes the good part: why a cache helps, and where to put it. Then come the four ways in which the same help can go missing.
 
 > [!IMPORTANT]
 > A cache lowers your normal load, but not your worst-case risk. Always design for the moment when the cache is empty.
@@ -119,7 +117,7 @@ This section builds up caching one idea at a time. First you see why and where t
 
 **In plain English:** a cache is a small, fast copy of data that lives somewhere slow. You pay for the slow read once. Then you use the answer many times.
 
-**The everyday analogy:** a chef keeps chopped onions and stock (soup base) next to the stove. The chef does not walk to the cold room for every dish. Where the analogy breaks: the cold room never says no to a chef. A database does, when every chef runs there at once.
+**The everyday analogy:** a chef keeps chopped onions and stock (soup base) next to the stove. The chef does not walk to the cold room for every dish. The cold room never says no to a chef. But a database does, when every chef runs there at once.
 
 These are rough numbers, from [Numbers every engineer should know](#sd-numbers):
 
@@ -150,17 +148,21 @@ With Tc = 1 ms, Td = 20 ms, 200,000 reads/s:
 
 **Worked example: Thursday in numbers.** At 200,000 reads a second with 97% hits, Cosmos DB gets 6,000 reads a second. For the one key that expired at 20:01:01, the hit ratio was **0%** for a short time. The dashboard for all servers together hardly changed. But one partition got 180,000 requests a second.
 
-> **Boundary check:** a cache only helps with reads that **repeat** within the TTL. Data that is read once only gets one extra network step. The average also hides the danger. 97% across all servers tells you nothing about the one key that matters now.
+Rajesh points at the screen. "But it says 97%. That's still green!"
+
+"That's the average of all keys," Nisha says. "Everybody wants one key tonight, and that key is at zero."
+
+> **Boundary check:** a cache only helps with reads that **repeat** within the TTL. Data that is read once only gets one extra network step.
 
 **Edge cases and exceptions:**
 
-- **Cold start (the cache is empty).** After a deploy, restart or failover (switching to a backup), `h` is 0 and the database gets everything. Load the most popular keys before you take traffic.
+- **Cold start (the cache is empty).** After a deploy, restart or failover (switching to a backup), `h` is 0 and the database gets everything. For example, Cosmos DB then gets 200,000 reads a second, not the usual 6,000. Load the most popular keys before you take traffic.
 
 ### 2. Where to cache: the layers
 
-**The everyday analogy:** milk in your fridge, at the local shop, at the big market and at the dairy (milk factory). The fridge is fastest. But if the dairy takes back a bad batch, you hear about it last. Where the analogy breaks: your fridge holds only your milk. A shared edge cache holds everyone's data. That is why personal data must never go there.
+**The everyday analogy:** milk in your fridge, at the local shop, at the big market and at the dairy (milk factory). The fridge is fastest. But if the dairy takes back a bad batch, you hear about it last. But your fridge holds only your milk. A shared edge cache holds everyone's data. That is why personal data must never go there.
 
-A request can get its answer at many points on the way to the database. The earlier it happens, the cheaper it is.
+A request can get its answer at many points on the way to the database. The earlier it happens, the cheaper it is. For example, a thumbnail from the edge never touches the app or the database.
 
 ```mermaid
 flowchart TB
@@ -199,7 +201,6 @@ The rule: **cache as close to the user as privacy and freshness allow.** Public 
 
 - **A response with `Set-Cookie`** that is cached at the edge gives one user's cookie to the next user. Remove the header, or do not cache that route.
 - **`Vary: User-Agent`** splits one page into thousands of cache entries. Use `Vary` only for things that really change the response.
-- **`Vary: User-Agent`** splits one page into thousands of entries. Vary only on what really changes the response.
 
 ### 3. The five caching patterns
 
@@ -222,7 +223,7 @@ The application manages the cache itself. It is the most common pattern, and Pul
 1. Read: look up the key in the cache.
 2. Hit: return it.
 3. Miss: read from the database, **store it in the cache with a TTL**, and return it.
-4. Write: write to the database, then **delete** the cache key. Do not update it (see section 9).
+4. Write: write to the database, then **delete** the cache key. Do not update it (see section 12).
 
 ```mermaid
 sequenceDiagram
@@ -254,7 +255,7 @@ Every write goes **to the cache and the database together**. Both finish before 
 Data you wrote recently is always ready to read. But there are costs:
 
 - Every write is slower, because there are two writes.
-- You cache data that may never be read.
+- You cache data that may never be read. For example, a new bio on a profile that nobody visits this week.
 - If step 2 fails after step 1, the cache is stale anyway.
 
 #### Write-behind (write-back)
@@ -279,7 +280,7 @@ The cache **reloads popular keys before they expire**, so readers never get a mi
 2. When a read finds an entry past that point, return the cached value **and** start a reload in the background.
 3. The reload replaces the entry and starts its TTL again.
 
-It is very good for hot keys with demand you can predict. It is wasted work for keys that nobody reads again.
+It is very good for hot keys with demand you can predict. It is wasted work for keys that nobody reads again. For example, nobody needs a fresh page for a Drop that ended yesterday.
 
 ```mermaid
 sequenceDiagram
@@ -385,7 +386,7 @@ The database does not even notice.
 | A new version with a new barcode | Versioned key |
 | The maker's letter to every shop | Event-driven invalidation |
 
-Where the analogy breaks: a shop that misses the letter finds out next week. A cache that misses the event shows the old value until its TTL ends.
+A shop that misses the letter finds out next week. A cache that misses the event shows the old value until its TTL ends.
 
 Phil Karlton made a well-known joke: there are only two hard things in computer science, cache invalidation and naming things. Here are the tools, from simplest to strongest.
 
@@ -408,7 +409,7 @@ PulseStream uses event-driven invalidation to keep the caches of several service
 
 Users see the old text for about a second, not for a 60-second TTL.
 
-> **Boundary check:** event-driven invalidation is **at least once and a little late**, never instant. An event can arrive more than once, so deletes must be idempotent. Keep the TTL as a safety net for the day the worker is down.
+> **Boundary check:** event-driven invalidation is **at least once and a little late**, never instant. An event can arrive more than once, so deletes must be idempotent. For example, "post 42 changed" comes twice. The second delete finds nothing to delete, and that's fine. Keep the TTL as a safety net for the day the worker is down.
 
 **Edge cases and exceptions:**
 
@@ -420,7 +421,8 @@ Users see the old text for about a second, not for a 60-second TTL.
 This is what happened at 20:01. A hot key expires. **Every request at that moment** finds the miss and tries to rebuild the key at the same time.
 
 Analogy: a popular bakery makes one tray of bread at a time. The tray is empty. One baker should make the next batch while customers wait. Instead, **every customer in the queue walks into the kitchen and starts baking**.
-Where the analogy breaks: customers would see the crowd and stop. Requests cannot see each other. So you must build the "someone is already baking" sign yourself.
+
+Real customers would see the crowd and stop. Requests cannot see each other. So you must build the "someone is already baking" sign yourself.
 
 There are five fixes. They work well together.
 
@@ -430,7 +432,7 @@ There are five fixes. They work well together.
 2. Check a list of "loads in progress". If there is one for K, wait for it.
 3. If not, record a new load for K. Do the load, cache the result, and give it to everyone who is waiting.
 
-This changes "180,000 database reads" into "one per app instance". With 60 instances, that is 60 reads. .NET's **HybridCache** does this for you inside the process.
+This changes "every waiting request reads the database" into "one read per app instance". With 60 instances, that is 60 reads. .NET's **HybridCache** does this for you inside the process.
 
 **Fix 2: a distributed lock (a lock shared by all servers).** You want one load in total, not one per instance. The first instance takes a short Redis lock (`SET lock:K token NX PX 5000`), rebuilds the value, and frees the lock.
 
@@ -549,6 +551,10 @@ This is what happened at midnight. **Many keys expire at the same moment**, or t
 
 Analogy: snow collects slowly on a mountain all winter. Then one warm morning it all falls at once.
 
+"But 24 hours is a good TTL for a post," Amit says.
+
+"For one post, yes," you say. "You gave the same alarm clock to 2 million of them, and they all rang at midnight."
+
 Fixes:
 
 1. **TTL jitter**, as in section 4. It spreads expiry times out.
@@ -593,7 +599,9 @@ Fixes:
 - With a 5-second L1 on 60 instances, Redis gets about 60 reads per 5 seconds for `post:42`. That is **12 a second**.
 - With eight copies and no L1, each shard still gets about 22,500 a second.
 
-L1 is much better. Copying keys is the backup plan.
+Amit isn't happy with L1. "Then somebody sees an old caption for 5 seconds."
+
+"Yes, that's the price," you say. "For it, Redis answers 12 questions a second and not 180,000." So L1 comes first, and copying keys is the backup plan.
 
 > **Boundary check:** every fix gives up some freshness to spread the load. Each instance's L1 can be out of date by one TTL. Updating eight copies does not happen in one step (not atomic), so two readers can get different values for a short time.
 
@@ -692,7 +700,7 @@ public sealed class LruCache<TKey, TValue>(int capacity) where TKey : notnull
 
 ### 11. Distributed cache topology
 
-**The everyday analogy:** a city library is split into three buildings by book number. Each building has a photocopy archive across town. Two books from different buildings mean two trips. Where the analogy breaks: the copies are made a little after each book arrives. So a fire can destroy the newest books before they are copied.
+**The everyday analogy:** a city library is split into three buildings by book number. Each building has a photocopy archive across town. Two books from different buildings mean two trips. But the copies are made a little after each book arrives. So a fire can destroy the newest books before they are copied.
 
 One Redis node has a limit on memory, CPU and network. To go past it, you need more nodes. Then you must choose how keys are spread and copied.
 
@@ -710,7 +718,9 @@ Adding a node moves only about 1/N of the keys. You saw the ring in [Chapter 4](
 
 **Worked example: three shards to four.** Each shard owns about 5,461 slots. Adding a fourth shard moves about 4,096 slots, a quarter of all keys. The cluster stays online, and clients follow the redirects.
 
-Note that `MGET post:41 post:42` fails with a `CROSSSLOT` error in cluster mode. To avoid this, the keys must share a hash tag, or the client must split the call.
+Then Amit's `MGET post:41 post:42` fails with a `CROSSSLOT` error. "But it works on my laptop!"
+
+"Your laptop has one shard," Nisha says. "Here, your two posts live in two different houses." In cluster mode, the keys must share a hash tag, or the client must split the call.
 
 > **Boundary check:** replication is not instant. So a failover can lose the last writes that the old primary had confirmed. For a cache, you lose a few keys. For a lock or a counter, the result can be wrong ([Chapter 9](#sd-coordination)).
 
@@ -739,7 +749,7 @@ flowchart TB
 
 ### 12. Keeping the cache consistent with the database
 
-**The everyday analogy:** a reporter takes a photo of the notice board and then gets stuck in traffic. The notice is corrected. Later the reporter puts up the old photo in the news office. Now the office trusts the old notice. Where the analogy breaks: the cache is only a few milliseconds late, but this can happen thousands of times a day.
+**The everyday analogy:** a reporter takes a photo of the notice board and then gets stuck in traffic. The notice is corrected. Later the reporter puts up the old photo in the news office. Now the office trusts the old notice. A cache is only a few milliseconds late, but this can happen thousands of times a day.
 
 Cache-aside has a well-known race condition. Here it happens when Raju edits his bio while someone views his profile:
 
@@ -764,7 +774,9 @@ sequenceDiagram
   Note over C: stale until the TTL expires
 ```
 
-Why **delete** and not **update** on a write? Two writers can update the cache in the wrong order. Then the *older* value stays there until the TTL ends. Deleting is idempotent: the next reader loads the current value.
+Amit wants to save one step. "Why do we **delete** the key? I have the new bio in my hand. I can just write it into the cache."
+
+"And if two people save at the same moment?" Nisha asks. "The *older* bio can arrive last, and it stays until the TTL ends. If you both delete, the order doesn't matter." So deleting is idempotent: the next reader loads the current value.
 
 Ways to reduce or remove the race:
 
@@ -813,6 +825,10 @@ The cache now shows a bio that **never existed** in the database, until the TTL 
 
 ### 13. Sizing: how big should the cache be?
 
+Rajesh has an easy answer. "All of it!"
+
+"Memory is expensive," Nisha says. "And most old posts are waiting for a reader who never comes."
+
 You do not need to cache everything. Usually a small share of keys gets most of the traffic. The **80/20 rule** (20% of items get 80% of the use) is a rough guide. On social platforms it is often even more uneven.
 
 **Sizing method:**
@@ -829,7 +845,7 @@ You will do this with real numbers in the back-of-the-envelope section below.
 
 ## Trade-offs and alternatives
 
-No single choice is right for every feature. These tables compare caching layers, caching patterns and stampede fixes, so you can choose on purpose.
+No single choice is right for every feature. Read the hidden costs before the advantages. For example, likes may use write-behind, and a payment never may.
 
 ### Caching layers
 
@@ -852,6 +868,8 @@ No single choice is right for every feature. These tables compare caching layers
 
 ### Stampede fixes
 
+Start with the first row. It costs almost nothing, and you always need it.
+
 | Fix | Strength | Cost | Use when |
 |---|---|---|---|
 | Request coalescing | Works per instance | Almost free (built into HybridCache) | Always |
@@ -872,7 +890,7 @@ No single choice is right for every feature. These tables compare caching layers
 
 ## The Azure blueprint and code
 
-Here the ideas become real Azure services and .NET code. You see where each cache sits and which settings matter.
+Every cache gets its place now, from the edge down to Redis. One rule goes with all of them:
 
 > [!CAUTION]
 > Never put personal data in a shared cache layer. Another user could receive it.
@@ -1005,7 +1023,7 @@ public async Task UpdateCaptionAsync(long postId, string caption, HybridCache ca
 - **A load function (factory) that returns `null`** is cached like any other value. This is what makes the "not found" tombstone work. To avoid caching misses, check the entry flags in your package version.
 - **A factory that throws an error** is not cached, and all waiting requests get the same error. Wrap the database call in the protection patterns from [Chapter 8](#sd-resilience).
 
-Here is that warning, shown with two instances and one edit:
+Watch instance B after the edit. It still shows the old caption, and it has no way to know:
 
 ```mermaid
 sequenceDiagram
@@ -1164,6 +1182,10 @@ az afd endpoint purge \
   --content-paths "/media/thumbnails/42/*"
 ```
 
+Amit asks Ritu, "So do we purge after every new picture?"
+
+"I'd like to purge never," Ritu says. "A new picture gets a new name. Then nobody can mix them up."
+
 > **Aha!** The best invalidation is **no invalidation**. Put a content hash (a short code made from the file content) in the URL (`/media/42/thumb.a7f3c2.webp`) and cache it "forever". A new thumbnail gets a new URL, so there is nothing to clear.
 
 > **Mini-challenge:** a creator uploads a new avatar (profile picture) to `/media/avatars/priya.webp` with `Cache-Control: max-age=3600`. Followers see the old one for an hour. What is the quick fix, and what is the real fix?
@@ -1213,6 +1235,8 @@ app.MapGet("/c/{handle}", RenderPublicProfile).CacheOutput("public-profile");
 
 ### Production guardrails
 
+Rajesh asks for one point that he can check without a computer. Meera shows him the first one. "Ask us how old the number on the screen may be. If we don't know, we have work to do."
+
 - [ ] Every cached item has a written answer to "how old can this be?", and its TTL matches.
 - [ ] All TTLs have jitter. No bulk loads expire together.
 - [ ] Writes **delete** cache keys (never update them), after the database write succeeds.
@@ -1227,7 +1251,7 @@ app.MapGet("/c/{handle}", RenderPublicProfile).CacheOutput("public-profile");
 
 ## Back-of-the-envelope
 
-A **back-of-the-envelope** estimate is a quick, rough calculation from stated assumptions. Here you size the Redis memory for the home feed. You also see how the data structure changes the answer.
+A **back-of-the-envelope** estimate is a quick, rough calculation from stated assumptions. Rajesh wants one number for the memory of the home feed. He gets two, and both are right.
 
 **How much Redis memory does the home feed need at 10 million users?**
 
@@ -1287,7 +1311,7 @@ So the next 10 GB of cache is often cheaper than the database capacity it saves.
 
 ## Production war stories
 
-A war story is a real-style account of something that broke and how it was fixed. It shows why the earlier rules matter.
+A new property name, a full memory and a small question about a number. All three began as a normal day.
 
 > **Production war story: the deploy that emptied the cache.** A normal deploy changed how the cached `Post` object was saved (a property was renamed). The new code could not read the old entries, so every read was really a miss. The hit ratio fell from 97% to 0% in a minute, and Cosmos DB returned 429 errors.
 >
@@ -1303,7 +1327,7 @@ A war story is a real-style account of something that broke and how it was fixed
 
 ## Interview corner
 
-These are questions an interviewer may ask about caching. Try to say your own answer aloud before you read the one given.
+Say your own answer aloud before you read ours. The first question is Thursday evening, one minute past eight.
 
 **Q: What's a cache stampede and how do you prevent it?**
 A hot key expires, and many requests rebuild it at the same time. This overloads the database. To prevent it:

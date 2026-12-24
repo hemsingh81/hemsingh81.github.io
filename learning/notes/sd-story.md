@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The premise, the cast, the growth from 100 users on one server to 100 million daily users, and the map of every chapter in a story-driven system design masterclass on Microsoft Azure.
 ---
 
-This section teaches system design through one company that grows. Each chapter starts with a real problem and then teaches the idea that solves it. This page shows you the map before you begin.
+A small bakery has one oven, and on a normal morning that's plenty. Then one Sunday the queue goes round the corner. The baker looks at the oven, then at the queue, and asks: what do I buy first? Software teams stand in front of the same question. After this page, you can find the chapter that answers it for your problem, and choose a study path that fits your time.
 
 ## Learning objectives
 
@@ -48,8 +48,6 @@ This section teaches **system design** (planning how a software system is built)
 | Region | A group of cloud data centres in one area |
 
 ## Launch week: one server, three people and a lot of hope
-
-This story shows the first problem: one machine runs everything, and it is struggling.
 
 It is 11:40 p.m. on a Thursday in a small rented office in Pune. There are three laptops and one whiteboard. The pizza box has been empty for two hours.
 
@@ -97,7 +95,7 @@ It is not only him. Every viewer's browser asks the server for new comments **ev
 - The database is on the same disk as the video files.
 - So each new comment must wait behind a 200 MB video upload.
 
-This picture shows why the one machine failed:
+Follow the comments and the videos down to the bottom. They meet at one disk:
 
 ```mermaid
 flowchart TB
@@ -128,17 +126,19 @@ You pick up a marker. This section answers her question, one crisis at a time.
 
 ## The premise
 
-This section describes the app you'll design. Knowing what users do helps you understand every later choice.
-
 **PulseStream** is an app for social media and shopping:
 
 - **Creators** post short videos and run live shopping **Drops**. A Drop is a limited number of items sold during a live stream.
 - **Viewers** follow creators, watch videos, comment, send direct messages and buy. They also scroll a personal **home feed** (their list of posts) and get **notifications** (alerts).
 - **PulseStream Local** comes later. It shows pop-up shops (short-term shops) and events near you.
 
-In this section, PulseStream grows from 100 users on one server to **100 million daily active users (DAU)** on five continents. At each stage of growth, something breaks. Each break teaches one or more system design building blocks.
+In this section, PulseStream grows from 100 users on one server to **100 million daily active users (DAU)** on five continents. At each stage of growth, something breaks. For example, at 2,000 viewers it's one shared disk. Later, it's a whole Azure region.
 
-Why this kind of app? Because it has **every hard problem in one product**:
+"Couldn't we just build a small shop?" Amit asks at the whiteboard.
+
+"We could," you say. "But look at Priya's evening. She sent a video, people commented, and one pair was sold and paid twice. That's three hard problems before midnight."
+
+So this kind of app has **every hard problem in one product**:
 
 | PulseStream feature | The system design problems hiding inside it |
 |---|---|
@@ -157,8 +157,6 @@ Why this kind of app? Because it has **every hard problem in one product**:
 If you can design PulseStream, you can design almost anything an interviewer asks for.
 
 ## Why a story?
-
-This section explains why the chapters start with a problem and not with a definition.
 
 You have probably read system design material like this: "**Consistent hashing** is a method that places keys on nodes around a ring…" Three pages later, you can repeat the definition. But you still do not know *when you would need it*.
 
@@ -218,20 +216,18 @@ A few things to know about them:
 
 ## The growth timeline
 
-This table shows how users, team and design change over time, and which chapter covers each crisis.
-
-This is PulseStream's journey, and the chapter that each stage teaches.
+Read only the column "The crisis" first, from top to bottom. Every line is a bad evening for somebody. The last column tells you where it gets repaired.
 
 | Milestone | Users | Engineering team | Architecture at this point | The crisis | Chapter |
 |---|---|---|---|---|---|
 | Launch | 100 → 1K | 3 | One VM in one region runs everything | Users far away wait 3+ seconds. A 24-hour DNS TTL (how long an address is remembered) leaves users on the old server. Asking for live comments again and again overloads the machine. | [Ch 1 · Networking, DNS, CDNs and the edge](#sd-networking) |
-| Month 3 | 1K → 10K | 4 | Separate database; app on 2–3 servers | The single server dies during a stream. Round robin (taking turns) plus long-lived WebSockets overloads one server. | [Ch 2 · Load balancers, proxies and gateways](#sd-load-balancing) |
-| Month 6 | 10K → 100K | 6 | Several app servers behind a load balancer, with autoscale (adding servers automatically) | A popular video starts autoscale, and users get logged out. Sticky sessions (one user always on one server) overload one server. | [Ch 3 · Scaling out and statelessness](#sd-scaling) |
-| Year 1 | 100K → 1M | 12 | App servers that keep no user data, one big database | Database CPU at 100%. Replicas (copies) cause "I posted but cannot see my post". At 5M, Priya's shard (piece of the data) becomes a hotspot. | [Ch 4 · Replication, partitioning and sharding](#sd-replication-sharding) |
-| Year 1, later | 1M → 3M | 25 | Replicas and shards | Like counts and analytics (usage data) events in the same relational database (tables with rows) slow everything down | [Ch 5 · SQL vs NoSQL and storage engines](#sd-storage-engines) |
-| Year 2 | 3M → 10M | 40 | Several kinds of storage | A cache stampede when Priya posts. Many cache items expire together at midnight. Bots (automatic programs) ask for IDs that do not exist. | [Ch 6 · Distributed caching](#sd-caching) |
-| Year 2, later | 10M → 20M | 70 | Caches, queues, zones | The network breaks between zones. Like counts and stock counts do not match. | [Ch 7 · CAP, PACELC and consistency models](#sd-consistency) |
-| Year 3 | 20M → 40M | 110 | Many services | Bots and a retry storm (too many repeat requests) during a Drop. A slow payments service slows the whole API. | [Ch 8 · Rate limiting and fault tolerance](#sd-resilience) |
+| Month 6 | 1K → 10K | 4 | Separate database; app on 2–3 servers | The single server dies during a stream. Round robin (taking turns) plus long-lived WebSockets overloads one server. | [Ch 2 · Load balancers, proxies and gateways](#sd-load-balancing) |
+| Month 11 | 10K → 100K | 6 | Several app servers behind a load balancer, with autoscale (adding servers automatically) | A popular video starts autoscale, and users get logged out. Sticky sessions (one user always on one server) overload one server. | [Ch 3 · Scaling out and statelessness](#sd-scaling) |
+| Year 2, early | 100K → 1M | 12 | App servers that keep no user data, one big database | Database CPU at 100%. Replicas (copies) cause "I posted but cannot see my post". At 5M, Priya's shard (piece of the data) becomes a hotspot. | [Ch 4 · Replication, partitioning and sharding](#sd-replication-sharding) |
+| Year 2, spring | 1M → 3M | 25 | Replicas and shards | Like counts and analytics (usage data) events in the same relational database (tables with rows) slow everything down | [Ch 5 · SQL vs NoSQL and storage engines](#sd-storage-engines) |
+| Year 2, autumn | 3M → 10M | 40 | Several kinds of storage | A cache stampede when Priya posts. Many cache items expire together at midnight. Bots (automatic programs) ask for IDs that do not exist. | [Ch 6 · Distributed caching](#sd-caching) |
+| Year 3 | 10M → 20M | 70 | Caches, queues, zones | The network breaks between zones. Like counts and stock counts do not match. | [Ch 7 · CAP, PACELC and consistency models](#sd-consistency) |
+| Year 3, summer | 20M → 40M | 110 | Many services | Bots and a retry storm (too many repeat requests) during a Drop. A slow payments service slows the whole API. | [Ch 8 · Rate limiting and fault tolerance](#sd-resilience) |
 | Year 3, later | 40M → 60M | 180 | Everything sharded | The same ID appears twice after sharding. Two schedulers both run the job that pays creators. Comments appear in the wrong order. | [Ch 9 · IDs, locks, consensus and clocks](#sd-coordination) |
 | Year 4 | 60M → 80M | 250 | Global, but one main region | Video uploads through API servers use all the bandwidth. `LIKE '%…%'` search takes too long. Analytics slows down the live system. | [Ch 10 · Blobs, search and data pipelines](#sd-data-pipelines) |
 | Year 4, later | 80M → 100M DAU | 320 | Main region plus a backup region | A whole region fails during a global Drop. Failover (switching to backup) is too slow. Two regions save different values. | [Ch 11 · Multi-region and disaster recovery](#sd-multi-region) |
@@ -239,16 +235,14 @@ This is PulseStream's journey, and the chapter that each stage teaches.
 
 > **Aha!** See how the team grows **together with** the architecture.
 >
-> - At 100 users, three people cannot run 40 microservices (small separate services), and they should not try.
+> - At 100 users, three people cannot run 40 microservices (small separate services), and they should not try. Each of them would look after about 13 services, and nobody would fix the comment box.
 > - At 100 million users, 400 engineers cannot all work in one codebase.
 >
 > **The system and the company grow together.** This is one of the most important ideas in system design. Interviewers for very senior (staff) roles ask about it.
 
 ## How the architecture evolves
 
-This picture shows the journey in stages. Each new stage answers a new problem.
-
-This picture shows the whole journey. Each box is a stage, not one part. You will build every one of them.
+Each box below is a stage of the company, not one part of the system. The words on the arrows matter most: they say what broke. For example, one server became two or three because the only one died during a stream.
 
 ```mermaid
 flowchart TB
@@ -277,12 +271,10 @@ Every arrow is a crisis. Every crisis is a chapter.
 
 ## A preview of the destination
 
-This is the design you reach at the end. You don't need to understand it yet.
-
 > [!NOTE]
 > It is fine if many boxes mean nothing to you now. Each chapter adds a few of them.
 
-By the end of Chapter 11, PulseStream looks like the picture below. Many of these boxes may mean nothing to you yet. That is fine. By the end, you will be able to say why each one exists, what it costs, and what you would do without it.
+By the end of Chapter 11, PulseStream looks like the picture below. By then, you can say why each box exists, what it costs, and what you would do without it.
 
 ```mermaid
 flowchart TB
@@ -321,9 +313,7 @@ The **"each region: identical cell"** box (a cell is a full copy of the system) 
 
 ## The master table of contents
 
-Use this section as a map of all the pages.
-
-First, here is the whole section as a map, part by part. The details are in the table below it:
+Do you have a problem at work right now? Then look for it in the middle column of the table, "The crisis that opens it", and start there. First, the parts on one map:
 
 ```mermaid
 mindmap
@@ -382,9 +372,11 @@ mindmap
 
 ## How every chapter works
 
-Each chapter has the same layout. Once you learn it, you can find things quickly.
+"I like the code," Amit says. "Can I jump over the bad evening?"
 
-Every chapter from 1 to 11 has the same layout, so you always know where you are.
+"You can," you say. "Every chapter from 1 to 11 has the same layout, so you find the code at once. But then somebody asks why we need a second server. What do you answer?"
+
+Amit looks at the one graph on the screen. "That it was 11:59 p.m."
 
 | Section | What it does | Why it's there |
 |---|---|---|
@@ -412,7 +404,9 @@ You will also see these boxes everywhere:
 
 ## How to study this section
 
-Choose a path by your goal: learn from the start, prepare for an interview or refresh Azure knowledge.
+"Which chapter can I leave out?" Rajesh asks. He has ten minutes, as always.
+
+"It depends on what you need," you say. "For an interview, you talk and draw from the first day. For your work, you read one crisis and try it. But nobody leaves out the numbers page."
 
 > [!TIP]
 > If you're new to system design, read the pages in order and don't skip the numbers page.
@@ -444,6 +438,8 @@ Read in order. Do not skip the "Numbers" page. Every later chapter uses it.
 
 ### Path 2: Interview in three weeks
 
+The column "Practise" is the harder half. For example, five questions a day out loud means that you hear yourself stop in the middle of an answer. That's the place to read again.
+
 | Week | Read | Practise |
 |---|---|---|
 | 1 | [Numbers](#sd-numbers), Chapters 1–6, [the interview framework](#sd-interview-framework) | Tier 1 questions out loud, 5 a day; one estimate a day from the Numbers page |
@@ -458,6 +454,8 @@ You already know the theory and want to see it on Azure. Read the **"Azure bluep
 
 ### A six-week plan (about an hour a day)
 
+If you miss a day, don't read twice as much on the next one. Move everything by a day, and keep the drawing at the weekend.
+
 | Week | Monday–Thursday | Friday | Weekend |
 |---|---|---|---|
 | 1 | Story, Numbers, Ch 1, Ch 2 | Five Tier 1 questions out loud | Draw the stage-2 architecture from memory |
@@ -469,9 +467,7 @@ You already know the theory and want to see it on Azure. Read the **"Azure bluep
 
 ## The Azure services you'll meet
 
-This short table helps you know the service names early.
-
-This short list helps you know the names early. Each chapter explains when to use each service and when not to.
+Don't learn these names by heart. Read the left column, the job, and look up the name when you need it. Each chapter explains when to use a service and when not to.
 
 | Job | Azure service | Chapter |
 |---|---|---|
@@ -499,7 +495,7 @@ This short list helps you know the names early. Each chapter explains when to us
 
 ## What you need before you start
 
-This section lists the basic skills that help you follow the chapters.
+You need less than you may think: one language, a little SQL, and paper.
 
 - **You should know one backend (server-side) language well.** Code samples are in C# on modern .NET. But every method is explained in plain English first, so Java, Go, Python or Node developers will be fine.
 - **Basic HTTP and SQL.** You should know what a GET request and a `SELECT … WHERE` look like.
@@ -557,11 +553,17 @@ You do **not** need to know distributed systems (many computers working together
 
 ## Before you begin: three promises
 
-These three rules guide every chapter. Use them in your own designs too.
+It's late. At the whiteboard, Amit already draws a second server, a queue and a cache.
 
-1. **No box without a reason.** A problem introduces every part in this section. If you cannot say which problem a box solves, it should not be in your design.
+"What does the queue do?" Meera asks.
+
+"Everybody has one," Amit says. He looks at the box for a moment, laughs, and wipes it away. "All right. Not yet."
+
+That's the first of three rules. Use them in your own designs too.
+
+1. **No box without a reason.** A problem introduces every part in this section. For example, Redis enters only when the database is too slow for the readers. If you cannot say which problem a box solves, it should not be in your design.
 2. **No claim without a number.** "It will be fast" is not an answer. "It is one Redis read, under a millisecond inside the region" is an answer.
-3. **No answer without a trade-off.** Every method costs something: money, speed, correct data, complexity or people's time. You will always say what.
+3. **No answer without a trade-off.** Every method costs something: money, speed, correct data, complexity or people's time. For example, a copy of the data makes reading faster, but the copy can be old. You will always say what it costs.
 
 Back to the whiteboard in Pune. It is 1:45 a.m. Meera has written one line at the top: **"What breaks first?"** To answer that, you first need to do one thing fast: estimate. How many requests? How much data? How long does each step take?
 

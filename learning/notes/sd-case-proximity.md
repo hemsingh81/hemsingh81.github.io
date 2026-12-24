@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Design "PulseStream Local", a nearby search for pop-up shops, creator events and moving sellers for 100 million daily users, covering geohashes, quadtrees, S2 and H3 cells, caching by cell, ranking, busy areas, location privacy and the Azure choices from Cosmos DB to Redis GEO and Azure Maps.
 ---
 
-"Show me what is near me" is harder than it sounds, when many people ask at once. This case study designs nearby search for shops, events and moving sellers. You learn how to search by location quickly and keep people's location private.
+Two hundred creators look up at the big screen on a café stage. The loading icon turns and turns. Then the pins appear, and they are in another city. After this page, you can find the right places near a person fast, even on a festival square. You can also show a moving seller on a map without telling everybody where they live.
 
 ## Learning objectives
 
@@ -50,8 +50,6 @@ Geohashes, quadtrees and hexagon cells are the three classic tools. Azure gives 
 
 ## The story
 
-This story shows the launch of nearby search, when the Local tab is very slow.
-
 PulseStream now has 100 million daily users and a new idea: **PulseStream Local**.
 
 - Creators run pop-up shops (short-term shops), meet-and-greets and live-shopping events in real places.
@@ -60,7 +58,7 @@ PulseStream now has 100 million daily users and a new idea: **PulseStream Local*
 
 Rajesh shows it on launch day in Pune. Raju opens the Local tab near FC Road. He sees nothing for six seconds. Then he sees pins from **Mumbai**.
 
-He is on a small stage in a café. The tab is shown on a large screen for 200 creators. The loading icon turns for six long seconds. Then the map jumps 120 km west. Somebody at the back laughs. Rajesh does not.
+Rajesh is on a small stage in a café. The tab is shown on a large screen for 200 creators. The loading icon turns for six long seconds. Then the map jumps 120 km west. Somebody at the back laughs. Rajesh does not.
 
 Amit opens the query:
 
@@ -82,13 +80,15 @@ Meera sets the target: **"Nearby results in under 100 ms, correct to the street,
 
 ## Step 1 · Requirements
 
-Here you decide what nearby search must promise, including what it must never reveal.
-
 **In plain English:** nearby search promises three things:
 
 - the right places
 - fast enough to move the map around
 - never more of a person's location than they agreed to share.
+
+"Why do we need the third one?" asks Rajesh. "Buyers *want* to find the food truck."
+
+"The truck, yes," says Meera. "Not the house where it stands at night."
 
 **The everyday analogy:** a good hotel concierge (help desk person). She knows every shop you can walk to. She knows which food cart is at the gate right now. She would never tell a stranger where a seller lives. Unlike her, Local answers 21,000 guests a second.
 
@@ -132,8 +132,6 @@ Every live phone would have to send every 5 seconds. That is 200,000 ÷ 5 = 40,0
 </details>
 
 ## Step 2 · Back-of-the-envelope
-
-This step estimates searches, places, moving sellers and cache size. The fixed data is small, but live updates and crowds are not.
 
 See [Numbers every engineer should know](#sd-numbers) for the method.
 
@@ -230,8 +228,6 @@ Accuracy does not improve, because the re-rank for each user already computes ex
 
 ## Step 3 · API design
 
-This step defines how the app asks for nearby things. The server works out the area from the coordinates.
-
 **The everyday analogy:** the Indian post office sorts by the six-digit PIN code, not by the city name you wrote. Write "Mumbai" with a Pune PIN and your letter goes to Pune. The API works the same way. Coordinates are the PIN code, and the server works out any name from them.
 
 ```http
@@ -259,6 +255,10 @@ PUT  /v1/live/sessions/{sessionId}/location
 DELETE /v1/live/sessions/{sessionId} (stop sharing: removes the pin immediately)
 ```
 
+"The app knows the city," says Amit. "It could send `city=Pune` and save us a step."
+
+"On launch day, a city name brought us pins from Mumbai," says Nisha. "Send me the coordinates. I'll work out the rest."
+
 Design notes:
 
 - **Never trust a city or area name sent by the app.** The server works out the cell and region from the coordinates. This is what went wrong in the launch demo.
@@ -274,13 +274,15 @@ Design notes:
 
 ## Step 4 · Data model
 
-Here you choose where fixed places and live sellers are stored.
-
 **In plain English:** places are stored in Cosmos DB under a two-level key: a big region, then a neighbourhood inside it. So a nearby search reads a few neighbourhoods in one region, not the whole container.
 
-**The everyday analogy:** a PIN code. The first digit names a zone, the first three a sorting district, and all six a post office. A postman in Pune never opens Kolkata's bags. Where it does not fit: PIN areas follow government borders and differ a lot in size. Geohash cells are only geometry.
+**The everyday analogy:** a PIN code. The first digit names a zone, the first three a sorting district, and all six a post office. A postman in Pune never opens Kolkata's bags. But PIN areas follow government borders and differ a lot in size. Geohash cells are only geometry.
 
 ### Places (static): Cosmos DB container `places`
+
+"Two levels?" asks Amit. "The big region alone is simpler."
+
+"Then all of Pune has one key," says Nisha. "And on a festival evening, everybody asks for it at once."
 
 Partition key: **hierarchical** (two levels) `/regionCell` + `/geohash5`.
 
@@ -289,7 +291,7 @@ Partition key: **hierarchical** (two levels) `/regionCell` + `/geohash5`.
 
 A nearby query with a 3 km radius reads only a few logical partitions **within one region cell**, not the whole container.
 
-This is what the two levels mean for one query:
+Look at the dotted arrow. It leads to everything that the query never opens:
 
 ```mermaid
 flowchart TB
@@ -319,7 +321,7 @@ flowchart TB
 }
 ```
 
-Note the GeoJSON order: **`[longitude, latitude]`**. Mixing up this order is the most common map bug in the world. Your pins end up in the sea or in another country.
+Note the GeoJSON order: **`[longitude, latitude]`**. Mixing up this order is the most common map bug in the world. Your pins end up in the sea or in another country. In one of our tests, Amit's favourite tea stall opened in the Barents Sea.
 
 > **Boundary check:** the two-level key keeps a query inside one region cell only when the whole circle fits inside it. Near a precision-3 border, a 3 km search touches two region cells. The trade-offs table accepts this cost.
 
@@ -346,15 +348,13 @@ The braces in live:geo:{tek} and live:seen:{tek} are a
 Redis hash tag: both keys land in the same cluster slot.
 ```
 
-Live positions are **ephemeral** (short-lived). If Redis loses them, sellers send them again within seconds. The lasting record *that a session happened* goes to Cosmos DB, with only the rough area and times.
+Live positions are **ephemeral** (short-lived). If Redis loses them, sellers send them again within a minute. For example, the pin of a food truck disappears. With the next message from its phone, it is back. The lasting record *that a session happened* goes to Cosmos DB, with only the rough area and times.
 
 ### Search index: Azure AI Search (optional, for text + geo)
 
 It has an `Edm.GeographyPoint` field for `location`, plus `name` and `category` that can be searched. We use it when the query has words ("vegan pop-up near me"). "Geo" means based on location.
 
 ## Step 5 · High-level design
-
-This step shows the two kinds of data going to two different stores.
 
 **The everyday analogy:** a railway station has a printed timetable (rarely changes, must be right). It also has a live tracker for each train (changes all the time, fine to lose for a minute). Nobody prints the tracker or puts the timetable on GPS. Places are the timetable. Sellers are the tracker.
 
@@ -405,16 +405,18 @@ Losing it costs one minute of re-sends. Use the lasting store for what must surv
 
 ## Step 6 · Deep dives
 
-This step explains spatial indexing from the simple try to the better tools. Then it covers caching, moving sellers and ranking.
-
 > [!IMPORTANT]
 > Search the neighbouring cells too, then check the exact distance. A close place can be just across a cell border.
 
 ### Deep dive 1 · Why the naive query fails, and what "squash 2D into 1D" means
 
+"But the query uses an index," says Rajesh. "Isn't an index always fast?"
+
+"It's fast for one question: who has this latitude?" says Nisha. "The answer is a strip around the whole planet. Raju wanted one street."
+
 "Naive" means the simple first attempt. The `BETWEEN` query fails in three ways.
 
-**The everyday analogy:** you look for your neighbours by first listing everyone born in your year. The list is long, mostly strangers who live far away, and you still check addresses one by one. A spatial index is like asking the street directory instead.
+**The everyday analogy:** you look for your neighbours by first listing everyone born in your year. You get a long list, mostly strangers who live far away, and you still check addresses one by one. A spatial index is like asking the street directory instead.
 
 1. **Normal indexes work in one direction.** An index on `Lat` finds the strip of the planet between two latitudes. That strip holds every place at that latitude, from Pune to Mexico. The database then checks longitude row by row. An index on `(Lat, Lon)` does not help much either: inside a range of latitudes, the longitudes are not sorted together.
 2. **Degrees are not distances.** One degree of latitude is about 111 km everywhere. One degree of longitude is about 111 km × cos(latitude): roughly 105 km in Pune, 56 km in Oslo and 0 km at the poles. A square in degrees is a squeezed rectangle on the ground.
@@ -447,7 +449,7 @@ naive: scan a stripe        cells: look up 9 boxes
 
 A **geohash** is a short text like `tek92es` that names a rectangle on Earth. Each extra character makes the rectangle about 32 times smaller. Texts that **start the same way are (usually) close together**. So a "starts with" query means "everything in this area".
 
-**The everyday analogy:** twenty questions with a map. "East of Greenwich?" Yes. "North of the equator?" Yes. Each answer cuts the map in half, and every five answers become one letter. Where it does not fit: two people on either side of a line get opposite answers to one question, however close they stand. That is the edge problem below.
+**The everyday analogy:** twenty questions with a map. "East of Greenwich?" Yes. "North of the equator?" Yes. Each answer cuts the map in half, and every five answers become one letter. But two people on either side of a line get opposite answers to one question, however close they stand. That is the edge problem below.
 
 **The algorithm in plain English** (turning a point into a geohash):
 
@@ -478,7 +480,7 @@ The first five bits, `11001` = 25, are character 25 in the alphabet: **`t`**.
 | 9 | lon | 67.5 … 90 | 78.75 | < 78.75 | 0 |
 | 10 | lat | 11.25 … 22.5 | 16.875 | ≥ 16.875 | 1 |
 
-The next five bits, `01101` = 13, give **`e`**. Keep going, and Pune's centre becomes **`tek92es`** at precision 7. A shop a few hundred metres away on FC Road gets **`tek92mq`**. Both start with `tek92`: the same precision-5 cell, roughly 5 km across.
+The next five bits, `01101` = 13, give **`e`**. Keep going, and Pune's centre becomes **`tek92es`** at precision 7. A shop about 1.4 km away, near FC Road, gets **`tek92mq`**. Both start with `tek92`: the same precision-5 cell, roughly 5 km across.
 
 **Precision table** (cell size at the equator; cells get narrower east–west as you move away from it):
 
@@ -654,7 +656,7 @@ flowchart TB
 
 > **Aha!** Quadtrees and geohashes are close relatives. A geohash is what you get if you **always** split to a fixed depth (cutting longitude and latitude in turn). A quadtree splits **only where there is data**. So quadtrees are great for "the 50 nearest places" in uneven cities, and geohashes are perfect as **keys**.
 
-> **Boundary check:** a quadtree is a structure for **reading**, not a database. Nothing is saved, every start rebuilds it, and updates reach each copy at slightly different times. So two users may see different results for a short time.
+> **Boundary check:** a quadtree is a structure for **reading**, not a database. Nothing is saved, every start rebuilds it, and updates reach each copy at slightly different times. So two users may see different results for a short time. For example, Raju already sees a new pop-up, and the friend beside him doesn't.
 
 **Edge cases and exceptions:**
 
@@ -677,7 +679,7 @@ It is very good for accurate coverage of the whole world.
 
 This makes "k-ring" searches (me plus one ring of neighbours) and totals such as "demand per area" clean and even. Ride-hailing, delivery and analytics often use it.
 
-**R-trees**: the classic database spatial index. They group nearby **bounding boxes** (rectangles around shapes) into a balanced tree, much like a B-tree for rectangles. PostGIS uses GiST-based R-tree-style indexes. They are great for shapes (polygons, routes), not only points.
+**R-trees**: the classic database spatial index. They group nearby **bounding boxes** (rectangles around shapes) into a balanced tree, much like a B-tree for rectangles. PostGIS uses GiST-based R-tree-style indexes. They are great for shapes (polygons, routes), not only points. For example, the area where a stall delivers is a shape.
 
 | Technique | Cell shape | Strength | Weakness | Where you meet it |
 |---|---|---|---|---|
@@ -691,14 +693,14 @@ This makes "k-ring" searches (me plus one ring of neighbours) and totals such as
 
 ### Deep dive 5 · Caching per cell, the trick that absorbs festivals
 
-At 21,000 QPS, many queries are **almost the same**. Thousands of people around one festival square ask "what is near me, pop-ups, open now" in the same minute. Their positions differ by a few metres. So a simple cache keyed on exact coordinates **never** finds a match.
+At 21,000 QPS, many queries are **almost the same**. Thousands of people around one festival square ask "what is near me, pop-ups, open now" in the same minute. Their positions differ by a few metres. For example, Raju stands at one end of a snack stall and his friend at the other. For the computer, these are two different places. So a simple cache keyed on exact coordinates **never** finds a match.
 
 **The everyday analogy:** on a festival day, a railway enquiry desk prints "today's trains from this station" once and gives everyone a copy. Each traveller circles their own train. The printing is shared. The circling is personal.
 
 **The algorithm in plain English:**
 
 1. Snap the user's location to a **precision-6 cell** (about 1.2 km × 0.6 km).
-2. Build a cache key from the **cell, the filters and the radius group** (500 m / 1 km / 3 km / 10 km): `near:v3:tek92e:popup:open:3km`.
+2. Build a cache key from the **cell, the filters and the radius group**, such as `near:v3:tek92e:popup:open:3km`. The groups are 500 m, 1 km, 3 km, 10 km and 25 km.
 3. If the key is not in the cache (a miss), compute the result for the **cell centre**. Use the asked radius + half the cell's diagonal (corner-to-corner length). This set covers anyone standing anywhere in the cell. Store the top 200 candidates with their coordinates, **TTL 60 seconds** for static places.
 4. If the key is there (a hit), **rank again for each user**. Compute exact distances from the user's real position to those 200 candidates (cheap, in memory). Remove anything beyond their radius, and return the top 50.
 5. **Live sellers are not cached like this.** They are read fresh from Redis GEO each time (it is already in memory and fast), then added.
@@ -763,7 +765,7 @@ Live sellers are the opposite of static places in almost every way.
 | Writes | Rare (~1/s) | Thousands per second |
 | Reads | Very many | Many |
 | Freshness | A minute is fine | Seconds matter |
-| Durability (not losing data) | Must not lose | Can lose; sent again within seconds |
+| Durability (not losing data) | Must not lose | Can lose; sent again within a minute |
 | Best store | Cosmos DB + spatial index (+ search) | **In-memory geo set (Redis GEO)** |
 
 **The algorithm in plain English** (the seller's phone):
@@ -840,7 +842,7 @@ Limit pushes to about one every 5–10 seconds per viewer. See [Case study 4](#s
 
 ### Deep dive 7 · Ranking, filters, sharding, hot areas and privacy
 
-**Ranking.** Distance alone gives a bad list: the closest pin is often a closed pickup point. So use **two phases**.
+**Ranking.** Distance alone gives a bad list: the closest pin is often a closed pickup point. For example, Raju is hungry at 21:00. The stall 100 m away is closed, and the one 400 m away is open. He wants the second one first. So use **two phases**.
 
 **The everyday analogy:** asking a local person where to have lunch. A good local does not just name the nearest restaurant. She thinks about distance, whether it is open and whether it is any good. The weights below are that judgement, written down.
 
@@ -979,8 +981,6 @@ Azure Maps APIs and versions change. Check the current Search, Route and Render 
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
-This step lists likely faults and how to prevent them.
-
 A bottleneck is the part that limits the whole system.
 
 **The everyday analogy:** cleaning the drains before the monsoon. Each row below is a drain you check in the dry season, because the first heavy rain is a bad time to find a blockage.
@@ -1017,9 +1017,11 @@ Live writes that pile up on a few busy keys. The cell cache handles most static 
 
 ## The Azure blueprint
 
-Here you give each kind of data the Azure service that suits it.
-
 **In plain English:** each kind of data gets the Azure service that suits it, and the front door (edge) protects all of them from misuse.
+
+"Cosmos DB, AI Search and Azure Maps," Meera counts. "Do we pay three times for the same question?"
+
+"They are three questions," you say. "Cosmos DB knows where the pop-up is. AI Search finds the word 'vegan'. Azure Maps knows how long the way takes."
 
 | Concern | Azure service | Why |
 |---|---|---|
@@ -1066,7 +1068,9 @@ The campus Wi-Fi puts thousands of students behind a few public IP addresses, so
 
 ## Trade-offs we chose
 
-This table shows each choice and the price you accept for it.
+"So the pin isn't exactly where the seller stands," says Rajesh. "And we do that on purpose?"
+
+"For a person, yes," says Meera. "Read the last column. Pins that are a little less exact are the price. In return, it's harder to find out where somebody lives."
 
 > [!CAUTION]
 > Different tools may expect latitude and longitude in a different order. Use one location type and test it.

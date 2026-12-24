@@ -1,31 +1,35 @@
 LabFilm.kit("sd-resilience", `
 # sd-resilience | 📞 | One tap, / 48 phone calls
 @title 📞 📞 📞
-- A restaurant doesn't pick up. So everybody calls again, at once. Does it help? {hop 1 2 3}
+- A restaurant doesn't pick up. So everybody calls again, at once. Who can cook now? {hop 1 2 3}
+@scene control night | Rajesh, CEO ; Suresh, SRE lead ; Amit, engineer
+Rajesh: The sale is open! Look how many people want these headphones! {table ☕🎧}
+Suresh: I'm watching another graph. Payment needs 8 seconds now. {sign 💳 8 seconds for one answer}
+Amit: The home feed is slow, too. But it has nothing to do with payment! {alarm}
+- Three minutes after the start, the whole app is down. {dark}
 @stall
-r: It was a big sale of headphones. Everybody wanted to pay. {sign 🎧 The big sale}
-r: The payment service became slow. 8 seconds for one answer. {sign Payment: 8 seconds}
-j: Then try again! The second time, it often works.
-p: And if the whole street calls the same restaurant again? {table 📞🍛}
+p: Who attacked you? {table 📞🍛}
+r: Nobody. We did it ourselves, like a street that calls one restaurant. {sign Nobody attacked us}
 @map a 📱 App > b 🚪 Gateway > c 🛒 Checkout > d 💳 Payment
-- The app tried again. The gateway behind it tried again, too. {a>b pay} {b>c pay}
-- And the checkout did the same. Nobody knew about the others. {c>d pay!} {hot d}
-- One tap could become 48 calls. The slow service fell down. {num 48 | calls from one tap} {no d}
-@decide The payment service is slow | 💳🐌
-- Now you. Sometimes trying again helps, and sometimes it hurts. What's your rule?
-A Never try again = Then every small fault becomes an error. C is better: try again, but carefully.
-B Try again faster = Then a tired service gets even more calls. C is better: one place, with a pause.
-C* One place retries, after a pause = Good choice! There are few calls, at mixed times. The service can stand up again.
-@place | 🎲 A random pause | +⏱️ A time limit | +🔌 A breaker
-- The pause is random. If not, everybody comes back at the same second. {hot 1}
-- Every call has a time limit, so nobody waits forever. {show 2}
-- And a breaker stops the calls for a while, when the service is down. {show 3}
-@compare 🎁 You get | 🧾 You pay
-- One sick part doesn't pull down the rest. But some buyers hear: please try later. {left The rest still works} {right Some must wait}
-- And pay twice? Retry only when repeating is safe. {rule Try again, | but in one place, slowly.}
+- One fan taps once. No answer, so the app tries again. {a>b pay}
+- The gateway tries again, too. And so does the checkout. {b>c pay} {c>d pay}
+- Each of them only wanted to help. {hot d}
+- One tap, 48 calls. {num 48 | calls from one tap} {no d}
+@decide Payment is slow, and fans are waiting | 💳🐌
+- Now you. Who may try again, and how?
+A Nobody, never = Then every small fault becomes an error. B is better: one place, after a pause.
+B* One place, after a pause = Good choice! A few calls come at mixed times, and payment can stand up again.
+C Everybody, but faster = Then a tired service gets even more calls. B is better: one place, after a pause.
+@bars Calls from one tap | Before = 48 = 48 | +After = 1.1 = about 1
+- Now only one place tries again, and not often. {show 2}
+- And after each try, the pause gets longer. {rule Try again, | but in one place, slowly.}
+@scene control night | Rajesh, CEO ; Suresh, SRE lead ; Amit, engineer
+Suresh: The next sale, and payment is slow again. {sign 💳 Slow again}
+Rajesh: And the feed? Is it down?
+Amit: No. Payment has its own connections now. But some buyers must wait. {sign ✅ The feed runs}
 @lesson 📞 | One place tries again. | Wait a random moment. | Let the phone rest
-r: Only one place tries again, and not forever.
-j: And it waits a random moment, so we don't all come together.
+r: Only one place tries again.
+j: After a random moment, so we don't all come together.
 p: Let the phone rest. The cook needs both hands! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, you choose the one change that saves the next sale.
 `);

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The five rate-limiting algorithms with code and Redis Lua scripts for distributed limits, then the fault-tolerance toolkit (timeouts and deadlines, retries with jitter and budgets, circuit breakers, bulkheads, load shedding, hedging and backpressure) on Azure.
 ---
 
-Sometimes more requests arrive than you can handle, or a service you depend on becomes slow. This page shows you how to limit the load and contain the failure. Then one broken part does not stop everything.
+The stock count is right, the payment partner is healthy, and nobody attacks. Eight minutes later, the app is down for the whole world, even for people who only want to watch a video. After this chapter, you can stop a crowd at the door. And you can keep one slow service from taking the others with it.
 
 ## Learning objectives
 
@@ -53,7 +53,7 @@ If you get these wrong, a busy day becomes an outage (the system stops working) 
 
 ## The scaling crisis
 
-This section shows a big sale where PulseStream causes its own outage.
+Last time, the stock count was wrong. So tonight, everybody watches the stock count.
 
 ### 20 million users, a headphone Drop, and the outage PulseStream inflicted on itself
 
@@ -101,8 +101,6 @@ This chapter explains that whiteboard.
 
 ## The core mechanism in plain English
 
-This section splits the topic in two. Rate limiting controls what comes in. Fault tolerance controls what happens when something inside fails.
-
 Think of a hospital emergency department on a festival night.
 
 - At the door, staff decide who comes in, and how fast. That is **rate limiting**.
@@ -113,7 +111,7 @@ Both answer one question: **when demand or failure is more than you can handle, 
 
 ## Part A: Rate limiting
 
-This part is about saying "no" or "slow down" in a fair way. You learn five algorithms, then where to apply them.
+On a busy night, somebody will hear "no". You can say it at once and in a fair way, or let a timeout say it for you.
 
 > [!IMPORTANT]
 > With many servers, each one can't keep its own count. The limit needs a shared store with safe, single-step updates.
@@ -141,7 +139,9 @@ A rate limiter answers one question for every request: **"Should this caller be 
 
 
 
-Here are the five common algorithms (methods). For each one you get the idea, the steps in simple words, a picture or example, and the good and bad points.
+"Why five?" asks Amit. "Give me the best one."
+
+"Best for whom?" says Suresh. "Raju opens the app, and it sends 15 requests at once. He needs a limiter that allows a burst. PaySetu needs one that never does."
 
 ### Algorithm 1: Token bucket
 
@@ -223,7 +223,7 @@ Every unused account may send 1,000 requests in the first second. The limiter is
 
 ### Algorithm 2: Leaky bucket
 
-There are two types. In interviews, it helps to know both.
+There are two types: one has a real queue, the other only counts.
 
 **As a queue:** requests go into a bucket of fixed size. It is a FIFO queue (first in, first out). Requests **leak out** to the backend at a fixed rate. If the bucket is full, new requests are dropped.
 
@@ -258,9 +258,13 @@ flowchart TB
 - 3,000 wait. The last one waits about 1.5 seconds.
 - 1,000 are rejected at once.
 
-So you cannot pick any queue size you like: **queue size = leak rate x the longest wait the caller will accept**. Here, 2,000 x 1.5 s = 3,000.
+"1,000 people rejected?" says Amit. "Then let's make the queue bigger. 30,000, and everybody fits."
 
-> **Boundary check:** a leaky bucket changes overload into **waiting time**. That is good when callers can wait, and bad when they cannot. If the wait in the queue is longer than the caller's deadline, you are sending requests that nobody is waiting for.
+"Then the last one waits 15 seconds," says Suresh. "The app gives up after 10. We'd send a payment, and nobody is there any more."
+
+So the wait decides the size: **queue size = leak rate x the longest wait the caller will accept**. Here, 2,000 x 1.5 s = 3,000.
+
+> **Boundary check:** a leaky bucket changes overload into **waiting time**. That is good when callers can wait, and bad when they cannot.
 
 **Edge cases and exceptions:**
 
@@ -508,7 +512,7 @@ public sealed record RateDecision(bool Allowed, int Remaining, TimeSpan RetryAft
 
 #### Clock problems
 
-- **Use the Redis server's clock** (`TIME`) inside the script, not the app server's clock. Fifty API instances may have clocks a few hundred milliseconds apart. They would each calculate a different refill.
+- **Use the Redis server's clock** (`TIME`) inside the script, not the app server's clock. Fifty API instances may have clocks a few hundred milliseconds apart. They would each calculate a different refill. For example, one instance is 300 ms ahead, so it adds tokens that Raju hasn't earned yet.
 - **Redis failover** (switching to a backup server) can lose the latest writes for a moment. This is because the copy is made a little later (asynchronous). A few callers get a slightly higher limit for a second. That is acceptable for rate limiting. It is **not** acceptable for stock (see [Chapter 7](#sd-consistency)).
 
 #### Local plus global: the hybrid that scales
@@ -528,7 +532,7 @@ You lose a little accuracy and get 10× less Redis traffic. For PulseStream's bu
 
 Decide this **before** it happens:
 
-- **Fail open** (allow everything): the product keeps working. But you lose protection, maybe exactly when you are under attack.
+- **Fail open** (allow everything): the product keeps working. But you lose protection, maybe exactly when you need it. For example, if Redis stops at 21:00 on Drop night, the 400,000 bot accounts have no limit either.
 - **Fail closed** (reject everything): safe, but a short Redis problem becomes a full outage.
 - **The usual answer:** fail **open to a local in-memory limiter** with low limits on each instance. Protection is weaker but does not disappear.
 
@@ -574,7 +578,7 @@ flowchart TB
 - **Per user (logged in):** fair and exact. Useless before login.
 - **Per API key or subscription:** the right unit for partners and paid plans.
 - **Per tenant:** stops one big customer from taking everything from the others, in a system shared by many customers.
-- **Per action:** "post comment" is cheap and "checkout" is expensive. Give them different limits.
+- **Per action:** "post comment" is cheap and "checkout" is expensive. Give them different limits. For example, Raju gets only 3 checkout tries per minute, but he can comment much more often.
 - **Global:** one top limit to protect a dependency, whoever is calling.
 
 **Edge cases and exceptions:**
@@ -587,7 +591,7 @@ flowchart TB
 ### Telling callers they've been limited
 
 - **Status code:** `429 Too Many Requests`.
-- **`Retry-After`:** the seconds (or a date) until it is worth trying again. Good clients wait this long.
+- **`Retry-After`:** the seconds (or a date) until it is worth trying again. For example, `Retry-After: 5` means "come back in 5 seconds". Good clients wait this long.
 - **Remaining quota headers:** many APIs send `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. The IETF HTTP API working group has a draft standard for **RateLimit header fields**. Field names have changed between drafts, so check the latest one before you use it.
 - **Don't** use `503` for rate limiting. Clients and proxies read it as "the server is broken" and may retry at once.
 - **Add jitter to the `Retry-After` value.** If you tell 200,000 phones "come back in 5 seconds", they all return at second 5.
@@ -602,14 +606,20 @@ Rate limits alone do not stop a serious bot network with 400,000 accounts. Use t
 4. **Business limits:** **one pair per verified account per Drop**, checked in the strongly consistent order step.
 5. **A virtual waiting room** for big Drops. Everyone gets a random place in the line before the sale opens. So clicking fast (where bots win) no longer matters. ([Case study 2](#sd-case-flash-sale) builds this.)
 
+"Why so complicated?" asks Rajesh. "The bots are less than 48 hours old. Block every new account, and we're done."
+
+"Who else is new?" asks Suresh. "Every fan who signed up today, because your campaign told them to."
+
 **Edge cases and exceptions:**
 
 - **There are paid services that solve challenges.** So the business limit, not the challenge, is the last defence ([Case study 2 · Deep dive 5](#sd-case-flash-sale/h-deep-dive-5-bots-scalpers-and-fairness)).
-- **Real new fans can look like bots.** Thousands sign up on the day Priya announces a Drop. Use account age as one part of a score. Give low scores a challenge, do not ban them.
+- **Real new fans can look like bots.** Use account age as one part of a score. Give low scores a challenge, do not ban them.
 
 ## Part B: Fault tolerance
 
-This part is about staying useful when something fails. It covers timeouts, retries, breakers, bulkheads and giving simpler answers.
+"The bots are stopped at the door," says Amit. "So are we safe now?"
+
+"From the bots, yes," says Suresh. "But PaySetu doesn't come through our door. We call it ourselves."
 
 > [!WARNING]
 > Retries at several layers multiply the load on a service that is already struggling. Retry at one layer only, with a limit.
@@ -633,7 +643,6 @@ Rate limiting controls what comes **in**. Fault tolerance controls what happens 
 | Healthy, about 0.3 s | 100 x 0.3 = 30 | Easily |
 | Drop night, 8 s | 100 x 8 = 800 | No: the feed gets no connections |
 | Slow, but limited by a 1.5 s timeout per try | 100 x 1.5 = 150 | Yes, with space left |
-| Slow, but capped by a 1.5 s attempt timeout | 100 x 1.5 = 150 | Yes, with room to spare |
 
 The timeout did not make PaySetu faster. It limited how much of **your** capacity the slow PaySetu could use.
 
@@ -825,7 +834,7 @@ flowchart TB
 
 > **Watch out!** Use one breaker **per dependency** (often per endpoint or region of that dependency). Never use one global breaker. One failing partner should not block all your calls to others.
 
-> **Boundary check:** a breaker reacts to **failures**. A dependency that is slow but still succeeds never opens it, unless a timeout per try turns slowness into failures. Always use a breaker and a timeout together.
+> **Boundary check:** a breaker reacts to **failures**. For example, PaySetu answers every call correctly, but after 8 seconds. The breaker counts only successes and stays closed. A timeout per try turns that slowness into failures. Always use a breaker and a timeout together.
 
 **Edge cases and exceptions:**
 
@@ -848,7 +857,7 @@ In software, a bulkhead gives each dependency or type of work its **own limited 
 
 In the crisis, checkout and feed shared one HTTP connection pool and one thread pool. The slow PaySetu calls filled the shared pool, so the feed failed too.
 
-Where the ship comparison is not enough: steel walls never need adjusting. A software pool that is too small fails at normal busy times. So choosing the right size is the most important part.
+But a steel wall never needs adjusting, and a pool does. If it is too small, checkout fails on a normal busy evening. So the size is the most important choice.
 
 **Ways to build bulkheads:**
 
@@ -949,6 +958,10 @@ flowchart TB
 - Each rejection costs only microseconds. The freed capacity goes to the Drop page and checkout.
 - Raju's feed stops for a minute, but his checkout succeeds.
 
+"You switch off the feed?" asks Rajesh. "While five million people are watching?"
+
+"For a minute," says Suresh. "They can live without the feed for a minute. A failed payment, they remember."
+
 > **Boundary check:** shedding helps only if rejecting is **much cheaper** than serving. If you check the login and query the database first, rejecting costs almost as much as serving. Reject as early as you can.
 
 **Edge cases and exceptions:**
@@ -1024,7 +1037,11 @@ sequenceDiagram
 - a message consumer (reader) that stops taking new messages
 - TCP's own flow control (the network slows the sender).
 
-The key is a **size limit on every buffer** (waiting area). A queue with no limit is a memory leak that you only see under load.
+"Our queue in memory never says no," says Amit. "Isn't that friendly?"
+
+"Until the memory is full," says Nisha. "Then it says no to everything, because the whole container is gone."
+
+So the key is a **size limit on every buffer** (waiting area).
 
 **The everyday comparison:** traffic lights where a small road joins a motorway. When the motorway is full, the lights hold cars back, so the motorway keeps moving. Without them, every car pushes in and the whole road stops.
 
@@ -1067,7 +1084,7 @@ Line 4 (Checkout in its own app) is a strong second choice: it alone keeps the f
 
 ## Trade-offs and alternatives
 
-These tables tell you when to use each protection and when not to.
+Every tool here can also do harm. So read the row **When NOT to use** first.
 
 ### Rate limiting
 
@@ -1091,6 +1108,10 @@ These tables tell you when to use each protection and when not to.
 | **Disadvantages** | Makes overload worse; adds delay |
 | **Hidden costs** | Retry storms (floods of retries) that multiply across layers; actions done twice |
 
+"But the SDK retries by itself," says Amit. "That's free."
+
+"It's free because nobody sees it," says Suresh. "The app retried, the gateway retried, and the SDK did it silently behind them. That's how we got to 48."
+
 ### Circuit breakers
 
 | | |
@@ -1101,6 +1122,8 @@ These tables tell you when to use each protection and when not to.
 | **Advantages** | Fails fast; protects threads and connections; helps the dependency recover |
 | **Disadvantages** | Hard to tune; can open on a partial outage and cut off the healthy part too |
 | **Hidden costs** | Needs a fallback plan for the open state, or users just see errors sooner |
+
+For example, "circuit open" helps no buyer. "Payment is busy, we're holding your pair for 5 minutes" does. Somebody has to write that sentence before the night of the sale.
 
 ### Bulkheads
 
@@ -1135,6 +1158,10 @@ These tables tell you when to use each protection and when not to.
 | **Disadvantages** | Extra load; needs a way to cancel |
 | **Hidden costs** | Without a limit, can break a backend that is already very busy |
 
+"What does it cost when we are ten times bigger?" asks Meera.
+
+"Still about 5% more reads," says Suresh. "But 5% of a much bigger number. So it gets a budget, too."
+
 ### How to choose: the rule
 
 > - Limit at the **edge** for floods, at the **gateway** for contracts and at the **service** for real cost.
@@ -1145,7 +1172,7 @@ These tables tell you when to use each protection and when not to.
 
 ## The Azure blueprint and code
 
-Here you see each protection with Azure services and .NET code, from the edge to the calls to other services.
+Follow one checkout from top to bottom. It has to pass the edge, the gateway and the limiter of the service before PaySetu hears of it.
 
 ```mermaid
 flowchart TB
@@ -1364,6 +1391,10 @@ request.Headers.Add("Idempotency-Key", $"order-{orderId}-attempt-group-1");
 
 ### Production guardrails
 
+Twelve points. "How many of them did we have on Drop night?" asks Meera.
+
+"Half of one," says Suresh. "The app had a timeout. But it was 10 seconds, and PaySetu normally needs 300 ms."
+
 - [ ] Every public endpoint has a rate-limit rule at the right layer, and a written limit.
 - [ ] Rejections return `429` with `Retry-After`, never `503`.
 - [ ] Shared counters use **atomic Lua scripts** and the **Redis server clock**.
@@ -1379,7 +1410,7 @@ request.Headers.Add("Idempotency-Key", $"order-{orderId}-attempt-group-1");
 
 ## Back-of-the-envelope
 
-These estimates show the Redis work needed for rate limiting. They also show how large a retry storm can become.
+"How much Redis do we pay for," asks Meera, "only to be able to say no?"
 
 ### How much Redis does rate limiting at 1 million requests per second need?
 
@@ -1412,6 +1443,10 @@ That is **10× less**, for a small loss of accuracy.
 50,000,000 x 100 bytes = 5 GB
 ```
 
+"5 GB is nothing," says Amit. "Then let's take the exact one, the log, for everybody."
+
+"Multiply first," says Nisha.
+
 **Memory for sliding-window logs** with a limit of 100 per minute: each entry is one item in a sorted set (~16 bytes of data or more, plus extra). Say ~50 bytes per entry, and up to 100 entries per user:
 
 ```text
@@ -1439,7 +1474,7 @@ The load drops from 48× to about 1.1×. That one change would have kept PaySetu
 
 ## Production war stories
 
-This story shows why a limit by IP address alone can block real users.
+In each of these three stories, the protection itself did the damage.
 
 > **Production war story: the university that couldn't buy sneakers.** PulseStream's first per-IP limit was 60 checkouts per minute per IP. During a Drop, it blocked a whole university, because thousands of students shared one public IP. Meanwhile the bot network used many home IPs, with fewer than 5 requests per IP. **Fix:** per-IP limits at the edge only against floods (thousands per minute). The real limits are **per verified account**, at the gateway and in the order step.
 
@@ -1449,7 +1484,7 @@ This story shows why a limit by IP address alone can block real users.
 
 ## Interview corner
 
-These are common questions about limits and failures. Answer aloud first, then compare.
+Answer aloud first, then compare. Name the tool, and then the night when it was missing. For example: "One tap became 48 calls, because three layers retried."
 
 **Q: Token bucket vs leaky bucket: what's the difference?**
 A: A token bucket allows bursts up to its capacity and keeps an average rate. A leaky bucket (queue type) makes the output a fixed, smooth rate by holding requests in a queue. Use a token bucket for APIs that people use. Use a leaky bucket in front of a weak service with a strict rate limit.

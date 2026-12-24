@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Designing PulseStream's pls.to share links for 100 million daily users, from start to finish, and the distributed rate limiter that protects them, and every other PulseStream API, from floods of requests.
 ---
 
-A URL shortener turns a long link into a short one. This case study looks small but teaches big ideas. You also design a rate limiter that stops any one caller from using too much.
+Priya posts a preview of her next Drop. The link under it fills four lines, and where its end should be, there are three dots. After this page, you can design short links for 100 million daily users. You can also design the rate limiter that stops one caller from flooding them.
 
 ## Learning objectives
 
@@ -54,8 +54,6 @@ It answers "is this caller allowed?" in about a millisecond. It does this in eve
 
 ## The story
 
-This story shows why PulseStream needs short links: the long ones look broken in captions.
-
 It is year 5. PulseStream has just reached **100 million daily active users**. Every video, every Drop and every creator profile has a **Share** button. Until now, that button made URLs like this:
 
 ```plaintext
@@ -86,19 +84,21 @@ So this case study has two parts:
 
 ## Step 1 · Requirements
 
-Here you list what the shortener and the rate limiter must do, and how well.
-
 A good design starts with questions, not with drawing boxes. (For an interview, see [the 45-minute framework](#sd-interview-framework).)
 
 **In plain English:** pls.to swaps a long address for a short one. It sends anyone who clicks to the right place, quickly, for years. The limiter decides, in about a millisecond, whether a caller has already used their fair share.
 
 **The everyday analogy:** a cloakroom ticket. You hand over a big coat and get a small numbered tag. You show the tag and get the same coat back, even years later. The rate limiter is the doorman who stops one person from collecting forty coats a minute.
 
-Where the analogy is not true: a cloakroom has one counter. pls.to answers 58,000 tags a second from every continent.
+But a cloakroom has one counter. pls.to answers 58,000 tags a second from every continent.
 
 ### Functional requirements: pls.to
 
 Functional requirements are the things the system must do.
+
+"Create a link, follow a link," says Amit. "That's two lines. Why does the table have six?"
+
+"Look at F6," you say. "One day a link turns out to be harmful. Then we have to switch it off everywhere, within a minute."
 
 | # | Requirement | Notes |
 |---|---|---|
@@ -121,6 +121,10 @@ Functional requirements are the things the system must do.
 ### Non-functional requirements
 
 These say how well the system must work.
+
+"A link *never* points somewhere else?" asks Rajesh. "Never is a big word."
+
+"Priya prints a link on a poster," you say. "Nobody can change the poster afterwards. So the link has to stay right."
 
 | Property | Target | Why |
 |---|---|---|
@@ -159,13 +163,17 @@ If links could be repointed, a link that passed every safety check could later b
 
 ## Step 2 · Back-of-the-envelope
 
-This step shows that reads are far more common than writes. That fact shapes the whole design.
+For every new link, there are about 100 clicks. That one fact shapes the whole design.
 
-Do quick, rough maths first. Then the design fits the real size, not a guess. (For the method and the speed numbers, see [Numbers every engineer should know](#sd-numbers).)
+For the method and the speed numbers, see [Numbers every engineer should know](#sd-numbers).
 
 **The everyday analogy:** a library with 18 billion books, where almost everyone asks for this week's bestsellers. You do not make the whole building faster. You put a bestseller shelf by the door. The 10 GB hot set (the data used most) is that shelf.
 
 ### Assumptions
+
+"One in ten users shares something each day?" asks Meera. "Where do you get that from?"
+
+"It's a guess," you say. "But it stands in the table, so everybody can argue with it. If two in ten share, all the write numbers double."
 
 | Assumption | Value | Reasoning |
 |---|---|---|
@@ -268,7 +276,9 @@ peak (5x)              ~ 290,000 checks/s,
                          across all regions
 ```
 
-Each of those checks reads shared data, changes it and writes it back. So the limiter needs as much care as the shortener.
+"So the limiter is the small part of this job," says Rajesh.
+
+"Look at the last line," you say. "It's five times the peak of the redirects. And each check reads shared data, changes it and writes it back. So the limiter needs as much care as the shortener."
 
 > **Aha!** Compare the two side by side.
 >
@@ -298,8 +308,6 @@ Creation still works, because it retries. But it is time to give new links 8-cha
 </details>
 
 ## Step 3 · API design
-
-This step defines the calls to create and follow a link, and how the limiter is used.
 
 **In plain English:** two public calls matter: create a link, and follow a link. All other calls are for owners and admins.
 
@@ -395,13 +403,11 @@ This is mostly harmless. But the click reports are split between the two links, 
 
 ## Step 4 · Data model
 
-Here you decide how links, click totals and limiter data are stored.
-
 ### Links (Cosmos DB for NoSQL, container `links`)
 
 **In plain English:** there is one document (record) per link, stored under its own code. So every redirect is one direct lookup. All other data is a copy, arranged to answer a different question.
 
-**The everyday analogy:** a coat rail where the hanger number **is** the ticket number. You need no index and no search. You walk straight to hanger 4417. Where the analogy is not true: this rail never runs out of space. But you cannot find an owner's coats by hanger number. So "list my links" needs a second rail, sorted by owner.
+**The everyday analogy:** a coat rail where the hanger number **is** the ticket number. You need no index and no search. You walk straight to hanger 4417. But you cannot find an owner's coats by hanger number. So "list my links" needs a second rail, sorted by owner.
 
 ```json
 {
@@ -426,7 +432,7 @@ Here you decide how links, click totals and limiter data are stored.
 
 ### Click analytics (aggregates)
 
-Aggregates are totals.
+Aggregates are totals. For example, one small document says how many clicks one link got from India on one day.
 
 ```json
 {
@@ -487,7 +493,7 @@ Saving each check safely to disk, with copies, would cost far more. It would als
 
 </details>
 
-This diagram shows how the parts of the data model connect:
+Start at `LINK`. `LINK_BY_OWNER` is only a copy, so that nobody has to search all links:
 
 ```mermaid
 erDiagram
@@ -532,8 +538,6 @@ erDiagram
 - Buckets live in Redis and disappear when not used.
 
 ## Step 5 · High-level design
-
-This step shows the two paths. Clicks must be very fast, and link creation must be careful.
 
 **In plain English:** clicks and link creations take different paths. A click passes through layers of caches and never waits for anything slow. A creation passes through the limiter and safety checks, then writes to the database.
 
@@ -592,8 +596,6 @@ That is why disabling also purges Front Door, and why the LRU TTL is short. The 
 
 ## Step 6 · Deep dives
 
-This step covers short codes, redirects, caching, safety, analytics and then the rate limiter.
-
 > [!IMPORTANT]
 > Never let click counting slow down a redirect. Send the event in the background.
 
@@ -629,6 +631,12 @@ Interviewers ask this first. There are five good answers.
 | D. Key service | Never | A separate service with its own storage and ways to fail | No | The free-key table | High |
 | E. Random + conditional create | Rare (about 0.5% at 18B links), then retry | None | No | None | **Low** |
 | Snowflake ID → base62 (a time-based unique ID) | Never | Each worker needs a clock and ID ([Chapter 9](#sd-coordination)) | Partly (in time order) | None | Medium, and codes become **11 characters** |
+
+"A counter never collides," says Amit. "And I can write it in two minutes. Why not take that?"
+
+"Priya sends an unlisted video to her manager as `pls.to/aZ81kQw`," you say. "What does the next link look like?"
+
+Amit changes one letter in his head and stops smiling.
 
 > **Aha!** Guessable codes are a bigger problem than people think. With a counter, anyone can try `pls.to/aZ81kQw`, `pls.to/aZ81kQx`, `pls.to/aZ81kQy` and so on. They can collect every unlisted video ever shared. Numbers in order are a **privacy bug** in a public URL. If you choose B or C, you must first scramble the number with a secret key (for example a small Feistel network).
 
@@ -722,7 +730,7 @@ public sealed record LinkDoc(string id, string code, string longUrl, string owne
 - Five failures in a row happen about 0.06% of the time.
 - So a few creations in every 10,000 fail completely.
 
-The 1% retry alert fires on the first day of the bug. That is why the alert exists.
+The 1% retry alert fires when 1% of the codes are used. At 10 million new links a day, that is after about 78 days, years before a creation fails. That is why the alert exists.
 
 </details>
 
@@ -731,7 +739,7 @@ The 1% retry alert fires on the first day of the bug. That is why the alert exis
 - It **mixes analytics** (whose clicks are they?).
 - It **leaks behaviour** (you can test whether a private URL was ever shortened).
 
-PulseStream gives each owner their own link. Storage is cheap.
+PulseStream gives each owner their own link. For example, Priya and her manager share the same video. Each of them sees only their own clicks. Storage is cheap.
 
 ### Deep dive 2: 301, 302, or something in between?
 
@@ -811,7 +819,11 @@ stateDiagram-v2
 
 ### Deep dive 4: the read path and hot links
 
-The redirect service uses several layers of cache. Each layer catches what the layer above did not have.
+"Four places to look for one link?" asks Nisha. "The database needs only a few milliseconds."
+
+"For one link, yes," says Ritu. "At peak, 58,000 clicks a second would all stand at your door. My edge answers most of them before they reach us."
+
+Each layer catches what the layer above did not have.
 
 **The everyday analogy:** a busy pharmacy. The most common medicines are on the counter. The next group is on the shelves behind. The rest is in the stockroom. Only rare orders go to the supplier. Most customers never wait for the stockroom.
 
@@ -854,7 +866,7 @@ sequenceDiagram
 
 **Request coalescing** (joining identical requests) protects Redis and Cosmos DB from a sudden rush. Say 500 requests for the same uncached code arrive at the same instant on one instance. Only **one** goes to the store. The others wait for its result. ([Chapter 6](#sd-caching) covers this rush, called a stampede, in detail.)
 
-**Negative caching** helps against bots that try random codes (called cache penetration). A "not found" result is also saved for 60 seconds, under a separate key prefix.
+**Negative caching** helps against bots that try random codes (called cache penetration). A "not found" result is also saved for 60 seconds, under a separate key prefix. For example, a bot asks for the same wrong code a hundred times in one minute. Only the first question goes to the database.
 
 ```csharp
 // Shape only. One in-flight lookup per code per instance; everyone else awaits the same task.
@@ -912,9 +924,13 @@ public sealed class RedirectResolver(IConnectionMultiplexer redis, Container lin
 
 ### Deep dive 5: link safety and abuse
 
-Spammers love a public shortener, because it hides where a link really goes. PulseStream uses several layers of defence.
+Spammers love a public shortener, because it hides where a link really goes.
 
-**In plain English:** check who may create links, how fast, and where the links point. Keep checking after links are shared, because a safe page today can be a scam next week.
+"We check every external link before it is created," says Suresh. "Why check it again a week later?"
+
+"Because the page behind it can change," you say. "On Monday it sells shoes. A week later it asks for passwords."
+
+**In plain English:** check who may create links, how fast, and where the links point. Keep checking after links are shared.
 
 **The everyday analogy:** airport security. You show ID at check-in. Your bag is scanned. There are random checks at the gate. And there is a no-fly list that can change while you are in the air.
 
@@ -980,6 +996,10 @@ INTO statsOutput
 FROM clicks TIMESTAMP BY eventTime
 GROUP BY code, country, platform, TumblingWindow(minute, 1)
 ```
+
+"About 1% wrong?" asks Meera. "Can we show Priya a number that isn't exact?"
+
+"An exact one needs a full list of visitors, per link and per day," says Nisha. "This one needs 12 KB. And Priya wants to know if it was ten thousand people or a million."
 
 | Choice | Alternative | Why we chose it |
 |---|---|---|
@@ -1188,7 +1208,7 @@ PulseStream chooses **a Redis in each region, with regional budgets**. Front Doo
 
 > **Boundary check:** budgets give up some accuracy to gain independence. During those 10 seconds, one region blocks too much while another does not use its full share. So the combined limit is never passed, but it is not fully used either.
 
-"Open with a local backup" means each instance switches to a limiter **in its own memory**, with a careful limit. That limit is the global limit divided by the number of instances, times a safety factor. It is not accurate, but it still protects each instance from a flood.
+"Open with a local backup" means each instance switches to a limiter **in its own memory**, with a careful limit. That limit is the global limit divided by the number of instances, times a safety factor. For example, a limit of 10,000 a second on 100 instances gives 100 each, and the safety factor makes it a little less. It is not accurate, but it still protects each instance from a flood.
 
 A **circuit breaker** (a switch that stops calls to a failing service) sits around Redis. It uses a 5 ms timeout and opens after many failures. So requests do not all wait on a dead store.
 
@@ -1205,7 +1225,7 @@ The braces are a hash tag. So Redis hashes only `partner-x`, and all eight keys 
 
 </details>
 
-This flowchart shows the whole decision for one check:
+What if the store gives no answer? Then the rule decides, and there are two very different ends:
 
 ```mermaid
 flowchart TB
@@ -1256,7 +1276,7 @@ private LimitDecision FallbackDecision(RateRule rule, string subject)
 
 **The everyday analogy:** a new speed limit gets cameras that only warn before they fine. Shadow mode is the warning month. You see who would have been caught before anyone is fined.
 
-**Shadow mode** protects you when you add a new rule. The limiter checks the rule and records "would have blocked", but allows the request. A team runs a new rule in shadow for a week, sees who it would have hurt, then switches it on.
+**Shadow mode** protects you when you add a new rule. The limiter checks the rule and records "would have blocked", but allows the request. A team runs a new rule in shadow for a week, sees who it would have hurt, then switches it on. For example, 5 comments a minute sounds fair in the office. In shadow mode, the team sees that the rule would stop Raju and many other fans in every live stream.
 
 **Headers.** PulseStream returns the fields from the IETF draft "RateLimit header fields for HTTP". IETF sets internet standards; check the draft's current status and exact header names before you adopt them. It also returns `Retry-After`, which has been an HTTP standard for a long time:
 
@@ -1292,8 +1312,6 @@ app.Use(async (ctx, next) =>
 > **Try this yourself:** run Redis on your own computer in Docker and load the Lua script. From a small C# console app, send 100 requests at the same time to a bucket of capacity 10. Count how many are allowed. With the script, you always get exactly 10 in the first instant. Then rewrite it in C# as read, decide, write. Watch the number go above 10.
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
-
-This step lists what can break, what users see and what you do.
 
 **The everyday analogy:** a stadium writes its exit plan before match day, gate by gate. Each row below is one gate: what gets blocked, what people see, and what the staff do.
 
@@ -1337,9 +1355,11 @@ Redirects have the edge. Analytics can be late or lose events without users noti
 
 ## The Azure blueprint
 
-Here you match each job to an Azure service and see why it was chosen.
-
 **In plain English:** the edge, a full set of services in each region, and a shared data layer. Each part is chosen for one job.
+
+"We limit in API Management *and* in our own library?" asks Amit. "That's the same work twice."
+
+"The callers are different," you say. "A partner comes with an API key. Raju comes with a user ID and a tier, and only our own code knows those."
 
 | Need | Azure service | Why this one |
 |---|---|---|
@@ -1462,6 +1482,8 @@ The students share only a few public IPs. So after about 1,000 requests from one
 
 ### Production guardrails
 
+Suresh reads this list aloud before every big Drop. At the last point, the room gets quiet. Nobody likes to break Redis on purpose.
+
 - [ ] Codes come from a CSPRNG (secure random generator). The collision retry rate is tracked, with an alert at 1%.
 - [ ] Redirects return 302 with a short edge `max-age`. Disabling a link purges the edge.
 - [ ] Analytics are sent in the background and never waited for. A full analytics pipeline can never slow a redirect.
@@ -1472,7 +1494,9 @@ The students share only a few public IPs. So after about 1,000 requests from one
 - [ ] Before each big Drop, load test 10× peak on one code, and a Redis failover, with [Azure Load Testing](#services-scale) and Chaos Studio.
 ## Trade-offs we chose
 
-This table shows each choice and what you give up for it.
+"I read the third column first," says Meera. "It tells me what we pay."
+
+"Then look at the second row," you say. "With a 301, the origin has almost nothing to do. We gave that up, so that we can still switch off a bad link."
 
 > [!CAUTION]
 > A permanent redirect (301) can be saved by browsers. Then you lose click counts and can't easily disable a bad link.

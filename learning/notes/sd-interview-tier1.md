@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Eighteen core system design questions, from "what happens when you type a URL" to rough size estimates. Each has a short answer, a full PulseStream answer, warning signs and likely follow-up questions.
 ---
 
-This bank has interview questions about the basic building blocks of system design. Strong basic answers matter at every level. Use it to practise short, clear answers and then go deeper.
+Could you say in 20 seconds what a cache does? And if somebody asks "why?" three more times, do you still have something to say?
+
+After these 18 questions, you can give a short answer to each one, explain how the thing works inside, and say what it costs.
 
 ## Learning objectives
 
@@ -43,6 +45,12 @@ Interviewers at this level rarely check only whether you know a definition. They
 | **Failure thinking** | You say what can break before they ask. |
 | **Real-world mapping** | You can name the real service and setting you would use (here: Azure). |
 
+"What does a CDN do?" asks the interviewer.
+
+"It keeps copies of files near the users," you say. "So most requests never reach our servers. The price: a copy can be old."
+
+That took ten seconds, and three boxes have a tick. Now stop. They'll ask.
+
 ### The answer framework
 
 Use the same five steps for almost every question. The full version, with timing for a 45-minute round, is in [The 45-minute system design interview](#sd-interview-framework).
@@ -58,6 +66,8 @@ flowchart TB
 ```
 
 ### The three parts of the bank
+
+Start here, even if you're senior. For example, Q12 asks how a cache works on a quiet day. In Tier 2, the same cache comes back on its worst day.
 
 | Part | Questions | Level |
 |---|---|---|
@@ -204,6 +214,8 @@ A high TTL is cheap and fast, but changes are slow. Before a migration, lower th
 - With a TTL of 60 seconds, changes spread within minutes. But there are more queries. They are cheap on Azure DNS, but each one adds delay for a user whose resolver had no cached answer.
 
 **The PulseStream migration story.** In launch year, Ritu moved PulseStream from one VM to a load-balanced setup. She changed the A record at 10:00. The TTL was 24 hours.
+
+"I changed it an hour ago," she says at eleven. "Why is the old machine still busy?"
 
 Users still reached the old VM until the next day. A resolver that had cached the old answer at 09:59 was allowed to keep it for 24 hours.
 
@@ -445,7 +457,11 @@ Every extra step adds delay and cost, so each layer must be worth it. [Gateways,
 2. Check how busy each one is (open requests, queue length).
 3. Send the request to the less busy one.
 
-That is all. It sounds too simple. But it avoids very busy servers almost as well as checking every server. No balancer needs to know about all servers at once.
+Amit, backend engineer, doesn't trust it: "Only two? Why not ask all of them and take the best?"
+
+"Because every balancer finds the same best one," says Ritu, edge engineer. "They all send their requests there, and a moment later it's the worst."
+
+So two random servers avoid the crowd almost as well as checking every server. No balancer needs to know about all servers at once.
 
 **On Azure:**
 - Azure Load Balancer spreads flows using a hash of the connection details. You can also keep a client on one server by its IP.
@@ -518,6 +534,10 @@ flowchart TB
 
 **Where to draw the line:** gateways should handle **shared** concerns: who are you, are you allowed, and how often. **Business logic** belongs in services. A gateway full of business rules becomes a fragile single app that every team must change.
 
+"A lower price for Priya's fans, only today," says Rajesh. "Can't the gateway do that? It's one line."
+
+"Next month there are twenty," says Amit, "and nobody dares to touch them."
+
 **What great candidates add:**
 - Gateways must be stateless and run as many copies. Otherwise they are a single point of failure (one part that stops everything).
 - Measure the delay each layer adds. It is common, and avoidable, for a request to pass three proxies before it reaches code.
@@ -570,7 +590,7 @@ The protocol is not the hard part. The hard part is keeping millions of connecti
 | Server cost | A new request for each batch of messages | One open connection | One open connection |
 | Best for | Backup, rare updates | Live comments view, notifications, tickers | Chat, typing indicators, live shopping bids |
 
-**The PulseStream crisis (launch year):** live comments worked by asking the server every second (polling). With 2,000 viewers, that is 2,000 requests per second, and most answers were empty. The fix was to push: the server sends new comments to the viewers.
+**The PulseStream crisis (launch year):** live comments worked by asking the server every second (polling). With 2,000 viewers, that is 2,000 requests per second, and most answers were empty. It's like a child in the back of the car: "Are we there yet?" Only it's 2,000 children. The fix was to push: the server sends new comments to the viewers.
 
 **Scaling live connections.** Each open connection uses memory and a file handle. A message must reach every connection that wants it, across many servers. That needs a **backplane** (a shared message channel between servers).
 
@@ -697,6 +717,8 @@ It is a fair answer, for a while or even for good, if you know its limit.
 
 **The PulseStream crisis:** at 100K users, a viral video started autoscaling. New instances could not read the sessions kept in memory on the old ones. Users were logged out while scrolling.
 
+"I didn't log out," said Raju to his phone. "You did."
+
 The quick fix was **sticky sessions** (App Service "ARR affinity": each user stays on one server). This made it worse. One instance got all the old sessions and was overloaded, while new instances did nothing.
 
 **Two good ways:**
@@ -758,7 +780,7 @@ Nothing important lived only on that server. Even better, give the connections t
 - Like counters and sessions are in **Redis**.
 - Search over video details is in **AI Search**.
 
-Each choice follows how the data is used.
+Each choice follows how the data is used. For example, a profile is always asked for in one way: "Give me Priya's." An order is asked for in many ways: by buyer, by day, by product.
 
 **What great candidates add:**
 - "Schema-less" NoSQL really means **schema-on-read**. The schema (data layout) still exists in your code, and you must manage its versions.
@@ -893,6 +915,8 @@ If both queries matter, you may need both indexes. That is exactly the write cos
 | Write-through | Reads find the data already cached | Write cache and DB together | Reading your new data right after writing | Write time includes both |
 | Write-behind | Reads hit cache | Write cache now, DB later in batches | Very many writes (view counters) | Data is lost if the cache dies before saving |
 | Refresh-ahead | Reads rarely miss | Reload in the background before expiry | Popular keys you can predict (trending lists) | Reloads things nobody reads any more |
+
+For example, a view counter with write-behind loses the last few views when the cache dies, and nobody will ever know. Lose a few orders, and the customers call you.
 
 **Cache-aside, step by step:**
 1. Look up `profile:{id}` in Redis.
@@ -1185,6 +1209,10 @@ Networks do fail, so you cannot skip P. So the real choice is:
 
 **PACELC** adds more. **If there is a Partition**, choose **A or C**. **Else** (normal running), choose **Latency or Consistency**. You live with that second part every day. Strong consistency needs extra round trips even when nothing is broken.
 
+"So which two letters did we take?" asks Rajesh.
+
+"We didn't take two," says Nisha, data engineer. "When the network breaks, we choose, and for each kind of data again. For the last sneakers, we say 'not now'. For the likes, we go on counting."
+
 **At PulseStream:**
 
 | Data | During a partition | Why |
@@ -1259,6 +1287,8 @@ flowchart TB
 - The gateway: API Management `rate-limit-by-key` and `quota-by-key`, per subscription or user.
 - Inside services: ASP.NET Core's rate limiting middleware, per endpoint. Also limit how many requests run at once, to protect the process.
 
+Take the numbers in this code: 20 tokens in the bucket, and 10 new ones each second. Raju's app sends 15 requests at once, and all of them pass. A bot sends 500 at once. It gets about 20 answers, and for the rest it hears "429 Too Many Requests".
+
 ```csharp
 // ASP.NET Core token-bucket limiter per user (shape only)
 builder.Services.AddRateLimiter(o =>
@@ -1325,6 +1355,12 @@ Use powers of ten. Check each result against something you know.
 5. **Cache memory.** Often the most read 20% of one day's data.
 6. **Sanity check** (does it make sense?). Does it fit on one machine? Ten? A thousand?
 
+A candidate says: "200 million a day, divided by 86,400. One moment, that's 2,314.8 a second."
+
+"And if it's 2,000?" asks the interviewer. "Do you draw anything different?"
+
+No. So round early.
+
 **Worked example: PulseStream comments at 100M DAU.**
 
 ```text
@@ -1373,6 +1409,8 @@ So it needs a cluster of cache servers, not one. Then improve it: cache full fee
 ---
 
 ## Rapid-fire round
+
+Cover the right side. One breath for each answer.
 
 | Question | One-line answer |
 |---|---|

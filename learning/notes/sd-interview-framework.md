@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: A time-boxed framework for system design interviews, from clarifying requirements to deep dives, with a scoring rubric by level, a full mock interview on PulseStream's trending hashtags, the anti-patterns to avoid and a three-week prep plan.
 ---
 
-A system design interview tests how you think, not only what you know. This page gives you a method with a time limit for each step. You can practise it until it feels normal.
+Somebody stops you in the street and asks the way to the station. You explain it well: second left, over the bridge, then right. After a minute they say: "I'm on a bicycle, by the way."
+
+You'd like that minute back. After this page, you can lead a 45-minute design interview in eight timed steps. And you have an answer ready when a question surprises you.
 
 ## Learning objectives
 
@@ -55,8 +57,6 @@ This page gives you:
 
 ## What interviewers actually assess
 
-This section shows the signals an interviewer scores. Knowing them helps you spend your time well.
-
 Imagine the interviewer with a score sheet with six boxes. They do not check if you chose the same database as they would. They check for **signals** (signs of skill).
 
 | Signal | What they look for | The question in their head |
@@ -68,9 +68,13 @@ Imagine the interviewer with a score sheet with six boxes. They do not check if 
 | **Depth** | You can go deep on 2–3 hard parts (storage, consistency, hot keys, failure) | "Where does their knowledge stop?" |
 | **Communication** | You lead the talk, think aloud, check with them and use their hints | "Would I enjoy designing with this person?" |
 
+Meera and Amit interview for PulseStream. After one round, Amit looks at his sheet: "They chose another database than we did. Is that a minus?"
+
+"They told us why, and what it costs," says Meera. "That's a plus, and in two boxes."
+
 ### The rubric by level
 
-The rubric (scoring table) changes with the job level you apply for.
+The rubric (scoring table) changes with the job level you apply for. For example, "How fresh must the list be?" is a good question at every level. A staff candidate may also ask: "What do users do with this list? Do they need all of it?"
 
 | Signal | Mid-level (SDE II) | Senior | Staff / Principal |
 |---|---|---|---|
@@ -157,6 +161,12 @@ Mention **pagination** (returning results page by page; use a cursor, not an off
 
 List the main objects and their key fields. List the **access patterns** (how each is read). Choose storage for each. Say the **partition key** aloud, because size problems and hotspots come from it.
 
+For example, you say: "I store posts by author."
+
+The interviewer asks: "And if one author gets most of the readers?"
+
+That's a good moment, not a bad one. You're talking about a hotspot before you've drawn a single box.
+
 | Entity | Key fields | Main access pattern | Store | Partition key |
 |---|---|---|---|---|
 | Post | postId, authorId, text, createdAt | By id; by author newest first | Document DB | authorId (or postId) |
@@ -179,6 +189,8 @@ This is where most of the score is. Choose the **2–3 hardest parts**, or follo
 
 For each: say the problem, give 2 options, choose one with a reason, and say what your choice costs.
 
+For example: "Everybody likes the same post, and its counter is too busy. I can keep one counter, or 16 small ones and add them up. I take 16. The price is a total that's a few seconds old."
+
 ### Step 7: Bottlenecks, failure modes and trade-offs (~4 minutes)
 
 Go through the design and look for:
@@ -194,9 +206,9 @@ Sum up in 30 seconds: "Here is the design, here is why, and here is what I would
 
 ## A full mock interview: PulseStream's trending hashtags
 
-A **mock interview** is a practice interview. Watch how the candidate leads, uses numbers and takes hints.
+A **mock interview** is a practice interview. Here is a full one of 45 minutes, made shorter. **I** is the interviewer; **C** is the candidate.
 
-Here is a full 45-minute interview, made shorter. **I** is the interviewer; **C** is the candidate. See how the candidate leads, uses numbers and follows hints.
+Don't only read it. Cover each answer of **C** with your hand and say your own first.
 
 ### Minutes 0–5: requirements
 
@@ -244,7 +256,11 @@ Here is a full 45-minute interview, made shorter. **I** is the interviewer; **C*
 
 **Why this scores well:** the numbers at once showed the candidate where the hard part is, and where it is not.
 
-This picture shows the candidate's three numbers, and the decision that each one led to:
+Amit reads the notes later and stops at the second number: "100,000 reads a second! Isn't that the hard part?"
+
+"It's one small list for a whole country," says Meera. "A copy at the edge can answer that. Look at the third number."
+
+Each number leads to its own decision:
 
 ```mermaid
 flowchart TB
@@ -290,6 +306,8 @@ flowchart TB
 >
 > Read path: the app calls the Trending API, which sits behind the edge cache with a 30-second TTL. Everyone in India sees the same list, so the CDN answers almost all of the 100,000 reads a second. The API itself may get only a few hundred requests a second.
 
+For example, Raju opens the app in Pune. His list was made at most 30 seconds ago, and it lay in the edge cache for at most 30 seconds. So it's about a minute old, as the interviewer asked. And nobody had to count anything while Raju was waiting.
+
 ### Minutes 24–39: deep dives
 
 > **I:** Let's look more at the counting. You said "windowed counts". How do you do a sliding 1-hour window (always the last 60 minutes) over millions of tags?
@@ -312,7 +330,7 @@ flowchart TB
 >
 > A tag used twice never gets an exact counter. You said small errors at the bottom are fine, so this fits very well.
 
-This picture shows what happens to each event in that answer:
+Follow a tag that was used only twice. It stops at the first question:
 
 ```mermaid
 flowchart TB
@@ -375,6 +393,8 @@ flowchart LR
 > - **Accuracy:** sketches can count rare tags too high. This only matters near the cut-off. We could check the top-50 candidates with exact counters.
 > - **Single region:** if the stream's region fails, trending gets old but the app still works. For a feature that is not critical, that is an acceptable loss of quality.
 
+Nobody had asked about misuse or a lost region. "They attack their own design," Amit writes on his sheet. "Now I have no questions left."
+
 ### Minutes 43–45: wrap-up
 
 > **C:** Summary: events go into a stream partitioned by tag, with salting for hot tags. A two-stage processor keeps per-minute buckets and uses HyperLogLog to count different users. An aggregator writes top-50 lists to Redis every 30 seconds. The edge cache serves reads. With more time, I would add speed scoring (trending means *growing*, not only *big*), processing inside each region for data rules, and protection against misuse.
@@ -395,8 +415,6 @@ flowchart LR
 
 ## Driving vs being driven
 
-This section shows how to lead the interview without ignoring the interviewer.
-
 A strong candidate **leads** the interview. They set the plan, say when they move on, and watch the time. For example: "The overall design is clear now. I would like to go deep on the counting. Is that OK?"
 
 But leading does not mean ignoring the interviewer. The best steps:
@@ -405,11 +423,11 @@ But leading does not mean ignoring the interviewer. The best steps:
 2. **Check:** "Or is there an area you want to focus on?"
 3. **Follow:** if they change direction, go with them at once and politely.
 
+For example, you want to talk about counting, and they ask about spam. "Good, spam first," you say. "After that, I'd like to come back to the counting." You follow them, and you still have a plan.
+
 If you are stuck, **think aloud**. "I am comparing two options here: A, which is simpler but has this problem, and B…" Silence gets zero. Thinking aloud gets points even if you do not reach the answer.
 
 ## Handling "what if…" follow-ups
-
-Follow-up questions show your level. Here is a four-step way to answer any of them.
 
 The follow-up questions decide your level. This pattern works every time:
 
@@ -418,7 +436,13 @@ The follow-up questions decide your level. This pattern works every time:
 3. **Give two options**, with their costs.
 4. **Choose one**, and say what you would monitor.
 
-Example: "What if the cache cluster goes down?"
+Take this one: "What if the cache cluster goes down?"
+
+A first answer is often: "Then we start it again."
+
+The interviewer waits a moment. "And until it's back, what do the users see?"
+
+Now the same question with the four steps:
 
 > "All reads would then go to the API and the results store. At 100,000 requests a second, the store would be overloaded. So it would stop working, not only slow down.
 >
@@ -429,7 +453,7 @@ Example: "What if the cache cluster goes down?"
 
 ## Anti-patterns that sink strong engineers
 
-An **anti-pattern** is a common habit that causes harm. This table shows what to do instead.
+An **anti-pattern** is a common habit that causes harm. Good engineers have them too, and most of all when they're nervous. Read the second column first and be honest: which one is yours?
 
 | Anti-pattern | What it looks like | Why it hurts | Do this instead |
 |---|---|---|---|
@@ -445,14 +469,16 @@ An **anti-pattern** is a common habit that causes harm. This table shows what to
 
 ## Talking about Azure without sounding vendor-locked
 
-This section shows how to name Azure services while keeping the focus on ideas.
-
 > [!TIP]
 > Say the idea first, the Azure product second and another option third.
 
-You will often interview at companies that use other clouds, or with people who care about ideas, not products. The method: **idea first, product second, other options third.**
+You will often interview at companies that use other clouds, or with people who care about ideas, not products.
+
+Sooner or later somebody says: "We don't use Azure here. What's left of your design?" With this kind of answer, everything is left:
 
 > "I need a log of events that is saved safely, split into partitions, and can be read again. On Azure, that is **Event Hubs**, which also works with the Kafka protocol. Elsewhere it is Kafka itself or Kinesis. The design only assumes a 'partitioned log with consumer offsets'."
+
+Learn the first two columns well. The third one helps you when the company uses another cloud:
 
 | Concept | Azure | Common equivalents |
 |---|---|---|
@@ -473,9 +499,7 @@ You will often interview at companies that use other clouds, or with people who 
 
 ## Every classic question has one "make-or-break" deep dive
 
-Most design questions depend on one main difficulty. This table helps you find it early.
-
-Most interview problems look different, but each one depends on **one main difficulty**. Find it early and spend your deep-dive time there.
+Most interview problems look different, but each one depends on **one main difficulty**. Find it early and spend your deep-dive time there. For example, a chat app also needs a login, profiles and pictures. But nobody loses this interview because of the profile picture. They lose it when two messages arrive in the wrong order.
 
 | Classic question | The make-or-break deep dive | The trap most candidates fall into | Read |
 |---|---|---|---|
@@ -495,9 +519,7 @@ Most interview problems look different, but each one depends on **one main diffi
 
 ## A reusable answer template
 
-This template is a page you can fill in for any design question.
-
-Copy this into your notes. Practise filling it in for any problem.
+Copy this into your notes. Practise filling it in for any problem. Look for the arrow under ESTIMATES. If you can't finish that line, your numbers haven't decided anything yet.
 
 ```text
 1. REQUIREMENTS
@@ -538,9 +560,9 @@ Copy this into your notes. Practise filling it in for any problem.
 
 ## A three-week preparation plan
 
-This plan spreads practice over three weeks, with a spoken mock interview at the end of each week.
-
 Fifteen to thirty minutes on weekdays, longer at weekends. Each week ends with a timed mock interview, spoken aloud.
+
+"I don't know anybody who can play the interviewer," you may say. A friend who knows nothing about computers can do it. They need only two questions: "Why?" and "What if that breaks?"
 
 **Week 1: the building blocks**
 

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Design PulseStream's video platform for 100 million daily users, covering uploads that resume and go straight to Blob Storage, parallel transcoding, playback that adjusts to the network through Front Door, view counting and a short look at live shopping streams.
 ---
 
-Video files are large, and many people watch them at once. This case study designs how PulseStream takes in videos, prepares them and plays them. You learn where the real cost is.
+The video is 58 seconds long. Its creator waits four hours until anybody can watch it. After this page, you can design an upload that survives a lost connection, and a pipeline that makes a video ready in under a minute. You can also say which part of video costs the most, and why.
 
 ## Learning objectives
 
@@ -59,8 +59,6 @@ If these three are right, PulseStream can serve 100 million viewers. If they are
 
 ## The story
 
-This story shows a creator's video stuck in processing just before a big sale.
-
 It is 19:04 on the Friday before Diwali. Priya has just posted a 58-second teaser for her biggest Drop of the year.
 
 For four minutes, her phone has shown the same grey card: **Processing… this may take a while.** Her manager takes a screenshot and sends it to Rajesh with one word: "Seriously?"
@@ -96,9 +94,11 @@ Amit now leads Core Platform. You and Amit get the task: **"Upload in seconds, p
 
 ## Step 1 · Requirements
 
-Here you decide what the video system must do and what it leaves out.
-
 ### Functional
+
+"If an upload breaks, they press Upload again," says Amit. "Is *resume* worth the work?"
+
+"At 450 of 500 MB, on a phone, on a train?" you ask. "Nobody presses it twice."
 
 1. **Upload** short videos (up to 3 minutes, up to about 500 MB from a phone). If the network drops, the upload must **resume**. It must not start again.
 2. **Process** each upload:
@@ -114,6 +114,10 @@ Here you decide what the video system must do and what it leaves out.
 6. **Live shopping streams** (a separate, smaller section): a creator goes live. Viewers watch a few seconds behind and buy inside the stream.
 
 ### Non-functional
+
+"When does the first minute start?" asks Suresh. "When Priya taps Upload?"
+
+"No, when her upload is complete," you say. "We can't make her network faster. Everything after that is our work."
 
 | Requirement | Target | Why |
 |---|---|---|
@@ -138,13 +142,11 @@ We do not cover these:
 
 ## Step 2 · Back-of-the-envelope
 
-This step estimates uploads, processing and viewing. It shows which resource runs out first.
-
 All numbers are rough guesses, and we label them. The method matters, not the exact digits. (See [Numbers every engineer should know](#sd-numbers) for the cheat sheet.)
 
 **In plain English:** multiply a few honest guesses to find which resource runs out first. The answer is an order of problems, not a forecast. Network use (bandwidth) is a bigger problem than storage. Storage is a bigger problem than compute.
 
-**The everyday analogy:** planning a wedding dinner on a napkin. Guests × plates × courses tells you if you need a second kitchen. Where it does not fit: guests arrive once, but viewers arrive in sudden waves. So every average also needs a peak factor.
+**The everyday analogy:** planning a wedding dinner on a napkin. Guests × plates × courses tells you if you need a second kitchen. But guests arrive once, and viewers arrive in sudden waves. So every average also needs a peak factor.
 
 ### Uploads (the write side)
 
@@ -167,6 +169,10 @@ Ingest bandwidth (average) = 60 TB / 86,400 s ~ 0.7 GB/s
                            ~ 5.6 Gbps
 Ingest bandwidth (peak x5) ~ 28 Gbps
 ```
+
+"28 gigabits a second," Ritu reads aloud. "Through which machines?"
+
+"Today, through our API servers," says Amit. "They only pass the bytes on. They never look at them."
 
 > **Aha!** At peak, 28 Gbps of raw video would go through your API servers. You would need many servers *just to move bytes* they never read. This is the first reason to upload **straight to Blob Storage**. The storage service is built to take in that much data. Your API only gives out permission slips.
 
@@ -199,7 +205,7 @@ Stored per day             = 1,000,000 x 140 MB
 Five years (no deletion)   = 140 TB x 365 x 5 ~ 255 PB
 ```
 
-This is where the 140 MB per video goes:
+Look at the second slice of the 140 MB. It's the original, and hardly anybody needs it again:
 
 ```mermaid
 pie title Stored per 60-second video, about 140 MB
@@ -208,7 +214,11 @@ pie title Stored per 60-second video, about 140 MB
   "Thumbnails and manifests" : 1
 ```
 
-255 PB is a frightening number, and that is the point. **The design must include cheaper storage tiers and rules for how long to keep files. Do not add them later.** Deep dive 6 cuts the number a lot.
+"255 PB, if we never delete anything," says Nisha. "And who still watches a video from two years ago?"
+
+"Almost nobody," you say. "But we keep five copies of it, and the original too."
+
+**The design must include cheaper storage tiers and rules for how long to keep files. Do not add them later.** Deep dive 6 cuts the number a lot.
 
 > **Boundary check:** the ladder assumes a 1080p source. Never make a video bigger than the source. A 480p upload gets only the 480p, 360p and 240p levels. Audio is not in the table. At 96 kbps it adds about 0.7 MB per rendition per minute.
 
@@ -239,6 +249,8 @@ So the design must decide **who waits**:
 - The priority lane stays under a minute.
 - The bulk lane takes longer.
 - The waiting work is finished overnight on spot capacity (cheap spare machines that can be taken back).
+
+For example, Priya's teaser goes into the priority lane, because millions wait for it. A long clip for 12 followers can wait until the night.
 
 > **Boundary check:** chunks make one video finish sooner. They do not reduce the total core-seconds. When all workers are busy, more chunks only means more tasks waiting.
 
@@ -329,8 +341,6 @@ Egress grows with bitrate. It becomes about 3.2 Tbps at the edge and 95 Gbps at 
 
 ## Step 3 · API design
 
-This step defines the calls. The API gives permission and reports status, but never carries the video bytes.
-
 The API never touches video bytes. It does three things:
 
 - gives **permission** (a SAS token)
@@ -375,7 +385,7 @@ Design notes:
 - IDs are **sortable, unique IDs** (a ULID here; see [Chapter 9](#sd-coordination)). They are safe to put in URLs. They spread evenly across partitions (parts of the database).
 - Playback URLs use **our CDN hostname**, never the raw Blob hostname. Then we can change storage accounts or regions without breaking any saved link.
 
-**The everyday analogy:** an office reception gives a courier a visitor badge for one floor, valid for two hours. The courier carries the boxes up alone. Reception never touches a box. Where it does not fit: the desk can cancel a lost badge. A leaked SAS stays valid until it expires or its delegation key is revoked (cancelled). So keep expiry times short.
+**The everyday analogy:** an office reception gives a courier a visitor badge for one floor, valid for two hours. The courier carries the boxes up alone. Reception never touches a box. But the desk can cancel a lost badge. A leaked SAS stays valid until it expires or its delegation key is revoked (cancelled). So keep expiry times short.
 
 **Edge cases and exceptions:**
 
@@ -392,8 +402,6 @@ Design notes:
 </details>
 
 ## Step 4 · Data model
-
-Here you choose a store for each question the system must answer.
 
 **In plain English:** each store answers one question fast.
 
@@ -433,7 +441,7 @@ The partition key decides which part of the database stores a record. Most reads
 
 This is a read model for profile pages ("all of Priya's videos, newest first"). It is built from the `videos` change feed, which is a list of changes (see [CQRS in the Services track](#services-data)).
 
-Some creators have tens of thousands of videos. For them, add a time bucket with a hierarchical (two-level) partition key (`/creatorId`, `/yearMonth`). Then no single logical partition grows without limit.
+Some creators have tens of thousands of videos. For them, add a time bucket with a hierarchical (two-level) partition key (`/creatorId`, `/yearMonth`). Then no single logical partition grows without limit. For example, Priya's videos from March are in one bucket, and those from April in the next.
 
 ### Pipeline state: Durable Functions history (or a `jobs` container, partition `/videoId`)
 
@@ -461,6 +469,10 @@ Video IDs are ULIDs that look random. So file names spread naturally across Blob
 
 ### View counts
 
+"The number on the screen and the number in the report are not the same," says Rajesh. "Which one is right?"
+
+"The report," says Nisha. "The counter on the screen only has to be fast. We pay creators from the rows."
+
 - **Fast counters:** Azure Managed Redis, `views:{videoId}` (INCRBY, which adds a number, from grouped batches) and `uv:{videoId}` (HyperLogLog, which counts unique items roughly).
 - **The lasting record:** view events go to **Event Hubs**. Stream Analytics or Databricks adds them into hourly rows (Azure Data Explorer or Cosmos DB) for creator analytics.
 
@@ -481,7 +493,7 @@ The busiest reads ask for one video by `videoId`. They would then need the creat
 
 ## Step 5 · High-level design
 
-This step splits the system into upload, processing and delivery, which grow separately.
+Look for Blob Storage. It stands between the three boxes, so an upload never waits for an encoder:
 
 ```mermaid
 flowchart TB
@@ -530,8 +542,6 @@ The three boxes **scale separately**:
 
 ## Step 6 · Deep dives
 
-This step follows a video from upload to playback, and ends with view counts and live streams.
-
 **ABR** (adaptive bitrate) means the player changes video quality to suit your network.
 
 > [!IMPORTANT]
@@ -541,7 +551,7 @@ This step follows a video from upload to playback, and ends with view counts and
 
 [Chapter 10](#sd-data-pipelines) introduced the idea. Here is the full method at PulseStream size.
 
-**The everyday analogy:** you post a twelve-volume encyclopaedia as twelve numbered parcels. If volume 7 is lost, you send only volume 7 again. The library puts the set on the shelf only when your covering letter lists all twelve in order. That letter is Put Block List. Where it does not fit: parcels with no letter are thrown away after about a week.
+**The everyday analogy:** you post a twelve-volume encyclopaedia as twelve numbered parcels. If volume 7 is lost, you send only volume 7 again. The library puts the set on the shelf only when your covering letter lists all twelve in order. That letter is Put Block List. But the library throws parcels without a letter away after about a week.
 
 **The algorithm in plain English:**
 
@@ -677,7 +687,7 @@ A DAG is a set of steps in a fixed order with no loops. One FFmpeg command that 
 - It breaks easily: a crash at 95% loses all the work.
 - It is hard to scale: it cannot use more than one machine.
 
-**The everyday analogy:** one chef cooks a 300-guest dinner alone. Or a team of chefs, where each station fills plates at the same time and one person puts them together. We cut at keyframes (full pictures in the video), like cutting a cake along lines the baker already marked. Where it does not fit: the encoder's quality control restarts at each chunk, so quality can drop slightly at the joins. Real pipelines are tuned for this.
+**The everyday analogy:** one chef cooks a 300-guest dinner alone. Or a team of chefs, where each station fills plates at the same time and one person puts them together. We cut at keyframes (full pictures in the video), like cutting a cake along lines the baker already marked. But the encoder's quality control restarts at each chunk, so quality can drop slightly at the joins. Real pipelines are tuned for this.
 
 **The algorithm in plain English:**
 
@@ -859,7 +869,7 @@ VOD means video on demand, so not live.
 
 **A worked example: when is AV1 worth it? (illustrative)**
 
-- The teaser reaches 50 million views. At 7.5 MB each, that is about 375 TB delivered. A 30% saving avoids roughly 112 TB of egress.
+- The teaser reaches 50 million views. At 7.5 MB each, that is about 375 TB delivered. Even with a careful guess of 30% saved, you avoid roughly 112 TB of egress.
 - A cooking clip reaches 40 views and saves 90 MB.
 - Both cost the same AV1 encode.
 
@@ -889,9 +899,11 @@ The packager can only cut at keyframes. So "5-second" segments come out as 4 or 
 
 ### Deep dive 4 · How adaptive bitrate playback actually works
 
-The clever part of ABR happens **in the player**, not on the server. The server only publishes the menu of choices.
+"So our server sees the weak network of Raju's cousin and sends a smaller video?" asks Amit.
 
-**The everyday analogy:** driving through patches of fog. You choose your speed by how far you can see (the buffer) and how the traffic moves (throughput). You change lanes only at junctions (segment edges). Where it does not fit: a driver sees fog coming. A player learns the network got worse only after a download is already slow.
+"No," says Ritu. "The clever part happens **in the player**, on the phone. The server only publishes the menu of choices. The phone orders, one piece at a time."
+
+**The everyday analogy:** driving through patches of fog. You choose your speed by how far you can see (the buffer) and how the traffic moves (throughput). You change lanes only at junctions (segment edges). But a driver sees fog coming. A player learns the network got worse only after a download is already slow.
 
 **The algorithm in plain English** (simplified; real players mix these signals):
 
@@ -946,7 +958,7 @@ For PulseStream, use a well-tested player (the built-in player on iOS, ExoPlayer
 | 4 | 0.6 Mbps | 4 s | 240p | Buffer is below the safe limit |
 | 5 | 2.5 Mbps | 5 s | 360p | Getting better; go up slowly |
 
-The video never stops to load. The picture is only softer for a few seconds.
+The video never stops to load. For a few seconds, the picture only gets softer.
 
 > **Boundary check:** ABR cannot create bandwidth. If the network is slower than the lowest level needs, the player stops to load whatever it does. Also, a 15-second video ends before the player settles. So base the first choice on the bandwidth seen in the last session.
 
@@ -973,7 +985,7 @@ Three 720p preloads share the small 3G connection with the current video. So its
 
 The change to "ready" happens exactly once.
 
-**The everyday analogy:** airport security happens before the gate, not after take-off. Most bags pass the scanner, and a few are opened by hand. Where it does not fit: a video can be found unsafe after "take-off". So there is a `ready → blocked` path.
+**The everyday analogy:** airport security happens before the gate, not after take-off. Most bags pass the scanner, and a few are opened by hand. But a video can be found unsafe after "take-off". So there is a `ready → blocked` path.
 
 **The publish state machine** (the allowed statuses and moves between them):
 
@@ -1035,7 +1047,7 @@ The first conditional write wins. The other one fails the check and reads the re
 
 ### Deep dive 6 · Storage tiering and retention: taming 255 PB
 
-Most short videos follow the same pattern (a power law): many views in the first days, then almost none, forever. Only a few stay popular.
+Most short videos follow the same pattern (a power law): many views in the first days, then almost none, forever. Only a few stay popular. For example, everybody wants to see a Diwali teaser before Diwali. In March, hardly anybody opens it.
 
 **In plain English:** pay less for bytes nobody reads. Move old originals and unwatched segments to cheaper storage tiers automatically. Delete temporary files.
 
@@ -1127,7 +1139,7 @@ The lifecycle rule deleted `work/` after 2 days. Make each step check its inputs
 
 ### Deep dive 7 · CDN delivery with Front Door
 
-Delivery is where most of the money goes. The goal is a **very high cache-hit ratio** with **correct** caching.
+Delivery is where most of the money goes. The goal is a **very high cache-hit ratio** with **correct** caching. For example, a million people watch Priya's teaser. Each edge should ask storage for it once, not once per viewer.
 
 **In plain English:**
 
@@ -1220,9 +1232,9 @@ Almost nobody. Edges and players keep the old master for up to a year. Keep the 
 
 ### Deep dive 8 · Counting views at 100,000 per second
 
-A view counter looks very easy (`UPDATE videos SET views = views + 1`). It is a classic trap. Priya's new video can get **tens of thousands of views per second**. A single counter row or record becomes the busiest object in the system. Every add has to wait for the same lock or partition.
+A view counter looks very easy (`UPDATE videos SET views = views + 1`). It is a classic trap. Priya's new video can get **tens of thousands of views per second**. A single counter row or record becomes the busiest object in the system. Every add has to wait for the same lock or partition. For example, the counter stands at 500, and two phones report a view together. One has to wait until the other has written 501.
 
-**The everyday analogy:** counting an election. Each polling station counts its own box and phones one number to the centre. Voters do not each phone the officer in charge. Where it does not fit: a beacon can be lost (the app is closed). So view counts are a little low, and we accept that.
+**The everyday analogy:** counting an election. Each polling station counts its own box and phones one number to the centre. Voters do not each phone the officer in charge. But a beacon can be lost (the app is closed). So view counts are a little low, and we accept that.
 
 **The algorithm in plain English:**
 
@@ -1375,9 +1387,11 @@ Each viewer's delay is different, because of rendition, buffer and network: from
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
-This step lists what can go wrong and how to respond.
-
 A bottleneck is the part that limits the whole system.
+
+"59 of 60 tasks are done," says Suresh. "That sounds good."
+
+"For Priya it's the same as zero of 60," you say. "Her video can't play until the last one is back. So one stuck chunk has its own row."
 
 | Failure | Symptom | Prevention / response |
 |---|---|---|
@@ -1411,7 +1425,9 @@ A bottleneck is the part that limits the whole system.
 
 ## The Azure blueprint
 
-Here you match each job to an Azure service.
+"Why do we run FFmpeg ourselves?" asks Meera. "Isn't there a finished Azure service for video?"
+
+"There was one. Azure Media Services was retired in June 2024," you say. "So we run our own encoders, or we pay a partner."
 
 | Concern | Azure service | Why |
 |---|---|---|
@@ -1466,7 +1482,9 @@ Key configuration:
 
 ## Trade-offs we chose
 
-This table shows each choice and what you accept for it.
+"Why don't we use the best codec for every video?" asks Rajesh.
+
+"Because a video with 40 views never earns that back," says Meera. "Read the last column. Every row has its price."
 
 | Decision | We chose | Over | Because | We accept |
 |---|---|---|---|---|

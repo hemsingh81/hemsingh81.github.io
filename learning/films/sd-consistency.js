@@ -1,33 +1,34 @@
 LabFilm.kit("sd-consistency", `
 # sd-consistency | 👟 | Minus 340 / pairs of shoes
-@title 👟 ➖
-- A shop counts its shoes, and the answer is below zero. How? {hop 1}
+@title 👟 ❓
+- Two shops, one basket. Both count correctly, and still the number is wrong. How? {hop 1}
+@place 1 | 🏬 India | +🏬 Singapore
+- Two regions sell the same 5,000 pairs of sneakers. {show 2} {sign 👟 5,000 pairs, on both screens}
+- After each sale, one tells the other. {1>2 sold one}
+- Then the line between them breaks, for 89 seconds. {sign 📡 89 seconds of silence}
+- Both hear nothing. And both keep selling. {bubble 2 Sold!} {hot 1 2}
+@scene control night | Suresh, keeps the site up ; Rajesh, founder ; Meera, CTO
+- The line is back, and all the lights are green. {sign 🟢🟢 All green}
+Rajesh: So, how many pairs are left? {look rajesh}
+Suresh: Minus 340. {num −340 | pairs left}
+- Nobody says a word. {dark}
+Meera: Nobody counted wrong. We never told them what to do in the silence. {dark off} {look meera}
 @stall
-r: We had 5,000 pairs of sneakers, and two regions selling them. {sign 5,000 pairs}
-r: That evening, the screen said: minus 340. {sign Pairs left: −340}
-j: Somebody made a mistake in the counting!
-r: No. Both counters did exactly what we had told them.
 p: My brother and I sell from one basket. What if our phone is dead? {table 🧺📵}
-@map a 🏬 India > c 📡 The line > b 🏬 Singapore
-- Each region had its own copy of the number. Normally, the copies talk to each other. {a>c sold one} {c>b sold one}
-- Then the line between them broke, for 89 seconds. {no c} {sign 89 seconds apart}
-- Both kept selling the same shoes. Together, they sold too many. {num 340 | pairs that don't exist} {shake a b}
-@compare ✋ Refuse | 🏃 Keep going
-- When the line is broken, you must choose. Refuse some buyers, and the number stays right. {left The number is right}
-- Or answer everybody, and the number may be wrong. {right Everyone gets an answer}
-- Neither is always best. It depends on the thing you count. {hot left right}
+@compare ✋ Stop and wait | 🏃 Keep selling
+- One of you can stop. Then the number is right, but some people must wait. {left The number is right} {left Some people wait}
+- Or you both go on. Everybody gets an answer, and perhaps no shoes. {right Everyone is served} {right Maybe no shoes}
 @decide The line breaks. Shoes and likes are both counted | 👟❤️
-- Now you. The two regions can't talk. What do you do with stock, and with likes?
-A Be strict with both = Then even a like must wait, or fail. C is better: strict only where a mistake hurts.
-B Be relaxed with both = Then you sell shoes that don't exist. C is better: strict for stock, relaxed for likes.
-C* Strict for stock, relaxed for likes = Good choice! Nobody cries about an old like count. A missing shoe hurts.
-@place | 👀 What you show | ⚖️ What you decide
-- A page may show a number that's a little old. {hot 1}
-- But at the moment of buying, ask the one place that knows. That costs some waiting. {cool 1} {hot 2}
-- Remember it like this. {rule What you show can be old. | What you decide must be fresh.}
+- Now you. The two regions can't talk. What do you do with shoes, and with likes?
+A* Strict for shoes, relaxed for likes = Good choice! An old like count hurts nobody. A missing shoe does.
+B Strict for both = Then even a like must wait, or fail. A is better: be strict only where a mistake hurts.
+C Relaxed for both = Then you sell shoes that don't exist. A is better: be strict with the shoes.
+@scene home night | Priya, creator
+- The next sale. The line breaks again, and this time Singapore waits. {table 🎨👟}
+Priya: Last time, I said sorry to 340 people. Tonight, I say sorry to nobody. {look priya}
+- Her page may show an old number. The checkout may not. {rule What you show can be old. | What you decide must be fresh.}
 @lesson 👟 | The line will break one day. | Choose for each kind of data. | Decide with fresh numbers
-r: One day, the line between the copies will break.
-j: So I choose before that, for each kind of data.
+r: One day, the line will break. So choose before that day.
 p: And my brother asks me before he sells the last pair! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, each number in the company must answer one question: how old may you be?
 `);

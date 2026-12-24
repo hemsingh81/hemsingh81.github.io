@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Latency numbers, powers of two, availability nines, Little's Law and a step-by-step back-of-the-envelope method, with four fully worked PulseStream estimates and an Azure capacity-planning toolkit.
 ---
 
-Good design starts with a few rough numbers. This page gives you the numbers to remember and a simple way to estimate. Then you can check an idea before you build it.
+How many requests will your app get in its busiest second? You don't need the exact answer. But is it ten, or ten thousand? If you can't say, every plan sounds good. After this page, you can work it out with paper and a pen, in a few minutes, before anybody buys or builds something.
 
 ## Learning objectives
 
@@ -53,9 +53,7 @@ This page gives you the numbers to remember, a method for estimates, and four wo
 
 ## The hook: Meera's napkin
 
-This story shows why a quick calculation should come before a big technical change.
-
-It is 4 p.m., two days after the launch-week failure (see [the PulseStream story](#sd-story)). The Pune office still smells of last night's pizza. The whiteboard still says "WHY 100%??" in Amit's handwriting. Priya has agreed to go live again on Saturday. Rajesh has already told 40,000 sneaker collectors.
+It is 4 p.m. on Friday, the day after the launch-week failure (see [the PulseStream story](#sd-story)). The Pune office still smells of last night's pizza. The whiteboard still says "WHY 100%??" in Amit's handwriting. Priya has agreed to go live again on Saturday. Rajesh has already told 40,000 sneaker collectors.
 
 Amit has a plan. "Let's move to Kubernetes. Let's put the database on its own group of servers. Let's add Kafka for comments and a Redis cluster for everything."
 
@@ -79,15 +77,15 @@ She draws a circle around the two numbers. "So we do 20,000 reads every second t
 
 Amit looks at the napkin. "So we do not need Kubernetes on Saturday."
 
-"Not on Saturday," says Meera. "We need three changes, and we have two days:
+"Not on Saturday," says Meera. "We need three changes, and we have one day:
 
 - **push instead of poll** (the server sends; the browser does not keep asking);
-- the database on its own machine;
-- the videos off the database disk."
+- the database on its own disk;
+- the videos on another disk, away from the database."
 
 Saturday's stream had 23,000 viewers. Nothing failed.
 
-This picture shows Meera's napkin:
+The same napkin again, without the tomato sauce:
 
 ```mermaid
 flowchart TB
@@ -95,7 +93,7 @@ flowchart TB
   V --> W["About 1 comment per 100 viewers per minute<br/>3 to 4 new comments per second"]
   POLL --> R{"20,000 reads a second<br/>to deliver 4 new things?"}
   W --> R
-  R -->|"a design problem, not a scaling problem"| FIX["Push instead of poll<br/>database on its own machine<br/>videos off the database disk"]
+  R -->|"a design problem, not a scaling problem"| FIX["Push instead of poll<br/>database on its own disk<br/>videos on another disk"]
   FIX --> SAT["Saturday: 23,000 viewers<br/>nothing fell over"]
 ```
 
@@ -103,7 +101,7 @@ flowchart TB
 
 ## Latency numbers every engineer should know
 
-**Latency** is the time you wait for something to finish. This section shows rough waiting times for common actions. Focus on how they compare, not on the exact values.
+**Latency** is the time you wait for something to finish. Don't learn the exact values. Look how big the jump is from one group of rows to the next.
 
 > [!IMPORTANT]
 > These numbers are rough sizes. Measure your own system before you rely on them.
@@ -166,9 +164,13 @@ You remember a number when you can picture it and use it. You must also know whe
 
 ### Four rules hiding in that table
 
+"What does a faster line to New York cost?" Rajesh asks.
+
+"Nobody sells one," you say. "That's rule 4. But rules 1 to 3 cost only a little thinking."
+
 1. **Memory is fast, disk is slow, network is slower, and oceans are slowest.** Design so that the common path uses memory, the rare path uses disk, and almost nothing waits for a reply across an ocean.
 2. **Reading in order is better than random reading.** Reading 1 MB in one go from an SSD is much faster per byte than 256 random 4 KB reads. This is *why* LSM-trees and logs exist ([Ch 5](#sd-storage-engines)).
-3. **Round trips are the main cost.** A request makes 10 calls, one after another, to a database 1 ms away. It waits at least 10 ms on the network, however fast the database is. Group the calls, run them together, or cache.
+3. **Round trips are the main cost.** A request makes 10 calls, one after another, to a database 1 ms away. It waits at least 10 ms on the network, however fast the database is. Group the calls, run them together, or cache. For example, if Raju's screen needs his name, his picture and his cart, ask for all three in one call.
 4. **Nobody can change physics.** Light in fibre cable travels about 200,000 km per second. Mumbai to New York is about 12,500 km in a straight line. So even a perfect round trip takes about 125 ms. Real routes are longer. Money cannot fix this. Only **moving the data closer** can ([Ch 1](#sd-networking), [Ch 11](#sd-multi-region)).
 
 > **Mini-challenge:** the profile endpoint calls Redis 30 times in a loop. Each call is a round trip of about 0.5 ms in the same zone. During a zone failure, the app servers move to another zone, but Redis does not. What happens to the endpoint's latency? What is the one-line fix?
@@ -195,13 +197,11 @@ Nanoseconds are hard to feel. So multiply everything by a billion. Then an L1 ca
 | HDD seek | \~10 ms | \~4 months: a full season |
 | Cross-continent round trip | \~150 ms | \~4.75 years: a university degree |
 
-This picture is not perfect. A person can wait and do other things. A CPU waiting for memory or the network is not free in a useful way. The thread (worker) stays blocked until the answer comes back. So do its connection and memory. That is why latency becomes a capacity problem in [Little's Law](#sd-numbers/h-little-s-law-the-one-formula-you-ll-use-every-week).
+In a four-month queue, you could learn to play the guitar. A waiting thread (worker) can't use the time like that. It stays blocked until the answer comes back, and so do its connection and memory. That is why latency becomes a capacity problem in [Little's Law](#sd-numbers/h-little-s-law-the-one-formula-you-ll-use-every-week).
 
 > **Aha!** Now look at PulseStream's launch-week bug again. Every comment write waited behind video file writes on the **same disk**. In the "one second" scale, each comment stood in a four-month queue behind "copy this 200 MB file". Putting the database on its own disk was not a small improvement. It saved the system.
 
 ## Powers of two and data sizes
-
-This section shows how to do size maths in your head.
 
 We measure storage and memory in powers of two. For estimates, **round them to powers of ten**. The error is small and the maths becomes easy.
 
@@ -267,8 +267,6 @@ Real copies rarely stay at full speed (extra protocol data, other traffic). So p
 
 ## Time conversions
 
-Traffic is often given per day, but servers work per second. This section shows how to change one into the other.
-
 **In plain English:** people give traffic numbers per day, but servers fail per second. You need a fast way to change one into the other. It should guess a little high.
 
 **An everyday example:** a wedding cook is told "600 guests over the evening". The cook still needs to know how many come in the ten minutes after the ceremony. Per day is the guest list. Per second is the queue at the food table.
@@ -297,15 +295,11 @@ Remember those two lines. Then you can change any "per day" number to "per secon
 | 04:00 in India, quiet | \~8,000 | 0.25× |
 | The daily average | \~35,000 | 1× |
 | 21:00 evening peak | \~100,000 | \~3× |
-| The first minute of an Priya Drop | 1,000,000+ at the edge | 30× or more |
+| The first minute of a Priya Drop | 1,000,000+ at the edge | 30× or more |
 
 > **Boundary check:** dividing by 10⁵ gives an **average**, and real traffic is never average. The 16% extra is very small next to a 3× daily peak or a 30× event. So always multiply by a peak factor, and say which one.
 
 ## Availability: what the nines really mean
-
-This section explains how much downtime each target allows, and what happens when you join parts together.
-
-**Availability** is the share of time that a system works. Each extra "nine" (99%, then 99.9%) makes the allowed downtime 10× smaller.
 
 **In plain English:** availability is the share of time (or of requests) that work. The "nines" are a short way to say how much failure you are allowed. Each extra nine is ten times stricter.
 
@@ -332,7 +326,7 @@ But users do not plan around your downtime. The same downtime hurts much more in
 
 That allowance is called an **error budget** ([SLIs, SLOs and error budgets](#sre-slos/h-error-budgets-a-spending-allowance)).
 
-> **Boundary check:** a nine means nothing until you say **what** you measure and **where**. 99.99% of requests at the server can hide a mobile network that is broken for everyone in one city. 99.99% of minutes can hide a checkout that fails in every Drop. An SLA is a contract about money back. It does not measure what users felt.
+> **Boundary check:** a nine means nothing until you say **what** you measure and **where**. For example, 99.99% of requests at the server can hide a mobile network that is broken for everyone in one city. 99.99% of minutes can hide a checkout that fails in every Drop. An SLA is a contract about money back. It does not measure what users felt.
 
 **Special cases:**
 
@@ -367,7 +361,15 @@ A_total = 1 - (0.001 x 0.001) = 0.999999
         -> "six nines" on paper
 ```
 
-This picture shows both shapes. The callout after it explains the catch (the hidden problem):
+"Six nines!" Rajesh says. "Can I put that on the website?"
+
+"Who releases the software to the two regions?" Meera asks.
+
+"I do," Amit says. "To both. With one click."
+
+"Then one bad click stops both," Meera says. "So it isn't six nines."
+
+In the picture, that click is the box with the dotted lines:
 
 ```mermaid
 flowchart TB
@@ -395,10 +397,6 @@ flowchart TB
 
 ## Little's Law: the one formula you'll use every week
 
-This law links how fast things arrive, how long they stay and how many are inside.
-
-**Think of it like this:** in a tea shop, more customers arrive or each one stays longer. Both make the shop fuller.
-
 **Little's Law** (John D. C. Little, 1961) connects three things in any stable system (one where work does not keep piling up):
 
 ```text
@@ -419,6 +417,14 @@ It works for requests in a server, people in a coffee queue, messages in a queue
 - The kitchen slows down, and each meal takes two hours. The same 30 arrivals an hour now need **60** tables.
 
 The customers are the same, but you need twice the space. One difference: a full restaurant sends people away at the door. A server does not, unless you build that door yourself ([Ch 8 · Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control)).
+
+"So for 100,000 requests a second, I need room for 100,000?" Amit asks.
+
+"How long does each one stay?" you ask.
+
+"50 milliseconds."
+
+"Then most of them have left before the next ones come in. Let's count."
 
 **Example 1: how many requests are running at once?**
 PulseStream's API receives 100,000 requests per second, and each takes 50 ms on average.
@@ -442,12 +448,22 @@ The payments service slows from 200 ms to 5 seconds per call (W × 25). Requests
 
 ## The back-of-the-envelope method, step by step
 
-A **back-of-the-envelope** estimate is a quick, rough calculation. This section gives you eight steps to use every time.
+A **back-of-the-envelope** estimate is a quick, rough calculation.
 
 > [!TIP]
 > Say each assumption aloud or write it down. Your reasoning matters more than the final number.
 
-Use the same eight steps every time. Write down each assumption. The interviewer (or Meera) will score your **reasoning** (how you think), not your final number.
+"How often does a user open the app?" you ask.
+
+"I don't know," Rajesh says.
+
+"Then guess, and write a question mark next to it."
+
+"Ten times a day? With a big question mark."
+
+"Good. If that number decides something, we'll measure it."
+
+The interviewer (or Meera) will score your **reasoning** (how you think), not your final number. Use the same eight steps every time:
 
 1. **Users.** Start from daily active users (DAU) or monthly active users (MAU). If you only have MAU, a popular app often has a DAU/MAU ratio of \~20–50%. Say which you choose.
 2. **Actions per user per day.** How many times does each user do the thing you are designing (open the feed, upload, send a message)?
@@ -477,8 +493,6 @@ flowchart TB
 ```
 
 ## Worked estimate 1: the home feed at 100M DAU
-
-This first example finds the traffic and cache size for the home feed. **DAU** means daily active users.
 
 **The question:** How much traffic does PulseStream's home feed get, and how much cache does it need? (Full design: [Case 3](#sd-case-news-feed).)
 
@@ -526,6 +540,10 @@ New post data/day = 10M x 1 KB = 10 GB/day
 Hot set (last ~3 days, most reads hit recent posts) ~ 30 GB
 ```
 
+"300 reads for every write," Amit says. "Then I spend my week on the reads."
+
+"Yes," you say. "Until Priya writes one post, and 40 million people follow her."
+
 **What the numbers tell you:**
 - Feed **reads** are by far the biggest load: design for reads first.
 - 800 GB of feed cache will not fit in one Redis server. You will **shard the cache** (split it across servers, [Ch 6](#sd-caching)).
@@ -536,7 +554,7 @@ Hot set (last ~3 days, most reads hit recent posts) ~ 30 GB
 
 ## Worked estimate 2: video uploads, storage and egress
 
-This example finds how much storage and network video needs. **Egress** is data that leaves your cloud.
+Text is light, video is heavy. **Egress** is data that leaves your cloud, and here it's the number that hurts.
 
 **The question:** How much storage and bandwidth does PulseStream's video platform need? (Full design: [Case 5](#sd-case-video).)
 
@@ -575,6 +593,14 @@ Average      = 11 x 10^15 / 86,400      ~ 130 GB/s ~ 1 Tbps
 Peak (x 2-3) ~ 2-3 Tbps
 ```
 
+"29 petabytes a year!" Meera says. "What's the biggest piece?"
+
+"The originals," you say. "50 of every 80 megabytes. And almost nobody watches an original."
+
+"Then why do we keep them for ever?"
+
+That's the right question, and the third point answers it.
+
 **What the numbers tell you:**
 - **Never** send uploads or video data through your API servers. 14 Gbps of uploads would need many servers doing nothing but copying bytes. The app uploads **directly to Blob Storage** with a short-life SAS token (temporary access key, [Ch 10](#sd-data-pipelines)).
 - Egress is measured in **terabits per second**. Only a CDN can serve that, and **egress becomes one of your biggest costs**. Good video compression formats and smart default quality save real money.
@@ -583,8 +609,6 @@ Peak (x 2-3) ~ 2-3 Tbps
 > **Boundary check:** the egress number assumes 15 seconds per video at 2 Mbps. Autoplay, a higher default quality or longer watching each raise it in the same proportion. So calculate again when the video player's defaults change.
 
 ## Worked estimate 3: live comments and WebSocket connections
-
-This example finds how many open connections you need for live comments.
 
 **The question:** How many real-time connections must PulseStream keep open, and how do live comments reach everyone? (Patterns: [Ch 1](#sd-networking); full design: [Case 4](#sd-case-chat).)
 
@@ -651,7 +675,7 @@ With a managed service (Azure runs it for you) such as **Azure Web PubSub**, you
 
 ## Worked estimate 4: a Drop's checkout peak
 
-This example looks at a short, very high peak when a limited sale opens.
+Ten seconds, once. No daily average helps you here.
 
 **The question:** Priya announces a Drop of **10,000 pairs** of limited sneakers. How hard does it hit checkout? (Full design: [Case 2](#sd-case-flash-sale).)
 
@@ -699,8 +723,6 @@ flowchart TB
 
 ## Capacity planning on Azure: methods, not magic numbers
 
-Each Azure service measures capacity in its own unit. This section shows how to turn your estimate into that unit.
-
 > [!CAUTION]
 > Service limits change. Check the current numbers on Microsoft Learn before you design with them.
 
@@ -708,7 +730,7 @@ Each Azure service measures capacity in its own unit. Here is how to think about
 
 ### Cosmos DB: request units (RU/s)
 
-Cosmos DB charges and limits you in **request units (RUs)**. Microsoft says one RU is about the cost of a **point read of a 1 KB item** (reading one item by ID and partition key). Writes, queries and bigger items cost more.
+Cosmos DB charges and limits you in **request units (RUs)**. Microsoft says one RU is about the cost of a **point read of a 1 KB item** (reading one item by ID and partition key). For example, one post of 1 KB, read by its ID, costs about one RU. Writes, queries and bigger items cost more.
 
 **Method:**
 1. Measure the RU cost of each operation in a test (the response headers show it for each request).
@@ -733,7 +755,7 @@ Example:
 In the Standard tier, you buy **throughput units**. The documents have long said that each allows about 1 MB/s or 1,000 events/s coming in. Each also allows about 2 MB/s going out (check current numbers; Premium and Dedicated tiers use different units). **Partitions** decide how many readers can work at the same time.
 
 **Method:**
-1. Peak MB/s and events/s coming in → throughput units needed (take the higher of the two).
+1. Peak MB/s and events/s coming in → throughput units needed (take the higher of the two). For example, 5 MB/s with 3,000 events/s needs five units, because the megabytes decide.
 2. How many readers must work at once at peak → partition count (one reader per partition per consumer group). On some tiers, you cannot easily change partitions later, so plan for growth.
 3. Data going out = data coming in × number of consumer groups that read it.
 
@@ -752,6 +774,10 @@ Example: 100M session keys
 ```
 
 ### App Service, Container Apps and VMs: requests per instance
+
+"At night, one server is enough," Amit says. "So the minimum is one."
+
+"And at 21:00, when Priya starts?" you ask. "New servers need time to wake up. The viewers don't wait."
 
 **Method:**
 1. **Load-test** one server (instance). Find how many requests per second it handles at your target p95 latency. Do not guess this number.
@@ -775,7 +801,7 @@ instances = 100,000 / (2,000 x 0.65) ~ 77
 
 ## Common estimation mistakes
 
-This table lists frequent mistakes and how to fix each one.
+Read the left column first, and count how many you've made yourself. Nobody has to know.
 
 | Mistake | Why it hurts | Fix |
 |---|---|---|
@@ -791,8 +817,6 @@ This table lists frequent mistakes and how to fix each one.
 | Never **sanity-checking** | 40 PB of RAM for a chat app | Compare with something you know: "Is that more than a big company's whole datacentre?" |
 
 ## The one-page cheat sheet
-
-This section puts the main numbers in one place so you can review them quickly.
 
 Print this, or copy it into your notes.
 

@@ -1,31 +1,37 @@
 LabFilm.kit("sd-numbers", `
 # sd-numbers | 🚌 | Are we / there yet?
 @title 🚌 🧒
-- A child on the bus asks every second: are we there yet? Who gets tired first? {hop 2}
+- A child on the bus asks every second: are we there yet? {hop 2}
 @stall
-r: Our live show had just failed. The next one was on Saturday. {sign The next show: Saturday}
-r: Amit wanted many new machines. Meera took a paper napkin and a pen. {sign First, the numbers!}
-j: A napkin? For a big system? The numbers must be exact!
-p: For a wedding, do you count every grain of rice? {table 🍚✏️}
-@map a 📱 Viewers > b 🖥️ Server
-- She asked: how many viewers? About 20,000. {sign 20,000 viewers}
-- Each app asked every second: any new comments? {a>b any news?} {shake b}
-- So 20,000 questions a second. And how many new comments? About 4. {num 4 | new comments a second}
-@compare ❓ They ask | 💬 There is
-- Look at the two numbers. Nearly every question gets the answer no. {left 20,000 questions} {right 4 new comments}
-- Nobody needs an exact number to see this. {hot left right}
-@decide 20,000 ask each second, 4 things are new | 📝
-- Now you. The show is on Saturday. What do you do?
-A* The server tells them the news = Good choice! Nobody asks any more. On Saturday 23,000 came, and nothing failed.
-B Buy many more machines = They'd all say no, 20,000 times a second. A is better: tell people when there's news.
-C Measure for some weeks first = Then Saturday is over. A is better: the rough numbers already show the way.
-@place | 📝 Rough numbers | +⛰️ The busiest hour | +✅ Then check
-- So start with rough numbers. Ten or a thousand? That's the question. {hot 1}
-- Plan for the busiest moment, not for a normal day. {show 2}
-- A rough number can be wrong, so say your guess aloud, and check it later. {show 3} {rule Rough and early | is better than exact and late.}
-@lesson 🚌 | Rough numbers are enough. | Plan for the busiest moment. | Count before you buy
-r: Rough numbers are enough to find the real problem.
-j: And I think of the busiest moment, not the average.
-p: Tell the child when you arrive. Then the bus is quiet! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: Every second! After an hour, the driver wants to get out himself. {table 🚌🧒}
+r: Our app was like that child. And we expected 20,000 of them. {sign 20,000 viewers}
+@scene office | Amit, backend engineer ; Meera, CTO ; Rajesh, CEO
+- The live show has failed. The next one is on Saturday. {sign 📅 Saturday!}
+Amit: We need many machines, and all the new tools! {table 🖥️🖥️🖥️}
+- Meera takes a paper napkin and a pen. {table 📝🖊️} {look meera}
+Meera: First tell me the numbers. How often does each app ask?
+Amit: Every second. {shake amit}
+Meera: And how many new comments are there? {look meera}
+@bars In one second | They ask = 20000 = 20,000 | +There is news = 4 = 4
+- She writes it down. 20,000 questions, every second. {hot 1}
+- And only 4 new comments. {show 2} {hot 2}
+@decide 20,000 questions, 4 answers | 📝
+- Now you. Saturday is close. What do you do?
+A* Let the server tell them = Good choice! Nobody asks any more. The server speaks when there's news.
+B Buy many more machines = Then many machines say no, all evening. A is better: speak only when there's news.
+C Measure for a month first = Then Saturday is over. A is better: the rough numbers already show the way.
+@scene home night | Raju, student in Pune
+- Saturday. Not 20,000 people come, but 23,000. {sign 👀 23,000 viewers}
+Raju: There's Priya, with the new shoe! And the picture moves! {table 📱👟} {hop raju}
+Raju: Look, there's my comment! {look raju}
+- Nothing fails. And nobody bought a new machine for the questions. {sign ✅ Nothing failed}
+@place | 📝 Guess | +⛰️ Busiest hour | +✅ Check
+- So guess first. Is it ten, or ten thousand? {hot 1}
+- Plan for the busiest hour, not for a normal one. {show 2}
+- Say your guess aloud, and check it later. {show 3}
+- You don't need every number. {rule Look for the one number | that changes the plan.}
+@lesson 🚌 | Rough numbers are enough. | Plan for the busiest hour. | Count before you buy
+r: A rough number, early, is enough to choose.
+p: And the driver calls: we're there! Then the bus is quiet. {hop thing}
+- On the page, you count a whole evening with paper and a pen.
 `);

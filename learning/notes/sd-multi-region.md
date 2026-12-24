@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How PulseStream survives losing a whole Azure region at 100 million daily users. It covers RPO and RTO, the levels of disaster recovery, sending users to the right region, data across regions, fixing conflicting writes with CRDTs, and failover that you have really practised.
 ---
 
-A whole Azure region can stop working. This page shows you how to prepare for that day. You decide how fast to recover, how much data you can lose and what it will cost.
+Raju presses Buy for the fourth time, and the wheel keeps turning. A whole region has just stopped answering. A second one, built for exactly this evening, has got the call. After this chapter, you can decide in calm times how fast you come back, how much data you may lose, and what that costs.
 
 ## Learning objectives
 
@@ -51,9 +51,7 @@ The answer is rarely "make everything active-active" (all regions serve users al
 
 ## The scaling crisis
 
-This section tells the story of a region that stops answering during a sale. The backup region is far too small.
-
-**19:13 IST, a Saturday.** Suresh's incident call has forty-six people on it, and nobody is talking. On the shared screen, a map of PulseStream's traffic glows red over India. On Rajesh's phone, Priya's countdown has just reached zero. 40 million fans are pressing Buy.
+**19:13 IST, a Saturday.** Suresh's incident call has forty-six people on it, and nobody is talking. On the shared screen, a map of PulseStream's traffic glows red over India. On Rajesh's phone, Priya's Drop has been open for thirteen minutes. 40 million fans are pressing Buy.
 
 "Front Door is sending everything to South India," Ritu says. "South India just is not answering." Meera unmutes. "How much capacity do we have down there?" A long pause. "Ten per cent."
 
@@ -87,7 +85,7 @@ Amit, who leads Core Platform, asks the question nobody wants to answer:
 
 **19:19.** Meera decides: force the failover. The secondary database in South India becomes the primary. Orders flow again, slowly.
 
-**19:41.** South India finally has enough instances. The Drop is still running, but with a 22-minute gap in the middle.
+**19:41.** South India finally has enough instances. The Drop is still running, but with 34 bad minutes in the middle.
 
 **21:30.** Central India recovers. Now the second disaster starts. During the confusion, a wrongly configured worker in Central India kept accepting "like" and "comment" writes.
 
@@ -101,13 +99,13 @@ Meera draws three boxes on the whiteboard: India, Europe, US. "Every region serv
 
 That is this chapter.
 
-> **Production war story:** the region failing did not cause the 22-minute outage by itself. Regions do fail. The outage came from three decisions made in calm times. They were a standby that was mostly cold, a database failover policy that nobody had practised, and data that was never designed for two writers.
+> **Production war story:** the region failing did not cause the 34-minute outage by itself. Regions do fail. The outage came from three decisions made in calm times. They were a standby that was mostly cold, a database failover policy that nobody had practised, and data that was never designed for two writers.
 
 > **You design DR (disaster recovery) in calm times and test it in calm times, or you do not have it.**
 
 ## The core mechanism in plain English
 
-This section builds a multi-region plan step by step. You name the failure, set targets, pick a strategy, route users and then handle the data.
+First name the disaster. Then put two numbers on it. Only then choose what to buy.
 
 > [!IMPORTANT]
 > A disaster recovery plan that you have never practised is only a hope. Run drills.
@@ -124,7 +122,7 @@ Think of failures as **boxes inside boxes**. Each bigger box takes down everythi
 - A building floods (a zone).
 - The main water pipe of the area bursts, and every building on the street has no water (a region).
 
-Where the analogy is wrong: cloud regions also share hidden systems, such as regional networking, control planes (the management systems) and identity (sign-in). So a region can fail while every building is still standing. That is exactly what happened on Drop night.
+But cloud regions also share hidden systems, such as regional networking, control planes (the management systems) and identity (sign-in). So a region can fail while every building is still standing. That is exactly what happened on Drop night.
 
 ```mermaid
 flowchart TB
@@ -172,6 +170,10 @@ The business asks these two questions, not the engineers:
 - **RPO (Recovery Point Objective):** "How much **data** can we accept losing?" It is measured in time: "the last 5 seconds of writes".
 - **RTO (Recovery Time Objective):** "How long can we be **down**?" It is also measured in time: "back within 2 minutes".
 
+"Lose data? Nothing, of course," says Rajesh. "And we're never down."
+
+"The view counts, too?" asks Meera. "Then we pay for a number that nobody would miss."
+
 Picture a timeline:
 
 ```text
@@ -191,7 +193,7 @@ An analogy: you are writing a book.
 - **RPO** is how often you save. If you save every 10 minutes, a crash loses up to 10 minutes of writing.
 - **RTO** is how long it takes to get a working laptop again. If a spare laptop is ready in a drawer, that is 5 minutes. If you must buy one and install everything again, that is a day.
 
-Where the analogy is wrong: you choose when to save a book. With replication, the delay chooses for you. It grows when you are busiest. So your real RPO is worst exactly when a Drop is running.
+But you choose when to save a book. With replication, the delay chooses for you. It grows when you are busiest. So your real RPO is worst exactly when a Drop is running.
 
 #### Drop night, measured
 
@@ -235,7 +237,7 @@ Picture five ways to have a spare kitchen for a restaurant:
 4. **Active-passive (hot standby):** a second kitchen with all its staff, ready to take every order in minutes. But it takes no orders today.
 5. **Active-active:** both kitchens take orders every day. If one closes, the other is already cooking and just gets busier.
 
-Where the analogy is wrong: a spare kitchen does not change until you need it. A standby region slowly **drifts** (becomes out of date) while nobody is looking. Its secrets (passwords and keys) expire, its images get old, its quotas (limits) stay small and its runbook ages.
+But a spare kitchen does not change until you need it. A standby region slowly **drifts** (becomes out of date) while nobody is looking. Its secrets (passwords and keys) expire, its images get old, its quotas (limits) stay small and its runbook ages.
 
 | Strategy | Typical RPO | Typical RTO | Cost | Complexity | Good for |
 |---|---|---|---|---|---|
@@ -294,7 +296,7 @@ Before data, the simplest question: **how does Raju's phone in Pune know which r
 - DNS routing is a receptionist who tells you a room number on the phone. If the room changes, you still walk to the old one until you think of calling again. That waiting time is the TTL.
 - Front Door is a helper at the building entrance who walks you to a working room every single time.
 
-Where the analogy is wrong: if the helper is off sick, nobody gets in. That is why Front Door is also something your plan must cover.
+But if the helper is off sick, nobody gets in. That is why Front Door is also something your plan must cover.
 
 #### Option 1: DNS-based routing (Azure Traffic Manager)
 
@@ -401,7 +403,7 @@ These are example ranges, not Azure promises. Azure publishes measured delay num
 
 Put that inside a checkout with five writes, and the user waits a full second just because of physics.
 
-**Asynchronous replication** means "confirm here, and send to other regions in the background". Writes are fast. But if the region dies, anything not yet sent is lost. RPO = replication lag.
+**Asynchronous replication** means "confirm here, and send to other regions in the background". Writes are fast. But if the region dies, anything not yet sent is lost. For example, 4 seconds of delay on Drop night were 4 seconds of orders. RPO = replication lag.
 
 **The everyday analogy:**
 - Synchronous replication is registered post. You do not tell the customer it is done until the signed receipt comes back from Virginia.
@@ -458,7 +460,7 @@ With multi-writer data, this happens:
 - **20:00:00.150** Raju's tablet (sent to Europe because of an unstable network) edits it to "Sneaker collector".
 - Both regions accept the write. Both copy it. Now each region receives the other's version. **Which bio wins?**
 
-**The everyday analogy:** two people who share a flat each keep a shopping list on their own fridge. Once a day they compare. "Milk" on one list and "no milk" on the other is a real argument. But if each one only keeps a **count of biscuits they have eaten**, joining them is easy. Nobody crosses out the other's marks, and the total is the sum. CRDTs turn arguments into counts like these. Where the analogy is wrong: no count can enforce "we only have one packet". Rules that must hold across all copies still need a single writer.
+**The everyday analogy:** two people who share a flat each keep a shopping list on their own fridge. Once a day they compare. "Milk" on one list and "no milk" on the other is a real argument. But if each one only keeps a **count of biscuits they have eaten**, joining them is easy. Nobody crosses out the other's marks, and the total is the sum. CRDTs turn arguments into counts like these. But no count can enforce "we only have one packet". Rules that must hold across all copies still need a single writer.
 
 #### Strategy 1: last-write-wins (LWW)
 
@@ -588,7 +590,7 @@ Some data **must not leave a geography** (a country or area). Several things can
 
 Ask your legal team. The rules change, and they depend on the data and the contract.
 
-What this means for the design: **"copy everything everywhere" may be illegal**. PulseStream keeps each user's personal data in a **home geography** (India, EU, US). Only data that is not personal, or has had identities properly removed (public video files, total counts), is copied worldwide.
+What this means for the design: **"copy everything everywhere" may be illegal**. PulseStream keeps each user's personal data in a **home geography** (India, EU, US). Only data that is not personal, or has had identities properly removed (public video files, total counts), is copied worldwide. For example, the profile of a Berlin fan stays in the EU, but Priya's public video goes everywhere.
 
 Geographic routing (Traffic Manager's geographic method, or Front Door rules) makes sure an EU user's writes are stored in the EU.
 
@@ -604,10 +606,10 @@ Now you have two writers for data that allows only one. That is how you get the 
 
 How to avoid it:
 1. **One source of truth for "who is primary"**: one setting that both the routing layer and the database follow. Not two separate switches pressed by two people.
-2. **Fence the old primary**: before you promote the new one, block the old one. Remove it from routing, take away its write access, or stop its writers. Fencing comes before promotion.
+2. **Fence the old primary**: before you promote the new one, block the old one. Remove it from routing, take away its write access, or stop its writers. For example, if India's order workers lose their identities, they can't write any more, even if they are still running. Fencing comes before promotion.
 3. **A witness or quorum in a third location** for automatic decisions. A witness is an outside judge, and a quorum is a majority. This stops two regions that cannot see each other from both declaring themselves primary.
 
-**The everyday analogy:** pilots who hand over control of a plane say it aloud. "You have control." "I have control." Only then does the first pilot let go. Split brain is two pilots both flying. Fencing means the first pilot's hands are clearly off the controls **before** the second takes them. Where the analogy is wrong: in a regional outage you often **cannot reach** the old primary to tell it to let go. So fencing must work without its help.
+**The everyday analogy:** pilots who hand over control of a plane say it aloud. "You have control." "I have control." Only then does the first pilot let go. Split brain is two pilots both flying. Fencing means the first pilot's hands are clearly off the controls **before** the second takes them. But in a regional outage you often **cannot reach** the old primary to tell it to let go. So fencing must work without its help.
 
 **Edge cases and exceptions:**
 
@@ -640,7 +642,7 @@ PulseStream's rule after the incident: **routing fails over automatically. Data 
 | 19:12 | SQL primary unreachable for 5 minutes: the incident commander forces failover, with no debate |
 | 19:14 | Drops start again. Reconciliation starts from the outbox and the payment company's records. |
 
-There are seven minutes of paused Drops instead of 22 minutes of errors, and nobody had to ask Meera.
+There are seven minutes of paused Drops instead of 34 minutes of errors, and nobody had to ask Meera.
 
 > **Mini-challenge:** India recovers at 21:30. Amit wants to move the orders database back at once, "so Indian users get fast responses again before the evening peak". What must happen first, and when would you do it?
 
@@ -658,7 +660,7 @@ Do not do it before the evening peak: an extra 100 ms costs much less than a sec
 
 A DR plan that has not been practised is only a **hope written down**. Practise like a fire drill:
 
-1. **Tabletop exercise** (every three months): go through the runbook on paper. "India is gone. What is step 1?" You find missing permissions and old steps.
+1. **Tabletop exercise** (every three months): go through the runbook on paper. "India is gone. What is step 1?" You find missing permissions and old steps. For example, step 3 needs a right that only Amit has, and Amit is on holiday.
 2. **Component drills** (monthly): fail over one database, one cache, or one region's routing. Do it first in a staging (test) environment, then in production during quiet hours.
 3. **Region evacuation game day** (twice a year): move real production traffic out of a region on purpose. Measure the real RTO and RPO.
 4. **Chaos experiments**: cause failures on purpose (Azure Chaos Studio), such as zone outages, slow networks and failing services. Confirm that the system fails in the way you designed.
@@ -669,7 +671,7 @@ A DR plan that has not been practised is only a **hope written down**. Practise 
 
 ## Trade-offs and alternatives
 
-Faster recovery costs more money and adds complexity. These tables help you choose a strategy, a routing method and a data layout.
+Faster recovery costs more money and adds complexity. So choose for each feature, not once for the whole company.
 
 ### Choosing a DR strategy
 
@@ -695,6 +697,10 @@ Faster recovery costs more money and adds complexity. These tables help you choo
 | **Disadvantages** | DNS caching delays failover | Your whole system depends on it |
 | **Hidden costs** | Clients and resolvers that ignore TTLs | Front Door itself needs a backup plan (some teams keep Traffic Manager as a fallback) |
 
+"So which one do we take?" asks Amit.
+
+"Front Door for the app," says Ritu. "And Traffic Manager behind it, for the day when Front Door is the problem."
+
 ### Choosing a multi-region data shape
 
 | | Single writer | Home region | Multi-writer + CRDT/merge |
@@ -710,7 +716,7 @@ Faster recovery costs more money and adds complexity. These tables help you choo
 
 ## The Azure blueprint and code
 
-Here you see how PulseStream grew from two regions to three. You also see the Azure services, settings and code for it.
+PulseStream didn't jump to three regions. It took one step, learned from it, and took the next.
 
 > [!WARNING]
 > Last-writer-wins conflict handling drops one of two writes made at the same time. Don't use it for data you can't lose.
@@ -766,6 +772,10 @@ flowchart TB
 
 A JWT is a signed token that the app carries. A revocation list is the list of cancelled tokens.
 
+"Ten rows?" asks Rajesh. "I had one question: are we safe now?"
+
+"Read the row with the likes, then the row with the orders," says Nisha. "We may lose some seconds of likes. We may not lose a confirmed order. That's why there is no single answer."
+
 ### Azure building blocks
 
 | Need | Azure service | Key settings |
@@ -782,6 +792,10 @@ A JWT is a signed token that the app carries. A revocation list is the list of c
 | Practice | **Azure Chaos Studio** | Zone down, network delay, VM shutdown, failures in services you depend on |
 
 **Paired regions.** Many Azure regions have a **paired region** in the same geography (Central India pairs with South India). Pairs get platform updates one after the other, so both are not updated at once. They are also the default target for geo-redundant storage (copies in another region).
+
+"South India is our pair," says Amit. "So it's ready for us?"
+
+"A pair gets its updates at another time," says Ritu. "It doesn't get our servers. Those we must run ourselves."
 
 But **newer regions may not have a pair**. And for active-active, you choose your own regions anyway. Check the current region list.
 
@@ -896,6 +910,10 @@ Cosmos DB gives you three ways to handle conflicts when many regions write:
 1. **Last writer wins** on `_ts` (the timestamp) or a number field you choose (default).
 2. **Custom with a merge stored procedure** (code kept inside the database): the database runs your procedure to merge.
 3. **Custom without a procedure**: conflicts go into a **conflicts feed** (a list). A background worker reads and resolves them.
+
+"The first one is the default," says Amit. "So we don't have to do anything?"
+
+"For a bio, that's fine," says Nisha. "For follows, it throws one of them away and tells nobody. They go to the conflicts feed."
 
 **Edge cases and exceptions:**
 
@@ -1048,6 +1066,10 @@ az sql failover-group set-primary \
   --allow-data-loss
 ```
 
+"The two commands look the same," says Amit.
+
+"Look at the last line," says Suresh. "On Drop night, that line cost four seconds of orders. For a drill, leave it out."
+
 The two commands, side by side as a sequence:
 
 ```mermaid
@@ -1125,6 +1147,8 @@ Last drill: <date>   Last measured RTO: <x min>
 
 ### Production guardrails
 
+Suresh stops at the seventh point: who decides, within what time, and without asking whom. "That line is worth 12 minutes," he says.
+
 - [ ] Every critical part is **zone-redundant** in every region before you add regions.
 - [ ] RPO and RTO are written **per feature**, agreed with the business, and easy for everyone to see.
 - [ ] Health probes check **readiness** (can it serve a real read and write?), not just "the process is up".
@@ -1140,9 +1164,9 @@ Last drill: <date>   Last measured RTO: <x min>
 
 ## Back-of-the-envelope
 
-These rough estimates show the price of running in many regions: waiting time, data transfer and spare capacity.
+"What will it cost us?" asks Rajesh.
 
-These are rough estimates.
+"Waiting time, data transfer, and servers that wait for a bad day," says Meera. The numbers are rough, but the order of size is right.
 
 **1. Cross-region write latency.** A checkout makes 4 writes, one after another. With synchronous replication from Central India to West Europe (~120 ms round trip):
 
@@ -1209,7 +1233,7 @@ This comparison should choose your plan, not fashion.
 
 ## Production war stories
 
-This story shows why a health check must test what users really need.
+In the first two stories, everything looked fine on the screen.
 
 > **Production war story: the health check that lied.** In a drill, PulseStream turned off the West Europe database. Front Door kept sending users to West Europe for 40 minutes, because `/healthz` returned 200: the web server was fine. Users got errors on every write. The fix: `/healthz/ready` tests a cheap read **and** write through the real services behind it, with a short timeout. Also, each region checks its own services, so one shared global service cannot mark every region unhealthy at once.
 
@@ -1221,7 +1245,7 @@ This story shows why a health check must test what users really need.
 
 ## Interview corner
 
-These are common questions about regions and recovery. Answer aloud first, then compare.
+Answer aloud first, then compare. Give numbers early. For example: "Orders: no loss, back in minutes. View counts: some seconds may go."
 
 **Q: Active-active means zero data loss. True?**
 False. Active-active means **no standby to wake up**, so RTO is low. Data loss depends on replication. Async replication between active regions still loses the writes not yet copied when a region dies.

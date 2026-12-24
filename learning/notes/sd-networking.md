@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How a request travels from a phone to your server (DNS, anycast, TCP, TLS, HTTP/2 and HTTP/3), how to send live updates to a browser, and how CDNs and Azure Front Door make a one-region app feel fast everywhere.
 ---
 
-Every click travels across a network before your server can do any work. This page follows that path and shows you where the time goes. Then you can make your app feel fast to users who are far away.
+Here is a riddle. I answer every question in a few milliseconds, and I have almost nothing to do. Still, people write in four languages that I'm slow. Who am I? After this page, you can follow one click to the server and back, and say where the seconds go. And you can make your app feel fast for people who live far away.
 
 ## Learning objectives
 
@@ -63,8 +63,6 @@ This chapter follows PulseStream from 100 to 1,000 users. It shows you what happ
 
 ## The scaling crisis
 
-This section shows PulseStream as one server in Pune with users far away. It shows why distance makes an app feel slow.
-
 **Launch week. 100 users.**
 
 PulseStream is one virtual machine (a rented server) in Azure's **Central India** region, in Pune.
@@ -83,11 +81,9 @@ At 22:15 Rajesh sends one of these messages to the team chat with a single word:
 
 Amit opens the dashboard on his phone. CPU use is 6%. Every request is handled in a few milliseconds. "The server's bored," he types. "It's not us."
 
-He is right that the server is not the problem. He is wrong that the team is not responsible.
+He's right, the server is not the problem. But in São Paulo, people are still waiting.
 
 Ritu joined last week as network and edge engineer. She opens a browser in a test location in São Paulo. She records a waterfall (a list showing how long each loading step takes):
-
-Ritu, who joined last week as network and edge engineer, opens a browser in a São Paulo test location and records a waterfall:
 
 ```text
 DNS lookup ............  180 ms
@@ -107,9 +103,9 @@ He updates the DNS A record (the entry that maps the name to the address). Then 
 
 The record's TTL (time to live) is **86,400 seconds: 24 hours**. For the next day, **about half of all users still go to the old server**. Amit had already stopped it. Raju's app shows an empty feed all Saturday morning.
 
-**Month 4, Sunday, 20:00.** Priya is a fast-growing creator with 50,000 followers on other apps. She does PulseStream's first live stream.
+**Month 4, Sunday, 20:00.** Priya is a fast-growing creator with 50,000 followers on other apps. She goes live, and this time most of her viewers use the new phone app.
 
-The live-comments panel was built quickly. Every viewer's browser asks "any new comments?" **once a second**. 900 viewers means **900 requests per second**, and most answers are empty.
+The website has pushed its comments since launch week. But the comments in the phone app were built quickly. Every viewer's phone asks "any new comments?" **once a second**. 900 viewers means **900 requests per second**, and most answers are empty.
 
 The VM's CPU reaches 100%. The database connection pool (the shared set of open database connections) runs out. The video stream starts to stop and start for everyone.
 
@@ -123,7 +119,7 @@ This chapter is about that line.
 
 ## The core mechanism in plain English
 
-This section follows one request through each step. You learn about DNS, TCP, TLS, HTTP, real-time messages and CDNs.
+Let's walk beside one request, from the name in the browser to the first byte of the answer.
 
 > [!IMPORTANT]
 > You can't control DNS caches that are already filled. Lower the TTL, which is the cache time, **before** you make a change.
@@ -145,7 +141,7 @@ Each one is a message there and back. Each one travels the full distance every t
 3. You exchange sealed envelopes to agree a code (TLS).
 4. Only then you write "one copy, please" (HTTP).
 
-Where the analogy breaks: network messages take only milliseconds. But the **number** of messages still matters a lot. No step can start until the previous answer arrives.
+Network messages take milliseconds, not days. But the **number** of messages still matters a lot. No step can start until the previous answer arrives.
 
 Raju's cousin in London opens `https://pulsestream.com`. This is what happens before the first byte of the home page arrives:
 
@@ -191,7 +187,7 @@ London to Pune is about 7,000 km in a straight line. So in practice a round trip
 >
 > - **make the far end closer** (the edge);
 > - **remove round trips** (reuse connections, TLS 1.3, HTTP/2 and HTTP/3);
-> - **send fewer requests** (bundling, caching).
+> - **send fewer requests** (one bundle, not 38 small files; caching).
 >
 > Every method in this chapter is one of these three.
 
@@ -247,7 +243,7 @@ The caching makes DNS very fast. It is also the reason Amit's move went wrong.
 - She writes it on a note. For the next 24 hours she reads that note to everyone.
 - She does this even if the number changed at lunchtime.
 
-Where the analogy breaks: there are millions of receptionists. You do not know who they are. You cannot ask them to throw away their notes.
+On the internet, there are millions of receptionists. You do not know who they are. You cannot ask them to throw away their notes.
 
 **Step by step, the first time anyone asks:**
 
@@ -345,9 +341,13 @@ Azure **Traffic Manager** works like this. It is cheap and works worldwide. But 
 
 **Anycast** means **the same IP address is announced from many locations** at once. BGP (the system that chooses routes across the internet) sends each packet to the **nearest** location. "Nearest" is based on network steps and rules, not kilometres. But it is usually close.
 
-**The everyday analogy:** a national helpline number. You dial the same number from anywhere. The phone network connects you to the nearest call centre. You do not need to know where it is.
+"The same address in many cities?" Amit asks. "Then which one is the real one?"
 
-Where the analogy breaks: the phone network chooses by geography. Internet routing chooses by **paths and business agreements** between networks. So "nearest" is usually close, but sometimes it is not.
+"All of them," Ritu says. "It's like a national helpline. Everybody dials the same number, and the nearest call centre picks up."
+
+"And nearest means kilometres?"
+
+"For the helpline, yes. The internet chooses by **paths and business agreements** between networks. So "nearest" is usually close, but sometimes it is not."
 
 | | Unicast | Anycast |
 |---|---|---|
@@ -375,7 +375,7 @@ Either way, a London user's TCP and TLS handshakes with Front Door happen in Lon
 - It is the same address in two buildings, each a few milliseconds away.
 - Both answers point to Front Door. There, DNS gives each of them a **different** nearby edge address.
 
-> **Boundary check:** anycast picks the nearest site by routing rules. It does not look at how busy or healthy the site is. It suits front ends that keep no state. It cannot make a database with one primary (one main copy) global.
+> **Boundary check:** anycast picks the nearest site by routing rules. It does not look at how busy or healthy the site is. It suits front ends that keep no state. It cannot make a database with one primary (one main copy) global. For example, an order from São Paulo still has to reach the one database in Pune.
 
 **Edge cases and exceptions:**
 
@@ -409,7 +409,7 @@ The internet loses, copies and reorders packets. **TCP** turns it into a reliabl
 - He brings a few parcels first. After you sign, he brings more each trip (slow start).
 - If one parcel is lost, he holds the later ones until it is sent again (head-of-line blocking).
 
-Where the analogy breaks: TCP cannot tell a crowded network from a weak radio signal. So it slows down after **any** loss, even when Wi-Fi caused it and the network is not busy.
+But TCP never learns why a parcel was lost: a crowded network, or a weak radio signal. So it slows down after **any** loss, even when only the Wi-Fi was bad.
 
 **The three-way handshake:**
 
@@ -546,7 +546,11 @@ In numbers:
 - 38 files ÷ 6 connections ≈ 7 groups.
 - 7 groups × 330 ms ≈ 2.3 seconds.
 
-This is almost exactly the 2.4 s that Ritu measured. Over HTTP/2, all 38 requests leave in the first group. Only slow start limits them.
+"That's almost exactly the 2.4 seconds that I measured," Ritu says.
+
+"So HTTP/2 makes our files smaller?" Rajesh asks.
+
+"No. They weigh the same. But all 38 requests leave in the first group, and nobody waits for a free connection. Then only slow start limits them."
 
 > **Boundary check:** HTTP/2 and HTTP/3 make **many small requests** cheap. They do not make files smaller or make a slow server faster. They help only the part of the path that uses them.
 
@@ -563,7 +567,11 @@ This is almost exactly the 2.4 s that Ritu measured. Over HTTP/2, all 38 request
 
 **The everyday analogy:** a taxi stand. If you call a new cab for every trip, you wait every time. If cabs wait at the stand, you just get in.
 
-Where the analogy breaks: a cab that never leaves the stand does not learn that the roads have changed. In the same way, a pooled connection does not learn that DNS has changed. That is why the lifetime setting below exists.
+"Good. Then I never close them again," Amit says.
+
+"And on the day when we move the server?" Ritu asks. "A cab that never leaves the stand doesn't learn that the roads have changed. An open connection doesn't learn that DNS has changed."
+
+That is why the lifetime setting below exists.
 
 Every new connection pays for DNS (maybe), TCP, TLS and slow start. So we **reuse** connections:
 
@@ -609,7 +617,7 @@ Priya's live stream needed **live comments**. The server has new information. Bu
 - A parent who announces each town is SSE.
 - A real two-way chat is a WebSocket.
 
-Where the analogy breaks: Priya's stream has 900 children. Every open conversation uses memory, even when nobody speaks.
+Now put 900 children into the car. That's Priya's stream. Every open conversation uses memory, even when nobody speaks.
 
 **1. Short polling.** The client asks every N seconds: "anything new?" Usually the answer is "no".
 
@@ -691,7 +699,7 @@ A **CDN** (content delivery network) is a large group of servers in hundreds of 
 - Without a CDN, every order is flown from Pune.
 - A CDN is like putting **bread lockers in every city**. The first customer in London waits for the delivery. Everyone after that collects from the local locker.
 
-Where the analogy breaks: a locker keeps the old loaf until its use-by date, even if the recipe changed (this is called staleness). It also cannot hold an order made for one particular customer (a personal response).
+But a locker keeps the old loaf until its use-by date, even if the recipe changed (this is called staleness). And a cake with one customer's name on it doesn't belong in a locker for everybody (a personal response).
 
 **How edge caching works, step by step:**
 
@@ -729,7 +737,7 @@ flowchart TB
 | `ETag` / `Last-Modified` | Lets caches check for changes cheaply | Most cacheable responses |
 | `Vary: Accept-Encoding` | Keep a separate copy for each compression type | Compressed responses |
 
-**Purge and invalidation.** Sometimes content changes before its TTL ends. Then you **purge** it (remove it from the edge). A purge takes time to reach every edge.
+**Purge and invalidation.** Sometimes content changes before its TTL ends. For example, Priya changes the text on her creator page at noon. Then you **purge** the page (remove it from the edge). A purge takes time to reach every edge.
 
 So for files such as JS and CSS, it is cleaner to use **versioned file names**. A new build creates `app.7c21e0.js`, so there is nothing to purge. Keep purges for HTML and data.
 
@@ -740,7 +748,7 @@ So for files such as JS and CSS, it is cleaner to use **versioned file names**. 
 
 That last 4% makes a **5× difference** in the load on the origin.
 
-> **Watch out!** The most common reason for a low hit ratio is a **bad cache key**. Marketing links often add `?utm_source=...`. If the cache key includes the whole query string, every campaign link gets a different key. So every one is a miss. Leave tracking parameters out of the cache key.
+> **Watch out!** The most common reason for a low hit ratio is a **bad cache key**. Marketing links often add `?utm_source=...`. If the cache key includes the whole query string, every campaign link gets a different key. So every one is a miss. For example, `/p/priya?utm_source=insta` is the same page as `/p/priya`, but the edge sees two pages. Leave tracking parameters out of the cache key.
 
 #### Worked example: one thumbnail's first hour
 
@@ -763,7 +771,11 @@ At 19:00 Priya posts a video. Its thumbnail (small preview image) is 40 KB. It i
 
 An origin shield is a **cache layer for a region**, between the edges and the origin. Edges ask the shield, and only the shield asks the origin. Front Door includes regional cache layers that help with this. Check the current docs for how it behaves with your settings.
 
-**Dynamic site acceleration** (speeding up content that cannot be cached). The personal feed and the checkout API cannot be cached. The edge still helps:
+**Dynamic site acceleration** (speeding up content that cannot be cached). "So my feed comes out of a locker too?" Rajesh asks.
+
+"No. Your feed belongs to you, and so does your checkout," Ritu says. "They come from Pune, every time. But the edge can still make that trip shorter."
+
+It does that in two ways:
 
 - **Split TCP/TLS**: the user's handshakes happen with the nearby edge, so they are fast. The edge keeps **warm, pooled** connections to your origin over the provider's private network. The expensive long-distance handshakes are paid once and reused for thousands of users.
 - **Route optimisation**: the provider's private network often has better paths than the public internet.
@@ -773,13 +785,17 @@ This alone improved PulseStream's São Paulo "first byte", before any caching:
 - From about 1.2 seconds (the waterfall above, DNS included). This is about 1.0 s once DNS is cached.
 - To under 0.5 seconds.
 
-**Edge compute** (running code at the edge). Some logic can run **at** the edge. Examples are redirects, header changes, blocking bad bots and even small functions. Another is A/B routing (sending some users to a test version). Use it only to **shape requests**. Business logic at the edge is hard to test and debug.
+**Edge compute** (running code at the edge). Some logic can run **at** the edge. Examples are redirects, header changes, blocking bad bots and even small functions. Another is A/B routing (sending some users to a test version). Use it only to **shape requests**. For example, the edge can send an old link to its new page. But "is this pair still free?" is a question for Pune, because business logic at the edge is hard to test and debug.
 
 ## Trade-offs and alternatives
 
-These tables help you pick a DNS TTL, a real-time method, a CDN approach and an HTTP version.
+Every method in the next four tables is right somewhere. So read the row "When NOT to use" first.
 
 ### DNS TTL choices
+
+"After my Friday, I want 30 seconds," Amit says. "For every record."
+
+"For the mail records too?" Ritu asks. "They stay the same for years. Then the whole world asks us the same question all day long. And if our DNS provider has a problem, we feel it at once."
 
 | | Short TTL (30–300 s) | Long TTL (1 hour to 1 day) |
 |---|---|---|
@@ -817,6 +833,8 @@ Then DNS rarely needs to change at all.
 
 ### CDN and edge
 
+First ask who gets the answer. For example, the thumbnail of Priya's video is the same for everybody. Raju's cart is only for Raju.
+
 | | Static caching | Dynamic acceleration (no caching) | Edge compute |
 |---|---|---|---|
 | **Why** | Send files from close by | Faster handshakes and better routes for traffic that cannot be cached | Change requests before they reach you |
@@ -851,8 +869,6 @@ Asking every second would be 5 million requests a second, all answered "not yet"
 </details>
 
 ## The Azure blueprint and code
-
-Here you see what PulseStream built on Azure. It covers Azure DNS, Front Door, real-time services and some ASP.NET Core code.
 
 > [!CAUTION]
 > Never let a personal response be cached publicly. Another user could see it.
@@ -1196,6 +1212,10 @@ app.MapGet("/api/me/feed", (HttpContext ctx) =>
 
 ### Production guardrails
 
+"Twelve points," Amit says. "Which one would you never leave out?"
+
+"The fourth," Ritu says. "A slow page makes people angry. But if a stranger has seen your private page, no purge can take it back."
+
 - [ ] The apex and `www` point at Front Door through **alias/CNAME** records, so origins can move without DNS changes.
 - [ ] Before any DNS change, the TTL was **lowered at least one old TTL earlier**. The old server keeps serving while both are in use.
 - [ ] `CAA` records limit which certificate authorities can issue certificates for your domain.
@@ -1211,7 +1231,9 @@ app.MapGet("/api/me/feed", (HttpContext ctx) =>
 
 ## Back-of-the-envelope
 
-These rough calculations show what polling costs, what the edge saves and how many round trips you can remove.
+"What does it cost when we are ten times bigger?" Meera asks.
+
+"With polling, every person who only watches costs you one request a second," you say. "Even when nobody writes a word."
 
 **1. What polling cost PulseStream (Month 4).**
 
@@ -1257,7 +1279,7 @@ Cached at the edge: TCP 15 + TLS 15 + request 15
 
 ## Production war stories
 
-These stories show what goes wrong when DNS and cache settings are not planned.
+Three days on which nobody touched the app itself, and people still couldn't use it well.
 
 **1. The 24-hour TTL (PulseStream, month 3).** We saw this above: half the users were stuck for a day.
 
@@ -1290,7 +1312,7 @@ The lessons apply at any size:
 
 ## Interview corner
 
-These are common networking questions. Answer aloud first, then read the answer given.
+Answer aloud first, then read the answer given.
 
 **Q: What happens when you type a URL and press Enter?**
 First a DNS lookup (cache, then a recursive resolver asking root → TLD → authoritative). Then a TCP handshake, a TLS handshake and an HTTP request. Then the edge or origin replies. Mention anycast, CDNs, HTTP/2/3 and where each round trip goes. → [Tier 1](#sd-interview-tier1)

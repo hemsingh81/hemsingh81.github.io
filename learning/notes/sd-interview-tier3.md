@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Eighteen system design questions for staff and principal level, from two-way (active-active) conflicts and region outages to six full design rounds. Each has model answers, red flags and hard follow-up questions.
 ---
 
-This bank has interview questions for staff and principal level. Here you must show good judgement, not only knowledge. You explain your choices, their costs and what happens when things fail.
+The person who knows the most can fail this interview. And one of the strongest answers in it is "I wouldn't build that."
+
+After this page, you can defend a decision with numbers and say what would change your mind. You can also lead a full design round, from the first question to the plan for month 12.
 
 ## Learning objectives
 
@@ -29,7 +31,7 @@ PulseStream has **100 million daily active users**. Every answer uses it.
 
 ## What changes at staff and principal level
 
-At this level, **knowing the right answer is not enough**. This is hard to hear, but true. The interviewer expects you to know what a quorum is. What they really test is this: can you make a good decision when the requirements are unclear, the choices are costly and three teams disagree?
+At this level, **knowing the right answer is not enough**. The interviewer expects you to know what a quorum is. What they really test is this: can you make a good decision when the requirements are unclear, the choices are costly and three teams disagree? For example, finance wants one region because it's cheaper. The feed team wants three, and the lawyers say that some data may not leave its country.
 
 Meera, PulseStream's CTO, said it directly when she interviewed her first principal engineer: *"A senior engineer tells me how to build it. A principal tells me whether we should build it, what it will cost us in two years, and how we'll know if we were wrong."*
 
@@ -69,6 +71,12 @@ Interviewers at this level usually score four things:
 3. **Failure thinking:** do you say how your design can break, before you are asked?
 4. **Communication:** could both a VP and a junior engineer follow you?
 
+Number 4 sounds easy. "I'd take PN-counters for the likes and a single writer for the stock," says a candidate.
+
+"Good," says Meera. "And how do you tell our CEO?"
+
+"The number of likes can be a bit late. The last pair of sneakers can't be sold twice."
+
 Every question below has:
 - **What great candidates add:** the details that turn a "hire" into a "strong hire";
 - **Red flags:** the answers that end the interview without anyone saying so.
@@ -93,6 +101,8 @@ Money and stock never go active-active (writes in several regions) without a sin
 **Full answer:**
 
 The trap here is to say "we will use last-writer-wins" and stop. LWW is a rule for *throwing data away*. Sometimes that is fine. Often it is not.
+
+"The last writer wins," says the candidate. "And who tells the other one?" asks Meera.
 
 A principal first **sorts the data into types**. Conflicts must be solved for each feature, not for each database:
 
@@ -287,7 +297,7 @@ Ten times PulseStream is a billion daily users. Nobody builds that on day one, a
 5. **Limits set in configuration**: rate limits, pool sizes, timeouts and fan-out limits, not fixed in code.
 6. **Cells** (Q52): scale by adding copies of a proven unit, not by growing one giant system.
 
-**Then find how the work grows, not just the number.** Some parts grow in line with users (API servers). Some grow **much faster**: fan-out on write (one post is copied to N followers), every service calling every other, comparing every item with every item. 10× more users can mean 100× more fan-out work.
+**Then find how the work grows, not just the number.** Some parts grow in line with users (API servers). Some grow **much faster**: fan-out on write (one post is copied to N followers), every service calling every other, comparing every item with every item. 10× more users can mean 100× more fan-out work. For example, there are ten times as many posts a day, and each one goes to ten times as many followers.
 
 Ask about each part: *"If users grow 10×, does this grow 10×, or more?"*
 
@@ -418,6 +428,10 @@ The usual causes are queues when a resource is nearly full, and thread-pool star
 
 With two hundred services, you cannot look at everything. You need a **funnel**: steps that narrow the search fast.
 
+"Two hundred services," says Amit. "Which one do I open first?"
+
+"None," says Suresh. "First tell me who is slow. Everybody, or only a few?"
+
 The four steps below follow this funnel:
 
 ```mermaid
@@ -528,6 +542,10 @@ TCO per year = infrastructure
 ```
 
 *(Put in your own numbers. Never quote another company's prices in an interview.)*
+
+"I can run Kafka for us," says Amit.
+
+"I know," says Meera. "Also at three on a Sunday morning? And when you're on holiday?" That's the second line of the formula.
 
 **Do this for each component:**
 
@@ -699,6 +717,10 @@ Drop spikes (short bursts, 3× peak)                            ≈ 500,000
 
 That is a few dozen large machines. It is real money, but not the biggest cost.
 
+"So where is it?" asks Rajesh. "Show me the machine that eats it."
+
+"It isn't a machine," says Nisha. "It's what we send out: ten minutes of video a day, for each of 100 million people."
+
 **Video bandwidth, the really big cost:**
 
 ```text
@@ -717,7 +739,7 @@ That is seven and a half petabytes a day. Even with a small price per GB, **send
 
 These matter more than saving on API servers.
 
-**Unit costs.** Show a few numbers on the main dashboard:
+**Unit costs.** Say the bill grows by 40% and the number of users by 60%. The total looks bad, but each user costs less than before. You see that only with a cost per unit. Show a few of these numbers on the main dashboard:
 
 | Unit cost | Why it matters |
 |---|---|
@@ -863,6 +885,8 @@ All comments are still saved for later.
 - **reconciliation** (checking records match) as the last safety net.
 
 **Full answer:**
+
+Think of the button of a lift. Five people press it, and the lift still comes once. The other presses just have no extra effect. For example, Raju's phone may send "buy" three times, and he still gets one pair.
 
 Here is the whole chain, from start to end:
 
@@ -1019,7 +1043,7 @@ Public content is not personal data in the same way, and it was published for th
 
 You get fast changes, easy debugging and ACID transactions. If a module later needs its own scaling or its own team, take it out. See [Breaking the monolith](#services-breaking-monolith) for the full argument.
 
-**Cells: limiting the blast radius.** At 100M DAU, one bad deploy or one bad configuration can hurt everyone at once. A **cell** is a complete, independent copy of the system (compute, databases, caches, queues). It serves a fixed group of users.
+**Cells: limiting the blast radius.** At 100M DAU, one bad deploy or one bad configuration can hurt everyone at once. A **cell** is a complete, independent copy of the system (compute, databases, caches, queues). It serves a fixed group of users. For example, somebody makes a typing mistake in a configuration file. In one big system, 100 million people see it. With 20 cells, 5 million see it, and the release stops there.
 
 ```mermaid
 flowchart TB
@@ -1410,6 +1434,8 @@ Very detailed data belongs in **traces and logs**, not in metrics.
 | Cardinality explosion | Gateway limits; drop or combine the bad series |
 | Query of death (one year across 50M series) | Query limits, cost estimate, use summaries, cancel long queries |
 | The monitoring system itself is down | **Meta-monitoring** from outside: a "dead man's switch" alert that fires if the "I am alive" signals stop |
+
+For example, a night without a single alert can mean two things. Everything is fine, or the alerts are broken. Only the last line of this table tells you which.
 
 #### Trade-offs
 
@@ -1856,9 +1882,13 @@ At staff and principal level, the interviewer also judges your questions. They s
 7. "How much of a staff engineer's time goes to designing and how much to coaching and reviews?"
 8. "What would make this hire a clear success after six months?"
 
+Two or three are enough. And if the answer to number 2 is "Nothing ever breaks here", ask how they know.
+
 ## Your 21-day system design prep plan
 
 Read one or two pages a day. Then **practise out loud**: set a 45-minute timer and design something on a whiteboard or paper, using the [interview framework](#sd-interview-framework).
+
+"I've read everything," you'll say on day 10. But what did you say aloud? In your head, every answer sounds good.
 
 | Day | Read | Practise |
 |---|---|---|

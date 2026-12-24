@@ -1,32 +1,36 @@
 LabFilm.kit("sd-scaling", `
 # sd-scaling | ⌚ | The watchmaker is ill. / Whose watch is this?
 @title ⌚ 🤒
-- The watchmaker is ill. Fifty watches lie there, and only he knows whose they are. {hop 1}
+- The watchmaker is ill. Only he knows which watch is whose. {hop 1}
+@time 19:02 🎬 Video | +19:14 🔥 Too full | +19:18 🟢 All green | +19:20 📱 Phone
+- Priya shows new sneakers, and her followers share the video. {hot 1}
+- Four servers are too full. {show 2}
+- So six new ones start by themselves. Everything is green! {show 3} {hot 3}
+- Two minutes later, the phone doesn't stop. {show 4} {shake 4}
+@scene home night | Raju, student in Pune
+Raju: Sneakers in the cart. For the third time! {table 📱👟🛒}
+Raju: Now I only refresh the page. {look raju}
+- He's logged out again. And the cart is empty. {sign 🛒 Empty again} {shake raju}
 @stall
-r: Our app got busy, so we added servers. Then users were logged out, again and again. {sign 🚪 Logged out again!}
-j: More servers, and it got worse? That can't be.
-r: Each server kept its own users in its own memory. {sign 🧠 Only I know you}
-p: Like the watchmaker. Nobody else can help his customers! {table ⌚🤒}
-@map a 🧑 User > b 🚦 Divider > c 🖥️ Server 1 ; b > d 🖥️ Server 2
-- You log in at server one. It remembers you. {a>b login} {b>c login} {ok c}
-- Your next click goes to server two. It has never seen you. {b>d click} {no d}
-- So nothing important may live in only one server. {sign Stateless: nothing kept inside}
-@place 1 | 🖥️ Server 1 | 🖥️ Server 2 | +📒 Shared book
-- Write it into one shared book. That's a fast store for all servers. {show 3} {hot 3}
-- Now each server can help each user. {ok 1} {ok 2}
-- One may stop, and nobody is logged out. {no 1} {1>3 user} {2>3 user}
-@decide The evening rush comes and goes | 📈
-- Now you. Many users come in the evening, and then they go. How do you add and remove servers?
-A* Add fast, remove slowly = Good choice! Users don't wait, and a second wave finds you ready.
-B Add slowly, remove fast = Then users wait in the rush. A is better: add fast, remove slowly.
-C Always run the most = That's safe, but you pay all night. A is better: add fast, remove slowly.
-@compare 📒 Shared book | 🧾 It costs
-- Any server can help, and you can replace each one. {left Any server can help} {left Easy to replace}
-- But the shared store and the database have limits too. So set a highest number of servers. {right The store has limits} {right Set a highest number}
-- Remember this. {rule Share everything | that you would miss.}
+j: They added servers, and it got worse?
+p: Six new watchmakers! But who tells them whose watch it is? {table ⌚🤒}
+@map a 📱 Raju > b 🚦 Balancer > c 🖥️ Server 2 ; b > d 🖥️ Server 7
+- Server 2 knows Raju. It keeps his cart in its own memory. {b>c login} {ok c}
+- His next click goes to server 7. It has never seen him. {b>d click} {no d}
+@decide Each server knows only its own users | 🧠
+- Now you. Raju is logged out again and again. What do you do?
+A Always send him to server 2 = It helps tonight. But the new servers stay empty, and server 2 gets too full. B is better: share the memory.
+B* Put the carts in one shared place = Good choice! Now each server can find his cart.
+C Add even more servers = Then even more servers don't know him. B is better: share the memory.
+@place 1 | 🖥️ Server 2 | 🖥️ Server 7 | +📒 Shared book
+- One fast store for all servers. {show 3} {hot 3}
+- Server 2 may stop now. Raju doesn't notice. {no 1} {3>2 cart} {ok 2}
+@scene desk | Rajesh, CEO ; Arjun, architect
+Rajesh: Next month, Priya sells live. Three times as many people! Will we survive? {look rajesh}
+Arjun: Yes. We start 40 servers half an hour before. {sign 📅 40 servers, early}
+Arjun: Add fast, and remove slowly. {rule No server knows something | that the others don't.}
 @lesson ⌚ | Keep nothing in one head. | Add fast, remove slowly. | A name on each watch
-r: Keep nothing important in only one server.
-j: Add servers fast, and remove them slowly.
-p: And I take this gold watch. I'm sure it's mine! Almost sure. {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: Nothing important lives in only one server. So any of them can help me.
+p: And this gold watch is mine! Almost sure. {hop thing}
+- On the page, you look for ten places where a server secretly remembers.
 `);

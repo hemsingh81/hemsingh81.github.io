@@ -1,32 +1,36 @@
 LabFilm.kit("sd-storage-engines", `
 # sd-storage-engines | 🥛 | Milk, spices / and one cupboard
-@title 🥛 🌶️ ❓
-- Do you keep milk, spices and today's orders in one cupboard? {hop 1 2}
+@title 🥛 🌶️
+- Milk and spices, in one cupboard. That's fine, until one evening. {hop 1 2}
 @stall
-r: Priya posted a short video, and a flood of likes came in. {sign ❤️❤️❤️}
-r: Three minutes later, nobody could pay in our shop. {sign Paying doesn't work!}
-j: Likes stop the payments? They're two different things!
-r: Yes. But they lived in the same database.
-p: If my milk boils over, my spices get wet, too. {table 🥛🌶️}
-@map a ❤️ Likes > d 🗄️ Database ; b 👆 Clicks > d ; c 💳 Orders > d
-- All likes for one video change the same row. So they stand in a queue. {a>d +1} {hot d}
-- The app also saved every tap and every scroll. 40,000 a second! {b>d taps} {num 40,000 | taps and scrolls a second}
-- And the orders had to wait behind all of them. {c>d order} {no c}
-@decide Likes, clicks and orders share one database | 🗄️
-- Now you. The flood of clicks stops the orders. What do you do?
-A* Give the clicks their own store = Good choice! The flood can come, and the orders don't even feel it.
-B Buy the most famous database = A famous name doesn't stop the flood. A is better: first separate the kinds of work.
-C Add more indexes = An index is a helper list for finding things. Each one makes writing slower. A is better: move the clicks.
-@place | 💳 Money: tables | ❤️ Likes: counter | 👆 Clicks: stream
-- Money and stock stay in strict tables. There, every number must be right. {hot 1}
-- Likes go to a counter. It may be wrong by a few, for a second. {cool 1} {hot 2}
-- Clicks go to a store that only adds, and tidies up later. {cool 2} {hot 3}
-@compare 🎁 You get | 🧾 You pay
-- Each one does what it's good at. But each new database needs care, and an owner. {left Orders are safe} {right One more to look after}
-- So add one only when something really hurts. {rule First ask how you use it, | then choose the database.}
-@lesson 🥛 | Look at how you use the data. | Keep floods away from money. | Milk goes in the cold
-r: Start with the work, not with the famous name.
-j: And I keep the flood of clicks away from the money.
+p: My milk boiled over. Now my spices are wet, and I can't read my orders! {table 🥛🌶️📋}
+j: But the orders have nothing to do with the milk.
+p: No. They only live next door.
+@scene home night | Nisha, database engineer
+- Nisha is at her cousin's wedding, with music and a plate of biryani. {table 🍛🎶}
+- Then her phone lights up. {sign 📈 Straight up}
+Nisha: All this from one short video? {look nisha}
+- She puts the plate down. {dark}
+@map a ❤️ Likes > d 🗄️ Database ; b 👆 Taps > d ; c 🧾 Orders > d
+- All likes for the video change the same row. So they wait in a queue. {a>d +1} {hot d}
+- The app also saves every tap there. 40,000 a second! {b>d taps} {num 40,000 | taps a second}
+- And behind all of them stand the people who want to pay. {c>d order} {no c}
+@decide Likes, taps and orders share one database | 🗄️
+- Now you. The flood of taps stops the orders. What do you do?
+A Buy the most famous database = A famous name doesn't stop the flood. C is better: first separate the kinds of work.
+B Add more indexes = An index helps you find things, but it makes each write slower. C is better: move the taps.
+C* Give the taps their own home = Good choice! The flood can come, and the orders don't feel it.
+@scene office | Rajesh, founder ; Nisha, database engineer
+Rajesh: More databases? Isn't one enough? {sign 🗄️🗄️🗄️ More than one?}
+Nisha: Each one needs care, and the name of a person. That's the price. {look nisha}
+Rajesh: And what do I get for it?
+Nisha: A like may be wrong for a second. An order, never. {sign 🧾 An order is never wrong}
+@place | 🧾 Strict tables | ❤️ Fast counter | 👆 Only adding
+- So each kind of work gets its own place. {hot 1 2 3}
+- Priya posts again, and the taps rush in. The orders stay calm. {cool 1 2} {ok 1} {shake 3}
+- Start with the work. {rule First ask how you use it, | then choose the database.}
+@lesson 🥛 | Look at how you use the data. | Keep floods away from orders. | Milk goes in the cold
+r: Keep the flood away from the orders.
 p: Milk in the cold, spices on the shelf. And no wet pepper! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, you look inside a database, and see what one small write really does.
 `);

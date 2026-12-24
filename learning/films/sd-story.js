@@ -2,30 +2,34 @@ LabFilm.kit("sd-story", `
 # sd-story | 🍞 | The second / oven
 @title 🍞 🔥
 - When does a small bakery need a second oven? {hop 1}
+@scene office night | Rajesh, CEO ; Meera, CTO ; Amit, backend engineer
+- It's 11:40 at night. One server, and a painter who sells sneakers live. {table 💻💻🍕}
+Meera: Ninety-seven viewers. No, a hundred and three! {sign 👀 They're coming!}
+Rajesh: A hundred people! We have a crowd! {hop rajesh}
+- Then somebody shares the link in a big group of sneaker fans. 40,000 members. {sign 📣 40,000 members}
+Amit: Is it me, or is everything slow? {look amit}
+- The picture stops. The Buy button only turns. {dark}
+@map a 📱 2,000 apps > b 🖥️ One server > c 💬 Comments > e 💾 One disk ; b > d 🎬 Videos > e
+- Each app asks every second: any new comments? {a>b any news?} {hot b}
+- And each comment waits behind the big videos, at one disk. {d>e 200 MB} {c>e} {no e}
 @stall
-r: This is the story of PulseStream. People watch live videos there, and they shop. {sign PulseStream}
-r: On the first evening: three people, one server, about 100 viewers. {sign 3 people, 1 server}
-j: Only one? I'd build it big from the start, for the whole world!
+j: Then build it for the whole world. Tonight!
 p: Do you buy ten ovens before you sell the first bread? {table 🍞🔥}
-@map a 📱 Viewers > b 🖥️ One server > c 🗄️ Database ; b > d 🎬 Videos
-- One server did everything. For a small crowd, that was fine. {a>b hello} {ok b}
-- Then somebody shared the link in a big group. 2,000 came. {sign 2,000 viewers} {hot b}
-- Each app asked for news every second. The picture stopped, and nobody could buy. {num 100% | the server is full} {no b}
-@decide After the bad evening, the team meets | 🖥️🔥
-- Now you. The one server was too weak. What do you do next?
-A Build the biggest system now = It costs a lot, and you don't know the real problems yet. C is better: fix the one you can name.
-B Change nothing and hope = The next crowd will come. C is better: name the problem, then fix it.
-C* Name the problem, fix that = Good choice! Too many questions, one busy disk. Now each fix has a reason.
-@place 1 | 🔥 A problem | +💡 An idea | +🧱 One new part
-- This course works the same way. Every chapter starts with a bad day. {hot 1}
-- Then comes the idea, in simple words. And you compare the choices. {show 2}
-- Only then we build one new part. {show 3}
-@compare 🌱 At the start | 🌍 At the end
-- It grows from 100 users on one machine to 100 million every day. {left 100 users} {right 100 million a day}
-- Every new part also costs money and care. So it needs a reason. {rule No new part | without a problem.}
-@lesson 🍞 | The problem comes first. | Then compare the choices. | One oven at a time
-r: First feel the problem, then learn the idea.
-j: And I can say why each part is there.
-p: When the queue is long, buy the second oven. Not before! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+@decide 1:30 at night, all at the whiteboard | 🖥️
+- Now you. Next time, 20,000 people may come. What do you do first?
+A Build the biggest system = It takes a year, and the money is gone before. C is better: repair what broke.
+B Hope for a quiet evening = Then the next crowd stops it again. C is better: repair what broke.
+C* Name what broke, repair that = Good choice! Too many questions, one busy disk. Now each repair has a reason.
+@time 100 🖥️ One server | +10K ⚖️ A few more | +1M 📚 Copies | +100M 🌍 Regions
+- 100 users need one server, and nothing more. {hot 1}
+- Each next part comes after a bad evening. A few more servers, then copies of the data. {show 2} {show 3}
+- At the end, 100 million people come every day. {show 4} {hot 4}
+@scene office night | Amit, backend engineer ; Meera, CTO
+Amit: A second server, a cache, a queue! {table 🖥️📦📨}
+Meera: What does the queue do? {look meera}
+Amit: Everybody has one. All right, not yet. {rule No new part | without a problem.}
+@lesson 🍞 | First the problem. | Then the part that solves it. | One oven at a time
+r: First name the problem. Then choose the part.
+p: And when the queue is long, buy the second oven! {hop thing}
+- On the page, one table shows every bad evening on the way to 100 million.
 `);

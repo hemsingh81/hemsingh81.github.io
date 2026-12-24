@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Twenty-two questions on scaling, storage and distributed systems, from hot spots and resharding to fencing tokens, vector clocks and RPO vs RTO. Each has a PulseStream answer, red flags and hard follow-ups.
 ---
 
-This bank has interview questions about what happens when a system grows and parts fail. Each answer needs you to say where a design breaks and how you protect it. Use it after you know the basic building blocks.
+It's a lock, but one day it opens by itself. It's a copy, but it's older than the original. It's a second try, and it makes everything worse. What are they?
+
+You find the three answers in Q34, Q20 and Q31. After this page, you can say where a design breaks, how you repair it, and what the repair costs.
 
 ## Learning objectives
 
@@ -43,6 +45,14 @@ Interviewers like these questions. A memorised answer does not survive the secon
 | **Failure thinking** | You raise the unusual case before the interviewer does. |
 | **Azure mapping** | You can name the service and the setting: session tokens, user delegation SAS, failover groups. |
 
+"Two workers want to write the same file," says the interviewer. "What do you do?"
+
+"One gets a lock, the other one waits."
+
+"And if the one with the lock falls asleep?"
+
+Here, the second question is the interview.
+
 ### The answer framework
 
 The same five steps as Tier 1: **clarify → mechanism → trade-offs → failure modes → Azure mapping**. Timing and the full method are in [The 45-minute system design interview](#sd-interview-framework).
@@ -58,6 +68,8 @@ flowchart TB
 ```
 
 ### Where this sits
+
+Copies and shards are new for you? Then read Q14 and Q15 first.
 
 | Part | Questions | Level |
 |---|---|---|
@@ -84,6 +96,8 @@ This spreads load evenly and lets bigger servers take bigger shares.
 **Full answer:**
 
 **Why simple modulo hashing fails.** Take `server = hash(key) % N`. If you go from 10 to 11 cache servers, the answer changes for about 90% of keys. All of them miss the cache at the same moment. You create your own stampede.
+
+For example, you have 10 million cached profiles. With `% N`, about 9 million of them belong to another server now. With the ring, it's less than 1 million.
 
 **The ring, in plain words:**
 1. Hash each server's name to a number on a ring (say 0 to 2³² − 1).
@@ -310,6 +324,10 @@ Test it with your most common queries and your biggest user or tenant (customer)
 | Query locality | The main query should reach one shard | Comments by `postId`: one post's comments stay together |
 | Immutable (never changes) | Changing it means moving data | Never shard by `city` |
 | Room to grow | One key's data must stay under the per-partition limit | A chat with years of messages |
+
+Why not by country? That's how Rajesh sees the customers on his map.
+
+"Then all of India sits on one machine," says Nisha, our data engineer. "And the machine next to it looks after an island with nine users."
 
 **PulseStream's choices:**
 
@@ -824,6 +842,8 @@ flowchart LR
 
 **The daily trade-off.** Strong consistency across regions means far replicas must confirm a write before you confirm it. Say the round trip from Central India to West Europe is about 100+ ms. Every strongly consistent write pays that, partition or not. Weaker consistency confirms locally in a few milliseconds and copies in the background.
 
+For example, Raju taps the heart on a video. Should he wait for a machine in West Europe before the heart turns red? No. But for the last pair of sneakers, the wait is right.
+
 **Common types:**
 
 | System style | During partition | Normal operation |
@@ -889,6 +909,10 @@ Systems with global strong consistency still pay agreement delay on writes.
 
 **The fixed window edge problem.** The limit is 100 per minute. A client sends 100 at 12:00:59 and 100 at 12:01:00. Both windows say "fine". But the server got 200 requests in two seconds.
 
+"Each minute is correct," says Amit, backend engineer. "And the server still got double."
+
+"The client doesn't care when our minute starts," says Suresh, SRE lead.
+
 **Sliding window counter, in plain words:**
 1. Keep counts for the current minute and the previous minute.
 2. Estimate the last 60 seconds: current count + previous count × (the part of the previous window that is still inside the last 60 seconds).
@@ -937,6 +961,8 @@ Then it only ever gets a rate it can handle. Bots are rejected per user, and the
 **Full answer:**
 
 **Why Redis:** it keeps data in memory and runs one command at a time per shard (so scripts are atomic). It answers in under a millisecond, and uses TTLs to clean up.
+
+Two servers look at the same counter. "One request is left," reads the first. "One request is left," reads the second, at the same moment. Both say yes. So the look and the change must be one step.
 
 **A token bucket in one atomic script:**
 
@@ -1037,6 +1063,10 @@ flowchart LR
   f -->|"9 calls"| p["Profile service<br/>3 tries each"]
   p -->|"27 calls"| d[("Database<br/>having a blip")]
 ```
+
+Suresh sees the load on the database. "Who is attacking us?"
+
+"We are," says Amit. "Three services, and each one only wanted to help."
 
 **Protections:**
 1. **Retry in one layer only:** usually the caller closest to the failing service.
@@ -1265,6 +1295,8 @@ Without the token check, Worker A's late write would replace B's work without an
 
 The practical lesson: for **efficiency** (avoiding the same work twice), a simple lease is fine. For **correctness** (never damage data), you need fencing at the resource, or a coordinator based on consensus.
 
+For example, two workers make the same preview picture. You lose a minute of work and nothing else. But if two workers write the same result file, the older result can win, and nobody notices.
+
 **The best lock is no lock.** Split the work so each item has one owner (Service Bus sessions, Event Hubs partitions). Or make the operation safe to repeat, using writes that happen only if a condition is true.
 
 **What great candidates add:**
@@ -1371,6 +1403,8 @@ For a database leader, much shorter, with tuned timeouts. In both cases, the lea
 **Full answer:**
 
 **PulseStream's crisis:** a reply appeared above the comment it answered. The reply's server clock was 300 ms behind the clock of the comment's server.
+
+So the screen said "Yes, in blue too!", and under it "Do you have them in blue?" Priya looked like somebody who can read minds.
 
 **Lamport clock, step by step:**
 1. Each server keeps a counter that starts at 0.
@@ -1599,6 +1633,8 @@ Choose by how fresh the answer must be. Usually you use both.
 | PulseStream use | Nightly creator payouts, monthly reports, model training | Trending videos, live view counts, fraud signals during Drops |
 | Azure | Data Factory, Databricks jobs, Fabric pipelines | Event Hubs + Stream Analytics, Databricks Structured Streaming, Fabric Real-Time Intelligence |
 
+For example, Priya wants to see her viewers now, and a number that's a little wrong is fine. Her payout can wait until the night, but then it must be exact.
+
 **Main streaming ideas:**
 - **Windows** (time groups): tumbling (fixed, no overlap: views per minute) and hopping (overlap: views in the last 5 minutes, updated every minute). Also sliding, and session (a burst of activity by one user).
 - **Event time and processing time:** a phone with no signal in a tunnel sends events late. Group by when the event happened, not when it arrived.
@@ -1652,6 +1688,10 @@ A lower RPO needs more synchronous copying. A lower RTO needs more standby capac
 | Pilot light | Data copied; very little compute ready | Seconds to minutes | Tens of minutes to hours | Low |
 | Warm standby | A smaller full system running in region 2 | Seconds | Minutes | Medium |
 | Active-active | All regions serve traffic | Near zero for local writes | Seconds (change routing) | Highest, plus conflict handling |
+
+"Nothing lost and never down," says Rajesh. "For everything, please."
+
+"Then we pay the last line of this table for the analytics too," says Suresh. "Who needs those at three in the night?"
 
 The four strategies placed by cost and speed of recovery (our judgement, not measurements):
 
@@ -1717,6 +1757,8 @@ Replay them if they are safe and still useful, or review them with the business 
 
 ## Rapid-fire round
 
+Say each answer aloud and add one sentence that starts with "because".
+
 | Question | One-line answer |
 |---|---|
 | What does a virtual node fix? | Uneven parts of the ring and uneven movement of keys |
@@ -1728,7 +1770,7 @@ Replay them if they are safe and still useful, or review them with the business 
 | Half-open breaker state? | A few test calls to check recovery |
 | Snowflake IDs in JSON? | Send them as strings |
 | What keeps a lock safe if the holder freezes? | The resource checks fencing tokens |
-| RPO vs RTO in five words? | Data you lose; time you're down |
+| RPO vs RTO in five words? | Lost data; time being down |
 
 ## Summary
 

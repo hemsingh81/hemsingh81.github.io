@@ -1,32 +1,35 @@
 LabFilm.kit("sd-interview-framework", `
 # sd-interview-framework | ✂️ | The tailor / who didn't ask
 @title ✂️ 👔
-- A tailor cuts before he measures. Would you give him your best cloth? {hop 1}
-@stall
-r: A design interview takes 45 minutes. There's no single right answer. {sign 45 minutes}
-j: Then I start to draw at once! I show them how fast I am.
-r: Many good engineers do that. And they draw the wrong thing.
-p: My tailor asks first: for a wedding, or for work? {table 📏👔}
-@map a 🙋 Ask > b 🔢 Estimate > c ✏️ Draw > d 🔍 Go deep
-- Here's the way. First ask what they need. That's about 5 minutes. {hot a}
-- Then guess the size with round numbers. It shows you what's hard. {cool a} {hot b}
-- Only then you draw. And the most time goes to the hardest parts. {cool b} {hot c d}
-- About 15 minutes, because most of the score is there. {num 15 | minutes for the hard parts}
-@decide "Design the trending hashtags," they say | #️⃣
-- Now you. They want a list of the most used hashtags. What's your first sentence?
-A "I'd take this database." = Maybe it fits, maybe not. You don't know yet. B is better: ask one good question.
-B* "For the world, or each country?" = Good choice! The answer changes the whole design. And they see how you think.
-C "Let me draw some boxes." = Boxes for what? B is better: ask first, then every box has a reason.
-@place | 🙂 One user | +#️⃣ 500 times | +☝️ Counts once
-- Another good question. One user writes the same tag 500 times. Does each one count? {show 2} {shake 2}
-- They say: no, only once. Good that you asked! {still 2} {show 3}
-@compare 🙋 They said | ✏️ So you draw
-- The answers were: for each country, and fresh within a minute. {left For each country} {left Fresh in a minute}
-- So you count in small groups, and you don't need every second. That's simpler! {right Count in groups} {right No need for seconds}
-- Each question costs a little time, and it saves a lot. {rule First you ask, | then you draw.}
+- The tailor cuts at once. Then he asks: is it for you, or for your son? {hop 1}
+@scene office | Meera, CTO ; Arjun, architect
+Meera: A practice interview. Design the list of trending hashtags. {sign 45 minutes}
+- Ten seconds later, Arjun draws the first box. {hop arjun}
+Arjun: A database here, a cache there, and a queue. {table ✏️📦📦📦}
+Meera: Is it one list for the world, or one for each country? {look arjun}
+- He looks at his boxes. They don't know it either. {dark}
+@time 0 min 🙋 Ask | +5 min 🔢 Estimate | +16 min ✏️ Draw | +24 min 🔍 Go deep
+- So he starts again. Five minutes, and only questions. {hot 1}
+- Then the size, in round numbers. {show 2} {hot 2}
+- He draws after 16 minutes, not after ten seconds. {show 3} {hot 3}
+- And the hard parts get the most time. {show 4} {num 15 | minutes for the hard parts}
+@decide "Design the trending list," she says | #️⃣
+- Now you. The clock starts. What's your first sentence?
+A* "One list, or one per country?" = Good choice! The answer changes your design, and she sees how you think.
+B "I'd take this database." = Maybe it fits, maybe not. You can't know yet. A is better: ask first.
+C "What colour is the button?" = A question, but it changes nothing in your design. A is better: it changes everything.
+@scene office | Meera, CTO ; Arjun, architect
+Arjun: One user writes the same tag 500 times. Does that count once? {sign 1 user, 500 times}
+Meera: Once. Good that you ask! {hop meera}
+Arjun: Must the list be new every second?
+Meera: Within a minute is fine. {sign Fresh within a minute}
+@map a 🔢 Counters > b 📋 Ready list > c 📱 Phones
+- Now each box has a reason. He counts minute by minute. {hot a}
+- And the phones get a ready list. {a>b} {b>c}
+- Nobody waits for the counting. {rule First you ask, | then you draw.}
 @lesson ✂️ | Ask before you draw. | Watch the clock. | Measure first, then cut
-r: They look at how you think, not at the product you name.
-j: So I ask, I estimate, and I keep time for the hard parts.
-p: Measure first, then cut. Or you wear one short leg! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+r: Ask first. A good question changes the design.
+j: And I keep the most time for the hard parts.
+p: Measure first, then cut. Or you wear your son's jacket! {hop thing}
+- On the page, you sit next to them for all 45 minutes.
 `);
