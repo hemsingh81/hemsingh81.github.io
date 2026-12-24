@@ -1,4 +1,4 @@
-/* ---------- Lessons: one at a time, a question at the end, the list on the right (js/lessons) ---------- */
+/* ---------- Lessons: one at a time, a question at the end, the list in the menu (js/lessons) ---------- */
 .prose > .st-off { display: none !important; }
 .st-head, .st-card, .st-foot { display: none; }
 .st-on :is(.st-head, .st-card) { display: block; }
@@ -50,52 +50,32 @@
 .st-next i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--on) 55%, transparent); }
 .st-foot .st-next b { display: block; font-size: 1.05rem; color: inherit; }
 
-/* The list of lessons, on the right */
-.rail { overflow-y: auto; overscroll-behavior: contain; padding: 22px 16px 28px; border-left: 1px solid var(--line); background: var(--bg-2); outline: none; }
-.rail[hidden] { display: none; }
-.rail header { position: relative; padding: 0 8px 14px; }
-.rail header p { margin: 0; color: var(--muted); font-size: .88rem; }
-.rail h2 { margin: 2px 0 14px; font-size: 1.08rem; line-height: 1.35; color: var(--strong); }
-.rail .bar { height: 8px; border-radius: 8px; overflow: hidden; background: var(--panel-2); }
-.rail .bar span { display: block; height: 100%; border-radius: 8px; background: var(--ok); transition: width .4s; }
-.rail header .rail-sum { margin-top: 8px; }
+/* The list of lessons: in the menu, under its chapter */
+.side:not(.one) .rail { display: none; }
+.rail { padding: 4px 0 10px; }
+.rail .bar { height: 6px; margin: 2px 10px 0; border-radius: 6px; overflow: hidden; background: var(--panel-2); }
+.rail .bar span { display: block; height: 100%; border-radius: 6px; background: var(--ok); transition: width .4s; }
+.rail .rail-sum { margin: 6px 10px 8px; color: var(--muted); font-size: .85rem; }
 .rail-sum b { color: var(--strong); }
-.rail ol, .rail ul { list-style: none; margin: 0; padding: 0; }
-.rail ol button { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 8px; border: 0; border-radius: 12px; cursor: pointer; text-align: left; font: 500 .95rem/1.4 var(--font); color: var(--text); background: none; }
+.side .rail :is(ol, ul) { list-style: none; margin: 0; padding: 0; border: 0; }
+.rail ol button { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; cursor: pointer; text-align: left; font: 500 .9rem/1.4 var(--font); color: var(--text); background: none; }
 .rail ol button:hover { background: var(--panel-2); }
-.rail ol em { display: block; margin-top: 1px; font-style: normal; font-weight: 400; font-size: .85rem; color: var(--muted); }
-.rail ol i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--dim) 60%, transparent); font: 600 .8rem var(--font); font-style: normal; color: var(--muted); }
+.rail ol em { display: block; font-style: normal; font-weight: 400; font-size: .82rem; color: var(--muted); }
+.rail ol i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--dim) 60%, transparent); font: 600 .8rem var(--font); font-style: normal; color: var(--muted); }
 .rail .done i { color: var(--bg-2); background: var(--ok); border-color: var(--ok); }
 .rail .now > button { background: var(--tint); font-weight: 600; color: var(--strong); }
 .rail .now:not(.done) i { color: var(--on); background: var(--pri); border-color: var(--pri); }
-.rail ol ul { margin: 4px 0 10px 46px; }
-.rail ul a { display: block; padding: 5px 8px 5px 0; font-size: .9rem; line-height: 1.4; color: var(--muted); }
-.rail ul .sub a { padding-left: 14px; }
-.rail ul a:hover { color: var(--c1); text-decoration: underline; }
-.rail footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding: 16px 8px 0; border-top: 1px solid var(--line); }
-.rail footer button, .rail .rail-x { min-height: 40px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font: 500 .9rem var(--font); color: var(--text); background: none; }
-.rail footer button:hover { border-color: var(--c1); }
-.rail .rail-x { display: none; position: absolute; top: -6px; right: 0; width: 40px; padding: 0; border: 0; }
-.has-rail .lab-shell { grid-template-columns: 300px minmax(0, 1fr) 330px; }
+.side .rail ol ul { margin: 2px 0 8px 44px; }
+.rail ol ul a { display: block; padding: 4px 8px 4px 0; font-size: .85rem; line-height: 1.4; color: var(--muted); background: none; }
+.rail ol ul .rail-sub a { padding-left: 12px; }
+.rail ol ul a:hover { color: var(--c1); text-decoration: underline; background: none; }
+.rail-more { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 10px 0; }
+.rail-more button { min-height: 38px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font: 500 .85rem var(--font); color: var(--text); background: none; }
+.rail-more button:hover { border-color: var(--c1); }
+/* Focus view: no menu; ☰ slides it in over the page (css/layout-narrow.css) */
 .focus .lab-shell { grid-template-columns: minmax(0, 1fr); }
-.focus .side { display: none; }
-.focus.has-rail:not(.rail-open) .rail { display: none; }
-/* The list shows the topics already, so the small bar with the contents isn't needed beside it */
-@media (min-width: 1240px) {
-  body:not(.focus) .st-list, .has-rail:not(.focus) .st-on .dock { display: none; }
-  .has-rail:not(.focus) .dock { right: 352px; }
-}
-@media (max-width: 1239px) {
-  .has-rail .lab-shell { grid-template-columns: 300px minmax(0, 1fr); }
-  .focus.has-rail .lab-shell { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 860px) { .has-rail .lab-shell { grid-template-columns: minmax(0, 1fr); } }
-/* Not enough room beside the text: the list slides in from the right */
-@media (max-width: 1239px) { .rail { display: none; } }
-.rail-open .rail { display: block; position: fixed; z-index: 58; top: 60px; right: 0; bottom: var(--pl-h, 0px); width: min(360px, 92vw); box-shadow: var(--shadow); animation: rail-in .22s ease-out; }
-.rail-open .rail .rail-x { display: block; }
-@keyframes rail-in { from { transform: translateX(40px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .rail-open .rail { animation: none; } }
+/* The menu shows the lessons already, so the button for it and the small bar with the contents aren't needed */
+@media (min-width: 861px) { body:not(.focus) :is(.st-list, .st-on .dock) { display: none; } }
 
 .st-rest { position: fixed; left: 50%; bottom: calc(24px + var(--pl-h, 0px)); transform: translateX(-50%); z-index: 60; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; width: min(680px, calc(100vw - 24px)); padding: 16px 20px; border-radius: 16px; color: var(--text); background: var(--bg); border: 2px solid var(--ok); box-shadow: 0 16px 44px rgba(0,0,0,.35); }
 .st-rest p { display: flex; align-items: center; gap: 14px; margin: 0; flex: 1 1 280px; line-height: 1.5; }
@@ -131,7 +111,7 @@
   .st-foot .st-next { max-width: none; }
   .dock .dk-cur { max-width: 104px; }
 }
-@media print { .prose > .st-off { display: revert !important; } .st-head, .st-card, .st-foot, .rail { display: none !important; } }
+@media print { .prose > .st-off { display: revert !important; } .st-head, .st-card, .st-foot { display: none !important; } }
 .px-next { display: flex; flex-wrap: wrap; gap: 10px; }
 .px-next button { min-height: 42px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 600 .92rem var(--font); cursor: pointer; }
 .px-find { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 22px 0 14px; }

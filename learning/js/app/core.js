@@ -1,7 +1,7 @@
 /* Small tools and page parts that every other file uses */
 import { TRACKS } from "lab/courses";
 
-export const V = "20261334a";
+export const V = "20261335a";
 export const label = { done: "Done", progress: "In progress", planned: "Planned" };
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -29,6 +29,11 @@ export const q = document.getElementById("q");
 export const empty = document.getElementById("empty");
 export const body = document.body;
 export const sideBtn = document.querySelector(".side-btn");
+// On a small screen, and in the focus view, the menu slides in over the page
+export const setSide = (open) => {
+  body.classList.toggle("side-open", open);
+  sideBtn.setAttribute("aria-expanded", open);
+};
 
 /* ---------- Right panel ---------- */
 export const status = (s) => `<span class="status ${s}">${label[s]}</span>`;

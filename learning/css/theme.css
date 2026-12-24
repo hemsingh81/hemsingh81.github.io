@@ -27,4 +27,4 @@ body.lab {
 .lab .grad { background: none; color: var(--c1); }
 .lab h1, .lab h2, .lab h3 { letter-spacing: -.01em; text-wrap: balance; }
 .lab .kicker { font: 600 .95rem var(--font); letter-spacing: 0; text-transform: none; }
-.side, .detail, .rail { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--dim) 45%, transparent) transparent; }
+.side, .detail { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--dim) 45%, transparent) transparent; }

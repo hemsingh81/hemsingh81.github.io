@@ -1,9 +1,9 @@
 /* Start here: which page to show for the address */
 import { app } from "lab/state";
-import { bySlug, tree, detail, q } from "lab/core";
+import { bySlug, tree, detail, q, setSide } from "lab/core";
 import { pathById, pracBadge } from "lab/progress";
 import { practice } from "lab/extras";
-import { setSide, filter } from "lab/sidebar";
+import { filter, inTrack } from "lab/sidebar";
 import { overview, showPath } from "lab/home";
 import { showSearch } from "lab/search";
 import { searchBar } from "lab/search-marks";
@@ -17,6 +17,8 @@ import { showPractise } from "lab/practise-today";
 const route = () => {
   const raw = location.hash.slice(1);
   const st = history.state || {};
+  const page = bySlug.get(raw.split("/")[0]);
+  if (!raw.startsWith("h-")) inTrack(page || null);
   if (raw === "search" || raw.startsWith("search/")) {
     let query = "";
     try { query = decodeURIComponent(raw.slice(7).replace(/\+/g, " ")); } catch (e) { /* keep empty */ }
@@ -68,9 +70,6 @@ const route = () => {
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   if (x) {
-    tree.querySelector(`[data-track="${x.track.id}"]`).open = true;
-    const sub = tree.querySelector(`a[data-slug="${slug}"]`).closest(".sub-grp");
-    if (sub) sub.open = true;
     const sec = section && section.startsWith("h-") ? section : null;
     if (app.shown === slug && pane) {
       // Same note already open: no reload, just move (and re-highlight if the words changed)

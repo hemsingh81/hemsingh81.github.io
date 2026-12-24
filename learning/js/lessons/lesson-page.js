@@ -1,13 +1,15 @@
-/* A chapter as a course: one lesson of 10 to 15 minutes at a time, the list of all lessons on the right, one question at
-   the end of each. chapter.js calls startLessons() when a chapter is on the page; the player reads only the open lesson */
-import { esc, store, detail } from "lab/core";
+/* A chapter as a course: one lesson of 10 to 15 minutes at a time, the list of all lessons in the menu under its chapter,
+   one question at the end of each. chapter.js calls startLessons() when a chapter is on the page; the player reads only the open lesson */
+import { esc, store, detail, tree, setSide } from "lab/core";
 import { isRead, setRead, logDay, comeBack, lessonLogOf, keepLesson, tickLesson } from "lab/progress";
 import { questionsOf } from "lab/practise-today";
 import { cut, title, plain } from "lab/lesson-cut";
 import { place, askFor } from "lab/lesson-question";
 import { rest, restDue, sleepy, speaking } from "lab/breaks";
+import { toHere } from "lab/sidebar";
 
-const rail = document.getElementById("rail"), body = document.body;
+const rail = document.createElement("div"), body = document.body;
+rail.className = "rail"; rail.setAttribute("role", "group"); rail.setAttribute("aria-label", "Lessons of this chapter");
 const isOn = () => !!store.get("lab-parts", store.get("lab-mode", "full") === "story" ? 0 : 1);
 const time = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim());
 const TICK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -16,35 +18,33 @@ export const openLesson = () => (cur && cur.pane.isConnected ? cur : null);
 const shownPart = (pane) => (cur && cur.pane === pane && cur.on() ? cur : null);
 
 /* ---------- The list of lessons ---------- */
-const closeRail = () => { rail.hidden = true; rail.innerHTML = ""; body.classList.remove("has-rail", "rail-open"); };
-const setDrawer = (on) => { body.classList.toggle("rail-open", on); if (on) (rail.querySelector('[aria-current="step"]') || rail).focus({ preventScroll: true }); };
-const setFocus = (on) => { body.classList.toggle("focus", on); store.set("lab-focus", on ? 1 : 0); rail.querySelectorAll('[data-r="focus"]').forEach((b) => b.setAttribute("aria-pressed", on)); document.querySelectorAll(".st-focus").forEach((b) => { b.setAttribute("aria-pressed", on); b.textContent = on ? "Show the menus" : "Focus view"; }); };
+const closeRail = () => { rail.remove(); rail.innerHTML = ""; };
+const openMenu = () => { setSide(true); toHere(); const b = rail.querySelector('[aria-current="step"]'); if (b) b.focus({ preventScroll: true }); };
+const setFocus = (on) => { setSide(false); body.classList.toggle("focus", on); store.set("lab-focus", on ? 1 : 0); rail.querySelectorAll('[data-r="focus"]').forEach((b) => b.setAttribute("aria-pressed", on)); document.querySelectorAll(".st-focus").forEach((b) => { b.setAttribute("aria-pressed", on); b.textContent = on ? "Show the menu" : "Focus view"; }); };
 const drawRail = () => {
   const m = cur, { x, parts, n } = m, log = lessonLogOf(x.slug), all = isRead(x.slug), done = (p) => all || log.done.includes(p.id);
   const ready = parts.filter(done).length, left = parts.filter((p) => !done(p)).reduce((a, p) => a + p.listen, 0);
-  rail.innerHTML = `<header><p>${esc(x.track.title)}</p><h2>${esc(x.title)}</h2>
-      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${ready}" aria-label="Lessons finished"><span style="width:${(ready / n) * 100}%"></span></div>
+  rail.innerHTML = `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${ready}" aria-label="Lessons finished"><span style="width:${(ready / n) * 100}%"></span></div>
       <p class="rail-sum"><b>${ready} of ${n}</b> lessons finished${left ? ` · ${time(left)} left` : ""}</p>
-      <button type="button" class="rail-x" data-r="close" aria-label="Close the list">✕</button></header>
     <ol>${parts.map((p, j) => {
       const here = m.on() && j === m.k, heads = here ? p.heads.filter((h) => h.tagName !== "H4" && h.id && !(p.heads[0] === h && plain(title(h)) === p.name)) : [];
       return `<li class="${done(p) ? "done" : ""}${here ? " now" : ""}"><button type="button" data-k="${j}"${here ? ' aria-current="step"' : ""}><i>${done(p) ? TICK : j + 1}</i><span>${esc(p.name)}<em>${p.listen} min${done(p) ? " · finished" : ""}</em></span></button>
-        ${heads.length > 1 ? `<ul>${heads.map((h) => `<li${h.tagName === "H3" ? ' class="sub"' : ""}><a href="#${x.slug}/${h.id}">${esc(title(h))}</a></li>`).join("")}</ul>` : ""}</li>`;
+        ${heads.length > 1 ? `<ul>${heads.map((h) => `<li${h.tagName === "H3" ? ' class="rail-sub"' : ""}><a href="#${x.slug}/${h.id}">${esc(title(h))}</a></li>`).join("")}</ul>` : ""}</li>`;
     }).join("")}</ol>
-    <footer><button type="button" data-r="focus" aria-pressed="${body.classList.contains("focus")}">◎ Focus view</button><button type="button" data-r="sleepy">😴 I'm sleepy</button></footer>`;
-  rail.hidden = false; body.classList.add("has-rail");
-  const at = rail.querySelector(".now"); if (at) rail.scrollTop = Math.max(0, at.offsetTop - rail.clientHeight / 3);
+    <p class="rail-more"><button type="button" data-r="focus" aria-pressed="${body.classList.contains("focus")}">◎ Focus view</button><button type="button" data-r="sleepy">😴 I'm sleepy</button></p>`;
+  const fresh = !rail.isConnected;
+  if (fresh) tree.querySelector(`a[data-slug="${x.slug}"]`).parentElement.append(rail);
+  // Move the menu only when the open lesson isn't on the screen
+  const at = rail.querySelector('[aria-current="step"]'), box = tree.parentElement.getBoundingClientRect(), r = at && at.getBoundingClientRect();
+  if (fresh || r && (r.top < box.top + 130 || r.bottom > box.bottom)) toHere();
 };
 rail.addEventListener("click", (e) => {
   const b = e.target.closest("[data-k], [data-r], a"); if (!b || !openLesson()) return;
-  if (b.dataset.k) { setDrawer(false); cur.open(+b.dataset.k); }
-  else if (b.dataset.r === "close") setDrawer(false);
+  if (b.dataset.k) { setSide(false); cur.open(+b.dataset.k); }
   else if (b.dataset.r === "focus") setFocus(!body.classList.contains("focus"));
-  else if (b.dataset.r === "sleepy") { setDrawer(false); sleepy(); }
-  else setDrawer(false);
+  else if (b.dataset.r === "sleepy") { setSide(false); sleepy(); }
+  else setSide(false);
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && body.classList.contains("rail-open")) setDrawer(false); });
-document.addEventListener("pointerdown", (e) => { if (body.classList.contains("rail-open") && !e.target.closest("#rail, .st-list")) setDrawer(false); });
 new MutationObserver(() => { if (!openLesson()) { cur = null; closeRail(); } }).observe(detail, { childList: true });
 document.addEventListener("lab-done", () => { if (openLesson()) drawRail(); });
 if (store.get("lab-focus", 0)) setFocus(true);
@@ -87,10 +87,10 @@ export const startLessons = (x, pane, prose, plan, { whole = false, section = nu
     const p = parts[me.k], first = me.k === 0;
     head.innerHTML = `<p class="st-crumb"><span>Lesson ${me.k + 1} of ${n}</span><span>🎧 ${p.listen} min</span><span>📖 ${p.read} min</span></p>
       <h2 class="st-title">${esc(p.name)}</h2>
-      <div class="st-tools"><button type="button" class="listen-btn st-play">▶ Listen to this lesson</button><button type="button" class="st-list">☰ All lessons</button><button type="button" class="st-focus" aria-pressed="${body.classList.contains("focus")}">${body.classList.contains("focus") ? "Show the menus" : "Focus view"}</button></div>`;
+      <div class="st-tools"><button type="button" class="listen-btn st-play">▶ Listen to this lesson</button><button type="button" class="st-list">☰ All lessons</button><button type="button" class="st-focus" aria-pressed="${body.classList.contains("focus")}">${body.classList.contains("focus") ? "Show the menu" : "Focus view"}</button></div>`;
     pane.classList.toggle("st-later", !first);
   };
-  head.addEventListener("click", (e) => { if (e.target.closest(".st-list")) setDrawer(!body.classList.contains("rail-open")); else if (e.target.closest(".st-focus")) setFocus(!body.classList.contains("focus")); });
+  head.addEventListener("click", (e) => { if (e.target.closest(".st-list")) openMenu(); else if (e.target.closest(".st-focus")) setFocus(!body.classList.contains("focus")); });
   const press1 = (e) => {
     const b = e.target.closest("[data-st]"); if (!b) return;
     const q = ask(me.k), what = b.dataset.st;
