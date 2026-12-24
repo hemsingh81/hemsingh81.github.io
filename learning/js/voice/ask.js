@@ -101,12 +101,14 @@ export const find = async (...all) => {
   return level({ e: best.e, part, s: Math.min(1, best.s), other: next && next.s > best.s - 0.15 ? { e: next.e, part: "a" } : null });
 };
 // The same in all other chapters: the site list names some, their books are read
-export const elsewhere = async (said, most = 6) => {
+export const elsewhere = async (said, fits = () => true, most = 6) => {
   wake(); const s = withTopic(bare(said)), old = s !== bare(said) ? fresh().e.a : "", ws = [...new Set(words(s))]; if (!ws.length) return null;
   const near = await send({ ws, most: most + 1, url: new URL(`explain/ask/site.txt?v=${V}`, location.href.split("#")[0]).href }, 15000); if (!near) return null;
-  const l = (await Promise.all(near.filter((x) => x !== slug).slice(0, most).map(bookFor))).filter(Boolean).flatMap((b) => b.rank(s).slice(0, 5).filter((x) => x.e.a !== old).slice(0, 4)); if (!l.length) return null;
+  const l = (await Promise.all(near.filter((x) => x !== slug).slice(0, most).map(bookFor))).filter(Boolean).flatMap((b) => b.rank(s).slice(0, 9).filter((x) => x.e.a !== old && fits(x.e)).slice(0, 4)); if (!l.length) return null;
   const [best, next] = await judge(s, l); const hit = level({ e: best.e, part: "a", s: best.s, far: true, other: next && next.s > best.s - 0.15 ? { e: next.e, part: "a", far: true } : null }); return { ...hit, maybe: hit.s >= 0.43 };
 };
+// Heard in more than one way: the first one that gives a sure answer
+export const anywhere = async (...all) => { let top = null; for (const x of [...new Set(all.map((y) => y.toLowerCase()))].slice(0, 3)) { const hit = await elsewhere(x); if (hit && (!top || hit.s > top.s)) top = hit; if (top && top.sure) break; } return top; };
 // The words of an answer; they are what we talk about from now on
 export const tell = (hit) => { about(hit.e, hit.part); if (!hit.e.c) remember(nameOf(hit.e), null, hit.e.slug); topic.other = hit.other || null; return hit.e[hit.part] || ""; };
 
@@ -132,7 +134,7 @@ export const route = async (said, c, others = []) => {
   if (cmd) return c;
   if (!asks && !(hit && hit.maybe)) return c;
   // Not in this chapter, or not sure: what do the others say?
-  const far = asks ? await elsewhere(said) : null, best = far && far.sure && !(hit && hit.s >= far.s - 0.15) ? far : hit && hit.maybe && !hit.e.c ? hit : far && far.maybe ? far : null;
+  const far = asks ? await anywhere(said, ...others) : null, best = far && far.sure && !(hit && hit.s >= far.s - 0.15) ? far : hit && hit.maybe && !hit.e.c ? hit : far && far.maybe ? far : null;
   if (best && best.sure) return { do: "tell", hit: best };
   if (asks && t && !t.e.c && pointsBack(s) && (t.e.more || t.e.next)) return { do: "tell", hit: t.e.more && t.part !== "more" ? { e: t.e, part: "more" } : t.e.next ? { e: t.e.next, part: "a" } : best, unsure: true };
   if (best) return { do: "tell", hit: best, unsure: true };
@@ -172,13 +174,15 @@ export const interviewItems = async (most) => {
   }).filter((x) => x.full && x.points.length).slice(0, most);
 };
 export const entry = (name) => book && book.list.find((e) => nameOf(e) === name);
+// A keyword has only one or two sentences. To teach it, take what a chapter says about it too
+const fuller = async (e, q) => { if (e.k !== "k") return e; const b = await open(), l = [...(b ? b.rank(`what is ${q}`).slice(0, 12).filter((x) => x.e.k === "h").slice(0, 3) : [])], hit = (await judge(`what is ${q}`, l))[0], h = hit && hit.s >= 0.55 ? hit : await elsewhere(`explain ${q}`, (x) => x.k !== "k"); return h && h.s >= 0.5 && h.e.a !== e.a ? { ...e, s: h.e.a, eg: h.e.eg } : e; };
 // The entry for "teach me about ..." and how sure it is; without a name: what we just talked about. also: other ways the name may have been heard
 export const entryFor = async (q, also = []) => {
   const t = fresh(); if (!q) return t && !t.e.c ? { e: t.e, sure: true } : null;
   // Sure only when a name that was heard really stands there: "casting" (caching) was taken for "calling"
   const has = (e, x) => { const all = words([e.h, ...e.q, e.a].join(" ")), l = words(x); return l.length && l.every((w) => all.some((h) => h.slice(0, 5) === w.slice(0, 5) || w.length > 3 && w.length < 5 && h.startsWith(w))); };
-  const ways = [q, ...also], ok = (hit) => hit && !hit.e.c && hit.s >= 0.5 && ways.some((x) => has(hit.e, x)), near = await find(...ways.map((x) => `what is ${x}`)); if (ok(near)) return { e: near.e, sure: true };
-  const far = await elsewhere(`what is ${q}`); if (ok(far)) return { e: far.e, sure: true, far: true };
+  const ways = [q, ...also], ok = (hit) => hit && !hit.e.c && hit.s >= 0.5 && ways.some((x) => has(hit.e, x)), near = await find(...ways.map((x) => `what is ${x}`)); if (ok(near)) return { e: await fuller(near.e, q), sure: true };
+  const far = await anywhere(...ways.map((x) => `what is ${x}`)); if (ok(far)) return { e: await fuller(far.e, q), sure: true, far: true };
   return near && near.maybe && !near.e.c ? { e: near.e, sure: false } : far && far.maybe ? { e: far.e, sure: false, far: true } : null;
 };
 // A topic as it stands in "we talked about ..."; "" when it is a longer question

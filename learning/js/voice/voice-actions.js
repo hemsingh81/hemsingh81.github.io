@@ -15,7 +15,7 @@ import { enc } from "lab/search";
 import * as P from "lab/player";
 import { shared } from "lab/voice-state";
 import { reveal } from "lab/follow";
-import { tell, entryFor, elsewhere, interviewItems, nameOf, pickQuiz, again, missed } from "lab/ask";
+import { tell, entryFor, elsewhere, anywhere, interviewItems, nameOf, pickQuiz, again, missed } from "lab/ask";
 import * as Talks from "lab/talks";
 
 const $ = (s) => document.querySelector(s), press = (s) => { const b = $(s); if (!b || b.disabled) return false; b.click(); return true; };
@@ -227,7 +227,7 @@ const DO = {
   chap: async ({ q, also = [] }) => {
     const p = prose(), rows = [...(p ? p.querySelectorAll("tbody tr") : [])].map((r) => ({ t: r.cells[0].textContent.trim(), a: [...r.querySelectorAll("a[href^='#']")].pop() })).filter((r) => r.a && bySlug.get(r.a.getAttribute("href").slice(1).split("/")[0]));
     const r = [q, ...also].map((x) => bestOf(x, rows, 0.8)).find(Boolean);
-    if (!r) { const hit = await elsewhere(`what is ${q}`), there = hit && hit.maybe && placeOf(hit.e); return there ? { t: `${nameOf(hit.e)} · ${there.t}. Shall I open it?`, say: `${there.say}. Shall I open it?`, ask: true, offer: there.go } : no(`I don't find a chapter about ${quote(q)}`); }
+    if (!r) { const hit = await anywhere(...[q, ...also].map((x) => `what is ${x}`)), there = hit && hit.maybe && placeOf(hit.e); return there ? { t: `${nameOf(hit.e)} · ${there.t}. Shall I open it?`, say: `${there.say}. Shall I open it?`, ask: true, offer: there.go } : no(`I don't find a chapter about ${quote(q)}`); }
     const x = bySlug.get(r.a.getAttribute("href").slice(1).split("/")[0]); return { t: `${r.t}: ${x.title.replace(" · ", ", ")}. Shall I open it?`, say: `You find ${r.t} in ${x.title.replace(/^Ch(?:apter)? (\d+) · /, "chapter $1, ")}. Shall I open it?`, ask: true, offer: { do: "goto", slug: x.slug } };
   },
   goto: ({ slug, id }, on) => visit(`#${slug}${id ? "/h-" + id : ""}`, on, `Opening ${short(bySlug.get(slug))}`),
