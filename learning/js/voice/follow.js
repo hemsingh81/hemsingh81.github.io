@@ -20,9 +20,13 @@ const WORD = /[a-z0-9]+(?:-[a-z0-9]+)*/g;               // web-bff is one word
 const words = (t) => (t.toLowerCase().match(WORD) || []).filter((x) => x.length > 1);
 const stem = (x) => (/-|\d/.test(x) || x.length < 5 ? x : x.replace(/ies$/, "y").replace(/(ing|ed|es|s|e)$/, "")), alike = (x, w) => stem(x) === stem(w);       // message, messages
 // Where in the sentence is this label said? -1: it is not
-const saidAt = (label, raw, said) => {
+const saidAt = (label, raw, said, loose) => {
   const low = raw.toLowerCase(); let best = -1;
   const hit = (k) => { if (k >= 0 && (best < 0 || k < best)) best = k; };
+  if (loose) {                                           // a whole sentence as a label (pie, timeline, journey): half of its words are enough
+    const w = [...new Set(words(label))].filter((x) => x.length > 2 && !DULL.test(x)), at = w.map((x) => said.find((y) => alike(y.w, x))).filter(Boolean);
+    return w.length && at.length >= Math.max(Math.min(2, w.length), w.length * 0.5) ? Math.min(...at.map((y) => y.at)) : -1;
+  }
   label.split("\n").map((l) => l.trim()).filter(Boolean).forEach((line, n) => {
     (line.toLowerCase().match(/[a-z0-9]+(?:[-.][a-z0-9]+)+/g) || []).forEach((id) => hit(low.indexOf(id)));   // names like web-bff
     if (n > 1) return;
@@ -33,7 +37,11 @@ const saidAt = (label, raw, said) => {
   });
   return best;
 };
-const NODES = "svg .node, svg text.actor, svg .entityBox, svg .messageText, svg .edgeLabel, svg .mindmap-node, svg .taskText, svg .taskTextOutsideRight, svg .data-point, svg .cluster-label";
+const LOOSE = "svg .legend, svg .timeline-node, svg switch > foreignObject, svg .noteText, svg .taskTextOutsideLeft";
+const NODES = "svg .node, svg text.actor, svg .entityBox, svg .messageText, svg .edgeLabel, svg .mindmap-node, svg .taskText, svg .taskTextOutsideRight, svg .data-point, svg .cluster-label, " + LOOSE;
+const plain = (n) => { const t = [...n.querySelectorAll("tspan")].filter((x) => !x.querySelector("tspan")); return (n.innerText || (t.length ? t.map((x) => x.textContent).join(" ") : n.textContent) || "").trim(); };
+// The words on a part of a diagram: its own first label that isn't empty. The box of a table has its name beside it
+const labelOf = (n) => (n.matches(".entityBox") ? plain(n.parentNode.querySelector(".entityLabel") || n) : [...n.querySelectorAll(".nodeLabel, .label")].map(plain).find(Boolean) || plain(n));
 const rangeIn = (nodes, a, b) => {
   const r = document.createRange(); let at = 0, open = false;
   for (const n of nodes) { const len = n.data.length; if (!open && a < at + len) { r.setStart(n, a - at); open = true; } if (open && b <= at + len) { r.setEnd(n, b - at); return r; } at += len; }
@@ -53,9 +61,9 @@ const scope = (it) => {
 };
 const find = (it) => {
   const raw = it.raw || it.say, said = [...raw.toLowerCase().matchAll(WORD)].map((m) => ({ w: m[0], at: m.index })), hosts = [];
-  const add = (el, list, more) => { const hits = list.map((x) => ({ ...x, at: saidAt(x.label, raw, said) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at); if (hits.length) hosts.push({ el, hits, w: hits.length + more + (el === host ? 1.5 : 0) }); };
+  const add = (el, list, more) => { const hits = list.map((x) => ({ ...x, at: saidAt(x.label, raw, said, x.loose) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at); if (hits.length) hosts.push({ el, hits, w: hits.length + more + (el === host ? 1.5 : 0) }); };
   scope(it).forEach((e) => {
-    [...(e.matches(".figure") ? [e] : []), ...e.querySelectorAll(".figure")].forEach((f) => add(f, [...f.querySelectorAll(NODES)].map((n) => ({ el: n, label: ((n.querySelector(".nodeLabel") || n.querySelector(".label") || n).innerText || n.textContent) })), 1));
+    [...(e.matches(".figure") ? [e] : []), ...e.querySelectorAll(".figure")].forEach((f) => add(f, [...f.querySelectorAll(NODES)].map((n) => ({ el: n, label: labelOf(n), loose: n.matches(LOOSE) })), 1));
     [...(e.matches("pre") ? [e] : []), ...e.querySelectorAll("pre")].filter(isDrawing).forEach((p) => add(p, drawn(p), 1));
     [...(e.matches("p") ? [e] : []), ...e.querySelectorAll("p, li, tr")].forEach((p) => {
       if (p.matches("li, tr") && p.querySelector("li, tr")) return;
