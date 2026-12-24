@@ -72,7 +72,7 @@ export const showTopic = async (x, section, y, query) => {
   try {
     if (isCv(x)) { src = await cvNote(x); if (id === app.loadId && src == null) return askCv(x, () => { if (id === app.loadId) showTopic(x, section, y, query); }); }
     else {
-      const res = await fetch(`notes/${x.md}.md`, { cache: "no-cache" });
+      const first = window.firstNote, res = first && first.md === x.md ? await first.res : await fetch(`notes/${x.md}.md`, { cache: "no-cache" }); window.firstNote = null;      // index.html asks for the first one early
       if (!res.ok) throw new Error(res.status);
       src = await res.text();
     }
