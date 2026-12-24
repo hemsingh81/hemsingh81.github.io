@@ -2,7 +2,7 @@
 Two bigger open models learn teach.txt first; then they teach the tiny one, which runs in the browser.
   python3 -m venv /tmp/brain && /tmp/brain/bin/pip install torch transformers tokenizers safetensors numpy
   /tmp/brain/bin/python learning/tools/voice-brain/train.py        (about 7 minutes on a Mac; downloads the open models once)
-Usual result: 84 to 88 % of new sentences for the tiny model alone. Keep the old brain.bin when a new one is worse.
+Usual result: 82 to 87 % of new sentences for the tiny model alone. Keep the old brain.bin when a new one is worse.
 Then: node learning/tools/check-commands.mjs   and   node learning/tools/check-commands.mjs site"""
 import json, os, random, re, struct, sys, glob, numpy as np, torch
 from huggingface_hub import hf_hub_download

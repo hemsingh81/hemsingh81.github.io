@@ -11,7 +11,7 @@ export const setBrain = (buf) => {
   m = { ...h, scale, a, a0, b, b0, vec: new Int8Array(buf, 4 + n + f.length * 4, h.n * h.d), ids: new Map(h.words.split(" ").map((w, i) => [w, i])) };
 };
 let loading = null;
-export const loadBrain = () => loading || (loading = fetch(`js/voice/brain/brain.bin?v=${window.APP_V || ""}`).then((r) => { if (!r.ok) throw new Error("no brain"); return r.arrayBuffer(); }).then(setBrain).catch(() => { loading = null; }));
+export const loadBrain = () => loading || (loading = fetch(new URL("brain/brain.bin" + new URL(import.meta.url).search, import.meta.url)).then((r) => { if (!r.ok) throw new Error("no brain"); return r.arrayBuffer(); }).then(setBrain).catch(() => { loading = null; }));
 export const norm = (s) => s.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
 // Words to pieces: the longest known piece first, as the model learned it
 const pieces = (t) => (norm(t).match(/[a-z0-9]+|'/g) || []).flatMap((w) => {
