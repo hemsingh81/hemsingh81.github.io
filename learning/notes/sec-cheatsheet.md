@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: One page to keep open in design reviews and interviews, with the OAuth flow decision matrix, token lifetimes, the JWT validation checklist, authorisation and identity choosers, Zero Trust mapped to Azure, a STRIDE template, the three OWASP lists, password storage settings, security headers and rules of thumb.
 ---
 
-This page is a quick reference for security and identity work. Keep it open in design reviews and before interviews. For the full explanation of any item, read the matching chapter.
+It's ten minutes before the design review, or before your interview. Somebody will ask which flow the new app needs, and you don't have time for a chapter. You need one row. Find it here, say it in one sentence, and follow its link when somebody asks "why?".
 
 ## Learning objectives
 
@@ -61,6 +61,8 @@ Three questions choose the flow:
 
 ### The matrix
 
+Start with the first two columns. For example, the nightly payout job runs on Azure, and no user is there. So it's the row "Daemon or job", and the answer is a managed identity.
+
 | Client type | User present? | Confidential? | Use this flow | Entra and Azure way | Never |
 |---|---|---|---|---|---|
 | **Server-rendered web app** (ASP.NET Core MVC, Razor) | Yes | Yes | Authorisation code with PKCE, as a confidential client, plus OIDC for sign-in | `Microsoft.Identity.Web` 4.x; authenticate the client with a certificate or federated credential, not a secret | Implicit; tokens in the front channel |
@@ -79,6 +81,8 @@ Three questions choose the flow:
 
 ### Flows and practices to retire, per RFC 9700
 
+Look for these in your own systems. For example, an app with its own password screen is probably in the second row.
+
 | Flow or practice | Status | Why | Replace with |
 |---|---|---|---|
 | **Implicit grant** (`response_type=token`) | RFC 9700: **SHOULD NOT** be used | Tokens travel in the URL fragment (the part after `#`). They leak through history, logs and referrers. You cannot sender-constrain them | Auth code with PKCE. In Entra, turn off the implicit-grant token settings on the app registration |
@@ -94,7 +98,7 @@ OAuth 2.1, still a draft, puts most of these rules into the main standard: no im
 
 ### Browser apps: the RFC 10017 ranking
 
-RFC 10017 (BCP 212, August 2026) ranks three designs for browser-based apps. The most secure is first:
+RFC 10017 (BCP 212, August 2026) ranks three designs for browser-based apps. For example, VaultPay's merchant app moves money, so it takes the first one. The most secure is first:
 
 ```mermaid
 flowchart TB
@@ -169,7 +173,7 @@ sequenceDiagram
   BFF->>AS: POST /oauth2/v2.0/token with grant_type authorization_code, code, redirect_uri, code_verifier, client_assertion
   AS-->>BFF: 200 OK with id_token, access_token, refresh_token
   BFF->>BFF: Validate id_token signature, iss, aud and nonce, store tokens server-side
-  BFF-->>B: 302 to / with Set-Cookie __Host-session, HttpOnly, Secure, SameSite Lax
+  BFF-->>B: 302 to / with Set-Cookie __Host-vp-session, HttpOnly, Secure, SameSite Strict
   B->>BFF: GET /bff/api/invoices with the session cookie and an anti-CSRF header
   BFF->>API: GET /api/v1/invoices with Authorization Bearer access_token
   API-->>BFF: 200 OK, only this merchant's invoices
@@ -215,6 +219,8 @@ sequenceDiagram
 
 ## Token types and lifetimes
 
+Read the column about revoking first. For example, somebody loses a laptop at noon. You can stop the refresh token at once. But an access token from noon may work until about 13:30, if the API doesn't support CAE.
+
 | Token | Who reads it | Typical lifetime | Can you revoke it? | VaultPay rule |
 |---|---|---|---|---|
 | **Authorisation code** | The authorisation server only | Minutes, one use only | Not needed: after one use it is dead | Always tied to PKCE |
@@ -224,7 +230,7 @@ sequenceDiagram
 | **Refresh token** | The authorisation server only | Entra: up to 90 days without use for most clients. 24 hours for SPA redirect URIs. Check the docs | Yes: revoke the user's sessions, reset the password or disable the account | Kept on the server in the BFF. Replaced on every use where supported |
 | **Managed identity token** | The target Azure resource | Longer than user tokens, and the platform caches it. Check the current docs | If you remove the role assignment, the change can take time because of caching | Ask for one per resource. In your own code, never cache it longer than `expires_on` |
 | **Federated assertion** (GitHub OIDC token) | Entra, once | Minutes | Not needed | Subject fixed to one repository, branch or environment |
-| **BFF session cookie** | The BFF only | VaultPay's choice: 8 hours at most, 30 minutes without use | Yes: delete the session on the server | `__Host-` prefix, `HttpOnly`, `Secure`, `SameSite=Lax` |
+| **BFF session cookie** | The BFF only | VaultPay's choice: 12 hours at most. Without use: 8 hours for merchants, 30 minutes for admin tools | Yes: delete the session on the server | `__Host-` prefix, `HttpOnly`, `Secure`, `SameSite=Strict` (`Lax` for server-rendered pages) |
 
 This is the life of an access and refresh token pair at VaultPay:
 
@@ -246,7 +252,7 @@ stateDiagram-v2
 
 ## JWT validation checklist
 
-Every service that accepts a JWT runs every line of this list, in this order. Use a library that does the checks for you. Then compare its settings with the list.
+Every service that accepts a JWT runs every line of this list, in this order. Use a library that does the checks for you. Then compare its settings with the list. For example, a token for Microsoft Graph is real and correctly signed, and it must still fail at point 6.
 
 1. **Reject anything that is not a correct JWS** (signed token). It has three base64url parts. Reject `alg: none` and anything not signed.
 2. **Allow only the algorithms you list.** Entra signs with RS256. Never let the token's header choose the type of algorithm. That is how the HS256 and RS256 key confusion attack happens.
@@ -254,7 +260,7 @@ Every service that accepts a JWT runs every line of this list, in this order. Us
 4. **Verify the signature.**
 5. **Check `iss` (issuer) exactly.** For a single-tenant app it is one value. For multi-tenant, validate the issuer *pattern*. Then check `tid` (tenant ID) against your list of allowed customer tenants.
 6. **Check `aud`.** It must be *your* API's client ID or application ID URI. A valid token for another API is not valid for yours.
-7. **Check `exp` and `nbf` (not before),** and allow a small clock difference (five minutes at most).
+7. **Check `exp` and `nbf` (not before),** and allow a small clock difference (five minutes at most; VaultPay allows two).
 8. **Check that it is an access token, not an ID token.** ID tokens have your *client* as their audience. They must never allow an API call. RFC 9068 tokens have `typ: at+jwt`. Entra uses its own claims for this, so check the docs.
 9. **Keep delegated tokens and app-only tokens separate.** Delegated (for a user) tokens have `scp` (scopes). App-only tokens have `roles` and no user. An endpoint usually accepts one type, not both.
 10. **Check scopes or app roles** for the action.
@@ -328,6 +334,8 @@ app.MapGet("/api/v1/invoices/{id}", async (string id, ClaimsPrincipal user, Invo
 
 ## Entra ID vs External ID quick table
 
+Ask who pays their salary. For example, Rekha works for VaultPay, so she signs in on the left. The owner of a café is a customer, and signs in at the external tenant.
+
 | Question | Workforce tenant (Microsoft Entra ID) | External tenant (Microsoft Entra External ID) | Azure AD B2C |
 |---|---|---|---|
 | **Who signs in** | Employees, plus partners as B2B guests | Customers and business customers: VaultPay's merchants | Customers, on existing B2C tenants |
@@ -348,6 +356,8 @@ Two related retirements are useful to know for interviews:
 > 🔗 **Deep dive:** [Design Patterns Ch 12 · Pattern: Federated Identity](#dp-ops-security/h-pattern-federated-identity) explains the pattern of trusting partner and customer identity providers. [Chapter 3](#sec-entra-authz) covers tenant design, multi-tenant validation and VaultPay's split.
 
 ## RBAC, ABAC or ReBAC: the chooser
+
+Listen to the words of the rule. For example, "approvers may approve" is a role. "Up to their limit" is an attribute. "The invoices that you shared with me" is a relationship.
 
 | Model | The question it answers | VaultPay example | Where it lives on Azure | Breaks down when |
 |---|---|---|---|---|
@@ -395,6 +405,8 @@ This is a filled-in VaultPay role table. Copy this shape:
 
 ## Managed identity: system-assigned or user-assigned
 
+You see the difference when you delete something. For example, delete a virtual machine, and its system-assigned identity goes too. A user-assigned one stays until somebody cleans up.
+
 | Question | System-assigned | User-assigned |
 |---|---|---|
 | **Lifecycle** | Created and deleted with the resource | A separate Azure resource. It can live longer than the things that use it |
@@ -437,7 +449,7 @@ New key vaults made with control-plane API version 2026-02-01 or later use **Azu
 
 ## Zero Trust principles mapped to Azure controls
 
-Microsoft's Zero Trust model has three principles. Each one becomes real controls that you can show to an auditor.
+Microsoft's Zero Trust model has three principles. Each one becomes real controls that you can show to an auditor. For example, "assume breach" asks: if somebody takes over the receipts service tonight, can they reach the payouts?
 
 | Principle | What it means at VaultPay | Azure and Entra controls | Evidence an auditor can test |
 |---|---|---|---|
@@ -500,7 +512,7 @@ STRIDE names six types of threat. Each one breaks a security property that you w
 | **D** | Denial of service | Availability | Can someone use up a resource or a business process? | Rate limits, quotas, timeouts, WAF, autoscale limits |
 | **E** | Elevation of privilege | Authorisation | Can someone do something their role shouldn't allow? | Least privilege, function-level checks, no admin by default, PIM |
 
-This table shows which threats apply to each part of a data flow diagram (DFD):
+Go through your data flow diagram (DFD) part by part. A process can have all six problems, a user or a partner only two:
 
 | DFD element | S | T | R | I | D | E |
 |---|---|---|---|---|---|---|
@@ -601,6 +613,8 @@ The release candidate (near-final version) was shown in November 2025. Check owa
 
 ### OWASP API Security Top 10 2023
 
+VaultPay met the first row in week 1, with the invoice of the dental practice.
+
 | # | Category | One line | The fix | Chapter |
 |---|---|---|---|---|
 | API1 | Broken Object Level Authorization (BOLA) | Change the ID and get another person's object: VaultPay's week-1 invoice leak | Limit every query by the caller's tenant or ownership. IDs that are hard to guess, as a second layer | [Ch 7](#sec-owasp-web-api) |
@@ -655,7 +669,7 @@ quadrantChart
 
 ## Password storage settings
 
-The best way to store passwords is to **not store them**: VaultPay's merchants and staff sign in through Entra and External ID. But the month-5 pen test found MD5 hashes in an old table for a reporting portal. So here are the rules.
+The best way to store passwords is to **not store them**: VaultPay's merchants and staff sign in through Entra and External ID. But the month-5 pen test found MD5 hashes in an old table for a reporting portal. So here are the rules. Take the first row that you're allowed to use. For example, if a contract asks for FIPS-140, you land at PBKDF2.
 
 | Algorithm | Minimum settings (OWASP Password Storage Cheat Sheet) | Use it when |
 |---|---|---|
@@ -690,7 +704,7 @@ To move VaultPay's MD5 table without resetting everyone's password:
 
 ## Security headers checklist
 
-Set these at the edge or in shared middleware, so that no service can forget them. Test with a scanner in CI.
+Set these at the edge or in shared middleware, so that no service can forget them. Test with a scanner in CI. For example, `no-store` matters on a shared computer: the next person can't press Back and read an invoice.
 
 | Header | VaultPay value | Why |
 |---|---|---|
@@ -703,7 +717,7 @@ Set these at the edge or in shared middleware, so that no service can forget the
 | `Cross-Origin-Opener-Policy` | `same-origin` | Isolates your window from cross-origin pop-ups |
 | `Cross-Origin-Resource-Policy` | `same-origin` on API responses | Stops other sites embedding your responses |
 | `Cache-Control` | `no-store` on signed-in responses | Keeps invoices out of shared caches and the back button |
-| `Set-Cookie` (session) | `__Host-session=...; Path=/; Secure; HttpOnly; SameSite=Lax` | No JavaScript access, HTTPS only, bound to the host, limited cross-site sending |
+| `Set-Cookie` (session) | `__Host-vp-session=...; Path=/; Secure; HttpOnly; SameSite=Strict` | No JavaScript access, HTTPS only, bound to the host, limited cross-site sending |
 | `Access-Control-Allow-Origin` | An explicit list of VaultPay origins; never `*` on credentialed endpoints | The month-5 CORS wildcard finding |
 | `X-XSS-Protection` | `0`, or leave it out | Modern browsers removed this old filter, and it could be abused. CSP replaces it |
 | `Server`, `X-Powered-By` | Removed | They give attackers free information about your system |

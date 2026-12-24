@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Twenty-two applied security and identity questions, from PKCE mechanics, native-app sign-in and the BFF token handler to On-Behalf-Of, Entra External ID, multi-tenant tid validation, Conditional Access, managed identity, workload identity federation, Key Vault, BOLA, BFLA, mass assignment, SSRF to IMDS, JWT validation pitfalls, CSP, APIM rate limiting and STRIDE, each with a VaultPay answer and CISO follow-ups.
 ---
 
-This page has twenty-two practical interview questions about security and identity. They cover sign-in flows, Microsoft Entra, managed identity and common API bugs. Use it once you're comfortable with the basics.
+BOLA and BFLA. Say both of them quickly, and you hear almost the same word. Mix them up in an interview, and the next question gets much harder. After this page, you can answer twenty-two practical questions about sign-in, Microsoft Entra, managed identity and API bugs. You can also say exactly where similar words differ.
 
 ## Learning objectives
 
@@ -43,6 +43,8 @@ The questions cover:
 | **Standards knowledge** | You quote RFC 9700, RFC 10017 and OWASP API Top 10 2023 correctly, and know OAuth 2.1 is still a draft. |
 | **Platform depth** | You know the Entra, Azure.Identity, Key Vault and APIM settings, and say which ones change often. |
 | **Right size** | You do not reach for mTLS or a service mesh when a managed identity and a narrow role are enough. |
+
+For example, "we'd put a gateway in front" is a product. "The gateway can't know whose invoice it is" is a boundary. The second sentence scores.
 
 ### The answer framework
 
@@ -804,6 +806,10 @@ So you must also check the **tenant**. Compare the `tid` claim (and the issuer, 
 Without this, anyone who creates a free Entra tenant can sign in to your app. If your permission checks trust roles or emails from the token, they may reach other customers' data.
 
 **Full answer:**
+
+*"The token is signed by Microsoft. Do we trust it?"* asks the interviewer.
+
+*"I trust that it's real,"* says the candidate. *"I don't know yet if it's from one of our customers."*
 
 **VaultPay's month-1 crisis:** finance teams at large merchants sign in to the merchant console with their **own company Entra accounts**, through a multi-tenant app registration. The console checked the signature, issuer format and audience. Then it found the merchant by the **email domain** in the `email` claim.
 
@@ -1622,6 +1628,10 @@ The fix is **deny by default** on every endpoint and HTTP method. Check roles ba
 
 **Full answer:**
 
+*"The merchant only changed their own limit. So is that BOLA?"* asks the interviewer.
+
+*"No, the object is right,"* says the candidate. *"The action is wrong. A merchant should never set a limit. That's BFLA."*
+
 **VaultPay's month-5 example:** the merchant API had `GET /v2/merchants/{id}/limits` for merchants (read your own payout limit). The same controller had `PUT /v2/merchants/{id}/limits`, meant only for the risk team. The permission attribute was on the `GET` method but not on the `PUT`.
 
 A merchant admin could raise their own instant payout limit. It was not BOLA (they could only change **their own** merchant), which is why record checks alone do not protect you.
@@ -2132,7 +2142,7 @@ So can DOM XSS that reuses trusted scripts, and bugs in the app's own trusted co
 - **Azure API Management** policies for limits per **client**, per **merchant** and per **user**. Use `rate-limit-by-key` for short bursts and `quota-by-key` for daily or monthly totals. Key them on a claim from the **checked** token. Return **429** with `Retry-After` (when to try again).
 - **Limits inside the service** for costly or sensitive operations (payouts, sending one-time codes, sign-in).
 
-This covers OWASP API **API4 Unrestricted Resource Consumption** and **API6 Unrestricted Access to Sensitive Business Flows**. Limits are a business decision as much as a technical one. They belong in the API product definition.
+This covers OWASP API **API4 Unrestricted Resource Consumption** and **API6 Unrestricted Access to Sensitive Business Flows**. Limits are a business decision as much as a technical one. For example, a merchant who pays 300 people on the last day of the month isn't an attack. They belong in the API product definition.
 
 **Full answer:**
 

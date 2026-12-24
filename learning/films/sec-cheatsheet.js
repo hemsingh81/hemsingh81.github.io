@@ -1,32 +1,39 @@
 LabFilm.kit("sec-cheatsheet", `
 # sec-cheatsheet | 🥖 | The night baker / with a borrowed key
 @title 🥖 🔑
-- The baker comes at night. Whose key does he use? Yours, or his own? {hop 2}
-@stall
-r: At VaultPay, a small program pays the shops every night. {sign 🌙 Payout job}
-r: It must open a locked door. But no person sits at the screen. {sign 🌙 Nobody at the screen}
-j: Easy. Give it my password!
-r: Then one day you change your password, and nobody gets paid.
-p: My night baker has his own key. If he leaves, I cancel only that one. {table 🥖🔑}
-@place +📱 Which app? | +🧑 A person? | +🤫 Keeps secrets?
-- First: what kind of app is it? A website, a phone, a program? {show 1}
-- Second: is a person there to sign in? {show 2}
-- Third: can this app keep a secret? A page in a browser can't. {show 3}
-@map a 🧑 Person > b 📱 App ; c 🌙 Night job > d 🗄️ Data
-- A person signs in, and the app gets a short code. It swaps the code for a key. {a>b short code} {hot b}
-- The night job has no person. So it signs in as itself. {c>d its own name} {ok d}
+- The baker comes while you sleep. Whose key does he use? {hop 2}
+@compare 🧑 Somebody is there | 🌙 Nobody is there
+- A merchant opens the app, and signs in. There's a person. {left A merchant} {left Signs in, with a proof}
+- The payout job runs at night. No person, no screen. {right The payout job} {right No person, no screen}
+- Both need a key. But not the same one. {hot right}
+@scene office | Amit, backend developer ; Vivek, identity engineer
+- Ten minutes before the design review. {sign ⏱️ 10 minutes left}
+Amit: The payout job needs a way in. Can it take my password?
+Vivek: And when you change your password?
+Amit: Then the job stands outside. And no shop gets its money! {dark}
 @decide The payout job needs a way in | 🌙
 - Now you. The job runs on Azure, at night, alone. How does it sign in?
-A With somebody's password = It works until that person leaves. C is better: the job has its own name.
-B With a secret in a file = Files get copied, and secrets run out. C is better: there's no secret to lose.
-C* With its own managed identity = Good choice! Azure looks after this identity. There's no password to store.
-@compare 🔑 Its own identity | 🧾 It costs
-- Nothing to hide, and you can take back one key alone. {left No password to store} {left Easy to take back}
-- But you must give each one its rights, and clean up old ones. {right Rights for each one} {right Clean up old ones}
-- Ask who is at the door. Then choose the key. {rule Ask who is at the door. | Then choose the key.}
+A With a password in a file = Files get copied, and nobody notices. B is better: there's no password to lose.
+B* With its own managed identity = Good choice! Azure looks after this identity. There's no password to store.
+C Somebody gets up every night = Safe, but very tired. B is better: the job signs in as itself.
+@stall
+p: My night baker has his own key. If he leaves, I cancel only that one. {table 🥖🔑}
+j: And your key?
+p: That one sleeps under my pillow.
+@map a 🌙 Night job > b ☁️ Azure > c 🗄️ Data
+- The job asks Azure for a token. Azure knows this job. {a>b who am I?} {hot b}
+- With it, the job opens only its own door. {a>c 🎟️} {ok c}
+- Somebody must give each one its rights, and clean up the old ones. {cool b} {sign Rights in, old ones out}
+@place +📱 Which app? | +🧑 A person? | +🤫 Keeps secrets?
+- So three questions choose the key. What kind of app is it? {show 1}
+- Is a person there? And can the app keep a secret? {show 2} {show 3}
+- The answers show you the right key. {rule Ask who is at the door. | Then choose the key.}
+@scene home night | Amit, backend developer
+- In the middle of the night, the shops get their money. {sign 🪙 Payouts done}
+- And Amit's phone stays quiet. {look amit}
 @lesson 🥖 | Is a person there? | Can it keep a secret? | Everyone has their own key
 r: First ask if a person is there.
-j: Then ask if it can keep a secret. And my password stays with me!
-p: Good. The baker has his own key, and I can sleep! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: Then ask if it can keep a secret.
+p: And the baker? He has his own key, and I have my sleep! {hop thing}
+- On the page, every kind of app has one row. Find yours before the review starts.
 `);

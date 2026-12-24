@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How to split workforce and customer identity between Microsoft Entra ID and Entra External ID, how app registrations, service principals, consent, scopes, app roles and groups really work, why a multi-tenant API must check the tid claim, how Conditional Access, phishing-resistant MFA and CAE harden sign-in, and how to answer "can this user see this invoice" with RBAC, ABAC and ReBAC in .NET.
 ---
 
-This chapter is about who your users are and what they may do. You'll learn how Microsoft Entra handles staff, customers and apps. It matters, because a correct sign-in can still give a person access to the wrong data.
+"The sign-in was correct." Everybody in the security review nods, because it's true. Then Sanjay asks what this person could see afterwards, and nobody nods any more. After this chapter, you can give staff and customers the right directories in Microsoft Entra, and decide who may open which invoice.
 
 ## Learning objectives
 
@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 Authentication (checking identity) tells you **who** is calling. After that comes **authorisation** (deciding what they may do).
 
-It decides what this person may do to this one record. The answer depends on their organisation and their device. This chapter shows how Microsoft Entra handles both, and the design choices between them.
+It decides what this person may do to this one record. For example, a café's bookkeeper may open the café's invoices, but not those of the dental practice next door. The answer depends on their organisation and their device. This chapter shows how Microsoft Entra handles both, and the design choices between them.
 
 - **Two kinds of people, two kinds of tenant (a separate directory).** Staff, contractors and auditors live in a **workforce tenant** (Microsoft Entra ID). Merchants and their employees live in an **external tenant** (Microsoft Entra External ID). This is for customer identity (CIAM). It replaces **Azure AD B2C**. B2C reached **end of sale for new customers on 1 May 2025**. It is supported until **at least May 2030**, with no new features. Never put customers in the workforce directory.
 - **An app registration is a blueprint. An enterprise app is the building.** The **application object** exists once, in its home tenant. Every tenant that uses the app gets a **service principal** (the local copy of the app). The portal calls it an "enterprise application". Consent, user assignment, Conditional Access and role assignments live there.
@@ -54,7 +54,7 @@ It decides what this person may do to this one record. The answer depends on the
 
 ## The breach or audit failure
 
-This story shows how access goes wrong when identity is not designed on purpose. It sets the problems this chapter fixes.
+One week, four surprises. Nobody did anything foolish. Every shortcut made sense on the day somebody took it.
 
 ### Month 1, Monday 09:20: the merchant in the people picker
 
@@ -115,7 +115,7 @@ Also, staff tokens include a `groups` claim. One support engineer is in 260 grou
 
 So their token contains **no group IDs at all**. It only has a pointer that tells the app to ask Microsoft Graph (the directory API). The admin app does not follow the pointer.
 
-For three months, the app treated that engineer as having no group permissions. The engineer kept asking colleagues to do things for them.
+For three months, the app treated that engineer as having no group permissions. "Could you open this ticket for me? My screen is empty again," the engineer asked a colleague, week after week. Nobody thought of a security problem. They thought of a slow laptop.
 
 ### Thursday: the question the roles can't answer
 
@@ -160,7 +160,7 @@ flowchart LR
 
 ## The protocol and mechanism, step by step
 
-This section explains tenants, apps, consent, sign-in rules and authorisation models, one at a time.
+Keep one question in mind on the way: who decides here, Entra or your own code?
 
 > [!IMPORTANT]
 > A multi-tenant API must check the `tid` claim against its own customer list. A valid signature is not enough.
@@ -171,13 +171,17 @@ A **tenant** is your own separate instance of Microsoft Entra. It is one directo
 
 Think of it as a walled city. Everyone inside is a citizen with a passport from that city. The `tid` claim in their tokens is the city's name. Visitors from other cities can come in as **guests** (B2B collaboration), but they keep their home passport.
 
+"So it's like a department," says Rekha. "Finance, support, merchants."
+
+"Departments live behind the same wall," says Vivek. "That's our trouble today. The merchants need a wall of their own."
+
 Three facts matter for architecture:
 
 1. **The tenant is the security boundary for identity.** All these apply per tenant. They are Conditional Access, authentication methods, consent policy and Privileged Identity Management (PIM, temporary admin rights). Sign-in logs and directory roles are also per tenant.
 2. **Azure subscriptions trust exactly one tenant.** Your Azure RBAC role assignments are for principals (users or apps) in that tenant. [Billing, tenant and identity](#az-hierarchy-alz/h-billing-tenant-and-identity), in the Azure Infrastructure track, covers how tenants, billing and management groups relate.
 3. **Members see more than guests.** By default, member users can read a lot of the directory. Guests can read less. Customer accounts should be neither in your workforce tenant.
 
-The walled city picture has one limit. Real cities share roads and trade freely. Entra tenants share nothing by default. Every link between them is a clear decision that an auditor can see. Examples are a guest invitation, a multi-tenant consent or a cross-tenant access setting. That is exactly what you want.
+The walled city picture has one limit. Real cities share roads and trade freely. Entra tenants share nothing by default. Every link between them is a clear decision that an auditor can see: a guest invitation, a multi-tenant consent or a cross-tenant access setting. For example, Rekha can ask who invited the outside auditor, and there's a name and a date.
 
 #### Worked example: Rekha's export, after the split
 
@@ -1054,12 +1058,16 @@ mindmap
 
 ## Boundaries, trade-offs and traps
 
-Here you learn when each model fits and which shortcuts create security holes.
+Each model costs something. So first ask what you really need, then what it costs.
 
 > [!TIP]
 > Try a new Conditional Access policy in report-only mode first. You can see who it would block before it blocks them.
 
 ### When to use it
+
+"Three directories for one company?" asks Rajesh. "Who pays for that?"
+
+"We do," says Vivek. "Each one needs its own admins, logs and emergency accounts. But today the auditor must look past 40,900 customers to find 380 staff. We pay for that too, every year."
 
 - **Workforce tenant (Entra ID)** for anyone on VaultPay's payroll or under contract. Also for partners who need to work *inside* VaultPay's tools (auditors, pen testers), as B2B guests with access reviews and an end date. Compliance reasons: SOC 2 CC6 logical access, and PCI DSS requirements 7 and 8 for anyone who touches the cardholder data environment.
 - **External tenant (Entra External ID)** for every merchant user signing in to VaultPay products. Trust boundary: these users are customers, not staff. They never see the staff directory.
@@ -1068,6 +1076,14 @@ Here you learn when each model fits and which shortcuts create security holes.
 - **Phishing-resistant MFA** for every privileged role, every production management plane, and every staff member who can move money or change payout details.
 
 ### When NOT to use it
+
+Anjali likes the graph so much that she wants it everywhere. "Then we can delete all 212 roles!"
+
+"And who may restart a failed export?" you ask.
+
+"An admin."
+
+"That's one role. You don't need a graph to find it."
 
 - **Do not put customers in the workforce tenant**, as members or as guests, "just for now". It is the hardest identity mistake to undo.
 - **Do not start new CIAM work on Azure AD B2C.** End of sale was 1 May 2025. Existing tenants are supported to at least May 2030. That gives you time to migrate, not a reason to build more.
@@ -1078,17 +1094,23 @@ Here you learn when each model fits and which shortcuts create security holes.
 
 ### Hard boundaries and security traps
 
+"The library checks the token for us," says Anjali. "What's left?"
+
+"Everything that the library can't know," says Vivek. "It has never seen our customer list."
+
+Most points below are of this kind: the token is real, and the answer is still no.
+
 - **`tid` not checked.** For multi-tenant apps, the library's issuer check proves the token is consistent. It does not prove the tenant is yours. Check `tid` against your registry on every request (cache it).
 - **Authorising on `email` or `upn`.** They can change, are sometimes unverified, and any tenant's admin can set them. Use `tid` + `oid`. Linking accounts by email across identity providers is a known way to take over accounts.
 - **Treating `scp` as user permission.** A scope limits the client app. The user check is a separate step.
 - **Accepting tokens meant for another API.** Always check that `aud` equals your API's app ID URI or client ID. A Graph token sent to your API must fail.
-- **App-only tokens on user endpoints.** A background service with an application permission may call an endpoint written for users. It has no `oid` of a *user*, so code that expects one may skip checks. For each endpoint, clearly require either `scp` or a specific app role.
+- **App-only tokens on user endpoints.** A background service with an application permission may call an endpoint written for users. It has no `oid` of a *user*, so code that expects one may skip checks. For example, a nightly export job has no person behind it. For each endpoint, clearly require either `scp` or a specific app role.
 - **Group overage.** Code that reads only the `groups` claim silently treats users with more than 200 groups as having none. Prefer app roles. If you cannot, handle overage and fail closed.
 - **Token bloat.** Large tokens break proxies and fill logs. Prefer roles to groups. Add optional claims only when needed.
 - **Broad RBAC.** A developer with "Contributor at subscription", or the identity team using "Global Administrator" every day, turns one phished session into a breach. Use PIM for short-term extra rights. The Azure side is in [PIM: Owner on request, not on payroll](#az-governance-policy/h-pim-owner-on-request-not-on-payroll).
 - **Consent phishing.** MFA does not stop a user from giving a bad app access. Limit user consent and use the admin consent workflow.
 - **CAE assumptions.** CAE does not cover guests. It supports only IP-based named locations. It applies only to resources that implement it. Your own APIs do not automatically get Entra's critical events.
-- **Returning 403 or 404.** For object-level refusal, 404 avoids confirming that INV-88231 exists at another merchant. Be consistent, and log the real reason.
+- **Returning 403 or 404.** For object-level refusal, 404 avoids confirming that INV-88231 exists at another merchant. Be consistent, and log the real reason. For example, the screen says "not found", and the log says "other merchant".
 - **ReBAC "new enemy" problem.** If a share is removed and an old replica still says yes, you have leaked data. For checks where revocation matters, use your ReBAC system's consistency tokens (Zanzibar's "zookies", or similar; check your product's docs).
 
 > **How to choose:**
@@ -1150,6 +1172,8 @@ For every API that accepts tokens from more than one tenant. Tick each item in c
 
 This matrix is the agreement between product, security and Anjali's team. App roles are the columns. Conditions and relationships are written out.
 
+"Where do I find 'it depends'?" asks Meera. "In the last column," says Anjali. "That's the one that we never wrote down before."
+
 | Action on an invoice | Merchant.Viewer | Merchant.Admin | Invoices.Approver | Accountant (ReBAC) | Support.Agent | Conditions (ABAC) |
 |---|---|---|---|---|---|---|
 | List own merchant's invoices | Yes | Yes | Yes | Only ledgers covered by an active engagement | Only with an open, approved support case | `tid` maps to the invoice's merchant, or relationship exists |
@@ -1160,6 +1184,8 @@ This matrix is the agreement between product, security and Anjali's team. App ro
 | Delete | No | Draft only | No | No | No | `status == draft` |
 
 ### Template 4: Conditional Access baseline (staff)
+
+Read the notes on the right before you switch anything on. For example, CA03 only watches for its first week. Nobody is blocked, but you already see who would be.
 
 | # | Name | Users | Target resources | Conditions | Grant or session | Notes |
 |---|---|---|---|---|---|---|
@@ -1193,7 +1219,7 @@ The full STRIDE method (a way to list threats) is in [Chapter 6](#sec-threat-mod
 
 ## Microsoft Entra and Azure implementation
 
-This section shows the set-up in Entra and the authorisation code in .NET.
+First comes the set-up in Entra, then the authorisation code in .NET.
 
 The code below is for .NET 8 or later with **Microsoft.Identity.Web 4.x** (the current major version at the time of writing). Check property names marked "shape only" against the current docs.
 
@@ -1687,6 +1713,8 @@ When the payout API needs that context, it returns a claims challenge asking for
 
 ### Security checklist
 
+"Don't bring me ticks," says Rekha. "Bring me something to look at for each tick." For example, for the exclusion groups she wants an export with an owner and an end date on every line.
+
 - [ ] Staff, customers and app publishing are in separate tenants. There are no customer accounts in the workforce tenant.
 - [ ] No new CIAM work on Azure AD B2C. Any B2C tenant has a migration plan with dates.
 - [ ] Every multi-tenant API checks `tid` against a registry of active customers, and caches the check.
@@ -1705,7 +1733,7 @@ When the payout API needs that context, it returns a claims challenge asking for
 
 ## War stories
 
-These short stories show how app ownership, roles and policies go wrong. Read the lesson after each one.
+Three small decisions: two became expensive, and one saved a weekend. Guess the lesson before you read it.
 
 > **War story:** *The admin who left, and the app that stayed.* An engineer at a mid-sized SaaS company registered a multi-tenant integration app in the workforce tenant. They added a client secret "for testing". A year later they left the company. Their account was disabled. But the app registration, its secret and its consents in 60 customer tenants were not, because nobody else was an owner. An internal audit found the secret in an old CI variable. **Lesson:** app registrations need at least two owners, owner reviews when people leave, and no secrets. Disabling a user does not disable what they built.
 

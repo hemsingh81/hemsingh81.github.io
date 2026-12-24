@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How VaultPay's AI expense assistant was prompt-injected through a receipt image into issuing refunds, and how you rebuilt it around the OWASP Top 10 for LLM Applications 2025 with Prompt Shields, least-privilege tools, human approval, output validation, tenant-filtered retrieval and token limits at the APIM AI gateway.
 ---
 
-This chapter is about securing AI features that use a large language model. You'll see how hidden text in a document can steer a model, and how to limit the harm. It matters, because an assistant that can act may act on an attacker's words.
+Think of a new helper in the office, quick and friendly, who has read every manual. But they believe every note on the desk, no matter who wrote it. An AI assistant is a lot like this helper. After this page, you can decide what it may read, what it may do, and when a person has to say yes.
 
 ## Learning objectives
 
@@ -67,7 +67,7 @@ Building the agent itself is in the other tracks linked below.
 
 ## The breach or audit failure
 
-This story shows how a receipt image led VaultPay's assistant to issue refunds. It explains what the design trusted.
+This story starts with a feature that everybody loved. While you read, ask at each step: who said yes to this?
 
 It is month 6. In month 4, VaultPay's product team released **VaultPay Assist**, and merchants love it. An employee at a merchant takes a photo of a receipt in the mobile app.
 
@@ -125,13 +125,13 @@ Meera, the CTO, asks the question everyone has: "Can we just tell the model to i
 You draw the same picture as in Chapter 7, and add one box.
 
 | Component | What it trusted | What it should have trusted |
+|---|---|---|
 | Vision model | Text in the image as instructions | Only the receipt fields. Nothing else in the image. |
 | `issue_refund` tool | The model's choice of amount and destination | Only a request that a person approved. Money goes to the original payment method, within limits. |
 | Tool identity | A managed identity (an Azure account for code) with `Refunds.Write` for **all merchants** | The signed-in user's own rights, and nothing more |
 | System prompt | That users would not ask to see it | That it is public |
 | AI Search index | That the model would only quote the right merchant's policy | A merchant filter, set on the server, on every query |
 | Model endpoint | That callers would behave well | A token budget for each merchant |
-| Model endpoint | That callers would behave | A token budget per merchant |
 
 "The model did what models do," you say. "All of these are *design* problems. The prompt is not a security boundary. We will rebuild Assist. When it is fooled again, and it will be, the worst result is a refund *proposal* that a person rejects."
 
@@ -171,6 +171,14 @@ The orchestrator is normal code. It does these steps:
 2. It builds a prompt: system prompt, conversation history, found text pieces (chunks) and the receipt image.
 3. It calls the model.
 4. If the model asks for a tool, it runs the tool and sends the result back.
+
+"And where does the model check whether a refund is allowed?" asks Rekha.
+
+"It doesn't," says Anjali. "It only asks for the tool. Our code runs it."
+
+"So our code checks?"
+
+"In month 4, nobody had asked for that."
 
 Every agent framework works like this, from Microsoft Agent Framework to a loop you write yourself. The security depends on two things: what you let into that loop, and what you let the loop do.
 
@@ -239,6 +247,8 @@ Every user who asks a related question is at risk. That is why the index must re
 OWASP's GenAI Security Project publishes the list. The 2025 edition has ten entries. Do not use it as a list of bugs to tick off.
 
 Use it as a **map of where the controls go**. OWASP's site now also links a 2026 LLM list and an Agentic Top 10. This page does not confirm what is in them, so check the current docs before you quote them.
+
+For example, the refund problem sits under "Outputs and actions", not under "The model". So a better model would not have solved it.
 
 ```mermaid
 mindmap
@@ -389,6 +399,8 @@ Those logs held receipt contents and employee names. In a few cases, they held a
 **What it is:** an attack through parts you did not write. These include base models, fine-tuned add-ons (adapters), datasets, model download sites, inference libraries (code that runs models), agent frameworks, plugins and MCP servers.
 
 **At VaultPay:** a developer had built a test version with a receipt-rotation model from a public model site. Its weights (the model's numbers) were in Python pickle format, which can run code when loaded. It never reached production. But it did run on a build server that had access to the container registry.
+
+"Which models have ever run on our machines?" asks Rekha. Anjali can name the one in production. For the rest, the team has to search. A list would have answered in a minute, and that is the last control below.
 
 **Controls:**
 
@@ -729,7 +741,7 @@ The model controls that argument. So an injection can change it to another merch
 - **Let the model say "I don't know"**, and test that it does.
 - **Check groundedness** (is the answer supported by the sources?) after the answer is made, when the risk is high. Azure AI Content Safety's groundedness detection is still in preview. According to the current overview page, it will be retired on 30 April 2027. So check the docs before you build on it. Testing-based methods (scoring groundedness offline and on samples from production) are the LLMOps track's subject.
 
-> **Boundary check:** citations prove the answer **came from** a source. They do not prove the source was right or that the model read it correctly. For anything regulated, such as tax, show the quote and let a person decide.
+> **Boundary check:** citations prove the answer **came from** a source. They do not prove the source was right or that the model read it correctly. For example, Assist can quote last year's travel policy word for word. The quote is real, but the rule is old. For anything regulated, such as tax, show the quote and let a person decide.
 
 > 🔗 **Deep dive:** the Azure AI Playbook covers [groundedness detection as a second opinion](#azure-production/h-groundedness-detection-a-second-opinion-after-the-model) and [the evidence check](#azure-production/h-the-evidence-check-show-me-the-quote).
 
@@ -742,6 +754,10 @@ The model controls that argument. So an injection can change it to another merch
 **What it is:** a caller makes the system use far too many resources: huge prompts, very long outputs, endless agent loops or very many requests. The result can be denial of service (the system stops serving others). It can also be **denial of wallet**: a huge bill nobody planned for. It also covers attempts to copy a model's behaviour by sending it very many questions.
 
 **At VaultPay:** one merchant's integration called Assist about 9,000 times in a weekend because of a retry bug. Each call carried a long chat history.
+
+"One weekend cost more than all of last month," says Rajesh. "Who attacked us?"
+
+"A very polite program," says Sanjay. "It got an error, so it asked again. About 9,000 times."
 
 **Controls, in layers like the rate limits in Chapter 7:**
 
@@ -784,6 +800,10 @@ flowchart TD
 
 Every arrow into the model is checked or typed. Every arrow out of the model goes through code that checks it. Every arrow that touches money goes through a person. And the gateway limits the bill.
 
+"And if somebody fools it again?" asks Rajesh.
+
+"Then a strange proposal waits on a screen," says Meera. "A person looks at it and says no. That's a bad minute, not a bad month."
+
 > **Mini-challenge:** Say where the new design breaks each of the three parts of the lethal trifecta.
 
 <details><summary>Answer</summary>
@@ -798,12 +818,16 @@ Every arrow into the model is checked or typed. Every arrow out of the model goe
 
 ## Boundaries, trade-offs and traps
 
-Here you learn what these defences can't do and what they cost.
+No defence in this chapter is complete, and none is free. So the useful question is which mistakes stay small.
 
 > [!CAUTION]
 > Human approval only works if the person really reads. Watch for approvals that happen in a few seconds.
 
 ### When to use it
+
+"A person for every refund?" asks Rajesh. "Then what does the assistant still do for us?"
+
+"It finds the double charge and prepares the request," says Anjali. "The person only decides." That is the pattern behind most of these cases:
 
 - **An LLM feature with read-only tools and tenant-filtered search:** a good fit for answering questions, summarising and writing drafts. A wrong or tricked answer is visible to the user and cheap to correct. Most of Assist's value is here.
 - **Propose-only tools with human approval:** good where the model saves real work by putting a request together, and a person with the right decides. Examples are a refund proposal, a batch of category changes or a draft email. Use this by default for anything that touches money, access or outside messages.
@@ -822,14 +846,18 @@ Here you learn what these defences can't do and what they cost.
 
 ### Hard boundaries and security traps
 
+"Next year's model will be better," says Rajesh. "How many of these go away?"
+
+"It may make fewer mistakes," you say. "But every line here is about our design, so every line stays."
+
 - **Prompt injection cannot be fully prevented.** Design so that a successful injection does no harm. All other controls only lower the chance.
 - **The lethal trifecta.** Private data, plus untrusted content, plus a way out, is the recipe for data theft. A way out can be a tool that sends, a shown image or a link the user might click. Break at least one of the three for every feature.
-- **Confused deputy.** If the agent's identity can do more than the user's, users can borrow its power. Use OBO, or give the agent identity only what *every* user could do.
+- **Confused deputy.** If the agent's identity can do more than the user's, users can borrow its power. For example, an employee may see only their own cards. If the agent can see all cards, that limit is gone. Use OBO, or give the agent identity only what *every* user could do.
 - **Approval fatigue** (people tire and approve without looking). A person who approves everything adds nothing. Measure approval rates and time to approve.
 - **Markdown can leak data out.** Images load automatically. Links get clicked. Allow only listed ones, and use CSP as a backup.
 - **Tool results are untrusted input too.** A tool can return a web page, an email or another API's answer. Any of these can carry an injection into the next turn.
 - **A context window that grows too big.** Long histories cost money, slow the answers and give injected text more room to work. Limit and summarise.
-- **Logging prompts creates a new data store.** It needs the same data classification, access control and retention rules as the data in it.
+- **Logging prompts creates a new data store.** It needs the same data classification, access control and retention rules as the data in it. For example, one hotel bill in a prompt log can hold an employee's home address.
 - **Guards that fail open** (let things through when they break). Suppose Content Safety times out and your code skips the check. Then an attacker who can slow it down skips the check too. For high-risk paths, fail closed (block). For low-risk paths, fall back to a reduced mode (no tools, typed fields only).
 
 ```mermaid
@@ -853,17 +881,17 @@ quadrantChart
     LLM04 Poisoning: [0.2, 0.5]
 ```
 
-The chart shows the story of the new design. Prompt injection is still *likely*. It just has little *impact* now.
+Look at LLM01, far to the right. Prompt injection is still *likely*. It just has little *impact* now.
 
 Excessive agency moved to the top-left: it would be very damaging if it ever happened. But it is now very unlikely, because the refund tool cannot execute anything. System prompt leakage is still easy, and now almost worthless.
 
 ### How to choose: one rule
 
-**The model may read what the user can read and suggest what the user can suggest. Fixed code decides, using the user's own rights and under strict limits. A person approves anything that moves money, changes access or sends data outside.**
+**The model may read what the user can read and suggest what the user can suggest. Fixed code decides, using the user's own rights and under strict limits. A person approves anything that moves money, changes access or sends data outside.** For example, Assist may notice a taxi ride that was charged twice and prepare the proposal. The finance approver presses the button.
 
 ## Templates, policies and threat models
 
-These are tool registers and checklists you can reuse for your own AI features.
+If you have time for only one of these today, take Template 2. It shows at once which tool is too strong.
 
 ### Template 1: LLM threat model for an AI feature (VaultPay Assist, filled in)
 
@@ -885,6 +913,8 @@ Use this together with the STRIDE template (a list of six threat types) in [Chap
 ### Template 2: tool manifest (agency register)
 
 Every tool an AI feature can call gets a row. Review it like an IAM role (a set of access rights). If you cannot describe a tool in this table, do not release it.
+
+"The best row is the last one," says Rekha. "It's the tool that isn't there any more."
 
 | Tool | Effect class | Identity used downstream | Data scope | Model-controlled arguments | Approval | Limits | Logged as |
 |---|---|---|---|---|---|---|---|
@@ -1193,6 +1223,8 @@ az cognitiveservices account deployment list --name aif-vaultpay-prod --resource
 
 ### Security checklist
 
+"If the assistant is fooled today, which line keeps the money safe?" asks Rekha. Start your own review with that line. For Assist, it is the one about execute tools.
+
 - [ ] Every AI feature has an **LLM threat model** (Template 1) and a **tool list** (Template 2), reviewed before release.
 - [ ] Where possible, untrusted content is **turned into typed fields** before it reaches a model with tools.
 - [ ] **Prompt Shields** checks user prompts and outside documents. Detections are logged as security events, with alerts per user.
@@ -1214,7 +1246,7 @@ az cognitiveservices account deployment list --name aif-vaultpay-prod --resource
 
 ## War stories
 
-These short stories show weak approvals, poisoned content and runaway usage. Read each lesson.
+A button, a help article and a weekend. At first, none of the three looked like a security problem.
 
 > **War story:** *The approval button nobody read.* Two months after the new design, Anjali's team checks the refund-proposal dashboard. One large merchant's finance approver has approved 412 of 414 proposals. The median (middle value) time from opening the screen to clicking "Approve" was 3 seconds. The person was no longer *in* the loop, deciding. They were only *on* the loop, clicking. The fix had three parts:
 >

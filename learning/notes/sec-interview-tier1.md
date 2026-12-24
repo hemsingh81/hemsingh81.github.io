@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Eighteen foundation security and identity questions, from authentication vs authorisation and JWT anatomy to OAuth roles, the authorization code flow, password storage, XSS, CSRF, SQL injection, CORS and TLS, each with a short answer, a full VaultPay answer, red flags and CISO-style follow-ups.
 ---
 
-This page has eighteen basic interview questions about security and identity. Each one has a short answer, a full answer and follow-up questions. Use it to check that you can explain the basics clearly.
+"What's a token?" You use one a hundred times a day. Now say it in one sentence, while somebody looks at you and waits. After this page, you can give a short, exact answer to eighteen basic questions about security and identity. And you're ready for the question that comes after it.
 
 ## Learning objectives
 
@@ -54,6 +54,8 @@ At this level, interviewers do not check whether you can repeat an RFC (an inter
 | **Attacker's view** | You say what an attacker would do with the weak point before you describe the fix. |
 | **Trade-offs** | You know when a control is too much and when it is the minimum. |
 | **Platform mapping** | You name the real Entra, ASP.NET Core or Azure setting you would use, and say when things often change. |
+
+For example, "we encrypt passwords" and "we hash passwords" sound almost alike. The second one is right, and the first one starts a long talk that you don't want.
 
 ### The answer framework
 
@@ -121,6 +123,10 @@ mindmap
 Authorisation must happen on **every request and every object**. The classic breach is an API that checks identity perfectly and then forgets to check permission. VaultPay's BOLA leak was like this: any signed-in merchant could read any other merchant's invoice by changing an ID.
 
 **Full answer:**
+
+*"So a signed-in merchant is safe to serve?"* asks the interviewer.
+
+*"I know who they are,"* says the candidate. *"I don't know yet if this invoice is theirs."*
 
 Think of a hotel. The front desk checks your passport and gives you a key card. That is **authentication**.
 
@@ -478,7 +484,7 @@ A normal JWT is a **JWS**: signed, not encrypted. Its payload is only base64url,
 
 **Full answer:**
 
-An analogy: a signed document is a postcard with a wax seal. The postman can read it but cannot change a word without breaking the seal, and the seal shows who sent it. An encrypted message is a locked box.
+An analogy: a signed document is a postcard with a wax seal. The postman can read it but cannot change a word without breaking the seal, and the seal shows who sent it. For example, a merchant's bank details don't belong on this postcard, however good the seal is. An encrypted message is a locked box.
 
 The postman cannot read it. But unless it is *also* sealed, you cannot be sure who locked it, or that the box was not swapped.
 
@@ -730,7 +736,7 @@ sequenceDiagram
   E->>E: Check code unused, redirect_uri exact match, SHA256 of verifier equals challenge, client authenticated
   E-->>B: id_token, access_token, refresh_token
   B->>B: Validate id_token signature, iss, aud, nonce, then create a session
-  B-->>U: 302 to the app with Set-Cookie __Host-vp-session, HttpOnly, Secure, SameSite Lax
+  B-->>U: 302 to the app with Set-Cookie __Host-vp-session, HttpOnly, Secure, SameSite Strict
 ```
 
 Why each part exists:
@@ -1182,6 +1188,10 @@ Follow **NIST SP 800-63B rev 4**: at least **15 characters** for a password used
 
 **Full answer:**
 
+*"SHA-256 is strong. Why not use it for passwords?"* asks the interviewer.
+
+*"Because it's fast,"* says the candidate. *"Fast is good for a file. For a password, it helps the wrong person."*
+
 **Why slow?** An attacker who steals the table of hashes can guess offline as fast as their computers allow. MD5 allows billions of guesses per second on one graphics card (GPU). Argon2id at OWASP's minimum takes milliseconds per guess **and** 19 MiB of memory.
 
 The memory need makes cracking with GPUs and special chips expensive. Each guess costs the attacker what one sign-in costs you.
@@ -1550,6 +1560,10 @@ It does not stop `curl`, scripts, servers or attackers from calling you. Simple 
 Then any website can read signed-in responses as the user.
 
 **Full answer:**
+
+*"So CORS protects our API?"* asks the interviewer, with a friendly face.
+
+*"No,"* says the candidate. *"It's a rule for browsers. A program without a browser doesn't ask."*
 
 **Same-origin policy** first. By default, a script from one origin (scheme + host + port) can send many requests to another origin, but cannot **read** the answers. CORS lets a server say "these origins may read my answers".
 

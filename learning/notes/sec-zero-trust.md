@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How VaultPay went from a flat network with a public SQL endpoint and IP-trusted "internal" services to a Zero Trust design where every request carries a verified identity, every data store sits behind a Private Endpoint, and the edge, the gateway, the network and the humans each enforce their own layer.
 ---
 
-This chapter is about **Zero Trust**, which means checking every request, even from inside your own network. You'll see what the edge, the gateway, the network and your people each protect. It matters, because an internal address alone doesn't prove who is calling.
+At a wedding, a stranger in a good suit takes a second plate. "And who invited you?" asks the grandmother. The stranger smiles: "But I'm already inside!" After this chapter, you can build a network that asks her question at every door. That's **Zero Trust**: check every request, even from inside.
 
 ## Learning objectives
 
@@ -71,7 +71,7 @@ You will also get an honest answer to the question everyone asks: **do we need m
 
 ## The breach or audit failure
 
-This story shows a flat network where being inside was treated as being trusted. It sets the problems this chapter fixes.
+The team has worked hard for two months, and it feels safe. Then somebody from outside takes a look.
 
 ### Month 3, Monday 08:50: the report nobody wanted
 
@@ -149,7 +149,7 @@ Then you say the sentence that helps Anjali relax: "This is not about blame. The
 
 ## The protocol and mechanism, step by step
 
-This section starts with the principles and then adds one layer at a time.
+First come three principles, then one layer after the other. Every layer asks a question that only this layer can answer.
 
 > [!IMPORTANT]
 > An IP address is a filter, not an identity. Every request still needs a token that you check.
@@ -258,6 +258,10 @@ In the castle model, the perimeter (outer boundary) was the firewall. In Zero Tr
 
 The network still matters. But its job changes. It no longer gives trust. It limits the blast radius (how much damage one break can do). That is a smaller and more honest job.
 
+"So we can throw the firewall away?" asks Amit.
+
+"No, but it's no longer the judge," says Vivek. "It's a fire door now. It doesn't know who you are. It keeps the trouble in one room."
+
 **The everyday analogy:** at an airport, being in the terminal proves nothing. The gate checks your boarding pass and passport, and the crew door needs a crew badge. What matters is the document, not being "inside".
 
 **A worked example: three identities on one action.** When an ops user raises a merchant's payout limit, three identities are checked:
@@ -335,6 +339,10 @@ The service must still say no. Defence in depth means each layer is correct on i
 
 The edge has three jobs, and only three.
 
+"Does it also check who may ask for a payout?" asks Pooja.
+
+"It can't," says Sanjay. "It sees how many requests come, and what they look like. It doesn't know whose money it is."
+
 **1. Absorb volume.** Azure Front Door is a global edge network. Since May 2026 it uses unicast routing.
 
 DNS sends each user to a nearby point of presence (edge site), chosen from the IP of the client (or their resolver). A request from Leeds arrives at a Microsoft edge site near Leeds. A flood from a botnet is spread over the many sites that its machines resolve to.
@@ -350,7 +358,7 @@ Network Protection has a fixed monthly fee in the low thousands of pounds. So ch
 
 **2. Block known bad requests.** The WAF policy runs Microsoft's **Default Rule Set**. **DRS 2.2** is GA on Front Door (since 17 March 2026) and on Application Gateway (February 2026). It is based on OWASP CRS 3.3.4 plus Microsoft Threat Intelligence rules, at paranoia level 1 (the least strict level) by default.
 
-DRS 2.x uses **anomaly scoring**. Each matching rule adds points. The request is blocked only when the total passes the limit.
+DRS 2.x uses **anomaly scoring**. Each matching rule adds points. The request is blocked only when the total passes the limit. For example, one small oddity adds a few points and may pass. Several of them together don't.
 
 Add **custom rules** for things the managed set cannot know:
 
@@ -552,6 +560,14 @@ The rules that make it work:
 ### Azure Firewall and egress control
 
 Most teams think about incoming traffic and forget outgoing traffic. But outgoing is where data leaves, where malware (bad software) calls its owner, and where SSRF bugs reach things they should not.
+
+"Where does the receipt fetcher have to go?" you ask.
+
+"To the receipts," says Amit.
+
+"And where can it go today?"
+
+Amit looks it up, and needs a moment. "Anywhere."
 
 In month 5 (Chapter 7), the penetration tester will find an SSRF bug in VaultPay's receipt image fetcher. Egress control decides whether that bug can fetch `http://attacker.example/` or not.
 
@@ -778,12 +794,16 @@ timeline
 
 ## Boundaries, trade-offs and traps
 
-Here you learn where each control is worth its cost, and where it adds risk or work for little gain.
+Every door costs money, and somebody must look after its lock. So not every door is worth it.
 
 > [!CAUTION]
 > Before you turn off public access, check that the service name resolves to the private address from the calling subnet.
 
 ### When to use it
+
+"Every step? Even between two of our own services?" asks Anjali.
+
+"Above all there," says Sanjay. "That's where nobody asked the last time."
 
 - **Client type: anything that calls an API.** Every browser, mobile app, service and partner gets an identity and a token. There are no exceptions for "internal".
 - **Trust boundary: every step that crosses one.** Internet to edge, edge to gateway, gateway to service, service to service and service to data. Also service to the outside world (egress). Each crossing gets a check.
@@ -793,6 +813,10 @@ Here you learn where each control is worth its cost, and where it adds risk or w
 
 ### When NOT to use it (or not yet)
 
+"If checks are good, let's buy two of everything," says Rajesh.
+
+"Then two people look after two firewalls," says Sanjay, "and each believes that the other one is watching."
+
 - **Do not use IP allow lists as authentication.** Use them as a *filter* in addition to identity, never instead of identity. "Only from our office IP" is how Finding 2 happened.
 - **Do not put mTLS everywhere "for Zero Trust".** For your own Azure services, managed identity tokens already give you workload identity. mTLS everywhere adds many certificates to manage, and outages when they expire, for little extra protection. Use mTLS at boundaries where tokens cannot reach.
 - **Do not use two WAFs.** One WAF at the edge, tuned and in Prevention mode, is better than two WAFs in Detection mode tuned by two people. Add a regional Application Gateway WAF only when traffic reaches the region *without* going through Front Door.
@@ -801,6 +825,8 @@ Here you learn where each control is worth its cost, and where it adds risk or w
 - **Do not move a startup with three services to a hub and four spokes on day one.** Start with Private Endpoints, token checking and PIM. Add spokes when the system and the audit scope need them.
 
 ### Hard boundaries and security traps
+
+Many of these traps begin with the words "only for now". For example, the jump box in Finding 4 was temporary too, for eleven months.
 
 - **"Allow Azure services and resources to access this server".** It accepts the IPs of any Azure customer. Turn it off. Use Private Endpoints and disable public network access.
 - **The `AzureCloud` service tag as a source.** The same problem, at the NSG or access restriction level.
@@ -838,6 +864,8 @@ quadrantChart
 
 ### How to choose: one rule
 
+"And if the money is enough for only one?" asks Rajesh. It's a fair question, and it has a clear answer.
+
 **Put an identity check at every trust boundary and a network control behind it. If you can afford only one, choose the identity check.** Network controls limit where an attacker can go. Identity checks decide what they can do when they get there. You need both. But a perfect network with no identity is a castle, and a perfect identity layer with a flat network can still be defended.
 
 > **Mini-challenge:** Rajesh asks for the one thing to do this week, with two days of engineering time. The options: (a) DDoS Network Protection, (b) disabling public access on the payments SQL server, (c) mTLS between the 20 internal services. Which one, and why not the others?
@@ -856,6 +884,8 @@ These are rules and checklists you can adapt for your own network.
 
 Copy this into your architecture standards. Each rule has a test. So a pipeline or a policy can check it, not only a reviewer's memory.
 
+"Who makes sure that we follow all ten?" asks Rekha. "Look at the last column," you say. "For ZT-04, somebody knocks at the back door from outside. If it opens, we've failed."
+
 | # | Rule | How it's enforced | How it's tested |
 |---|---|---|---|
 | ZT-01 | No data store has public network access | Azure Policy deny on `publicNetworkAccess` for SQL, Storage, Key Vault, Cosmos DB, Service Bus | Resource Graph query in the weekly compliance job |
@@ -871,7 +901,7 @@ Copy this into your architecture standards. Each rule has a test. So a pipeline 
 
 ### Template 2: segmentation matrix
 
-Fill in one row per allowed flow. If a flow is not in this table, it is denied.
+Fill in one row per allowed flow. If a flow is not in this table, it is denied. For example, a new report wants data from the payments spoke. Without a row and an owner, it gets nothing, and Amit gets a phone call. That's how it should be.
 
 | Source | Destination | Port | Path | Identity proof | Owner |
 |---|---|---|---|---|---|
@@ -888,7 +918,7 @@ Fill in one row per allowed flow. If a flow is not in this table, it is denied.
 
 ### Template 3: STRIDE at the edge, filled in
 
-A quick STRIDE pass (a way to list threats) on only the edge and gateway. [Chapter 6](#sec-threat-modeling) shows how to do this properly for a whole feature.
+A quick STRIDE pass (a way to list threats) on only the edge and gateway. [Chapter 6](#sec-threat-modeling) shows how to do this properly for a whole feature. Rekha likes the last row best, because it isn't done yet. "A list without one open point makes me nervous," she says.
 
 | Element | STRIDE | Threat | Control | Status |
 |---|---|---|---|---|
@@ -903,6 +933,8 @@ A quick STRIDE pass (a way to list threats) on only the edge and gateway. [Chapt
 
 ### Template 4: Zero Trust readiness checklist for a new service
 
+Give this list to a team on its first day, not on the evening before the release. For example, a firewall rule is written in minutes. To find its owner can take a week.
+
 - [ ] Has its own user-assigned managed identity; no client secrets.
 - [ ] Exposes app roles for every operation callers need; assignment required is on.
 - [ ] Validates issuer, audience, signature, lifetime and roles in code.
@@ -916,7 +948,7 @@ A quick STRIDE pass (a way to list threats) on only the edge and gateway. [Chapt
 
 ## Microsoft Entra and Azure implementation
 
-This section builds the design with Azure networking, API Management and Entra features.
+First come the rules of the gateway, then the network, then the code of the services.
 
 ### APIM: merchant API with `validate-jwt`
 
@@ -1468,6 +1500,10 @@ Turn the first and last queries into Azure Policy assignments with **deny** effe
 
 ### Security checklist
 
+"Can I tick the first point?" asks Amit. "The databases are all closed."
+
+"Today," says Rekha. "Show me the policy that keeps the next one closed."
+
 - [ ] No PaaS data store has public network access enabled; Azure Policy denies it.
 - [ ] "Allow Azure services and resources to access this server" is off on every SQL server.
 - [ ] No NSG or access restriction uses `AzureCloud` or `0.0.0.0/0` as an allowed source for management or data ports.
@@ -1487,7 +1523,7 @@ Turn the first and last queries into Azure Policy assignments with **deny** effe
 
 ## War stories
 
-These stories cover private DNS, a firewall that blocked real payouts and a tool that wasn't needed.
+An old address, a guard who was too strict, and an expensive idea that nobody needed.
 
 ### The Private Endpoint that resolved publicly
 

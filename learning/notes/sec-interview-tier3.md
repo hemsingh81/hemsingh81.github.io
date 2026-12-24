@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Eighteen principal-level security and identity scenarios, from OBO chains and multi-tenant isolation to signing-key compromise, ReBAC, PCI scope and a live payments threat model, each answered with VaultPay sequence diagrams, red flags and hard CISO follow-ups.
 ---
 
-This page has eighteen design and response scenarios for principal-level interviews. They cover tenant isolation, migrations, incidents, Zero Trust and audits. Use it to practise explaining trade-offs.
+The phone rings in the middle of a meeting. You listen, you put it down, and now everybody looks at you. What do you say first? These eighteen scenarios put you in that chair. After them, you can design, decide and lead a response aloud, and name the price of your choice.
 
 ## Learning objectives
 
@@ -75,6 +75,8 @@ Interviewers at this level usually look for four things:
 2. **Detail when asked:** when the CISO pushes on one control, can you go down to the HTTP request, the claim, the role assignment?
 3. **Practical sense:** did you order the work so the biggest risk goes first, and avoid adding more than needed?
 4. **Communication:** could both the CEO and a junior developer follow you?
+
+For example, "we add a WAF" is an answer without a reason. "First we take the secrets out of the builds, because that's what was stolen" is a decision.
 
 Each question below has a **Short answer**, a **Full answer** with VaultPay diagrams, **What great candidates add** and **Red flags**. It ends with two or three **Interviewer / CISO follow-ups**.
 
@@ -345,7 +347,7 @@ sequenceDiagram
   BFF->>ExtID: POST /token with code, code_verifier, client assertion
   ExtID-->>BFF: 200, id token, access token, refresh token
   BFF->>BFF: Store tokens server-side, keyed by session ID
-  BFF-->>Br: 302 to app, Set-Cookie __Host-vp_session HttpOnly Secure SameSite Strict
+  BFF-->>Br: 302 to app, Set-Cookie __Host-vp-session HttpOnly Secure SameSite Strict
   Br->>BFF: GET /api/invoices with cookie and anti-forgery header
   BFF->>API: GET /invoices, Authorization Bearer access token
   API-->>BFF: 200
@@ -761,6 +763,10 @@ Speed matters more here than almost anywhere, because the attacker does not need
 - which systems trust it;
 - whether it could be exported (it could: it was created as a software key and backed up as a file, which is the root cause).
 
+*"You don't know that it was copied,"* says the interviewer. *"And you stop 30 partners?"*
+
+*"Yes,"* says the candidate. *"I can say sorry for an hour without payouts. I can't take back a false one."*
+
 **07:00: contain.** Do not wait to be sure it was copied.
 
 ```mermaid
@@ -956,7 +962,7 @@ Then catch what slips through by studying 403 and 404 patterns at the gateway.
 
 Anjali's team's bug was one line. `GET /invoices/{id}` loaded the invoice by ID and returned it, without checking that it belonged to the caller's merchant. A pen tester changed `id` and read another merchant's invoices (see [Chapter 7](#sec-owasp-web-api)).
 
-BOLA (broken object level authorisation: reading or changing objects that are not yours) is number one on the OWASP API Security Top 10 2023 for a reason. Scanners cannot see it, because the code works correctly but does the wrong business thing.
+BOLA (broken object level authorisation: reading or changing objects that are not yours) is number one on the OWASP API Security Top 10 2023 for a reason. Scanners cannot see it, because the code works correctly but does the wrong business thing. For example, the invoice opens fast, without an error, for the wrong merchant.
 
 At 400 endpoints, code review alone will not work. A principal answer builds **four layers**:
 
@@ -1653,6 +1659,10 @@ The top threats for instant payouts are:
 - **fake bank callbacks**.
 
 **Full answer:**
+
+*"Can we skip the drawing?"* asks the interviewer, who plays the product manager. *"We ship on Thursday."*
+
+*"Give me seven minutes for it,"* says the candidate. *"Then we argue about the same picture."*
 
 This is [Chapter 6](#sec-threat-modeling)'s method, done as a strong candidate runs it in a room.
 

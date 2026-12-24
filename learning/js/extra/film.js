@@ -214,7 +214,7 @@
     sandeepji: ["m61", "Sandeep, head of sales", {cloth: "#35607f", skin: "#b67a4c", style: "side", hair: "#4a403b", moustache: "#4a403b"}],
     anitaji: ["w52", "Anita, head of delivery", {cloth: "#7b4a6b", skin: "#b97a4b", style: "bob", hair: "#5a4a44", shawl: "#e3cfa6", bindi: 1}],
     anjaliji: ["w36", "Anjali, senior developer", {cloth: "#3f7d6d", skin: "#bd8050", style: "plait", hair: "#1f1b1a", glasses: 1}],
-    vivekji: ["m33", "Vivek, integration developer", {cloth: "#7a6a2f", skin: "#a96b3d", style: "short", hair: "#1f1b1a", beard: "#2a211d"}],
+    vivekji: ["m33", "Vivek, integration developer", {cloth: "#7a4a63", skin: "#b87a4b", style: "side", hair: "#3a2b22", glasses: 1}],
     karanji: ["m34", "Karan, frontend developer", {cloth: "#b5613f", skin: "#c58a5a", style: "curly", hair: "#2a211d"}],
     manojji: ["m35", "Manoj, cloud engineer", {cloth: "#4b5f8f", skin: "#94592f", style: "short", hair: "#1f1b1a", moustache: "#1f1b1a"}],
     rituji: ["w37", "Ritu, platform engineer", {cloth: "#a14d5c", skin: "#c58a5a", style: "bob", hair: "#1f1b1a", glasses: 1}],

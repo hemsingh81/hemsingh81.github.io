@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How a token that was only decoded, never verified, leaked a merchant's data, and how a 30-day token outlived the employee it belonged to; learn authentication vs authorisation, sessions vs tokens, JWT anatomy, signing algorithms and their attacks, JWKS and key rotation, the full validation order, access vs ID vs refresh tokens, opaque tokens, revocation and sender-constrained tokens, then fix it all with Microsoft Entra ID and Microsoft.Identity.Web.
 ---
 
-This chapter is about tokens, the small pieces of data that prove identity or access. You'll learn what is inside them and how an API must check them. It matters, because a token that is read but never verified can be faked.
+You leave the fair at six and lose your ticket on the way out. At nine, somebody finds it, and the gate lets them in. The gate made no mistake: the ticket said "good until midnight". A token works in the same way. After this page, you can check a token in the right order, and say how long it still works after its owner has gone.
 
 ## Learning objectives
 
@@ -515,7 +515,13 @@ RFC 8725, *JSON Web Token Best Current Practices*, lists these attacks and defen
 
 **The everyday analogy:** a bank publishes sample signatures of its officers. When a new officer joins, their sample goes into the book **before** they sign anything. So a teller who checks the book each morning is never surprised. A teller who copied one page last year rejects the new officer's first cheque.
 
-How does your API get Entra ID's public key, and what happens when Microsoft changes it?
+"Why don't we copy the key into our config?" Amit asks. "Then we save one call at startup."
+
+"And on the day when Microsoft changes the key?" Vivek asks.
+
+Amit thinks for a moment. "Then every good token looks fake to us."
+
+So the API must fetch the keys itself, in these steps:
 
 1. Your API knows one thing: the **authority** (the address of the issuer), `https://login.microsoftonline.com/<tenant-id>/v2.0`.
 2. It gets the **OpenID Connect discovery document** at `<authority>/.well-known/openid-configuration`. That JSON lists the `issuer`, the `authorization_endpoint`, the `token_endpoint` and the `jwks_uri`.
@@ -679,7 +685,7 @@ OpenID Connect and OAuth give out three types of token. Each one has one audienc
 | Sent to | Nobody. The client reads it. | The API, in `Authorization: Bearer` | Only the token endpoint |
 | Who validates | The client | The API | The authorisation server |
 
-This table gives three rules.
+Look at the audience row. Three rules follow from it.
 
 1. **Never send an ID token to an API as a credential.** Its audience is the client, not the API. An API that accepts ID tokens accepts any token created for any app in the tenant that the user signed in to.
 2. **Clients must not read access tokens.** A client that parses access tokens breaks when the issuer changes the format. For example, only Microsoft Graph should validate Microsoft Graph access tokens. To know who is signed in, ask the API or use the ID token.
@@ -782,7 +788,13 @@ The authorisation server then carries the traffic of every service. If you intro
 - **You save introspection results in a cache.** Every second in the cache is a second when a revoked token still works. A 60-second cache gives a 60-second window. Choose it on purpose.
 - **The authorisation server is down.** With introspection only, every API is down too. Decide before an outage whether a short cache may be used during it.
 
-Microsoft Entra ID gives JWT access tokens for your APIs and has no public introspection endpoint for them. If you need opaque tokens on the outside, the gateway or a BFF swaps them. VaultPay does not need this today. Short-life Entra JWTs plus a BFF for the browser give most of the benefit.
+Microsoft Entra ID gives JWT access tokens for your APIs and has no public introspection endpoint for them. If you need opaque tokens on the outside, the gateway or a BFF swaps them.
+
+"If every service asked every time, there'd be no gap at all," Sanjay says. "Why don't we do that?"
+
+"Because we'd stop working whenever the sign-in service stops," Vivek says. "And one page would need five more calls."
+
+They decide against it for now. Short-life Entra JWTs plus a BFF for the browser give most of the benefit.
 
 ### Revocation: the hard truth about self-contained tokens
 
@@ -813,6 +825,8 @@ It can take up to 15 minutes for an event to arrive, but IP-based location rules
 Check the current docs before you promise it to an auditor.
 
 **Layer 4: your own deny list (block list).** For very high-risk actions, keep a small deny list by `oid` or by `jti`. By `oid`: the user was revoked at time T, so reject tokens with `iat` before T.
+
+For example, a staff member is suspended at 14:00, and one line goes on the list. At 15:30, all their old tokens have expired, and the line can go.
 
 It is one check per request. So keep it very small, in memory, and updated by events, not by asking again and again.
 
@@ -997,6 +1011,12 @@ Here you learn where each approach fits, and which mistakes make a token unsafe.
 
 ### When NOT to use it
 
+"But `vp-auth` is ours, and it works," Amit says. "Why throw it away?"
+
+"Who looks after its keys at night?" you ask. Everybody looks at the table.
+
+"Exactly," Vivek says. "At Microsoft, that's somebody's job."
+
 - **Do not run your own token issuer** unless identity *is* your product. VaultPay's `vp-auth` was four years of extra complexity that it did not need. Microsoft Entra ID, and Entra External ID for customers, already does this job with audited key management.
 - **Do not use HS256 between services.** It is acceptable only when the signer and the verifier are the same program.
 - **Do not use JWE to fix tokens with too much data.** Remove the sensitive claim instead.
@@ -1019,7 +1039,7 @@ Here you learn where each approach fits, and which mistakes make a token unsafe.
 
 Cookies win, because CSRF has simple and reliable defences, and token theft through XSS does not. [Chapter 2](#sec-oauth-flows) builds this.
 
-**Broad roles in tokens (RBAC).** A token says `roles: ["Admin"]` for an API with 40 operations. One stolen token then gives access to everything. Use narrow scopes for each ability (`Invoices.Read`, `Payouts.Approve`). Never use a role instead of checking who owns the object.
+**Broad roles in tokens (RBAC).** A token says `roles: ["Admin"]` for an API with 40 operations. One stolen token then gives access to everything. For example, a colleague who only reads reports could also approve payouts. Use narrow scopes for each ability (`Invoices.Read`, `Payouts.Approve`). Never use a role instead of checking who owns the object.
 
 **Token bloat (tokens that are too big).** Every claim is sent on every request. Groups are the classic trap. Microsoft Entra ID will not put more than 200 groups into a JWT.
 
@@ -1031,11 +1051,15 @@ Use **app roles**, or "groups assigned to the application", not all security gro
 
 **Multi-tenant issuer validation.** Suppose a multi-tenant API accepts "any Entra tenant" and does not check `tid` against a list of customers. Then it accepts tokens from *any* organisation in the world, including one that an attacker creates for free. That is Month 1's crisis, in [Chapter 3](#sec-entra-authz).
 
-**Logging claims.** It is fine to log `oid` and `tid`. Email, name and IP addresses are personal data. Log as little as possible, and set how long you keep it.
+**Logging claims.** It is fine to log `oid` and `tid`. Email, name and IP addresses are personal data. Log as little as possible, and set how long you keep it. For example, with an `oid` Vivek can find the right account, but a stranger who reads the log learns no name.
 
 ### How to choose
 
 > **One rule:** Let the identity provider create tokens. Let a maintained library validate them. Keep tokens short-lived with narrow scopes. Keep long-life credentials out of the browser. Add introspection, CAE or proof-of-possession only where the risk register names a threat that a short lifetime does not cover.
+
+"Can I have that in one breath?" Meera asks.
+
+"Don't build it yourself, and don't let it live long," you say.
 
 > **Mini-challenge:** for each case, choose the token design from the flowchart below. (a) The merchant Angular SPA calling VaultPay's own backend. (b) The nightly invoice export job calling the invoices API. (c) A new admin API that must block a suspended staff member within a minute, and does not support CAE.
 >
@@ -1066,7 +1090,7 @@ These are things you can reuse, such as checklists and a list of threats to thin
 
 ### Template 1: the JWT validation checklist
 
-Copy this into every API's definition of done (what must be true before work is finished). This is VaultPay's version, filled in for the invoices API:
+Copy this into every API's definition of done (what must be true before work is finished). This is VaultPay's version, filled in for the invoices API. Read the last column first, because a check without a test is only a hope. For example, row 6 uses a real and valid token, but it was made for another API:
 
 | # | Check | VaultPay invoices API | Test that proves it |
 |---|---|---|---|
@@ -1085,6 +1109,12 @@ Copy this into every API's definition of done (what must be true before work is 
 
 ### Template 2: token lifetime and revocation policy
 
+Rekha asks the same question about every row. "Somebody leaves today. How long does this one still work?"
+
+"About 90 minutes, at worst," Vivek says about the first row. "I can't promise you zero."
+
+"I don't need zero," Rekha says. "I need a number that's true."
+
 | Token | Lifetime | Revocation path | Owner |
 |---|---|---|---|
 | Entra ID access token (staff APIs) | Default, 60 to 90 minutes | Session revocation stops refresh. Worst case about 90 minutes | Vivek |
@@ -1095,6 +1125,8 @@ Copy this into every API's definition of done (what must be true before work is 
 | `vp-auth` tokens | **Retired** by week 6 | Shared secret rotated on day 1, then deleted | You |
 
 ### Template 3: STRIDE for token handling
+
+Look at the last column. It isn't finished everywhere, and the table says so. For example, tokens in tickets and spreadsheets are only partly fixed.
 
 | STRIDE | Threat to VaultPay's tokens | Control | Status |
 |---|---|---|---|
@@ -1543,6 +1575,10 @@ public async Task Forged_or_misdirected_tokens_are_rejected(string kind)
 > </details>
 
 ### Security checklist
+
+"Which point do teams forget?" Anjali asks.
+
+"The last one," Vivek says. "Everybody remembers to switch the new service on. Nobody has a date for switching the old one off."
 
 - [ ] No JWT parsing written by hand anywhere. A code-search rule flags `Split('.')` near `Authorization` and `DecodeBytes` on token parts.
 - [ ] Every API uses `Microsoft.Identity.Web` 4.x, or `JsonWebTokenHandler` with a `ConfigurationManager`.

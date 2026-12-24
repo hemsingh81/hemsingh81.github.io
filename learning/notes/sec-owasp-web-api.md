@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How VaultPay worked through a month-5 penetration test (BOLA, BFLA, SQL injection, stored XSS, CSRF, a CORS wildcard, SSRF into the instance metadata service, MD5 password hashes and mass assignment) by learning the mechanism behind each finding, fixing it in .NET and Azure, and mapping it to OWASP Top 10:2025 and the API Security Top 10 2023.
 ---
 
-This chapter explains the most common security bugs in web apps and APIs. You'll see how each one happens and how to fix it in your code. It matters, because many of them come from the server trusting something it should have checked.
+Every test is green. The sign-in works, and the firewall sees nothing strange. And still, a merchant opens an invoice and reads the numbers of another merchant. After this page, you can find the missing check in a web app or an API, and put it where it works.
 
 ## Learning objectives
 
@@ -68,9 +68,11 @@ The frontend parts of XSS, CSRF and CSP are in the framework tracks. This chapte
 
 ## The breach or audit failure
 
-A penetration test is a planned attack by hired testers. This story shows what such a test found at VaultPay.
+A penetration test is a planned attack by hired testers. VaultPay paid for this one, and still nobody enjoys the Monday when it arrives.
 
 The report arrives at 07:12 on a Monday: 64 pages and eleven findings, two marked **Critical** in red. Anjali opens it on the train. She reaches page 3, reads the word "export", and misses her stop.
+
+"Please read page 3 before I'm there," she writes to the team. "You have time. I'm one station too far."
 
 It is month 5. Four months ago, VaultPay found that one merchant could read another merchant's invoices by changing an ID in the URL. Anjali's team fixed that endpoint within a day. Since then:
 
@@ -101,7 +103,11 @@ The penetration tester shares a screen with eleven findings. Rekha, the complian
 | F10 | No rate limit on `POST /api/auth/otp/verify` or the CSV export | Medium | A07 Authentication Failures / A06 Insecure Design | API4 Unrestricted Resource Consumption, API6 Sensitive Business Flows |
 | F11 | Stack traces and SQL text in 500 responses; Swagger UI live in production | Medium | A02 Security Misconfiguration, A10 Mishandling of Exceptional Conditions | API8, API9 Improper Inventory Management |
 
-Anjali goes quiet at F1. Her team fixed the BOLA bug on `GET /api/invoices/{id}` four months ago. F1 is the same bug on a *different* endpoint, the PDF export. A different developer wrote it six weeks before the first fix. Nobody had gone looking for similar places.
+"We fixed this one," says Anjali at F1. "Four months ago."
+
+"You fixed one address," says the tester. "This is another one."
+
+Anjali goes quiet. Her team fixed the BOLA bug on `GET /api/invoices/{id}` four months ago. F1 is the same bug on a *different* endpoint, the PDF export. A different developer wrote it six weeks before the first fix. Nobody had gone looking for similar places.
 
 > **War story:** This is the most common pattern when teams fix BOLA. The team fixes the endpoint named in the incident ticket. But the bug comes from a *habit*, so it is in every endpoint written the same way. The fix must change the design (a shared authorisation handler, and a test that runs against every route), not patch one place.
 
@@ -227,7 +233,7 @@ Think of a hotel.
 - It opens the gym, because guests may use the gym (function-level authorisation).
 - It must *not* open room 412 just because you are a guest and typed 412 (object-level authorisation).
 
-BOLA is a hotel where every key opens every room. The picture has a limit. Hotel rooms are numbered in order, so guessing is easy. VaultPay's IDs are random. That makes BOLA slower to find, but just as real, because IDs leak.
+BOLA is a hotel where every key opens every room. One thing is different: hotel rooms are numbered in order, so guessing is easy. VaultPay's IDs are random. That makes BOLA slower to find, but just as real, because IDs leak.
 
 Here is F1 as the tester ran it. Merchant A is Chai Corner Ltd. Merchant B is Brightline Studios. The tester was signed in as a user of merchant A.
 
@@ -253,7 +259,7 @@ Notice that nothing failed. The token was valid. The WAF had no reason to block 
 
 Three myths keep BOLA alive:
 
-- **"Our IDs are GUIDs, so nobody can guess them."** IDs leak. They appear in emails, logs, CSV exports, browser history, referer headers and support tickets. IDs that are hard to guess only slow down searching. They are not authorisation.
+- **"Our IDs are GUIDs, so nobody can guess them."** IDs leak. They appear in emails, logs, CSV exports, browser history, referer headers and support tickets. For example, the dental practice forwards an invoice email to its accountant, and the ID travels with it. IDs that are hard to guess only slow down searching. They are not authorisation.
 - **"The gateway checks the token."** The gateway checks *authentication* and broad scopes. It does not know which merchant owns `inv_7Hq2`.
 - **"The frontend only shows the user's own invoices."** The attacker is not using your frontend.
 
@@ -377,7 +383,7 @@ erDiagram
     }
 ```
 
-The key is `(tid, oid)`, not email. Emails change and can be given to someone else. The object ID of a user in one tenant does not change.
+The key is `(tid, oid)`, not email. Emails change and can be given to someone else. For example, the accountant of the dental practice leaves, and the next one gets the same email address. The object ID of a user in one tenant does not change.
 
 #### Belt and braces: row-level security in Azure SQL
 
@@ -897,7 +903,7 @@ Then it is shown as a document on VaultPay's site, where its script can run. Ser
 
 **In plain English:** another website makes your browser send a request to VaultPay. The browser helpfully adds your VaultPay cookie, so VaultPay thinks you meant it.
 
-**The everyday analogy:** a fake letter on your own letter paper asks the bank to change your address. A bank that checks only the letterhead (the cookie) is fooled. A bank that also checks a signature only you can make (the anti-forgery token) is not. The picture has a limit: the forger never sees the bank's reply, and does not need to. The address change was the goal.
+**The everyday analogy:** a fake letter on your own letter paper asks the bank to change your address. A bank that checks only the letterhead (the cookie) is fooled. A bank that also checks a signature only you can make (the anti-forgery token) is not. And the forger never sees the bank's reply, and does not need to. The address change was the goal.
 
 **Cross-site request forgery** (CSRF) is the mirror image of XSS. XSS runs attacker code *on your site*. CSRF runs no code on your site at all. It makes the **user's browser** send a request *to* your site from somewhere else. It relies on the browser **adding your cookies automatically**.
 
@@ -1522,6 +1528,12 @@ app.MapPost("/api/auth/otp/verify", VerifyOtp).RequireRateLimiting("otp-verify")
 - Before: a million codes, no attempt limit, 50 guesses a second and a code valid for 24 hours. All codes can be tried in under six hours.
 - After: 5 attempts per code, then the code is cancelled, and a code lasts 10 minutes. Each code now gives an attacker a 5 in 1,000,000 chance. Getting a new code means sending a new SMS, which the real merchant sees.
 
+"Three attempts would be safer than five," says Vivek.
+
+"My users type that code with one thumb, standing in a queue," says Pooja. "Give them five."
+
+Five it is. Against a million codes, that's still almost nothing.
+
 > **Boundary check:** limits per user stop one user attacking one account. They do not stop **credential stuffing** (trying leaked passwords), one attempt per account across 10,000 accounts, or abuse that stays just under every limit. That needs signals at the edge (IP reputation, bot rules) and speed limits on the whole flow.
 
 **Edge cases and exceptions:**
@@ -1532,6 +1544,10 @@ app.MapPost("/api/auth/otp/verify", VerifyOtp).RequireRateLimiting("otp-verify")
 > 🔗 **Deep dive:** the methods (token bucket, sliding window) and shared limiting with Redis are in the System Design track's [rate limiting chapter](#sd-resilience/h-part-a-rate-limiting). Where to place it at the gateway is in the Services track's [gateways chapter](#services-gateways/h-rate-limiting-the-nightclub-bouncer).
 
 ### Where each control lives
+
+"We pay for a firewall," says Rajesh. "Why didn't it stop F1?"
+
+"Because the request was correct," says Meera. "Only the answer was wrong."
 
 To sum up: no single layer stops all eleven findings, and each layer stops some of them cheaply.
 
@@ -1568,12 +1584,18 @@ Those are logic and design bugs. Only code, configuration and architecture fix t
 
 ## Boundaries, trade-offs and traps
 
-Here you learn what each defence can and can't do.
+Every defence in this chapter has one job that it does well, and one that people wrongly expect from it.
 
 > [!WARNING]
 > Don't switch off a whole group of firewall rules to stop false alarms. You remove protection for every path you exclude.
 
 ### When to use each control
+
+"Our internal APIs too?" asks Amit. "Only our own services call them."
+
+"Yes," you say. "In F3, a stranger's wish came from our own server. From the inside, it looked like one of us."
+
+So read this list with your internal services in mind as well:
 
 - **Resource-based authorisation handlers and tenant-limited queries:** every API that returns or changes an object owned by a tenant, user or account. No exceptions for "internal" APIs, because SSRF and taken-over services make internal callers untrusted too. The compliance reason is direct: BOLA on cardholder or invoice data is a confidentiality failure you must report under SOC 2, and a PCI DSS access control failure.
 - **Row-level security in Azure SQL:** tables shared by many tenants, where a leak between tenants would be in the news. It is a second layer for the day the first one is forgotten.
@@ -1628,17 +1650,23 @@ quadrantChart
     F11 Verbose errors: [0.9, 0.3]
 ```
 
-Sanjay used the chart to explain the order of work to Rajesh. Everything in the top-right was fixed and re-tested within ten working days. F10 and F11 were cheap, quick fixes done in the same sprint. Nothing went to the backlog without an owner and a date.
+"F10 is almost sure to happen," says Rajesh. "Why isn't it first?"
+
+"Because we can add a limit tomorrow," says Sanjay. "But when one merchant has read another one's invoice, nobody can make them forget it."
+
+That is how the chart set the order of work. Everything in the top-right was fixed within ten working days, and the outside testers checked it all in week 4. F10 and F11 were cheap, quick fixes done in the same sprint. Nothing went to the backlog without an owner and a date.
 
 ### How to choose: one rule
 
-**Decide on the server, as close to the data as possible, with a deny-by-default policy. Treat every input, header, URL and dependency failure as hostile.** Then add edge controls (WAF, APIM, CSP, firewall) as cheap, wide protection, never as the decision itself.
+**Decide on the server, as close to the data as possible, with a deny-by-default policy. Treat every input, header, URL and dependency failure as hostile.** Then add edge controls (WAF, APIM, CSP, firewall) as cheap, wide protection, never as the decision itself. For example, the gateway can say "this is a merchant". Only the invoices API can say "this is their invoice".
 
 ## Templates, policies and threat models
 
-These are checklists and patterns you can use in code review and testing.
+Take one of these into your next code review. Which one? The one that would have found your last bug.
 
 ### Template 1: pen-test finding remediation tracker (VaultPay, month 5)
+
+"The immediate fix is for the testers," says Rekha. "The structural control is for me." So read that column first. It shows what stops the same habit in the next endpoint.
 
 | ID | Owner | Immediate fix | Structural control | Regression test | Re-test |
 |---|---|---|---|---|---|
@@ -1669,7 +1697,7 @@ These are checklists and patterns you can use in code review and testing.
 
 ### Template 3: API authorisation test matrix
 
-Copy this into every API's test plan. Each cell is an automated test.
+Copy this into every API's test plan. Each cell is an automated test. For example, merchant A's accountant may export an invoice, but may not cancel it.
 
 - `A` is merchant A's owner, `B` is merchant B's owner and `Acc-A` is merchant A's accountant.
 - `Sup` is support staff without a grant, and `Adm` is a platform admin.
@@ -1714,6 +1742,10 @@ The clever part is that `FillRoute` throws an error for an unknown route paramet
 
 ### Template 4: secure code review checklist by category
 
+"Eleven groups of questions, for a change of four lines?" asks Amit.
+
+"No, only the groups that your change touches," says Anjali. For example, a new export needs the lines on object access and limits, but not the one on cookies.
+
 - **Object access:** Does every query on tenant data filter by a tenant ID that the server worked out? Is a resource handler called before returning or changing the object? Does another tenant's ID return 404?
 - **Function access:** Does the endpoint have a named policy? Would it be refused if the attribute were deleted (fallback policy)? Is it in the right API and audience?
 - **Properties:** Are request and response DTOs used, never entities? Are unknown JSON fields rejected?
@@ -1727,6 +1759,8 @@ The clever part is that `FillRoute` throws an error for an unknown route paramet
 - **Limits:** Page size limit? Rate limit policy on the endpoint? Is this a sensitive business flow that needs speed limits?
 
 ### Template 5: outbound request (anti-SSRF) policy
+
+The first row does most of the work. If nobody can hand over a URL, the other rows are there for the bad day only.
 
 | Rule | VaultPay setting |
 |---|---|
@@ -2036,6 +2070,10 @@ Check the current Defender for APIs and Defender CSPM docs for which plans inclu
 
 ### Security checklist
 
+"Which of these lines would have found F1?" asks Rekha.
+
+"The last one," says Anjali. "It asks every route, even the one that we forgot."
+
 - [ ] Every API has a **fallback policy** that requires sign-in, and every endpoint has a named policy.
 - [ ] Every object owned by a tenant is loaded with a **tenant filter that the server worked out** and checked by a **resource-based handler**. Other tenants' IDs return **404**.
 - [ ] SQL tables shared by tenants have **row-level security** as a second layer.
@@ -2057,7 +2095,7 @@ Check the current Defender for APIs and Defender CSPM docs for which plans inclu
 
 ## War stories
 
-These short stories show how good controls can be weakened or break real users. Read each lesson.
+Three good controls, and three bad weeks. In each story, look for the moment when somebody could have noticed it earlier.
 
 > **War story:** *The WAF exclusion that removed a whole group.* The WAF went into Prevention mode. Then merchants' invoice notes with phrases like "select one of the options below" were blocked again and again by SQL injection rules. To stop the support tickets, someone added an exclusion that turned off the whole SQL injection rule group for `/api/*`.
 >

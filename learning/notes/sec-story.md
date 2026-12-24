@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The premise, cast, crisis map and identity estate behind a story-driven security and identity masterclass, plus a map of where every app-specific security topic lives on this site and what this track centralises.
 ---
 
-This page tells the story behind the security and identity track. You'll meet VaultPay, its people and the problems each chapter solves. Read it first, because every later chapter uses this story.
+On a Monday morning, a friendly stranger writes an email to a payment company: "I think this is yours." On Friday, the new security architect stands in front of a whiteboard full of question marks. That architect is you. After this page, you know VaultPay, its people and its troubles, and you can choose the chapter that helps with your own.
 
 ## Learning objectives
 
@@ -142,7 +142,7 @@ Rajesh, the CEO, phones the dental practice himself that evening. They are kind 
 
 On Thursday, Rekha, the compliance and audit manager, books the boardroom for an hour and shows one slide.
 
-"SOC 2 Type II fieldwork (the auditor's testing) starts in six months," she says. "Type II means the auditor tests that our controls *worked* over a period. It is not enough that they exist on one day. Our observation window (the period they look at) should have started already. We also store and move card data for merchants. So our QSA wants to plan a PCI DSS v4.0.1 assessment in the same quarter. The future-dated requirements in v4 have been mandatory since 31 March 2025. So there is no grace period left."
+"SOC 2 Type II fieldwork (the auditor's testing) starts in six months," she says. "Type II means the auditor tests that our controls *worked* over a period. It is not enough that they exist on one day. Our observation window (the period they look at) must start in six weeks. We also store and move card data for merchants. So our QSA wants to plan a PCI DSS v4.0.1 assessment in the same quarter. The future-dated requirements in v4 have been mandatory since 31 March 2025. So there is no grace period left."
 
 Rajesh does not need the detail. "Three enterprise deals are waiting for that SOC 2 report. One of them is the largest contract anyone has ever offered us. What do I tell them?"
 
@@ -217,7 +217,13 @@ Before this track, security content on this site was in a dozen places:
 
 Each one is right for its context. Each one explains OAuth in a slightly different way.
 
-VaultPay's code looked like that too. Twenty services had twenty slightly different ideas of a valid token. The fix for both is the same. **Explain the protocol once, in one place, and let each implementation link to it.** This track owns the *why* and the *which*: which flow, which token, which identity, which threat.
+VaultPay's code looked like that too. Twenty services had twenty slightly different ideas of a valid token.
+
+"So is this token good or not?" Amit asks in the first week.
+
+"That depends on which service you ask," Anjali says. It sounds like a joke, but it's a finding. For example, the reporting service only reads what is written in a token. The support console also checks the signature.
+
+The fix for both is the same. **Explain the protocol once, in one place, and let each implementation link to it.** This track owns the *why* and the *which*: which flow, which token, which identity, which threat.
 
 The other tracks own the *how* in their framework, and this page tells you where.
 
@@ -231,7 +237,7 @@ The other tracks own the *how* in their framework, and this page tells you where
 
 Each person has one fixed role across the track. Knowing who does what will help you follow their decisions.
 
-Each person has one fixed role on every page of this track.
+Read the last column first. It tells you what each person will argue for.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
@@ -251,7 +257,7 @@ And the people outside VaultPay, all named by their role:
 |---|---|
 | **A security researcher** | Finds the storage key in a public fork in week 1, and reports it responsibly |
 | **The garden-centre finance manager** | Types an invoice number wrong and finds the BOLA bug |
-| **An external penetration tester** | Arrives in month 5 with six findings and a polite but very serious report (Ch 7) |
+| **An external penetration tester** | Makes two early checks (Ch 1 and 2). Comes back in month 5 with eleven findings and a polite but very serious report (Ch 7) |
 | **The SOC 2 auditor** | Tests if controls worked during the observation window, not if they exist today |
 | **The QSA** | PCI DSS Qualified Security Assessor. Asks where card data goes and who can reach it |
 
@@ -325,6 +331,12 @@ This is the whiteboard from Friday of week 1, made tidy. Every problem on it bec
 
 ### Before: one tenant, many secrets, one flat network
 
+"Which of these arrows is the worst one?" Meera asks.
+
+"Don't look for one arrow," you say. "Follow one invoice. The browser sends the user's token to a service. The service passes the same token on to the next one. Then it opens the database with a password from a config file. And that database has a public address."
+
+"So we have several gaps on one road," Meera says. "And each of them once saved somebody an afternoon."
+
 ```mermaid
 flowchart LR
   subgraph clients["Clients"]
@@ -395,7 +407,13 @@ flowchart LR
   def -.->|"watches"| svc
 ```
 
-The change, in one table:
+Vivek is proud of the picture, but honest about the price. "Two tenants are more work. I look after two sets of rules now."
+
+"And what do we get for that?" Rajesh asks.
+
+"Space between two groups," Vivek says. "For example, a new rule for our 400 staff can't lock out 95,000 merchant users by accident."
+
+Find the row that sounds most like your own company, and start with that chapter:
 
 | Concern | Before | After | Taught in |
 |---|---|---|---|
@@ -442,9 +460,9 @@ In this picture you can see the BOLA bug, once you know where to look. An invoic
 
 ## The 5-step loop
 
-Every chapter follows the same five steps. Once you know them, you can find what you need quickly.
+Every chapter follows the same five steps. Once you know them, you can find what you need quickly. For example, if you must write a security policy tomorrow, go straight to step 4.
 
-Every chapter teaches with the same five steps, in the same order:
+Look at the dotted arrow at the end of the picture:
 
 ```mermaid
 flowchart LR
@@ -457,6 +475,10 @@ flowchart LR
   s5 -.->|"the next audit finding"| s1
 ```
 
+"Why does it go back to the start?" Amit asks. "I hoped that we'd be finished one day."
+
+"Finished for this audit," Rekha says. "The next auditor asks if it still works."
+
 | Step | Section in each chapter | The question it answers | What you get |
 |---|---|---|---|
 | **1 · The breach or audit failure** | The breach or audit failure | Why would anyone need this? | A VaultPay incident with times, numbers and dialogue |
@@ -467,7 +489,7 @@ flowchart LR
 
 Every chapter then ends with a security checklist, two or three war stories, an interview section, key points and sources.
 
-Step 3 is the most valuable part of this track. Most security guides tell you what a flow is. In interviews, design reviews and audits, what matters is when you *should not* use it, and the trap you did not see.
+Step 3 is the most valuable part of this track. Most security guides tell you what a flow is. In interviews, design reviews and audits, what matters is when you *should not* use it, and the trap you did not see. For example, many guides explain how a TV signs in with a short code. Fewer say that you should close this way for everybody who doesn't need it.
 
 You will see these boxes in the chapters:
 
@@ -533,7 +555,7 @@ flowchart LR
   dp -.->|"patterns and evidence"| c69
 ```
 
-The tables below list every topic that this track links to, the exact sections, and what this track explains in one place instead of repeating it. If you have read the linked section, go to the right-hand column in the chapter.
+Have you already read a linked section? Then go straight to the right-hand column. It says what this track adds to it.
 
 ### Browser and frontend
 
@@ -645,7 +667,7 @@ mindmap
 
 ## Choose your reading path
 
-You don't have to read everything in order. Pick the path that matches what you need now.
+You don't have to read everything in order. For example, if a password in a config file worries you today, read chapter 4 today. The rest can wait until next week.
 
 Start from what you need this month:
 
@@ -759,6 +781,8 @@ The goal is not to memorise RFC numbers. The goal is to look at any design and a
 - How do they prove it?
 - What may they touch?
 - What happens when the credential leaks?
+
+For example, ask them about the receipts key. Who is calling? Anybody who holds the key. How do they prove it? They don't, because the key is enough. What may they touch? Every receipt picture. And what happens after a leak? In week 1, nobody had a plan for that.
 
 Now back to week 1. There is a storage key in a fork, another merchant's invoice only one digit away, and three lines on a whiteboard. We start with the token that everyone trusted without checking.
 

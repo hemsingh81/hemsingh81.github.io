@@ -1,32 +1,35 @@
 LabFilm.kit("sec-tokens", `
 # sec-tokens | 🎟️ | The ticket that worked / after goodbye
 @title 🎟️ 👋
-- The man said goodbye and left. But his ticket still opens the door. {hop 1}
+- You say goodbye and go home. But your ticket stays a little longer. {hop 1}
 @stall
-r: A helper left VaultPay on a Friday. His account was closed within the hour. {sign 👋 Friday: account closed}
-r: On Saturday, somebody came in with his name. {sign Saturday: a visit in his name}
-j: But the account was closed!
-r: Yes. But an old token was still good. It's a signed note that opens a door. {sign 🎟️ Good for 30 days}
-p: At the fair, a ticket works for anyone who holds it. So it's for one evening. {table 🎟️🎡}
-@map a 🛂 Sign-in > b 🎟️ Token > c 🚪 Service
-- Look why. You sign in once, and get a token. {a>b here you are}
-- The service looks only at the token. It doesn't ask if you still work here. {b>c let me in} {hot c}
-- So closing the account stops new tokens. The old one goes on. {no a} {sign The old token still works}
-@place +✍️ Who wrote it? | +🎯 For whom? | +📅 Until when?
-- Reading a token isn't checking it. First: is the signature real? {show 1}
-- Then: is it for this service, and is it still good today? {show 2} {show 3}
+p: At the fair, I once lost my ticket. Somebody else had a lovely evening! {table 🎟️🎡}
+j: And the man at the gate?
+p: He looked at the ticket. Not at the face.
+@scene office | Sanjay, head of security ; Vivek, identity engineer
+Sanjay: Somebody used the support screen on Saturday. With the name of a colleague who left on Friday. {sign Saturday: a visit}
+Vivek: That can't be. I closed the account within the hour! {look vivek}
+Sanjay: I know. The door opened anyway. {dark}
+@map a 🛂 Sign-in > b 🎟️ Token > c 🚪 Support
+- Look why. You sign in once, and get a token, a signed note. {a>b here you are}
+- The door reads the note and the date. It never asks if you still work here. {b>c let me in} {hot c}
+- This one was good for 24 more days. {num 24 | more days}
+- And a stranger had found a copy. {clear} {rule The account is closed. | The token doesn't know it.}
 @decide How long should a token live? | 🎟️
 - Now you. You make the rules for the tokens. How long do they work?
-A 30 days, that's easy = A lost one opens the door for weeks. C is better: about an hour.
+A 30 days, that's easy = Then a lost one opens the door for weeks. C is better: about an hour.
 B For ever, but keep it secret = Notes get copied, and you can't call them back. C is better: about an hour.
 C* About an hour, then a new one = Good choice! A lost one is soon useless. And a closed account gets no new one.
-@compare ⏱️ A short life | 🧾 It costs
-- A lost token is soon only paper. {left Soon useless if lost} {left Closed means closed}
-- But the app must get new ones all the time. And one hour is still a gap. {right New ones all the time} {right A small gap stays}
-- Check every token. And keep its life short. {rule Check every token. | And keep its life short.}
-@lesson 🎟️ | Reading isn't checking. | Plan how to take it back. | A ticket for one evening
-r: Reading a token isn't checking it.
-j: And a short life means it's soon useless.
-p: One evening, one ticket. Tomorrow you pay again! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+@bars How long a lost token works | Before = 480 = 30 days | +After = 1 = 90 minutes
+- Before, it was thirty days. {hot 1}
+- Now it's ninety minutes, at the very worst. {show 2} {sign 480 times shorter}
+@scene office | Rekha, audit manager ; Vivek, identity engineer
+Rekha: Somebody leaves today. How long does the old token work?
+Vivek: Up to 90 minutes. I can't promise you zero. {look vivek}
+Rekha: I don't need zero. I need a number that's true. {hop rekha}
+@lesson 🎟️ | Check every token. | Keep its life short. | A ticket for one evening
+r: Check every token before you trust it.
+j: And keep its life short.
+p: One evening, one ticket. Tomorrow I pay again! {hop thing}
+- On the page, twelve small checks wait for you. Which one would you forget?
 `);

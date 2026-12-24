@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: A poisoned npm package, unsigned container images and a chaotic first incident teach VaultPay to put security gates in the pipeline, generate SBOMs, sign and verify every image, pin and age-gate dependencies, and run security incidents with clear roles, preserved evidence, lawful notifications and a blameless review.
 ---
 
-This chapter is about protecting the way your software is built and released, and handling security incidents. It matters, because much of your production code was written by other people.
+It's Monday, 14:40. An alert says that the build computer is talking to a server that nobody knows. Is that nothing, or the start of a very bad week? After this chapter, you can build a pipeline where a harmful package finds little to steal. And you can lead the first hour when an alert is real.
 
 ## Learning objectives
 
@@ -57,7 +57,7 @@ This chapter is the main reference on this site for pipeline security and incide
 
 ## The breach or audit failure
 
-This story starts with a harmful package and ends with a confused first response. It shows two gaps at once: the pipeline and the incident process.
+Two things go wrong here, one after the other: first in the pipeline, then in the way people react.
 
 ### Month 7, Monday 10:12: the package that phoned home
 
@@ -106,6 +106,10 @@ That environment held:
 ### Monday 14:40: the alert nobody could interpret
 
 Defender for Cloud (Azure's security tool) raised a medium alert on the build VM. A `node` process made an unusual outgoing connection to a domain registered nine days earlier. The alert went to a shared mailbox.
+
+Days later, Sanjay reads it aloud to the others: *"Unusual outgoing connection. Process: node. Severity: medium."*
+
+*"I'd have closed that,"* says Amit. *"It doesn't say which build, which package, or which keys were on the machine."*
 
 At 16:05, the Entra sign-in logs showed something else. (Since [Chapter 3](#sec-entra-authz), these logs stream to Microsoft Sentinel, the security monitoring tool.) The tooling service principal (the app's account) signed in from an IP address at a hosting company. It was in a country where VaultPay has no staff.
 
@@ -198,7 +202,7 @@ timeline
 
 ## The protocol and mechanism, step by step
 
-This section follows the code from a developer to production, and then covers incident response.
+Follow the code from a developer's laptop to production. After that comes the hour when something goes wrong.
 
 > [!IMPORTANT]
 > Keep secrets out of build jobs. Then a harmful install script has nothing valuable to steal.
@@ -229,11 +233,11 @@ flowchart LR
   RUN --> PROD["Production data<br/>the attacker's real goal"]
 ```
 
-The SLSA framework (Supply-chain Levels for Software Artifacts, a set of build security levels) uses almost the same picture: threats to the **source**, the **build**, **dependencies** and **distribution**. VaultPay's incident hit three of them. A dependency (the taken-over package).
+The SLSA framework (Supply-chain Levels for Software Artifacts, a set of build security levels) uses almost the same picture: threats to the **source**, the **build**, **dependencies** and **distribution**. VaultPay's incident touched three of them. The dependency was the taken-over package. The build left its secrets open to install scripts. And distribution was at risk, because anyone with a key could push to the unsigned registry.
 
-The build (secrets open to install scripts). And possibly distribution (an unsigned registry that anyone with a key could push to).
+*"But a supermarket has a few hundred suppliers, with contracts,"* says Meera. *"Our 1,400 npm packages come from thousands of strangers. Any of them can publish at 2 a.m."*
 
-The supermarket analogy is not perfect. A supermarket has a few hundred suppliers with contracts. VaultPay's 1,400 npm packages come from thousands of strangers, and any of them can publish at 2 a.m. Your chain of custody must work *without* knowing the suppliers.
+*"That's where the picture ends,"* you say. *"Our chain must work without knowing the suppliers."*
 
 #### Worked example: following `fmt-currency-lite` through the factory
 
@@ -256,7 +260,7 @@ Either of the first two rows alone would have made Monday a normal day. The late
 
 ### The secure SDLC gates, and what each one actually catches
 
-A secure software development life cycle (secure SDLC) is a set of checks placed where problems are cheapest to fix. The rule is the same as in testing: earlier is cheaper. A threat found on a whiteboard costs one conversation.
+A secure software development life cycle (secure SDLC) is a set of checks placed where problems are cheapest to fix. The rule is the same as in testing: earlier is cheaper. A threat found on a whiteboard costs one conversation. For example, "who can export whose invoices?" is a question of ten minutes.
 
 The same flaw found by a pen tester (a hired attacker) costs a sprint (a few weeks of work). Found by a real attacker, it costs an incident.
 
@@ -954,7 +958,7 @@ Your duties depend on where you work, what data was involved and what contracts 
 - **Personal data breaches under GDPR and UK GDPR** (data protection laws). The controller (the company that decides how data is used) must tell the supervisory authority (the data regulator) without undue delay. Where possible, this is within **72 hours** of learning of it. The exception is a breach unlikely to cause a risk to people's rights and freedoms. High-risk breaches may also require telling the affected people.
 - **Payment card data.** Card data may be involved. Then the card brands' rules and your acquirer contract usually require you to tell the acquirer and the brands quickly. They may require an investigation by an approved investigator. The brands and contracts set the timelines. Check them now, not during the incident.
 - **Rules for finance and critical infrastructure.** Some laws set step-by-step reporting deadlines for serious incidents, some counted in hours. Examples are the EU's DORA (for financial companies) and NIS2. Whether they apply to VaultPay depends on its licences and where it operates.
-- **Customer contracts.** Large merchants' contracts often require notice of a security incident that affects their data within a set number of hours or days. These terms are easy to forget and costly to break.
+- **Customer contracts.** Large merchants' contracts often require notice of a security incident that affects their data within a set number of hours or days. For example, a contract may say 48 hours, and that clock also runs on a Sunday.
 - **SOC 2** sets no notification deadline. But auditors test that you follow your **own** written incident and communication steps.
 
 ```mermaid
@@ -1001,9 +1005,13 @@ You usually will not do deep forensics (studying digital evidence) yourself. For
 
 The first police officer at a crime scene puts tape around it. They do not tidy up. The analogy is not perfect. Digital evidence also disappears by itself, as memory is cleared and logs get old and are deleted. So waiting also destroys evidence.
 
+*"Then I switch the machine off at once,"* says Amit.
+
+*"And its memory is empty in the same second,"* says Sanjay. *"Take away the network, not the power."*
+
 - **Order of volatility** (what disappears first). Collect the most short-lived evidence first: memory and running processes, then network connections, then disk, then logs, then backups. RFC 3227 (Guidelines for Evidence Collection and Archiving) is old but still explains this most clearly.
 - **Cut off, do not delete.** For an Azure VM, add a network security group that blocks all traffic except your forensic computer. Take **disk snapshots**. Only then decide whether to rebuild. Deleting the VM, as happened on Wednesday, destroys the disk, the npm cache with the harmful package file and the agent's local logs.
-- **Logs are kept for a limited time.** The portal keeps Entra sign-in and audit logs for a limited time that depends on your licence (check the current table). Are they not already sent to Log Analytics or Sentinel? Then export them **at once**. The same applies to storage, Key Vault and ACR logs.
+- **Logs are kept for a limited time.** The portal keeps Entra sign-in and audit logs for a limited time that depends on your licence (check the current table). Are they not already sent to Log Analytics or Sentinel? Then export them **at once**. For example, a log is kept for 30 days and you look on day 31. The first day is gone. The same applies to storage, Key Vault and ACR logs.
 - **Chain of custody.** Record who collected what, when, from where, with which tool, and the hash of each item. Store evidence in an **immutable** (cannot be changed) storage container with a legal hold.
 - **Work on copies.** Study a copy of the snapshot from a separate forensic subscription, never the original.
 
@@ -1093,12 +1101,16 @@ quadrantChart
 
 ## Boundaries, trade-offs and traps
 
-Here you learn what each scan or control can't see, and what it costs.
+Every scan is blind somewhere, and every control costs somebody time.
 
 > [!CAUTION]
 > Don't wipe or rebuild affected systems before you keep the evidence you need.
 
 ### When to use it
+
+*"My admin console only shows some charts,"* says Amit. *"Does it need all this?"*
+
+*"Monday started in the admin console,"* says Sanjay. *"In a package for a chart."*
 
 - **Everything in this chapter applies to every team that ships software.** The question is how far to go. That depends on the trust boundary and what is behind it.
 - **Payment services, identity services and anything in PCI scope** get everything. This means an SLSA Build L3 target, signed images checked at deploy and age-gated dependencies. It also means a separate set of build machines and practice incidents every quarter. A compliance need (PCI DSS, SOC 2, a customer contract that asks for SBOMs) usually decides the timing.
@@ -1107,25 +1119,35 @@ Here you learn what each scan or control can't see, and what it costs.
 
 ### When NOT to use it (or not yet)
 
+Rajesh comes back from a sales meeting. *"They asked for SLSA Level 3. Can we start there?"*
+
+*"Today we can't even say what's inside our 31 images,"* says Meera. *"Let's start with that."*
+
 - **Do not start with SLSA L3 if you have no SBOM and you have long-lived pipeline secrets.** Fix the basics first. A strong build system with a client secret in a variable is a bank safe in a room with the door left open.
 - **Do not vendor every dependency** (copy its source into your repo) as a supply-chain control, unless you have a team to maintain it. You will stop getting security fixes. You have moved the trust problem, not solved it.
-- **Do not require a manual review of every package update.** With 1,400 npm packages, people approve without looking within a week. Review *new* packages and *new* publishers. Automate the rest with age gates and checks.
+- **Do not require a manual review of every package update.** With 1,400 npm packages, people approve without looking within a week. For example, 30 updates wait on a Monday. The first one gets five minutes, the last one gets a click. Review *new* packages and *new* publishers. Automate the rest with age gates and checks.
 - **Do not build your own signing certificate system** if keyless Sigstore signing tied to your CI identity is enough. VaultPay chose Notation with Key Vault because the CISO wanted keys inside VaultPay's boundary for PCI reasons. A small startup with no such need would be fine with keyless.
 - **Do not run incidents from a 40-page document.** A practised one-page checklist is better than a manual nobody has opened.
 
 ### Hard boundaries and security traps
+
+*"The image is signed, so it's safe?"* asks Rekha, with the pen ready.
+
+*"It's signed, so it's ours,"* says Anjali. *"Safe is another question."*
 
 - **A signature proves who signed, not that the content is safe.** If the pipeline is taken over, it signs harmful code. The classic example is the 2020 SolarWinds attack: harmful code added during the build shipped inside properly signed updates. Signing, provenance, build separation and source review together make the claim meaningful.
 - **An SBOM made from the package file instead of the installed list is wrong.** `package.json` lists what you asked for. The lockfile and the built image show what you got. Create it from the lockfile or, better, from the image.
 - **Lockfiles can be poisoned too.** A pull request may change `package-lock.json` to point to a different download URL or integrity hash. That is a supply-chain attack hidden in a file nobody reads. Use a lockfile checker that allows only approved registries and hosts, and summarise lockfile changes in PRs.
 - **Dependency confusion.** Your private packages may use names that do not exist on the public registry. Then an attacker can publish a public package with that name and a higher version. Use **scoped** names (`@vaultpay/…`), set the scope to download only from your internal feed, and register your scope on the public registry.
 - **Bots with write access are part of the supply chain.** A Dependabot or Renovate setup that auto-merges creates a path with no person in between. It runs from "a stranger published a package" to "it is in main".
-- **Secret scanning does not cover everything.** It sees code and some other GitHub content. It does not see pipeline variables, container image layers, wiki pages or chat. VaultPay also scans images for secrets during the build.
+- **Secret scanning does not cover everything.** It sees code and some other GitHub content. It does not see pipeline variables, container image layers, wiki pages or chat. For example, a test password on a wiki page can stay there for years. VaultPay also scans images for secrets during the build.
 - **Changing keys before scoping warns the attacker.** If they see one password stop working, they use the others faster. Scope, list, then change them all together. The exception: if you see active data theft *right now*, stop it first.
 - **Wide access roles on the pipeline identity** turn a build break-in into a subscription break-in. The tooling service principal had Contributor on a whole subscription. Limit pipeline identities to the resource groups they deploy to, and give them `AcrPush`, not `Owner`.
 - **Incident channels can leak.** Think of public channels, screenshots in chat and ticket systems open to contractors. Assume the attacker can read anything that is not clearly restricted.
 
 ### How to choose: one rule
+
+*"Give me one sentence for the board,"* says Rajesh. *"One that I can say without reading it."* The first sentence is for him.
 
 > **Control the inputs, seal the outputs, practise the response.** Pin and age-gate what comes in. Build it where install scripts cannot reach your keys. Label and sign what comes out. Refuse anything unsigned at the door. Practise the incident before you need it. If you can only do one thing this month, take secrets out of your builds with workload identity federation. It turns the worst supply-chain day into a much smaller one.
 
@@ -1139,11 +1161,11 @@ Federation. It removes the thing that month 7's attacker actually took. So the n
 
 ## Templates, policies and threat models
 
-These are policies and checklists for your pipeline and your incident process.
-
-Copy these, then fill them in for your own systems. Each one is filled in for VaultPay.
+Copy them and change them for your own systems. They are filled in for VaultPay.
 
 ### Template 1: Secure SDLC gate policy
+
+*"I read the last column first,"* says Rekha. *"A gate without a written exception soon has a secret one."*
 
 | Gate | Stage | Tool | Blocks? | Owner | Exception route |
 |---|---|---|---|---|---|
@@ -1211,6 +1233,10 @@ Owner: Platform team. Review: every 6 months.
 ```
 
 ### Template 4: Incident severity and response matrix
+
+*"It's Saturday night, and I see something strange,"* says Amit. *"Do I wake somebody?"*
+
+*"Don't decide that at night,"* says Sanjay. *"Find your column, and read the second row."*
 
 | | SEV1 | SEV2 | SEV3 | SEV4 |
 |---|---|---|---|---|
@@ -1293,13 +1319,11 @@ Incident commander: <name>    Scribe: <name>    Date of review: <date>
 
 ## Microsoft Entra and Azure implementation
 
-This section builds the gates, signing and checks with Azure and pipeline tools.
-
 Everything below is the general shape VaultPay uses. Product features in this area change quickly. **Property names and task inputs marked "shape only" need checking against the current docs.**
 
 ### 1. A federated identity for the pipeline (no client secret)
 
-The push-and-sign job signs in with workload identity federation. The restore-and-test job has no Azure identity at all.
+The push-and-sign job signs in with workload identity federation. The restore-and-test job has no Azure identity at all. Look for the `--subject` line: it says which jobs may sign in.
 
 ```bash
 # A user-assigned managed identity for the push-and-sign job only
@@ -1675,7 +1699,7 @@ The `ManagedIdentityId` method shown is the newer `Azure.Identity` form. Older v
 
 ## War stories
 
-These short stories show how packages, signing and containment can go wrong. Read each lesson.
+Three teams, and each one did something sensible. Look for the moment when it wasn't enough.
 
 > **War story: the worm in the registry.** In 2025, npm saw harmful code that spread by itself (a worm). Attackers took over maintainer accounts and published poisoned versions. Their install scripts collected tokens from developers' machines and CI. Then they used any stolen npm publish tokens to publish poisoned versions of *other* packages. Teams that ran `npm install` with open version ranges and had publish tokens in CI were victims and, for a short time, also spread it. The teams that came through without trouble had three things in common. They used `npm ci` from lockfiles. They ran no install scripts by default. And they had no long-lived publish tokens in CI (they used short-lived publishing with provenance instead). Check the public reports for details. The lesson does not depend on them.
 

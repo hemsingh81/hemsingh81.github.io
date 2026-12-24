@@ -1,32 +1,36 @@
 LabFilm.kit("sec-devsecops", `
 # sec-devsecops | 🥜 | 31 sweet boxes, / one bad nut
-@title 🎁 🥜
-- One bad nut is in one of your boxes. Which box is it? {shake 2}
-@stall
-r: VaultPay builds its app with small parts from other people. {sign 📦 1,412 parts}
-r: One Monday, one small part was bad. It took a key from the build computer. {sign 📦 One bad part}
-j: So look in our list. Do we use it?
-r: It wasn't in our list. It came in with another part. {sign 31 images. Which ones?}
-p: On my sweet boxes there's a label. Milk, sugar, nuts. {table 🎁🏷️}
-@map a 📦 Parts > b 🏭 Build > c 🏷️ Label > d 🚀 Live
-- Think of a kitchen. Parts come in, and the finished app goes out. {a>b parts}
-- At the way in, lock the versions. And let no part run its own script. {hot a} {sign Lock what comes in}
-- Keep the keys out of the kitchen. Then a bad part finds nothing. {hot b} {sign No keys in the build}
-- Then write a label: everything that's inside. It's called an SBOM. {hot c} {sign SBOM: the list of parts}
-@compare 😟 Without a label | 🏷️ With a label
-- Without it, the search took 30 hours. {left Open every image} {left 30 hours}
-- With it, you search one list, and take back only the bad boxes. {right Search one list} {right Take back only those}
-@decide A new version came out today | 📦
-- Now you. A part you use has a new version, one hour old. What do you do?
+@title 🎁 🥜 🎁
+- One bad nut is in one of our 31 boxes. Which box is it? {shake 2}
+@scene control | Sanjay, head of security ; Amit, backend developer
+Sanjay: An alert from Monday. It only says "medium". {alarm} {sign ⚠️ Monday 14:40}
+Amit: Which build? Which part? It doesn't say. {look amit}
+Sanjay: And it went to a mailbox that nobody opens. {alarm off} {sign 📭 Nobody opens it}
+@map a 👤 A stranger > b 📦 Tiny part > c 📊 Chart > d 🏭 Our build
+- What happened? We only asked for a chart. {hot c}
+- But the chart needs a tiny part from a stranger. And that part was bad. {a>b} {no b}
+- It ran on our build computer. A key was lying there. {shake d} {sign 🔑 The key is gone}
+@scene office | Rajesh, CEO ; Anjali, API team lead
+Rajesh: A big merchant is on the phone. Is the bad part in our app? {table 📞}
+Anjali: We don't know. 31 boxes, and no list of what's inside. {sign 31 boxes, no list}
+- So they open every box, one by one. {dark}
+- Thirty hours. {num 30 | hours of looking}
+@decide A new version, one hour old | 📦
+- Now you. A part that you use has a new version. It's one hour old. What do you do?
 A Take it at once = Bad versions are often found in the first days. B is better: wait a little.
-B* Wait a few days, then test = Good choice! Others look at it first, and bad ones are often found by then.
+B* Wait a few days, then test = Good choice! Others often find a bad one by then.
 C Never take new versions = Then old, known holes stay open. B is better: wait a little, then take it.
-@place ⏳ Waiting | 🏷️ Labels | 🧑 An owner
-- You wait a little, you keep labels, and somebody must look after it. {hot 3}
-- Know what goes in. Label what comes out. {rule Know what goes in. | Label what comes out.}
-@lesson 🥜 | Lock what comes in. | No keys in the build. | A label on every box
-r: Lock what comes in, and keep the keys away.
-j: And put a label on every image.
+@place | 🔑 No keys | +🏷️ A label
+- Keep the keys out of the build. Then a bad part finds nothing. {no 1}
+- And put a label on every box: all the parts inside. It's called an SBOM. {show 2} {hot 2}
+- No keys in the build. A label on every box. {rule No keys in the build. | A label on every box.}
+@scene control | Anjali, API team lead ; Sanjay, head of security
+- Two months later, there's a new warning, as a drill. {sign ⏰ 09:05}
+Anjali: Two boxes matter. Their owners know already. {sign ⏰ 09:15}
+Sanjay: Ten minutes? My coffee is still hot! {table ☕} {hop sanjay}
+@lesson 🥜 | Keep the keys out. | Wait a little with new parts. | A label on every box
+r: Keep the keys out of the build, and wait with new parts.
+j: And put a label on every box.
 p: Then I throw away one box, and not all 31! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, you read about the longest Wednesday of Rajesh's life.
 `);

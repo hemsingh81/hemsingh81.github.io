@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: A mobile app that collects passwords, an SPA with tokens in localStorage and services that pass the user's token straight through; learn every OAuth 2.0 and OpenID Connect flow with the exact HTTP on the wire, Authorization Code with PKCE, the BFF token-handler pattern, client credentials with managed identity, On-Behalf-Of, device code, refresh-token rotation, why implicit and ROPC are gone, scopes, roles and consent, and how to keep an SPA signed in across a page refresh without exposing refresh tokens to XSS.
 ---
 
-This chapter explains the OAuth 2.0 and OpenID Connect flows. A **flow** is the set of steps an app follows to get a token. You'll learn which flow to use for each kind of app, and which old flows to remove.
+At 09:14, VaultPay makes its sign-in safer. At 09:15, the merchants with the mobile app can't get in any more. The passwords are right, and nothing is broken. After this page, you know why. You can also choose the right **flow** for each kind of app, and name the old flows that must go. A flow is the set of steps an app follows to get a token.
 
 ## Learning objectives
 
@@ -163,6 +163,12 @@ timeline
 ```
 
 ### Friday: the whiteboard
+
+Pooja reads the first row twice. "So our own sign-in screen goes. It was the nicest screen of the app."
+
+"The nicest one," Vivek says, "and it saw every password."
+
+Now look down the last column. It has six rows, and in none of them does an app ask for a password:
 
 | Client or call | Today | Problem | Target flow |
 |---|---|---|---|
@@ -424,7 +430,7 @@ sequenceDiagram
     Note over B,E: No PKCE, no client authentication, no refresh token, no way to sender-constrain the token
 ```
 
-RFC 9700 says clients SHOULD NOT use it. The diagram shows all the reasons:
+RFC 9700 says clients SHOULD NOT use it. Follow the token through the diagram, and count who can see it:
 
 - The **access token travels through the front channel**, where history, extensions, proxies and logs can see it.
 - There is **no way to tie** the response to the client: no PKCE, no client authentication. Putting in a stolen token (token injection) is easy.
@@ -837,7 +843,13 @@ client_id=7e57bff0-merchant-bff
 
 **Rotation** means every refresh returns a *new* refresh token, and the client must use the new one next time. **Reuse detection** works like this: if an old token ever comes back, the authorisation server assumes that someone stole it.
 
-It cannot tell the thief from the real client. So it cancels the whole token family (all tokens in the chain), and both must sign in again. RFC 9700 requires refresh tokens for public clients to be either **sender-constrained** or **rotated**.
+So it cancels the whole token family (all tokens in the chain).
+
+"So the honest user is thrown out too?" Pooja asks.
+
+"Yes," Vivek says. "The server sees one ticket twice, and it can't tell who the thief is. So both must sign in again. Only one of them can."
+
+RFC 9700 requires refresh tokens for public clients to be either **sender-constrained** or **rotated**.
 
 ```mermaid
 sequenceDiagram
@@ -1224,6 +1236,8 @@ Here you learn when each flow is right, when it is wrong and what it costs.
 
 ### When to use it
 
+Find your type of client first. For example, a merchant approves a payout in the web app. That's a browser app that moves money, so it belongs in the first row.
+
 | Flow | Client type | Trust boundary | Typical compliance trigger |
 |---|---|---|---|
 | Auth code + PKCE via a **BFF** | Browser apps that move money or data | Tokens stay inside VaultPay's servers | PCI DSS and SOC 2 for any screen touching payments or personal data |
@@ -1236,6 +1250,10 @@ Here you learn when each flow is right, when it is wrong and what it costs.
 | **Device code** | No browser or keyboard on the device | Sign-in on a second device | Only with Conditional Access restrictions |
 
 ### When NOT to use it
+
+"Not even for our tests?" Amit asks, and points at ROPC. "A test account has no second proof."
+
+"Not even there," Vivek says. "Then the test account needs an exception. And I've never seen an exception that went home by itself."
 
 - **Implicit grant.** RFC 9700: SHOULD NOT. Untick it in every app registration.
 - **ROPC.** RFC 9700: MUST NOT. Not for mobile, not for old apps, not "just for tests".
@@ -1250,9 +1268,15 @@ Here you learn when each flow is right, when it is wrong and what it costs.
 
 **Token replay.** A bearer token works for whoever holds it. Keep tokens out of the browser (BFF), out of logs, and out of URLs: never put tokens in query strings. Short lifetimes and refresh rotation limit the damage when one escapes.
 
-**XSS vs CSRF.** When you move tokens from `localStorage` to an `HttpOnly` cookie, XSS can no longer steal them, but CSRF becomes a risk. CSRF has strong, standard fixes: `SameSite`, a custom header and `Origin` checks. XSS token theft has no such fix. So make this change, then close CSRF properly.
+**XSS vs CSRF.** When you move tokens from `localStorage` to an `HttpOnly` cookie, XSS can no longer steal them, but CSRF becomes a risk.
 
-**Careless redirect URIs.** Wildcards, `localhost` redirects left in production registrations, and open redirects on your own site all let codes reach an attacker. Allow exact matches only, and check the list.
+"So we close one door and open another," Meera says.
+
+"Yes, but the second door has good locks," Vivek says. "`SameSite`, a custom header and a check of the `Origin`. For a token that a script can read, there's no such lock."
+
+So make this change, then close CSRF properly.
+
+**Careless redirect URIs.** Wildcards, `localhost` redirects left in production registrations, and open redirects on your own site all let codes reach an attacker. Allow exact matches only, and check the list. For example, somebody adds `localhost` for one test on a Tuesday. A year later it's still there, and nobody knows why.
 
 **Mix-up and code injection.** A client that uses several authorisation servers can be tricked into sending a code from one to another. PKCE, `state`, and checking the `iss` parameter in the authorisation response (RFC 9207) protect against this. MSAL and the ASP.NET Core OIDC handler do the first two. Check your library for the third.
 
@@ -1260,7 +1284,7 @@ Here you learn when each flow is right, when it is wrong and what it costs.
 
 **Token bloat.** Every scope, role and group travels in every request. A BFF helps here too: the browser's cookie stays small, and only the call from the BFF to the API carries the token.
 
-**Consent fatigue and consent phishing.** If users see consent questions all the time, they click "Accept" on anything. As an admin, consent to your own apps in advance, limit user consent, and turn on the admin consent workflow.
+**Consent fatigue and consent phishing.** If users see consent questions all the time, they click "Accept" on anything. For example, the fifth question in one morning gets no reading at all. As an admin, consent to your own apps in advance, limit user consent, and turn on the admin consent workflow.
 
 **Refresh races.** With rotation and no single-flight refresh, the authorisation server thinks it sees theft, and signs out many users at once.
 
@@ -1268,13 +1292,19 @@ Here you learn when each flow is right, when it is wrong and what it costs.
 
 > **One rule:** If a person is present, use Authorization Code with PKCE through the identity provider's own pages. Keep the tokens on a server that you control, unless you have written down why you cannot. If no person is present, let the platform prove the workload's identity with a managed identity or federation. When an API needs another API, swap the token with OBO. Never pass it on.
 
+"One more server for each web app?" Rajesh asks. "Who pays for that?"
+
+"We do," Meera says. "Somebody must run it and look after it, day and night. But next time you can press F5 in front of a customer."
+
+"And our public help pages?" Anjali asks. "They have no sign-in, so they need no BFF," you say.
+
 ## Templates, policies and threat models
 
 These are reusable tools for choosing a flow and checking it for risks.
 
 ### Template 1: the OAuth flow decision matrix
 
-Fill in one row for each client. This is VaultPay's table after week 2:
+Fill in one row for each client. This is VaultPay's table after week 2. The last row is the exception, and it carries a name: for example, the auditor can ask Sanjay why it's allowed.
 
 | Client | Human present? | Runs where? | Flow | Credential | Token storage | Owner |
 |---|---|---|---|---|---|---|
@@ -1302,6 +1332,8 @@ Run it on every app registration every quarter, and on every new one before it g
 
 ### Template 3: cookie and session policy for BFFs
 
+Two clocks run for every session: one for doing nothing, and one for the whole day. For example, a merchant signs in at 07:00 and works without a break. At 19:00, they must still sign in again.
+
 | Setting | VaultPay value | Why |
 |---|---|---|
 | Cookie name | `__Host-vp-session` | Prefix forces `Secure`, `Path=/`, no `Domain` |
@@ -1315,6 +1347,8 @@ Run it on every app registration every quarter, and on every new one before it g
 | Sign-out | Clears cookie, removes cache entry, calls Entra ID's `end_session_endpoint` | No orphaned tokens |
 
 ### Template 4: STRIDE for the merchant BFF
+
+Read the last column too. "Low" doesn't mean "nothing", and one row is accepted, not solved:
 
 | STRIDE | Threat | Control | Residual risk |
 |---|---|---|---|
@@ -1768,6 +1802,10 @@ az ad app list --all --query "[?isFallbackPublicClient].{name:displayName, appId
 Then add a Conditional Access policy that blocks the device code flow for everyone except the support group that uses `vpctl`, with the authentication flows condition. The property names for that condition are newer than most. Check the current docs, and build it in report-only mode first.
 
 ### Security checklist
+
+"The second line," Rekha says. "How do you know that it stays switched off?"
+
+"A script checks it for me," Vivek says. "I'd forget it after a month."
 
 - [ ] No app uses ROPC. `isFallbackPublicClient` is off for every app that isn't native or device-code.
 - [ ] Implicit grant unticked on every app registration. A scheduled script reports if it comes back.

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How to run a 60-minute threat-modelling session before code is written, draw data-flow diagrams with trust boundaries, apply STRIDE per element, build attack trees, score risk honestly, map mitigations to controls and keep the model alive, with a complete, filled-out threat model for VaultPay's instant payouts and a blank template to copy.
 ---
 
-This chapter shows how to think about attacks before you write the code. A **threat model** is a planned review of what could go wrong and what you'll do about it. It matters, because a missing question in design can become a real incident later.
+It's Thursday evening, the launch is on Monday, and eleven ticks are green. Then somebody types one question into the release channel, and nobody has an answer. A **threat model** is a planned review of what could go wrong and what you'll do about it. After this page, you can run one in an hour, with a whiteboard and the people who build the thing.
 
 ## Learning objectives
 
@@ -66,7 +66,7 @@ This chapter follows VaultPay's **instant payouts** feature. It starts at "we sh
 
 ## The breach or audit failure
 
-This story shows features that were each built correctly but were risky together. It shows why someone must look at the whole design.
+Every part in this story was built with care. While you read, look for the places where two good parts meet.
 
 ### Month 4, Thursday 17:20: "We ship on Monday"
 
@@ -78,7 +78,7 @@ Instant payouts is the feature VaultPay's merchants ask for most. Today, merchan
 
 It goes over Faster Payments, through a payout partner, for a 1% fee. Sales has three large company prospects who require it. Rajesh, the CEO, has promised one of them a live demo next Wednesday.
 
-Anjali's API team has built it in five weeks. The code is reviewed, the tests pass, and the launch is in the release calendar for Monday. On Thursday evening, Sanjay, the CISO, asks one question in the release channel: "Where is the threat model?"
+Anjali's API team has built it in five weeks. The code went through review, the tests pass, and the launch is in the release calendar for Monday. On Thursday evening, Sanjay, the CISO, asks one question in the release channel: "Where is the threat model?"
 
 Anjali's reply is honest: "We have not done one. We will do it after launch."
 
@@ -90,7 +90,7 @@ You ask for 60 minutes on Friday morning with five people. Not a week. Not a com
 
 ### Friday 09:00: one hour, one whiteboard
 
-The room: Anjali (who knows the code), Vivek (identity), Amit (platform and network), the product manager for payouts, and you as facilitator. Sanjay joins for the last ten minutes to hear the result.
+The room: Anjali (who knows the code), Vivek (identity), Amit (backend and platform), the product manager for payouts, and you as facilitator. Sanjay joins for the last ten minutes to hear the result.
 
 In 15 minutes, the group draws the data flows on the whiteboard. In 25 minutes, they check each element with STRIDE. They find 25 threats. Most already have a protection. Four do not, and each could lose real money in the first week:
 
@@ -99,7 +99,13 @@ In 15 minutes, the group draws the data flows on the whiteboard. In 25 minutes, 
 3. **The race.** The Payouts API reads the balance, checks it, then reserves funds in a separate call. Two requests sent at the same moment both pass the check. A merchant with £1,000 can take out £2,000.
 4. **Fail open** (carry on when a check breaks). If the risk service times out, the code logs a warning and carries on. While the risk service is down, every payout skips the fraud checks.
 
-The product manager does the maths aloud: one bad weekend could cost more than the feature earns in three months. Sanjay asks for a four-day delay. Rajesh is not happy, but he agrees. The demo moves to Friday, and it goes well.
+The product manager does the maths aloud: one bad weekend could cost more than the feature earns in three months. Sanjay asks for a four-day delay.
+
+"Four days? I've promised a demo on Wednesday," says Rajesh.
+
+"Then show it on Friday," says Sanjay. "With the money still there."
+
+Rajesh is not happy, but he agrees. The demo moves to Friday, and it goes well.
 
 > **Aha!** A code review would not have found any of those four bugs. Each line of code was correct. The flaws were in the *design*: how the parts fit, and what each one assumed about the others. That is what threat modelling is for.
 
@@ -132,7 +138,7 @@ A threat model is that check for software:
 - the doors and windows are **trust boundaries**, where data moves from a place you trust less to a place you trust more;
 - the locksmith's checklist is **STRIDE**.
 
-The picture has a limit. A house keeps its doors where you put them. Software gets a new door in most sprints: a webhook, an admin button, an SDK that sends data back to its maker. So a threat model is a habit you repeat, not a test you pass once (see [Keeping models alive](#h-keeping-models-alive)).
+But a house keeps its doors where you put them. Software gets a new door in most sprints: a webhook, an admin button, an SDK that sends data back to its maker. So a threat model is a habit you repeat, not a test you pass once (see [Keeping models alive](#h-keeping-models-alive)).
 
 **A worked example: one flaw found at two different times.** Take T07, the balance race from the story. Numbers are examples.
 
@@ -154,7 +160,7 @@ The picture has a limit. A house keeps its doors where you put them. Software ge
 
 The most important word in that heading is **before**. A threat model done after the code is written still helps. But every finding is then rework that competes with the next feature. Done at design time, a finding is one changed sentence in a design document.
 
-**The everyday analogy:** before the first cut, a surgical team stops for a "time out". Everyone says their name and role. The surgeon confirms the patient and the body part. The anaesthetist names the risks. It takes minutes and catches mistakes nobody would make on purpose. A threat modelling session is that pause for a feature. The picture has a limit: the surgical checklist confirms **known** risks. A threat model looks for risks nobody has named yet. So it needs open questions as well as a script.
+**The everyday analogy:** before the first cut, a surgical team stops for a "time out". Everyone says their name and role. The surgeon confirms the patient and the body part. The anaesthetist names the risks. It takes minutes and catches mistakes nobody would make on purpose. A threat modelling session is that pause for a feature. One thing is different: the surgical checklist confirms **known** risks. A threat model looks for risks nobody has named yet. So it needs open questions as well as a script.
 
 **Who's in the room (five to seven people):**
 
@@ -226,9 +232,9 @@ Five minutes. Write three lists on the whiteboard:
 - **Out of scope** (modelled elsewhere): merchant sign-up and KYB (checking a business), card acquiring, the inside of the general ledger.
 - **Assets:** what an attacker wants, or what you can't afford to lose. Money (merchant balances, VaultPay's float), bank details, the partner credentials, the audit trail, and availability of payouts.
 
-Assets decide everything that follows. A threat to something nobody values is not worth an hour.
+Assets decide everything that follows. A threat to something nobody values is not worth an hour. For example, nobody loses sleep if a stranger reads the public price list. The bank details of a dental practice are another matter.
 
-**The everyday analogy:** before you move house, you write down what cannot be replaced (passports, the hard drive with the photos, the cat), and you carry those yourself. Everything else goes in the van. Assets are the passports: they decide what needs your attention. The picture has a limit. You list only what **you** value. An attacker may value something you never thought of. A sole trader's bank details are worth more to a fraudster than to VaultPay.
+**The everyday analogy:** before you move house, you write down what cannot be replaced (passports, the hard drive with the photos, the cat), and you carry those yourself. Everything else goes in the van. Assets are the passports: they decide what needs your attention. But be careful: you list only what **you** value. An attacker may value something you never thought of. A sole trader's bank details are worth more to a fraudster than to VaultPay.
 
 **A worked example.** Rekha added A4, the audit trail, because a payout dispute is decided on evidence. The product manager added A5, availability, because three enterprise contracts promise payout times. Neither appeared in the engineers' first list, and both produced threats (T08 and T14).
 
@@ -306,7 +312,7 @@ flowchart LR
 **Trust boundaries are where the threats gather.** Every arrow that crosses a boundary box (DF1, DF2, DF8, DF9, DF11) needs extra attention. Inside a boundary, parts share a trust level. Across one, something must be checked. A boundary with no check on it is a finding, even before STRIDE starts.
 
 **The everyday analogy:** a hospital floor plan with the badge-controlled doors marked in red. Corridors are data flows, wards are processes and the pharmacy store is a data store. Every red door is a trust boundary where someone must check who comes through.
-The picture has a limit: a floor plan shows space, not time. A DFD will not tell you that the webhook can arrive before the payout row is saved. The sequence walk in the next section is for that.
+But a floor plan shows space, not time. A DFD will not tell you that the webhook can arrive before the payout row is saved. The sequence walk in the next section is for that.
 
 **A worked example: the arrow nobody drew.** The design document showed the payout adapter talking to the partner. While drawing, Amit asked: "Where does the adapter get its client certificate?" That added DF13, the read from Key Vault.
 
@@ -386,7 +392,7 @@ The facilitator's questions, one for each letter:
 - **D:** "What happens if this gets 1,000 times the traffic, or something it depends on is down?"
 - **E:** "Can a caller do more here than they should? What can *this* element do if someone takes it over?"
 
-**The everyday analogy:** airport security does not ask a suitcase for its passport, and does not X-ray a pilot's licence. Each kind of thing gets the checks that make sense for it. STRIDE per element is the same idea: the element type tells you which questions to ask. The picture has a limit. Airports check what comes **in**. The E question also asks what an element could do if someone took it over.
+**The everyday analogy:** airport security does not ask a suitcase for its passport, and does not X-ray a pilot's licence. Each kind of thing gets the checks that make sense for it. STRIDE per element is the same idea: the element type tells you which questions to ask. But airports check what comes **in**. The E question also asks what an element could do if someone took it over.
 
 **A worked example: all six letters on the Webhook receiver (P7).**
 
@@ -491,7 +497,7 @@ The fix for T02 has four layers:
 
 ### Attack trees: thinking like the attacker's project plan
 
-STRIDE looks from the defender's side: it walks through your design one element at a time. An **attack tree** looks from the attacker's side. It starts from what the attacker wants and works backwards through the ways to get it. Use one for the two or three goals that would hurt most.
+STRIDE looks from the defender's side: it walks through your design one element at a time. An **attack tree** looks from the attacker's side. It starts from what the attacker wants and works backwards through the ways to get it. For example, the root says "make VaultPay pay twice", and one branch is the fake webhook from the story. Use one for the two or three goals that would hurt most.
 
 - The root is the goal.
 - The children are ways to reach it.
@@ -665,7 +671,7 @@ VaultPay uses:
 - buy insurance (transfer);
 - decide the garden shed is not worth a lock (accept), and write that down, so nobody later says you were careless.
 
-The picture has a limit: insurance moves money, not harm. If a fraudster empties a merchant's balance, the partner's contract may pay VaultPay back. But the merchant was still without their money, and the regulator still asks VaultPay why.
+But insurance moves money, not harm. If a fraudster empties a merchant's balance, the partner's contract may pay VaultPay back. But the merchant was still without their money, and the regulator still asks VaultPay why.
 
 **A worked example: the four options for T02.**
 
@@ -727,9 +733,15 @@ In practice you combine them. VaultPay ran STRIDE per element on the whole featu
 
 **The everyday analogy:** a toolbox. STRIDE is the screwdriver you use every day. LINDDUN is the tool you take out to find pipes before you drill. PASTA is the surveyor you hire before you buy a building. Most jobs need the screwdriver and one other tool.
 
-**A worked example: the 15-minute LINDDUN pass.** For a sole trader (a one-person business), an account name is often a person's name. So the bank details store holds personal data. Checking the store with LINDDUN's privacy categories (check [linddun.org](https://linddun.org/) for the current list) found one thing STRIDE had not.
+**A worked example: the 15-minute LINDDUN pass.** For a sole trader (a one-person business), an account name is often a person's name. So the bank details store holds personal data. The room went through LINDDUN's privacy categories (check [linddun.org](https://linddun.org/) for the current list). Then Rekha asked something that STRIDE had not.
 
-Every ops user could see full account numbers in the admin console. Now they are hidden by default. "Reveal" needs a reason and is logged.
+"Who can see a full account number in the admin console?"
+
+"Every ops user," said Anjali.
+
+"And how many of them need it?"
+
+Nobody knew. Now the numbers are hidden by default. "Reveal" needs a reason and is logged.
 
 > **Boundary check:** PASTA has seven stages, takes days and suits a risk study for a whole business, not a sprint. And no method replaces the builder in the room. A method gives you questions, not knowledge of the system.
 
@@ -765,7 +777,13 @@ Check the current docs for the latest release and templates.
 
 ### Keeping models alive
 
-A threat model is true on the day you write it. Then the design changes, and it slowly stops matching reality. VaultPay treats each model as having a life cycle:
+A threat model is true on the day you write it. Then the design changes, and it slowly stops matching reality.
+
+"The model is signed off, so that one is finished," says Vivek, a few weeks after the launch.
+
+"Is last week's new report export in the drawing?" you ask. It isn't.
+
+So VaultPay treats each model as having a life cycle:
 
 ```mermaid
 stateDiagram-v2
@@ -811,7 +829,7 @@ The mitigations: the receiver accepts the old version only until a fixed date, a
 
 > **Boundary check:** a freshness check measures **age**, not **accuracy**. A model edited yesterday can still be wrong. A model three months old can be exactly right. The triggers matter more than the calendar.
 
-> **Mini-challenge:** which of these are triggers? (a) The Payouts API moves from App Service to Container Apps in the same spoke, keeping its managed identity and Private Endpoints. (b) Payouts are added to the mobile app. (c) The fraud team changes the risk service's scoring model.
+> **Mini-challenge:** which of these are triggers? (a) The Payouts API moves from App Service to Container Apps in the same spoke, keeping its managed identity and Private Endpoints. (b) Payouts can also be requested from a new smartwatch app. (c) The fraud team changes the risk service's scoring model.
 >
 > <details><summary>Answer</summary>
 >
@@ -829,7 +847,9 @@ Here you learn when threat modelling is worth the time, and how it can go wrong.
 
 ### When to use it
 
-This is VaultPay's definition of a **significant change**. Such a change needs a threat model before it goes into the release calendar:
+"What is a significant change?" asks Anjali. "My team says no change is, and Rekha says every change is."
+
+So VaultPay wrote it down. For example, a second payout partner is significant, but a new colour for the payout button is not. A change needs a threat model before it goes into the release calendar if it touches one of these:
 
 - **Client type or trust boundary:** any new public endpoint, partner connection, webhook, mobile or browser client, or a new way for staff to act on customer data.
 - **Data:** any new store or flow of payment data, bank details, credentials, personal data or audit records.
@@ -840,6 +860,10 @@ This is VaultPay's definition of a **significant change**. Such a change needs a
 
 ### When NOT to use it (or not yet)
 
+Rajesh has a worry: "Does every small change now wait for five people and a whiteboard?"
+
+"No," says Sanjay. "If we ask for an hour every time, people will stop asking us at all." These are the cases where a full session is too much, or comes at the wrong time:
+
 - **Do not threat model a text change or a bug fix with no effect on the design.** A short "security considerations" line in the PR is enough.
 - **Do not run a full session on a test experiment or prototype that will be thrown away.** Do it when the prototype becomes the plan. But make sure the prototype has no real data and no public endpoint.
 - **Do not model the whole platform in one session.** Model features. Keep a separate, lighter platform model that features can refer to ("the edge is modelled in the platform model; this feature takes TB1 and TB2 from it").
@@ -848,6 +872,8 @@ This is VaultPay's definition of a **significant change**. Such a change needs a
 
 ### Hard boundaries and security traps
 
+"How many of our tests switch the risk service off?" Anjali asks the team. It gets quiet. "Then we have only drawn the good day." That is the first trap here, and the others are just as easy to miss:
+
 - **Modelling only the success path.** Threats live in the failure paths: timeouts, retries, partial failures, "what if the risk service is down?". OWASP Top 10:2025 added **A10 Mishandling of Exceptional Conditions** for exactly this reason. At every arrow ask "and what if it fails?".
 - **Forgetting the people and the pipeline.** Ops staff, support agents, CI/CD and administrators are actors with very large rights. VaultPay's T18 (phished ops admin) and T20 (pipeline taken over) were nearly left out.
 - **Trusting "internal".** An arrow inside a trust boundary still needs a spoofing question. All of Chapter 5's story was about an "internal" API that was not internal.
@@ -855,7 +881,7 @@ This is VaultPay's definition of a **significant change**. Such a change needs a
 - **Token replay and confused deputies** (a service tricked into using its power for someone else) across service boundaries. A token made for one API is accepted by another. Fix the audience (see [Chapter 1](#sec-tokens)).
 - **XSS and CSRF on the BFF.** The BFF moved tokens out of the browser (good against XSS). But cookie sessions bring CSRF back. Ask both questions on DF1.
 - **Broad RBAC on workload identities.** "What can *this* element do if someone takes it over?" is the elevation question most teams skip.
-- **No owner, no date.** A threat without an owner is only a wish. A mitigation without a date is a task nobody will ever pick up.
+- **No owner, no date.** A threat without an owner is only a wish. A mitigation without a date is a task nobody will ever pick up. For example, "we should sign the webhook" helps nobody. "Anjali, by Wednesday" does.
 - **Scores treated as exact.** A "16" is not more correct than a "15". Use the bands to decide, and spend the discussion on the reason, not the digit.
 
 ### How to choose: one rule
@@ -876,7 +902,7 @@ This is VaultPay's definition of a **significant change**. Such a change needs a
 
 ## Templates, policies and threat models
 
-These are a filled example and a blank template you can copy.
+First comes a model that is really filled in, then the empty one for your own feature. Read the filled one like a colleague's homework: which reason would you question?
 
 > [!TIP]
 > Keep the session short and repeat it when the design changes. Small and frequent works better than big and rare.
@@ -1021,7 +1047,7 @@ Accepted risks are written in the risk register using the format in [Template 5:
 
 ### The blank template
 
-Copy this into `docs/threat-models/[feature].md`. Delete the help text in italics as you fill it in.
+Copy this into `docs/threat-models/[feature].md`. Delete the help text in italics as you fill it in. If you have only 20 minutes, fill in sections 6 and 7: the drawing and the threats.
 
 ```markdown
 ---
@@ -1089,7 +1115,7 @@ The same template, in a one-page form, is in the [cheat sheet](#sec-cheatsheet).
 
 ### Facilitator's prompt cards
 
-Print these, or paste them into the meeting chat. There is one card per STRIDE letter, with questions suited to cloud APIs.
+Print these, or paste them into the meeting chat. Each STRIDE letter has one card. For example, hand the **D** card to the person who talks least. "What if its dependency is down?" is a question that anybody can read aloud, and it finds T25.
 
 | Card | Ask at every... | Questions |
 |---|---|---|
@@ -1101,6 +1127,8 @@ Print these, or paste them into the meeting chat. There is one card per STRIDE l
 | **E** | Process | Can a low role do a high-role action? What can this element's identity do if it's compromised? Who can change its config? |
 
 ### A one-page policy for threat modelling
+
+"One page, please," says Rekha. "Nobody has ever quoted page two of a policy to me."
 
 > **Policy SEC-TM-01 (VaultPay).**
 >
@@ -1237,7 +1265,9 @@ Use its output as a list of questions for the session, never as the model itself
 
 The BFF holds the merchant's session and ID token (tokens never reach the browser, as in [Chapter 2](#sec-oauth-flows)). Before a payout or a bank account change, it checks how long ago the merchant signed in.
 
-If it was too long ago, it sends them back through sign-in with `max_age`. Then the identity provider authenticates them again, including MFA. Check in the current docs whether Conditional Access authentication context is available in your External ID tenant. This method works either way.
+"So we ask our best customers to sign in twice?" asks Rajesh. "Only when money moves," says Vivek. "Not when they read an invoice."
+
+If the last sign-in was too long ago, the BFF sends them back through sign-in with `max_age`. Then the identity provider authenticates them again, including MFA. Check in the current docs whether Conditional Access authentication context is available in your External ID tenant. This method works either way.
 
 ```csharp
 using System.Security.Claims;
@@ -1370,6 +1400,8 @@ If the insert fails on the unique index, the transaction undoes the reservation.
 
 ### Mitigation T25: fail closed on the risk check
 
+In this code, read the `catch` first. It decides what happens to the money when no answer comes.
+
 ```csharp
 public async Task<PayoutDecision> AssessAsync(PayoutRequest req, CancellationToken ct)
 {
@@ -1447,6 +1479,8 @@ With the 24-hour waiting time in place, this should never fire for a *new* bank 
 
 ### Security checklist
 
+Rekha never asks for thirteen ticks. "Pick one, and show me what is behind it." So tick a line only if you could open the proof right now:
+
 - [ ] Every significant change has a threat model in the repository before it reaches the release calendar.
 - [ ] The DFD shows external entities, processes, stores, numbered flows and trust boundaries.
 - [ ] Every arrow that crosses a trust boundary has a named check.
@@ -1463,7 +1497,7 @@ With the 24-hour waiting time in place, this should never fire for a *new* bank 
 
 ## War stories
 
-These stories show what a threat model can catch, and how the practice can fail.
+One question would have caught the first story. The second one had 140 answers and still failed.
 
 ### The BOLA that a threat model would have asked about
 

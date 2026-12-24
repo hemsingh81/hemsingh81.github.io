@@ -1,33 +1,36 @@
 LabFilm.kit("sec-oauth-flows", `
-# sec-oauth-flows | 🏊 | Leave your gold / in the pool locker
-@title 🏊 💍
-- You go swimming. Where is your gold ring now? {hop 2}
+# sec-oauth-flows | 🚗 | Park my car, please. / Here's my house key!
+@title 🚗 🔑 🏠
+- A man parks your car. Do you also give him the key to your house? {hop 3}
+@scene office | Pooja, mobile lead ; Vivek, identity engineer ; Sanjay, head of security
+- Monday, 09:15. Sign-in is safer now. It asks for a second proof. {sign ✅ Two proofs, not one}
+Pooja: Nobody gets into our app! It says "wrong password", to everybody. {shake pooja}
+Vivek: But the passwords are right. {look vivek}
+- Somebody asks: can we leave the app out, only until the next release? {sign Just this once?}
+Sanjay: No. That's an open door, with a sign on it. {dark}
+@map a 🧑 Merchant > b 📱 App > c 🛂 Sign-in
+- Look at the way in. The app takes your password, and carries it. {a>b password} {b>c password}
+- Now the service asks for a second proof. The app can't show that question. {c>b second proof?} {no b}
+- And all these years, the app saw every password. {cool c} {hot b}
 @stall
-r: The boss showed our website to a big customer. {sign 🖥️ The big demo}
-r: Each time he loaded the page again, he had to sign in again. {sign 🔄 Sign in again. And again.}
-j: The page forgets its keys. So save them in the browser!
-r: They were there before. Any script on the page could read them. {sign 👀 Any script can read them}
-p: At the pool, I put my ring in a locker. I swim with a wristband only. {table 💍🔐}
-@place 🌐 The page | 🧩 Scripts | 🔑 Tokens
-- A page runs many scripts. Some come from other companies. {hot 2}
-- So a key on the page lies open, like gold on a towel. {no 3}
-@map a 🌐 Browser > b 🔐 Our server > c 🧾 Invoices
-- So do it like the pool. Put a small server next to the website. {hot b}
-- It signs you in, and keeps the keys. We call them tokens. {ok b} {sign The tokens stay here}
-- The browser gets only a cookie. Scripts on the page can't read it. {b>a 🍪 cookie}
-- You ask for an invoice. The server adds the token, and passes it on. {a>b 🍪} {b>c with token}
-@decide The page forgets who you are | 🔄
-- Now you. People must sign in again after each reload. What do you do?
-A Save the tokens in the browser = Then any script on the page can read them. B is better: they stay on the server.
-B* A small server keeps the tokens = Good choice! The cookie survives the reload, and the tokens are never on the page.
-C Leave it, safe is safe = It's safe, but people run away. B is better: it's safe and easy.
-@compare 🔐 With the locker | 🧾 It costs
-- Tokens are never on the page, and people stay signed in. {left No tokens on the page} {left People stay signed in}
-- But you run one more server. And the cookie needs protection too. {right One more server} {right Protect the cookie}
-- Tokens stay on the server. The browser gets a cookie. {rule Tokens stay on the server. | The browser gets a cookie.}
-@lesson 🏊 | Keep the tokens on a server. | Give the browser only a cookie. | The gold stays in the locker
-r: Keep the tokens off the page.
-j: The browser swims with a wristband only.
-p: And my ring? Still in the locker. My wife is happy! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+r: For parking, some cars have a second key. It starts the car, and no more. {table 🚗🔑}
+p: So nobody sits in my kitchen when I come home. Very good!
+@decide How do people sign in to the app? | 📱
+- Now you. Pooja needs a new way in. What do you build?
+A* Open the real sign-in page = Good choice! The page asks for both proofs. The app never sees the password.
+B One more field in the app = Then the app still sees the password. A is better: open the real sign-in page.
+C No second proof for the app = Then a stolen password is enough. A is better: open the real sign-in page.
+@place +🌐 The real page | +🔐 Two proofs | +🎟️ A small key
+- The phone opens the real sign-in page. There you show both proofs. {show 1} {show 2}
+- The app gets only a small key, called a token. {show 3} {ok 3}
+- You can take it back at any time. {rule Your password goes to the door, | never to the app.}
+@scene desk | Pooja, mobile lead ; Sanjay, head of security
+- Two sprints of work later. {sign 📱 They're back in}
+Sanjay: And the price?
+Pooja: My sign-in screen is gone. It was the nicest one we had. {look pooja}
+@lesson 🚗 | The app never sees the password. | It gets a small key. | The house stays locked
+r: The app never sees your password.
+j: It gets a small key, and only for the car.
+p: And my kitchen stays my kitchen! {hop thing}
+- On the page, six ways in need a repair. Pooja's app is only the first.
 `);

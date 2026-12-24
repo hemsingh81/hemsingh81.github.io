@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why the safest secret is the one that doesn't exist, how managed identities get tokens from IMDS and the App Service identity endpoint, when to use system- or user-assigned identities, why ManagedIdentityCredential beats DefaultAzureCredential in production, how to reach Azure SQL, Storage, Service Bus and Cosmos DB with no connection strings, how workload identity federation removes secrets from GitHub Actions, Azure Pipelines and AKS, and how to run Key Vault for the few secrets that remain.
 ---
 
-This chapter shows how to remove passwords and keys from your services. You'll learn about **managed identities**, which are identities that Azure looks after for your app. It matters, because a secret that doesn't exist can't be stolen.
+At 10:12, Amit does an open-source project a favour and goes to make tea. Seven minutes later, an email arrives at VaultPay. It's the right email, and it comes at the right time. After this chapter, you can build services that need no password at all, with **managed identities** that Azure looks after. And you can lock away the few secrets that must stay.
 
 ## Learning objectives
 
@@ -63,11 +63,11 @@ Key facts to remember:
 
 ## The breach or audit failure
 
-This story shows how many secrets a company can collect without noticing. It explains why "be more careful" is not a fix.
+It starts with a good deed. While you read, count the places where a password is stored. The team did that too, but later.
 
 ### Month 2, Tuesday 10:12: the push
 
-**Amit** is a careful backend developer. On Tuesday morning he is chasing a bug in how VaultPay's settlement service writes currency amounts. He thinks the open-source library underneath is the cause. The library's maintainers ask for a small example that shows the bug.
+**Amit** is a careful backend developer. On Tuesday morning he is chasing a bug in how VaultPay's settlement service writes currency amounts. He thinks the open-source library underneath is the cause. "Can you send us a small example that shows the bug?" ask the maintainers of the library.
 
 Amit copies the settlement service's project folder into a new repository. He removes the business code and keeps the parts that show the bug. Then he pushes it to a **public** GitHub repository so the maintainers can see it.
 
@@ -185,7 +185,7 @@ flowchart LR
 
 ## The protocol and mechanism, step by step
 
-This section follows how a token is issued to a service. Then it covers data services, pipelines and Key Vault.
+Ask one question at every step: where's the password now? In the best case, there's no answer.
 
 > [!IMPORTANT]
 > Changing the code is not enough. Turn off local key authentication too, so that a leaked key is useless.
@@ -208,7 +208,7 @@ The picture has one limit. Someone must physically carry a stolen key card away.
 What a managed identity is **not**:
 
 - It is not a network control. It proves *who* is calling, not *from where*. You still need private networking ([Chapter 5](#sec-zero-trust)).
-- It is not authorisation (permission to act) by itself. An identity with no role assignments can get a token but can do nothing with it. The **role assignments** are the policy.
+- It is not authorisation (permission to act) by itself. An identity with no role assignments can get a token but can do nothing with it. The **role assignments** are the policy. For example, the receipts service may write receipt images. With the same token, it can't read the settlement database.
 - It does not make an over-powerful service safe. A managed identity with Contributor on a subscription is a very easy way to lose a subscription.
 
 #### Worked example: the same leak, before and after
@@ -368,6 +368,10 @@ Fix the fetcher instead:
 ### App Service, Functions and Container Apps: the identity endpoint
 
 **In plain English:** on App Service, Functions and Container Apps the idea is the same as IMDS. Only the address is different. The platform gives your app a private local URL and a special header that works like a password. Your SDK uses both to fetch tokens.
+
+"Works like a password?" asks Amit. "I thought we wanted to get rid of those!"
+
+"It works only inside this one app," says Vivek. "The platform puts it there. You never write it into a file."
 
 Platform-as-a-service hosts do not let your code reach IMDS. Instead, the platform puts two environment variables into the app. They are **`IDENTITY_ENDPOINT`** (a local URL) and **`IDENTITY_HEADER`**. The second is a value for this instance that must be sent back as a header.
 
@@ -853,6 +857,10 @@ flowchart TB
 
 Removing secrets means fewer things can leak. Scanning catches what still does.
 
+"If the secrets are gone, why do we still scan?" asks Amit.
+
+"Because 31 of them have to stay," says Sanjay. "And because somebody will copy an old template again."
+
 - **GitHub secret scanning** finds known secret formats from many providers in repository history, issues and pull requests. These include Azure storage keys, service principal secrets and many SaaS tokens. For public repositories, GitHub's **partner programme** also tells the provider, which may cancel the token automatically; check which Azure secret types take part.
 - **Push protection** blocks a push that contains a detected secret *before it arrives*, and shows the developer what was found. Developers can skip the block if they give a reason, and each skip is recorded. This control would have stopped Amit's push at his terminal.
 - For private repositories, these features are part of GitHub's paid security product (sold as **GitHub Secret Protection** since 2025; check current packaging and pricing). For Azure Repos, **GitHub Advanced Security for Azure DevOps** offers secret scanning with push protection.
@@ -860,7 +868,7 @@ Removing secrets means fewer things can leak. Scanning catches what still does.
 - **Pre-commit hooks** (for example gitleaks) catch secrets even earlier. But they run on developer machines and can be skipped. So treat them as a help, not a control.
 - **Defender for Cloud DevOps security** can show secret scanning and code scanning results in one place. They come from GitHub and Azure DevOps. Check the current features, as they have changed several times. The supply chain side is in [Chapter 9](#sec-devsecops).
 
-When a secret leaks, the order matters: **cancel it first, then clean up**. Rewriting Git history to remove the secret is worth doing, but it does not undo the leak. Clones, forks, caches and scanners already have it.
+When a secret leaks, the order matters: **cancel it first, then clean up**. Rewriting Git history to remove the secret is worth doing, but it does not undo the leak. Clones, forks, caches and scanners already have it. For example, Amit's repository was cloned after 14 minutes. Deleting it at noon would change nothing.
 
 > **Boundary check:** scanning finds only formats it knows, and only where it looks: repositories, not wikis, chat or screenshots. Month 2's alert shows one more thing. An alert that goes to a mailbox with no owner is the same as no alert. Send alerts to an on-call queue. The pipeline side of push protection, and a replay of the week-1 push, are in [Chapter 9's secret scanning section](#sec-devsecops/h-secret-scanning-and-push-protection).
 
@@ -916,12 +924,16 @@ mindmap
 
 ## Boundaries, trade-offs and traps
 
-Here you learn where managed identities help, where they don't and which habits weaken them.
+A managed identity is the first answer, but not to every question. And some habits quietly undo it.
 
 > [!CAUTION]
 > An identity can do everything its roles allow. Don't share one powerful identity across many apps.
 
 ### When to use it
+
+"What does it cost to have no passwords?" asks Rajesh.
+
+"The identities cost nothing," you say. "The move does. Somebody has to look at all 140 entries. For example, nobody can say who uses 15 of them."
 
 - **Managed identity** for every workload hosted in Azure that calls an Azure service that accepts Entra tokens. Trust boundary: from workload to Azure's control or data plane. Compliance reasons: SOC 2 CC6.1 and CC6.6, PCI DSS requirement 8 (unique IDs for system parts) and requirement 3/4 (protecting authentication data).
 - **User-assigned** when the resource is often recreated, or you need roles in place before deployment. Also when you need a federated credential, or several instances of the *same* service share an identity (scale set, slots).
@@ -930,6 +942,10 @@ Here you learn where managed identities help, where they don't and which habits 
 - **Push protection** on every repository, public or private, from day one.
 
 ### When NOT to use it
+
+"I put all 140 into Key Vault, and we're finished on Friday," says Amit.
+
+"Then we have 140 secrets in a better cupboard," says Sanjay. "And somebody must still change every one of them."
 
 - **Do not vault what you can remove.** It is better to put an Azure Storage key in Key Vault than to leave it in a pipeline. But it is still a key. Turn on RBAC and switch shared key access off.
 - **Do not build mTLS (two-way TLS) between services where managed identity is enough.** When the service accepts Entra tokens, running your own certificate authority is too much work. So is handing out certificates just to call Azure services.
@@ -941,6 +957,14 @@ Here you learn where managed identities help, where they don't and which habits 
 
 ### Hard boundaries and security traps
 
+"Who can use this identity?" asks Vivek.
+
+"Only the payments service," says Anjali.
+
+"And who can deploy the payments service?"
+
+Anjali begins to count, and needs both hands. Many traps below are like this: the identity is fine, but the way to it is open.
+
 - **A managed identity is only as safe as its roles.** Say a web app's identity has Contributor on a subscription. Then any code execution bug in that app takes over the subscription. Limit roles to the one resource (the queue, the container, the database) with data-plane roles.
 - **Anyone who can deploy code to the resource can use its identity.** Deploy rights include App Service, a Function or an AKS namespace. So the right to deploy is now as powerful as holding a credential. Protect it that way.
 - **SSRF can reach identity endpoints.** IMDS's `Metadata` header and the App Service identity header reduce the risk but do not remove it. Check and limit outgoing fetches of user-supplied URLs.
@@ -949,7 +973,7 @@ Here you learn where managed identities help, where they don't and which habits 
 - **Kubernetes Secrets are base64, not encryption.** Use the Secrets Store CSI driver with Key Vault (with rotation through `--enable-secret-rotation`, default check every 2 minutes). Better still, let the pod call Key Vault itself with workload identity.
 - **Local auth left on.** The code may use managed identity while shared keys are still on. Then a leaked key still works. The controls are `disableLocalAuth`, `allowSharedKeyAccess: false` and Entra-only SQL, enforced by Azure Policy.
 - **Purge protection cannot be undone.** Turn it on on purpose. Names of soft-deleted vaults stay reserved for the retention period.
-- **Secrets in logs.** Debug logging of HTTP headers or environment variables prints tokens and secrets. Clean your logs, and never print variables in pipelines.
+- **Secrets in logs.** Debug logging of HTTP headers or environment variables prints tokens and secrets. For example, two of VaultPay's fourteen pipeline secrets were found in debug logs. Clean your logs, and never print variables in pipelines.
 
 > **How to choose:** for every credential, ask "does the target accept an Entra token?"
 >
@@ -978,7 +1002,7 @@ These are things you can copy, such as policies, checks and a list of threats.
 
 ### Template 1: the secret inventory and disposition register
 
-Every secret gets one row. "Disposition" (what we will do) is one of **eliminate**, **federate**, **vault** or **delete**. VaultPay's register had 140 rows. Here is a sample:
+Every secret gets one row. "Disposition" (what we will do) is one of **eliminate**, **federate**, **vault** or **delete**. VaultPay's register had 140 rows. In the sample below, read the Owner column first. "What does 'Unknown' mean?" asks Rekha. "That we turn it off and wait for a phone call," says Sanjay. In 14 days, nobody called.
 
 | ID | Secret | Where found | Used by | Owner | Disposition | Replacement | Target date | Status |
 |---|---|---|---|---|---|---|---|---|
@@ -1003,6 +1027,8 @@ Rekha put this summary of dispositions in the SOC 2 evidence pack:
 
 ### Template 2: role assignment matrix (data plane, per service, per environment)
 
+Read each row as one sentence: who may do what, where, and why. For example, the payments service may read the secrets of one vault, but it can't change them.
+
 | Identity | Resource | Role | Scope | Why |
 |---|---|---|---|---|
 | `id-settlement-prod` | Azure SQL `settlement` | `db_datareader`, `EXECUTE` on schema `settle` | Database | Reads ledgers, runs settlement procedures |
@@ -1023,6 +1049,8 @@ Rules:
 How Azure RBAC works is in [RBAC in one page](#az-governance-policy/h-rbac-in-one-page).
 
 ### Template 3: Key Vault standard
+
+The right column does the work. A setting that nobody enforces is only a wish.
 
 | Setting | Standard | Enforced by |
 |---|---|---|
@@ -1054,6 +1082,8 @@ How Azure RBAC works is in [RBAC in one page](#az-governance-policy/h-rbac-in-on
 | **E**levation of privilege | Anyone who can deploy to the Function app uses its identity | Deployment rights restricted and federated; PR review; environment approvals |
 
 ### Template 5: leaked-secret runbook
+
+"Who was it?" is often the first question after a leak. You won't find it in this list. The first step is about the secret, and it can't wait for a name.
 
 1. **Cancel or change the secret at its source, now.** Do not wait to confirm someone used it. If changing it breaks the services that use it, that is the price of a shared credential. Accept it.
 2. **Find every place the secret worked.** Check sign-in logs, SQL audit, Storage logs and Key Vault logs. Start from the moment it was exposed (not from when you found out).
@@ -1597,6 +1627,8 @@ How policy as code works, including fixing resources with a managed identity, is
 
 ### Security checklist
 
+"Where do I start?" asks Amit. "At the end," says Sanjay. "Rehearse the runbook once, with an invented leak. Then you'll see which of the other points are missing."
+
 - [ ] Every Azure-hosted service has its own user-assigned managed identity per environment; no shared identities across services.
 - [ ] Production code uses an explicit `ManagedIdentityCredential` (or `WorkloadIdentityCredential` on AKS); `DefaultAzureCredential` is restricted or used only in development.
 - [ ] Role assignments are data-plane roles at the narrowest scope (topic, container, database, vault); no Owner or Contributor on workload identities.
@@ -1614,7 +1646,7 @@ How policy as code works, including fixing resources with a managed identity, is
 
 ## War stories
 
-These short stories show surprises with role timing, shared identities and deleted vaults. Read each lesson.
+One team waited too little, one shared too much, and one deleted the same thing twice.
 
 > **War story:** *The 403 that fixed itself.* A team deployed a new Function with a system-assigned identity. They added its Storage role assignment in the next pipeline stage. The first requests failed with 403. An engineer spent two hours checking firewall rules and SAS settings. By the time they had opened a support ticket, it worked. The app had started before the role assignment existed and had spread to every place that checks it. **Lesson:** create user-assigned identities and their roles first, then deploy the app. Wait ten minutes before you spend an hour debugging a new 403.
 
