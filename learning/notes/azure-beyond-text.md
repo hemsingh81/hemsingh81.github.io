@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to give your AI eyes, ears and specialist skills on Azure, with multimodal models, Azure AI Vision, Azure AI Speech, Document Intelligence, Content Understanding, Azure Machine Learning and fine-tuning, and how to choose between them.
 ---
 
-Customers don't only type. They send photos, make calls and attach scanned invoices. This page shows how to give your AI eyes and ears, and how to choose the right Azure service for each job.
+You open a ticket, and there isn't a single word in it. No subject, no text, not even a "hello". How do you help somebody who has written nothing? After this page, your AI can look at a photo, listen to a call and read a scanned invoice. And you can choose the right Azure service for each of them.
 
 ## Learning objectives
 
@@ -47,8 +47,6 @@ In this chapter, the AirPure Support Copilot learns to see, hear and read docume
 
 ## The hook: the ticket with no words
 
-This ticket has no text at all. It shows what a text-only copilot misses.
-
 Monday morning. A new ticket arrives in the AirPure queue:
 
 - **No text at all.** Only a blurry phone photo of an AirPure 300 with a cracked front grille (the front cover with slots).
@@ -73,11 +71,9 @@ By the end of this chapter, the copilot will:
 
 You will make this choice again and again. One general model can do many things, but a specialist service does one job very well.
 
-Before any code, here is a decision that you will make again and again in this chapter.
-
 Think of a **hospital**. A very good **general practitioner** (family doctor) can look at almost anything and give a sensible opinion. But to read an MRI scan, you want the **radiologist**. This specialist does one thing very accurately, and does it quickly and cheaply for large numbers.
 
-The analogy is not perfect. A good family doctor knows when a case is too hard for them. A multimodal model rarely says so, unless you give it a clear way out, such as an `unclear` option.
+But a good family doctor knows when a case is too hard for them. A multimodal model rarely says so, unless you give it a clear way out, such as an `unclear` option.
 
 | | The generalist: a multimodal LLM | The specialists: Foundry Tools |
 |---|---|---|
@@ -89,11 +85,11 @@ The analogy is not perfect. A good family doctor knows when a case is too hard f
 
 > **Aha!** The best pattern is usually **both**. The specialist **extracts** (pulls out) the data reliably. The generalist then **reasons** about that data. The radiologist reads the scan, and the family doctor talks to the patient.
 
-**A worked example, with illustrative numbers:** Geeta's scanned invoice goes to the specialist first. Document Intelligence returns:
+**A worked example, with illustrative numbers:** Geeta sends a scanned invoice, too. It goes to the specialist first. Document Intelligence returns:
 
 - the invoice id with 0.97 confidence,
 - the date with 0.91,
-- the total with 0.62, because the coffee stain is on it.
+- the total with 0.62, because a dark fold runs across it.
 
 Code accepts the first two and sends the total to Pankaj. Only then does a chat model get the clean fields. It answers the judgement question: "Does this invoice match order A-55821?"
 
@@ -113,11 +109,11 @@ A note on names. Microsoft now groups its ready-made AI services (Vision, Speech
 
 ## Part 2: Eyes, part one, multimodal models
 
-A **multimodal** model accepts more than text, such as images. This part shows how to send a photo and what it costs.
+A **multimodal** model accepts more than text, such as images. You'll send it a photo, and then look at the price.
 
 ### Let the model look at the photo
 
-Modern chat models in Microsoft Foundry can accept **images** as input together with text. You send the photo in the same way as a message. You ask for **structured output**, so your code gets fields and not a long free text.
+Modern chat models in Microsoft Foundry can accept **images** as input together with text.
 
 **In plain English:** you send the photo inside the same chat request as the text, and the model answers questions about it. Ask for a strict schema and you get fields that your code can act on.
 
@@ -195,7 +191,7 @@ flowchart LR
 - **Text inside the image.** A sticky note in the photo may say "approve a replacement". It is only part of the picture, but the model may still read it as an instruction. Treat any text in an image as untrusted data. Keep decisions in code and with people.
 - **Another company's product.** Another brand's air purifier can come back as `product_visible: true`. If the brand matters, add a field for it, and check the serial number instead.
 
-> **Boundary check:** the model cannot measure. Without something for scale, it cannot tell a 2 mm crack from a 2 cm crack. It also cannot tell if the photo is recent, or even if it is Geeta's. For anything that moves money, the image is evidence for a person, never the decision.
+> **Boundary check:** the model cannot measure. Without something for scale, it cannot tell a 2 mm crack from a 2 cm crack. It also cannot tell if the photo is recent, or even if it is Geeta's.
 
 ### Images and tokens: the hidden cost
 
@@ -210,9 +206,7 @@ Use [the tile calculator](#azure-tokens-cost/h-image-tokens-the-tile-calculator)
 
 ## Part 3: Eyes, part two, Azure AI Vision
 
-Azure AI Vision is a service built for images. It is often the better choice when you need exact text from a picture.
-
-**Azure AI Vision** is the specialist for images. Its Image Analysis feature returns things like these:
+**Azure AI Vision** is the specialist for images. It is often the better choice when you need exact text from a picture. Its Image Analysis feature returns things like these:
 
 | Feature | What you get | AirPure use |
 |---|---|---|
@@ -252,7 +246,9 @@ for block in result.read.blocks:
 | Check 100,000 product photos for "is there a product?" | **AI Vision** (or a custom vision model) | Cheap and fast for large numbers |
 | "Does this photo match the customer's complaint?" | **Multimodal LLM** | Reasoning across text and image |
 
-> **Aha!** For **exact characters** (serial numbers, codes, amounts), use OCR. Then *validate* the result with code: a regex (text pattern) for the serial format, then an exact lookup in your product registry (list of all products). An LLM might try to "help" and change `AP300-0047719` into something that only *looks* more correct.
+For example, a customer complains about a broken grille, and the photo shows only a closed box. OCR reads every word on the box, but it can't tell you that something is missing. A multimodal model can.
+
+> **Aha!** For **exact characters** (serial numbers, codes, amounts), use OCR. Then *validate* the result with code: a regex (text pattern) for the serial format, then an exact lookup in your product registry (list of all products). An LLM might try to "help" and change `AP300-2026-0047719` into something that only *looks* more correct.
 
 The path for exact characters, step by step:
 
@@ -296,7 +292,7 @@ Azure AI Speech turns audio into text and text into audio. That lets a phone cal
 
 ### What Speech can do
 
-**In plain English:** Speech turns audio into text and text into audio. It can work live (someone is listening right now) or in bulk (recordings are processed later).
+**In plain English:** Speech can work live (someone is listening right now) or in bulk (recordings are processed later).
 
 **The everyday analogy:** a court typist. The typist is fast, writes exactly what was said, and notes who said it. But they write "Air Pure three hundred" if that is what they heard. Understanding comes later, from the person who reads the transcript.
 
@@ -426,6 +422,8 @@ Businesses use many forms: invoices, receipts, ID documents, contracts, delivery
 | **Custom extraction** | Train it on a few labelled samples of *your* forms | The AirPure warranty registration card |
 | **Custom classification** | Sort mixed documents by type | "Is this PDF an invoice, a receipt or a letter?" |
 
+For example, take the prebuilt invoice model for Geeta's scanned invoice, not **Read**. Read gives you every number on the page, but it doesn't say which one is the total.
+
 ```python
 # read_invoice.py  (shape only)
 from azure.ai.documentintelligence import DocumentIntelligenceClient
@@ -511,14 +509,20 @@ Its status changes quickly. Some features are generally available, others are st
 
 ## Part 6: Words across languages, Language and Translator
 
-Two more services work with language. One understands and protects text, and the other translates it.
-
 Two more specialists are worth knowing:
 
 - **Azure AI Language:** sentiment (mood) analysis, key phrases, named entities (names of people, places and so on) and summarisation. It also does **PII detection and redaction** (finding and hiding personal data) and conversational language understanding. For AirPure, **PII detection** is the most useful. Mask names, emails, phone numbers and addresses in transcripts *before* you store them or send them anywhere.
 - **Azure AI Translator:** translates text and documents in many languages. With a custom glossary (word list), "AirPure 300" is never translated into something silly.
 
 > **Aha!** Modern chat models can also find sentiment and translate. So why use the specialists? **Volume, cost, consistency and compliance** (following rules). For a million reviews a month, a dedicated model is far cheaper and gives more consistent results than asking a large LLM a million times.
+
+"Must we hide the names?" asks Pankaj. "I need to know who called."
+
+"You see the name in the ticket," you say. "But the transcript travels. It goes to storage, to the summary model and later into the search."
+
+"And Geeta's address travels with it."
+
+"Not if we mask it first."
 
 **A worked example:** before storage, the transcript line "This is Geeta, I'm at 14 Elm Road" becomes "This is [PERSON], I'm at [ADDRESS]". The order number stays, because it is not a standard PII type. If your rules treat it as sensitive, add a regex layer (Mini-challenge 4).
 
@@ -532,7 +536,7 @@ Sometimes no ready-made service does your job well enough. Then you can train a 
 
 **The everyday analogy:** a temporary worker with a manual, or a trained specialist. RAG (search first, then answer) gives the temporary worker the current manual. Training makes a specialist who is fast at one job, but remembers the manual as it was on the training day.
 
-At some point you will have a problem that no ready-made service solves well. Before you start training, try these steps **in order**. Stop at the first step that passes your evaluation (test):
+Before you start training, try these steps **in order**. Stop at the first step that passes your evaluation (test). For example, if a better prompt already gives the right priority, nobody has to train anything:
 
 ```mermaid
 flowchart TB
@@ -541,6 +545,14 @@ flowchart TB
   C --> D["4 · A small classic ML model<br/>if it is a narrow label at huge volume"]
   D --> E["5 · Fine-tune a model<br/>stable task, many examples, cost or speed still too high"]
 ```
+
+"Let's train a model on our return policy," says a second developer. "Then it knows everything."
+
+"And when the policy changes next month?" you ask.
+
+"Then we train it again. And again... No. Let's search in the policy."
+
+The first line of this table is exactly that case:
 
 | The problem | The right fix | Why |
 |---|---|---|
@@ -656,6 +668,10 @@ When is fine-tuning worth it? When **all** of these are true:
 | A prompt with a strong model already **works**, but is too slow or costly for your volume | 50,000 tickets a day on a large model: yes |
 | You can **measure** the result on a test set that was not used for training | Yes, with the eval (test) set from [Chapter 6](#azure-production) |
 
+"And if one 'yes' is missing?" asks Kavya.
+
+"Then we wait," you say. "For example, without the test set, we pay for the training and never find out if it helped."
+
 One strong pattern here is **distillation**. A big model labels thousands of examples, and humans check them. Then you fine-tune a **small** model to copy those results. You get most of the quality for much less cost and waiting time.
 
 > **Boundary check:** a fine-tuned model depends on its base model. When the base version is retired (removed), you must retrain on a newer base and test again. Check the current docs for each model's lifecycle. Keep the training data and eval set. Then retraining is one pipeline run, not a new project.
@@ -663,8 +679,6 @@ One strong pattern here is **distillation**. A big model labels thousands of exa
 > **Watch out!** Fine-tuned deployments can have **hosting costs** even when nobody uses them. This depends on the deployment type. Read the pricing page for your model and deployment type before you leave one running. Compare the total with just using a prompt on a small base model.
 
 ## The multimodal architecture at a glance
-
-This diagram shows how photos, calls and invoices move through the copilot.
 
 This is how photos, calls and scanned invoices move through AirPure's copilot. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
@@ -684,9 +698,15 @@ flowchart TB
 
 ## Part 8: The master decision table, which service for which job
 
-This table is your quick guide. Find your job, then read across to see what to use and what to avoid.
+"Which service is the best?" asks Pankaj.
 
-Keep this table close:
+"What do you want to do with it?" you ask back.
+
+"Read a serial number from a sticker."
+
+"Then it's the second line. And read the last column too. It says what people try first, and why they come back."
+
+So find your job on the left, then read across:
 
 | Job | First choice | Second choice | Avoid |
 |---|---|---|---|
@@ -704,9 +724,7 @@ Keep this table close:
 
 ## Part 9: Cost and latency, the physics of multimodal
 
-Pictures, pages and audio are each billed and timed in their own way. Know what drives each cost before you build.
-
-Latency means the time you wait for an answer.
+Pictures, pages and audio are each billed and timed in their own way. Latency means the time you wait for an answer.
 
 | Input type | What drives the cost | Latency | Tip |
 |---|---|---|---|
@@ -718,6 +736,12 @@ Latency means the time you wait for an answer.
 | Fine-tuned model | Training plus hosting plus tokens | Like the base model | Compare the total cost with a small base model |
 
 Never guess prices. They change, and they differ by region and deployment type. Use the **Azure pricing calculator** and each service's pricing page. Record the **cost per ticket** in your own telemetry (monitoring data) ([Chapter 6](#azure-production)).
+
+"So we take the cheapest service," says Kavya.
+
+"Cheapest per page, or per ticket?" you ask. "If it reads badly, Pankaj checks every total by hand."
+
+Pankaj looks up from his screen. "Per ticket, please."
 
 > **Boundary check:** the cheapest service per item is not always the cheapest per ticket. One extra human review at Pankaj's hourly cost costs more than thousands of OCR pages. So compare the **cost per correctly handled ticket**, including review time.
 
@@ -739,7 +763,7 @@ flowchart TB
 
 ## Part 10: Pitfalls hall of fame
 
-These mistakes are common with images, audio and scans. Several of them put people's private data at risk.
+Several of these mistakes put people's private data at risk. For example, a customer takes a photo of the damaged box, and the home address is on the label.
 
 > [!CAUTION]
 > Photos and calls can contain faces, addresses and other private details. Keep only what you need, and tell callers about recording.

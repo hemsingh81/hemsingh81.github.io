@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to choose the right model from the Microsoft Foundry catalogue, every way to deploy it, how model routers and versions work, and every way to customise a model (better prompts, SFT, DPO, RFT, LoRA and distillation), with a decision tree for when fine-tuning is worth it.
 ---
 
-Microsoft Foundry offers many models, and new ones keep arriving. This page shows how to choose one, how to run it and when to customise it. The aim is the smallest, cheapest model that passes your own tests.
+Friday, half past four. The news says that a new model is the best of all, and it takes one line of settings to get it. On Monday morning, something is missing. After this page, you can choose a model with your own tests and run it where your data may go. You can also say when training one is worth the work.
 
 ## Learning objectives
 
@@ -52,8 +52,6 @@ This page covers the whole decision:
 
 ## The hook: the leaderboard trap
 
-This story shows the risk of choosing a model from a headline. A higher public score can still break your feature.
-
 The AirPure team reads a headline: "New model tops every benchmark!" On Friday afternoon, they move the whole copilot to it.
 
 Friday, 4:30 p.m. A developer changes one line of settings, the deployment name, and goes home. Monday, 9:05: Pankaj's queue is full of forms with an empty order-number box. Kavya is looking at a waiting-time chart that goes up like stairs.
@@ -80,7 +78,9 @@ The Microsoft Foundry model catalogue is like a car showroom with every brand in
 
 **In plain English:** who sells you a model decides who sends the bill, whose terms apply and who helps when it breaks.
 
-The showroom example fails in one way. In a showroom, you can drive every car away. In the catalogue, you may see a model that you cannot deploy in **your** region, deployment type or subscription.
+"So I point at one and we drive it home?" asks Kavya.
+
+"In a showroom, yes," you say. "Here you may see a model that you cannot deploy in **your** region, deployment type or subscription."
 
 **Model families you will usually see** (these are only examples. Availability changes often and differs by region, so check the catalogue):
 
@@ -135,8 +135,6 @@ Feature support (structured outputs, tool calling) is also one of the hard requi
 
 ## Part 2: Model kinds, the right tool for each job
 
-Different steps need different kinds of model. Choose the kind first, then the brand.
-
 **In plain English:** first decide what kind of work each step does. Then decide which brand of model does it.
 
 Before you choose a **model**, choose the **kind** of model. (There is a short introduction in [Chapter 1](#azure-how-ai-thinks).)
@@ -155,7 +153,7 @@ Before you choose a **model**, choose the **kind** of model. (There is a short i
 
 > **Aha!** A real product rarely uses only **one** model. AirPure ends up with five. It has a nano model for spam, a chat model for the form and an embedding model for search. It also has a reranker and a multimodal model for photos. Choosing models is really **choosing a team**.
 
-The team example fails in one way: these models share nothing. Your code carries every fact between them. So bugs hide where one step passes work to the next.
+But people in a team talk to each other, and these models share nothing. Your code carries every fact between them. For example, the multimodal model sees the crack in Geeta's photo. The chat model knows nothing about it until your code tells it. So bugs hide where one step passes work to the next.
 
 > **Boundary check:** the "relative cost" column is for one call. A cheap kind used on **every** ticket (spam check, embeddings) can still cost more than an expensive kind used rarely (the reasoning model on hard policy cases). Multiply by the number of calls before you save.
 
@@ -180,7 +178,11 @@ A fair choice needs a method. This part takes you from your must-have rules to s
 
 **The everyday example:** hiring. A CV gets a person onto the short list. A sample task from **your** real work gets the person hired. The right to work in the country is pass or fail, however clever the person is.
 
-These are **pass or fail**. A model that misses one is out, however clever it is.
+These are **pass or fail**.
+
+"This one is first in the ranking, but it isn't offered in the EU data zone," says Kavya. "Can't we give it a few minus points?"
+
+"No," you say. "Our EU tickets may not go there. It's out, however clever it is."
 
 | Requirement | Question | AirPure answer |
 |---|---|---|
@@ -207,13 +209,21 @@ Run your answer key (the same one as in [Prompt engineering](#azure-prompt-engin
 2. Then try **smaller** models.
 3. Pick the **smallest one that meets the target on every important field**, not only on average.
 
+"91% on average," says Pankaj. "That sounds fine to me."
+
+"Which box do you need first when you open a ticket?" you ask.
+
+"The order number. Without it, I can't look up anything."
+
+"Then look at that box alone."
+
 **A real-life worked example: why you check "every field", not the average.** Here is the open-weight model's average of 91%, split by field (illustrative):
 
 | Field | Summary | Product | Order number | Priority | Average |
 |---|---|---|---|---|---|
 | Open-weight small model | 97% | 96% | **78%** | 93% | 91% |
 
-Almost one order number in four is wrong, and the average hid this.
+Almost one order number in four is wrong, and the average hid this. For example, of 50 tickets on Pankaj's list, about 11 would have a wrong order number.
 
 > **Boundary check:** an answer key of 120 tickets cannot show the difference between 95% and 96%. That is one ticket. Treat differences of only a few tickets as equal. Then decide by cost and waiting time.
 
@@ -269,11 +279,11 @@ flowchart TB
 
 A **deployment** is your own named, running copy of a model. This part shows the ways to run and pay for one.
 
-**In plain English:** you can buy the same model in different ways. You choose where it runs, whether you pay per use or reserve capacity, and whether answers come now or overnight.
+**In plain English:** you choose where it runs, whether you pay per use or reserve capacity, and whether answers come now or overnight.
 
 **The everyday example:** electricity. Standard is the meter where you pay for what you use. Provisioned throughput is a fixed contract for a promised supply, paid even when the lights are off.
 
-Batch is the cheap night price for the washing machine. The example fails in one way: the power company never says "try again in 20 seconds". A busy standard deployment does, with a 429.
+Batch is the cheap night price for the washing machine. But the power company never says "try again in 20 seconds". A busy standard deployment does, with a 429.
 
 Choosing a model is half of the decision. **How you deploy it** decides where data is processed, how you pay, and how much traffic you can handle. (The setup steps are in [Chapter 2](#azure-workbench).)
 
@@ -287,6 +297,10 @@ Choosing a model is half of the decision. **How you deploy it** decides where da
 
 ### 4.2 How you pay
 
+"I'd reserve capacity for everything," says Kavya. "Then it's always fast."
+
+"You'd also pay for it at three in the morning, when almost nobody writes," you say. "Read the last column first. Every way of paying has a catch."
+
 | Option | How it works | Best for | Watch out |
 |---|---|---|---|
 | **Standard (pay per token)** | Pay for the tokens you use, within a quota (tokens per minute) | Most apps, traffic that changes | Capacity is shared, so waiting time changes at busy times. 429 errors when you go over quota |
@@ -297,6 +311,8 @@ Choosing a model is half of the decision. **How you deploy it** decides where da
 | **Developer tier (fine-tuned models)** | Cheap hosting to test fine-tuned models, where offered | Testing a fine-tuned model before production | No production SLA. Deployments may be removed automatically. Check the current rules |
 
 ### 4.3 On the device or at the edge
+
+For example, a technician in a cellar without internet still wants to ask the manual. Then the model must be on the laptop.
 
 | Option | How it works | Best for | Watch out |
 |---|---|---|---|
@@ -354,9 +370,7 @@ Only if the reserved capacity really is unused at night and the job cannot run i
 
 ## Where models run, at a glance
 
-This diagram puts the deployment options from Part 4 into one picture.
-
-This picture shows the deployment options from Part 4. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+Start at "Your app" and follow the arrows. Every call to a model in the cloud goes through one door, and only Foundry Local stays outside. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
 flowchart TB
@@ -379,11 +393,9 @@ flowchart TB
 
 **Routing** sends each request to the cheapest model that can handle it. This part compares Azure's router with your own code.
 
-**In plain English:** routing means you send each request to the cheapest model that can handle it. You can use Azure's router or your own code.
-
 **The everyday example:** a nurse who sorts patients at a hospital. Most patients see the nurse practitioner. The few who fail the checks go to the senior doctor.
 
-The example fails in one way: the nurse sees the signs before treatment. A cascade usually learns that a ticket was hard only **after** the small model has tried. So those tickets pay twice.
+But the nurse sees the signs before treatment. A cascade usually learns that a ticket was hard only **after** the small model has tried. So those tickets pay twice.
 
 Most tickets are easy. A few are hard. Why pay the price of a big model for all of them?
 
@@ -432,16 +444,16 @@ A confidence that the model reports about itself is only more generated text, fr
 
 ## Part 6: Versions, upgrades and retirements
 
-Every model version has an end date. This part helps you prepare before it arrives.
+"We tested it, it works. Why touch it again?" asks Kavya. "Because it has an end date," you say.
 
 > [!CAUTION]
 > A retired model stops answering. Note the dates for every model you use and test the replacement early.
 
 **In plain English:** every model version has an end date. Plan for it, as you would for a supplier who stops making a part.
 
-**The everyday example:** a car part that is no longer made. First, the dealer stops taking new car orders with that part (deprecation). Later, the spare parts run out (retirement). The example fails in one way: the old part keeps working in your car. A retired model stops answering on that day.
+**The everyday example:** a car part that is no longer made. First, the dealer stops taking new car orders with that part (deprecation). Later, the spare parts run out (retirement). But the old part keeps working in your car. A retired model stops answering on that day.
 
-Models do not last for ever. Every model version has a **deprecation date** (no new deployments) and a **retirement date** (it stops working). Microsoft publishes these on the **model deprecations and retirements** pages.
+Every model version has a **deprecation date** (no new deployments) and a **retirement date** (it stops working). Microsoft publishes these on the **model deprecations and retirements** pages.
 
 | Setting / practice | What it does | Recommendation |
 |---|---|---|
@@ -478,8 +490,6 @@ Run the full answer key anyway, field by field, because dashboard averages hide 
 
 ## Part 7: The customisation ladder, every option
 
-There are several ways to make a model better. Start with the cheapest and climb only when your tests show a need.
-
 When the model is not good enough, there are seven ways to make it better. **Go up only as far as your measurements force you.**
 
 ```mermaid
@@ -510,8 +520,6 @@ flowchart TB
 
 ## Part 8: Fine-tuning, every type explained
 
-**Fine-tuning** changes a model by training it on your examples. This part explains each type, its data and its cost.
-
 **In plain English:** fine-tuning changes the model's own weights (its inner numbers) using your examples. Then it behaves differently without being told each time.
 
 **The everyday example:** training a new chef.
@@ -520,9 +528,9 @@ flowchart TB
 - DPO: you show two plates and say "this one, not that one".
 - RFT: a food critic scores every dish, and the chef learns to please the critic.
 
-The example fails in one way: a chef can ask why. A model learns only from the examples or the grader (scorer), including their mistakes.
+But a chef can ask why. A model learns only from the examples or the grader (scorer), including their mistakes. For example, if 20 of your training tickets have the wrong intent, the model learns those 20 too.
 
-Fine-tuning trains a copy of a model on your examples. Microsoft Foundry offers several methods. **Which methods are available depends on the model and region.** So check the current fine-tuning table on Microsoft Learn before you plan anything.
+Microsoft Foundry offers several methods. **Which methods are available depends on the model and region.** So check the current fine-tuning table on Microsoft Learn before you plan anything.
 
 Most older fine-tuning guides use the GPT-4o and GPT-4.1 families. These are now deprecated, so a fine-tune built on them has a retirement date too. It is not confirmed here which GPT-5.x and GPT-6.x models accept which methods. Check the current docs.
 
@@ -605,6 +613,10 @@ print(job.id, job.status)
 | **Developer tier** | Cheaper short-term hosting to test fine-tunes, where offered |
 | **Your team's time** | Preparing data and testing are usually the biggest cost |
 
+"It's Sunday, nobody writes to us, and the model costs money?" asks Kavya.
+
+"Yes. It's like rent," you say. "You pay for the room, even when nobody is in it."
+
 > **Watch out!** The hosting fee is the common surprise. A fine-tuned model with 200 requests a day can cost more than prompting a base mini model for the same traffic. Do the maths in [Tokens and cost engineering](#azure-tokens-cost) **before** you train.
 
 ### Evaluate the fine-tune fairly
@@ -617,6 +629,10 @@ Compare three options on the set you kept aside, with several runs each:
 | **Base model + few-shot** | Often closes most of the gap for free |
 | **Fine-tuned model** | The one you are testing |
 
+"We trained for weeks. Of course we use it now," says a second developer.
+
+"Only if it beats the good prompt," you say. "The weeks are gone in both cases. The hosting fee keeps coming, hour after hour."
+
 Check every field, the "not found" cases, waiting time and **total monthly cost** (with hosting). Keep the fine-tune only if it wins on the numbers that matter.
 
 > **Mini-challenge:** on the set kept aside, the fine-tune scores 96% and the base model plus few-shot scores 95%. The fine-tune gets 200 requests a day and has an hourly hosting fee. Do you keep it?
@@ -628,8 +644,6 @@ Almost certainly not. One point is about one ticket in a hundred, probably just 
 </details>
 
 ## Part 9: Distillation, the apprentice learns from the master
-
-**Distillation** uses a large model to teach a small one. This can keep quality while lowering cost.
 
 **Distillation** means using a big, expensive model as the **teacher** and training a small, cheap model as the **student**.
 
@@ -646,7 +660,7 @@ flowchart TB
 
 Azure OpenAI can **store completions** (the model's answers, for supported models and regions). You can then build distillation and evaluation datasets from real traffic. Check current availability. Remember that stored completions contain **content**, so your privacy rules apply to them.
 
-The apprentice example fails in one way: a real apprentice can become better than the master. A student model usually reaches only the teacher's level, with the same weak spots.
+A real apprentice can become better than the master. A student model usually reaches only the teacher's level, with the same weak spots.
 
 > **Boundary check:** distillation needs a task that is **narrow and does not change**, and **high volume**. If the task changes every month or traffic is low, the training and hosting work will not pay for itself.
 
@@ -654,7 +668,13 @@ The apprentice example fails in one way: a real apprentice can become better tha
 
 ## Part 10: When NOT to fine-tune
 
-Fine-tuning is often the wrong answer. This table shows what to try instead.
+"The copilot doesn't know our new return rule," says Kavya. "Let's train it."
+
+"And when the rule changes again next month?" you ask.
+
+"Then we train it again." Kavya thinks for a moment. "No. Then we should just let it read the rule."
+
+That is the first row. Find your own situation on the left before anybody prepares training data.
 
 | Situation | Better option |
 |---|---|
@@ -668,7 +688,7 @@ Fine-tuning is often the wrong answer. This table shows what to try instead.
 
 ## Part 11: The decision tree
 
-This tree gives you a set of questions in order. Follow them to pick a way to improve your model.
+Take the questions in this order. For example, "it doesn't know the AirPure 400" ends at the very first one.
 
 ```mermaid
 flowchart TB
@@ -708,8 +728,6 @@ flowchart TB
 </details>
 
 ## Part 12: A model-choice record
-
-Write down why you chose each model. It saves time when you have to change it.
 
 Write down every model decision, like an architecture decision record. You will be glad you did on the day the model retires.
 

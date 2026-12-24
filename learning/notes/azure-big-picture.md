@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Why building AI on Microsoft Azure is a very useful developer skill now, a map of everything this playbook covers, the one product we build chapter by chapter, and 15 golden rules that keep AI honest in production.
 ---
 
-This page is your map of the whole playbook. You'll see why AI on Azure is useful and meet the one product you build chapter by chapter. You'll also learn the rules that keep AI honest.
+It's Monday morning, and a screen on the wall shows one number. It says how many hours the oldest message has waited, and it keeps growing. After this page, you can say what an AI helper needs around it before it may help with that message. You'll also know which pages of this playbook you should read first.
 
 ## Learning objectives
 
@@ -51,7 +51,7 @@ We build **one real product** together, chapter by chapter. We start with a sing
 
 ## The hook: a Monday morning in 2026
 
-This story shows the problem that the product must solve: too many tickets and too little time.
+Count the steps that Pankaj takes for one single ticket.
 
 It is Monday, 9:02 a.m. A small online store has 1,400 unread support tickets from the weekend. A screen on the wall shows the oldest one. It has waited 61 hours.
 
@@ -122,7 +122,13 @@ A demo is quick to build. Going live raises harder questions about security, con
 
 Anyone can call a model API with ten lines of code. So why do so many AI projects stop at the demo?
 
-Because the demo is the easy 10%. The hard 90% starts when you say "let's go live". Then the company asks many real questions.
+Because the demo is the easy 10%. The hard 90% starts when you say "let's go live". Then the real questions come.
+
+"It works!" says Kavya after the first demo. "Can the whole team have it tomorrow?"
+
+"What does it do when somebody asks for another customer's order?" you ask.
+
+Nobody has tried that yet.
 
 **The everyday analogy:** a hospital hires a very good visiting surgeon. Before the first operation, the surgeon needs:
 
@@ -131,7 +137,7 @@ Because the demo is the easy 10%. The hard 90% starts when you say "let's go liv
 - the hospital's own operating room;
 - the hospital's records of who did what.
 
-A surgeon who wants to operate in their own van will never be allowed in, however skilled they are. The analogy is not perfect: the surgeon learns the hospital's rules, but the model never does. So your code must apply the rules on every call.
+A surgeon who wants to operate in their own van will never be allowed in, however skilled they are. But the surgeon learns the hospital's rules, and the model never does. So your code must apply the rules on every call.
 
 | The question your company will ask | What Azure gives you |
 |---|---|
@@ -165,7 +171,7 @@ The reviewer approves it in one meeting. Every answer points to a setting they a
 2. **Action.** Your AI calls your APIs: it looks up orders, opens requests and books visits. A person approves anything important. (Chapter 4.)
 3. **Trust.** Your AI is measured, filtered, watched and kept within budget. So you can sleep at night. (Chapter 6.)
 
-> **Boundary check:** the order matters. Action without grounding means **wrong** actions, done faster and with confidence. Grounding without trust has another problem. Search quality can slowly get worse after a policy update, and nobody notices.
+> **Boundary check:** the order matters. Action without grounding means **wrong** actions, done faster and with confidence. For example, an agent guesses the return window and suggests a replacement that AirPure never promised. Grounding without trust has another problem. Search quality can slowly get worse after a policy update, and nobody notices.
 
 ## A quick note on names (they change a lot!)
 
@@ -213,13 +219,11 @@ In week one, a developer copies a popular 2025 tutorial. It uses On Your Data (`
 
 ## The product we'll build together: AirPure Support Copilot
 
-You build one product through the whole playbook. So each new idea has a place to fit.
-
 Every chapter builds the **same product**. So each new idea fits onto something you already understand.
 
 **The company:** AirPure, a made-up online store. Its most popular product is the **AirPure 300** air purifier.
 
-**The problem:** support agents spend most of the day reading, searching and copying. They have little time to help.
+**The problem:** support agents spend most of the day reading, searching and copying. They have little time to help. For example, Pankaj needs five steps before he can write the first word to Geeta.
 
 **The first ticket we will process** (we use it everywhere):
 
@@ -245,6 +249,10 @@ time this happens!! I want a replacement, not a refund.
 
 ### How the product grows
 
+"Why don't we build everything at once?" asks Kavya. "Photos, phone calls, and the button for the replacement."
+
+"Because then we can't see which part is wrong," you say. "First it must read one ticket correctly."
+
 | Release | Chapter | What AirPure Support Copilot learns to do |
 |---|---|---|
 | **v1 · Ticket reader** | [Ch 1](#azure-how-ai-thinks), [Ch 2](#azure-workbench) | Read one ticket and fill the form in strict JSON, with a quote proving every value |
@@ -266,11 +274,13 @@ What Geeta's ticket gets at each release:
 | v4 | The photo of the cracked fan housing, checked and attached |
 | v5 | The same screen, now with safety checks, a cost per ticket and a dashboard Kavya trusts |
 
-> **Boundary check:** every release must be useful on its own. It must pass its own answer key before the next one starts. A v3 agent on top of an untested v1 form is just a faster way to be wrong. If photos are your main problem, v4 can come earlier. But the v1 rules about evidence still come first.
+"So in v1, I still search the PDF myself?" asks Pankaj.
+
+"For one more release, yes," you say. "But you don't hunt for the order number any more. It's there, with Geeta's own words as proof."
+
+> **Boundary check:** every release must be useful on its own. It must pass its own answer key before the next one starts. A v3 agent on top of an untested v1 form is just a faster way to be wrong. For example, it reads A-55812 instead of A-55821 and prepares a replacement for a stranger. If photos are your main problem, v4 can come earlier. But the v1 rules about evidence still come first.
 
 ## The people in our story
-
-Three people appear on every page. Knowing their roles makes the examples easier to follow.
 
 Three people appear in the whole playbook. Each one always has the same role:
 
@@ -279,6 +289,8 @@ Three people appear in the whole playbook. Each one always has the same role:
 | **Geeta** | An AirPure customer. We use her ticket everywhere: a rattling AirPure 300, order **A-55821**. |
 | **Pankaj** | A support agent. He checks the copilot's drafts and clicks **Approve**. |
 | **Kavya** | The support lead. She looks after the pile of old tickets and the support dashboards. |
+
+The fourth person is you. You build the copilot, so the other three bring their questions to you.
 
 ## The map of the journey
 
@@ -404,7 +416,7 @@ For v1 (the ticket reader), AirPure creates exactly five things:
 
 Search, agents, Foundry Tools, Content Safety and API Management come in later releases, each for a reason.
 
-> **Boundary check:** the restaurant analogy hides one thing. A food inspector visits only sometimes. Content Safety and your checks run on **every** request. They add delay and cost to every ticket. Plan the money for them from day one, even if they arrive in v5.
+> **Boundary check:** a food inspector visits a restaurant only sometimes. But Content Safety and your checks run on **every** request. They add delay and cost to every ticket. Plan the money for them from day one, even if they arrive in v5.
 
 ## How a request actually flows
 
@@ -433,7 +445,7 @@ flowchart TB
 - The flight is the exciting part (the model).
 - Passport control compares your papers with the database (the check).
 
-Nobody thinks the aeroplane *is* the airport. The analogy is not perfect. An airport turns away a passenger who fails security. Your pipeline still **finishes** the request, with a reason code, so the support app always gets an answer.
+Nobody thinks the aeroplane *is* the airport. But an airport turns away a passenger who fails security. Your pipeline still **finishes** the request, with a reason code, so the support app always gets an answer.
 
 #### Worked example: three seconds, leg by leg
 
@@ -469,8 +481,6 @@ Set the backend's time limit **shorter** than the app's timeout. Always finish w
 
 ## The 15 golden rules
 
-These rules come from real failures. Read them now, and later chapters show how each one helps you.
-
 These rules come from real AI systems that ran in production. **Every rule exists because something went wrong without it.** Read them now. Later chapters show how each one protects you.
 
 **The everyday analogy:** a pilot's checklist before take-off. Every line was added after an accident where someone skipped it. Experienced pilots still read it aloud, because feeling sure is exactly when you skip a step.
@@ -505,7 +515,7 @@ Keep an **answer key**: test inputs with the answers you expect. Run it with **F
 A prompt change that looks "obviously better" often is not. If the score drops, undo it. Write down why, so nobody tries it again next month. ([Ch 6](#azure-production))
 
 **10. One place for each thing.**
-Use one place for settings, one for prompt rules and one for each check. If a rule lives in three places, the three copies will soon differ. ([Ch 2](#azure-workbench))
+Use one place for settings, one for prompt rules and one for each check. If a rule lives in three places, the three copies will soon differ. For example, somebody changes the return window in the settings, and the prompt still names the old one. ([Ch 2](#azure-workbench))
 
 ### Part 2: Five more, for search, agents and chat
 
@@ -516,7 +526,7 @@ You set the security filters on Azure AI Search, and the limits of every tool, *
 No action started by AI (a refund, an email, a replacement order) goes out without a person's click. The agent writes a draft. Pankaj approves it. Your code does it. ([Ch 4](#azure-agents))
 
 **13. Use the least autonomy that solves the problem.**
-Autonomy means how much the AI decides alone. Use a fixed workflow before a free agent. Use one agent before a team of five. Every extra freedom is one more thing to test. ([Ch 4](#azure-agents))
+Autonomy means how much the AI decides alone. Use a fixed workflow before a free agent. For example, reading Geeta's ticket is one fixed step, and it needs no agent at all. Use one agent before a team of five. Every extra freedom is one more thing to test. ([Ch 4](#azure-agents))
 
 **14. Capture what people did with each answer.**
 Did Pankaj send the draft reply unchanged, edit it, or delete it? Record this when it happens. It is your best sign of quality and your next test set. ([Ch 6](#azure-production))
@@ -555,7 +565,7 @@ Measure it against the answer key and against how often Pankaj edits drafts (rul
 
 </details>
 
-This picture shows where most rules apply as one ticket moves through the system. It also shows how rules 8 and 9 send results back:
+Follow one ticket from left to right. Then look at the dotted lines: that's how rules 8 and 9 send results back.
 
 ```mermaid
 flowchart LR
@@ -573,9 +583,11 @@ flowchart LR
 
 ## Which path should you take?
 
-Not everyone needs every page. Find your role and start there.
+"Sixteen pages?" says Kavya. "I only want to know what it costs and what can go wrong."
 
-Not everyone needs to read every word in order. Find yourself in this table. Read the **bold** pages slowly.
+"Then take the last row," you say. "That's five stops, not sixteen."
+
+Find yourself in this table, and read the **bold** pages slowly. For example, if only the bill worries you, start with tokens and cost. Photos and phone calls can wait.
 
 | You are… | Your path | Why |
 |---|---|---|
@@ -608,12 +620,16 @@ These steps help you get the most from the playbook.
 
 ## What you need before you start
 
+A second developer looks over your shoulder. "I've never studied machine learning. Am I out?"
+
+"Can you call an API and read JSON?" you ask. "Then you're in."
+
 Check this list before you start to build.
 
 | You need | Why | Must-have or nice-to-have? |
 |---|---|---|
 | An Azure subscription with permission to create resources | Everything runs there | Must-have |
-| Python 3.10+ (or .NET 10 if you prefer C#) | To run the samples | Must-have |
+| Python 3.11+ (or .NET 10 if you prefer C#) | To run the samples | Must-have |
 | The Azure CLI (`az`) and VS Code | Login, deployments and editing | Must-have |
 | Basic backend experience (HTTP APIs, JSON, a database) | The AI is one step inside a normal service | Must-have |
 | Machine-learning knowledge | Not needed. We explain everything from the start | Not needed! |

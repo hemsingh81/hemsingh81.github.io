@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Stop your AI from making things up. Connect it to real business knowledge with Azure AI Search, from chunking and embeddings to hybrid search, the semantic ranker, Foundry IQ and citations checked in code.
 ---
 
-A model has never read your manuals or policies, so it may guess. **Retrieval-augmented generation (RAG)** finds the right passages first and gives them to the model. This chapter shows how to build it on Azure.
+Imagine an exam in which you may open the book. It sounds easy. But you still have to find the right page in a few seconds, and the examiner wants to see the exact sentence. After this chapter, you can build a helper on Azure that passes this exam with your own documents.
 
 ## Learning objectives
 
@@ -48,7 +48,7 @@ On Azure, the tool that does the finding is **Azure AI Search**. In this chapter
 
 ## The hook: the confident liar
 
-This story shows a friendly, well written and wrong answer that nearly reached a customer.
+Keep an eye on the cursor. It's one click away from a customer.
 
 Tuesday, 11:20, AirPure's support room. Pankaj has Geeta's ticket on the left screen. The Copilot's draft reply is on the right. The draft is friendly, well spelled and wrong.
 
@@ -72,8 +72,6 @@ The model stops *remembering* and starts *reading*. This is the most important p
 
 ## When to use RAG, and when not to
 
-RAG does not solve everything. First ask where the facts you need are.
-
 RAG is powerful, but it does not solve everything. Before you build an index, ask where the facts are.
 
 | Situation | Use RAG? | Why |
@@ -89,7 +87,7 @@ RAG is powerful, but it does not solve everything. Before you build an index, as
 
 **In plain English:** RAG means "look it up, then answer". Before the model writes a word, your code searches your own documents. It gives the model only what it found. So the model reads and does not rely on memory.
 
-The open-book picture has one weak point. A student chooses their own pages. In RAG, **your code** chooses them. If search gives the wrong pages, the model still answers smoothly. The wrong answer then looks like a good one.
+But a student chooses their own pages. In RAG, **your code** chooses them. If search gives the wrong pages, the model still answers smoothly. The wrong answer then looks like a good one.
 
 **A real-life worked example.** Three requests reach Kavya's list on the same morning:
 
@@ -111,9 +109,7 @@ The part number is in the manual, so it is RAG. It is also an exact code, so the
 
 ## The two pipelines: the librarian and the reader
 
-RAG is really two programs. One prepares the documents, and one answers questions.
-
-Many RAG tutorials do not say this clearly: **RAG is two separate programs**.
+Many RAG tutorials do not say this clearly: **RAG is two separate programs**. One prepares the documents, and one answers questions.
 
 1. **Ingestion** (offline, on a schedule): the **librarian**. It collects documents and cleans them. It cuts them into chunks and labels them. It turns them into vectors (lists of numbers) and puts them in the index.
 2. **Query** (online, for every question): the **reader**. It takes a question and finds the best chunks. It gives them to the model and checks the answer.
@@ -138,9 +134,15 @@ flowchart TB
   IX --> F
 ```
 
-> **Aha!** When a RAG answer is bad, most developers rewrite the prompt. But most RAG quality problems start in **ingestion**: bad chunks, missing labels, old documents. If the librarian put the book in the wrong place, the reader cannot find it. A clever reader does not help.
+"So when an answer is bad, we take a cleverer model?" asks Kavya.
 
-This picture also has a weak point. A real librarian notices a book on the wrong shelf. The ingestion job does not. It stores whatever it gets, without any warning, at 2 a.m.
+"A cleverer reader stands at the same shelf," you say. "If the librarian put the book in the wrong place, nobody finds it."
+
+"Then who checks the librarian?"
+
+> **Aha!** When a RAG answer is bad, most developers rewrite the prompt. But most RAG quality problems start in **ingestion**: bad chunks, missing labels, old documents.
+
+Kavya's question is a good one. A real librarian notices a book on the wrong shelf. The ingestion job does not. It stores whatever it gets, without any warning, at 2 a.m.
 
 **A real-life worked example.** The two programs run at different times. Someone edits the warranty page at 16:00 on Monday. The nightly run reads it at 02:00 on Tuesday (illustrative). For those ten hours, the reader matches the index, but the index does not match the real page.
 
@@ -168,7 +170,7 @@ Search can only be as good as the text you load. Start by cleaning it.
 
 **In plain English:** before anything can be searched, you get each document from the place that owns it. You remove the junk. You also remove what must never appear in an answer.
 
-**The everyday analogy:** the preparation area of a restaurant kitchen. Staff wash, cut and check vegetables before serving starts. Nobody has time to remove dirt from a sauce at 8 p.m. The weak point: you can see dirt. A hidden instruction in a document looks exactly like normal text.
+**The everyday analogy:** the preparation area of a restaurant kitchen. Staff wash, cut and check vegetables before serving starts. Nobody has time to remove dirt from a sauce at 8 p.m. But you can see dirt. A hidden instruction in a document looks exactly like normal text.
 
 **A real-life worked example.** AirPure exports its help page on the AirPure 300 (illustrative figures). It has 1,200 words, and 450 of them are menu, cookie banner and footer. If you keep them, every chunk starts with "Shop · Cart · Track my order". Then a search for "track my order" returns twenty chunks about filters. If you remove them, the page becomes 750 words, and each chunk is about one thing.
 
@@ -189,9 +191,7 @@ Changed hash: chunk and embed again, upload the new chunks, and delete old chunk
 
 ## Step 2: chunking, how to cut the cake
 
-A **chunk** is a small piece of a document. How you cut decides what search can find.
-
-A **chunk** is a piece of text that gets its own embedding and can be found on its own. The way you cut documents decides what search can ever find.
+A **chunk** is a small piece of a document that can be found on its own. How you cut decides what search can ever find.
 
 > **Aha!** Chunking is like cutting a cake for a party. If you cut **too small**, every slice is only crumbs ("It is covered for 2 years." What is "it"?). If you cut **too big**, nobody can eat a whole slice. A 20-page chunk matches everything a little and makes every prompt expensive. Each slice should be a **complete, sensible bite**.
 
@@ -203,6 +203,14 @@ A **chunk** is a piece of text that gets its own embedding and can be found on i
 | **Structure-aware (semantic)** | Split by headings, sections and paragraphs first. Split a long section by size. | Manuals, policies, wikis: most business documents | Needs clean structure (Markdown, HTML, or a layout model for PDFs) |
 | **Overlap** | Each chunk repeats the end of the previous one | Any method, so ideas at a cut are not lost | Too much overlap gives duplicate results |
 
+"Why don't we cut every 300 words, and that's it?" asks Pankaj.
+
+"Because the knife can't read," you say. "It goes through the middle of a table. Then one piece says '2 years', and another piece says what the 2 years are for."
+
+"And I get the piece with the 2 years."
+
+"Yes. And Geeta asks you: 2 years of what?"
+
 ### Starting points (then measure!)
 
 | Content | Strategy | Size |
@@ -212,6 +220,8 @@ A **chunk** is a piece of text that gets its own embedding and can be found on i
 | Past tickets | One masked ticket, or its summary, per chunk | The whole ticket if under \~1,000 tokens |
 | Long PDFs | By section or page; keep the page number | \~500 tokens |
 | Tables | Keep the **header row** with every group of rows | Small |
+
+These sizes are a first try, not a law. For example, a very short FAQ entry about changing the filter stays whole. If the question is in one chunk and the answer in another, neither of them helps Pankaj.
 
 ### A worked example: the AirPure 300 manual
 
@@ -245,7 +255,7 @@ stop using the unit and contact support.
 
 > **Try this yourself:** Take one real document from your work. Cut it by hand, structure-aware, with heading paths. Now ask: can each chunk answer a question **on its own**? If a chunk says "see above", you cut in the wrong place.
 
-The cake picture has a weak point. A cake is the same all the way through, but documents are not. A warranty table and a troubleshooting text need different ways of cutting.
+But a cake is the same all the way through, and documents are not. A warranty table and a troubleshooting text need different ways of cutting.
 
 > **Boundary check:** no chunk size is right for every question. Small chunks find exact facts but lose context. Big chunks keep context but weaken the vector. A chunk about five topics does not match any of them strongly. Chunking also cannot fix an answer that is spread over three chapters. That needs a different pattern ([RAG patterns: Build a smarter shelf](#azure-rag-patterns/h-part-2-build-a-smarter-shelf-indexing-patterns)).
 
@@ -264,9 +274,7 @@ Three or four chunks of 500–700 tokens, cut between sentences. Put "Returns po
 
 ## Step 3: metadata, the labels on the shelf
 
-**Metadata** means labels on each chunk. They make search exact and safe.
-
-Metadata (labels on each chunk) is what makes search **safe** and **exact**. Here is the AirPure list of fields:
+**Metadata** means labels on each chunk. They make search **safe** and **exact**. For example, a draft of the new returns policy has the label `draft`, so no customer ever gets an answer from it. AirPure uses these fields:
 
 | Field | Example | Used for |
 |---|---|---|
@@ -279,9 +287,9 @@ Metadata (labels on each chunk) is what makes search **safe** and **exact**. Her
 | `effective_from`, `effective_to` | `2026-01-01` | Only current policies |
 | `embed_model` | `embed-v1` | Knowing when to re-embed |
 
-**In plain English:** metadata is the set of labels on each chunk. They say which product, what kind of document, who may see it, and when it is valid. Search uses the labels to remove chunks **before** it ranks anything.
+**In plain English:** the labels say which product, what kind of document, who may see it, and when it is valid. Search uses the labels to remove chunks **before** it ranks anything.
 
-**The everyday analogy:** labels on a pharmacy shelf. The pharmacist does not read every box to find the children's dose. They go to the right shelf and check the use-by date. They never give out anything from the locked cabinet. The weak point: a pharmacist notices a wrong label. A filter believes the label completely.
+**The everyday analogy:** labels on a pharmacy shelf. The pharmacist does not read every box to find the children's dose. They go to the right shelf and check the use-by date. They never give out anything from the locked cabinet. But a pharmacist notices a wrong label. A filter believes the label completely.
 
 **A real-life worked example.** For Geeta's question, the code builds this filter before it searches:
 
@@ -328,7 +336,7 @@ Three rules prevent painful bugs:
 2. **Fix the model version**, and save it in the chunk's metadata.
 3. **If you change the embedding model, you must embed everything again** into a **new** index. Test it, then switch (see "Freshness" below). Never redo it inside the old index. Half the chunks would be on one map and half on another.
 
-The map picture has a weak point. The map shows **topic**, not **truth**. "The fan is covered" and "the fan is not covered" are almost in the same place. So vectors find the right paragraph, and the model must still read it.
+But the map shows **topic**, not **truth**. "The fan is covered" and "the fan is not covered" are almost in the same place. So vectors find the right paragraph, and the model must still read it.
 
 > **Mini-challenge:** to save storage, a developer changes the `embed` deployment to `text-embedding-3-small`. Then they run ingestion into `airpure-kb-v1` again. What happens?
 
@@ -339,8 +347,6 @@ The upload fails. The index expects 3,072 numbers per vector (`DIMS`) and now ge
 </details>
 
 ## Step 5: designing the Azure AI Search index
-
-An **index** is the table that search reads. This step designs its fields.
 
 Azure AI Search is your library. It stores the chunks, their vectors and their metadata. It can search by **keywords**, by **vectors** or by both together. An **index** is like a database table with a fixed design. Here is the AirPure index in Python.
 
@@ -404,13 +410,13 @@ What the code does:
 
 - **`content`** can be searched by words. It uses an English analyzer (rules for splitting and reading words).
 - **`content_vector`** holds the embedding. It is searched with **HNSW**, a fast method that finds "approximately the nearest" items.
-- **Filterable fields** (`product`, `status`, `access_groups`) make filters and security possible. If you forget to mark a field filterable, you must rebuild the index later.
+- **Filterable fields** (`product`, `status`, `access_groups`) make filters and security possible. If you forget to mark a field filterable, you must rebuild the index later. For example, without a filterable `product`, a question about the AirPure 300 also searches the manuals of all other models.
 - **The vectorizer** lets Azure AI Search embed the user's question itself. So the query code stays simple.
 - **The semantic configuration** turns on the **semantic ranker** (Step 7).
 
 > **Watch out!** Many index changes need a **rebuild**, such as a new filterable field or a different vector size. Plan the metadata carefully at the start. Always put a version in the index name (`airpure-kb-v1`). Then a rebuild is a new index, and you never operate on a live one.
 
-**In plain English:** the index is a table with a fixed design. You choose what each field can do (searchable, filterable, a vector) when you create it. Most of this cannot change later.
+**In plain English:** you choose what each field can do (searchable, filterable, a vector) when you create it. Most of this cannot change later.
 
 > **Boundary check:** you can usually **add** a new field to a live index. But to change what an old field can do, or a vector's size, you need a new index. Search rejects a document with a field that the design does not have. That is why `effective_to` from Step 3 is declared here, although no chunk uses it yet.
 
@@ -460,7 +466,11 @@ upload(chunks)
 
 > **Watch out!** A document key in Azure AI Search may contain only letters, digits, dashes, underscores and equals signs. That is why the id is `man-300_7-1`, not `man-300#7.1`. To show the nicer form to users, keep it in another field.
 
-When someone **deletes** a document at the source, delete its chunks too (`search.delete_documents`), in the same scheduled job. If not, your bot will happily quote a policy that no longer exists.
+"That old returns page isn't on our website any more," says Pankaj. "Why does the copilot still quote it?"
+
+"Because nobody told the index," you say. "The page is gone, but its chunks are still there."
+
+So when someone **deletes** a document at the source, delete its chunks too (`search.delete_documents`), in the same scheduled job.
 
 **Edge cases and exceptions:**
 
@@ -491,9 +501,7 @@ The portal's **"Import data (new)"** wizard (a step-by-step screen) sets all of 
 
 ## Step 7: the query modes, four ways to search
 
-There are several ways to search. This step shows what each one is good at.
-
-Azure AI Search can find chunks in four ways. The best answer usually combines them.
+Azure AI Search can find chunks in four ways. The best answer usually combines them. Read the last column first: it says why one way alone isn't enough.
 
 | Mode | How it finds things | Great at | Weak at |
 |---|---|---|---|
@@ -501,6 +509,8 @@ Azure AI Search can find chunks in four ways. The best answer usually combines t
 | **Vector** | Nearest neighbours on the map of meaning | Same meaning, different words | Exact codes and part numbers |
 | **Hybrid** | Runs both, then joins the two lists | Almost everything | Nothing major, so it is the default choice |
 | **Hybrid + semantic ranker** | Hybrid, then a language model puts the top results in a better order | Choosing the truly best few chunks | Adds a little delay and cost |
+
+For example, Geeta says that her purifier sounds like a coffee grinder. The manual says "Rattling or grinding noise". Vector search brings the two together. But for a code like "E07", the characters themselves have to match, and that's the job of keyword search.
 
 ### How hybrid merges two lists: Reciprocal Rank Fusion
 
@@ -720,7 +730,7 @@ result = answer(question, user_groups)
 
 Write a test for it. A query as a customer must **never** return a chunk marked only `staff`. Run this test on every pull request.
 
-**The everyday analogy:** a hotel lift reads your key card, not your words. "I'm staying on the top floor" does nothing without the card. The weak point: a lift has no cache (stored copies of old answers). Your Copilot may have one.
+**The everyday analogy:** a hotel lift reads your key card, not your words. "I'm staying on the top floor" does nothing without the card. But a lift has no cache (stored copies of old answers). Your Copilot may have one.
 
 > **Mini-challenge:** answers are cached by the question text. Pankaj (staff) asks "why do some 300s rattle?" and gets an answer that cites an internal note. An hour later, Geeta asks the same question. What does she see?
 
@@ -752,6 +762,10 @@ Your system should treat "not found" as a **normal, correct answer**:
 - If search finds nothing above the threshold, **do not call the model** at all.
 - If the model says `NOT_IN_SOURCES`, show a friendly message and offer a person.
 - **Count** these answers. The most common "not found" questions are a free to-do list for the documentation team.
+
+"My dashboard is full of 'I can't find that'," says Kavya. "Can't it try a bit harder?"
+
+"Trying harder gave us the five years," you say. "Look at the question that comes again and again. Somebody has to write that page."
 
 > **Boundary check:** "not found" is honest only when the threshold is right. If it is too high, the bot says "I can't find that" for questions that the manual does answer. Watch the rate in both directions. A sudden jump after a deploy usually means a broken filter or index, not missing documents.
 
@@ -836,9 +850,7 @@ Code compares 40 with 30, so the free replacement period has ended. The answer s
 
 ## Step 12: measuring retrieval, or you're just guessing
 
-Test search and answers separately. Then you know which half failed.
-
-Measure **the two halves separately**. If not, you will not know whether the librarian or the reader failed when an answer is wrong.
+Measure **the two halves separately**: first the search, then the answer. If not, you will not know whether the librarian or the reader failed. For example, the answer about changing the filter is wrong. Was the right chunk, `man-300_6-2`, in the top 5? If no, repair the search. If yes, look at the prompt and the model.
 
 | Measure | Question it answers | How |
 |---|---|---|
@@ -888,14 +900,20 @@ Microsoft Foundry's **evaluations** include ready-made evaluators for **retrieva
 
 ## Step 13: freshness and operations
 
-Documents change. This step keeps your index up to date.
-
 A RAG system is a **library that keeps changing**. Keep it up to date:
 
 - **Schedule ingestion**: every hour or every night for changed documents, with **deletes in the same job**. Indexers have built-in schedules and change detection. They can also detect deletes, if the source marks deleted items.
 - **Put versions on your indexes**: build `airpure-kb-v2` and run the retrieval test on it. Then change the app's setting to the new name (or an index alias, a fixed nickname, where available). Keep v1 so you can go back quickly.
-- **Log the index version** with every answer. Then you can trace a bad answer to the index it came from.
+- **Log the index version** with every answer. Then you can trace a bad answer to the index it came from. For example, Pankaj reports a wrong sentence, and the log says `airpure-kb-v1`. Now you know in which library to look.
 - **Watch the numbers**: the share of "not found" answers, the top questions with no good source, search speed and embedding cost.
+
+"Is once a night enough?" asks Kavya.
+
+"For the manuals, yes. They don't change over lunch," you say. "But when you shorten the returns period, how long may the bot promise the old one?"
+
+"Not one minute!"
+
+"With a copy, there's always a delay. So you choose a number that you can live with." The next company found its number too late.
 
 > **Real-world scenario:** A returns period changed from 30 days to 14 days. The policy page was updated, but the indexer ran once a week. So for six days the bot promised 30-day returns. A smarter model was not the fix. The fix was an hourly schedule for the policy folder and an `effective_from` filter.
 
@@ -909,7 +927,9 @@ Use `effective_from le now and (effective_to eq null or effective_to gt now)`, a
 
 ## Pitfalls at a glance
 
-These are common mistakes and how to avoid them.
+"Which one is the worst?" asks Kavya.
+
+"The first," you say. "The others give a bad answer. That one gives a good answer to the wrong person."
 
 | Pitfall | What happens | Do this instead |
 |---|---|---|
@@ -923,8 +943,6 @@ These are common mistakes and how to avoid them.
 | Fine-tuning instead of RAG for facts | Old answers with no sources | RAG for knowledge, fine-tuning for style |
 
 ## The RAG architecture at a glance
-
-This diagram shows the whole chapter as Azure services.
 
 Here is the whole chapter, ingestion and query, as Azure services. Every box with an icon is a real Azure service, with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
@@ -951,7 +969,13 @@ flowchart TB
 
 ## Where the AirPure Support Copilot stands now
 
-This short report says what the copilot can do now and what it still cannot do.
+"So can I tell Geeta yes?" asks Pankaj.
+
+"You can tell her what section 7.1 says," you say. "The copilot shows you the sentence."
+
+"And who sends her a new purifier?"
+
+"Nobody yet."
 
 The Copilot can now:
 
@@ -960,7 +984,7 @@ The Copilot can now:
 - honestly say "I can't find that", and pass the case to a person,
 - never show staff-only content to customers.
 
-It still cannot **act**. It can tell Geeta she has a right to a replacement. But it cannot look up her order or open the replacement request. [Chapter 4](#azure-agents) adds that: tools, agents and a step where a person approves.
+It still cannot **act**. It cannot look up her order or open the replacement request. [Chapter 4](#azure-agents) adds that: tools, agents and a step where a person approves.
 
 > **Go deeper:** Read [Embeddings in depth](#azure-embeddings). Read [Semantic search and vector stores](#azure-semantic-search) for every search mode and every Azure vector store. Read [RAG patterns](#azure-rag-patterns) for every type of RAG system, from query rewriting to agentic RAG and GraphRAG.
 

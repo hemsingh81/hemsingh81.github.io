@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Every main prompting method with a before-and-after AirPure example, how prompting reasoning models is different, how to improve prompts step by step with measurements, and how to keep prompts short, cacheable and safe from injection.
 ---
 
-A prompt is like code written in English. It has good and bad patterns, and it needs tests. This page shows the main prompting methods and how to improve a prompt by measuring.
+"Do the urgent tickets first, please," says Kavya to three people. One takes the loudest customer. One takes the oldest ticket. The third goes home, because nothing is on fire. After this page, you can write a prompt without such words, and you can measure whether it got better.
 
 ## Learning objectives
 
@@ -54,8 +54,6 @@ New to prompts? First read the basics in [Chapter 1](#azure-how-ai-thinks) (mess
 
 ## The hook: two prompts, same model, very different bills
 
-This story shows that two prompts for the same job can cost very different amounts.
-
 Friday, 5:15 p.m. Kavya has two test dashboards side by side, one for each developer. The same 10,000 weekend tickets have run through both.
 
 One dashboard is green. The other shows a second model call on every ticket, labelled "parse the label out of the answer". Its output-token line is nearly ten times higher.
@@ -96,9 +94,7 @@ Across 10,000 tickets, that is the difference on Kavya's screen.
 
 ## Part 1: The anatomy, revisited in one minute
 
-A request is a list of messages with different roles. Knowing the roles helps you place each piece of text.
-
-Every Azure OpenAI request is a list of **messages**. Here is a short reminder (full detail is in [Chapter 1](#azure-how-ai-thinks)):
+Every Azure OpenAI request is a list of **messages**, and each message has a role. Here is a short reminder (full detail is in [Chapter 1](#azure-how-ai-thinks)):
 
 | Role | Purpose | Changes per request? |
 |---|---|---|
@@ -106,6 +102,10 @@ Every Azure OpenAI request is a list of **messages**. Here is a short reminder (
 | **user** | This request's input: the ticket, the question | Yes |
 | **assistant** | The model's earlier turns, or a pre-written example answer | In chats |
 | **tool** | Results of functions the model called | When tools are used |
+
+"So where do I put the ticket?" asks Kavya. "Under the rules?"
+
+"No, in the user message," you say. "The rules are the same for every customer. The ticket is different each time."
 
 Newer model families use a **developer** message where older ones used **system**. The Azure OpenAI v1 API accepts both for most chat models. Reasoning models follow the developer style. Check the model's page in the Foundry catalogue.
 
@@ -142,8 +142,6 @@ Here are the main methods, one at a time. For each you see what it is, an exampl
 > [!TIP]
 > Try the simplest method first. Add examples or extra steps only when your tests show a need.
 
-Each method below has three things: **what it is**, a **weak and a strong** AirPure example, and **when to use it**.
-
 ### 2.1 Clear instructions and a role
 
 **What it is:** say who the model is working for, what the task is, and what "done" looks like. Being exact is better than being clever.
@@ -168,7 +166,7 @@ Never promise refunds, replacements or dates. The agent decides those.
 
 **The everyday example:** explaining the job to a temporary worker on the first morning. "Help out at the front desk" gets a nervous smile. "Answer the phones, take messages, never book meetings for the directors" gets a useful day.
 
-The example fails in one way: a worker asks when unsure. A model rarely asks unless you invite it to ([2.16](#azure-prompt-engineering/h-2-16-handling-ambiguity-clarify-or-abstain)).
+But a worker asks when something isn't clear. A model rarely asks unless you invite it to ([2.16](#azure-prompt-engineering/h-2-16-handling-ambiguity-clarify-or-abstain)).
 
 > **Boundary check:** clear instructions cannot give the model knowledge it does not have, such as AirPure's warranty terms. Retrieval (searching your documents) does that job. Also, longer is not always clearer. After some point, every extra rule competes with the others for the model's attention.
 
@@ -203,7 +201,11 @@ Hi, I ordered the AirPure 300 air purifier (order #A-55821) on March 3rd. ...
 
 **Use it:** whenever you add text that you did not write: tickets, documents, search results, tool outputs.
 
-**The everyday example:** a recipe card with the ingredients in a box and the method below. The cook never reads "2 eggs" as a step. The example fails in one way: a cook would never obey a note written inside the ingredients box. A model sometimes does. That is why the warning below matters.
+**The everyday example:** a recipe card with the ingredients in a box and the method below. The cook never reads "2 eggs" as a step. And a cook would never obey a note that somebody wrote inside the ingredients box. A model sometimes does. That is why the warning below matters.
+
+"This customer writes a heading into the mail: *Rules*," says Kavya. "Whose rules does the model follow now?"
+
+"Without tags, I can't promise you," you say. "Inside the ticket tag, it's only text to read."
 
 **Edge cases and exceptions:**
 
@@ -223,7 +225,7 @@ Classify the customer's mood as one of: Calm, Confused, Frustrated, Angry.
 
 **Use it:** try this first. Modern models do very well zero-shot on common tasks. Add examples only when your answer key (Part 5) shows a problem.
 
-**The everyday example:** you ask an experienced colleague to "sort these by mood" without any examples. It works because you both have the same idea of "frustrated". The example fails in one way: your colleague also knows how AirPure works. The model knows only the general world.
+**The everyday example:** you ask an experienced colleague to "sort these by mood" without any examples. It works because you both have the same idea of "frustrated". But your colleague also knows how AirPure works. The model knows only the general world.
 
 > **Boundary check:** zero-shot fails when your labels have a special meaning in your company. At AirPure, "Medium" priority means "late but not lost". No model can guess that. When your answer key shows this problem, use few-shot.
 
@@ -307,7 +309,7 @@ flowchart LR
 
 Two examples added eight points. The next three added only one point, for more than twice the extra tokens. Keep two, and spend the saved money elsewhere.
 
-> **Boundary check:** examples teach format and borderline cases, not facts. A label with no example stays weak. An example cannot teach the model AirPure's policies.
+> **Boundary check:** examples teach format and borderline cases, not facts. A label with no example stays weak. An example cannot teach the model AirPure's policies. For example, two tickets with the label High do not say how long the warranty lasts.
 
 **Edge cases and exceptions:**
 
@@ -339,7 +341,7 @@ In your JSON schema, put the reasoning **before** the answer. The model writes i
 
 > **Watch out!** Chain-of-thought in the output **costs output tokens**, which are the expensive kind. Use it only where accuracy needs it.
 
-**The everyday example:** a maths teacher who wants to see your working. Writing each step catches small mistakes, and a wrong answer shows where it went wrong. The example fails in one way: the model's written reasoning may not be how it really found the answer.
+**The everyday example:** a maths teacher who wants to see your working. Writing each step catches small mistakes, and a wrong answer shows where it went wrong. But a pupil writes down their own steps. The model's written reasoning may not be how it really found the answer.
 
 Use it as a helpful support, not as a true record.
 
@@ -394,7 +396,7 @@ flowchart LR
 
 You now have a way to sort cases: easy ones continue, doubtful ones go to a person.
 
-> **Boundary check:** agreement is not the same as being correct. If the prompt or the policy text is wrong, five runs agree on the same wrong answer. Self-consistency catches random mistakes, not shared misunderstandings.
+> **Boundary check:** agreement is not the same as being correct. If the prompt or the policy text is wrong, five runs agree on the same wrong answer. For example, somebody pastes last year's policy, and all five runs agree on last year's rule. Self-consistency catches random mistakes, not shared misunderstandings.
 
 **Edge cases and exceptions:**
 
@@ -430,7 +432,7 @@ flowchart TB
 
 **Use it:** as soon as a prompt has more than two jobs. This is the normal shape for AI pipelines (chains of steps) in production (see [Chapter 6](#azure-production)).
 
-**The everyday example:** a car assembly line, not one mechanic building a whole car. Each station does one job and has its own quality check. The example fails in one way: stations on a line do not misread each other's work.
+**The everyday example:** a car assembly line, not one mechanic building a whole car. Each station does one job and has its own quality check. But stations on a line do not misread each other's work.
 
 Prompts pass text. So an unclear output at step 2 becomes a confident input at step 4. Check the data between steps.
 
@@ -499,7 +501,7 @@ Each step names one tool or says "answer".
 
 **Use it:** for longer tasks where a person or code should **check the plan** before anything runs. For example, "plan the steps to process 40 returned units".
 
-**The everyday example:** planning the whole route in a satnav before you drive, not asking for directions at every corner. The example fails in one way: a satnav finds a new route by itself when a road is closed.
+**The everyday example:** planning the whole route in a satnav before you drive, not asking for directions at every corner. But a satnav finds a new route by itself when a road is closed.
 
 A plan written before seeing any data can be wrong by step 2. So let the model plan again when a result does not fit the plan.
 
@@ -522,7 +524,7 @@ List any rule it breaks, then output a corrected draft.
 
 **The everyday example:** checking your own essay. You read what you meant to write, not what is on the page. That is why a colleague finds the mistake in seconds.
 
-The example fails in one way: a new model call does see the real text. So self-critique catches more than you might expect. But it has the same gaps in facts as the writer.
+A new model call has it easier than you: it does see the real text. So self-critique catches more than you might expect. But it has the same gaps in facts as the writer.
 
 ### 2.11 Generated knowledge
 
@@ -534,6 +536,10 @@ Step 2: Using only those facts, choose the priority.
 ```
 
 **Use it:** not often. On Azure you usually have something better. **Retrieve** (search for) real knowledge with RAG ([Chapter 3](#azure-rag-search)), and do not ask the model to remember it. Generated knowledge is most useful for **picking out** the important facts from a long input before deciding.
+
+"I asked the model to write down our warranty rules first," says a second developer. "It wrote five very good ones."
+
+"Are they ours?" asks Kavya.
 
 > **Boundary check:** facts the model writes from memory are memories, not sources. If a decision depends on them, you need a source you can cite, or a check in code.
 
@@ -631,7 +637,7 @@ flowchart LR
 
 Keep a short "never" list for **strict limits** (never promise refunds). Pair each one with what to do in its place ("say the agent will confirm the next step").
 
-**The everyday example:** if you tell a child "don't touch the vase", you have just pointed at the vase. "Keep your hands in your pockets in this room" works better. The example fails in one way: models do not try to disobey. The only problem is that a "don't" does not say what is allowed.
+**The everyday example:** if you tell a child "don't touch the vase", you have just pointed at the vase. "Keep your hands in your pockets in this room" works better. But a child may really want the vase. A model does not try to disobey. The only problem is that a "don't" does not say what is allowed.
 
 ### 2.16 Handling ambiguity: clarify or abstain
 
@@ -697,7 +703,7 @@ Keep **enum values** and **field names** in English. Then your code and reports 
 
 **Reasoning models** think before they answer. They need less step-by-step instruction than chat models.
 
-Reasoning models **think before they answer**, using hidden reasoning tokens. These are the GPT-5.x and GPT-6.x families in the Foundry catalogue. The older OpenAI o-series retired on 19 November 2026. Reasoning models need a different prompting style.
+The thinking happens in hidden reasoning tokens. In the Foundry catalogue, the GPT-5.x and GPT-6.x families work like this. The older OpenAI o-series retired on 19 November 2026.
 
 | Topic | Chat model | Reasoning model |
 |---|---|---|
@@ -744,7 +750,7 @@ print(r.usage.completion_tokens_details.reasoning_tokens)  # the hidden thinking
 - The response stops with `finish_reason` `length`, and the visible answer is empty.
 - You paid for 500 tokens and got nothing you can use.
 
-> **Boundary check:** reasoning models are slower and cost more per call. So they rarely fit a live chat or a classifier that runs very often. You also cannot log or read the hidden reasoning. If you need a record for audit, ask for a short visible `rule_ids` list, as the prompt above does.
+> **Boundary check:** reasoning models are slower and cost more per call. So they rarely fit a live chat or a classifier that runs very often. For example, Pankaj has a customer on the line and cannot watch a model think. You also cannot log or read the hidden reasoning. If you need a record for audit, ask for a short visible `rule_ids` list, as the prompt above does.
 
 **Edge cases and exceptions:**
 
@@ -775,7 +781,7 @@ There is research on long inputs ("Lost in the Middle", Liu et al., 2023). It fo
 
 **The everyday example:** a long team meeting. People remember the start and the last thing said before they leave. The middle is unclear.
 
-The example fails in one way: newer models handle long inputs better than the models in the 2023 research. So test your own model. Put a fact in the middle of a long input and see. Do not assume either way.
+Newer models listen better than people in a meeting: they handle long inputs better than the models in the 2023 research. So test your own model. Put a fact in the middle of a long input and see. Do not assume either way.
 
 ### Prompt caching layout
 
@@ -798,9 +804,11 @@ Any change in the first 1,024 tokens is a miss. So use this order:
 
 **Worked example:** AirPure's form prompt has about 3,000 fixed tokens (rules, examples, tool definitions) and about 500 tokens of ticket (illustrative). When the start stays the same, most calls report about 3,000 `cached_tokens`. They pay the full input price only for the ticket.
 
-One developer adds `Agent on duty: {agent_name}` as the first line. Now `cached_tokens` falls to zero for everyone, because the first 1,024 tokens are different for each agent.
+"I only added one line at the top," says a second developer. It is `Agent on duty: {agent_name}`. "Why is `cached_tokens` zero for everyone now?"
 
-> **Boundary check:** caching saves input cost and some waiting time. It does not change the answer. It does not help prompts shorter than 1,024 tokens. Cache hits are also not promised, even with a perfect layout (little traffic, cache expiry). So plan for some misses.
+"Because the first 1,024 tokens are different for each agent," you say. "Put the name at the end."
+
+> **Boundary check:** caching saves input cost and some waiting time. It does not change the answer. It does not help prompts shorter than 1,024 tokens. Cache hits are also not promised, even with a perfect layout (little traffic, cache expiry). So plan for some misses. For example, the first ticket on Monday morning may find an empty cache.
 
 > **Mini-challenge:** `cached_tokens` is zero on every call, but the system prompt never changes. The developer message lists the tools, then the rules. The code builds the tool list from a Python `set`. What is wrong?
 
@@ -828,7 +836,11 @@ The full cost maths is in [Tokens and cost engineering](#azure-tokens-cost).
 
 ### Prompt compression
 
-When the input is really long (a 40-page part of a manual, a long call record), you have these options:
+When the input is really long (a 40-page part of a manual, a long call record), you have several options.
+
+"Why not send all 40 pages?" asks Kavya. "Then nothing is missing."
+
+"Then we pay for 40 pages with every question," you say. "And the model has to find the one sentence about the filter." So start at the top of the table:
 
 | Option | How it works | Best for | Watch out |
 |---|---|---|---|
@@ -848,11 +860,9 @@ Improving a prompt is a loop: measure, change one thing and measure again.
 
 Here is a hard truth: **most prompt "improvements" are never measured**. Someone changes a sentence, tries three tickets, says "looks better" and releases it. Two weeks later, a different kind of ticket fails.
 
-> **Aha!** You cannot improve what you cannot measure. Make the answer key **before** you tune, never after.
-
 **The everyday example:** a cricket coach changes one thing in a bowler's action at a time. Then he watches a full over, not one ball. If he changes the grip and the run-up together, nobody knows which one helped.
 
-The example fails in one way: a bowler gets tired and improves with practice. Your answer key does not change, so you can run it as often as you like at very low cost.
+But a bowler gets tired, and also gets better with practice. Your answer key does not change, so you can run it as often as you like at very low cost.
 
 ```mermaid
 flowchart TB
@@ -889,7 +899,9 @@ flowchart TB
 | v8 | Added a fourth priority example | 93.0% | 96% | 3,210 | Reverted: a must-have field got worse |
 | v9 | Reworded the order-number rule only | 91.4% | 99.5% | 3,060 | Kept |
 
-The total number said "release v8". The numbers per field showed that it was silently losing order numbers.
+"93 is more than 91.2," says Kavya. "Why did v8 go back?"
+
+"Look at the order numbers," you say. "They fell from 99% to 96%. The total looks better, and three more order numbers in a hundred are lost. Nobody would have noticed."
 
 > **Boundary check:** the loop proves improvements only for what is in the answer key. If the key has no French tickets, a change that breaks French looks perfect. Add real failures to the key every month.
 
@@ -899,6 +911,10 @@ The total number said "release v8". The numbers per field showed that it was sil
 - **The model changes under you.** A new model version can change every score at once. Fix (pin) versions. When the model changes, run the baseline again before you judge any prompt change.
 
 ### Version your prompts like code
+
+"Which prompt wrote this reply?" asks Pankaj.
+
+"The one from Tuesday," says a second developer. "Or the one from Tuesday evening." Four habits give a better answer:
 
 | Practice | How on Azure |
 |---|---|
@@ -919,6 +935,8 @@ system, prompt_hash = build_system(open("prompts/task.md").read(), OUTPUT_RULES)
 ```
 
 ### Ways to test a new prompt
+
+You can use several of these, one after the other. For example, a new reply prompt first runs on the answer key. Then it runs in the shadow for a week: it writes drafts, and Pankaj never sees them. Only then do real agents get it.
 
 | Method | How it works | Best for | Watch out |
 |---|---|---|---|
@@ -958,9 +976,7 @@ On 20 tickets, two points is less than one ticket. That is well inside normal di
 
 ## Part 6: Prompt security
 
-A model can mistake text in a ticket for your orders. This part shows several layers of defence.
-
-The model cannot reliably tell **your instructions** apart from **text that looks like instructions** inside a ticket, an email or a web page. This is the cause of **prompt injection**.
+A model can mistake text in a ticket for your orders. It cannot reliably tell **your instructions** apart from **text that looks like instructions** inside a ticket, an email or a web page. This is the cause of **prompt injection**.
 
 | Attack | AirPure example |
 |---|---|
@@ -1020,8 +1036,6 @@ Layer 6, human approval, together with layer 5's least privilege. The model can 
 > **Aha!** Prompt wording is like the **lock on a thin screen door**. It keeps out honest mistakes. The real security is the layers **around** the model: Prompt Shields before, least-privilege tools during and code checks after. Full detail is in [Chapter 6](#azure-production).
 
 ## Part 7: The prompt template library
-
-These templates give you a starting point. Change them for your task and measure the result.
 
 Copy these, then change them and **measure**. The parts to fill in are in `{braces}`.
 
@@ -1125,9 +1139,13 @@ These are common prompt mistakes and how to fix each one.
 
 ## Part 9: The prompt review checklist
 
-Use this list to review a prompt change before you merge it.
+"It's only one word," says a second developer. "Do we need the whole list for that?"
 
-Before you merge any prompt change, check:
+"Which word?" you ask.
+
+"I wrote *soon*. Before, it was *within two days*."
+
+"Then we need the whole list," you say. Before you merge any prompt change, check:
 
 - [ ] **One job** per prompt, or a clear reason why not.
 - [ ] Task, audience and "done" are **stated plainly**.

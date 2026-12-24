@@ -1,34 +1,36 @@
 LabFilm.kit("azure-api-calls", `
 # azure-api-calls | ✉️ | The letter / without an end
 @title ✉️ ✂️
-- A letter arrives, and it stops in the middle of a sentence. What happened? {shake 1}
+- A letter arrives, and it stops in the middle of a. Yes, that's the end. {shake 1}
+@scene desk | Pankaj, support agent ; Kavya, support lead
+- Tuesday, 11:20. Pankaj reads the third strange draft today. {table 📄📄📄}
+Pankaj: Sorry about the rattle, Geeta. We'll send a replacement as soon as. {sign … as soon as}
+Kavya: As soon as what?
+Pankaj: That's all. There isn't any more. {shake pankaj}
+Kavya: But every call says 200. That means success! {sign ✅ 200 = success}
+- Success. And half a promise lies on the desk. {dark}
+@map a 📱 Our code > b 🤖 Model > c 💬 Answer ; b > +d 🏷️ Note
+- Our code asks, and the model answers. {a>b question} {b>c text}
+- But a small note came with every answer. Nobody opened it. {show d} {hot d}
 @stall
-r: A draft for Geeta said: we'll send a replacement as soon as. {sign … as soon as}
-r: Nothing came after that. But every call showed 200, and that means success. {sign ✅ 200 = success}
-j: Then the network lost the rest. Let's send it again!
-p: When my brother's letter stops, I look at the back. Maybe his paper was full. {table ✉️📄}
-@map a 📱 Your app > b 🤖 Model > c 💬 Answer ; b > +d 🏷️ Note
-- Your app sends one request to the model. {a>b question}
-- The answer comes back, and everybody reads it. {b>c text} {hot c}
-- But a small note comes with it. Nobody looked there. {cool c} {show d}
-- The note is called finish reason. It says why the model stopped. {hot d} {sign finish_reason}
+j: What can a note tell us? The letter is broken!
+p: When my brother's letter stops, I look at the back. There it says: paper full! {table ✉️📄}
 @place 1 | ✅ stop | +📄 length | +🔧 tool_calls
-- Stop means: I finished. {ok 1}
-- Length means: my paper is full. The answer is cut off. {show 2} {no 2}
+- The note is called finish reason. Stop means: I finished. {ok 1}
+- Length means: my paper is full. There it is! {show 2} {no 2}
 - Tool calls means: please look something up for me. {show 3}
-- So first the note, then the answer. {rule Read why it stopped, | then trust the answer.}
 @decide The note says: length | 📄
 - Now you. The answer is cut off, and the note says length. What do you do?
-A Send the same thing again = The paper is still too small, so it stops again. C is better: give it more room.
-B Show the half answer = Geeta would read half a promise. C is better: give it more room.
-C* Raise the limit, ask again = Good choice! The model gets more room, and you check the note again.
-@compare 🔁 Try again | ✋ Don't repeat
-- Some errors go away. Wait a little, and try again. {left Short errors} {left Wait between tries}
-- But a wrong request stays wrong. {right A wrong request}
-- And be careful with actions. Nobody wants to pay twice. {right Paying twice}
+A Send the same thing again = The paper is still too small, so it stops again. B is better: give it more room.
+B* More room, then ask again = Good choice! The model can finish, and you read the note again.
+C Let Pankaj write the end = He can, but the next draft stops, too. B is better: give it more room.
+@scene desk | Arjun, builds the copilot ; Pankaj, support agent
+Arjun: Now my code reads the note first. You only get whole letters. {table 🏷️}
+Pankaj: We'll send a replacement as soon as you confirm your address. {sign A whole sentence!}
+- What a beautiful end. {rule First read the note, | then trust the answer.}
 @lesson ✉️ | Success doesn't mean complete. | The note says why it stopped. | Always look at the back
 r: A successful call can still bring half an answer.
-j: So my code reads first why the model stopped.
-p: And I always look at the back of the letter! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: So my code asks first why the model stopped.
+p: And I always turn the letter round! {hop thing}
+- On the page, you open the whole note. It also knows what the answer cost.
 `);

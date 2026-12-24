@@ -1,34 +1,36 @@
 LabFilm.kit("azure-models", `
 # azure-models | 🍲 | Who needs / such a big pot?
 @title 🍲 🥚
-- You want to boil one egg. Do you take the biggest pot in town? {hop 1}
+- One small egg. And somebody brings the biggest pot in town. {hop 1}
+@time 16:30 📰 Big news | +Weekend 🏠 All at home | +Mon 9:05 📭 Empty box
+- Friday, half past four. A new model is the best of all, says the news. {hot 1}
+- One line is changed. Then everybody goes home. {show 2}
+- On Monday, one box in the form is empty. Again and again. {show 3} {no 3}
+@scene office | Pankaj, support agent ; Kavya, support lead ; Arjun, builds the copilot
+Pankaj: The summaries are better than before. But where is the order number? {sign 📭 Order number: empty}
+Kavya: And our customers wait twice as long. {look kavya}
+Pankaj: Did we try it with our own tickets?
+- Nobody says a word. {dark}
 @stall
-r: A team read the news: this new model is the best of all! {sign 🏆 The best of all!}
-r: On Friday they changed to it. On Monday, the order numbers were missing. {sign Monday: order numbers missing}
-j: But it won every test! How can it be worse?
-p: The wedding pot is the best in town. My one egg waited an hour. {table 🍲🥚}
-@place 1 | 🏆 Public test | +📋 Your own test
-- A public test asks other people's questions. {hot 1}
-- It doesn't know your tickets or your order numbers. {no 1}
-- So write your own questions, with the right answers. {show 2}
-- This is your answer key. {ok 2} {sign Your answer key}
-@map a 🧺 All models > b 📏 Must-haves > c 📋 Your test > d 🥚 Smallest
-- First the must-haves. For example, where may the data go? {a>b many} {hot b}
-- The models that are left take your test, several times. {b>c a few} {cool b}
-- Some will pass. Look at their price and their speed. {c>d passed}
-- Then take the smallest one. {ok d} {rule Not the best model: | the smallest that passes.}
-@decide Two models pass your test | 📋
-- Now you. A big model and a small one both pass. The big one is more famous. What do you do?
-A Take the famous one = You'd pay more and wait longer for the same result. C is better: the small one.
-B Use both, to be safe = Then you pay twice, and look after two. C is better: the small one.
-C* The small one, with a note = Good choice! It does the job for less. And the note says why you chose it.
-@compare 👍 You get | 🧾 You pay
-- You pay less, and people wait less. {left Lower cost} {left Faster answers}
-- But you must write a good test, and keep it fresh. {right A good test}
-- Every model also has an end date. Then you test again. {right Test again later}
-@lesson 🍲 | Test with your own questions. | The smallest that passes wins. | One egg, one small pot
-r: Don't trust the headline. Trust your own test.
-j: And from those that pass, take the smallest.
-p: The wedding pot can wait for a wedding! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: But it won every public test!
+p: The wedding pot is the best in town, too. My one egg waited an hour! {table 🍲🥚}
+@bars One model, tested with old tickets | Average = 91 = 91% | +Summary = 97 = 97% | +Order number = 78 = 78%
+- So Arjun writes a test with old tickets. This model gets 91 on average. Not bad! {hot 1}
+- Then he looks at each box alone. Summaries are fine. {show 2}
+- Order numbers: 78. Almost one in four is wrong. {show 3} {hot 3}
+@decide Two models pass in every box | 📋
+- Now you. A big, famous model and a small one both pass. Which one do you take?
+A The famous one = You pay more, and people wait longer. B is better: the small one.
+B* The small one = Good choice! It does the job for less. Keep the big one for the hard tickets.
+C Both, for every ticket = Then you pay twice for each ticket. B is better: the small one.
+@scene office | Pankaj, support agent ; Arjun, builds the copilot
+Pankaj: Big news again! A new best model. Do we change today? {sign 📰 The best of all!}
+Arjun: First it takes our test. 120 old tickets, three times. {table 📋🎫🎫🎫}
+Pankaj: That's a lot of work.
+Arjun: Less than last Monday. {rule Not the most famous model: | the smallest that passes.}
+@lesson 🍲 | Test with your own tickets. | Look at every box, not the average. | One egg, one small pot
+r: Test a new model with your own tickets.
+j: And look at every box, not only at the average.
+p: The big pot can wait for a wedding! {hop thing}
+- On the page, a ladder with seven steps is waiting. Most teams can stop early.
 `);

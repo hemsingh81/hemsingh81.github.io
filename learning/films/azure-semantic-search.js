@@ -1,33 +1,38 @@
 LabFilm.kit("azure-semantic-search", `
 # azure-semantic-search | 🍅 | The red thing / for the salad
 @title 🍅 🥗
-- You forgot the word tomato. Can the seller still help you? {hop 1}
+- You forgot the word "tomato". Can anybody still help you? {hop 1}
+@scene home night | Geeta, customer
+Geeta: It sounds like a coffee grinder. I'll ask the help page. {table 📱}
+- 20,000 articles. The box knows every word in them. {sign 🔎 like a coffee grinder}
+- Nothing found. {num 0 | results}
+Geeta: Did I say it wrong? {look geeta}
+@scene control | Kavya, support lead ; Pankaj, support agent
+Kavya: The new search is one week old. And look at this. {sign 👎👎👎}
+Pankaj: Is it broken?
+Kavya: No. It does exactly what we asked for. {dark}
 @stall
-r: A shop had a new search box. After one week, the customers were angry. {sign 🔎 👎👎👎}
-r: One wrote: my purifier sounds like a coffee grinder. The box found nothing. {sign ☕ coffee grinder: 0 results}
-j: So we search by meaning. Then everything is solved!
-p: People ask me for the red thing for the salad. I know what they mean. {table 🍅🥗}
-@compare 🔤 Exact words | 💭 Meaning
-- There are two ways to search. The first one looks for the same words. {left The same words}
-- It finds the error code E07 at once. {left Good for E07}
-- The second one looks for the same meaning. {right The same meaning}
-- It knows that a coffee grinder is a loud noise. {right Good for descriptions}
-@map a 🙋 Question > w 🔤 Words > j 🧺 Together > r 🥇 Best first ; a > m 💭 Meaning > j
-- So ask both. This is called hybrid search. {a>w question} {a>m question}
-- Their results come together in one list. {w>j list} {m>j list} {hot j}
-- Then a second reader puts the best ones on top. {j>r sort} {ok r}
-- But it can only sort what the others found. {rule Words find the code, | meaning finds the rest.}
-@decide E07 brings the wrong pages | 🔤
-- Now you. Your box searches only by meaning. The code E07 brings wrong pages. What do you do?
-A Sort the results better = The right page isn't in the list, so nobody can sort it up. C is better.
-B Tell people to write more = They're already angry, and the code is clear. C is better: add word search.
-C* Add search by exact words = Good choice! It finds the code, and the other search still finds the meaning.
-@place 1 | 🔢 More to run | +📏 Measure
-- Two searches are more work than one. {hot 1}
-- So measure before and after, with real questions. {show 2} {ok 2}
-@lesson 🍅 | Exact words for codes. | Meaning for descriptions. | Say tomato, or say red thing
-r: Search by exact words is good for codes.
-j: Search by meaning helps when the words are different.
+p: People ask me for the red thing for the salad. I give them tomatoes. {table 🍅🥗}
+j: So we search by meaning, and all is solved!
+@compare 💭 By meaning | 🔤 By words
+- By meaning, a coffee grinder is a loud noise. Found! {left Coffee grinder: yes}
+- But the error code E07 means nothing to it. {left E07: no}
+- Search by words is the other way round. {right E07: yes} {right Coffee grinder: no}
+@map q 🙋 Question > w 🔤 Words > l 📋 One list > r 🧐 Second look ; q > m 💭 Meaning > l
+- So both search, and their lists become one. {q>w} {q>m} {hot l}
+- A second reader puts the best on top. That takes a little time. {l>r} {rule Words find the code, | meaning finds the noise.}
+@decide Somebody types only "filter" | 🔎
+- Now you. On top is an article about a model that nobody sells now. What do you do?
+A Push newer articles up = It helps, but the old one can always come back. C is better: a fixed rule.
+B Ask people to write more = Their word was clear. The old article is the problem. C is better: a fixed rule.
+C* Take it out with a rule = Good choice! A push only changes the order. A rule decides who may enter.
+@scene home night | Geeta, customer
+Geeta: Again. Sounds like a coffee grinder. {sign 🔎 like a coffee grinder}
+- One second. {sign 🥇 Rattling or grinding noise}
+Geeta: That's it! {hop geeta}
+@lesson 🍅 | Exact words for codes. | Meaning for everything else. | Tomato, or red thing?
+r: Search by words for codes and names.
+j: Search by meaning, when people use their own words.
 p: Say tomato, or say red thing. You get your salad! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, you look for a home for all this. Perhaps you already have it.
 `);

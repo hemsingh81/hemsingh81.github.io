@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: What is sent and what comes back when your code calls a model on Azure. It covers every way to call it, Chat Completions and the Responses API, every request field, every part of the response, streaming, structured output, tools, images, async, batch, realtime, errors and retries.
 ---
 
-Every AI feature comes down to one thing: your code sends a request and gets a response. This page looks inside both. When you know these fields, you can find problems that would otherwise stay hidden.
+A letter arrives, and it stops in the middle of a. No page is missing. The post office says that everything went well. After this page, you can read every part of a request and a response, and you know where to look when an answer is strange.
 
 ## Learning objectives
 
@@ -52,8 +52,6 @@ Learn this page well. Then an AI SDK (ready-made code library) will never look l
 
 ## The hook: the letter and the reply
 
-A real-looking bug shows why this matters. The call succeeded, but the reply was cut off, and nobody read the field that said so.
-
 Tuesday, 11:20. Pankaj reports the third strange draft reply of the morning. It ends: *"We're sorry about the rattle, Geeta, and we'll send a replacement as soon as"*.
 
 There is nothing after "as". Kavya opens the logs. Every call shows HTTP 200 (success).
@@ -85,8 +83,6 @@ second time this happens!! I want a replacement, not a refund.
 ## Part 1: Every way to call a model on Azure
 
 You can call a model in several ways, but all of them send the same kind of request. This part helps you pick one and sign in.
-
-There are many ways to call a model. All of them end as the same HTTPS request. So choose the one that fits your app.
 
 **In plain English:** whatever you use, the same thing happens. Your code sends one HTTPS `POST` to your Foundry resource. It has a token and a JSON body that names a deployment. SDKs and frameworks only write that request for you.
 
@@ -180,6 +176,12 @@ curl -s "https://fdy-airpure-copilot-dev.openai.azure.com/openai/v1/chat/complet
 
 **The everyday example:** compare a staff badge with a door code that everyone shares. The badge says who you are. It can be switched off for one person, and it expires. The door code works for anyone who heard it, until someone remembers to change it.
 
+"Can't we take the key for now?" asks a second developer. "It's only one line."
+
+"And when it leaks, who used it?" you ask.
+
+"The key doesn't tell us," they say. "And it never expires on its own." So the shared door code stays out of AirPure's code.
+
 You set up the keyless pattern in [Chapter 2](#azure-workbench). Use it everywhere:
 
 ```python
@@ -223,8 +225,6 @@ const client = new OpenAI({
 ## Part 2: Chat Completions vs the Responses API
 
 Azure has two main formats for creating text. The big difference is who keeps the conversation history.
-
-This is the first real decision. Azure gives you two main formats for creating text.
 
 **In plain English:** with Chat Completions, you send the whole conversation every time. The Responses API can remember earlier turns for you. It returns typed items (text, tool calls, reasoning) and can run built-in tools.
 
@@ -327,7 +327,11 @@ sequenceDiagram
 | 2 | A 20-token question | 450 + 60 + 20 = 530 | 10 |
 | 3 | A 25-token question | 530 + 10 + 25 = 565 | 40 |
 
-That is **1,545** input tokens on either API (before any prompt-cache discount). `previous_response_id` saves network traffic and record keeping. It does not save tokens.
+That is **1,545** input tokens on either API (before any prompt-cache discount).
+
+"But the server remembers the first question," says Kavya. "Why do we pay for it again?"
+
+"Because the model reads it again," you say. `previous_response_id` saves network traffic and record keeping. It does not save tokens.
 
 > **Watch out!** When the server keeps the state, the service **stores** your responses. At the time of writing, it keeps them for 30 days by default. Check the current period and your privacy agreement.
 >
@@ -351,9 +355,9 @@ It fails. The service kept nothing to find, so the call returns an error (check 
 
 ## Part 3: The request payload, field by field
 
-The request body is a list of settings. This part explains each one and which models accept it.
+"Must I know all of these?" asks a second developer, and scrolls down the table.
 
-Now we look at the request itself. This is the main table. Save a link to it.
+"No," you say. "Save a link to it. Start with three: the deployment, the messages and a length cap."
 
 **In plain English:** the request body is a list of settings. A few fields are essential (`model`, the messages, a length cap). The others control randomness, format, tools and streaming. Each model family accepts a different set of them.
 
@@ -426,7 +430,7 @@ These rules come from Microsoft Learn's page on reasoning models. They change wi
 
 ### A full request, cleanly laid out
 
-Here is the AirPure extraction request as raw JSON (Chat Completions, strict structured output):
+Here is the AirPure extraction request as raw JSON (Chat Completions, strict structured output). Look for Geeta: she is in one place only.
 
 ```json
 {
@@ -469,6 +473,10 @@ Here is the AirPure extraction request as raw JSON (Chat Completions, strict str
 }
 ```
 
+"Where is Geeta in all this?" asks Kavya.
+
+"Only in the user message," you say. "For the next customer, that text changes, and so does the user id. The rules above it stay the same."
+
 What each part does for you:
 
 | Part | Why it is there |
@@ -485,7 +493,9 @@ What each part does for you:
 
 ## Part 4: The response, opened up
 
-The response holds more than the answer. It also tells you why the model stopped and how many tokens you pay for.
+"I only want the text," says a second developer. "One line of code, and I'm finished."
+
+"That one line gave Pankaj half a sentence," you say.
 
 > [!IMPORTANT]
 > A successful HTTP status does not mean the answer is complete. Check `finish_reason` on every response.
@@ -570,7 +580,7 @@ In the **Responses API** the same information has a different shape:
 - `status` replaces some `finish_reason` cases: `completed`, `incomplete` with `incomplete_details.reason`, or `failed`.
 - Usage is in `usage.input_tokens`, `usage.output_tokens`, `usage.input_tokens_details.cached_tokens` and `usage.output_tokens_details.reasoning_tokens`.
 
-A Responses call can also return HTTP 200 with `status: "incomplete"`. A streamed call can send an `error` event after a 200. So check `status`, not only the HTTP code.
+A Responses call can also return HTTP 200 with `status: "incomplete"`. A streamed call can send an `error` event after a 200. So check `status`, not only the HTTP code. For example, Pankaj's half sentence would arrive here with a 200 and the status `incomplete`.
 
 ### Prompt caching: what the usage fields tell you
 
@@ -585,7 +595,11 @@ Prompt caching is on by default for supported models. It works only when the pro
 
 > **Watch out!** If you send the breakpoint fields to an older model, you get an **HTTP 400**. Put caching options in a setting for each deployment. Do not write them into shared request code. The exact place of each field is shape only — check the current docs. [Tokens and cost engineering](#azure-tokens-cost) shows how to arrange prompts so the cache really works.
 
-**A worked example, with illustrative numbers:** Geeta's usage note says 412 in, 71 out, 483 total, nothing cached. Now give AirPure a fixed system prompt of 1,300 tokens and send two tickets one minute apart.
+"Nothing cached," Kavya reads in the usage note of Geeta's ticket. "Is the cache broken?"
+
+"No," you say. "Only 412 tokens went in. The cache needs at least 1,024."
+
+**A worked example, with illustrative numbers:** Geeta's usage note says 412 in, 71 out, 483 total. Now give AirPure a fixed system prompt of 1,300 tokens and send two tickets one minute apart.
 
 - On a GPT-5.5-or-earlier model, the second call can report `cached_tokens: 1280`.
 - That is the first 1,024 tokens plus two full steps of 128 tokens.
@@ -596,7 +610,7 @@ Prompt caching is on by default for supported models. It works only when the pro
 
 **Edge cases and exceptions:**
 
-- **The `model` string changes suddenly.** A deployment set to auto-update moves to a new model version. The first sign is a new `model` value. Fix (pin) the version for anything protected by an eval gate (a quality check before release). Send an alert when it changes.
+- **The `model` string changes suddenly.** A deployment set to auto-update moves to a new model version. The first sign is a new `model` value. For example, the drafts suddenly sound different, and nobody at AirPure has changed a line. Fix (pin) the version for anything protected by an eval gate (a quality check before release). Send an alert when it changes.
 - **A refusal ends in `stop`.** With structured output, a refusal arrives with `finish_reason: "stop"` and `message.refusal` set. That is why `read_slip` checks it first.
 
 > **Mini-challenge:** AirPure's system prompt is 3,000 tokens and never changes. But `cached_tokens` is always 0. The prompt starts with `Current time: 2026-12-14 11:20:07`. Why?
@@ -652,7 +666,7 @@ def read_slip(completion):
 
 **Streaming** sends the reply in small pieces as the model writes it. Users see words sooner, although the total time stays the same.
 
-Waiting eight seconds for a full reply feels broken. Seeing the first words in half a second feels very fast. It is the same model and the same total time.
+Waiting eight seconds for a full reply feels broken. Seeing the first words in half a second feels very fast.
 
 > **Aha!** Streaming is like a **waiter who brings each dish when it is ready**. He does not wait until the dessert is ready too. The meal does not arrive faster in total, but nobody sits at an empty table.
 
@@ -703,7 +717,11 @@ reply = "".join(parts)
 
 > **Watch out!** On Azure, some chunks arrive with an **empty `choices` list**. Examples are content filter notes or the last usage chunk. Code that reads `chunk.choices[0]` without checking will crash on the first chunk. Always check.
 
-**A worked example:** the log line in Part 11 shows time to first token 410 ms and total 2,340 ms. Without streaming, Pankaj watches a loading spinner for 2.3 seconds. With streaming, words appear in 0.4 seconds. The tokens and cost are the same, but it feels very different.
+**A worked example:** the log line in Part 11 shows time to first token 410 ms and total 2,340 ms. Without streaming, Pankaj watches a loading spinner for 2.3 seconds. With streaming, words appear in 0.4 seconds.
+
+"Did you make it faster?" asks Pankaj.
+
+"No," you say. "It takes just as long, and it costs the same. But now you can read while you wait."
 
 ### Assembling streamed tool calls
 
@@ -902,8 +920,6 @@ The request is rejected, because strict mode does not support `pattern`. Remove 
 
 ## Part 7: The tool-calling round trip
 
-With tools, the model asks your code to do something, and your code sends the result back. This part shows that full loop.
-
 Tools let the model **ask your code** to do something, such as find an order or check a warranty. The model never runs anything itself. It writes a request. You decide whether to do it.
 
 **The everyday example:** doctors visiting a hospital ward. The doctor writes instructions on the patient's chart. The nurse does them and writes down the results. On the next visit, the doctor reads the chart and decides again. Nothing happens to the patient unless a nurse does it.
@@ -1086,6 +1102,10 @@ Real systems handle many requests, and not all of them are urgent. This part com
 
 Support tickets do not arrive one at a time. Use the **async client** (it waits for many calls at once) and a **semaphore** (a counter that limits how many run together). Then you go fast without breaking your quota.
 
+"There are 5,000 tickets waiting," says Kavya. "Can't we send them all at once?"
+
+"We can," you say. "Then the quota sends back 5,000 errors."
+
 ```python
 # Shape only.
 import asyncio
@@ -1110,7 +1130,7 @@ async def fill_form(ticket):
 results = await asyncio.gather(*(fill_form(t) for t in tickets), return_exceptions=True)
 ```
 
-> **Aha!** A semaphore is like a **guard at a club door**. Only eight people can be inside at once. Without one, `asyncio.gather` on 5,000 tickets sends 5,000 requests in the same second. Then your quota answers with 5,000 HTTP 429 errors.
+> **Aha!** A semaphore is like a **guard at a club door**. Only eight people can be inside at once. The others wait at the door until somebody leaves. Without the guard, `asyncio.gather` sends all 5,000 requests in the same second, and HTTP 429 errors come back.
 
 **A worked example: choosing the limit.** We use this page's own numbers.
 
@@ -1136,6 +1156,8 @@ Each replica has its own `Semaphore(8)`. So four replicas send up to 32 calls at
 
 ### The four ways to run, compared
 
+Ask one question first: who is waiting for the answer? For example, Pankaj waits for a draft, with a customer in the queue. Nobody waits for the tickets of last year. And on the phone, even two seconds of silence are long.
+
 | Mode | How it works | Best for | Watch out |
 |---|---|---|---|
 | **Synchronous** | One request, wait for the answer | Simple APIs, scripts | Threads do nothing while waiting |
@@ -1145,7 +1167,13 @@ Each replica has its own `Semaphore(8)`. So four replicas send up to 32 calls at
 
 ### Batch API, step by step
 
-> **Real-world scenario:** AirPure's marketing team wants every ticket from last year sorted again with the new issue types. That is 600,000 tickets, and nobody needs an answer within a second. This is a batch job, and it costs much less than real-time calls.
+> **Real-world scenario:** AirPure's marketing team wants every ticket from last year sorted again with the new issue types. That is 600,000 tickets.
+>
+> "Is anybody waiting for them?" you ask.
+>
+> "Not today," says the marketing manager.
+>
+> "Then it's a batch job," you say. "It isn't instant, but it costs much less than real-time calls."
 
 The input is a **JSONL** file (one JSON object on each line). Each line is one request with your own `custom_id`.
 
@@ -1199,17 +1227,17 @@ stateDiagram-v2
 
 ## Part 10: Errors, retries and timeouts
 
-Network calls sometimes fail. This part shows which errors to retry, how long to wait and how to avoid doing an action twice.
+Every network call fails sometimes. This part shows which errors to retry, how long to wait and how to avoid doing an action twice.
 
 > [!CAUTION]
 > A call that times out on your side may still finish on Azure. If your retry repeats an action, it can happen twice.
-
-Every network call fails sometimes. What matters is whether it fails **in a clean, controlled way**.
 
 **In plain English:** there are two kinds of errors.
 
 - "Your request is wrong" (400, 401, 403, 404). Trying again never helps.
 - "Not now" (408, 429, 5xx). Trying again usually helps, if you wait long enough.
+
+For example, a wrong deployment name is still wrong at the tenth try. But a full quota has room again a little later.
 
 | Status | Common cause on Azure | Retry? | What to do |
 |---|---|---|---|
@@ -1304,11 +1332,15 @@ tenacity does not read the header. It may retry after 3 seconds and get another 
 | Reasoning models | 120 s or more, or Responses background mode where available | Thinking takes time |
 | Batch | Not applicable | Check the job status instead |
 
+"Why not 120 seconds for everything?" asks Kavya. "Then nothing breaks."
+
+"Sorting one ticket should be fast," you say. "If it's slow, something is wrong. Do you want to hear that after 15 seconds or after two minutes?"
+
 These are starting values. Measure your own p95 latency (95 out of 100 calls are faster) and set timeouts just above it.
 
 ### Idempotency: the double-charge trap
 
-A request may time out on **your** side but still finish on Azure's side. You pay for it. If your retry runs an **action** twice (sends an email, creates a replacement order), the customer gets two. Chat calls have no built-in idempotency key (an id that stops double work). So:
+A request may time out on **your** side but still finish on Azure's side. You pay for it. If your retry runs an **action** twice (sends an email, creates a replacement order), the customer gets two. For example, Geeta has one rattling AirPure 300, and two new ones stand at her door. Chat calls have no built-in idempotency key (an id that stops double work). So:
 
 - Make **tools and actions idempotent** (safe to repeat) with your own key, such as `replacement:{order_id}:{ticket_id}` ([Chapter 4](#azure-agents)).
 - Keep model calls **pure**: they only produce text. Actions happen in your code, after checks.
@@ -1384,8 +1416,6 @@ No. 50 characters of a reply to Geeta are content, often with her name. More peo
 
 ## The Azure architecture at a glance
 
-This diagram shows where the calls on this page run in production.
-
 This is where every call on this page goes in production. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
@@ -1406,7 +1436,9 @@ flowchart TB
 
 Here you combine the ideas into one careful call. It is the pattern the AirPure copilot uses in production.
 
-Every production call in the AirPure Support Copilot follows this shape:
+"And where did my half sentence get lost?" asks Pankaj.
+
+You point at the box `finish_reason`. "Here. Nobody asked this question. Now the code asks it before you see a draft."
 
 ```mermaid
 flowchart TB

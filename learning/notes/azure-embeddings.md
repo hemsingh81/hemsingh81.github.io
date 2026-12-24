@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: All about embeddings on Azure. The models you can pick, the dimensions you keep, ways to compare vectors, batching, compression, re-embedding and the many jobs embeddings do beyond RAG.
 ---
 
-An embedding is a list of numbers that holds the meaning of a text. This page shows how to choose an embedding model, run it on lots of text and store the results. These choices affect both search quality and cost.
+One customer writes "buzzing". The next one writes "grinding", and a third one hears a helicopter. It's the same noise, but a computer that compares letters sees three different things. After this page, you can turn such texts into numbers that hold their meaning, and choose the right model for it. You can also change that model later without stopping the search.
 
 ## Learning objectives
 
@@ -52,8 +52,6 @@ This page goes much deeper:
 
 ## The hook: the 40,000 tickets nobody has read
 
-This story shows a common problem: thousands of old tickets hold useful answers, but nobody can read them all.
-
 It is the first Monday of the month, 8:15 a.m. An email from the operations director is at the top of Kavya's inbox: "Top five customer complaints, with numbers, by noon please." AirPure's support lead has a problem. The system has **40,000 old support tickets**. They contain the answers to questions she asks every week:
 
 - "What are customers *actually* complaining about this month?"
@@ -72,7 +70,7 @@ If every ticket has an embedding, all three questions become **a few lines of co
 
 ## 1. What an embedding really is (one level deeper)
 
-This section looks closely at what comes out of an embedding model. It is a list of numbers, not a written answer.
+"So I ask it a question and it writes back?" asks Pankaj. "No," you say. "It never writes a word. You get a list of numbers, and that's all."
 
 ### Recap: the map of meaning
 
@@ -90,7 +88,7 @@ What *is* true:
 - **The model was trained for this.** Embedding models learn from a huge number of examples: "these two texts belong together, these two do not". So the positions reflect meaning.
 - **Every model draws its own map.** A position from one model means nothing on another model's map. You will see this rule many times on this page.
 
-> **Boundary check:** an embedding holds what a text is **about**, not the exact details of what it **says**. "Refund approved" and "refund refused" are close, because both are about refunds. Use vectors to find possible matches. Let exact fields, keywords or a chat model decide the details.
+> **Boundary check:** an embedding holds what a text is **about**, not the exact details of what it **says**. "Refund approved" and "refund refused" are close, because both are about refunds. Use vectors to find possible matches. Let exact fields, keywords or a chat model decide the details. For example, Geeta's "please replace it" and another customer's "please don't replace it" can be close neighbours.
 
 ### Two kinds of model output you should never confuse
 
@@ -120,9 +118,11 @@ So the nearest neighbours are almost random. Quality becomes very bad, and the l
 
 ## 2. Every embedding model option on Azure
 
-Azure offers several embedding models. This section compares them and gives a simple way to start.
-
 > **Aha!** Choosing an embedding model seems like a very big decision. But for most English business text, the common options are all **good enough**. The real gains come from **what** you embed and **how** you search. Pick a sensible default, measure on your own data, and change only if the numbers say so.
+
+"Seven options," says Kavya. "Do I have to understand them all?"
+
+"No. Read the last column, and cross out what doesn't fit us," you say. "For example, we don't search photos yet, so one row can wait. And nobody here wants to look after servers."
 
 | Option | How you get it | Strengths | Watch out |
 |---|---|---|---|
@@ -138,7 +138,7 @@ Azure offers several embedding models. This section compares them and gives a si
 
 > Start with **`text-embedding-3-small`** for a pilot, because it is cheap and fast. Move to **`text-embedding-3-large`** if your retrieval test shows it finds clearly more right answers. Use **Cohere** when you need strong support for many languages, or built-in query and document modes. Use **Azure AI Vision** when users search images. Think about an **open or fine-tuned** model only when you have a measured reason.
 
-**The everyday analogy:** choosing an embedding model is like choosing one map publisher for a whole library. Any good publisher's maps will guide you. But you cannot mix pages from two map books and expect the grid numbers to match. Pick one. Changing later means printing every page again.
+**The everyday analogy:** choosing an embedding model is like choosing one map publisher for a whole library. Any good publisher's maps will guide you. But you cannot mix pages from two map books and expect the grid numbers to match. And changing the publisher later means printing every page again.
 
 The same rule as a decision diagram:
 
@@ -190,7 +190,7 @@ That fits easily in one night. The real cost is the work around it: a second ind
 
 ### The hook
 
-`text-embedding-3-large` gives 3,072 numbers per chunk. What if you keep only the first 1,024? You would expect rubbish. In fact, you get quality **very close to the full vector**, with a third of the storage. Why?
+`text-embedding-3-large` gives 3,072 numbers per chunk. What if you keep only the first 1,024? You would expect rubbish, as if you read only the first third of every ticket. In fact, you get quality **very close to the full vector**, with a third of the storage. Why?
 
 ### The Matryoshka idea
 
@@ -241,7 +241,7 @@ AirPure's test showed recall@5 of 0.91 at 3,072 and 0.90 at 1,024 (illustrative)
 
 <details><summary>Answer</summary>
 
-Chunks whose first 256 numbers happen to be large. Cut vectors have different lengths, so dot product rewards length, not meaning. Normalise after cutting, or use cosine.
+Chunks whose first 256 numbers happen to be large. Cut vectors have different lengths, so the dot product rewards length, not meaning. Normalise after cutting, or use cosine.
 
 </details>
 
@@ -257,11 +257,9 @@ def normalise(v: list[float]) -> list[float]:
     return (a / np.linalg.norm(a)).tolist()
 ```
 
-Why it matters: with normalised vectors, the three measures in the next section give the same order. So you can use the fastest one.
+With normalised vectors, the three measures in the next section give the same order. So you can use the fastest one.
 
 ## 4. Similarity: three ways to say "close"
-
-To search by meaning, you need to measure how close two vectors are. Here you see three ways to do it.
 
 ### The hook
 
@@ -361,7 +359,7 @@ def allm() -> AsyncOpenAI:
 
 ### The request and the response
 
-The request is small:
+"What do we pay for here?" asks Kavya. "Only for the text that we send in," you say. "Nothing is written, so there is no output to pay for." The request is small:
 
 | Field | Meaning |
 |---|---|
@@ -375,9 +373,7 @@ The response has two important parts:
 - `data`: one item for each input, with `index` and `embedding`.
 - `usage.prompt_tokens`: the tokens you pay for.
 
-Embeddings have no output tokens.
-
-> **Watch out!** Each result has an `index` field. Use it to match vectors to inputs. Do not assume the order. This costs nothing and prevents a very bad bug: the **wrong vector on the wrong chunk**. Everything looks fine until search quality drops for no clear reason.
+> **Watch out!** Each result has an `index` field. Use it to match vectors to inputs. Do not assume the order. For example, the vector of "fan rattles" could land on the ticket about a late parcel. The check costs nothing and prevents a very bad bug: the **wrong vector on the wrong chunk**. Everything looks fine until search quality drops for no clear reason.
 
 ### Limits you must respect
 
@@ -510,11 +506,11 @@ Almost nothing changes, or it gets worse. The quota limits tokens per minute. Mo
 
 ## 6. What to embed: the decision that matters most
 
-The text you give the model matters a lot. This section shows what to put into each vector.
-
 ### The hook
 
-Two teams use the same model and the same vector store. One gets great search. The other gets poor results. The difference is almost always **which text they turned into vectors**.
+"It lasts 2 years," reads Pankaj from a search result. "What lasts 2 years? The filter? The fan? The guarantee?"
+
+The model can't know it either, because nobody told it. Two teams can use the same model and the same vector store, and only one gets great search. The difference is almost always **which text they turned into vectors**.
 
 | Strategy | What you embed | Best for | Watch out |
 |---|---|---|---|
@@ -539,7 +535,11 @@ The model and index settings were the same. Only the embedded **text** changed.
 
 ### Query side: HyDE
 
-**HyDE** (Hypothetical Document Embeddings) turns the idea around. You do not embed the user's short question. Instead, you ask a small chat model to write a **fake answer**, and you embed that. A fake answer *looks like* a real document. So it is closer to the real documents on the map.
+**HyDE** (Hypothetical Document Embeddings) turns the idea around. You do not embed the user's short question. Instead, you ask a small chat model to write a **fake answer**, and you embed that.
+
+"You invent an answer?" asks Pankaj. "And Geeta gets it?"
+
+"She never sees it," you say. "It only *looks like* a page of our manual. So it lands close to the real page on the map. We take the real page and throw the fake one away."
 
 ```text
 Question:  "fan noise warranty?"
@@ -583,8 +583,6 @@ Some embedding models, such as Cohere's, ask whether the text is a **document** 
 
 ## 7. Storage maths, compression and quantization
 
-Many vectors take a lot of space. This section shows how to work out the size and how to shrink it.
-
 ### The hook
 
 Vectors look very small. They are not. A million chunks at 3,072 float32 dimensions is about **12 GB of vectors**, before you add the search graph. Vector storage is often the biggest cost on an AI search bill.
@@ -600,6 +598,10 @@ bytes = number_of_vectors x dimensions x bytes_per_number
 ```
 
 ### Every way to shrink it
+
+"Take the smallest one," says Kavya. "3% sounds wonderful."
+
+"Look at the quality column first," you say. "With 3%, you know only plus or minus for each number. It's like a map that shows only left or right."
 
 | Technique | How it works | Size vs float32 | Quality impact | Watch out |
 |---|---|---|---|---|
@@ -650,6 +652,8 @@ vector_search = VectorSearch(
 
 ### How to choose
 
+"Do we need any of this?" asks Kavya. For AirPure today, the answer is no.
+
 > Do you have under a million vectors and enough budget? Store float32 and keep it simple. Is your data growing fast? Start with **fewer dimensions + scalar quantization with rescoring**. Do you have a huge collection? Try **binary quantization with oversampling**, and measure recall before and after. Never compress without running your retrieval test.
 
 #### Worked example: AirPure's 200,000 chunks at 1,024 dimensions
@@ -679,12 +683,12 @@ Try oversampling with rescoring. Get more results from the binary vectors and ra
 
 ## 8. Caching and de-duplication
 
-You should not pay twice for the same numbers. These simple habits avoid repeated work.
+If you embed the same text twice, you pay twice for the same numbers.
 
 > [!IMPORTANT]
 > Put the model version and the number of dimensions in your cache key. Otherwise you can reuse vectors that no longer match.
 
-If you embed the same text twice, you pay twice for the same numbers.
+Kavya looks at the nightly job. "Last night we changed one sentence about filters. Why did it work on the whole manual again?" It shouldn't. Three habits stop that:
 
 - **Cache by content hash.** Store `sha256(model_version + dimensions + text) → vector`. If the hash is there, use the stored vector.
 - **Remove duplicates at ingestion.** The same paragraph often appears in five documents (legal footers, safety notices). Embed it once.
@@ -755,9 +759,7 @@ Rules that make it easy:
 
 ## 10. Evaluating embeddings: trust your data, not the leaderboard
 
-A public ranking is only a hint. This section shows how to test models with your own questions.
-
-The **MTEB** (Massive Text Embedding Benchmark) leaderboard ranks embedding models on many public tasks. It is a useful **hint** about which models to try. It does **not** prove that a model will work on AirPure's manuals, with AirPure's words and AirPure's customers.
+The **MTEB** (Massive Text Embedding Benchmark) leaderboard ranks embedding models on many public tasks. It is a useful **hint** about which models to try. It does **not** prove that a model will work on AirPure's manuals, with AirPure's words and AirPure's customers. For example, no public test knows that E07 is one of our error codes.
 
 The test that matters is your own:
 
@@ -798,8 +800,6 @@ Not yet. The writer's questions use the same words as the chunks, so they are ea
 </details>
 
 ## 11. Beyond RAG: everything else embeddings can do
-
-Embeddings are useful for more than search. You can use them to group, match and label text.
 
 ### The hook
 
@@ -907,7 +907,7 @@ plt.show()
 
 ## 12. Pitfalls hall of fame
 
-These are common mistakes with embeddings, and how to fix each one.
+Most of these give no error message. For example, two maps in one index look healthy on every dashboard, and only the customers notice.
 
 | Pitfall | What happens | Fix |
 |---|---|---|
@@ -925,9 +925,7 @@ These are common mistakes with embeddings, and how to fix each one.
 
 ## The embedding pipeline at a glance
 
-This diagram shows how AirPure makes, saves and reuses vectors on Azure.
-
-Here is how AirPure creates, caches and stores embeddings on Azure. Every box with an icon is a real Azure service, with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+Look for the cache between the job and the model. A text that didn't change stops there, and costs almost nothing. Every box with an icon is a real Azure service, with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
 flowchart TB
@@ -946,7 +944,7 @@ flowchart TB
 
 ## Where the AirPure Support Copilot stands now
 
-This is a short status report on the copilot after this page.
+It's the first Monday of the next month, and the director's email is there again. "Top five complaints?" says Kavya. "I'll have them before my coffee is cold." This is what stands behind it:
 
 - Manual and policy chunks are embedded as **contextual chunks** with `text-embedding-3-large` at **1,024 dimensions**. They are normalised, and every vector stores the model version.
 - Ingestion uses **token-aware batches** (batches sized by token count), a **separate deployment** and a **content-hash cache**. So nightly runs embed only what changed.

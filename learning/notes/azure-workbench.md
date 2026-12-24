@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Set up a clean, safe Azure AI workbench, from subscription and Microsoft Foundry project to your first model call with no keys in Python and C#, with a project layout and infrastructure as code you can reuse for every AI project.
 ---
 
-Before you build anything, you need a clean and safe setup. In this chapter you create it on Azure and make your first model call with no API keys. You also learn a project layout you can reuse.
+It's three in the morning, and your phone doesn't ring. Nobody will ever thank you for that call, because nobody knows about it. In this chapter, you do the work behind that quiet night. You set up Azure, make your first model call without an API key, and get a project layout that you can use again.
 
 ## Learning objectives
 
@@ -50,9 +50,13 @@ At the end, your **AirPure Support Copilot** can read Geeta's ticket and fill it
 
 ## The hook: the 3 a.m. phone call you will never get
 
-This story compares a quick setup with a careful one, and shows what happens later.
+In this story, the phone does ring.
 
 It is 3:04 a.m. Every call from the AirPure copilot fails with `401 Unauthorized` (access refused). The queue on Kavya's wall screen grows: 40 tickets, 60, 90. Someone is searching three files for the endpoint (the web address of the service).
+
+"What did we change?" asks Kavya on the phone.
+
+"In the code? Nothing," says the developer. That's true, and it doesn't help.
 
 Now go back six weeks and look at two developers.
 
@@ -103,9 +107,17 @@ flowchart TB
 
 > **Watch out!** Microsoft renames AI products often. In the last two years, Azure AI Studio became Azure AI Foundry, which became **Microsoft Foundry**. Azure AI Services became **Foundry Tools**. Azure AI Agent Service became **Foundry Agent Service**. The ideas in this chapter stay the same. But always check the names on Microsoft Learn before a client meeting.
 
-**In plain English:** everything you create sits in a box inside a box. The box decides who pays, who can get in, and what disappears when you press delete.
+"What do we delete if the trial fails?" asks Kavya.
 
-> **Boundary check:** these levels decide billing, access and deletion. They do not decide networking or where data is kept. A role given on the resource group applies to everything in it, including things you add next month.
+"The resource group," you say. "Everything in that room goes with it."
+
+"Everything?"
+
+"Yes. So we look into the room first."
+
+The box decides who pays, who can get in, and what disappears when you press delete.
+
+> **Boundary check:** these levels decide billing, access and deletion. They do not decide networking or where data is kept. A role given on the resource group applies to everything in it, including things you add next month. For example, whoever may change the dev room today may also change the search service that you put there in Chapter 3.
 
 **Edge cases and exceptions:**
 
@@ -162,7 +174,7 @@ Put **one environment in one resource group**. Dev, test and prod each get their
 
 **The everyday analogy:** a hospital labels every blood sample at the bedside. A resource with no label is like a tube with no label. It costs money, and nobody dares to throw it away.
 
-> **Boundary check:** resources do **not** get the tags of their resource group automatically. A built-in Azure Policy can copy them down. More rules are in the [naming and tagging standard](#az-cheatsheet/h-naming-and-tagging-standard).
+> **Boundary check:** resources do **not** get the tags of their resource group automatically. For example, your group says `owner=you`, but the search service inside it belongs to nobody. A built-in Azure Policy can copy them down. More rules are in the [naming and tagging standard](#az-cheatsheet/h-naming-and-tagging-standard).
 
 > **Mini-challenge:** The team adds a `staging` environment with the same pattern. Which name above fails to deploy?
 
@@ -203,13 +215,19 @@ In Azure, your code calls a **deployment**, which is your named copy of a model.
 > [!IMPORTANT]
 > Name a deployment after its job, not after a model. Then you can change the model without changing code.
 
-This idea confuses everyone at first: in Azure, **you do not call a model, you call a deployment**.
+In Azure, **you do not call a model, you call a deployment**.
 
 > **Aha!** A deployment is like a **phone extension**. The model is the person. The deployment is the extension number you dial. Your code dials `chat-main`. Next month you can put a newer model behind `chat-main`, and change no code at all.
 
-So name deployments by **job**, not by model: `chat-main`, `chat-small`, `embed`. Never `gpt-whatever-2025-something`. That name becomes wrong as soon as you upgrade.
+So name deployments by **job**, not by model: `chat-main`, `chat-small`, `embed`. Never `gpt-whatever-2025-something`.
 
-Where the analogy breaks: a new person on the extension changes the **answers**, not only the voice. Run the eval tests (Step 7) before every swap.
+"But with that name, everybody sees which model it is," says a second developer.
+
+"And after the upgrade?" you ask.
+
+"Then everybody sees the wrong one. All right, `chat-main`."
+
+But a new person on the extension changes the **answers**, not only the voice. Run the eval tests (Step 7) before every swap.
 
 > **Boundary check:** a fixed model version protects you only until that version retires. Each deployment also has its own upgrade setting. See [versions, upgrades and retirements](#azure-models/h-part-6-versions-upgrades-and-retirements).
 
@@ -272,7 +290,7 @@ Every subscription gets a **quota** for each model and region, measured in **tok
 - Do not guess prices or quotas from a blog post, because they change. Use the **Azure pricing calculator** and the quota page.
 - Your code must handle 429s by **trying again with back-off** (waiting longer each time). The OpenAI SDK retries a few times by default. Chapter 6 shows how to make this stronger.
 
-**In plain English:** quota is a limit per minute that your deployments share. It is not capacity reserved for you.
+**In plain English:** quota is a limit per minute that your deployments share. It is not capacity reserved for you. For example, if a night job runs on `chat-main` and uses up its part, Geeta's ticket gets a 429 in the same minute.
 
 **A worked example: clearing Monday's backlog.** `capacity: 50` in Step 8 means 50,000 TPM. Geeta's ticket uses about 900 input and 250 output tokens (illustrative). Azure counts each request **when it arrives** as prompt tokens plus `max_tokens`:
 
@@ -337,13 +355,17 @@ Now you call the model from code. You sign in with your identity, not with a key
 > [!WARNING]
 > Anyone who finds an API key can use it. Use Entra ID wherever you can.
 
-This is the most important habit in this chapter: **use Microsoft Entra ID, not API keys.**
+"The key works," says a second developer. "Why should I change it?"
+
+"It works for everybody who finds it," you say. "Also for the person who reads the screenshot in the chat."
+
+So this is the most important habit in this chapter: **use Microsoft Entra ID, not API keys.**
 
 > **Aha!** An API key is like a **house key**. Anyone who finds it can walk in. If it leaks, you must change the locks. Entra ID is like a **staff badge**. It belongs to one person or service, it expires by itself, every use is recorded, and you can cancel it with one click.
 
 **In plain English:** your code proves **who it is** to Entra ID and gets a short-lived token. Azure checks that identity's role before it answers.
 
-Where the analogy breaks: a stolen token works until it expires. Sign-in without keys only makes that time shorter. More in [Managed identities and Key Vault](#sec-managed-identity/h-microsoft-entra-and-azure-implementation).
+But a stolen token works until it expires. Sign-in without keys only makes that time shorter. More in [Managed identities and Key Vault](#sec-managed-identity/h-microsoft-entra-and-azure-implementation).
 
 ### Give yourself (and your app) the right role
 
@@ -479,12 +501,16 @@ The first two fail on your own computer. In the last two, Azure is answering. Th
 
 ### When you truly can't avoid a secret: Key Vault
 
-Some things still need a secret, such as another company's API key or a password for an old database. The rule is simple:
+Some things still need a secret, such as another company's API key or a password for an old database. For example, a parcel company may give AirPure a key and no other way to sign in. The rule is simple:
 
 1. Put the secret in **Azure Key Vault**.
 2. Give your app's **managed identity** the **Key Vault Secrets User** role on that vault.
 3. Your app reads the secret when it starts, with `DefaultAzureCredential`. On App Service and Container Apps, it can also use a **Key Vault reference** in the app settings.
 4. **Never** put the secret in code, in a committed file, in a screenshot or in a chat.
+
+"Can I send you the key in the chat, only until the vault is ready?" asks the second developer.
+
+"No," you say. "When the vault is ready, the chat still has the key."
 
 For the Foundry resource itself, you can do more. **Turn off sign-in by key** completely (`disableLocalAuth: true` in Bicep). Then a leaked key is useless, because no keys work.
 
@@ -520,11 +546,11 @@ Look in the **Awesome azd** gallery and the **Azure-Samples** GitHub organisatio
 
 > **Watch out!** `azd up` creates real Azure resources that **cost money**. When you finish your experiment, run `azd down` to delete them.
 
-> **Boundary check:** a template is a demo, not a ready production setup. Read its `infra/` folder first. It may allow public access or key sign-in that your security team would not.
+> **Boundary check:** a template is a demo, not a ready production setup. Read its `infra/` folder first. It may allow public access or key sign-in that your security team would not. A door that is open in the demo is still open when Geeta's real ticket arrives.
 
 ### Settings: one file, one schema
 
-This rule comes from painful experience: **only one file in your project reads environment variables** (settings the operating system gives to your program). Every other file imports settings from it.
+Remember the three files at 3:04 a.m.? They are the reason for this rule: **only one file in your project reads environment variables** (settings the operating system gives to your program). Every other file imports settings from it.
 
 ```python
 # src/core/settings.py
@@ -560,6 +586,10 @@ Why it is worth it:
 Commit a `.env.example` file with every name and a fake value. Keep the real `.env` out of Git.
 
 **A worked example:** start-up calls `settings()` once. A new version of the app is missing `AIRPURE_FOUNDRY_ENDPOINT`. The check fails and names `foundry_endpoint`. The new version never becomes healthy, so traffic stays on the old one.
+
+"The new version doesn't start?" asks Kavya. "That sounds bad."
+
+"It's the good case," you say. "The old one still works, and we read the error in daylight."
 
 **Edge cases and exceptions:**
 
@@ -791,7 +821,7 @@ Add a Log Analytics workspace, Application Insights connected to that workspace,
 
 This short tour shows what each area of the portal is for.
 
-Open ai.azure.com and your project. This table shows what each area is for, and where this playbook uses it. Menu names change between releases. So read it as a map of ideas, not of exact buttons.
+Open ai.azure.com and your project. Look for the areas in the first column. Menu names change between releases. So read the table as a map of ideas, not of exact buttons.
 
 | Area | What it's for | Chapter |
 |---|---|---|
@@ -871,7 +901,7 @@ Run it on Geeta's ticket. You should get something like this:
 
 > **Aha!** See what your **code** did before the model even ran: it checked the length. And see what the **schema** did: the model cannot invent a sixth issue type or a "super-urgent" priority. The model is one step in your program, not the whole program. This idea will protect you again and again.
 
-**The everyday analogy:** an insurance form with tick boxes. Where the analogy breaks: tick boxes stop **invalid** answers, not **wrong** ones. Check facts against the ticket, and measure the fields that need judgement. More in [structured outputs, end to end](#azure-api-calls/h-part-6-structured-outputs-end-to-end).
+**The everyday analogy:** an insurance form with tick boxes. But tick boxes stop **invalid** answers, not **wrong** ones. Check facts against the ticket, and measure the fields that need judgement. More in [structured outputs, end to end](#azure-api-calls/h-part-6-structured-outputs-end-to-end).
 
 **Edge cases and exceptions:**
 
@@ -891,7 +921,9 @@ What it cannot do yet: answer "Does my warranty cover this?" It has never read t
 
 ## Your setup checklist
 
-Check these items before you write more AI code.
+"Thirteen points," says the second developer. "Can I do them later?"
+
+"Which one do you want to explain at 3 a.m.?" you ask.
 
 Check these before you write your second line of AI code:
 

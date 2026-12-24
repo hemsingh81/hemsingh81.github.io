@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to take an Azure AI app from "works on my laptop" to safe, observable, affordable and scalable in production, with Content Safety, Prompt Shields, Entra ID, evaluations, cost control, API Management and a go-live checklist.
 ---
 
-A demo only has to work once. A production system has to work every time, even when someone tries to trick it. This chapter makes the AirPure Support Copilot safe, measurable and affordable.
+A normal ticket: a greeting, an order number, a fan that rattles. And in the middle, one line that doesn't sound like a customer at all. After this page, you can put checks before and after the model, so that such a line decides nothing. You can also measure quality, plan the bill and release changes safely.
 
 ## Learning objectives
 
@@ -57,8 +57,6 @@ This chapter turns the AirPure Support Copilot into something that you can run w
 
 ## The hook: the demo that went viral for the wrong reasons
 
-This story shows how one pasted line of text made the copilot confirm a refund nobody approved.
-
 Tuesday, 10:14 a.m. Everything on Kavya's launch dashboard is green. Then Pankaj turns his screen towards her: "Since when do we approve refunds?" The draft confirms a full refund for order A-55821.
 
 It is polite and in perfect English. Nobody approved it. Nobody asked for it, except a line of text that someone pasted into a ticket.
@@ -93,15 +91,13 @@ flowchart TB
 
 A **pipeline** is a fixed chain of steps. The model is one step, and your code controls all the others.
 
-**In plain English:** your code runs each request from start to finish. The model is one call in the middle.
-
 Think of a hospital operating room. The surgeon (the model) is very skilled, but nobody lets the surgeon control everything alone.
 
 - A nurse checks who the patient is **before** the operation.
 - A second doctor watches the heartbeat and breathing **during** it.
 - Someone counts every tool **after** it.
 
-The checklist runs, however famous the surgeon is. The analogy is not perfect. A surgeon can refuse an unsafe instruction. A model cannot reliably tell instructions from data.
+The checklist runs, however famous the surgeon is. But a surgeon can refuse an unsafe instruction. A model cannot reliably tell instructions from data.
 
 Every request to the AirPure Support Copilot goes through five steps:
 
@@ -135,11 +131,17 @@ flowchart TB
 | 4 · Evidence | Quote `EXACT`, order `VERIFIED` | Never happens |
 | 5 · Outcome | `COMPLETED`, one log line | `BLOCKED`, `INJECTION_BLOCKED`, one log line |
 
+"And what do I see for the second ticket?" asks Pankaj.
+
+"No draft at all," you say. "The ticket goes to a person, and the log gets one line."
+
 > **Boundary check:** the pipeline promises that every run **ends with a known status**. It does not promise that every answer is right.
 
 ### Rule 1: checks run in code, not in the model
 
-You *could* write "please make sure every value really appears in the ticket" in the prompt. The model might do it. It might do it badly. It might skip it. **If the model decides whether to run a check, you cannot prove that the check ran.**
+"Can't we write in the prompt: *please make sure every value really appears in the ticket*?" asks Kavya.
+
+"The model might do it. It might do it badly. It might skip it," you say. "**If the model decides whether to run a check, you cannot prove that the check ran.**"
 
 | You want | Weak way | Strong way |
 |---|---|---|
@@ -153,7 +155,7 @@ You *could* write "please make sure every value really appears in the ticket" in
 
 ### Rule 2: never throw, always finish
 
-If a step throws an exception (a crash-type error), most frameworks stop the request and skip the "after" step. Then you lose:
+If a step throws an exception (a crash-type error), most frameworks stop the request and skip the "after" step. For example, the order lookup crashes at 3 a.m. while it works on Geeta's ticket. In the morning, nobody can see that her ticket was ever there. You lose:
 
 - the log line that says how the run ended,
 - the audit row,
@@ -219,7 +221,7 @@ A **guard** checks the input before the model sees it. This is the cheapest plac
 
 A fact that surprises many people: **most AI incidents start with what goes into the model**, not with what comes out. Security guards stand at the door of a club, not in the middle of the dance floor.
 
-**In plain English:** guards check and clean the input before any model sees it. At that point it is still cheap to stop it. The door-guard analogy is not perfect. A software guard sees only text. Attackers can hide their aim inside polite words, other languages or attachments.
+But a guard at a door sees a face and hands. A software guard sees only text. Attackers can hide their aim inside polite words, other languages or attachments.
 
 ### Guard 1: load the input yourself, by id
 
@@ -346,6 +348,8 @@ Model deployments in **Microsoft Foundry** (formerly Azure AI Foundry) come with
 
 When a filter is triggered, the API returns an error or a `finish_reason` of `content_filter`. Your model-call step must turn that into `PROMPT_CONTENT_FILTERED` or `MODEL_CONTENT_FILTERED`, never a crash. (Names and options change often: check the current guardrails page on Microsoft Learn.)
 
+"The platform filters already. Why do we build our own guards too?" asks Kavya.
+
 > **Aha!** This is defence in depth (several layers of protection). Platform filters, Prompt Shields, your own scanner, a strict schema and the evidence check (next section) each stop different attacks. No single layer is perfect. Five layers that are not perfect are very good together.
 
 Here are the guards in the order that one ticket meets them:
@@ -388,11 +392,11 @@ After the model answers, your code checks the answer against the ticket and your
 > [!IMPORTANT]
 > Never trust the model's own confidence. Work it out in code from facts you can check.
 
-The model fills the form. Now the question is: **how do you know that any of it is true?**
+"The form is full," says Pankaj. "But **how do I know that any of it is true?**"
 
-**In plain English:** before anyone sees an answer, code checks each value against the ticket and your records.
+"You don't have to believe the model," you say. "Before you see the form, code checks each value against the ticket and our records."
 
-**The everyday analogy:** a pharmacist checks the prescription against the doctor's note (the quote) and the patient's record (your database) before giving out any medicine. The analogy is not perfect. A pharmacist can phone the doctor. Your code cannot. So a value that cannot be checked gets LOW, not the benefit of the doubt.
+**The everyday analogy:** a pharmacist checks the prescription against the doctor's note (the quote) and the patient's record (your database) before giving out any medicine. But a pharmacist can phone the doctor, and your code can't. So a value that cannot be checked gets LOW, even if it looks right.
 
 ### The evidence check: show me the quote
 
@@ -425,7 +429,9 @@ def locate(source: str, quote: str) -> str:
 
 ### Confidence comes from code, never from the model
 
-If you ask a model how confident it is, it says "high" about almost everything, including its mistakes. So calculate confidence from facts:
+"Can't we just ask the model how sure it is?" asks Kavya.
+
+"It says *high* about almost everything, including its mistakes," you say. "So we calculate confidence from facts."
 
 | Quote match | Value inside the quote? | Confidence |
 |---|---|---|
@@ -434,7 +440,7 @@ If you ask a model how confident it is, it says "high" about almost everything, 
 | Found, but value not in it | — | **LOW** |
 | `NOT_FOUND` or `NONE` | — | **LOW**, or remove the value |
 
-The support agent's screen shows LOW in yellow, and the agent looks there first. If **most** quotes in an answer cannot be found, the model probably made things up, or the wrong ticket was loaded. Set those fields to null (empty) and log `answer.invented` with counts only.
+The support agent's screen shows LOW in yellow, and the agent looks there first. For example, only the order number is yellow. Pankaj reads that line of the ticket again, and not the whole form. If **most** quotes in an answer cannot be found, the model probably made things up, or the wrong ticket was loaded. Set those fields to null (empty) and log `answer.invented` with counts only.
 
 ### Verify against your own data
 
@@ -482,7 +488,7 @@ This section protects who can call what. The goal is no keys and no open network
 
 **An API key in a config file is like a house key stuck to the front door.** Production Azure AI should use no keys at all.
 
-**In plain English:** each component gets its own identity and only the permissions that it needs, and can be reached only from your network. The house-key analogy is not perfect. A stolen API key works from anywhere, for anyone, until someone changes it.
+**In plain English:** each component gets its own identity and only the permissions that it needs, and can be reached only from your network. A stolen house key opens one house. A stolen API key works from anywhere, for anyone, until someone changes it.
 
 ### Identity: Microsoft Entra ID and managed identity
 
@@ -501,7 +507,9 @@ Entra ID is Microsoft's sign-in service.
 | Query the manuals index | Yes | Search Index Data Reader |
 | Delete or rebuild the index | No | That belongs to the identity of the data-loading job, not the copilot |
 
-If an attacker ever controls the copilot, the worst it can do is what this table allows.
+"And if an attacker ever controls the copilot?" asks Kavya.
+
+"Then the worst they can do is what this table allows," you say. "They can't delete the index."
 
 ```python
 # The Azure OpenAI v1 endpoint with Entra ID  (shape only)
@@ -578,9 +586,7 @@ The account id comes from **the model**. So a message that says "my account is 1
 
 **Responsible AI** means thinking early about who could be harmed. Build the protection in from the start.
 
-**In plain English:** decide at the start who could be hurt, and build the protection into the system.
-
-**The everyday analogy:** fire safety in a new building. Fire doors and exits are in the plans, not bought after the first fire. The analogy is not perfect. AI behaviour changes with every new model and prompt, so you must keep updating the assessment.
+**The everyday analogy:** fire safety in a new building. Fire doors and exits are in the plans, not bought after the first fire. But a building stays as it was built. AI behaviour changes with every new model and prompt, so you must keep updating the assessment.
 
 Microsoft's Responsible AI Standard has six principles. Here is what each one means for the AirPure Support Copilot:
 
@@ -621,15 +627,17 @@ It may be automation bias. If the second checks find errors that he approved, it
 > [!WARNING]
 > Do not write tickets, prompts or answers into logs. Record ids, counts, codes and timings instead.
 
-Observability means that you can see what the system is doing. Here is the goal: **when a customer complains, you can find their exact run in under a minute. And nobody ever saved their ticket text in a log file.**
+Here is the goal: **when a customer complains, you can find their exact run in under a minute. And nobody ever saved their ticket text in a log file.**
 
-**In plain English:** record enough to find and explain any run, without saving what the customer wrote.
+"How do I find Geeta's ticket, if nobody wrote it down?" asks Pankaj.
 
-**The everyday analogy:** a plane's flight recorder saves height, speed and every control action, not the passengers' talk. The analogy is not perfect. Accident teams also have a voice recorder. Decide before you start if there is any controlled way to see content, and who may use it.
+"By its id," you say. "The log knows which step failed. It doesn't know what she wrote."
+
+**The everyday analogy:** a plane's flight recorder saves height, speed and every control action, not the passengers' talk. Accident teams also have a voice recorder. So decide before you start if there is any controlled way to see content, and who may use it.
 
 ### Logs: one JSON line per event, no content
 
-Log **ids, counts, codes and timings**. Never log the ticket, the prompt, the answer, or a library's error message (which often repeats the input).
+Log **ids, counts, codes and timings**. Never log the ticket, the prompt, the answer, or a library's error message (which often repeats the input). For example, the log says `INJECTION_BLOCKED` and the time. It does not say which words stood in the ticket.
 
 ```json
 {"event":"run.ended","runId":"r-7f3a","ticketId":"T-91822","status":"COMPLETED",
@@ -678,6 +686,10 @@ Collect **feedback at the moment when it happens**. When the support agent appro
 
 ### Alerts worth waking up for
 
+"Does my phone ring for every strange number?" asks Kavya.
+
+"Only for these six," you say. "Each one means that something breaks, gets slow, gets worse or gets expensive."
+
 | Alert | Why |
 |---|---|
 | `BLOCKED` or `FAILED` rate above its normal level | Something broke: a filter, an outage, an attack |
@@ -689,13 +701,11 @@ Collect **feedback at the moment when it happens**. When the support agent appro
 
 ## 7. Evaluation: prove it, don't feel it
 
-Without measurement, you only guess whether a change helped. This section shows how to score your system.
-
 This is a hard truth: **without measurement, every prompt change is a guess.** In our launch-day story, someone said "it looks better". Order-number accuracy fell by 15 points, and nobody saw it.
 
 **In plain English:** score every change against answers that were written before. Then "better" is a number.
 
-**The everyday analogy:** an exam answer sheet written **before** the students' papers arrive. If you write it after, you mark towards their answers. The analogy is not perfect. A model takes the exam three times and gets slightly different marks. So you take the average and allow a small difference.
+**The everyday analogy:** an exam answer sheet written **before** the students' papers arrive. If you write it after, you mark towards their answers. But a model that takes the exam three times gets slightly different marks. So you take the average and allow a small difference.
 
 ### The answer key: write it before you look
 
@@ -717,7 +727,11 @@ This is a hard truth: **without measurement, every prompt change is a guess.** I
 | **Precision** | 3 of 4 = **75%** | 2 of 2 = **100%** |
 | **Recall** | 3 of 4 = **75%** | 2 of 4 = **50%** |
 
-Run B looks perfect on precision, but it misses half the facts. **Always report both**, and ask the business which one matters more.
+"Run B is perfect: 100%," says Kavya.
+
+"It's very careful," you say. "It left two fields empty, so it misses half the facts."
+
+**Always report both**, and ask the business which one matters more.
 
 ### The accuracy gate in CI
 
@@ -788,13 +802,11 @@ There is no correct number. The point is to have a number and watch it go up. Ex
 
 ## 8. Cost and tokens: keep the bill boring
 
-A bill can grow quietly. This section shows how to estimate cost and what to reduce first.
-
 Something often happens after launch. Usage grows, someone adds "just a bit more context", and the monthly bill doubles. Here is how to keep the bill predictable.
 
 **In plain English:** find the price of one request, multiply by the number of requests, then make the biggest part smaller.
 
-**The everyday analogy:** a taxi meter. Input tokens are like distance. Output tokens are like waiting time, which costs more. A retry is like driving around the block again. The analogy is not perfect: failed calls can still be billed for the tokens they used.
+**The everyday analogy:** a taxi meter. Input tokens are like distance. Output tokens are like waiting time, which costs more. A retry is like driving around the block again. But you don't pay for a taxi that never comes. Failed calls can still be billed for the tokens they used.
 
 ### Estimate cost per request
 
@@ -813,7 +825,9 @@ monthly model cost =
 
 Get real prices from the **Azure OpenAI pricing page** and the **Azure pricing calculator** for your region and deployment type. Prices change, so never fix them in a slide. Measure token counts from your own traces.
 
-Do not guess. Then compare with the value: tickets per month × seconds saved per ticket × support agent cost per second.
+"Is that a lot or a little?" asks Kavya.
+
+"Compare it with the value," you say. The value is tickets per month × seconds saved per ticket × support agent cost per second.
 
 **A real-life worked example.** Use the log line in section 6: 912 input and 288 output tokens per run. At 1,400 tickets a day for 30 days:
 
@@ -874,7 +888,7 @@ Busy days bring limits and failures. This section shows how to share load and re
 
 ### API Management as your AI gateway
 
-Put **Azure API Management** (a gateway: one entry point) between your apps and your model deployments. It works like air traffic control for tokens. The analogy is not perfect. A gateway will keep sending traffic to a deployment that returns 429s, unless a circuit breaker (an automatic cut-off) stops it.
+Put **Azure API Management** (a gateway: one entry point) between your apps and your model deployments. It works like air traffic control for tokens. But a controller sees that a runway is closed. A gateway will keep sending traffic to a deployment that returns 429s, unless a circuit breaker (an automatic cut-off) stops it.
 
 ```mermaid
 flowchart TB
@@ -901,7 +915,9 @@ The gateway gives you these things (policy names change between versions, so che
 2. At 9:52, B returns 429s. Its breaker opens, and the extra goes to C in the second region.
 3. The batch job reaches its token limit and waits.
 
-Answers are a second slower, but nothing fails.
+"What happened at 9:52?" asks Kavya, when she sees the small step in the curve.
+
+"One deployment was full, and the gateway took the next one," you say. Answers are a second slower, but nothing fails.
 
 > **Boundary check:** moving to a second region only helps if your data is allowed in that region. For EU customers, the second region must also be inside the EU data zone.
 
@@ -911,7 +927,7 @@ Answers are a second slower, but nothing fails.
 - **Never retry** a content filter result or a schema error without thinking. They are reason codes, not short technical problems.
 - Set **timeouts** on every call (model, search, Content Safety). A call that hangs should become `MODEL_TIMEOUT`, not a frozen screen.
 - **Stream** long answers (send them piece by piece) so users see progress. Send heartbeats (small "still here" signals) so that proxies do not cut the connection.
-- **Kill switch**: one setting that turns the AI off and goes back to the manual process. Test it before launch, not during an outage.
+- **Kill switch**: one setting that turns the AI off and goes back to the manual process. For example, Pankaj's team writes its replies by hand for an hour. Test it before launch, not during an outage.
 
 > 🔗 **Deep dive:** For retry budgets and jitter, see [Design Patterns · Ch 9 · Retry with exponential backoff and jitter](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter). It also explains why retries can continue after their cause has gone.
 
@@ -964,7 +980,7 @@ Changes to prompts or models can change answers. This section shows how to relea
 
 **In plain English:** give a change a small part of real traffic first, and be ready to undo it.
 
-**The everyday analogy:** a new restaurant opens first only for friends. The analogy is not perfect. Friends tell you what is wrong. Canary traffic does not, so you learn only from the numbers that you watch.
+**The everyday analogy:** a new restaurant opens first only for friends. But friends tell you what is wrong. Canary traffic does not, so you learn only from the numbers that you watch.
 
 ### The CI/CD pipeline
 
@@ -981,7 +997,7 @@ flowchart TB
 
 ### Changing behaviour safely
 
-A **behaviour change** is anything that can change the answers. Examples are the prompt, the model or its version, and the schema. Others are a check, the search settings and the chunking (how text is split). For every behaviour change:
+A **behaviour change** is anything that can change the answers. Examples are the prompt, the model or its version, and the schema. Others are a check, the search settings and the chunking (how text is split). For example, one friendlier sentence in the prompt is a behaviour change. For every behaviour change:
 
 1. **Measure before**, on the gate and on the bigger "golden set" (a larger trusted test set).
 2. Make **one** change.
@@ -1008,9 +1024,13 @@ A prompt edit is a behaviour change: gate, staging (test environment), canary, c
 
 ## The go-live checklist
 
-Use this list before real users arrive. Tick a box only when it is truly done.
+"Can I tick the kill switch?" asks Kavya. "The button is there."
 
-Print this. Tick it honestly.
+"The box says *tested*," you say. "Did we ever press it?"
+
+"Not yet." She leaves the box empty.
+
+Use this list before real users arrive. Print it, and tick a box only when it is truly done.
 
 **Before the model**
 - [ ] Input loaded by id and limited to the account; size limits set

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The full list of RAG designs, from naive RAG to query rewriting, HyDE, parent-child chunks, reranking, conversational, agentic, corrective, GraphRAG, text-to-SQL, multimodal and long-context options. For each: when it wins, what it costs, how to build it on Azure and how to measure it.
 ---
 
-RAG means you search your documents first, then let the model answer from them. There are many ways to build it, and this page lists them. You'll learn which one to try for which problem.
+On Monday, the demo was perfect. On Tuesday, the real customers came, and nobody had shown them the demo questions. After this page, you can find the exact place where a RAG system (search first, then answer) gets lost. And from about thirty patterns, you can pick the one that repairs it.
 
 ## Learning objectives
 
@@ -54,7 +54,7 @@ The golden rule never changes: **add a pattern only when a measured problem asks
 
 ## The hook: the bot that passed the demo and failed on Tuesday
 
-This story shows how a system can pass the demo and still fail with real customers.
+Between the applause and the trouble, only one thing changed: the people who asked.
 
 The AirPure Support Copilot from Chapter 3 did very well in its demo. "How often do I change the filter?" Perfect answer, perfect citation. The team celebrated.
 
@@ -74,7 +74,7 @@ All of these broke the basic system, and **a better prompt fixes none of them**.
 
 ## The map: where each pattern plugs in
 
-A RAG system has a few places where things go wrong. This map shows where each pattern fits.
+Each pattern belongs to one of five places. For example, a customer types "3oo" with two letters instead of two zeros. That's a problem of the question, and the best index in the world doesn't repair it.
 
 ```mermaid
 flowchart TB
@@ -86,7 +86,13 @@ flowchart TB
   CTRL -.->|"search again"| Q
 ```
 
-Keep this picture in mind as you read. When something goes wrong, first ask **which of the five places failed**. Then open the matching drawer.
+Kavya puts her finger on the first failed chat. "So the bot is bad at follow-ups?"
+
+"Look one place earlier," you say. "The customer wrote 'that thing again', and we searched for exactly these words."
+
+"Then it's drawer number 1. The question."
+
+Do it like Kavya. When something goes wrong, first ask **which of the five places failed**. Then open the matching drawer.
 
 > **Watch out!** Did you build anything on **Azure OpenAI "On Your Data"** (the `data_sources` option on chat completions, also called "Azure OpenAI with your data")? It was **retired on 14 October 2026**. Your Azure AI Search index still exists, but the managed ingestion and the built-in answer writing are gone.
 >
@@ -115,7 +121,7 @@ flowchart TB
 
 > **Aha!** Chapter 3's basic system is already **two big steps past naive**. It adds **hybrid** search (keywords find "A-55821" and "E07") and the **semantic ranker** (an expert second look at the top 50). If you skipped these, do them first. They give the most value for the effort in all of RAG.
 
-**The everyday analogy:** you ask a question in a library by taking the five books nearest to you. If you are in the right row, it works very well. The weak point: vector search usually does "stand" near the right topic. So naive RAG looks great in demos and fails without any warning on the rest.
+**The everyday analogy:** you ask a question in a library by taking the five books nearest to you. If you are in the right row, it works very well. Vector search usually does "stand" near the right topic. So naive RAG looks great in demos and fails without any warning on the rest.
 
 > **Boundary check:** naive RAG has no idea of "nothing useful". It always returns k chunks, so the model always gets something to answer from. Without a minimum score, every question with no answer becomes a confident made-up answer.
 
@@ -125,7 +131,9 @@ Everything below assumes you start from the Chapter 3 basic system. `retrieve(qu
 
 ## Part 1: Fix the question before you search (pre-retrieval)
 
-Customers often ask unclear or mixed questions. These patterns improve the question before you search.
+"Can't we ask the customers to write clear questions?" asks Pankaj.
+
+"We can ask," you say. "And then they write like people."
 
 Customers ask questions the way people talk: unclear, with several parts, full of "it" and "that thing". Search engines want short, exact queries that make sense on their own. The patterns in this part **translate** human questions into good searches.
 
@@ -281,7 +289,7 @@ def hyde_retrieve(question: str, user_groups: list[str]) -> list[dict]:
 | **Cost / latency** | One small-model call, two searches |
 | **Measure** | Answer correctness on a set of "apply the rule" questions |
 
-**The everyday analogy:** you ask a pharmacist "can I take this with grapefruit juice?" They do not look up your exact sentence. They check the general rule about what mixes badly with that medicine, then apply it to you. The weak point: the pharmacist knows when your case is an exception. The model knows only if the exception is in the text it found.
+**The everyday analogy:** you ask a pharmacist "can I take this with grapefruit juice?" They do not look up your exact sentence. They check the general rule about what mixes badly with that medicine, then apply it to you. But the pharmacist knows when your case is an exception. The model knows only if the exception is in the text it found.
 
 > **Boundary check:** you must still apply the general rule to the specific question, and sometimes the rule does not decide it. "Avoid humidity above 85%" does not say if a steamy bathroom goes over that. The honest answer quotes the rule and says what it does not cover.
 
@@ -399,9 +407,13 @@ flowchart TB
 
 ## Part 2: Build a smarter shelf (indexing patterns)
 
-These patterns change what you save and how you save it. Much of their cost happens once, when you load documents.
+The earlier patterns fix the *question*. Indexing patterns fix the *store*: what you save, and how.
 
-The earlier patterns fix the *question*. Indexing patterns fix the *store*: what you save, and how. Their cost comes at ingestion time (once per document), not on every question. So many of them are surprisingly cheap.
+"So we load every document again?" asks Kavya. "That sounds expensive."
+
+"You pay at ingestion, once per document," you say. "A pattern from Part 1 costs a little at every question."
+
+"And we have many more questions than documents." So many indexing patterns are surprisingly cheap.
 
 > **Aha!** Chunking has a basic conflict. **Small chunks are easy to find**: they are about one thing, so they match exactly. **Big chunks are easy to understand**: they keep the text around them. Most indexing patterns are clever ways to get **both**: search small, read big.
 
@@ -572,9 +584,7 @@ Eight points of recall for a one-time cost is one of the best trades on this pag
 
 ## Part 3: Clean up after the search (post-retrieval)
 
-Search returns more than the model needs. These patterns decide what the model sees, and in what order.
-
-Search returns possible results. These patterns decide **which of them the model sees, how much of each, and in what order**. It is like the difference between giving someone a heap of printed pages and giving them a tidy summary with the key lines marked.
+Search returns possible results. For example, fifty chunks come back for a rattling fan, and only five are worth reading. These patterns decide **which of them the model sees, how much of each, and in what order**. It is like the difference between giving someone a heap of printed pages and giving them a tidy summary with the key lines marked.
 
 ### 13. Reranking
 
@@ -589,7 +599,7 @@ Search returns possible results. These patterns decide **which of them the model
 
 > **Aha!** The reranker's score also **detects "not found"**. In Chapter 3, chunks below `MIN_RERANKER_SCORE` are removed. If none are left, the model is not called at all. Choosing that number from your test data is one of the most useful hours on a RAG project.
 
-**The everyday analogy:** hiring. A keyword filter picks fifty CVs in seconds. Then a person reads the best ones against the job description. The weak point: that person can phone a referee. The reranker can only re-order what is already in the short list.
+**The everyday analogy:** hiring. A keyword filter picks fifty CVs in seconds. Then a person reads the best ones against the job description. But that person can phone a referee. The reranker can only re-order what is already in the short list.
 
 **Worked example:** choosing `MIN_RERANKER_SCORE` from the eval set (illustrative rates):
 
@@ -598,7 +608,13 @@ Search returns possible results. These patterns decide **which of them the model
 | 1.5 | 4% | 2% |
 | 2.0 | 1% | 6% |
 
-Which is right depends on the cost of each mistake. For warranty answers to customers, a made-up answer is worse than passing the case to Pankaj. So AirPure chooses 2.0.
+"With 2.0, more customers hear 'not found', although the answer is there," says Kavya. "Those chats all come to my team."
+
+"Yes, that's the price," you say. "With 1.5, more customers get an answer that we made up."
+
+Kavya remembers the five years of warranty from Chapter 3. "Then send us the chats."
+
+So AirPure chooses 2.0. Which number is right depends on the cost of each mistake.
 
 > **Boundary check:** reranking cannot save a chunk that is not in the first top 50. If recall@50 is low, fix the question or the store first.
 
@@ -612,7 +628,7 @@ Which is right depends on the cost of each mistake. For warranty answers to cust
 | **Cost** | A small-model call per chunk, or one call for a batch |
 | **Watch out** | **Prefer copying sentences to summarising.** Copied sentences are still exact, so Chapter 3's quote check still works. A summary is new text, and quotes from it prove nothing |
 
-**The everyday analogy:** a highlighter pen, not a rewrite. You give someone the original page with the two useful lines marked. The weak point: a person can still see the unmarked text around them. The model sees only what you kept.
+**The everyday analogy:** a highlighter pen, not a rewrite. You give someone the original page with the two useful lines marked. But a person can still see the unmarked text around them. The model sees only what you kept.
 
 **Edge cases and exceptions:**
 
@@ -621,7 +637,7 @@ Which is right depends on the cost of each mistake. For warranty answers to cust
 
 ### 15. Deduplication and diversity (MMR)
 
-**The idea:** five almost identical chunks waste four fifths of your context. An example is one warranty paragraph copied into the manual, the FAQ and the returns policy. **Maximal Marginal Relevance (MMR)** picks chunks that are useful for the question **and different from the chunks already picked**.
+**The idea:** five almost identical chunks waste four fifths of your context. For example, the same warranty paragraph stands in the manual, the FAQ and the returns policy. **Maximal Marginal Relevance (MMR)** picks chunks that are useful for the question **and different from the chunks already picked**.
 
 ```python
 import numpy as np
@@ -665,7 +681,7 @@ def edge_order(chunks_best_first: list[dict]) -> list[dict]:
 
 ### 17. Citation binding
 
-**The idea:** generation is not finished until every claim is **linked** to evidence. Chapter 3 already does the strongest form: numbered sources, one quote per citation, and **a code check that each quote is really in its source**. Other forms to know:
+**The idea:** generation is not finished until every claim is **linked** to evidence. Chapter 3 already does the strongest form: numbered sources, one quote per citation, and **a code check that each quote is really in its source**. For example, the answer says "covered for 2 years [S1]". Then the quote must stand in S1, word for word. Other forms to know:
 
 | Variation | How | When |
 |---|---|---|
@@ -691,7 +707,9 @@ First remove duplicates (content hash, then MMR) to remove the repeats. Then cut
 
 ## Part 4: RAG that talks, conversational RAG
 
-In a chat, a follow-up question may not make sense alone. This part shows how to fix that before searching.
+"It's doing that thing again," Pankaj reads from the chat. "Which thing?"
+
+"You see?" you say. "You need the messages before it. The search needs them too."
 
 > **Aha!** Search engines have no memory. "Does it cover that?" is clear **to a person who heard the last three messages**. To Azure AI Search it means nothing. Conversational RAG (RAG in a chat) is mostly one small, very important step: turn the follow-up into a **standalone question** (one that makes sense alone) before you search.
 
@@ -732,7 +750,7 @@ Conversational RAG also needs these:
 | **Cost / latency** | One small-model call per turn (skip it on the first turn) |
 | **Measure** | Write **multi-turn test cases**: a short scripted chat plus the expected chunk ids for the last turn |
 
-**The everyday analogy:** a waiter takes over a table in the middle of a meal. Without the note ("table 6, the man is allergic to nuts"), nobody can answer "is the dessert safe?". The condense step writes that note before every search. The weak point: the waiter's note is about one table. The condense step sees only the last few turns, so older facts must be in the summary.
+**The everyday analogy:** a waiter takes over a table in the middle of a meal. Without the note ("table 6, the man is allergic to nuts"), nobody can answer "is the dessert safe?". The condense step writes that note before every search. But the waiter's note is about one table. The condense step sees only the last few turns, so older facts must be in the summary.
 
 **Worked example:**
 
@@ -754,8 +772,6 @@ Turn 3 changes the product. So the sources from turn 2 are dropped, and a new se
 ---
 
 ## Part 5: RAG that thinks, agentic RAG
-
-Here the model chooses when to search, what to search and whether to search again.
 
 Every pattern so far follows fixed steps: rewrite, search, generate. **Agentic RAG** lets the model choose the steps. The model decides **if** it should search, **what** to search for and **which source** to use (manuals? orders database? web?). It reads the results. Then it decides if it should **search again** before answering.
 
@@ -874,9 +890,7 @@ Every simple question now needs at least two model calls and extra planning time
 
 ## Part 6: RAG that checks itself, corrective RAG and self-RAG
 
-These patterns make the system check its own work before it answers.
-
-Two research ideas made one simple point famous: **check your own homework before you give it in.**
+Two research ideas made one simple point famous: **check your own homework before you give it in.** The first checks what the search found. The second checks what the model wrote.
 
 ### Corrective RAG (CRAG)
 
@@ -942,8 +956,6 @@ Log the failure, the retry and the reason (which citation failed), as counts per
 ---
 
 ## Part 7: RAG that sees the whole forest, GraphRAG
-
-Some questions are about thousands of documents at once. A few search results cannot answer them.
 
 Ask the baseline Copilot: *"What are customers complaining about most this quarter?"*
 
@@ -1014,8 +1026,6 @@ A weekly clustering job on ticket embeddings, with a short summary per group fro
 
 ## Part 8: RAG over tables and databases, structured-data RAG
 
-Some answers are counts or sums from a database. These need a query, not a text search.
-
 *"How many replacements did we send to Germany in March?"* No document has that number. It is a **query**, and the answer is in a database. Using vector search on database rows is the usual mistake: it cannot count, add or filter in a reliable way.
 
 ### Text-to-SQL (natural language to SQL)
@@ -1077,7 +1087,7 @@ See that the model chose March 2026, but the question did not say which March. T
 
 ### Tables inside documents
 
-Price lists and specification sheets are **tables** inside PDFs. Extract them with **Document Intelligence's layout model** (or the Document Layout skill in Azure AI Search). Keep them as Markdown tables. Keep the **header row with every group of rows**. You can also add a one-line summary of each table in normal words for vector search.
+Price lists and specification sheets are **tables** inside PDFs. Extract them with **Document Intelligence's layout model** (or the Document Layout skill in Azure AI Search). Keep them as Markdown tables. Keep the **header row with every group of rows**. For example, a row says "AirPure 500", and then come three numbers. Without the header, nobody knows which one is the noise level. You can also add a one-line summary of each table in normal words for vector search.
 
 > **Boundary check:** a table chunk without its header row is only numbers with no meaning. If a price table covers three pages, repeat the header in every chunk. If not, the model may read filter life in months as prices.
 
@@ -1120,8 +1130,6 @@ No. Text-to-SQL is for staff, where a person catches a wrong number. The number 
 
 ## Part 9: RAG beyond text, multimodal RAG
 
-Manuals have diagrams and customers send photos. These patterns help the system use images too.
-
 Manuals are full of **diagrams** ("the filter latch is here"), and customers send **photos** ("this light is blinking red"). Text-only RAG can see neither.
 
 There are three ways to make the store "see":
@@ -1150,15 +1158,13 @@ At answer time, return the **image link** with the text citation. Then the custo
 
 > **Watch out!** Images also cost tokens, often many ([Chapter 5](#azure-beyond-text) explains why). Write captions **once, at ingestion**, not on every question. Photos from customers can show faces, addresses and order labels. Treat them as private data.
 
-**The everyday analogy:** a museum audio guide describes each painting, so you can find "the one with the red boat" without seeing it. Captions do the same for diagrams. The weak point: an expert wrote and checked the guide. A model writes your captions, so check some of them like any other generated text.
+**The everyday analogy:** a museum audio guide describes each painting, so you can find "the one with the red boat" without seeing it. Captions do the same for diagrams. But an expert wrote and checked the guide. A model writes your captions, so check some of them like any other generated text.
 
 > **Boundary check:** a caption holds only what the captioning prompt asked for. The prompt may say "name every labelled part", but the question is about the colours of the lights. Then the caption may not mention them. Write the caption prompt from real customer questions.
 
 ---
 
 ## Part 10: RAG in many languages
-
-Customers may ask in one language while your documents use another. This part compares the options.
 
 AirPure sells in Germany, France and India. A customer writes in German, but the manual is in English. What now?
 
@@ -1188,7 +1194,7 @@ Rules that prevent trouble:
 
 ## Part 11: Personalised and permission-aware RAG
 
-Different users may need different answers and may see different documents. Keep security and preference apart.
+What may this person see? And what helps this person most? These are two questions, and only the first one is about security.
 
 > [!IMPORTANT]
 > Filtering by who may see a document is a security rule. Build it from the signed-in session, not from the model.
@@ -1227,8 +1233,6 @@ flowchart LR
 
 ## Part 12: Fresh data, web grounding and live APIs
 
-Your index is a copy from the past. This part shows what to do when you need today's facts.
-
 Your index is a **copy from one moment**. Some questions need *now*: today's delivery delays, a delivery company's strike, a firmware release from this morning.
 
 | Freshness need | Pattern | On Azure |
@@ -1256,15 +1260,17 @@ Your index is a **copy from one moment**. Some questions need *now*: today's del
 
 ## Part 13: Do you even need RAG? Long context, CAG and fine-tuning
 
-Sometimes you don't need search at all. This part weighs the other choices.
-
-There are three other choices, and each deserves a fair look.
+Sometimes you don't need search at all. There are three other choices, and each deserves a fair look.
 
 ### Long-context stuffing
 
 Modern models accept very long inputs (context windows) of hundreds of thousands of tokens or more. So why not put the **whole** manual into every prompt?
 
-Sometimes you should. First do the maths:
+"Geeta asks about one fan," you say. "And we send 200 pages, at every question."
+
+"And if I have only 15 pages, and everybody may read them?" asks a second developer.
+
+"Then you're right, and search is too much work." So first do the maths:
 
 | | Long context | RAG |
 |---|---|---|
@@ -1330,12 +1336,18 @@ The model keeps answering from the old policy, with confidence and without citat
 
 ## The big comparison table
 
-This table puts the patterns side by side, so you can compare gain against cost.
+Kavya goes down the column "Quality gain" with a pen. "High, high, high. Let's take all of these."
+
+"Read the small words too," you say. "'High on those' means: only for questions of that kind."
+
+"And for all the other questions?"
+
+"You wait, you pay, and nothing gets better."
+
+So read the column "Fixes" first. If you don't have that problem, go to the next line.
 
 > [!TIP]
 > The gains in this table are common results, not promises. Your own test set decides.
-
-The quality gains are **common results, not promises**. Your test set decides.
 
 | Pattern | Fixes | Quality gain | Extra latency | Extra cost | Complexity | Best for |
 |---|---|---|---|---|---|---|
@@ -1372,8 +1384,6 @@ The quality gains are **common results, not promises**. Your test set decides.
 
 ## The maturity ladder
 
-Add complexity one step at a time. This ladder shows the order.
-
 Go up one step at a time. Move up only when your test set says the step below is solid.
 
 ```mermaid
@@ -1385,15 +1395,21 @@ flowchart TB
   L4 --> L5["Rung 5 · Specialised engines<br/>GraphRAG for themes, text-to-SQL for numbers,<br/>multimodal for images"]
 ```
 
+"Step 4 sounds modern," says a sales manager. "Can we start there?"
+
+"What does the test say about step 1?" you ask.
+
+"Which test?"
+
+"Then we start at step 1."
+
 > **Aha!** Most systems that work well in production are on **steps 1 to 3**. Steps 4 and 5 are not "better". They are **for different questions**. A copilot that answers warranty questions in 800 ms does not need GraphRAG. A monthly trend report does not need answers in under a second.
 
 > **Boundary check:** the ladder shows what each step depends on, not a time plan. If you skip step 1 to reach step 4, an agent searches an index with no hybrid search, no threshold and no citation check. That is only a faster way to be wrong.
 
 ## Decision guide: symptom → pattern
 
-Start from the problem you see, then find the pattern that fixes it.
-
-Start with the Chapter 3 basic system. Then read your failed test questions and your "not found" logs. Find the symptom (the sign of the problem) and add the matching pattern. Make one change at a time, and measure before and after.
+Start with the Chapter 3 basic system. Then read your failed test questions and your "not found" logs. Find the symptom (the sign of the problem) and add the matching pattern. Make one change at a time, and measure before and after. For example, many failed questions contain a code like "E07", and only a few have typing mistakes. Then hybrid search comes first, and rewriting can wait.
 
 Before the table, here is a quick check to find which drawer to open:
 
@@ -1446,8 +1462,6 @@ Self-query filters (or contextual headers) for the wrong-product problem, becaus
 
 ## Measuring every stage
 
-Search and answering can fail separately. Measure each one on its own.
-
 A RAG system has a **librarian** and a **reader** (Chapter 3). Patterns are used in both, so measure both, separately.
 
 | Stage | Metric | What it tells you | How on Azure |
@@ -1477,8 +1491,6 @@ Add these groups of questions to your test set for particular patterns:
 > **Boundary check:** these scores mean something only if the labels are right. If the "expected chunk" for a question is out of date, a better search gets a worse score. Check the labels whenever the documents change.
 
 ## The AirPure journey: from naive to GraphRAG
-
-This story shows the patterns being added one at a time, each for a measured reason.
 
 Here is how the AirPure Support Copilot really went up the ladder, one measured step at a time. (This is a made-up story about the team's decisions, not test results.)
 
@@ -1523,7 +1535,7 @@ Global search writes a themes report, and a person checks it. The indexing cost 
 
 What they **did not** add, and why:
 
-- HyDE: the question index already fixed the wording problem. HyDE added delay and did not improve recall in their test.
+- HyDE: hybrid search and the ranker already found most of the right chunks. HyDE added delay and did not improve recall in their test.
 - RAFT fine-tuning: quality was still improving, and search fixes were still helping.
 - Long input: the documents have permissions and change every week.
 
@@ -1531,7 +1543,7 @@ What they **did not** add, and why:
 
 ## Pitfalls hall of fame
 
-These are common RAG mistakes and what to do instead.
+Most of these mistakes began as a good idea. For example, the rewriter should only repair typing mistakes. Then it also "repaired" an order number.
 
 | Pitfall | What happens | Do this instead |
 |---|---|---|

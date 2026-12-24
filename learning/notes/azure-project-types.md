@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A guide to every common kind of AI project (chat, RAG, search, extraction, classification, summarisation, generation, translation, agents, Microsoft 365 copilots, voice, vision, recommendations, talk-to-your-data, developer tools, batch pipelines and classic ML), each with its Azure architecture, options, common mistakes and success measures.
 ---
 
-"We want to use AI" is not yet a project. This page lists the common types of AI project, so you can find yours. For each one you see the design, the choices, the common mistakes and how to measure success.
+Somebody asks a builder for a door. "A big one, please, because it's so dark in here." The builder brings the best door in town, and the room stays dark. What they needed was a window. After this page, you can hear which of 17 project types stands behind a request. You can also choose its design and plan its first two weeks.
 
 ## Learning objectives
 
@@ -55,7 +55,7 @@ Find your project type first. After that, everything is easier.
 
 ## The hook: the project that was the wrong shape
 
-This story shows what happens when a team builds the wrong kind of solution. The chat window looked good, but the numbers were invented.
+The order was clear: a chatbot, please. So the team built one.
 
 > [!IMPORTANT]
 > A chat window is only a way to talk to a system. First decide what job the system must do.
@@ -74,11 +74,9 @@ It also needed a little **classic ML** (a score for how likely a customer is to 
 
 **In plain English:** a project type is the kind of work the AI does. It does not depend on the screen in front of it. "Answer from documents", "fill a form from paper" and "predict a number" are types. "Chatbot", "Teams app" and "nightly job" are only ways to deliver them.
 
-**The everyday analogy:** you ask a builder for "something with a front door". The builder cannot give you a price. A garage, a house and a shop all have front doors. Say it is a shop, and the builder knows about store rooms, fire exits and a cash desk. The analogy is not perfect. Buildings rarely change type after they are built. AI products often add a type later (for example, a chat screen on top of search). So check the type again at every release.
+**The everyday analogy:** you ask a builder for "something with a front door". The builder cannot give you a price. A garage, a house and a shop all have front doors. Say it is a shop, and the builder knows about store rooms, fire exits and a cash desk. But buildings rarely change type after they are built. AI products often add a type later (for example, a chat screen on top of search). So check the type again at every release.
 
 ## How each entry is laid out
-
-All the types use the same layout. Once you know it, you can scan and compare them quickly.
 
 Every project type below uses the same card. So you can compare them side by side:
 
@@ -116,7 +114,7 @@ These projects answer people's questions. They differ in whether they chat, answ
 
 **In plain English:** a chatbot has a conversation over several turns (one turn is one message and its reply). It keeps track of what was said. It answers what it can from documents or systems, and passes the rest to a person. The talking is easy. Knowing where its own job ends is hard.
 
-**In one line:** a polite receptionist who remembers what you said two minutes ago, and knows when to call a manager. Where the analogy breaks: a receptionist naturally knows what they do not know. The bot only knows what your scope rules (what it may do) and refusal tests teach it.
+**In one line:** a polite receptionist who remembers what you said two minutes ago, and knows when to call a manager. But a receptionist naturally knows what they do not know. The bot only knows what your scope rules (what it may do) and refusal tests teach it.
 
 **Real-world scenario:** AirPure puts a chat window on its website. Customers ask "Does the AirPure 300 work in a 40 m² room?", "Where's my order?" and "Can I change my delivery address?" Some answers come from documents and some from the order system. Some need a person.
 
@@ -177,7 +175,7 @@ With full-transcript memory, the prompt at turn 30 is about ten times bigger. Th
 
 **In plain English:** retrieval-augmented generation (RAG) means: first search your own documents. Then ask the model to answer using only what the search found, with references. Your documents give the facts. The model writes the sentences.
 
-**In one line:** an open-book exam. The model does not answer from memory. It answers from the pages you put in front of it, and shows where the answer came from. Where the analogy breaks: a student chooses which page to open. In RAG, your search code chooses. If it opens the wrong page, the model writes a smooth answer from the wrong page.
+**In one line:** an open-book exam. The model does not answer from memory. It answers from the pages you put in front of it, and shows where the answer came from. But a student chooses which page to open. In RAG, your search code chooses. If it opens the wrong page, the model writes a smooth answer from the wrong page.
 
 **Real-world scenario:** AirPure support agents ask: "What does the warranty say about fan noise in the first 30 days?" The assistant answers in two sentences. It cites section 7.1 of the warranty policy. When the policy says nothing about a question, it says "I couldn't find that".
 
@@ -246,7 +244,7 @@ Now he asks: "Does the warranty cover use on a boat?" No chunk scores above the 
 
 **In plain English:** semantic search orders documents by meaning, not by matching words. It gives back the documents themselves. Nothing is written by a model, so the only possible mistake is a bad order.
 
-**In one line:** a librarian who understands what you *mean* and gives you the five best books. They do not try to summarise them. Where the analogy breaks: a librarian can say "we don't have that". A vector search always returns the nearest results, even when none is useful. So you set a minimum score.
+**In one line:** a librarian who understands what you *mean* and gives you the five best books. They do not try to summarise them. But a librarian can say "we don't have that". A vector search always returns the nearest results, even when none is useful. So you set a minimum score.
 
 **Real-world scenario:** AirPure's engineers search 12 years of repair notes for "rattle after filter change". Keyword search misses notes that say "clicking noise once the HEPA was swapped" (HEPA is the fine air filter). Semantic search finds them, ordered by meaning, and shows the original text. No model writes anything, so nothing can be invented.
 
@@ -318,7 +316,7 @@ These projects read content and turn it into something else, such as fields, lab
 
 **In plain English:** document extraction turns a messy document into named fields that a system can store. It also records where each value came from, so code or a person can confirm it.
 
-**In one line:** a data-entry clerk who never gets tired. The clerk reads every invoice, fills the form, and points to the exact line for each value. Where the analogy breaks: a clerk who cannot read a dirty total asks someone. A model may write a number that looks right instead, unless your checks catch it.
+**In one line:** a data-entry clerk who never gets tired. The clerk reads every invoice, fills the form, and points to the exact line for each value. But a clerk who cannot read a dirty total asks someone. A model may write a number that looks right instead, unless your checks catch it.
 
 **Real-world scenario:** AirPure gets 3,000 supplier invoices a month as PDFs and phone photos. Each one must become JSON for the finance system: supplier, invoice number, date, line items, VAT and total. Anything the system is not sure about goes to a person.
 
@@ -366,7 +364,7 @@ Always keep **checks in code** after the extraction.
 
 Both outputs were valid JSON. Only the maths caught the wrong one.
 
-> **Boundary check:** a strict schema guarantees the shape, not the truth. A field can have the right format and the wrong value. Only checks against the source text and business rules catch that. Handwriting and very poor scans stay a job for people, with any model.
+> **Boundary check:** a strict schema guarantees the shape, not the truth. A field can have the right format and the wrong value. For example, 2,880.00 is a perfect number, and ten times too high. Only checks against the source text and business rules catch that. Handwriting and very poor scans stay a job for people, with any model.
 
 **Edge cases and exceptions:**
 
@@ -385,7 +383,7 @@ Both outputs were valid JSON. Only the maths caught the wrong one.
 
 **In plain English:** classification puts each item into one of a fixed set of boxes. Routing is what you do with that box. It is the cheapest and easiest to measure of all AI jobs. So it is a very good first project.
 
-**In one line:** a post sorting office. Every letter gets a label and a slot, in milliseconds, all day. Where the analogy breaks: postcodes never overlap. Your labels often do ("defect" or "damaged in delivery"?). So each box needs a written rule, not just a name.
+**In one line:** a post sorting office. Every letter gets a label and a slot, in milliseconds, all day. But postcodes never overlap. Your labels often do ("defect" or "damaged in delivery"?). So each box needs a written rule, not just a name.
 
 **Real-world scenario:** every AirPure ticket needs an issue type (defect, delivery, billing, how-to, spam) and a priority. Then it goes to the right queue. Geeta's ticket: *defect*, *high*, *replacements team*.
 
@@ -477,7 +475,7 @@ The cascade costs a quarter as much. Then the tickets that people move show you 
 
 **In plain English:** summarisation makes text shorter but keeps what matters to one reader. Deciding "what matters" is the hard part. So you write it down as fields, or as a list of things that must be included.
 
-**In one line:** a friend who watched a three-hour film and tells you the story in four sentences, without inventing an ending. Where the analogy breaks: your friend knows which parts you care about. The model does not, unless you say what the reader will do with the summary.
+**In one line:** a friend who watched a three-hour film and tells you the story in four sentences, without inventing an ending. But your friend knows which parts you care about. The model does not, unless you say what the reader will do with the summary.
 
 **Real-world scenario:** an AirPure team lead wants a Monday summary of the weekend's 1,400 tickets: main issues, new problems, angry customers. Also, every support call needs a short summary for the next agent.
 
@@ -545,7 +543,7 @@ One ticket out of 1,400 looks unimportant to every reduce step. A separate field
 
 **In plain English:** content generation writes new text from a short request. The model is good at tone and variety. It is not a source of facts. So facts come from your data, and you check them in the output.
 
-**In one line:** a writer who never gets tired, knows the company's style, and still needs an editor. Where the analogy breaks: a human writer asks the product team when unsure. The model fills the gap with something that sounds right.
+**In one line:** a writer who never gets tired, knows the company's style, and still needs an editor. But a human writer asks the product team when unsure. The model fills the gap with something that sounds right.
 
 **Real-world scenario:** AirPure launches the AirPure 500. Marketing wants 40 product page versions, 12 email subject lines, social posts in three tones, and a reply template for every common ticket type. All must be in the company style, with correct facts about filter life and room size.
 
@@ -595,7 +593,7 @@ Those six are generated again before the editor sees them. Of the 40 that reach 
 
 **In plain English:** translation moves meaning from one language to another. Localisation also changes what differs between markets: date and number formats, legal words, tone.
 
-**In one line:** a colleague who speaks both languages and knows that "AirPure" is never translated. They also know that a "filter" is not a "strainer". Where the analogy breaks: that colleague notices an unclear sentence and asks about it. A translation engine silently picks one meaning.
+**In one line:** a colleague who speaks both languages and knows that "AirPure" is never translated. They also know that a "filter" is not a "strainer". But that colleague notices an unclear sentence and asks about it. A translation engine silently picks one meaning.
 
 **Real-world scenario:** AirPure starts selling in Germany and France. The manual, the website and every support reply must exist in three languages. Product names must stay unchanged, and the warranty words must be legally exact.
 
@@ -655,7 +653,7 @@ These projects do things, not only say things. They need more care, because acti
 
 **In plain English:** an agent is a model that may choose the steps itself: which tool to call, with what input, and when the job is finished. A workflow has the steps fixed in code. The more the model decides, the more your code must check.
 
-**In one line:** an assistant with a company credit card and a strict manager. It can prepare anything, but it needs a signature before it spends money. Where the analogy breaks: a human assistant suffers when they make a mistake. The agent does not. So the limits must be in the code.
+**In one line:** an assistant with a company credit card and a strict manager. It can prepare anything, but it needs a signature before it spends money. But a human assistant suffers when they make a mistake. The agent does not. So the limits must be in the code.
 
 **Real-world scenario:** for Geeta's ticket, the AirPure agent looks up order A-55821 and checks that it is inside the 30-day window. It writes a replacement request and a reply, and then waits. Pankaj clicks **Approve**. Only then does code create the replacement.
 
@@ -682,6 +680,10 @@ flowchart TB
 | **Multi-agent** | Special agents pass work to each other | Skills that are truly different | Hard to test; costs multiply | Agent Framework, connected agents |
 | **Low-code agent** | Visual flows and connectors | Automating business processes | Governance and testing | Copilot Studio, Power Automate |
 
+"Geeta's ticket needs three tools. So do we need three agents?" asks Kavya.
+
+"One agent can hold three tools," you say. "Every extra agent costs more calls, and it's harder to test."
+
 **How to choose:** give the AI the least freedom that solves the problem. Try a fixed workflow, then a router, then a single agent, then multi-agent. Move up only when tests show the simpler option cannot do it.
 
 **Watch out:**
@@ -702,7 +704,7 @@ flowchart TB
 
 An idempotency key is an id that stops the same action happening twice. The create call times out, and the code tries again with the **same key**. So Geeta gets one replacement, not two.
 
-> **Boundary check:** an agent cannot be cleverer than its tools. Step limits and approvals limit the damage, but they do not guarantee the right choice. If the steps never change, an agent is just a slower workflow that is harder to predict.
+> **Boundary check:** an agent cannot be cleverer than its tools. Step limits and approvals limit the damage, but they do not guarantee the right choice. If the steps never change, an agent is just a slower workflow that is harder to predict. For example, a new delivery address always needs the same steps. Nobody has to plan them again each time.
 
 **Edge cases and exceptions:**
 
@@ -722,7 +724,7 @@ An idempotency key is an id that stops the same action happening twice. The crea
 
 **In plain English:** you do not build a new app. You add features to the assistant that staff already use. You get more users but less control. Microsoft runs the orchestration (the steps between user, model and tools). You supply instructions, knowledge and actions.
 
-**In one line:** do not build a new house. Add a room to the house everyone already lives in: Teams, Outlook and Microsoft 365 Copilot. Where the analogy breaks: in your own room, you choose the wiring. Here the owner of the house controls it, decides when it changes, and charges rent through licences.
+**In one line:** do not build a new house. Add a room to the house everyone already lives in: Teams, Outlook and Microsoft 365 Copilot. But in your own room, you choose the wiring. Here the owner of the house controls it, decides when it changes, and charges rent through licences.
 
 **Real-world scenario:** AirPure's staff already use Microsoft 365 Copilot. They do not want a new app. They want to ask Copilot in Teams: "What's the return policy for the AirPure 300?" or "Show me Geeta's open tickets."
 
@@ -784,7 +786,7 @@ These projects work with sound and pictures.
 
 **In plain English:** voice AI turns speech into text and text into speech. So every text pattern on this page can work on phone calls. Live voice adds one very hard limit: delay. Silence on a phone line feels like a broken call.
 
-**In one line:** a call-centre colleague who listens, takes perfect notes and, if you allow it, answers the phone at 3 a.m. Where the analogy breaks: a colleague hears sarcasm, doubt and a crying baby in the background. Speech-to-text gives you only words. Mood scores are guesses about the rest.
+**In one line:** a call-centre colleague who listens, takes perfect notes and, if you allow it, answers the phone at 3 a.m. But a colleague hears sarcasm, doubt and a crying baby in the background. Speech-to-text gives you only words. Mood scores are guesses about the rest.
 
 **Real-world scenario:** Geeta phones instead of writing. The call is turned into text, then into the same ticket form as an email. It is summarised for the next agent, and checked for "customer threatens to cancel". At night, a voice bot answers "Where's my order?" calls. It passes everything else to a call back in the morning.
 
@@ -851,7 +853,7 @@ Now say speech generation waits for the model's whole reply. Add the full writin
 
 **In plain English:** vision AI answers questions about pictures: what is in them, what text they show, and whether they show damage. Treat its output as evidence for a decision, never as the decision.
 
-**In one line:** an inspector with very good eyes who looks at every photo, never gets bored, and knows when to call a person. Where the analogy breaks: an inspector can pick up the product and turn it over. The model sees one photo, from one angle, in the customer's light.
+**In one line:** an inspector with very good eyes who looks at every photo, never gets bored, and knows when to call a person. But an inspector can pick up the product and turn it over. The model sees one photo, from one angle, in the customer's light.
 
 **Real-world scenario:** Geeta sends a photo. Is the fan housing cracked (a fault), or is the filter just dusty (a how-to question)? In a warehouse, cameras also check returned products before they are sold again.
 
@@ -910,7 +912,7 @@ These projects work with large amounts of data, or predict something from past r
 
 **In plain English:** recommendations pick a few items, out of many, that this person will probably want next. The model's job is to put them in order. Deciding what may be recommended at all is a business rule.
 
-**In one line:** a shop assistant who remembers you bought the AirPure 300 last spring, and says once that your filter is due. Where the analogy breaks: a shop assistant forgets you unless you visit often and like being remembered. A system remembers everything, unless you design consent and forgetting into it.
+**In one line:** a shop assistant who remembers you bought the AirPure 300 last spring, and says once that your filter is due. But a shop assistant forgets you unless you visit often and like being remembered. A system remembers everything, unless you design consent and forgetting into it.
 
 **Real-world scenario:** after Geeta's replacement arrives, AirPure suggests the correct new filter and a help article about where to place the unit. It does not suggest another purifier.
 
@@ -950,7 +952,7 @@ Half the customers see general best sellers. Half see the filter and article. Co
 
 **In plain English:** text-to-SQL turns a question in plain English into a database query. It runs the query safely and shows the result with the query next to it. The model translates. The database does the maths.
 
-**In one line:** a data analyst who speaks plain English, writes the SQL, and shows you the query so you can check it. Where the analogy breaks: a human analyst knows that "customers" in finance does not include test accounts. The model only knows what your schema notes and examples tell it.
+**In one line:** a data analyst who speaks plain English, writes the SQL, and shows you the query so you can check it. But a human analyst knows that "customers" in finance does not include test accounts. The model only knows what your schema notes and examples tell it.
 
 **Real-world scenario:** the AirPure operations manager asks: "How many AirPure 300 defect tickets did we get per week since March, and what share were repeat customers?" The system writes SQL for the support database and runs it read-only. It shows a chart, the numbers and the query.
 
@@ -1021,7 +1023,7 @@ A cleverer prompt is not the fix. Create a database view, `v_tickets_reportable`
 
 **In plain English:** AI coding assistants suggest, explain and review code. They make typing and searching faster. They do not replace code review, tests or design decisions.
 
-**In one line:** a pair programmer (a colleague who codes with you) who has read all your code and never minds explaining it again. Where the analogy breaks: a pair programmer remembers yesterday's design talk. An assistant only knows what is in its context window and its index.
+**In one line:** a pair programmer (a colleague who codes with you) who has read all your code and never minds explaining it again. But a pair programmer remembers yesterday's design talk. An assistant only knows what is in its context window and its index.
 
 **Real-world scenario:** AirPure's small developer team wants help to complete code. They want a bot that reviews pull requests for missing tests. They also want to search all repositories with questions like "where is the return window calculated?"
 
@@ -1061,7 +1063,7 @@ Over a month (illustrative), the bot posts 120 comments and 45 are accepted, 37.
 
 **In plain English:** batch enrichment runs the same AI step over a large pile of records, when nobody is waiting for the answer. You accept a slower result to get a lower price and more volume.
 
-**In one line:** a night shift that reads millions of records while everyone sleeps, at half the day price. Where the analogy breaks: a night worker who gets record one wrong will notice by record ten. A batch job repeats the mistake two million times, unless you test a sample first.
+**In one line:** a night shift that reads millions of records while everyone sleeps, at half the day price. But a night worker who gets record one wrong will notice by record ten. A batch job repeats the mistake two million times, unless you test a sample first.
 
 **Real-world scenario:** AirPure wants every ticket from the last five years labelled with issue type, product and mood. It wants to find which part fails most. That is two million tickets. Nobody needs the answers immediately.
 
@@ -1088,6 +1090,10 @@ flowchart TB
 
 **How to choose:** use the Batch API for anything that can wait a day. Use online calls with speed limits when it cannot. Use provisioned throughput only for steady, predictable volume.
 
+"The prompt works on my ten tickets," says Kavya. "Can we start the big run tonight?"
+
+"First 100, and a person checks them," you say. "Or tomorrow the same mistake stands in two million rows."
+
 **Watch out:** one bad prompt repeated two million times (always run 100 records and check them before the full run). Failed lines that nobody retries. No record of which prompt version made which label.
 
 **Worked example:** labelling AirPure's 2,000,000 old tickets:
@@ -1100,7 +1106,7 @@ flowchart TB
 | Full run | Split into several input files (check the current limits per file) | 0.4% of lines fail: 8,000 |
 | Clean-up | Send again only the 8,000 failed ids | Every row marked `label-v3` |
 
-> **Boundary check:** batch is for work that can wait for the 24-hour target. It is not a queue for urgent items. Half the price per token is still a big bill for two million records. So multiply tokens per record by the number of records before you send the job.
+> **Boundary check:** batch is for work that can wait for the 24-hour target. It is not a queue for urgent items. For example, Geeta's new ticket doesn't belong here, because she is waiting for an answer now. Half the price per token is still a big bill for two million records. So multiply tokens per record by the number of records before you send the job.
 
 **Edge cases and exceptions:**
 
@@ -1119,7 +1125,7 @@ flowchart TB
 
 **In plain English:** classic machine learning finds a pattern in rows of past data, such as weekly sales or customer behaviour. It gives back a number or a probability. For numbers in tables, it is usually cheaper, faster and more accurate than a language model.
 
-**In one line:** a calculator in a room of poets. When the question is a number, use the tool made for numbers. Where the analogy breaks: a calculator is always right about maths. An ML model is only right if the future behaves like the past.
+**In one line:** a calculator in a room of poets. When the question is a number, use the tool made for numbers. But a calculator is always right about maths. An ML model is only right if the future behaves like the past.
 
 **Real-world scenario:** AirPure needs three things:
 
@@ -1181,13 +1187,11 @@ Notice that (c) helps (a). Once old tickets have labels, the chart can go back f
 ---
 ## Which project type am I?
 
-Use these questions to find your type. Start at the top and stop when one fits.
-
 Answer the questions from top to bottom. Most projects stop at the first "yes".
 
-**In plain English:** the tree asks about the output and the input, never about the screen. Each question removes a whole family.
+**In plain English:** the tree asks about the output and the input, never about the screen. For example, it does not ask "chat window or button?". It asks "does a number come out?". Each question removes a whole family.
 
-**The everyday analogy:** a nurse in a hospital emergency room does not ask "which ward would you like?". The nurse asks a few questions in a fixed order, the most dangerous first. The answers decide the ward. Where the analogy breaks: a patient usually has one main problem. A project often has two or three. So you may fit several boxes, and that is fine.
+**The everyday analogy:** a nurse in a hospital emergency room does not ask "which ward would you like?". The nurse asks a few questions in a fixed order, the most dangerous first. The answers decide the ward. But a patient usually has one main problem. A project often has two or three. So you may fit several boxes, and that is fine.
 
 ```mermaid
 flowchart TB
@@ -1228,7 +1232,11 @@ A chat-only version that "asks the model" would repeat the mistake from the stor
 
 ## All 17 at a glance
 
-This table compares all the types side by side.
+"Row 16 has the lowest cost per item," says Kavya. "Let's answer the chat with that!"
+
+"It takes hours," you say. "Geeta would be asleep before the answer comes."
+
+So never choose by one column. Start with **Risk if wrong**, and then read the whole row.
 
 | # | Project type | Typical latency | Risk if wrong | Cost per item | Build difficulty | Human in the loop |
 |---|---|---|---|---|---|---|
@@ -1256,13 +1264,11 @@ This table compares all the types side by side.
 
 ## Combining types: real products are cocktails
 
-Real products usually join several types. This section shows how one mistake can pass along the chain.
+Almost no real product is only one type. A real product is a mix, like a cocktail. The AirPure Support Copilot in this playbook is four types working together, plus two more from Chapter 5.
 
-Almost no real product is only one type. A real product is a mix, like a cocktail. The AirPure Support Copilot in this playbook is four types working together, plus two more from Chapter 5:
+The types work in a chain. A mistake in one link moves into the next link.
 
-**In plain English:** most products join several types in a chain. A mistake in one link moves into the next link.
-
-**The everyday analogy:** a restaurant kitchen has work areas: starters, grill, pastry. The head chef tastes at every area, not only the finished plate. A sauce with too much salt and an overcooked steak need different fixes. Where the analogy breaks: a chef can taste in seconds. Your "tasting" is an answer key for each part, and you must write it before you need it.
+**The everyday analogy:** a restaurant kitchen has work areas: starters, grill, pastry. The head chef tastes at every area, not only the finished plate. A sauce with too much salt and an overcooked steak need different fixes. But a chef can taste in seconds. Your "tasting" is an answer key for each part, and you must write it before you need it.
 
 ```mermaid
 flowchart TB
@@ -1312,15 +1318,21 @@ Retrieval. It fell 13 points, and the others hardly moved. Check what changed in
 
 ## The first two weeks of any AI project
 
-The first two weeks are a cheap way to test your idea. You learn what good means before you build much.
+"Two weeks of work, and then we have no product?" asks Kavya.
+
+"Then we have a decision," you say. "Go, change or stop, with numbers behind it."
 
 Whatever your project type, the first two weeks look almost the same. They are the cheapest weeks of the project. They decide whether the rest goes well.
 
-**In plain English:** in the first two weeks, learn what "good" means and measure how the job works today. Then build the smallest possible version and score it. The goal is a decision, not a product.
+**In plain English:** in the first two weeks, learn what "good" means and measure how the job works today. Then build the smallest possible version and score it.
 
-**The everyday analogy:** before a new kitchen, a good builder measures the room and asks how you cook. Then they fit one cupboard to check the walls are straight. Only then do they order the whole kitchen. Where the analogy breaks: you can see a crooked wall. A weak AI output looks fine until you score it against the answer key.
+**The everyday analogy:** before a new kitchen, a good builder measures the room and asks how you cook. Then they fit one cupboard to check the walls are straight. Only then do they order the whole kitchen. But you can see a crooked wall. A weak AI output looks fine until you score it against the answer key.
 
 ### Week 1: understand and measure
+
+"Why do I write the correct answers on day 3?" asks Pankaj. "The model can do that faster."
+
+"Then the model marks its own exam," you say. "You do the job today, so you know what is right."
 
 | Day | Do this | You end the day with |
 |---|---|---|
@@ -1331,6 +1343,10 @@ Whatever your project type, the first two weeks look almost the same. They are t
 | **5** | Try the **simplest step of the technique ladder** in the Foundry playground: one prompt, strict schema, a small model | A first, rough score against the answer key |
 
 ### Week 2: a thin slice, end to end
+
+"Do I see the finished screen on day 6?" asks Kavya.
+
+"No. You see one ticket that gets through every step," you say. "It may look ugly. It has to arrive."
 
 | Day | Do this | You end the day with |
 |---|---|---|
@@ -1386,13 +1402,11 @@ flowchart LR
 - **You cannot use real data yet**, because privacy approval is missing. Remove personal details from a sample by hand. Do not invent examples, because invented examples are always too neat.
 - **The people who do the job disagree on the answer key.** This is useful to learn, not just a problem. Two support agents may label the same ticket differently. The model cannot do better than they agree with each other. Agree on the rule first, then write the key.
 
-> **Mini-challenge:** fill in the canvas for your own project in 15 minutes. If you cannot answer "what does a wrong answer cost?", stop and find out. That answer decides how much human review you need.
+> **Mini-challenge:** fill in the canvas for your own project in 15 minutes. If you cannot answer "what does a wrong answer cost?", stop and find out. For example, a wrong label costs Pankaj a minute. A wrong replacement costs a whole purifier. That answer decides how much human review you need.
 
 ## Anti-patterns: the wrong shape, again and again
 
 An **anti-pattern** is a common approach that causes problems. Check this table before you design.
-
-An anti-pattern is a common way of doing something that causes problems.
 
 | Anti-pattern | What it looks like | The right shape |
 |---|---|---|

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The basics with no jargon: what a large language model really does, tokens and why they cost money, context windows, temperature, model types, prompts, structured output, embeddings, hallucinations, and the technique ladder that tells you which tool to use.
 ---
 
-This chapter explains what a large language model really does. You'll learn the basic words: tokens, prompts, structured output and embeddings. They help you make good design choices and explain them to others.
+Imagine a colleague who answers every question at once, in beautiful sentences, and is always sure. You'd love to sit next to them. But would you sign what they say? After this chapter, you can explain how a language model writes its answers, and choose what you need around it.
 
 ## Learning objectives
 
@@ -51,7 +51,7 @@ After this chapter, you will understand tokens, prompts, structured output and e
 
 ## The hook: the world's most well-read parrot (that can also reason)
 
-This story shows the puzzle the chapter answers: a confident reply with a number that is not in the document.
+It starts with a question that every support agent knows.
 
 It is Monday, 9:40, in AirPure's support room. Kavya shows the first copilot demo on the big screen. Pankaj types: "What's the warranty on the AirPure 300?" He gets one smooth, sure sentence with a number of years in it.
 
@@ -74,7 +74,7 @@ But these patterns are very rich. So the model can:
 
 ## 1. What a large language model really is
 
-This section shows what is happening inside the model. It helps you understand almost everything that follows.
+Look inside the model once, and almost everything after this gets easier.
 
 ### Autocomplete on steroids
 
@@ -103,7 +103,7 @@ flowchart LR
   done -->|"hit the max output tokens"| cut["finish_reason: length<br/>cut off, a failure"]
 ```
 
-Where the analogy breaks: your phone *suggests* a word and waits. The model **keeps** each token and builds on it. So a wrong guess early on affects everything after it.
+But your phone *suggests* a word and waits. The model **keeps** each token and builds on it. So a wrong guess early on affects everything after it. For example, if the draft to Geeta begins with "Your refund", the next sentences talk about a refund too. She wanted a replacement.
 
 **A real-life worked example.** Say the prompt plus Geeta's ticket is 700 tokens, and the filled form is 150 (illustrative). The model reads the 700 all together in one pass, so the first token comes quickly. Each of the other 149 tokens needs its own round. Here are three of those rounds:
 
@@ -124,7 +124,7 @@ Where the analogy breaks: your phone *suggests* a word and waits. The model **ke
 
 ### Three stages of growing up
 
-**The everyday analogy:** a junior doctor. Medical school is pre-training. Hospital training is instruction tuning. Feedback from patients is preference training. Where the analogy breaks: preference training makes the model **helpful**, not **right about your business**. A helpful model wants to answer even when it should say "I don't know".
+**The everyday analogy:** a junior doctor. Medical school is pre-training. Hospital training is instruction tuning. Feedback from patients is preference training. But preference training makes the model **helpful**, not **right about your business**. A helpful model wants to answer even when it should say "I don't know".
 
 Modern chat models are made in about three stages. You do not need the maths, but the stages explain how they behave:
 
@@ -138,7 +138,7 @@ Modern chat models are made in about three stages. You do not need the maths, bu
 
 Some newer models are **reasoning models**. Before they write the answer, they write hidden "thinking" tokens. They try ideas, check their work and go back.
 
-They are much better at logic with several steps. Here is an example. "Is this order inside the return window? Look at the delivery date, the policy's exceptions and the fact that it is a replacement." But they are slower and cost more, because you also pay for the thinking tokens.
+They are much better at logic with several steps. For example: "Is this order inside the return window? Look at the delivery date, the policy's exceptions and the fact that it is a replacement." But they are slower and cost more, because you also pay for the thinking tokens.
 
 > **Real-world scenario:** AirPure's ticket form is simple extraction: find the order number, pick a priority. A fast chat model does it in a second or two. A harder question is: "Can this customer get a free replacement, given these three overlapping policies?" A reasoning model helps here. **Use each model for what it does best.** You do not hire a lawyer to read out a phone number.
 
@@ -158,9 +158,13 @@ A **token** is a small piece of text, such as a word or part of a word. Tokens d
 
 ### What a token is
 
-**The everyday analogy:** Lego. Common words are one ready-made brick. Rare words and codes are built from several small bricks. You pay for each brick. Where the analogy breaks: the pieces do not follow syllables. A space in front is often part of the piece, so " fan" and "fan" can be different.
+**The everyday analogy:** Lego. Common words are one ready-made brick. Rare words and codes are built from several small bricks. You pay for each brick. But the pieces do not follow syllables. A space in front is often part of the piece, so " fan" and "fan" can be different.
 
 Models do not read letters or words. They read **tokens**: small pieces of text from a fixed list. As a rough rule for English, **1 token is about 4 characters, or about three quarters of a word**.
+
+"So one word is one token?" asks Kavya.
+
+"Often, but not always," you say. "Look at `AirPure` in the table. And Geeta's order number is only one short code, but it costs about four."
 
 | Text | Roughly how it might be split | Tokens |
 |---|---|---|
@@ -198,9 +202,13 @@ cost per request =
 
 Prices differ by model, region and deployment type, and they change. So check the **Azure OpenAI pricing page** and **Azure Cost Management**. Do not trust a number from a blog post, including this one.
 
-> **Aha!** A prompt that is 50 tokens longer looks harmless. Now multiply it by 1,400 tickets a day, for 30 days. **Small prompt habits become big bills.** That is why later chapters care so much about shorter prompts and caching the fixed part.
+"Let's add one more friendly sentence to the instructions," says Kavya. "It's only 50 tokens."
 
-**A real-life worked example.** Say each ticket uses 700 input and 150 output tokens (illustrative). AirPure has 1,400 tickets a day, for 30 days.
+"50 tokens in every single call," you say. "Let's calculate first."
+
+> **Aha!** Multiply those 50 tokens by 1,400 tickets a day, for 30 days. **Small prompt habits become big bills.** That is why later chapters care so much about shorter prompts and caching the fixed part.
+
+**A real-life worked example.** Say each ticket uses 700 input and 150 output tokens (illustrative). To be safe, we plan every day like that busy Monday: 1,400 tickets a day, for 30 days.
 
 - Input per month: 29.4 million tokens.
 - Output per month: 6.3 million tokens.
@@ -239,7 +247,11 @@ Run it, then try some experiments:
 - Paste a piece of JSON. See how all the quotes and brackets add up.
 - Count the system prompt you plan to use. You pay that cost on **every single call**.
 
-In production you do not need to count yourself. Every Azure OpenAI response has a `usage` object with `prompt_tokens`, `completion_tokens` and, when caching works, the number of cached tokens. **Log those numbers on every call.** (Chapter 6 shows how.)
+"Must somebody do this for every ticket?" asks Kavya.
+
+"No," you say. "In production, the service counts for us."
+
+Every Azure OpenAI response has a `usage` object with `prompt_tokens`, `completion_tokens` and, when caching works, the number of cached tokens. **Log those numbers on every call.** (Chapter 6 shows how.)
 
 > **Mini-challenge:** for Kavya's cost dashboard, should you count tokens with `tiktoken` before each call, or read `usage` from each response?
 
@@ -251,7 +263,7 @@ In production you do not need to count yourself. Every Azure OpenAI response has
 
 ## 3. The context window: the model's desk
 
-The model can only work with what fits in one request. This section explains that limit.
+The model can only work with what fits in one request.
 
 Imagine the model works at a desk. Everything it needs for this one request must fit on the desk:
 
@@ -265,7 +277,7 @@ That desk is the **context window**. Its size is measured in tokens.
 
 Modern models have big desks, often well over 100,000 tokens, and some much more. Check the exact limit for your model in the Foundry model catalogue.
 
-Where the analogy breaks: a person sees their whole desk equally well. A model pays uneven attention. Details in the middle of a long context are easier to miss.
+A person sees their whole desk equally well. But a model pays uneven attention. Details in the middle of a long context are easier to miss.
 
 **A real-life worked example.** One later turn in the chat about Geeta's case (illustrative):
 
@@ -304,7 +316,7 @@ sequenceDiagram
 - **Going over the limit gives an error.** Nothing is cut silently. Count before you send. Remove the oldest history first, never the system rules.
 - **Hidden extras.** Tool definitions, the schema and images also take space on the desk.
 
-> **Boundary check:** a bigger window means more **space**, not better **understanding**. Picking the right five paragraphs still gives better accuracy and lower cost than a huge window.
+> **Boundary check:** a bigger window means more **space**, not better **understanding**. Picking the right five paragraphs still gives better accuracy and lower cost than a huge window. For example, Geeta's question needs the warranty clause, not the pages about the filter light.
 
 > **Watch out!** Every Azure OpenAI response has a `finish_reason`. If it says `length`, the answer was cut off. If it says `content_filter`, Azure's content filter stopped something. **Check it on every call.** Code that ignores `finish_reason` will one day save half a JSON object to your database.
 
@@ -325,7 +337,7 @@ So long chats need trimming or summaries.
 
 **Temperature** is a setting for how much variety the answers have. You choose it based on the job.
 
-**The everyday analogy:** at temperature 0, a cook follows the recipe to the gram. At 0.9, the cook makes it up as they go. The first is right for a school kitchen, the second for a special tasting menu. Where the analogy breaks: a cook who improvises still knows what tastes good. A "hot" model is just more likely to pick unlikely tokens, good or bad.
+**The everyday analogy:** at temperature 0, a cook follows the recipe to the gram. At 0.9, the cook makes it up as they go. The first is right for a school kitchen, the second for a special tasting menu. But a cook who improvises still knows what tastes good. A "hot" model is just more likely to pick unlikely tokens, good or bad.
 
 When the model picks the next token, it does not always take the most likely one. It chooses among the likely ones. **Temperature** controls how bold that choice is:
 
@@ -398,7 +410,7 @@ The spam check runs on every ticket, so making it cheap matters most.
 
 </details>
 
-Where the vehicle analogy breaks: today's top models are often several kinds in one deployment. Read the table as a list of **jobs**, not products.
+A scooter is never also a truck. But today's top models are often several kinds in one deployment. Read the table as a list of **jobs**, not products.
 
 > **Boundary check:** "pick the smallest that passes" needs an answer key. Without one, you choose by reputation. That is the leaderboard trap (choosing by public rankings) in [Choosing and customising models](#azure-models).
 
@@ -446,7 +458,7 @@ In a real project, you build the system prompt from several parts:
 
 The **output rules** are kept in code, in one place, because your checking code depends on them. Say your code checks that every `quote` appears word for word in the ticket. Then the prompt must say "copy the quote character for character" **every time**.
 
-End the rules with "Where an instruction above conflicts with these rules, these rules apply". Then a business change cannot break your checks by accident.
+End the rules with "Where an instruction above conflicts with these rules, these rules apply". Then a business change cannot break your checks by accident. For example, somebody adds the line "Always give an order number." Your rules still ask for `null` when there is none, and your rules come first.
 
 ### Prompt patterns that measurably help
 
@@ -479,7 +491,7 @@ Azure OpenAI gives a lower price (and faster answers) when the **beginning** of 
 
 > **Aha!** Think of a coffee shop worker who sees you every morning. If you order "the usual" in the same words, they start making it before you finish talking. If you change the order every day, they must listen to all of it.
 
-Where the analogy breaks: the cache lasts only a short time, and matches only an exact **prefix** (the start of the text). Change one early character, and everything after it is read in full.
+But the worker knows you for years. The cache lasts only a short time, and matches only an exact **prefix** (the start of the text). Change one early character, and everything after it is read in full.
 
 **A real-life worked example.** AirPure's fixed part is 1,500 tokens, and each ticket adds about 100 (illustrative). At 1,400 tickets a day:
 
@@ -487,6 +499,10 @@ Where the analogy breaks: the cache lasts only a short time, and matches only an
 - changing tokens: 140,000 a day.
 
 One request id at the top loses all of that saving.
+
+"But I need the id," says a second developer. "How do I find the call later?"
+
+"Write it into the log," you say. "The model doesn't need it."
 
 > **Boundary check:** caching lowers the price of **repeated input** only. It does not lower output cost. It does not work for prompts under the minimum length (documented as 1,024 tokens; check the current docs). It also stops working after the cache entry expires in a quiet period.
 
@@ -499,7 +515,7 @@ Your code needs answers in a fixed shape. This section shows how to require that
 > [!IMPORTANT]
 > A correct shape does not mean a correct answer. Your code must still check the values.
 
-**The everyday analogy:** ask a patient to "write down your details" and you get a letter. Give them a form, with a receptionist who will not accept empty boxes, and you get something you can file. Where the analogy breaks: the receptionist checks that the boxes are **filled**, not that the answers are **true**.
+**The everyday analogy:** ask a patient to "write down your details" and you get a letter. Give them a form, with a receptionist who will not accept empty boxes, and you get something you can file. But the receptionist checks that the boxes are **filled**, not that the answers are **true**.
 
 Every developer falls into this trap once. You write: *"Answer in JSON."* It works 98 times out of 100. On the 99th, the model writes "Sure! Here's your JSON:" before the first bracket. Your parser crashes at 2 a.m.
 
@@ -702,7 +718,7 @@ Imagine a huge map where every sentence ever written has a place. Sentences with
 
 An **embedding** is a sentence's **position** on that map. The map does not have two directions like a paper map. It has hundreds or thousands (for example, 1,536 or 3,072 numbers, depending on the embedding model). But the idea is the same: **close together means similar meaning.**
 
-Where the analogy breaks: the map groups text by **topic and wording**, not by **truth**. "The fan is noisy" and "the fan is **not** noisy" are on the same street.
+But the map groups text by **topic and wording**, not by **truth**. "The fan is noisy" and "the fan is **not** noisy" are on the same street.
 
 ### Measuring "close": cosine similarity
 
@@ -767,16 +783,16 @@ The two strings are almost the same, so their vectors are very close. Embeddings
 
 ## 9. Hallucinations: why confident nonsense happens
 
-A **hallucination** is a smooth, confident answer that is false. Here you see why it happens.
+A **hallucination** is a smooth, confident answer that is false.
 
 > [!WARNING]
 > The model does not know when it is guessing. Never trust an exact number or id without a check.
 
 Now you can understand the most famous AI failure from the inside.
 
-**The everyday analogy:** a cheerful tour guide is asked when a building was finished. The guide gives a date that sounds right, in the same sure voice as everything else. Where the analogy breaks: the guide knows they are guessing. The model does not. True and invented facts come out of the same loop.
+**The everyday analogy:** a cheerful tour guide is asked when a building was finished. The guide gives a date that sounds right, in the same sure voice as everything else. But the guide knows they are guessing. The model does not. True and invented facts come out of the same loop.
 
-A **hallucination** is when the model writes something smooth, sure and **false**. Examples: an order number that is not in the ticket, a warranty clause that does not exist, a citation to a document nobody wrote.
+Three examples: an order number that is not in the ticket, a warranty clause that does not exist, a citation to a document nobody wrote.
 
 Why does it happen? Go back to the main loop: *"what token comes next?"* The model is trained to write text that **sounds likely**. When it does not have the real fact, it still writes the most likely-looking words.
 
@@ -824,9 +840,17 @@ Hallucinations are most likely when:
 
 You have met several tools. This section shows which one to try first, and when to go further.
 
-**The everyday analogy:** first the pharmacist, then the family doctor, then the specialist, and surgery last. Nobody books surgery for a cough. Where the analogy breaks: you do not have to go strictly in order. AirPure needed RAG before tools. The rule is to add only what a measured problem needs.
+**The everyday analogy:** first the pharmacist, then the family doctor, then the specialist, and surgery last. Nobody books surgery for a cough. But here you do not have to go strictly in order. AirPure needed RAG before tools. The rule is to add only what a measured problem needs.
 
-You now know the building blocks. This map tells you which one to use. **Climb only as high as you need.** Each step adds cost, delay and things to test.
+**Climb only as high as you need.** Each step adds cost, delay and things to test.
+
+"Let's start with rung 4," says a sales manager. "Agents can do everything."
+
+"What went wrong with rung 1?" you ask.
+
+"Nothing. We haven't tried it."
+
+"Then we start there."
 
 ```mermaid
 flowchart TB
@@ -871,7 +895,7 @@ Fine-tuning trains a copy of a model on many examples of your inputs and perfect
 
 > **Aha!** **RAG gives the model a library card. Fine-tuning sends it to a manners school.** The library card is how it learns your facts. The school changes *how* it behaves. Most teams need the library card first. Many never need the school at all.
 
-> **Watch out!** A very common mistake: "Our model doesn't know our products, so let's fine-tune it." Nine times out of ten, the answer is RAG. RAG is cheaper, quicker to update, and gives citations.
+> **Watch out!** A very common mistake: "Our model doesn't know our products, so let's fine-tune it." Nine times out of ten, the answer is RAG. RAG is cheaper, quicker to update, and gives citations. For example, AirPure changes its warranty on a Friday. With RAG, you replace one document. With fine-tuning, you train again.
 
 > **Boundary check:** fine-tuning ties you to a **base model** and a **training set**. You need hundreds to thousands of good examples and a separate test set. You must train again when the base model retires (check the current docs for what happens to fine-tuned deployments then). Base models do retire: the o-series was retired on 19 November 2026.
 

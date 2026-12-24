@@ -2,32 +2,37 @@ LabFilm.kit("azure-how-ai-thinks", `
 # azure-how-ai-thinks | 🦜 | The parrot / that is always sure
 @title 🦜 💬
 - It speaks beautifully, and it's always sure. But does it know? {hop 1}
+@scene desk | Pankaj, support agent
+- Pankaj tests the new helper with one question. {sign ⌨️ How long is the warranty?}
+- The answer comes at once, with a number of years. {sign 🤖 One smooth, sure sentence}
+Pankaj: Wonderful. So fast, and so sure! {hop pankaj}
+@scene office | Kavya, support lead ; Pankaj, support agent
+Kavya: I searched the whole warranty document. {num 40 | pages, and no such number}
+Pankaj: So where did that come from? {look pankaj}
+- Nobody in the room knows. {dark}
+@map a 💬 See > +b 💬 You > +c 💬 Tomorrow
+- The model asks only one thing: what comes next? {hot a}
+- After see comes you. {show b} {a>b next?}
+- And then? Tomorrow! {show c} {b>c next?}
+- It writes likely words. It doesn't look anything up. {cool a} {hot c} {sign Likely isn't the same as true}
 @stall
-r: Pankaj asked the new AI helper about a warranty. {sign How long is the warranty?}
-r: It answered at once, with a number of years. The document has 40 pages, and that number isn't there. {sign 📄 40 pages, no such number}
-j: Then it's broken. A computer can't just invent something!
 p: My neighbour's parrot says good morning at midnight. It sounds very sure. {table 🦜🌙}
-@map a 💬 See > b 🤖 Model > c 💬 You ; b > +d 💬 Tomorrow
-- A language model has read a huge amount of text. It learned which word often comes next.
-- You write: see. It thinks: you. {a>b see} {b>c you}
-- Then it asks again: what comes next? Tomorrow! {show d}
-- So it writes likely words. It doesn't look anything up. {hot b} {sign Likely isn't the same as true}
-@map q 🙋 Question > m 🤖 Model > r 💬 Answer ; +f 📄 Your page > m
-- Without your facts, it fills the hole with something likely. {q>m warranty?} {no r}
-- So give it the right page, together with the question. {show f} {f>m facts}
-- Now the likely words are also the true ones. {ok r}
-- But still check the answer. {rule It predicts words. | You bring the facts.}
-@decide The helper invents a warranty | 📄
-- Now you. The helper gives a wrong number of years, and sounds sure. What do you do?
-A Write: please don't lie = It didn't lie. It just doesn't have the fact. B is better: give it the page.
-B* Give it the warranty page = Good choice! Now it reads the number, and you can check it.
-C Ask it: are you sure? = It may say yes, and still be wrong. B is better: give it the page.
-@compare 👍 Good at | ⚠️ Not alone
-- It's great at writing, shortening and translating. {left Writing} {left Translating}
-- For facts, it needs your documents and a check. {right Facts} {right Exact numbers}
+j: So it isn't lying. It just can't see the clock!
+@decide A number that's in no document | 📄
+- Now you. The helper invents a number of years, and sounds sure. What do you do?
+A Write: please don't lie = It didn't lie. It just doesn't have the fact. C is better: give it the text.
+B Ask it: are you sure? = It may say yes, and still be wrong. C is better: give it the text.
+C* Give it the warranty text = Good choice! Now it can read the number, and you can check it.
+@compare 🙋 Only a question | 📄 With the text
+- With only a question, you get a likely number. {left A likely number}
+- With the text, you get the real one, and the place where it stands. {right The real number} {right The place in the text}
+- And your code checks the place. {hot right} {rule It predicts words. | You bring the facts.}
+@scene desk | Pankaj, support agent
+- The same desk, the same question. {sign 📄 The number, with its source}
+Pankaj: Now it shows me the line. I can read it myself. {hop pankaj}
 @lesson 🦜 | It writes the likely next word. | Sounding sure is no proof. | Give the parrot a clock
 r: A model writes what's likely, piece by piece.
-j: So a confident answer can still be wrong.
-p: Next time I'll show the parrot a clock! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: So a sure answer can still be wrong.
+p: Tonight I'll show the parrot a clock! {hop thing}
+- On the page, one line of code catches two swapped digits.
 `);

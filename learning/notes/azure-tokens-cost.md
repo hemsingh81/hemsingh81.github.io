@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How AI is really billed on Azure. It covers every kind of token, every deployment and pricing option, worked cost formulas for real features, when reserved capacity is cheaper than pay-as-you-go, every way to cut the bill, and the budgets and monitoring that prevent surprises.
 ---
 
-On Azure, you mostly pay for AI in **tokens**, which are small pieces of text. Many tokens are easy to miss. This page shows how to see them, price a feature and lower the bill.
+The first real bill is three times higher than the plan. There is not one new customer, and nobody can remember buying anything. After this page, you can see everything that you pay for, price a feature before you build it, and make the bill smaller.
 
 ## Learning objectives
 
@@ -55,8 +55,6 @@ This page shows you how to:
 
 ## The hook: the invoice that tripled
 
-This story shows a bill that was three times bigger than expected, with no new users.
-
 It is the first working day of the month, 08:40. Kavya opens an email from Cost Management. Its subject is "Forecast: 312% of budget".
 
 She forwards it to the team with one line. It says: "Before I take this to the managers, tell me what we bought." It is the AirPure team's first month in production. The pilot cost almost nothing.
@@ -66,7 +64,7 @@ Then the invoice arrived, three times bigger than the estimate. Nobody changed t
 They search for the reason and find:
 
 - the new "reply drafter" sends the **whole chat history** again on every turn;
-- RAG retrieves **ten** chunks when three would be enough;
+- RAG retrieves **ten** chunks, and the plan counted only five;
 - the agent has **18 tool definitions**, and they are sent with every call;
 - a reasoning model thinks hard about **"where is my order?"**;
 - three layers retry (SDK, app and gateway), each up to three times. So one repeated failure becomes as many as 27 calls.
@@ -96,7 +94,7 @@ In [Chapter 1](#azure-how-ai-thinks) you learned about tokens: the pieces of wor
 
 For **English** text, a rough rule is about **4 characters per token**, or about **¾ of a word**. But the rule stops working as soon as you use another language.
 
-The taxi example fails in one way: a taxi has one price. Tokens have several (Part 2). Also, the meter counts passengers you did not know were in the car: tool definitions, schemas and history.
+But a taxi has one price, and tokens have several (Part 2). Also, the meter counts passengers you did not know were in the car: tool definitions, schemas and history.
 
 > **Boundary check:** "4 characters per token" works for normal English text. Order numbers, JSON, code, web addresses and long numbers usually need more tokens per character. This is because the tokenizer has seen fewer of them as whole words.
 
@@ -127,7 +125,7 @@ Tokenizers are built from the text they were trained on, which is mostly English
 | `cl100k_base` | GPT-4, GPT-3.5 Turbo, `text-embedding-3-small` / `-large`, `text-embedding-ada-002` | Still used to count embedding tokens |
 | Model-specific | Llama, Mistral, Phi and other catalogue models | Each has its own tokenizer. Use its Hugging Face tokenizer to count |
 
-> **Boundary check:** if you count with the wrong tokenizer, you get a wrong number that looks sure. On a GPT-5.x prompt, `cl100k_base` is usually close for English and further off for other scripts. Use the encoding that matches the model. Treat any local count as an estimate.
+> **Boundary check:** if you count with the wrong tokenizer, you get a wrong number that looks sure. On a GPT-5.x prompt, `cl100k_base` is usually close for English and further off for other scripts. For example, somebody counts a Hindi ticket for a GPT-5.x model with `cl100k_base`. The number looks exact, and it is wrong. Use the encoding that matches the model. Treat any local count as an estimate.
 
 ### Counting tokens yourself
 
@@ -149,7 +147,9 @@ for label, text in [("English", english), ("Hindi", hindi)]:
 
 ### The hidden overhead: messages, tools and schemas
 
-Your text is not the only thing counted. A chat request also contains:
+"Geeta's ticket has 300 tokens," says Kavya. "Why do we pay for 1,800?"
+
+"Her ticket doesn't travel alone," you say. "The rules and the form travel with it, on every call." A chat request also contains:
 
 | Hidden passenger | Roughly what it costs | Why |
 |---|---|---|
@@ -181,7 +181,7 @@ Not all tokens cost the same. This part lists each kind and where you see it.
 > [!CAUTION]
 > Hidden reasoning tokens are billed as output. A short answer can still cost a lot.
 
-Not all tokens cost the same. Here is the full list.
+Here is the full list. Look at the last column: it says which price each kind has.
 
 | Token type | What it is | Where you see it | How it's billed |
 |---|---|---|---|
@@ -211,13 +211,17 @@ Not all tokens cost the same. Here is the full list.
 
 Reasoning models think before they answer, and you pay for the thinking.
 
+"One sentence, 14 tokens," Kavya counts. "And we pay for 914?"
+
+"The other 900 are the thinking," you say. "It's on the bill, but you never see it."
+
 ```plaintext
 Visible answer:   "Your order A-55821 qualifies for a free replacement."   (14 tokens)
 Hidden reasoning: (checks warranty rules, dates, repeat-fault policy...)   (900 tokens)
 Billed output:    914 tokens
 ```
 
-Here is that bill as a pie chart. The part you can actually read is very small:
+Here is that bill as a pie chart. Look for the part that Kavya can read:
 
 ```mermaid
 pie title Billed output for one reasoning-model answer, in tokens
@@ -268,11 +272,9 @@ Sound is billed in two very different ways:
 
 [Chapter 5](#azure-beyond-text) shows both. A common way to save money: turn speech into text with Speech, then summarise with a small text model.
 
-> **Boundary check:** this saving loses what text cannot carry: tone of voice, interruptions and live conversation. It fits recorded calls that become tickets, not a live voice agent.
+> **Boundary check:** this saving loses what text cannot carry: tone of voice, interruptions and live conversation. It fits recorded calls that become tickets, not a live voice agent. For example, yesterday's recorded calls can wait. Geeta, on the phone now, cannot.
 
 ## Part 3: Every deployment and pricing option
-
-How you deploy a model changes your price. This part compares the options.
 
 One decision changes your bill more than any prompt: **how** you deploy the model. You met the deployment types in [Chapter 2](#azure-workbench). Now we look at what they cost.
 
@@ -295,7 +297,11 @@ One decision changes your bill more than any prompt: **how** you deploy the mode
 3. Think about **Provisioned** only when **weeks of real traffic data** show a steady, high base level, or when you need a guaranteed response time.
 4. Mix them: Provisioned for the steady base, Standard for the busy peaks (spillover), batch for the waiting work.
 
-The transport example fails in one way: a leased car can take one more passenger at busy times. A provisioned deployment cannot. Above its capacity, calls get 429 errors unless something sends the extra calls to Standard.
+"Batch costs about half," says Kavya. "Then let's send everything to Batch!"
+
+"Then Geeta may get her answer tomorrow," you say. "But the old tickets don't mind."
+
+There is one more difference between a leased car and provisioned capacity. The car can take one more passenger at busy times. A provisioned deployment cannot. Above its capacity, calls get 429 errors unless something sends the extra calls to Standard.
 
 > **Boundary check:** the deployment type decides **where** data may be processed, and also what you pay. Global Standard can process anywhere in the world. So if your data rules do not allow a cheaper option, it is not an option at all.
 
@@ -308,6 +314,10 @@ Data Zone Standard (EU) for live tickets and Data Zone Batch (EU) for the backlo
 </details>
 
 ### Reading the price list without hard-coding it
+
+"So what does a ticket cost?" asks Kavya. "Just give me one number."
+
+"I can give you the tokens," you say. "For the price, we look at today's price page."
 
 Prices change. They differ by region and deployment type, and new models arrive every few months. So this playbook **never** writes a price. We use variables (names for numbers) instead. Fill them from the **Azure OpenAI pricing page** and the **Azure pricing calculator** for your region and deployment type:
 
@@ -328,8 +338,6 @@ Prices change. They differ by region and deployment type, and new models arrive 
 - **The same model has different prices by deployment type and region.** Keep one row of variables for each deployment you really use. Add the date you copied them.
 
 ## Part 4: The universal cost formula
-
-One formula prices any feature. The examples show how to use it.
 
 Every model call, in every feature, is priced with the same formula:
 
@@ -363,7 +371,7 @@ Now let's price the AirPure Support Copilot, one feature at a time.
 
 Every cost question on this page is these four steps.
 
-> **Boundary check:** an **average** request hides the expensive cases. Long chats, big photos and agent loops are in the p95 and above. A few of them can be a large part of the bill. Price the p50 and the p95, and log both.
+> **Boundary check:** an **average** request hides the expensive cases. Long chats, big photos and agent loops are in the p95 and above. A few of them can be a large part of the bill. For example, "where is my order?" is one short call. A long chat about a rattle, with three photos, is many big ones. Price the p50 and the p95, and log both.
 
 **Edge cases and exceptions:**
 
@@ -389,6 +397,12 @@ GPT-5.6 and later have no 128-token rounding but may charge for the cache write)
 ```
 
 > **Aha!** With a warm cache (the start is already stored), most input is billed at the cheaper price. Now look at the output: 250 tokens at the **most expensive** price. A tighter schema (shorter enums, no chatty `explanation` field) saves more than cutting the prompt.
+
+"Can the form also explain its choice?" asks Kavya.
+
+"It can," you say. "Who will read it?"
+
+Kavya thinks for a moment. "Nobody." So the field stays out.
 
 > **Mini-challenge:** a developer cuts the system rules and schema from 1,500 to 1,000 tokens to "save money". What happens to the cache, and to the bill?
 
@@ -417,7 +431,11 @@ cost ≈ (2,350 × P_in + 800 × P_cin + 300 × P_out) / 1,000,000     (chat mod
 
 ### Example 3: an agent with three tool calls
 
-Agent costs often surprise people, because **every round sends everything again**:
+Agent costs often surprise people, because **every round sends everything again**.
+
+"But Geeta asked only one question," says Kavya.
+
+"And the agent called the model four times," you say. "Read the input numbers from top to bottom:"
 
 ```plaintext
 Round 1: input 1,200 (rules + tools + ticket)           output  60 (call lookup_order)
@@ -455,7 +473,7 @@ Routing (measured in the pilot, illustrative):
 
 Monthly model cost =
     120,000 × (600 × Ps_in + 120 × Ps_out) / 1e6              (small model prices Ps_*)
-  + 180,000 × cost_per_complex_ticket                           (Examples 1 and 2 combined)
+  + 180,000 × cost_per_complex_ticket                           (the form, then the reply draft)
   + retries (measured rate, say r = 2%) × the above
   + fixed: AI Search units × P_search + APIM tier + monitoring
 ```
@@ -484,7 +502,9 @@ Then compare it with the **value**: tickets per month × minutes saved per ticke
 | Reply draft | 180,000 × 1,200 = 216 M | 180,000 × 300 = 54 M |
 | **Total** | **732 M** | **119.4 M** |
 
-Output is only 14% of the tokens. But at several times the input price, it can be a third or more of the model bill. That is where tight schemas save money.
+"Output is only 14% of the tokens," says Kavya. "So we can forget it?"
+
+"No," you say. "It has several times the input price. So it can be a third or more of the model bill." That is where tight schemas save money.
 
 ### Example 5: embedding a 5,000-page knowledge base
 
@@ -509,7 +529,9 @@ Vector storage (1,536 dims × 4 bytes each)          -> ~7,200 × 6 KB ≈ 44 MB
 
 **Provisioned** capacity is a fixed amount you reserve. This part helps you decide when it is cheaper.
 
-When is leasing a car cheaper than taking taxis?
+"A fixed price sounds good to me," says Kavya. "No more surprises."
+
+"We'd also pay for every quiet night," you say. So when is leasing a car cheaper than taking taxis?
 
 ```plaintext
 Monthly provisioned cost  = PTUs × P_ptu_h × 730 hours     (or the reservation price)
@@ -561,8 +583,6 @@ Calculate the break-even again. About 3.4 billion tokens a month is more than th
 </details>
 
 ## Part 6: Every lever that cuts the bill
-
-Here are the ways to save, with the risk that comes with each one.
 
 [Chapter 6](#azure-production) listed the top ten. Here is the full set, with what each one saves and the trap to avoid.
 
@@ -656,14 +676,12 @@ flowchart TB
 
 **Edge cases and exceptions:**
 
-- **The cache does not last long.** Entries expire after some minutes without use (check current docs). So a prompt used once an hour rarely hits. Group similar work together.
+- **The cache does not last long.** Entries expire after some minutes without use (check current docs). So a prompt used once an hour rarely hits. For example, one ticket comes at nine and the next one at ten. The second one pays the full price again. Group similar work together.
 - **The cache belongs to one deployment.** Two deployments of the same model do not share a cache. So if you spread traffic evenly, you also have to warm up each cache.
 
 ## Part 7: Budgets, monitoring and chargeback
 
 You can't control a cost you can't see. These tools show it, from the whole bill to one call.
-
-You cannot control what you cannot see. Here is the set of monitoring tools, from the total bill down to one call.
 
 **The everyday example:** an electricity bill every three months tells you that you spent too much. A smart meter tells you it was the water heater, left on since Tuesday. Cost Management is the bill. Token logs for each call are the smart meter.
 
@@ -682,7 +700,7 @@ You cannot control what you cannot see. Here is the set of monitoring tools, fro
 
 With **API Management** in front of your model deployments ([Chapter 6](#azure-production)):
 
-- The **token limit** policy limits tokens per minute for each subscription key, app or user. It can also set a quota per hour, day or month. One very busy client can no longer block the others.
+- The **token limit** policy limits tokens per minute for each subscription key, app or user. It can also set a quota per hour, day or month. One very busy client can no longer block the others. For example, a test script runs all evening by mistake. It stops at its own limit, and Pankaj still gets his drafts.
 - The **emit token metric** policy sends prompt, completion and total tokens to Application Insights. You choose the **dimensions** (labels), such as subscription id, client app or tenant.
 - **Semantic caching** policies find and store answers for similar prompts. They use a Redis-compatible cache and an embeddings deployment.
 
@@ -717,6 +735,10 @@ Chargeback means each team pays for what it used. If several teams or customers 
 | **429 rate** | More than a few percent of calls are throttled | Quota pressure. Retries are adding cost |
 | **Cut-off answers** | `finish_reason = length` is above a limit | Caps are too small, or inputs are growing |
 
+"Do I get a mail for all six?" asks Kavya. "Then I'll stop reading them after a week."
+
+"The daily spend goes to you," you say. "The other five come to me."
+
 > **Mini-challenge:** at 10:00 on Tuesday the cache hit ratio falls from 70% to zero. The only change was a deploy at 09:55. What do you check first?
 
 <details><summary>Answer</summary>
@@ -726,8 +748,6 @@ The first 1,024 tokens of the prompt. The usual cause is a new date, request id,
 </details>
 
 ## The cost-control architecture at a glance
-
-This diagram shows how budgets and measurements connect on Azure.
 
 This shows how the budgets, measures and chargeback from Part 7 connect on Azure. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
@@ -745,9 +765,11 @@ flowchart TB
 
 ## Part 8: A cost review checklist
 
-Run this list before launch and repeat it regularly.
-
 Run this before launch, and again every three months.
+
+"Every three months?" asks Kavya. "The bill was fine last time."
+
+"It was fine in the pilot, too," you say.
 
 **Design**
 - [ ] Is this **as little freedom for the model** as the job needs (workflow before agent)?

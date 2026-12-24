@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How to make AI take real actions safely on Azure, with tools, the autonomy ladder, Microsoft Agent Framework, Semantic Kernel, Foundry Agent Service, Copilot Studio, MCP and human approval.
 ---
 
-An agent is an AI program that can use tools to take actions. On this page, the AirPure copilot learns to do things, not only answer. You'll see how to build agents on Azure and keep their actions safe.
+Geeta gets a friendly message: "A replacement is on its way!" She waits a week for the parcel. Nobody ever sent one. After this page, you can give an AI tools and decide how much it may do alone. You also know where a person has to say yes first.
 
 ## Learning objectives
 
@@ -53,7 +53,7 @@ There is a risk. When AI can act, it can also act **wrongly**. So you will learn
 
 ## The hook: from a clever parrot to a useful colleague
 
-This story shows why an assistant that only talks can cause real trouble. A kind sentence is not the same as a finished action.
+A kind sentence is not the same as a finished action.
 
 Thursday, 16:40. Kavya has two things on her screen. One is the chats of the pilot (test) chatbot. The other is Geeta's second email: *"Last week your assistant said a replacement was on its way. Your tracking page says there's no such order."*
 
@@ -80,14 +80,16 @@ We are building the second assistant now.
 
 ## Part 1: Tools, the agent's hands
 
-Tools let an agent reach your systems. This part shows what a tool is, when to add one and how to describe it safely.
+Tools let an agent reach your systems. The surprise is how little the model does itself.
 
 > [!IMPORTANT]
 > The model never runs a tool itself. It only asks. Your code decides whether to run it.
 
 ### What a tool really is
 
-Much "agent" marketing does not say this clearly: **the model never runs anything.** It can only *ask*.
+"So the model opens our order system?" asks Kavya.
+
+"No. **The model never runs anything**," you say. "It can only *ask*. Much agent marketing doesn't say that clearly."
 
 **In plain English:** a tool is a function that you list in the request. The model can reply "please run this, with these inputs" instead of answering. Your program decides whether to run it.
 
@@ -112,7 +114,7 @@ flowchart TB
 
 Every round of the loop is **one more model call**. That means more tokens (pieces of text), more time and more money. Tools are powerful, but they are not free.
 
-The nurse example is not perfect. The nurse can see the patient. Your code cannot see *why* the model asked. The model can also ask for the wrong tool and sound completely sure.
+But a nurse can see the patient. Your code cannot see *why* the model asked. The model can also ask for the wrong tool and sound completely sure.
 
 **Geeta's ticket, with illustrative numbers:**
 
@@ -176,7 +178,7 @@ Sometimes the model must match against a big list (products, error codes, polici
 - **Search** finds *candidates* (possible matches): "which products sound like 'air purfier 300'?" This can be fuzzy (allows spelling mistakes) or vector-based, which matches by meaning ([Chapter 3](#azure-rag-search)).
 - **An exact lookup** makes the *decision*: "is `AP-300` a real product that we sold to this customer?" This must be exact.
 
-A search result is only a suggestion. The database has the final answer.
+For example, a search for "air purfier" may find the AirPure 300 and also a filter for it. Only the database knows which one Geeta bought, so it has the final answer.
 
 > **Try this yourself:** List everything that your current AI idea needs and the model cannot know. Mark each one as:
 > - **tool** (optional help),
@@ -187,9 +189,7 @@ A search result is only a suggestion. The database has the final answer.
 
 ## Part 2: The autonomy ladder, or how much freedom to give
 
-**Autonomy** means how much the AI decides on its own. This part helps you pick the smallest amount of freedom that still does the job.
-
-This question matters a lot: **how much should the AI decide on its own?** A good answer means fewer emergency calls at 3 a.m.
+**Autonomy** means how much the AI decides on its own. Pick the smallest amount of freedom that still does the job. Then you get fewer emergency calls at 3 a.m.
 
 **The everyday analogy:** a hospital.
 
@@ -199,7 +199,7 @@ This question matters a lot: **how much should the AI decide on its own?** A goo
 - A ward rule fixes which approvals are needed around that doctor's judgement.
 - A team of different specialists passes the patient between them.
 
-The analogy is not perfect. Doctors learn from yesterday's mistake. A model repeats the mistake until you change its prompt, tools or graph.
+But doctors learn from yesterday's mistake. A model repeats it until you change its prompt, tools or graph.
 
 ```mermaid
 flowchart TB
@@ -237,9 +237,11 @@ A **cascade** sends work to a small, cheap model first. It uses the big model on
 - **Router:** a small model labels the ticket `spam / urgent / normal`. Only `normal` goes to the big model.
 - **Escalation:** try the small model. If its answer fails a check (schema, evidence), try again with the big model.
 
-**Fail open to the safe path:** if the router itself breaks, send everything to the big model. It costs more, but the answers stay correct. Then **measure** both designs on the same test cases (accuracy *and* cost) before you decide.
+"And if the router itself breaks?" asks Kavya. "Do all tickets wait?"
 
-A router that saves 40% of cost but loses 5 points of accuracy might be a bad deal.
+"No. Then everything goes to the big model," you say. "That is called **fail open to the safe path**. It costs more, but the answers stay correct."
+
+Before you decide, **measure** both designs on the same test cases (accuracy *and* cost). A router that saves 40% of cost but loses 5 points of accuracy might be a bad deal.
 
 **A worked example, with illustrative numbers:**
 
@@ -260,9 +262,7 @@ Treat it as a router failure and fail open. Send the ticket to the big model and
 
 ## Part 3: The orchestra conductor
 
-Before any code, you need a clear picture of what an agent framework does. It coordinates your model, your tools and your data.
-
-Before we write code, let's get a clear picture.
+An agent framework coordinates your model, your tools and your data. Get this picture clear before you write code.
 
 An agent framework is like the **conductor of an orchestra** (the person who leads the musicians). The musicians are your **tools**, your **model** and your **data sources**. The conductor plays no instrument. The conductor:
 
@@ -280,15 +280,19 @@ An agent framework is like the **conductor of an orchestra** (the person who lea
 | "Stop!" | Approval steps, step limits, deadlines |
 | The audience | Your users, who only hear the result |
 
-On Azure, you can choose between several conductors. Let's look at them.
+"So the conductor stops a musician who plays the wrong notes?" asks Pankaj.
 
-The analogy is not perfect. The model improvises freely. Nothing stops it unless **you** built the stop: a step limit, an approval, or a check in code.
+"Only if I built the stop," you say. "The model improvises freely. A step limit, an approval or a check in code has to end it."
+
+On Azure, you can choose between several conductors.
 
 ## Part 4: The Microsoft agent family, who's who
 
-Microsoft has several products for building agents, and their names changed quickly. This part says what each one is and who it suits.
+"Is Foundry the new name for Semantic Kernel?" asks a second developer.
 
-Many developers get confused here, because the names have changed quickly. Here is the list as of **December 2026** (check Microsoft Learn, because names change often):
+"No, those are two different things," you say. "But the names have changed quickly. Many developers get confused here."
+
+Here is the list as of **December 2026** (check Microsoft Learn, because names change often). Read the last column first. It says who each tool is for.
 
 | Tool | What it is | Who it's for |
 |---|---|---|
@@ -525,9 +529,7 @@ flowchart TB
   D --> O2
 ```
 
-Workflows give you what production needs.
-
-**The everyday analogy:** an airport. Check-in, security and boarding happen in a fixed order. Nobody skips security because they are late. The workflow is the airport, and the model is one desk in it.
+**The everyday analogy:** an airport. Check-in, security and boarding happen in a fixed order. Nobody skips security because they are late. The workflow is the airport, and the model is one desk in it. That fixed order gives you what production needs:
 
 - **Checkpoints:** the state is saved after each step. A crash or a long wait for approval does not lose the run.
 - **Human-in-the-loop** (a person is part of the process): the workflow pauses at the approval step. It continues when the answer arrives, even hours later.
@@ -545,7 +547,9 @@ Workflows give you what production needs.
 
 ## Part 6: Semantic Kernel, the veteran still on stage
 
-Many .NET teams already run Semantic Kernel in production. This part helps you read that code and match its ideas to Agent Framework.
+"The old service says `Kernel` everywhere," says a second developer. "Do I have to learn everything twice?"
+
+"No," you say. "Look at the last column of the table. Each idea has a partner in Agent Framework."
 
 If you join a .NET team today, you will very probably find **Semantic Kernel** (SK) already in production. It has been Microsoft's SDK for coordinating AI since 2023. It is still supported, so you need to be able to read it well.
 
@@ -607,6 +611,8 @@ var answer = await kernel.InvokePromptAsync(
 - **Stable SK app in production?** Keep it. Plan the move for when you next change that part of the code. SK v1 still gets critical fixes, but new features go into Agent Framework.
 - **Using SK's old planners?** Function calling already replaced them. Move those first.
 
+For example, the AirPure .NET service looks up orders without trouble. So nobody rewrites it this week, only because a newer SDK exists.
+
 > **Mini-challenge:** the AirPure .NET service builds the kernel above once, as a singleton (one shared object), at startup. Geeta and a wholesale customer chat at the same moment. What goes wrong, and why did the tests not find it?
 
 <details><summary>Answer</summary>
@@ -623,7 +629,7 @@ Sometimes one agent is not enough. This part shows the ways to make several agen
 
 Those patterns are now part of **Microsoft Agent Framework's multi-agent orchestrations** (ways to coordinate agents). They are: sequential (one after another), concurrent (at the same time), group chat, hand-off, and a "magentic" style led by a manager.
 
-**The everyday analogy:** your family doctor sends you to specialists. The analogy is not perfect. Every hand-off between agents is a summary, and summaries lose details. Pass Geeta's order number as data, not inside a sentence, or it may get lost.
+**The everyday analogy:** your family doctor sends you to specialists, each time with a short letter. A hand-off between agents is a summary like that letter, and summaries lose details. Pass Geeta's order number as data, not inside a sentence, or it may get lost.
 
 For AirPure, a sensible multi-agent design could be:
 
@@ -643,7 +649,11 @@ flowchart TB
 
 **Illustrative count:** with a supervisor, Geeta's ticket needs 4 model calls (route, look up, propose, final reply). The single agent in Part 5 needed 2.
 
-But be honest with yourself about when it is worth it:
+"Four agents sound stronger than one," says Kavya.
+
+"For this ticket, they are only twice as many calls," you say. "The reply is the same."
+
+So be honest with yourself about when it is worth it:
 
 | Use multi-agent when | Avoid it when |
 |---|---|
@@ -659,8 +669,6 @@ But be honest with yourself about when it is worth it:
 > - treating messages between agents as untrusted input.
 
 ## Part 8: Foundry Agent Service, letting Azure run the loop
-
-Until now, your own code runs the agent loop. Here you let an Azure service run it for you, and you see what you give up.
 
 So far, *your* code runs the agent loop. **Foundry Agent Service** (formerly Azure AI Agent Service) changes that. You define the agent in Microsoft Foundry (model, instructions, tools). Then **Azure runs the loop**, stores the conversation threads, and calls the tools.
 
@@ -724,8 +732,6 @@ stateDiagram-v2
 
 ## Part 9: Copilot Studio, agents without (much) code
 
-You can also build an agent with a low-code tool. This part helps you decide when that is enough and when to write code.
-
 Not every agent needs a developer. **Microsoft Copilot Studio** is a low-code builder. In it you:
 
 - describe an agent,
@@ -749,11 +755,9 @@ So when should you use it, and when should you write code?
 
 For AirPure, the **customer** copilot is built with code. But an **internal** "AirPure Policy Helper" in Teams is a perfect Copilot Studio job. There, support staff ask "what's the return rule for refurbished (repaired and resold) units?"
 
-> **Boundary check:** low-code does not mean low-risk. If a builder adds a wide connector, the agent gets all its permissions. So control agents with your Power Platform data policies.
+> **Boundary check:** low-code does not mean low-risk. If a builder adds a wide connector, the agent gets all its permissions. For example, the Policy Helper needs one folder with rules. With a connector to all company files, it could also read the salary list. So control agents with your Power Platform data policies.
 
 ## Part 10: MCP, sharing tools across all your agents
-
-Several agents often need the same tools. MCP is an open standard that lets you write a tool once and share it.
 
 You will quickly meet this problem. You build `lookup_order` for the support copilot. Then the internal Teams agent wants it. Then a developer wants it in their coding assistant. Do you copy the code three times?
 
@@ -761,7 +765,7 @@ The **Model Context Protocol (MCP)** is an open standard that solves this. You p
 
 > **Aha!** MCP is like a **USB port for AI tools**. Build the "orders" device once, and plug it into every assistant.
 
-The analogy is not perfect. A USB stick cannot persuade your laptop to do anything. But the model reads an MCP tool's **description** as text. A model may follow instructions hidden in it.
+But a USB stick cannot persuade your laptop to do anything. The model reads an MCP tool's **description** as text. A model may follow instructions hidden in it.
 
 Build it once, use it everywhere:
 
@@ -810,12 +814,10 @@ Reject it. It is an instruction aimed at the model, pushing it towards a tool th
 
 ## Part 11: Safe actions, the non-negotiables
 
-Actions are where AI can do real harm. This checklist protects every tool that changes something.
-
 > [!WARNING]
 > A wrong action can mean a wrong refund or a replacement sent twice. Let the model only propose. Your code and a person decide.
 
-Reading is safe. **Acting** is where AI does real damage: a wrong refund, an email to the wrong customer, a replacement sent twice. Here is the checklist I use for every action that an agent can take.
+**Acting** is where AI does real damage. An email to the wrong customer can't be called back. Here is the checklist I use for every action that an agent can take.
 
 **The everyday analogy:** paying by cheque at a bank. The clerk prepares it and the manager signs it. The bank still refuses it if the account is empty. The model is the clerk, Pankaj is the manager, and your code is the bank.
 
@@ -858,8 +860,6 @@ The card shows what the model **said**. The action runs on the **arguments** tha
 
 ## Part 12: Chat essentials, when the agent talks to customers
 
-An agent that talks to customers needs extra care. This part covers the steps of each reply, topic limits and passing the chat to a person.
-
 At first the AirPure copilot helps support agents. When it starts chatting **directly** with customers, a few things change.
 
 **The everyday analogy:** a hotel reception desk. It answers questions and calls the manager when needed. It never gives a guest the key to another person's room.
@@ -896,6 +896,10 @@ Off-topic requests get a **fixed** answer from a small classifier. They never re
 
 ### Handing off to a human
 
+"When does a customer get me and not the bot?" asks Pankaj.
+
+"Every time they ask for you," you say. "Nobody has to argue with a bot first."
+
 Pass the chat to a person when:
 - the user asks for a person (always, at once),
 - the assistant could not answer twice in a row,
@@ -903,7 +907,7 @@ Pass the chat to a person when:
 - the topic is sensitive (legal threats, safety problems),
 - an action needs a decision that the assistant may not make.
 
-Give the person a **summary and the full chat**, so the customer never has to repeat everything.
+Give the person a **summary and the full chat**, so the customer never has to repeat everything. For example, Pankaj reads "A-55821, fan rattles, second time" before he writes his first word. He doesn't ask Geeta for the order number again.
 
 > **Watch out!** **Containment rate** (the share of chats solved without a human) can mislead you if you look only at it. A bot that *never* hands off has 100% containment and very angry customers. Always read it together with correctness and thumbs-up rate.
 
@@ -919,7 +923,7 @@ The bot stopped handing off. Check whether the new prompt weakened the hand-off 
 
 An agent can give a good answer by a bad route. So you test the steps it takes, as well as the final reply.
 
-Agents are harder to test than simple prompts, because the **path** (the steps taken) matters as well as the answer. Test at every level.
+For example, Geeta gets the right reply, but the agent asked for the replacement before it looked up her order. The reply looks fine. The **path** (the steps taken) was wrong. So test at every level.
 
 **The everyday analogy:** a driving test. The examiner watches every mirror check, not only whether you arrived.
 
@@ -954,7 +958,11 @@ Mostly the test, because it is too strict about the path. Check the required ste
 
 ## Pitfalls hall of fame
 
-These are common mistakes with agents. Each row shows what goes wrong and what to do instead.
+"Which row would hurt us most?" asks Kavya.
+
+"The third," you say. "One message, and somebody reads another customer's data. Nobody would even see an error."
+
+Read the middle column first. It says what you notice when it is too late.
 
 | Pitfall | What happens | Do instead |
 |---|---|---|

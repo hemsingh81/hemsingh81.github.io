@@ -1,35 +1,36 @@
 LabFilm.kit("azure-tokens-cost", `
 # azure-tokens-cost | 🧳 | The suitcase / that grows every day
 @title 🧳 🧳 🧳
-- You travel for four days. Every day you pack everything again, and a bit more. {hop 3}
-@stall
-r: A team got its first bill. It was three times bigger than planned. {sign 🧾 3 times the plan}
-r: There were no new users, and it was the same model. {sign No new users. Same model.}
-j: Then the price went up. Let's look for a cheaper model!
-p: Maybe your suitcase is heavier. The porter counts the kilos, not the trips. {table 🧳⚖️}
+- You travel for four days. Every morning you pack everything again, and a bit more. {hop 3}
+@scene desk night | Arjun, builds the copilot
+- Everybody has gone home. Arjun opens the first real bill. {table 🧾}
+- He reads it once. Then he reads it again. {look arjun}
+Arjun: Three times the plan? But we don't have one new customer! {num 3 | times the plan}
+- The same model, the same people. And nobody bought anything. {dark}
 @place 1 | 📜 Rules | +💬 Old chat | +📄 Pages | +🔧 Tools
-- You pay for tokens, small pieces of text. You see the question, but more goes with it. {hot 1}
-- The old chat travels along, every time. {cool 1} {show 2}
-- So do the pages from the search. {show 3}
-- And the list of tools, also the ones that nobody uses. {show 4}
-@map a 1️⃣ Round 1 > b 2️⃣ Round 2 > c 3️⃣ Round 3 > d 4️⃣ Round 4
-- An agent, a helper with tools, works in rounds. Round one sends 1,200 tokens. {sign Round 1: 1,200 tokens}
-- Round two sends all of that again, plus the new result. {a>b all again}
-- And so on, round after round. {b>c all again} {c>d all again}
-- Together that's almost six times as much. {num 6,960 | tokens instead of 1,200}
-- So look into the suitcase first. {rule Every round | sends everything again.}
+- So he opens one single message. A short question, and the rules. {hot 1}
+- But the whole old chat travels with it, every time. {show 2}
+- So do ten pieces from the search. {show 3}
+- And 18 tools. This ticket needs three! {show 4} {shake 4}
+@bars ⚖️ Tokens for one question | Plan = 3150 = 3,150 | +Real = 9650 = 9,650
+- You pay for tokens, small pieces of text. The plan was 3,150. {hot 1}
+- He puts the real suitcase on the scales. {show 2} {shake 2}
+@scene office | Kavya, support lead ; Arjun, builds the copilot
+Kavya: My managers ask me what we bought. What do I tell them?
+Arjun: Nothing new. We sent the same suitcase, again and again. {sign 🧳🧳🧳 Again and again}
 @decide The chat gets longer and longer | 💬
 - Now you. Each message sends the whole old chat again. What do you do?
-A Forget the old chat = It's cheap, but the helper forgets the problem. B is better: a short summary.
-B* Send a short summary = Good choice! The helper still knows the story, and the suitcase stays light.
-C Wait for the next bill = Then you learn it a month too late. B is better: a short summary now.
-@compare 👍 You save | 🧾 Take care
-- Send fewer pages and fewer tools. {left Fewer pages} {left Fewer tools}
-- But if you take out too much, the answers get worse. So measure both. {right Good answers too}
-- And set an alarm before you start, not after the bill. {right An alarm for the cost}
-@lesson 🧳 | You pay for all the text you send. | Each round sends it again. | Pack only what you need
+A* Send a short summary = Good choice! The copilot still knows the story, and the suitcase stays light.
+B Forget the old chat = It's cheap, but Geeta must explain her rattle again. A is better: a short summary.
+C Wait for the next bill = Then you learn it a month too late. A is better: a short summary now.
+@compare 🏠 Stays at home | 🧳 Comes along
+- Tools that nobody needs stay at home. {left Unused tools}
+- So do pages that don't help. But check that the answers stay good. {left Extra pages} {right Good answers}
+- And take an alarm that rings today, not after the bill. {right An alarm}
+- It was never one big mistake. {rule Every message | sends everything again.}
+@lesson 🧳 | You pay for all that you send. | Every message packs it again. | Pack only what you need
 r: You pay for everything that you send.
-j: And an agent sends it again in every round.
-p: So pack a small suitcase. Your back will be happy too! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: And the next message sends it all again.
+p: So pack a small suitcase. Your back will be happy, too! {hop thing}
+- On the page, a helper makes four rounds. Guess how heavy the suitcase is then!
 `);
