@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How OmniRetail Data went from a 6:00 AM cron crash, a retry that doubled a day of sales and a silent schema break to an idempotent ELT lakehouse, covering ETL vs ELT, batch, micro-batch and streaming triggers, the rules for bronze, silver and gold, Kimball star schemas, SCD types 1, 2 and 3 with worked rows, and the MERGE, replaceWhere, watermark and run-ID patterns that make retries safe.
 ---
 
-This chapter shows how to build pipelines that give numbers people can trust, every time. You'll learn when to transform data, how to layer it and how to make a retry harmless.
+Ask three people at OmniRetail how much the company sold last week. You get three different answers, and all three people are right. After this chapter, you can build a pipeline that gives one number, and gives the same number when it runs twice.
 
 ## Learning objectives
 
@@ -70,7 +70,7 @@ Key facts to remember:
 
 ## The 6:00 AM pipeline failure
 
-This story shows what goes wrong when nobody can safely run a job again. It gives a reason for every pattern later in the chapter.
+Four bad days, one after the other. Watch what the people do: everybody follows the rules, and it still gets worse.
 
 ### Week 1, Monday 06:00: the job that always finished
 
@@ -154,7 +154,13 @@ It would be easy to blame Rahul. Do not do it, and do not let anyone else do it.
 - **Rerun from step 1** was safe when the whole procedure was one transaction (all or nothing). It stopped being safe when someone split it into two, to stop the log growing too big.
 - **Everything in one stored procedure** was quick to change when only Rahul changed it.
 
-As the business grew, the system let each of these choices become dangerous. Nothing in the design made a pipeline safe to run again. Nothing kept the raw input, or checked the shape of new data. That is what you will fix.
+"The log was full every weekend," says Rahul. "So we split the transaction, and the log was fine."
+
+"And who wrote down that a rerun wasn't safe any more?" you ask.
+
+"Nobody asked." That's the honest answer, and it's the same in most companies.
+
+Nothing in the design made a pipeline safe to run again. Nothing kept the raw input, or checked the shape of new data. That is what you will fix.
 
 ```mermaid
 pie title Week 1 incidents by root cause
@@ -169,7 +175,7 @@ pie title Week 1 incidents by root cause
 
 ### What you write on the whiteboard
 
-On Friday you write five rules on the whiteboard in the data team's room. You will spend the next seven chapters making them true.
+On Friday you write five rules on the whiteboard in the data team's room. You will spend the next seven chapters making them true. For each rule, somebody in the room can name the day of this week when it was missing.
 
 1. **Keep everything you receive, exactly as you received it.** Storage is cheap. Asking a supplier to send it again may be impossible.
 2. **Every load must be safe to run twice.** If it is not, it is not finished.
@@ -208,7 +214,7 @@ flowchart LR
 
 ## Under the hood
 
-This section explains how the pieces work. It covers ETL and ELT, the three layers, data modelling and safe retries.
+First the order of the work, then the three layers, then the part that saves your nights: the safe retry.
 
 > [!IMPORTANT]
 > A load is idempotent when running it twice gives the same result as once. Every load on this platform needs that.
@@ -238,7 +244,9 @@ So the order changed to **ELT**: extract, **load raw**, then transform inside th
 
 You keep a sample of every delivery. If you change the recipe, you can cut the whole season's carrots again.
 
-This example has a limit. Carrots go bad. Raw data does not, but it brings a risk. If you keep every raw file, you also keep every raw email address and card token in it. That is a governance (data rules) cost, covered next.
+"So we keep every carrot?" asks Rekha, who looks after privacy. "Also the ones with an email address on them?"
+
+Here the kitchen stops helping. Carrots go bad. Raw data does not, but it brings a risk. If you keep every raw file, you also keep every raw email address and card token in it. That is a governance (data rules) cost, covered next.
 
 ```mermaid
 flowchart TB
@@ -301,7 +309,7 @@ It takes a few hours of compute and no phone call to the supplier. You also get 
 
 **Streaming** is a rider who leaves as soon as each letter arrives. All three take the same letters to the same address. What changes is how fresh each letter is, and how many vans you pay for.
 
-This example has a limit. A post van does not need to know what it delivered yesterday. A Spark query does. That is what its checkpoint is for. It is also why you can change triggers later without losing or repeating data.
+But a post van does not need to know what it delivered yesterday. A Spark query does. That is what its checkpoint is for. It is also why you can change triggers later without losing or repeating data.
 
 The key point for a data engineer: in Spark Structured Streaming, **these are the same program with a different trigger**. The query reads from a source. A checkpoint remembers what it has processed. Then it writes to a target (called a sink). The trigger decides *when* it wakes up:
 
@@ -461,9 +469,7 @@ At OmniRetail, you set the names for the rest of the track:
 
 **An everyday example:** a police evidence room. Each item is bagged as it was found. A label says who brought it in and when.
 
-It is never changed; detectives work on copies. This example has a limit. The police keep items as long as the case needs.
-
-Bronze must also delete personal data when the law requires it. So "never changed" has one controlled exception.
+It is never changed; detectives work on copies. But the police may keep an item as long as the case needs it. Bronze must delete personal data when the law requires it. So "never changed" has one controlled exception.
 
 Bronze has one job: **prove what you received**. An auditor, a government regulator or an angry supplier may ask "what did you get on the night of the 14th?". Bronze gives the exact answer.
 
@@ -486,8 +492,6 @@ The rules for bronze:
 4. **Accept any shape, and save the extra fields.** Bronze takes whatever arrives. Auto Loader's **rescued data column** keeps fields that do not match the expected schema. So Tuesday's `loyalty_points` column would have been kept, shown and reported with an alert. It would not have moved into `discount`.
 5. **Keep it for a long time.** Keep bronze as long as you might need to replay. At OmniRetail that is seven years for sales (a finance rule). Old files go to cheaper "cold" storage.
 6. **Limit access.** Bronze holds raw personal data. Only a few people need to read it.
-5. **Long retention.** Keep bronze for as long as you might need to replay. At OmniRetail that's seven years for sales (a finance rule), with cold storage tiers for old files.
-6. **Restricted access.** Bronze contains raw personal data. Few people need to read it.
 
 **A worked example: Tuesday again, with bronze.** Assume the file has a header row. After week 1, OmniRetail made this a condition for new suppliers. The supplier's new file arrives with this header: `…, discount_amount, loyalty_points, tax_amount, …`.
 
@@ -508,9 +512,9 @@ An alert starts on the first `_rescued_data` that is not empty. Nothing moves an
 
 **In plain English:** silver turns raw rows into one clean version of each business thing, with correct types and no copies. It keeps history where history matters. Everyone else builds on this layer.
 
-**An everyday example:** a hospital's patient record, made from doctor's letters, lab results and ward notes. Each patient appears once, with one date format and a history of changes, however many forms arrived. This example has a limit.
+**An everyday example:** a hospital's patient record, made from doctor's letters, lab results and ward notes. Each patient appears once, with one date format and a history of changes, however many forms arrived.
 
-A records clerk can phone the ward to check an unclear entry. Silver cannot ask. It sets the row aside and lets a person decide.
+But a records clerk can phone the ward to check an unclear entry. Silver cannot ask. It sets the row aside and lets a person decide.
 
 Silver is where data becomes trustworthy. Each silver table is about **one business thing** (an order, an order line, a customer, a product, a store). It has a stated level of detail, clean types and no copies.
 
@@ -540,9 +544,7 @@ Silver keeps the row with the later `modified_at`, whichever arrived first. It M
 
 **An everyday example:** a menu. Every dish has one written recipe, and the kitchen makes it the same way every time. Nobody invents a new house curry for table six.
 
-This example has a limit. A menu can offer two versions of a dish. Gold should not offer two "revenues".
-
-If finance and e-commerce need different measures, give them different names.
+A menu may offer two versions of a dish. Gold should not offer two "revenues". If finance and e-commerce need different measures, give them different names.
 
 Gold is built for people and programs that ask questions. Its rules:
 
@@ -586,13 +588,11 @@ Three numbers can still exist. They just cannot all be called "revenue". (The fi
 - *facts*: things that happened, with numbers;
 - *dimensions*: the who, what, where and when that describe them.
 
-The grain says exactly what one fact row means. If the grain is wrong, every total is wrong.
+The grain says exactly what one fact row means. If the grain is wrong, every total is wrong. For example, an order has one delivery fee and three lines. Copy the fee onto each line, and you've counted it three times.
 
 **An everyday example:** a shop receipt. Each line is a fact: one product, a quantity, a price. The top part (store, date, cashier, loyalty card) gives the details: these are the dimensions.
 
-This example has a limit. A receipt prints its details once. A star schema also stores them once, but links every line to them by a key.
-
-So a store's region can change without printing old receipts again. SCD Type 2 handles this.
+On paper, the store's address stays on the receipt for ever. A star schema stores the details once, and links every line to them by a key. So a store's region can change without printing old receipts again. SCD Type 2 handles this.
 
 Ralph Kimball's dimensional modelling (this way of designing tables) is older than the tools it was first used with, and still works. It matches how people ask questions: "how much (a measure) of what, where, when and for whom (the details)?"
 
@@ -703,7 +703,7 @@ The grain sentence, "one row per order line", helps you see the mistake before r
 - Type 2 is like getting a new passport after changing your name. The old one is cancelled but kept, and old visas still point to it.
 - Type 3 is like the "previous name" box on a form.
 
-This example has a limit. A passport office decides one rule for everyone. You decide for each *column*, so one dimension usually mixes types.
+A passport office has one rule for everyone. You decide for each *column*, so one dimension usually mixes types.
 
 Customers move, products change category, stores move to another region. A **slowly changing dimension (SCD)** is a rule for what happens to history when such a detail changes. Kimball numbers them from 0 to 7. Three of them cover almost every real case.
 
@@ -791,9 +791,13 @@ You will see **Data Vault** in large companies, banks and insurers. It designs t
 
 Hub keys are usually hashes. It handles many changing sources well without redesign, and it is fully auditable. The cost is many more tables and joins.
 
-So teams usually build Kimball stars on top of it for reports. Data Vault 2.1 is current, according to the Data Vault Alliance. OmniRetail does not need it.
+So teams usually build Kimball stars on top of it for reports. Data Vault 2.1 is current, according to the Data Vault Alliance.
 
-It has four main sources, and a strong silver layer does the same job with fewer parts.
+"A vault!" says Vikram. "That sounds safe. Do we need one?"
+
+"We have four main sources," says Nisha. "A strong silver layer does the same job with fewer parts. Ask me again when we've bought ten other shops."
+
+So OmniRetail does not use it.
 
 > **Boundary check:** Data Vault is not made for reports. Nobody should connect a dashboard to hubs and satellites. Every report needs a star or a flat table built on top. If you choose Data Vault, plan the cost of that second layer from the first day.
 
@@ -803,7 +807,7 @@ It has four main sources, and a strong silver layer does the same job with fewer
 
 **An everyday example:** a light switch is idempotent. Pressing "on" twice leaves the light on. A doorbell is not: pressing it twice rings it twice. Rahul's `INSERT INTO rpt.DailySales` was a doorbell.
 
-This example has a limit. A light switch has one state. A pipeline has two kinds: the target table, and its records of progress (watermarks, run logs, checkpoints). Both must be the same after a rerun.
+But a light switch has only one state. A pipeline has two kinds: the target table, and its records of progress (watermarks, run logs, checkpoints). Both must be the same after a rerun.
 
 **An idempotent pipeline gives the same final result whether it runs once or many times for the same input.** You need this. In any real platform, runs *will* be repeated:
 
@@ -1011,7 +1015,7 @@ stateDiagram-v2
 
 **An everyday example:** a delivery with a reference number. The delivery person may come twice if nobody signed the first time. But the warehouse records the parcel only once, because that number is already recorded.
 
-This example has a limit. A delivery person usually knows that they delivered. A network sender often does not know. So copies are not rare; they are normal.
+But a delivery person usually knows that they delivered. A network sender often does not know. For example, the sales file arrives, and only the reply "received" gets lost. The sender can't see the difference, so the file comes again. So copies are not rare; they are normal.
 
 People say "exactly-once" to mean three different things. Across systems, only one of them is possible.
 
@@ -1063,6 +1067,12 @@ gantt
 
 *The times are illustrative. The new path finishes before 03:00 and leaves three spare hours for a retry, which is now safe.*
 
+On the last Friday of the month, Rahul starts Sunday's job a second time, on purpose. Anita watches her dashboard. Nothing moves.
+
+"Is it broken?" she asks.
+
+"No," says Rahul. "That's the new feature."
+
 The changes, most important first:
 
 1. Every source arrives in **bronze** first, as received, with metadata columns. The supplier's CSV files are kept for seven years.
@@ -1074,11 +1084,15 @@ The changes, most important first:
 
 ## Boundaries, trade-offs and anti-patterns
 
-Every pattern has a cost. This section helps you decide when these patterns are worth it and when they're extra work.
+Every pattern has a cost. Here you decide when it's worth the money, and when it's only extra work.
 
 ### When to use it
 
 **In plain English:** the patterns in this chapter are worth it when data comes from several places, is used by several people, and may need to be rebuilt. When none of that is true, they are extra work.
+
+"So from now on, everything gets three layers?" asks Rahul.
+
+"Ask two questions first," you say. "Who else reads it? And would you ever need to build it again?" If the answers are "nobody" and "no", one table is enough. For example, marketplace sales have many readers and a bad week behind them. They get all three layers.
 
 - **ELT into a lakehouse** when you have more than one source, more than one reader, or any chance that you must replay history. That is almost every reporting platform.
 - **Medallion layers** when several teams build on the same data, when auditors need to see raw proof, or when source quality is uneven. The layers let each team trust the layer below.
@@ -1088,7 +1102,7 @@ Every pattern has a cost. This section helps you decide when these patterns are 
 
 **A worked example: the HR staff-count report.** In month 2 the HR team asks for a monthly report of the number of staff. It comes from one clean HR system, and four people read it.
 
-There is one source, one reader and no need for replay. So you build a single tested view over a mirrored table, updated each month, with no bronze, silver and gold of its own. The marketplace feeds are different: uneven quality, many readers and a history of surprises.
+There is one source, one report and no need for replay. So you build a single tested view over a mirrored table, updated each month, with no bronze, silver and gold of its own. The marketplace feeds are different: uneven quality, many readers and a history of surprises.
 
 They get the full medallion design. It is the same platform with two depths, and each has a reason.
 
@@ -1104,7 +1118,7 @@ They get the full medallion design. It is the same platform with two depths, and
 
 ### Hard boundaries and costs
 
-- **Bronze storage grows for ever.** Use lifecycle management (automatic rules) to move old bronze files to cool or cold storage tiers (cheaper storage). Set retention rules for each source. Requests to delete personal data must still reach bronze (Chapter 8).
+- **Bronze storage grows for ever.** For example, the supplier's 90 days, sent twice, stay there twice. Use lifecycle management (automatic rules) to move old bronze files to cool or cold storage tiers (cheaper storage). Set retention rules for each source. Requests to delete personal data must still reach bronze (Chapter 8).
 - **Delta time travel has limits.** `VACUUM` removes files older than the retention period (7 days by default, `delta.deletedFileRetentionDuration`). The log is kept for 30 days by default. Do not tell auditors "we can see any past version" unless you have set these on purpose.
 - **MERGE costs more as the target grows.** A MERGE must find matching rows. Without clustering on the merge key, it may read the whole table. Liquid clustering on the key (Chapter 5) and conditions that limit the read (`t.sale_date >= ...`) keep the cost under control.
 - **`replaceWhere` must match exactly.** If the condition covers more than the data you wrote, you delete rows that you did not replace. If it covers less, Delta rejects the write (good). Test the condition.
@@ -1126,7 +1140,7 @@ They get the full medallion design. It is the same platform with two depths, and
 
 ## Tool and architecture showdown
 
-These tables compare your choices side by side. Start with the question you have, then read that row.
+Six choices, six tables. Start with the question that you have today, and read only that row.
 
 ### ETL, ELT or EtLT?
 
@@ -1140,6 +1154,18 @@ These tables compare your choices side by side. Start with the question you have
 
 ### Which trigger?
 
+"Real time, please," says Anita. "Every second."
+
+"When do you look at it?" you ask.
+
+"At 6:30."
+
+"And after that?"
+
+"The next day at 6:30." She laughs. "All right. Once a night."
+
+Don't ask people how fresh the data should be. Ask when they act on it, and then find that row.
+
 | Need | Trigger | Why |
 |---|---|---|
 | Daily report, data by 06:30 | `availableNow`, scheduled | Only new data, uses checkpoints, no idle compute |
@@ -1149,6 +1175,8 @@ These tables compare your choices side by side. Start with the question you have
 | One-time backfill of 90 days | Batch read of bronze with `replaceWhere` for each day | Replays history; safe to repeat for each slice |
 
 ### Which idempotency pattern?
+
+Ask first what the job owns. A whole day? Then replace the day. Only some rows, in any order? Then merge them. For example, Sunday's sales are a slice. A customer who changes the home store is one row.
 
 | Situation | Pattern | Watch for |
 |---|---|---|
@@ -1614,7 +1642,7 @@ Chapter 3 ([de-adf-orchestration](#de-adf-orchestration)) covers how ADF, Fabric
 
 ## War stories
 
-These short stories show how real pipelines fail. Each one ends with a lesson.
+Three teams, three quiet mistakes. In each story, try to find the wrong step before you read the lesson.
 
 > **War story:** *Black Friday counted twice.* A shop's nightly job added each sales channel in separate steps. On its busiest night the cluster was taken away between two steps. The scheduler ran the whole job again. The morning report showed store sales twice. The CFO (finance chief) said the number on a call with investors before anyone noticed. **Lesson:** atomic writes are not enough if a job has several of them. Make the retry and the save the same size: one `replaceWhere` for each slice, or MERGE on a business key.
 

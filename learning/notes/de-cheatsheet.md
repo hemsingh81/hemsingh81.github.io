@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: One page to keep open in design reviews, incidents and interviews, with choosers for ETL vs ELT, ingestion, ADF activities and triggers, orchestrators and platforms, the four Spark killers, Delta commands, streaming guarantees, vector sync, data contracts, quality checks, FinOps levers, the 2026 names table and rules of thumb.
 ---
 
-This page puts the main data engineering decisions in one place. Use it when you know the topic and need to choose quickly.
+It's late, your dinner is getting cold, and a message arrives: "The load broke in the middle. Can I just run it again?" You know that you've read the answer somewhere. It's here. With this page open, you can choose quickly and go back to your dinner.
 
 ## Learning objectives
 
@@ -77,6 +77,8 @@ On a lakehouse, ELT is the normal choice:
 - compute (servers) can grow and shrink;
 - you keep the raw copy, so you can fix every mistake.
 
+For example, a discount was calculated wrongly for a month. With ELT, you correct the code and build silver again from bronze. With ETL, you first ask the source if it still has last month.
+
 | Question | ETL | ELT |
 |---|---|---|
 | Where does transformation run? | In a separate engine before the target: SSIS, ADF Mapping Data Flows, a Python script | Inside the platform: Spark, SQL warehouse, dbt, Lakeflow pipelines |
@@ -101,6 +103,8 @@ flowchart LR
 
 ### Batch or streaming
 
+Ask what somebody does with the fresher number. For example, finance reads yesterday's sales once, in the morning. One run at night is enough.
+
 | Question | Batch | Micro-batch streaming | Real-time streaming |
 |---|---|---|---|
 | Typical latency | Hours | Seconds to minutes | Milliseconds |
@@ -113,6 +117,8 @@ A rule that OmniRetail adopted: **write the pipeline as a stream, schedule it as
 > 🔗 **Deep dive:** The general choice between batch and streaming is in [System Design Ch 10 · Part C: batch versus stream processing](#sd-data-pipelines/h-part-c-batch-versus-stream-processing). This page adds the Spark triggers and their costs.
 
 ## Medallion layer rules
+
+Follow one order line. Bronze keeps it exactly as it arrived. Silver keeps one clean copy. Gold counts it in the sales of its day.
 
 | Rule | Bronze | Silver | Gold |
 |---|---|---|---|
@@ -146,7 +152,7 @@ stateDiagram-v2
 
 ## Idempotency patterns
 
-A load is **idempotent** when running it twice gives the same result as running it once. Every OmniRetail load uses at least one of these:
+A load is **idempotent** when running it twice gives the same result as running it once. For example, Sunday's load breaks halfway. The second run replaces Sunday; it doesn't add Sunday again. Every OmniRetail load uses at least one of these:
 
 | Pattern | How it works | Use it for | The risk |
 |---|---|---|---|
@@ -232,7 +238,7 @@ Then the watermark only saves work. Correct results no longer depend on it. A re
 
 ## Watermark vs CDC vs Change Tracking
 
-There are three ways to read only what changed in an operational (live app) database. The most important difference: **a watermark cannot see a row that is gone.**
+There are three ways to read only what changed in an operational (live app) database. The most important difference: **a watermark cannot see a row that is gone.** For example, the shop deletes a cancelled order. The query asks for newer rows, and a deleted row can't answer.
 
 | Question | High-watermark query | Change Tracking (Azure SQL, SQL Server) | CDC (Azure SQL and SQL Server CDC, PostgreSQL logical replication) |
 |---|---|---|---|
@@ -320,6 +326,8 @@ Azure Data Factory (ADF) is still supported and documented. Microsoft recommends
 
 ### Triggers
 
+Read the last column first. For example, a storage event can fire while the ERP export is still half uploaded.
+
 | Trigger | Fires | Backfill? | Use it for | Trap |
 |---|---|---|---|---|
 | **Schedule** | At set clock times | No | Most nightly and hourly jobs | Runs overlap if one run takes longer than the gap between runs |
@@ -369,6 +377,8 @@ flowchart LR
 | SSIS integration runtime | No equivalent yet | Keep SSIS packages on ADF until there is one |
 
 ## Orchestrator chooser
+
+Start with the row "Weak at". For example, Lakeflow Jobs is at home inside Databricks. A chain of steps in five other systems isn't its job.
 
 | | **ADF** | **Fabric Data Factory** | **Databricks Lakeflow Jobs** | **Airflow 3** | **Dagster** |
 |---|---|---|---|---|---|
@@ -473,7 +483,7 @@ For a total instead of a join: add the salt, make partial totals, then total aga
 
 ## Delta commands
 
-These are the commands that OmniRetail runs, what they do and when not to run them. The syntax is Databricks SQL on Unity Catalog managed tables. Open-source Delta supports most of it. The differences are noted.
+These are the commands that OmniRetail runs. Read the column "Don't" before you paste anything. The syntax is Databricks SQL on Unity Catalog managed tables. Open-source Delta supports most of it. The differences are noted.
 
 | Command | What it does | Use it when | Don't |
 |---|---|---|---|
@@ -522,7 +532,7 @@ Time travel needs two things:
 - the **log entry** for the version;
 - the **data files** that the entry points to.
 
-They have separate retention settings, and VACUUM deletes the files. So time travel works only for the shorter of the two periods.
+They have separate retention settings, and VACUUM deletes the files. So time travel works only for the shorter of the two periods. For example, with the default settings, an auditor who comes after 20 days finds the version in the log, but no files.
 
 ```mermaid
 gantt
@@ -551,7 +561,7 @@ gantt
 
 ## Streaming semantics
 
-A delivery promise applies to one hop (one step between two systems), not to the whole pipeline. A pipeline is only as strong as its weakest hop, unless you make that hop idempotent.
+A delivery promise applies to one hop (one step between two systems), not to the whole pipeline. A pipeline is only as strong as its weakest hop, unless you make that hop idempotent. For example, Event Hubs may deliver the same order twice. So the next step must recognise its id.
 
 | Hop | Guarantee | What you do about it |
 |---|---|---|
@@ -598,7 +608,7 @@ sequenceDiagram
 
 ## Platform chooser: Databricks vs Snowflake vs Fabric
 
-All three can run OmniRetail's warehouse. They differ in where the data lives, how you buy compute and who the platform is built for. The Snowflake details below are general and may not be exact: check the current Snowflake docs.
+All three can run OmniRetail's warehouse. They differ in where the data lives, how you buy compute and who the platform is built for. For example, a team that writes only SQL looks at Snowflake first. A team that trains models on the same data looks at Databricks first. The Snowflake details below are general and may not be exact: check the current Snowflake docs.
 
 | Question | Azure Databricks | Snowflake on Azure | Microsoft Fabric |
 |---|---|---|---|
@@ -651,7 +661,7 @@ Nikhil's chatbot used `products-v1` in Azure AI Search. Since month 6 it uses `p
 | **Pull indexer with integrated vectorization** | Azure AI Search indexer reads the source and calls an embedding skill | Simpler setups with supported sources | You need custom change logic or complex deletes; check the current change- and deletion-detection options |
 | **Blue-green index versions** | Build `products-v2` next to `products-v1`, check it, switch the app, remove v1 | Changing the embedding model, dimensions, chunking (text cutting) or analysers | You try to upgrade the old index: you cannot upgrade between embedding models, so every vector must be made again |
 
-The rule that fixed the old prices: **price is not meaning.** Do not put fast-changing facts, such as price and stock, into the text you embed. Store them as fields that you can filter and read, and update them with a merge. Then a price change costs one small index update, not an embedding call.
+The rule that fixed the old prices: **price is not meaning.** Do not put fast-changing facts, such as price and stock, into the text you embed. Store them as fields that you can filter and read, and update them with a merge. Then a price change costs one small index update, not an embedding call. For example, a tent is on offer this weekend. One field changes, and its description stays as it is.
 
 ```mermaid
 flowchart TD
@@ -730,6 +740,8 @@ slaProperties:
 
 ## Quality check types
 
+One check is never enough. For example, all rows can be there, with good keys, and every price can still be wrong.
+
 | Check | Question it answers | Example at OmniRetail | Where it runs |
 |---|---|---|---|
 | **Schema** | Did the shape change? | A new column in the middle of the orders export | Bronze landing; contract validation in CI |
@@ -776,11 +788,11 @@ flowchart LR
   g3 -.->|"totals disagree"| stop
 ```
 
-> **War story:** In month 7 the e-commerce team changed the price field from dollars to cents. They meant no harm. Every row was valid: a positive number, not null, the right type. Only a distribution check would have seen that the average price was now a hundred times bigger. OmniRetail did not have one yet. [Chapter 8](#de-quality-governance) shows the contract change that would have caught it in the source team's pull request (code review).
+> **War story:** In month 7 the pricing team changed the price field from dollars to cents. They meant no harm. Every row was valid: a positive number, not null, the right type. Only a distribution check would have seen that the average price was now a hundred times bigger. OmniRetail did not have one yet. [Chapter 8](#de-quality-governance) shows the contract change that would have caught it in the source team's pull request (code review).
 
 ## FinOps levers
 
-These are the actions that reduced OmniRetail's **$60K/month** bill, roughly from least work to most. Savings depend completely on your workload. So this table does not promise any percentage.
+These are the actions that reduced OmniRetail's **$60K/month** bill, roughly from least work to most. Start at the top: a warehouse that nobody uses is the easiest thing to switch off. Savings depend completely on your workload. So this table does not promise any percentage.
 
 | Lever | What to do | Platform notes |
 |---|---|---|

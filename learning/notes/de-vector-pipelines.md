@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Why a nightly "re-embed everything" job quotes yesterday's prices, wastes tokens and keeps deleted products alive. Then how to replace it with an AI ingestion pipeline that handles only changes, using CDC, content hashing, tombstones and versioning, embedding spread across Azure Databricks with per-worker rate limiting, idempotent upserts and deletes into Azure AI Search and pgvector, freshness SLAs, reconciliation jobs and a zero-downtime migration from products-v1 to products-v2.
 ---
 
-This chapter shows how to keep an AI search index in step with your real data. Without this, a chatbot can quote old prices or suggest products that are gone.
+"The TrailMax is a great tent for two, and it's only $189!" says the chatbot. The answer is friendly and quick. It's also yesterday's price, and the customer has the shop page open next to it.
+
+After this chapter, you can keep an AI search index in step with your real data: new prices in minutes, deleted products really gone, and no work for text that didn't change.
 
 ## Learning objectives
 
@@ -76,7 +78,7 @@ Key facts to remember (as of December 2026):
 
 ## The 6:00 AM pipeline failure
 
-This story shows a chatbot giving old answers. It explains why a bigger quota doesn't solve the problem.
+Two screenshots start this story. The first idea for a repair sounds sensible. Watch how little it would change.
 
 ### Month 6, Monday 6:00 AM: the price check
 
@@ -179,12 +181,16 @@ pie title What Sunday's 840 million embedding tokens were spent on
 
 ### Why "a bigger quota" is the wrong fix
 
-The easy idea is to ask for more quota and a bigger cluster. Seema does the maths first. If you double the quota:
+"Can't we ask for more quota?" says Nikhil. "And a bigger cluster?"
+
+"I did the maths," says Seema. If you double the quota:
 
 - the run takes half the hours,
 - the bill stays the same,
 - the index is still up to a day old,
 - the ghost tent stays.
+
+"So we'd be wrong twice as fast," says Nikhil.
 
 The right question is the one you asked about `gold.fact_sales` in [Chapter 1](#de-elt-medallion): **what changed since last time, and what is the smallest correct action for each change?**
 
@@ -221,7 +227,7 @@ flowchart LR
 
 ## Under the hood
 
-This section follows a change from the source database to the search index. It covers hashing, deletes, versions and cost.
+Follow one change from the source database to the search index. On the way, it meets a fingerprint, a note about a delete, a version number and a bill.
 
 > [!IMPORTANT]
 > Deletes must be explicit. An upload only adds or overwrites what you send, so removed products stay in the index.
@@ -248,7 +254,11 @@ Where this comparison fails: a shop label is simply right or wrong. An index doc
 
 In data terms, the index is a **materialised view** (a saved query result). Building it calls an embedding model, which is slow, rate-limited and billed per token. Every design choice in this chapter comes from that fact.
 
-You would never rebuild a 2.4-million-row Delta table to change 6,800 prices. Do not rebuild an index that way either.
+"Would you rebuild a Delta table with 2.4 million rows to change 6,800 prices?" asks Nisha.
+
+"Of course not," says Nikhil.
+
+"Then we shouldn't do it to an index either."
 
 ```mermaid
 flowchart LR
@@ -291,7 +301,7 @@ You already built change capture in [Chapter 2](#de-oltp-ingestion):
 
 Whichever method you chose, CDC events land in bronze and are merged into silver tables. How log-based capture and replication slots work inside is in [Step 4: change capture and replication](#db-cloud-migrations/h-step-4-change-capture-and-replication) in the Databases track. This chapter starts one step later.
 
-The vector pipeline must **not** read CDC from the source databases a second time. Suresh was clear: one reader per log, owned by the data platform. A second replication slot "just for the AI team" doubles the load.
+The vector pipeline must **not** read CDC from the source databases a second time. "One reader per log, and the data platform owns it," says Suresh. "A second replication slot just for the AI team doubles the load."
 
 In PostgreSQL, it also makes the database keep more WAL if that reader falls behind. So the vector pipeline reads **silver's Delta Change Data Feed (CDF)**.
 
@@ -396,7 +406,7 @@ Step 4 matters a lot. The same warranty paragraph is on about 31,000 products. A
 
 #### Stable chunk IDs
 
-A **chunk ID** says *which* stored hash to compare with. IDs based on position (`10452-0`, `10452-1`...) move when you add a paragraph at the top. Then every comparison fails.
+A **chunk ID** says *which* stored hash to compare with. IDs based on position (`10452-0`, `10452-1`...) move when you add a paragraph at the top. Then every comparison fails. For example, the old chunk 0 is now chunk 1, and the job compares it with a different text.
 
 Base IDs on structure instead: product, section and number **within the section**, such as `10452-description-0`. AI Search keys allow only letters, digits, underscores, dashes and equals signs. Encode anything else with base64url.
 
@@ -582,7 +592,11 @@ So 88519's older text and vector replace 88530's, until the next change or the n
 
 **An everyday example:** a warehouse's stock book. The shelves hold the goods. But you do not count the shelves to know what you own. You read the book, and sometimes walk the shelves to check the book is right.
 
-This record needs a home, and it should not be the vector store. Vector stores are good at finding the nearest matches. They are bad as a source of truth: they limit how far you can page through results, updates take a moment to appear, and they cannot join tables.
+"Why another table?" asks Nikhil. "The index knows what's in it."
+
+"Then ask it for every document that has no product any more," says Nisha. "It's good at finding the nearest match, not at making a full list."
+
+Vector stores are bad as a source of truth: they limit how far you can page through results, updates take a moment to appear, and they cannot join tables.
 
 The registry is a small Delta table in Unity Catalog, `omni.vector.chunk_registry`, with one row per chunk per index. It comes with an embedding cache and a pipeline state table.
 
@@ -682,7 +696,9 @@ OmniRetail sizes them like this:
 - With an illustrative 1,000,000 TPM (tokens per minute) and 16 tasks, each gets **50,000 TPM**. That is about 833 tokens a second. So a batch of 22,400 tokens waits about 27 seconds.
 - Count with the model's tokenizer (`cl100k_base` in `tiktoken` for text-embedding-3). Guesses from character counts are wrong for text full of numbers and units.
 
-Buckets stop most 429s, not all. Other clients share the quota, and your counts are estimates. On a 429 the worker must:
+"So we'll never see a 429 again?" asks Nikhil.
+
+"Fewer," says Nisha. "Other clients share this quota, and our counts are only estimates." On a 429 the worker must:
 
 - **Follow the server's hint.** Azure OpenAI sends `retry-after-ms` or `retry-after` headers when it throttles. Wait at least that long.
 - **Back off exponentially with full jitter**: wait a random time between zero and `base x 2^attempt`, at most 60 seconds. Then tasks throttled together do not retry together.
@@ -744,7 +760,9 @@ Read the quota from the deployment, or alert on how much of it you use.
 
 ### Cost maths
 
-You do not need prices to decide this. You need ratios. OmniRetail's illustrative numbers:
+"What does a token cost this month?" asks Nikhil.
+
+"For this decision, it doesn't matter," says Seema. "Look at the last column. One to 400." OmniRetail's illustrative numbers:
 
 | Quantity | Nightly full rebuild | Incremental, typical day | Ratio |
 |---|---|---|---|
@@ -892,9 +910,11 @@ At 14:00:05 the canary job sets the hidden product's price to 100.00. (The SQL a
 
 **In plain English:** now and then, compare the whole index with what it should contain, and fix the differences. Small errors build up in places the incremental logic never looks.
 
-Every incremental pipeline drifts (slowly gets things wrong). Causes include a 207 nobody handled, a failed registry update, a manual fix in the portal, or last month's chunker bug. Incremental logic only looks at what changed, so it never sees these.
+"We handle every change now," says Nikhil. "What's left to check?"
 
-You need a separate job that **compares the whole index with the whole truth** and repairs the difference.
+"The changes that nobody told you about," says Rekha.
+
+Every incremental pipeline drifts (slowly gets things wrong). Causes include a 207 nobody handled, a failed registry update, a manual fix in the portal, or last month's chunker bug. Incremental logic only looks at what changed, so it never sees these. You need a separate job that **compares the whole index with the whole truth** and repairs the difference.
 
 There are three levels of comparison, run at different times:
 
@@ -1041,7 +1061,7 @@ The catch-up phase replays the CDF from `V0` and embeds only those changed chunk
 
 ## Boundaries, trade-offs and anti-patterns
 
-This kind of pipeline takes work to build. This section shows when you need it and when you don't.
+This pipeline has many parts, and somebody must look after each one. Most small indexes don't need it.
 
 ### When to use it
 
@@ -1050,34 +1070,44 @@ Build a CDC-driven, hash-gated, reconciled vector pipeline when:
 - **The source changes during the day and stale answers cost money or trust.**
 - **A full rebuild takes longer than your freshness target**, or its tokens are their own line on the bill.
 - **Deletes have consequences:** recalls, legal takedowns and privacy erasure need a delete path you can prove.
-- **Several stores are fed from the same data**, with one set of versions.
+- **Several stores are fed from the same data**, with one set of versions. For example, products live in Azure AI Search and loyalty offers in pgvector.
 - **You expect to change models.** Every embedding model has a retirement date; a registry and cache make the change a planned backfill.
 
 ### When NOT to use it
 
-- **A small, slow-moving corpus.** Two thousand pages of HR policy that change twice a month do not need CDC, a registry and a canary. A scheduled full rebuild into a new index, followed by a switch, is simpler and always consistent. Nikhil's original notebook was right for the prototype.
+"The HR team wants a chatbot too," says Nikhil. "Shall I give them the same pipeline?"
+
+"How often do their rules change?" asks Nisha.
+
+"Twice a month."
+
+"Then build the index new each time, and go home early."
+
+- **A small, slow-moving corpus.** Two thousand pages of HR policy do not need CDC, a registry and a canary. A scheduled full rebuild into a new index, followed by a switch, is simpler and always consistent. Nikhil's original notebook was right for the prototype.
 - **Content that lives in files, not tables.** For documents in Blob Storage or SharePoint, AI Search indexers with integrated vectorization already detect changes and deletions. Parsing is covered in [Data ingestion and layout-aware parsing](#rag-ingestion).
-- **When the answer must be exact and current.** No index, however fresh, should be the source for a price or a balance. The same is true for a stock count at checkout or an order status. Use a tool call to the system of record. The index helps the model **find** the right product. The system of record says **what is true** right now.
-- **When retrieval quality is the real problem.** Bad answers from a fresh index need chunking, ranking or evaluation work, not pipelines.
+- **When the answer must be exact and current.** No index, however fresh, should be the source for a price or a balance. The same is true for a stock count at checkout or an order status. For example, for "Where is my parcel?", the bot asks the order system. Use a tool call to the system of record. The index helps the model **find** the right product. The system of record says **what is true** right now.
+- **When retrieval quality is the real problem.** Bad answers from a fresh index need chunking, ranking or evaluation work, not pipelines. For example, a customer asks for a warm sleeping bag and gets a raincoat, with a perfectly fresh price.
 
 ### Hard boundaries and costs
 
 - **No model upgrade in place.** A vector from one embedding model is meaningless next to a vector from another. Changing model, dimensions or even normalisation means a new index and a full re-embed of unique chunks. Plan it like a schema migration, with a budget.
-- **Embedding quota is shared and finite**, per region and subscription. Give backfills their own deployment.
+- **Embedding quota is shared and finite**, per region and subscription. Give backfills their own deployment. For example, a big backfill at noon can use up the tokens that today's new products need.
 - **AI Search has no conditional writes.** `merge` and `mergeOrUpload` apply in arrival order. Ordering and "only if newer" must be enforced by your pipeline and registry.
 - **Batches succeed per document.** HTTP 207 is normal. Code that does not read per-key statuses will lose writes silently.
 - **Index limits are tier-dependent.** These are the limits for new services in most regions, at the time of writing. They are 4,096 dimensions per vector field, and 1,000 documents and 16 MB per batch. Vector storage is capped per partition. Check the limits page.
 - **Index freshness is not instant.** After a successful push, new documents become searchable after a short delay, usually seconds, but nothing guarantees it. Do not build a test that queries immediately after a write and expects a hit; poll with a timeout, as the canary does.
 - **pgvector HNSW and churn.** Frequent updates to rows that carry vectors create dead tuples and HNSW maintenance work. Keep volatile columns out of vector tables and watch autovacuum on the vector table.
-- **Hashes only see text.** Hash what you embed; send metadata changes as merges.
+- **Hashes only see text.** Hash what you embed; send metadata changes as merges. For example, a tent that becomes `discontinued` keeps the same hash, because its text is the same.
 
 ## Tool and architecture showdown
 
-This section compares who moves the data and where the vectors live.
+Two questions decide most of it: who moves the data, and where do the vectors live?
 
 ### Push from your own pipeline vs pull with an indexer
 
-The first decision is who moves the data. Azure AI Search can **pull** from Azure SQL, Cosmos DB, Blob Storage, ADLS Gen2 and others with an **indexer**, running a skillset that chunks and embeds (integrated vectorization). Or your pipeline can **push** documents through the indexing API.
+"Does the index come and get the data, or do we bring it?" asks Vikram.
+
+"Both ways work," you say. Azure AI Search can **pull** from Azure SQL, Cosmos DB, Blob Storage, ADLS Gen2 and others with an **indexer**, running a skillset that chunks and embeds (integrated vectorization). Or your pipeline can **push** documents through the indexing API.
 
 | Question | Pull: indexer plus integrated vectorization | Push: Databricks pipeline |
 |---|---|---|
@@ -1092,6 +1122,8 @@ The first decision is who moves the data. Azure AI Search can **pull** from Azur
 OmniRetail uses **both**: pull for store policies and help articles in Blob Storage, push for the product catalogue and loyalty offers.
 
 ### Change detection options
+
+Read the second column first. An option that can't see a delete keeps the ghost tent alive.
 
 | Option | Catches deletes | Load on the source | Ordering | Best for |
 |---|---|---|---|---|
@@ -1724,7 +1756,7 @@ It sends the seconds taken to Log Analytics as `vector_freshness_seconds`. The a
 
 ## War stories
 
-These stories show how vector pipelines go wrong after they go live.
+The pipeline went live, and everybody relaxed. Then came these three surprises.
 
 > **War story:** *The recall that came back.* Two weeks after the new pipeline went live, the BaseCamp Lite tent came back into chatbot answers for about four minutes. A `products-v2` backfill task had started before the recall tombstone and finished late. The live job had deleted the tent's chunks. The backfill then pushed them again, and did not check the registry. **Lesson:** every writer to an index uses the same registry version check. This includes one-time backfills and repair jobs. No write path is too temporary to need it. A recall canary now runs every minute.
 

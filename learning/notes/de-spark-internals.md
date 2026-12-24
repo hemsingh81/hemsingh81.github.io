@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How Spark really runs your code on Azure Databricks (driver and executors, jobs, stages and tasks, lazy evaluation, narrow and wide transformations, the shuffle, Catalyst, Tungsten, Photon and Adaptive Query Execution), what changed in Spark 4.x, and how to find and fix the four Spark killers (skew, spill, OOM and small files) using the Spark UI, with PySpark fixes, broadcast thresholds and the choice between job, all-purpose and serverless compute.
 ---
 
-This chapter opens up Apache Spark so you can see why a job is slow or crashes. When you know how it splits work, you can fix the cause instead of buying bigger machines.
+Double the machines, and a job should need half the time. Some jobs need exactly as long as before, and only the bill is new. No machine is broken, and the code has no bug. After this page, you can open the Spark UI, find what such a job is waiting for, and fix that instead of buying more machines.
 
 ## Learning objectives
 
@@ -81,7 +81,7 @@ Key facts to remember:
 
 ## The 6:00 AM pipeline failure
 
-This story follows one task that ran far longer than all the others. It shows how to read the clues in the Spark UI.
+A job that worked well for two years stops on a Wednesday. The board meets at nine.
 
 ### Month 3, Wednesday 03:10: task 87 of 100
 
@@ -111,7 +111,11 @@ Spark tries the task again on another executor. It runs for another 40 minutes a
 
 ### 07:30: what the Spark UI showed
 
-You open the Spark UI for the failed run with **Nisha**, the platform lead. One table in the Stages tab shows what happened. These are the summary numbers for stage 14, which joins orders to stores:
+You open the Spark UI for the failed run with **Nisha**, the platform lead. In the Stages tab, you look at stage 14, which joins orders to stores.
+
+"The median looks healthy," you say. "Under two minutes."
+
+"The median always looks healthy," says Nisha. "Read the last column."
 
 | Metric | Min | 25th percentile | Median | 75th percentile | Max |
 |---|---|---|---|---|---|
@@ -239,7 +243,7 @@ When `daily_orders_enrichment` runs on Azure Databricks, there are three kinds o
 - **Executors** are Java processes (JVMs) on the worker machines. Each has a number of **cores** (task slots) and some memory. An executor runs tasks, keeps shuffle files and cached (saved for reuse) data, and reports to the driver.
 - **The cluster manager** (Databricks' own, on Azure VMs, virtual machines) starts and stops the machines. On **serverless** compute, Databricks manages all of this and you do not see the machines at all.
 
-Remember one important point about the head chef example: **the head chef also has hands**. Anything that pulls data *to the driver* (`collect()`, `toPandas()`, building a broadcast table) uses the driver's memory. If the driver runs out of memory, the whole application dies, not only one task.
+Remember one important point about the head chef example: **the head chef also has hands**. Anything that pulls data *to the driver* (`collect()`, `toPandas()`, building a broadcast table) uses the driver's memory. For example, you want to see five order lines and call `toPandas()` on the whole table. Then all the lines travel to the driver first. If the driver runs out of memory, the whole application dies, not only one task.
 
 ```mermaid
 flowchart LR
@@ -397,15 +401,21 @@ The filter "moved" because laziness let the optimiser see it. It moves only when
 
 **In plain English:** some steps can be done where the data already is. Others need rows from everywhere brought together. The second kind is the shuffle. It is where most of a job's time and most of its failures happen.
 
-A **narrow** transformation builds each output partition from **one** input partition: `filter`, `select`, `withColumn`, `map`. No data moves between executors. Spark chains these steps inside one stage.
+A **narrow** transformation builds each output partition from **one** input partition: `filter`, `select`, `withColumn`, `map`. No data moves between executors. For example, a filter on yesterday's date: each task goes through its own rows and drops the rest. It needs nobody. Spark chains these steps inside one stage.
 
-A **wide** transformation needs rows from **many** input partitions to build one output partition: `groupBy`, `join` (unless broadcast), `distinct`, `orderBy`, `repartition`, window functions with `partitionBy`. Spark must **shuffle**. Every task writes its rows into buckets (groups) by the hash of the key, on local disk.
+A **wide** transformation needs rows from **many** input partitions to build one output partition: `groupBy`, `join` (unless broadcast), `distinct`, `orderBy`, `repartition`, window functions with `partitionBy`. For example, for the revenue of `LDN-OXF`, all rows of that store must meet, and they sit in many files. So Spark must **shuffle**. Every task writes its rows into buckets (groups) by the hash of the key, on local disk.
 
 Then every task in the next stage collects its bucket from every executor.
 
 The shuffle is like the post room of a large office. Every desk sorts its letters into boxes by department. Then every department collects its letters from every desk.
 
-It works, but it is the slowest thing in the building. It writes to disk, crosses the network and starts a new stage. And if one department gets 38% of all the post, one person spends all night opening letters.
+It works, but it is the slowest thing in the building. It writes to disk, crosses the network and starts a new stage.
+
+"Then we hire more people for the post," says Vikram.
+
+"They'd go home early," says Nisha. "One department gets 38% of all the letters, and one person has to open them. The new people can only watch."
+
+"Can't they share the pile?" asks Vikram. That is the right question. Salting and the AQE skew join, both below, are two ways to do it.
 
 ```mermaid
 flowchart LR
@@ -565,7 +575,9 @@ What an architect should know:
 - Some features need it: predictive I/O and dynamic file pruning (skipping files during the run) in `MERGE`, `UPDATE` and `DELETE`.
 - In the Spark UI, Photon steps have names like `Photon...`. If a plan keeps leaving Photon around a UDF, remove that UDF.
 
-Photon makes skew **faster**, not **fixed**. A task holding 38% of the data is still one task on one core, however fast that core is.
+Seema has read about Photon too. "If it's so fast, does it repair task 87?"
+
+"It makes skew faster, not fixed," says Nisha. "A task holding 38% of the data is still one task on one core, however fast that core is."
 
 Fabric has a similar idea, the **Native Execution Engine** (Apache Gluten with Velox). It is available in Fabric Runtime 1.3 and 2.0, and you switch it with `spark.native.enabled`.
 
@@ -687,7 +699,9 @@ When a task's sort or hash table does not fit, Spark **spills**. It writes part 
 - **Spill (memory)**: the size in memory of what was spilled;
 - **Spill (disk)**: its smaller, compressed size on disk.
 
-A little spill is normal and harmless. Spill of gigabytes per task means the partitions are too big for each task's memory. The job now waits for the disk.
+"So spill is an error?" asks Rahul.
+
+"No, a little is normal and harmless," says Nisha. "But gigabytes per task mean that the partitions are too big for each task's memory. Then your job isn't calculating. It's waiting for the disk."
 
 Sometimes even spilling is not enough. This happens when one key's rows, a huge list or the build side of a hash table cannot be split. Then the task throws **OutOfMemoryError** and the executor dies. Spark tries the task again somewhere else, where it fails the same way.
 
@@ -798,17 +812,21 @@ Spark isn't the answer to every data problem. This section shows when to use it 
 
 Spark on Azure Databricks is the right tool when:
 
-- **The data is so big that you need many machines.** Terabytes of orders, joins between large tables, rebuilding all of history, backfills (loading past data).
+- **The data is so big that you need many machines.** Terabytes of orders, joins between large tables, rebuilding all of history, backfills (loading past data). For example, finance changes the rule for returns, and every old order must be calculated again.
 - **The work is more than SQL.** Preparing data for ML in Python, reading semi-structured data, complex history logic (SCD2), your own data quality checks.
 - **You want one engine for batch and streaming** over the same Delta tables, with Structured Streaming and Lakeflow pipelines.
 - **You need open table formats and governance (control) together**: Delta (and managed Iceberg) under Unity Catalog, which other engines can also read.
 
 ### When NOT to use it
 
+Anita has a table with the sales targets, 2 GB in all. "Put it on the big cluster," she says. "I want it fast."
+
+"The cluster needs minutes to start," says Rahul. "A SQL warehouse would be finished by then." It is the first point of this list:
+
 - **Small data.** A 2 GB table does not need a cluster. A SQL warehouse, DuckDB or a one-machine job starts faster and costs less. Spark 4.3 has optional fast paths for small data. They help, but a cluster is still not free.
 - **Very fast single lookups.** Spark answers analysis queries in seconds, not single-row lookups in milliseconds. Use Lakebase (managed Postgres, with tables synced from Unity Catalog), Azure SQL or Cosmos DB for that.
 - **Only reporting SQL.** Dashboards over gold tables belong on a SQL warehouse (Databricks SQL, Fabric Warehouse or Snowflake; [Chapter 6](#de-warehouse-showdown)). There Photon is always on, and the handling of many users is managed for you.
-- **Row-by-row business logic.** Calling an API for each row from a UDF turns a large parallel engine into a slow HTTP client that keeps retrying.
+- **Row-by-row business logic.** Calling an API for each row from a UDF turns a large parallel engine into a slow HTTP client that keeps retrying. For example, one web call per order line to ask for an exchange rate, although the rate is the same all day.
 
 ### Hard boundaries and costs
 
@@ -831,7 +849,11 @@ The four killers also cost money:
 - spill turns CPU time into disk time;
 - a retried OOM pays for the same failure again.
 
-Seema's month-5 bill ([Chapter 6](#de-warehouse-showdown)) starts here. There are general Azure ways to cut cost, such as Spot VMs for job clusters that can be stopped. Spot VMs are cheap machines that can be taken back. See [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero).
+Seema reads the first point twice. "Forty workers, and 39 of them had nothing to do?"
+
+"For most of three hours," you say. "And we paid for all forty."
+
+Her month-5 bill ([Chapter 6](#de-warehouse-showdown)) starts here. There are general Azure ways to cut cost, such as Spot VMs for job clusters that can be stopped. Spot VMs are cheap machines that can be taken back. See [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero).
 
 ### Anti-patterns OmniRetail retired
 
@@ -895,7 +917,7 @@ mindmap
 
 ### Join strategies and broadcast thresholds
 
-Spark has three main ways to do a join on equal keys. The choice decides whether skew can hurt you at all.
+Spark has three main ways to do a join on equal keys. The choice decides whether skew can hurt you at all. For example, with the first method, the 38% of `ONL-001` would have hurt nobody.
 
 | Strategy | How it works | Shuffles the big side? | Skew risk | When Spark picks it |
 |---|---|---|---|---|
@@ -937,7 +959,9 @@ OmniRetail's simple rule: **broadcast on purpose up to about 100 to 200 MB of si
 
 Selecting six columns made it 6 MB, and Spark broadcast it without being told.
 
-> **Limit check:** a broadcast saves a shuffle but uses driver and executor memory. It is the best join while the small side stays small. It is very dangerous once it grows. Every executor holds a full copy. So a 2 GB table on 40 executors is 80 GB of cluster memory before any work starts.
+Suresh likes this and wants more of it. "Then set the limit to 2 GB, and we never shuffle again."
+
+> **Limit check:** a broadcast saves a shuffle but uses driver and executor memory. It is the best join while the small side stays small. "Every executor holds a full copy," Nisha answers. "Your 2 GB on 40 executors are 80 GB of memory, before any work starts."
 
 ### Job compute vs all-purpose compute vs serverless
 
@@ -981,7 +1005,9 @@ Seema's question has a number behind it. Using the figures from the story:
 | Worker-hours | 40 × 3 = **120**, at the higher all-purpose rate | A small fraction of that, at the jobs rate |
 | Output | Nothing; yesterday's dashboard | `gold.fact_sales` by 03:30 |
 
-The saving did not come first from a lower rate. It came from fixing the job so it finishes, then running it on machines that exist only while it runs.
+"So serverless saved us the money," says Seema.
+
+"Not first," says Rahul. "The broken job would have failed there too." The saving did not come first from a lower rate. It came from fixing the job so it finishes, then running it on machines that exist only while it runs.
 
 > **Limit check:** serverless removes cluster management, not data problems. A skewed join on serverless is still one huge task. You just cannot see or tune the cluster under it.
 
@@ -1011,7 +1037,7 @@ This is why the chart puts it at the top right. Write down why it is an exceptio
 | Governance | Unity Catalog | OneLake catalog and OneLake security | Purview (governance retiring 2027-11-12) |
 | Status | Main choice for OmniRetail's lakehouse | A main product for Microsoft | Supported, but not getting new features; Microsoft calls Fabric strategic |
 
-Everything in this chapter about how Spark works applies to all three. They differ in the fast engine, the automatic table upkeep and the governance layer.
+"Do my people have to learn Spark three times?" asks Vikram. No. Everything in this chapter about how Spark works applies to all three. A hot key is a hot key everywhere. They differ in the fast engine, the automatic table upkeep and the governance layer.
 
 ## Production code and pipeline blueprints
 
@@ -1453,6 +1479,8 @@ The cluster policy is where the platform's standard settings live. It fixes `spa
 
 ### Production checklist
 
+"The first line alone would have saved our Wednesday," says Rahul. So the list belongs to every code review now, not to one person's memory.
+
 - [ ] AQE is on and a notebook cannot turn it off (cluster policy or serverless).
 - [ ] You have read the plan of every big join. Use broadcast where one side is small after removing columns. Check the size for any `broadcast()` hint.
 - [ ] You have measured how join and window keys are spread, and a hot key check runs every week.
@@ -1469,7 +1497,7 @@ The cluster policy is where the platform's standard settings live. It fixes `spa
 
 ## War stories
 
-These stories show how Spark jobs fail in real projects.
+In none of these three stories was a machine broken. Try to guess the cause before you reach the **Lesson**.
 
 > **War story:** *The guest who bought everything.* A shop company had a job that worked out how much each customer is worth over time. It joined orders to customers with a left join, so that no order was lost. One night it started failing with a single task that ran for an hour. The hot key was not a person. It was `NULL`. A change to checkout had stopped adding customer IDs to guest orders. Millions of rows with a null key all went to the same partition. Broadcasting did not help (the customer table was large), and salting nulls did not feel right. **Lesson:** a row with a null join key can never match. In an inner join you don't need those rows, so filter them out first. For a left join, handle them on a separate path and add them back with a union. Count nulls in join keys when you check for skew.
 

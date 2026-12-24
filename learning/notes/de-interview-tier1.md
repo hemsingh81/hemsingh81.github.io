@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Sixteen basic data engineering questions. They cover ETL vs ELT, batch vs streaming, the medallion layers, idempotent loads, MERGE, SCD types, star schemas, watermark loads, CDC, Azure Data Factory parts, integration runtimes, triggers, Parquet vs Delta, partitioning and data quality. Each has a short answer, a full OmniRetail answer, red flags and follow-up questions.
 ---
 
-This page holds the first set of data engineering interview questions. It covers the basics: ELT, the medallion layers, safe loads, data modelling and Azure Data Factory.
+"What is one row in this table?" It's an easy question, and the candidate says nothing for four seconds. The interviewer has already written something down. After this page, you can answer 16 basics like this one in one clear sentence. You can also say how each of them breaks in production.
 
 ## Learning objectives
 
@@ -43,7 +43,7 @@ Each question shows how a strong candidate explains how it works, the trap and t
 
 ### How answers are scored
 
-At this level, interviewers do not check if you can repeat documentation. They listen for five things:
+At this level, interviewers do not check if you can repeat documentation. They listen for five things. For example, almost everybody can say that gold comes after silver. The panel wants to hear what gold promises that silver doesn't.
 
 | What they score | What it sounds like when you get it right |
 |---|---|
@@ -387,6 +387,16 @@ sequenceDiagram
   Note over Fact: Sunday shows 8.2M dollars, the real figure is 4.1M
 ```
 
+This is where the interviewer tests if you understood the trap:
+
+> **Interviewer:** "The job failed at 06:00. So Sunday was empty, wasn't it?"
+>
+> **Candidate:** "I thought so too, at first. But the insert was already saved. Only the step after it failed."
+>
+> **Interviewer:** "And what did the rerun find?"
+>
+> **Candidate:** "A full Sunday. So it added a second one."
+
 The fix depends on the shape of the data:
 
 | Pattern | Use when | Delta or SQL tool |
@@ -677,7 +687,7 @@ Gold uses a star because the executive dashboard, Power BI and the analysts all 
 
 **Full answer:**
 
-The first step is always to **state the grain**: one row in `gold.fact_sales` is one **order line** (one product on one order). Everything else follows from that sentence.
+The first step is always to **state the grain**: one row in `gold.fact_sales` is one **order line** (one product on one order). For example, a customer buys a tent, a lamp and a pair of socks together. That's one order, and three rows. Everything else follows from that sentence.
 
 ```mermaid
 erDiagram
@@ -734,7 +744,6 @@ A star answers this with one fact and four small dimensions. Every report uses t
 
 **Red flags:**
 - No declared grain ("it's the sales table").
-- No stated grain ("it's the sales table").
 - Joining facts directly to facts.
 
 **Interviewer follow-up:** *Why not just give the analysts one big table?*
@@ -779,6 +788,12 @@ A quick test: if you would **add or average** it, it is probably a fact measure.
 | Product category, brand | Dimension attributes | You group by them |
 | Order number | **Degenerate dimension** | Lives on the fact, no table of its own |
 | Gross margin percentage | Non-additive | Compute from summed margin and summed sales, never sum the percentages |
+
+The stock row is the one that catches people:
+
+> **Interviewer:** "A store has 40 tents on Monday night and 40 on Tuesday night. How many tents is that?"
+>
+> **Candidate:** "40. They're the same tents. I can add stores, but I can't add nights."
 
 **Week 1, "what is revenue?"** The board report showed three numbers for the same week (illustrative):
 
@@ -1528,6 +1543,8 @@ Check totals and freshness before gold is published. Tools include Lakeflow pipe
 
 The comparison: airport security has more than one checkpoint. Check-in checks your ticket. Security checks what you carry. The gate checks you are on the right flight. A pipeline needs the same layers, and each catches a different kind of problem.
 
+"Good enough for its use" depends on the reader. For example, last night's stock count is fine for a weekly report. It isn't fine for a customer who asks the chatbot if the tent is there now.
+
 ```mermaid
 flowchart LR
   SRC["Sources"] --> B["bronze<br/>schema, volume, freshness"]
@@ -1600,6 +1617,8 @@ Any one of them would catch it. Together, it is almost impossible to miss.
 ---
 
 ## Rapid-fire round
+
+Cover the right column and answer aloud. For example, does "stock on hand is?" need more than one breath? Then go back to Q8.
 
 | Question | One-line answer |
 |---|---|

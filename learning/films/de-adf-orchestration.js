@@ -1,33 +1,37 @@
 LabFilm.kit("de-adf-orchestration", `
 # de-adf-orchestration | 🚨 | The smoke alarm / under the pillow
 @title 🚨 🛏️
-- The alarm was too loud at night. So somebody put it under a pillow. {hop 1}
-@stall
-r: The screen said: 1,400 coffee machines. In the warehouse, there were 300. {sign ☕ Screen 1,400, warehouse 300}
-j: So the screen was full of red lights?
-r: No. All 500 jobs were green. {sign 🟢 500 jobs, all green}
-p: Did your alarm see the smoke, and only write it in a notebook? {table 🚨📓}
-@map a 🎬 Data Factory > b 🚚 Copy > c 📊 Report ; b > +d 📓 Error list
-- Azure Data Factory starts jobs in the right order. Other machines copy the data. {a>b start}
-- One night, 19 copies failed. {no b} {cut b>c}
-- Each job wrote its error in a list. That worked, so the job said: success. {show d} {b>d error}
-- The report showed old numbers, and nobody was told. {sign 😴 Nobody was told}
+- The alarm was too loud at night. So now it lives under a pillow. {hop 1}
+@place 🟢 500 jobs | +🖥️ Screen: 1,400 | +📦 Really: 300
+- Monday morning. 500 jobs ran, and 500 ticks are green. {hop 1}
+- The screen says: 1,400 coffee machines in the warehouse. {show 2}
+- A manager counts them. 300! {show 3} {shake 3}
+@scene desk | Anita, head of BI ; Arjun, data architect
+Anita: Every light is green. Which one was supposed to be red? {sign 🟢 All green}
+Arjun: 19 of them. At 2:14, 19 copies failed. {sign 🔴 19 failed}
+Anita: So the system knew it. And it told nobody? {look anita}
+- Nobody says a word. {dark}
+@map a 🚚 Copy > b 📓 Error list > c 🟢 Success
+- The copy fails. The job writes the error in a list. {no a} {a>b error}
+- And the writing works! So the job says: success. {b>c it worked} {hot c}
+- Nobody reads that list at night. {sign 😴 Nobody reads it}
 @decide A copy fails at night | 🚚
-- Now you. The copy failed, and the error is in the list. What does the job say?
-A Success, the error is saved = Nobody reads that list at night. C is better: say that it failed.
-B Nothing, just try tomorrow = Then the shops work with old numbers all day. C is better: say that it failed.
+- Now you. The error is in the list. What should the job say?
+A Success, it's written down = Then everybody sleeps, and the shops order wrong things. C is better: say that it failed.
+B Nothing, just try tomorrow = Then the numbers are old all day. C is better: say that it failed.
 C* It failed = Good choice! Now the alarm can ring, and a person can help.
-@map a 🚚 Copy > b 📓 Error list > c ❌ Fail > d 🔔 Alarm
-- So first, write the error down. {a>b error}
-- Then fail on purpose. Now the alarm rings for the owner. {b>c fail} {c>d ring} {hot d}
-- And check how old the data is. Too old? Ring again. {sign ⏰ How old is the data?}
-@compare 🔔 It helps | 🧾 It costs
-- The team hears it before the shops do. {left You hear it early} {left Trust in green}
-- But somebody must get up at night. So each alarm needs an owner. {right Someone must get up} {right Each needs an owner}
-- And writing isn't repairing. {rule A failure in a list | is still a failure.}
-@lesson 🚨 | Write the error down. | Then say that it failed. | Take the pillow away
+@stall
+p: Mine rang for every toast. So I put it under the pillow. {table 🚨🍞}
+j: So it should ring less, and only for a real fire?
+@scene home night | Rahul, data engineer
+- Some weeks later, 2 in the morning. Rahul's phone rings. {alarm}
+Rahul: One copy has failed. Good! {hop rahul}
+- Good? Yes. Now he knows it five hours before the bosses open the page. {alarm off} {sign 🕑 5 hours left}
+Rahul: One click, it runs again. And back to bed.
+- It costs a bit of sleep. {rule Write the error down. | Then say that it failed.}
+@lesson 🚨 | A failure in a list still fails. | Let it ring for one person. | Take the pillow away
 r: Write the error down, and then say that it failed.
-j: And check that the data is fresh, even when all is green.
-p: Take the pillow away! An alarm that only writes is a diary. {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: And look how old the data is, even when all is green.
+p: No pillow now. It rang once this month, and the toast was really black! {hop thing}
+- On the page, Tuesday is the opposite: 64 clocks ring at once, and the shops feel it.
 `);

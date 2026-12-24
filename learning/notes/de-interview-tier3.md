@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Eighteen data platform scenarios for principal (most senior) level, from a 500-table CDC platform, exactly-once into Delta and GDPR erasure to choosing Databricks, Snowflake or Fabric, life after Synapse, ADF and Purview, updating a vector index, the $60K bill and the 6:00 AM postmortem, each answered with OmniRetail diagrams, red flags and hard follow-ups.
 ---
 
-This page holds the hardest data engineering interview questions. They ask you to design whole systems, weigh platforms, plan for AI workloads and explain cost and reliability.
+A whiteboard, a pen and 45 minutes. The interviewer says "500 tables" and sits down, and your first box on the board is already part of the answer. After this page, you can take 18 questions of this size. You ask before you draw, you choose, and you say what your choice costs.
 
 ## Learning objectives
 
@@ -50,7 +50,7 @@ The questions are grouped into four parts:
 
 ## How principal-level data platform answers differ
 
-A senior data engineer knows how to build the pipeline. A principal knows **which pipelines the business really needs, how fresh, at what cost, with what guarantees, and who owns them when they break**. Vikram, OmniRetail's Chief Data Officer, says this when he interviews architects:
+A senior data engineer knows how to build the pipeline. A principal knows **which pipelines the business really needs, how fresh, at what cost, with what guarantees, and who owns them when they break**. For example, the dashboard was late this morning. A senior makes the job faster. A principal also asks who reads it at 7:00, and what that person needs to see when it's late. Vikram, OmniRetail's Chief Data Officer, says this when he interviews architects:
 
 > **Vikram:** "I don't need someone who can recite the Spark config reference. I need someone who can tell the board why our numbers are right, what they cost, and what we're deliberately *not* building this year."
 
@@ -124,6 +124,16 @@ So the first thing to deliver is not a pipeline. [Chapter 2](#de-oltp-ingestion)
 | **Warm** | Customers, stores, promotions, ERP shipments | Hourly is fine | Managed CDC: Fabric mirroring, Lakeflow Connect or Copy job CDC | \~300 |
 | **Cold or reference** | Country codes, store hierarchy, ERP lookups | Daily | Watermark or full reload | \~120 |
 | **Retire** | Tables nobody has read in a year | None | Stop ingesting | \~40 |
+
+The table is also your answer to the first difficult question:
+
+> **Interviewer:** "500 tables. Which one do you build first?"
+>
+> **Candidate:** "First I ask one question for each: who notices if it's an hour late?"
+>
+> **Interviewer:** "And if nobody notices?"
+>
+> **Candidate:** "Then once a day is enough. And if nobody has read it for a year, it's not in my design."
 
 > **Aha!** The "retire" row is the cheapest CDC you will ever build. In every real company, some of the loaded tables have no readers. Unity Catalog lineage and query history tell you which ones.
 
@@ -606,8 +616,6 @@ sequenceDiagram
 - "We ran `DELETE`, so it is gone." Time travel and files not yet purged still hold it.
 - Turning off the VACUUM retention check to delete faster, without understanding what it protects.
 - Forgetting copies outside the lake: transcripts, extracts, exports emailed to suppliers.
-- Disabling the VACUUM retention check to delete faster, without understanding what it protects.
-- Forgetting copies outside the lake: transcripts, extracts, exports emailed to suppliers.
 
 **Interviewer follow-up:** *Finance needs seven years of sales history for audit. Does erasure break that?*
 
@@ -641,7 +649,7 @@ I would use a key per customer only for unstructured items such as uploaded docu
 
 For OmniRetail I would choose:
 
-- **Azure Databricks for engineering and AI** (5 TB a day of Spark, CDC streams, vector pipelines, Unity Catalog governance),
+- **Azure Databricks for engineering and AI** (the 5 TB orders job, CDC streams, vector pipelines, Unity Catalog governance),
 - **Microsoft Fabric for BI users** (Power BI, Direct Lake, self-service for business staff),
 - connected without copies through Fabric's mirrored Azure Databricks catalog and OneLake shortcuts (links to data).
 
@@ -655,7 +663,7 @@ The [Chapter 6](#de-warehouse-showdown) crisis was a $60K/month bill and a fight
 
 | Criterion | Weight for OmniRetail | Databricks | Snowflake | Fabric |
 |---|---|---|---|---|
-| Heavy Spark ELT and streaming (5 TB a day, CDC) | High | Strongest: Spark, Photon, Lakeflow, real-time mode GA | Capable for SQL ELT; Snowpark for code (check current limits) | Spark Runtime 2.0 on Spark 4.1; capacity model needs care for heavy jobs |
+| Heavy Spark ELT and streaming (5 TB orders job, CDC) | High | Strongest: Spark, Photon, Lakeflow, real-time mode GA | Capable for SQL ELT; Snowpark for code (check current limits) | Spark Runtime 2.0 on Spark 4.1; capacity model needs care for heavy jobs |
 | AI and vector pipelines | High | Native: UC models, feature tables, Lakebase synced tables | Growing; check current features | Data agents GA; IQ workload still preview |
 | BI for 2,000 business users | High | Databricks SQL plus Power BI | Strong SQL warehouse plus Power BI | Native Power BI, Direct Lake, F64 and above lets free users view content |
 | Governance | High | Unity Catalog: lineage, ABAC GA, managed Iceberg | Horizon | OneLake catalog; Purview governance retiring into it |
@@ -719,8 +727,6 @@ Run each on the candidates for two weeks, with each vendor's best-practice setti
 - Choosing by marketing speed tests or by "what I used in my last job".
 - Quoting prices from memory. They change and depend on contracts.
 - Suggesting all three "for flexibility".
-- Quoting prices from memory. They change and depend on contracts.
-- Proposing all three "for flexibility".
 
 **Interviewer follow-up:** *The CFO wants one TCO number. What do you give him?*
 
@@ -1467,6 +1473,16 @@ flowchart LR
   V --> A
 ```
 
+The interviewer often tries to make you skip the first box:
+
+> **Interviewer:** "Finance is nervous. What do you switch off today?"
+>
+> **Candidate:** "Nothing yet. First I want an owner's name next to each line."
+>
+> **Interviewer:** "And if a line has no name?"
+>
+> **Candidate:** "Then I've found the first thing to fix."
+
 **Step 1, allocate.** On Databricks, the billing system table gives usage by SKU, date and workload identifiers (shape only — check the current docs for column names):
 
 ```sql
@@ -1641,7 +1657,7 @@ The first three products:
 | `products-v2` index | Nikhil's chatbot | End-to-end searchable lag from the canary (Q49) | 99% of price and stock changes within 5 minutes; description edits within 60 minutes |
 | Loyalty points balance | App and stores | Balance lag after a purchase | 99% within 5 minutes |
 
-**Measure from the user side.** Freshness means the table was **ready for users**, shown by a ready flag that the pipeline writes after its checks pass. It is not the time the job started. Completeness compares with control totals from the source (Q40).
+**Measure from the user side.** Freshness means the table was **ready for users**, shown by a ready flag that the pipeline writes after its checks pass. It is not the time the job started. For example, "the job is green" is good news for Nisha's team. Anita needs a different sentence: "Sunday is complete, and it was checked at 06:20." Completeness compares with control totals from the source (Q40).
 
 Correctness counts only **blocking** checks. All of these feed one `ops.slo_events` table. They are Lakeflow pipeline expectations (`expect_or_fail`) and Fabric materialized lake view constraints (`ON MISMATCH FAIL`). They are also dbt tests and Databricks data quality monitoring (finds unusual freshness and completeness).
 
@@ -1744,6 +1760,12 @@ sequenceDiagram
 | A runbook that said "rerun from step 1" | The operator did exactly what it said; the procedure had been split in two to limit log growth, so a rerun was no longer safe |
 | No freshness indicator | Viewers couldn't tell the numbers were suspect |
 
+Expect a push at this point:
+
+> **Interviewer:** "Fine. But who made the mistake?"
+>
+> **Candidate:** "The runbook said 'rerun from step 1', and the operator did that. I'd change the runbook, not the operator."
+
 Rahul wrote these jobs six years earlier. They ran reliably for a long time when the business was smaller. In the review he knew the most about how they worked, and he shared ownership of half the actions. That is what "without blame" looks like in practice.
 
 **Actions:**
@@ -1777,7 +1799,6 @@ Run it once or five times; the day's result is the same.
 - "Human error" as the root cause.
 - Actions with no owner or date, or a postmortem nobody looks at again.
 - Adding more retries to a job that is not safe to repeat.
-- Adding more retries to a non-idempotent job.
 
 **Interviewer follow-up:** *Would you rather the dashboard be late or wrong?*
 
@@ -1886,6 +1907,8 @@ For streaming, I would set it so that most late events are inside it (a high per
 ---
 
 ## Rapid-fire round
+
+A short answer opens the door, and the follow-up comes through it. For example, after "tier them" expect "into which tiers, and who agrees?"
 
 | Question | One-line answer |
 |---|---|

@@ -1,32 +1,36 @@
 LabFilm.kit("de-oltp-ingestion", `
-# de-oltp-ingestion | 🍽️ | Dinner for the guest / who went home
-@title 🍽️ 🧳
-- Every evening, the hotel cooks for him. But he went home last week. {hop 1}
+# de-oltp-ingestion | 🐟 | "What's new?" / And the shop stands still
+@title ❓ 🛒
+- One friendly little question. And nobody in the shop can pay. {shake 2}
+@scene control | Suresh, database admin ; Rahul, data engineer
+- Tuesday, 11:20. Customers look at a circle that turns and turns. {alarm}
+Suresh: 212 are waiting in line, behind one program. {sign 🧍🧍🧍 212 are waiting}
+Rahul: That's my report. But it only reads! {look rahul}
+Suresh: And while it reads, nobody can write. {dark}
+@bars Rows in the orders table | It reads = 600 = 600 million | +New rows = 1 = 40,000
+- Every hour, it asks: what's new? And it reads 600 million rows. {hot 1}
+- Only 40,000 of them are new. {show 2} {hot 2}
 @stall
-r: Our sales report had 3,100 orders too many. {sign 🧾 3,100 orders too many}
-r: Customers had cancelled them, and the shop had deleted them. {sign 🗑️ Cancelled and deleted}
-j: But we copy all changes, every hour!
-p: Do you ask only who came? Or also who left? {table 🧳🚪}
-@map a 🛒 Shop data > b 🔖 Bookmark > c 📊 Report copy
-- The copy job keeps a bookmark: the time of the last change it copied. {hot b}
-- Every hour it asks: which rows are newer? It copies only those. {a>b newer rows} {b>c newer rows}
-- That's cheap. But a deleted row can't answer. It isn't there. {sign 🕳️ A deleted row can't answer}
-- So the old order stays in the copy, for ever. {no c}
-@decide A row is deleted in the shop | 🗑️
-- Now you. How does the copy find out?
-A Copy everything, every hour = That's correct, but too heavy for a big table. B is better: read the diary.
-B* Read the database's own diary = Good choice! It writes down every change, and deletes too.
-C Ask every minute = A deleted row still can't answer. B is better: read the diary.
-@map a 🛒 Shop data > b 📖 Diary > c 📊 Report copy
-- This is called change data capture. The database writes down: new, changed, deleted. {a>b deleted}
-- The job reads it in the right order, and takes the row out. {b>c take it out} {ok c}
-@compare 📖 It helps | 🧾 It costs
-- You see deletes, and only changes travel. {left Sees deletes} {left Only changes travel}
-- But old pages are thrown away. Keep them longer than your longest failure. {right Old pages go away} {right Someone must watch it}
-- So choose well. {rule A bookmark sees who came. | The diary also sees who left.}
-@lesson 🍽️ | A bookmark can't see deletes. | The diary can. | Ask who went home
-r: A bookmark is fine, if rows are only added.
-j: If rows can go away, read the diary.
-p: Ask who went home! But slowly, please. I'm eating his dinner. {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: A man asked me what's new, and read my whole menu. At noon! {table 📜🐟}
+p: Next day, he only asked for new dishes. Then he ordered the fish. It's gone since Monday!
+@map a 🛒 Orders > b 🔖 What's new? > c 📊 Report
+- It's the same here. A customer cancels, and the shop deletes the order. {no a}
+- A row that is gone can't answer. {a>b nothing} {sign 🕳️ No answer}
+- So 3,100 cancelled orders stay in the report. {num 3,100 | orders that don't exist}
+@decide New, changed, and gone | 🔎
+- Now you. How do you find all three, and leave the shop alone?
+A Copy it all, every hour = It's complete, but much too heavy. B is better: read the list of changes.
+B* Read the list of changes = Good choice! The database writes it, and it's short. It knows what's gone, too.
+C Ask only at night = Then the shop is calm. But a deleted row still can't answer. B is better: read the list.
+@scene control | Suresh, database admin ; Rahul, data engineer
+- A few weeks later, 11:00. All is quiet. {sign ✅ All quiet}
+Suresh: When does your new program start? {look suresh}
+Rahul: It's running now. {hop rahul}
+Suresh: I keep that list for seven days. Don't be away longer! {sign 📖 7 days}
+- That's the price. {rule Don't read the whole shop. | Read what has changed.}
+@lesson 🐟 | Reading can stop a shop. | The list knows what's gone. | Ask about the fish
+r: Reading isn't free. Somebody waits behind you.
+j: So read the list of changes. It also knows what's gone.
+p: Now I write on the door: no fish! And he asks me why. {hop thing}
+- On the page, a list that nobody reads fills a whole disk. Find out how to stop it.
 `);

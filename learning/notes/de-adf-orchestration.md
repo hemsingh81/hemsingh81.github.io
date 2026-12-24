@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How Azure Data Factory really works (control flow vs data flow, linked services, datasets, the key activities, integration runtimes and triggers), how to replace 500 hard-coded pipelines with one metadata-driven framework that reads etl.ingestion_control, how to stop tumbling-window backfill storms and silent 2 a.m. failures, how to release ADF through Git and ARM/Bicep, where Fabric Data Factory fits now that Microsoft recommends it for new work, and how to choose between ADF, Fabric Data Factory, Lakeflow Jobs, Airflow 3 and Dagster.
 ---
 
-This chapter explains the tool that runs your data jobs in the right order. You'll see how Azure Data Factory works, how it can fail without telling anyone, and how to choose an orchestrator.
+A green tick says: "It worked." One Monday morning, OmniRetail has 500 green ticks on one screen, and store managers order coffee machines that aren't there. After this chapter, you can start hundreds of jobs in the right order, and trust a green tick again.
 
 ## Learning objectives
 
@@ -82,7 +82,7 @@ Key facts to remember:
 
 ## The 6:00 AM pipeline failure
 
-This story shows a dashboard that was wrong while every status light was green. It explains why error handling and alerts matter.
+This week has two halves. On Monday the platform is much too quiet. On Tuesday it's much too loud.
 
 ### Month 2, Monday 02:14: the failure nobody saw
 
@@ -135,6 +135,10 @@ Every run opens a connection to the loyalty database on Azure Database for Postg
 
 At 10:35 the tills in the shops start to time out when they look up loyalty points. Customers cannot use their points. **Suresh** is the DBA (database administrator).
 
+"Who is asking my database all this?" he writes to the team.
+
+"One setting," you answer. "It says 50, and we have it 64 times."
+
 He has feared exactly this since week 1. He ends database sessions by hand, then turns off all 64 triggers at 10:52. Thousands of windows stay in the triggers' queue. Someone must decide what to do with them.
 
 ```mermaid
@@ -174,7 +178,7 @@ pie title The 500 hard-coded ADF pipelines in month 2, by source
 
 *Every slice is a copy of the same five activities, with small differences that nobody wrote down.*
 
-The list shows:
+Nisha reads the list aloud, and after each line she gets a little quieter:
 
 - **500 pipelines, 1,000 datasets, 500 triggers.** Each table has its own source and sink dataset. To change the bronze (raw data) folder layout, you must edit 500 JSON documents.
 - **Six different watermark methods.** Some pipelines save the last loaded time in a table. Some save it in a pipeline variable that resets every run, so they reload everything every time. And 31 have no watermark at all.
@@ -184,7 +188,7 @@ The list shows:
 
 ### Thursday: the Airflow 2 problem
 
-There is one more problem. Before ADF, an earlier contractor set up 14 Airflow DAGs (task graphs). They run Databricks notebooks and a few calls to SaaS APIs (online services). They live in **ADF's Workflow Orchestration Manager**, the Managed Airflow feature, on **Airflow 2.x**.
+"Is that all?" asks Vikram. It isn't. Before ADF, an earlier contractor set up 14 Airflow DAGs (task graphs). They run Databricks notebooks and a few calls to SaaS APIs (online services). They live in **ADF's Workflow Orchestration Manager**, the Managed Airflow feature, on **Airflow 2.x**.
 
 You learn three facts together:
 
@@ -192,7 +196,11 @@ You learn three facts together:
 - **ADF's Managed Airflow has taken no new instances since 2026-01-01.** Microsoft tells users to go to Fabric's Apache Airflow job.
 - That job **still lists only Airflow 2.10.5**.
 
-If that environment breaks, you cannot create a new one.
+"But it runs," says Nisha.
+
+"Today. And if it breaks?"
+
+"Then we just create a new ..." She stops. "No. We can't."
 
 ### What the review found
 
@@ -223,7 +231,7 @@ flowchart LR
 
 ## Under the hood
 
-This section explains the parts of Azure Data Factory and how they work together.
+Who decides, who carries, and who rings when something goes wrong? Those are three different parts of Azure Data Factory.
 
 > [!CAUTION]
 > A pipeline that catches an error can still report success. Log the error, then make the run fail.
@@ -304,7 +312,7 @@ The tower worked correctly. The pipeline told it to record a crash as a safe lan
 
 ### Control flow vs data flow
 
-**In plain English:** some pipeline steps only decide things ("what next?"). Others really move or change rows. ADF calls both kinds "flow", which does not help. Keep deciding and doing apart, and each one stays simple.
+**In plain English:** some pipeline steps only decide things ("what next?"). Others really move or change rows. ADF calls both kinds "flow", which does not help. Keep deciding and doing apart, and each one stays simple. For example, "is it Sunday?" is a decision. Carrying 40,000 orders to bronze is work.
 
 ADF uses the word "flow" for two very different things. Mixing them up causes real design mistakes.
 
@@ -351,7 +359,7 @@ The design they used instead:
 - What step do I take?
 - In what order?
 
-Each object can take parameters. So one object can serve hundreds of tables.
+Each object can take parameters. So one object can serve hundreds of tables. For example, the ERP moves to a new server. Then you change one address, and not 171 pipelines.
 
 **The everyday example:** a postal delivery.
 
@@ -488,7 +496,7 @@ The benefit is not a smaller bill. Counts are illustrative.
 
 ### Dependency conditions: how a pipeline decides it failed
 
-**In plain English:** each arrow in a pipeline says *when* the next step may run: after success, after failure, after either, or when the earlier step was skipped. The pipeline's final result comes from the last step on each branch. That rule decides whether your alert fires.
+**In plain English:** each arrow in a pipeline says *when* the next step may run: after success, after failure, after either, or when the earlier step was skipped. The pipeline's final result comes from the last step on each branch. That rule decides whether your alert fires. For example, the copy fails, and the last step writes a log row and succeeds. Then the whole run is green.
 
 **The everyday example:** a smoke alarm that writes in a notebook and makes no sound. When it sees smoke, it writes "smoke, 02:14" in the notebook and reports that its job is done. It is done.
 
@@ -644,7 +652,7 @@ The on-premises ERP cannot accept an Entra token. So the password of its read-on
 **In plain English:** a trigger is what starts a pipeline.
 
 - A schedule trigger is a clock.
-- A tumbling window trigger is a clock with a memory. It remembers every time slot and whether the work for that slot succeeded.
+- A tumbling window trigger is a clock with a memory. It remembers every time slot and whether the work for that slot succeeded. For example, it knows that 03:00 is still missing.
 - A storage event trigger is a doorbell that rings when a file arrives.
 
 **The everyday example:** a food counter in a shop.
@@ -734,6 +742,10 @@ If the 04:00 window had failed, the 05:00 window would stay in WaitingOnDependen
 
 **In plain English:** a backfill means loading past data again. The danger is not the amount of work. The danger is doing it all at once. Throttling (slowing on purpose) means that before you press start, you decide how much load the source can take. Then you set every layer so it cannot go over that.
 
+"But 50 is a small number," says Rahul.
+
+"Once, yes," says Suresh. "I got it from 64 triggers in the same minute."
+
 **The everyday example:** a dam. If you open every gate at once, the village floods. If you open four, the same water passes over one night and nobody notices.
 
 Where the example is wrong: a dam has one set of gates. ADF has five (trigger, pipeline, loop, copy and runtime), and their effects multiply. They do not just add up.
@@ -804,15 +816,17 @@ Suresh says his read replica can easily take this (his estimate), so the backfil
 
 ## Boundaries, trade-offs and anti-patterns
 
-This section shows what ADF is good at and what it isn't. It also lists mistakes OmniRetail stopped making.
+The new framework works, so everybody now wants to use it for everything. That's the right moment to say no to some of it.
 
 ### When to use it
 
 **In plain English:** ADF is very good at reliably moving many similar tables from many places, especially places behind firewalls. It is bad as a tool for heavy data changes or for real-time work.
 
-**The everyday example:** a group of moving vans. They are very good at moving 500 households on a schedule, even from flats with difficult back doors. They are useless as a kitchen and too slow to be an ambulance.
+"Can it also show the stock of each shop on the website?" asks Vikram. "Thirty seconds after a sale?"
 
-Where the example is wrong: moving companies charge per job. ADF charges per activity run and per amount of data moved. So a framework that does many small steps per table costs more per table than you would guess from the data size.
+"You have a very good moving van," you say. "It carries 500 homes a night, also from houses with a difficult back door. You're asking it to be an ambulance."
+
+One thing is different from a real van. Moving companies charge per job. ADF charges per activity run and per amount of data moved. So a framework that does many small steps per table costs more per table than you would guess from the data size.
 
 ADF with the metadata-driven pattern is worth using when:
 
@@ -821,7 +835,7 @@ ADF with the metadata-driven pattern is worth using when:
 - **You need a large set of ready-made connectors:** SaaS APIs, SFTP, Oracle, SAP, other clouds.
 - **The team works mainly on Azure and wants a managed service.** Monitoring, retries, alerts and RBAC (access by role) are built in. Git and ARM deployment come free.
 
-**A worked example: three requests in one week.** In month 2 you get three requests.
+**A worked example: three requests in one week.** Vikram's question is one of three in month 2. Decide each one yourself before you read the answer.
 
 1. Load the 171 ERP tables every night from behind the distribution centre's firewall. Every point above applies, so use ADF with the SHIR.
 2. Show shop stock on the website within 30 seconds of a sale. That is streaming (the first point below). It goes to CDC and Structured Streaming in [Chapter 5](#de-delta-streaming).
@@ -844,7 +858,7 @@ ADF with the metadata-driven pattern is worth using when:
 
 ### Hard boundaries and costs
 
-The numbers here are documented limits at the time of writing. Check the current docs before you design around them.
+The numbers here are documented limits at the time of writing. Check the current docs before you design around them. The last row is the one that people forget. For example, on Monday both SHIR nodes restarted together, and the plan for their updates was OmniRetail's own job.
 
 | Boundary | What it means for design |
 |---|---|
@@ -862,6 +876,10 @@ The numbers here are documented limits at the time of writing. Check the current
 - data movement (DIU-hours, or a smaller charge on the SHIR);
 - Mapping Data Flow cluster time;
 - pipelines that are not in use.
+
+"So even looking costs money?" asks Seema.
+
+"Every look is an activity run," you say. "A loop that asks 'ready?' each second is an expensive way to be impatient."
 
 The framework has fewer pipelines but more activity runs per table. So Seema, the FinOps analyst (FinOps means managing cloud cost), tracks the cost per table loaded. The wider FinOps topic is in [Chapter 8](#de-quality-governance) and in the [FinOps chapter](#ea-finops) of the Enterprise Architecture track.
 
@@ -900,7 +918,7 @@ The framework has fewer pipelines but more activity runs per table. So Seema, th
 
 ## Tool and architecture showdown
 
-This section covers ADF's status and the other orchestrators you could choose.
+Is ADF still the right tool? You'll hear "it's dead" and "it's fine". Neither is true.
 
 ### ADF's status in 2026, and the Fabric path
 
@@ -1009,6 +1027,12 @@ Nine of the 14 DAGs only ran Databricks notebooks one after another. Five collec
 
 ### Choosing an orchestrator
 
+"Airflow 3," says Nisha. "Everything is code, and we can test it."
+
+"And who repairs it on Sunday morning?" asks Rahul. He knows that phone.
+
+Both are right, and they look at different rows. Nisha reads "Testing and local development". Rahul reads "Running effort". Decide which row hurts your team more, and start there:
+
 | | ADF | Fabric Data Factory | Lakeflow Jobs (formerly Databricks Jobs) | Airflow 3 | Dagster |
 |---|---|---|---|---|---|
 | **Status in late 2026** | Supported; not the recommended start for new work | Microsoft's recommended path for new work | Current; part of Databricks' Lakeflow | 3.4.0; Airflow 2 EOL | 1.13.x; Dagster+ hosted option |
@@ -1102,7 +1126,7 @@ Fourteen DAGs, two answers, no Airflow.
 
 ## Production code and pipeline blueprints
 
-Here you see one framework that loads many tables from settings in a control table. Each step adds one part.
+Five hundred pipelines become three. While you read the code, look for one thing: where does a table's name stand? Not in the pipeline. It stands in a row.
 
 > [!TIP]
 > Add a new table with one row in the control table. You don't need a new pipeline.
@@ -1867,7 +1891,13 @@ Chapter 1's check compared times (`last_value <= @new_value`). Now `last_value` 
 
 ### 8. Alerting that reaches a person
 
-There are three layers, because each one catches what the others miss.
+"Why three alarms?" asks Anita. "Isn't one enough?"
+
+"The first one hears a job that fails. The second one finds the right person. And the third one looks at how old the data is."
+
+"Also when everything is green?"
+
+"Then most of all."
 
 **Layer 1: the failure is real.** Every failure path ends in a Fail activity, so ADF's own metrics count it. An Azure Monitor metric alert on **failed pipeline runs** for the factory fires within minutes. It goes to the on-call channel.
 
@@ -2279,7 +2309,7 @@ unpublish_all_orphan_items(workspace)   # remove items deleted from Git
 
 ## War stories
 
-These stories show how orchestration fails in real companies.
+Two other companies, and the same two surprises as here: a tick that was green, and a trigger with a long memory.
 
 > **War story:** *The pipeline that succeeded every night for a month.* A shop company loaded supplier invoices every night. A try-catch wrote failures to an error table "the ops team reads every morning". After a team reorganisation, nobody read it. The supplier's SFTP (secure file transfer) password expired. Every run "succeeded" through the error path. Finance closed a month with no supplier invoices loaded. The gap was found when a supplier asked about an unpaid bill. **Lesson:** a handled error must still fail the run, unless the handler really fixes the problem. Send alerts to a named owner, not to a table or a shared mailbox.
 

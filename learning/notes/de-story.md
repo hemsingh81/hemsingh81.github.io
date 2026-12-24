@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The premise, cast, crisis map and platform behind a story-driven data engineering masterclass, from fragile nightly cron scripts to an idempotent, governed lakehouse, plus a map of where every related topic lives on this site and what this track owns.
 ---
 
-This page starts the data engineering track. You'll meet OmniRetail, a retailer whose nightly reports break, and the team you'll help. Read it first, so every later chapter makes sense.
+It's 6:30 in the morning. Anita opens a dashboard, because in half an hour the bosses open the same one. She compares the numbers with last week, by hand, and hopes. After this page, you know the people at OmniRetail, what breaks there, and which chapter repairs it.
 
 ## Learning objectives
 
@@ -113,7 +113,7 @@ sequenceDiagram
 
 ### 06:40: the retry that doubled Sunday
 
-The night operator follows the runbook (written instructions): "If NightlySalesRollup fails, rerun from step 1." The rerun takes 75 minutes. At 07:55 Anita's dashboard finally loads. Sunday shows **$8.2M** in sales. The real figure is **$4.1M**. Finance confirms it by lunch.
+The night operator does exactly what the runbook (written instructions) says: "If NightlySalesRollup fails, rerun from step 1." The rerun takes 75 minutes. At 07:55 Anita's dashboard finally loads. Sunday shows **$8.2M** in sales. The real figure is **$4.1M**. Finance confirms it by lunch.
 
 Within one hour the chief financial officer replies to all the executives: "Is Sunday really twice last Sunday?"
 
@@ -181,7 +181,7 @@ Vikram reads it twice. "Which one first?"
 
 ## The premise
 
-This section explains who OmniRetail is and why the track follows one story. It also says what the track doesn't teach.
+Before you repair a company's data, you should know what the company sells, and who is waiting for the numbers.
 
 ### What OmniRetail is
 
@@ -193,6 +193,8 @@ OmniRetail is a retailer in the US and the UK. It is omnichannel (customers can 
 
 Since last year it also has a customer-service AI chatbot. The chatbot answers questions about products, prices, stock and orders.
 
+For example, a customer orders a coffee machine in the app and gets points for it. Then she asks the chatbot about the price. That's one customer and one machine, but data in three systems.
+
 | Part of the estate | What it is | Why it matters to data engineering |
 |---|---|---|
 | **Orders and inventory** | Azure SQL Database, the main official record for online and store orders | The busiest source; Suresh protects it from locks caused by reporting |
@@ -202,6 +204,10 @@ Since last year it also has a customer-service AI chatbot. The chatbot answers q
 | **Reporting server** | A SQL Server running SQL Agent jobs, fed by Rahul's cron scripts on a Linux VM | The 6:00 AM failure lives here |
 | **Executive dashboard** | A Power BI report that refreshes from `rpt.DailySales` at 7:00 AM | Anita owns it; the executives read it every morning |
 | **AI chatbot** | Answers customer questions using a vector index (search by meaning) of products and policies | Becomes the crisis of month 6 by giving yesterday's prices |
+
+"Which one do I touch first?" you ask.
+
+"Not mine," says Suresh. "The checkout runs on it all day. You may read from it, but it must not notice you."
 
 OmniRetail's numbers, all illustrative:
 
@@ -214,6 +220,8 @@ OmniRetail's numbers, all illustrative:
 | Compute bill | About **$60K/month** by month 5, and rising |
 | Data team | About 25 people across engineering, BI and data science |
 
+Put the second row into minutes: 1.2 million orders a day are more than 800 a minute. So if a report locks the orders table for only five minutes, thousands of customers feel it.
+
 ### Why this track uses one story
 
 Data engineering is often taught as a list of tools. One chapter on Spark, one on Kafka, one on dbt. You learn what each tool can do. You do not learn the failures that connect them.
@@ -224,7 +232,13 @@ Real platforms fail where one tool hands data to another:
 - The Spark job is fine until one store sells ten times more than any other.
 - The vector index is fine until a product is deleted and nobody tells the index.
 
-OmniRetail's story keeps the same tables, people and compute bill across all eight chapters. So you see how each fix deals with the problems left by the chapter before.
+"My index is fine," says Nikhil. "I test it."
+
+"And who tells it when a product is gone?" you ask.
+
+Nikhil looks at Rahul. Rahul looks at Nikhil. "I thought that you did," they both say.
+
+That gap belongs to nobody. So OmniRetail's story keeps the same tables, people and compute bill across all eight chapters. You see how each fix deals with the problems left by the chapter before.
 
 ### What this track is not
 
@@ -235,9 +249,15 @@ OmniRetail's story keeps the same tables, people and compute bill across all eig
 
 ## Meet the cast
 
-Here you meet the people in the story. Each one has a fixed role, so you can follow who owns what.
+In your first week you ask everybody the same question: "What do you do at 6:30 in the morning?"
 
-Each person has one fixed role on every page of this track.
+"I check the dashboard," says Anita. "Before the others do."
+
+"I look at my phone," says Rahul. "If it's quiet, I look again."
+
+"I sleep," says Seema. "But the servers don't. I see that on the bill."
+
+Each person has one fixed role on every page of this track. Read the last column first: it says what each of them wants to stop worrying about.
 
 | Who | Role | Where they do their best work | What they care about |
 |---|---|---|---|
@@ -251,13 +271,13 @@ Each person has one fixed role on every page of this track.
 | **Rekha** | Data governance and privacy lead | Data contracts, lineage and the governance tool migration ([Ch 8](#de-quality-governance)) | Knowing who owns every dataset, who can see it, and where personal data flows |
 | **You** | OmniRetail's new principal data platform architect | Every chapter | Designs that make whole types of failure impossible, not just one failure less likely |
 
-And the people outside OmniRetail Data, named by their role only:
+And the people outside OmniRetail Data, named by their role only. Look for the words "in good faith". Nobody in this table wants to break anything, and two of them do:
 
 | Who | Role in the story |
 |---|---|
 | **The chief financial officer** | Asks the question about Sunday in week 1; finance's definition of revenue becomes the one in gold that week |
 | **A marketplace supplier** | Adds a column to its CSV feed in week 1, in good faith |
-| **The e-commerce platform team** | Changes `price` from dollars to cents in month 7, also in good faith |
+| **The pricing team** | Changes `price` from dollars to cents in month 7, also in good faith |
 | **The distribution-centre IT technician** | Opens exactly one outbound port for the integration runtime in month 1, after a long conversation |
 | **The external auditor** | Asks in month 4 to see the orders table as it was on the last day of the quarter |
 | **A contractor** | Built 500 copy pipelines by hand before you arrived, each one slightly different |
@@ -266,9 +286,7 @@ And the people outside OmniRetail Data, named by their role only:
 
 ## The crisis map
 
-This table lists every chapter's failure and what the team must do about it. Use it to find the problem that looks like yours.
-
-Every chapter starts with a failure at, or near, 6:00 AM. Here is the whole list, in story order:
+Every chapter starts with a failure at, or near, 6:00 AM. Find the row that looks like your own last bad week, and start with that chapter. For example, if your job is green and the numbers are old, go to chapter 3. Here is the whole list, in story order:
 
 | Ch | Stage | The failure | What it forces |
 |---|---|---|---|
@@ -279,7 +297,7 @@ Every chapter starts with a failure at, or near, 6:00 AM. Here is the whole list
 | [5](#de-delta-streaming) | Month 4 | Writes at the same time damage a Parquet folder. ZORDER or liquid clustering? A VACUUM breaks time travel needed for an audit. Events arrive late in streaming. Nobody knows who owns what. | The Delta transaction log, liquid clustering, how long to keep old data, Unity Catalog, Structured Streaming with watermarks, Lakeflow pipelines |
 | [6](#de-warehouse-showdown) | Month 5 | **$60K/month** of compute spend: an XL warehouse left running, full scans (reading everything) because pruning fails, all-purpose clusters used for jobs. | How warehouses work and how to tune them on Databricks SQL, Fabric and Snowflake, and an honest platform decision |
 | [7](#de-vector-pipelines) | Month 6 | Nikhil's chatbot gives yesterday's prices. Every night everything is embedded again. This costs money and gets 429 errors (too many requests). Deleted products still appear in answers. | Embedding pipelines that handle only changes, driven by CDC, content hashing (text fingerprints), passing on deletes and index versions from `products-v1` to `products-v2` |
-| [8](#de-quality-governance) | Month 7 | The e-commerce team changes `price` from dollars to cents. No quality check catches it. The governance tool is being retired. Finance wants chargeback. | Data contracts (ODCS), quality checks in the pipeline, Unity Catalog and OneLake governance, lineage, data FinOps |
+| [8](#de-quality-governance) | Month 7 | The pricing team changes `price` from dollars to cents. No quality check catches it. The governance tool is being retired. Finance wants chargeback. | Data contracts (ODCS), quality checks in the pipeline, Unity Catalog and OneLake governance, lineage, data FinOps |
 | [I–III](#de-interview-tier1) | Any time | The interviews for OmniRetail's next senior data engineer, and for yours | Three levels of questions with model answers and follow-up questions from the interviewer |
 
 The same crises, shown over time:
@@ -320,7 +338,15 @@ quadrantChart
   Stale chatbot data: [0.35, 0.7]
 ```
 
-Rahul keeps a spreadsheet of every morning when the dashboard was late or wrong. It has 31 rows for the 90 days before you arrived. Grouped by root cause (the real reason), they look like this (illustrative):
+Vikram puts a finger on the top right corner. "Why is this one the worst?"
+
+"A retry can double the data in any week," you say. "And when it does, nobody believes the next number."
+
+"And 500 pipelines, built by hand?"
+
+"A lot of work for us. But the board has never lost trust because of it."
+
+The guesses get help from Rahul, who keeps a spreadsheet of every morning when the dashboard was late or wrong. It has 31 rows for the 90 days before you arrived. That's about one morning in three. Grouped by root cause (the real reason), they look like this (illustrative):
 
 ```mermaid
 pie showData
@@ -335,8 +361,6 @@ pie showData
 > **Interview tip:** An interviewer may ask "how would you fix an unreliable pipeline?" Do not start with a tool. Start with a table like Rahul's: incidents grouped by root cause. Then fix the biggest group first. Here, loads that are idempotent and can restart solve the first two groups. So Chapter 1 starts there.
 
 ## OmniRetail's data platform, before and after
-
-This section compares the old platform with the new one. You'll see each weakness and the chapter that fixes it.
 
 This is the whiteboard from Friday of week 1, made tidy. Every weakness on it becomes a chapter.
 
@@ -394,6 +418,10 @@ journey
     Rebuild a chart in a spreadsheet: 3: Anita
 ```
 
+"The failure email isn't the worst part," says Anita. "An email tells me that something is wrong. The worst part is a number that looks fine."
+
+That's why the new platform needs two things: jobs that you can run again, and checks that stop a wrong number before 7:00.
+
 ### After: a governed, idempotent lakehouse
 
 By month 7 the same sources feed a platform with:
@@ -434,7 +462,7 @@ flowchart LR
   kv -.-> adf
 ```
 
-Every arrow on that diagram signs in with a managed identity (an identity that Azure manages), not a key or a password. A few secrets must stay, such as an API key from a SaaS vendor. They are kept in Key Vault (Azure's secret store) with an owner and an expiry date.
+Every arrow on that diagram signs in with a managed identity (an identity that Azure manages), not a key or a password. A few secrets must stay, such as an API key from a SaaS vendor. They are kept in Key Vault (Azure's secret store) with an owner and an expiry date. For example, if somebody copies a script to another machine, no password travels with it.
 
 > 🔗 **Deep dive:** [Security Ch 4 · Entra auth to data services: no connection strings](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings) explains how a pipeline gets a token without a secret. It also explains how to give a managed identity access to Azure SQL and storage. This track only uses it.
 
@@ -450,6 +478,10 @@ What changes, in numbers (all illustrative, measured at the end of month 7):
 | Monthly compute | About $22K, rising to $60K by month 5 | About $24K, with every job tagged to an owner |
 | Chatbot price freshness | Up to 24 hours | Minutes |
 | Gold tables with an owner, a contract and a definition | 0 | All of them |
+
+Anita stops at the first row. "Two bad mornings are still two."
+
+"On those two, a check stopped the data before 7:00," you say. "The bosses saw a late number. They didn't see a wrong one."
 
 ### The platform as data
 
@@ -579,7 +611,7 @@ flowchart LR
 | **Silver** | Bronze after setting types, checking, removing copies and making formats match | Merges that are idempotent, on business keys; schema enforced; bad rows kept aside, not dropped without telling anyone | Data engineers, data scientists, analysts building new products |
 | **Gold** | Tables shaped for the business: facts, dimensions, totals, features (inputs for ML) | Every table has an owner, a contract, quality checks and a written definition of each measure | Dashboards, the semantic layer (shared business definitions), the chatbot, finance |
 
-Databricks calls medallion "a recommended best practice but not a requirement". Microsoft Fabric calls it its recommended design approach. Both are right. It is a shared habit that makes it safe to process data again. If silver is wrong, you rebuild it from bronze. Nobody has to ask the source system again.
+Databricks calls medallion "a recommended best practice but not a requirement". Microsoft Fabric calls it its recommended design approach. Both are right. It is a shared habit that makes it safe to process data again. If silver is wrong, you rebuild it from bronze. Nobody has to ask the source system again. For example, the supplier's 90 days would still be there, and nobody would have to phone the supplier.
 
 ### One order's journey through the layers
 
@@ -603,7 +635,7 @@ sequenceDiagram
   Note over BR,GD: A retry repeats the same MERGE and the same slice rebuild, so nothing doubles
 ```
 
-The last note is the main point. Every arrow on that diagram is safe to repeat:
+The last note is the main point. For example, take Monday's retry at 06:40. On this platform it builds Sunday's slice again, and Sunday stays at $4.1M. Every arrow on that diagram is safe to repeat:
 
 - Bronze rows carry a run identifier, and copies are removed later.
 - Silver uses `MERGE` (update or insert) on a business key.
@@ -613,6 +645,14 @@ Chapter 1 teaches each of these patterns. The [cheat sheet's idempotency table](
 
 ### Medallion is a convention, not a law
 
+"I heard about a company with a platinum layer," says Vikram. "Do we need one?"
+
+"What would be in it that isn't in gold?"
+
+Vikram thinks. "The same numbers, but shinier?"
+
+"Then we'd pay for them twice."
+
 Three warnings before you start drawing gold boxes everywhere:
 
 - **More layers do not mean more quality.** Some teams add platinum, diamond and "silver-plus". Each extra layer is another copy to pay for. It is another place where definitions can become different, and another delay. Three is usually enough.
@@ -621,9 +661,7 @@ Three warnings before you start drawing gold boxes everywhere:
 
 ## The 5-step loop
 
-Every chapter follows the same five steps. Once you know them, you'll know where to look on any page.
-
-Every chapter is taught with the same five steps, in the same order:
+Every chapter is taught with the same five steps, in the same order. Once you know them, you'll know where to look on any page:
 
 ```mermaid
 flowchart LR
@@ -863,8 +901,6 @@ flowchart TB
 
 ## The seven-month programme
 
-This section shows the plan over seven months. Each chapter sits in the month when OmniRetail had that problem.
-
 Vikram asks for a plan on one page. This is it. Each chapter belongs to the month when OmniRetail had that problem. Some fixes, once started, keep running at the same time as others:
 
 ```mermaid
@@ -893,8 +929,6 @@ gantt
 The chart counts weeks from your first day. The story does the same: week 1, month 3, never a calendar date.
 
 ## The 2026 landscape: names and statuses that changed
-
-Many products have new names. Check this table if you learned the field from older material.
 
 Between 2024 and 2026, half of the data platform products got new names. If you learned this field from older material, these are the most important changes. Every chapter uses the current names, and says "formerly" (the old name) once.
 
@@ -977,8 +1011,6 @@ These are the main terms of the track in plain words. Each one points to the cha
 | **Chargeback** | Billing each team or data product for the platform cost it causes | [Ch 8](#de-quality-governance) |
 
 ## A promise before you begin
-
-This section says how honest the track will be. Not every first fix in the story works.
 
 This track will not just tell you that "data is the new oil". It will show you exactly which promises each engine makes, which it does not, and what your pipeline must do itself.
 

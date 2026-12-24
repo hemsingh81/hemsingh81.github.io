@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: How one upstream column silently changed from dollars to cents and broke dashboards, search filters and loyalty points in one night. Then how to stop it happening again with Bitol Open Data Contract Standard contracts, schema drift rules, quality gates in Lakeflow pipelines, GX Core, Soda and dbt, quarantine tables and freshness SLOs. Plus lineage with Unity Catalog, OpenLineage and the Fabric OneLake catalog, what the Purview data governance retirement means and where to move, and the data FinOps actions that bring a $60K monthly compute bill down to target.
 ---
 
-This chapter shows how to stop bad data before it reaches a dashboard. You'll also learn how to govern your tables and keep the platform bill under control.
+Home and Garden is up 9,900%. No department has ever had a better Tuesday. Every light on the pipeline board is green, every table is on time, and the number is wrong.
+
+After this chapter, you can stop such a number before a dashboard shows it. You can also list everyone who reads a column, and give each part of the platform bill an owner.
 
 ## Learning objectives
 
@@ -65,13 +67,13 @@ Key facts to remember (as of December 2026):
 
 ## The 6:00 AM pipeline failure
 
-This story shows a number that looked valid to every schema check but was badly wrong. It shows how far bad data can travel.
+The story starts with a number that every sales manager would love. Count how many places it reaches before somebody stops it.
 
 ### Month 7, Tuesday 6:00 AM: Home and Garden is up 9,900%
 
 Anita does what she has done every weekday for two years. She opens the 7:00 AM executive dashboard an hour early and checks every part of it, as a pilot checks a plane before flying. Her tea goes cold beside the laptop.
 
-At 6:00 AM, one hour before the executive dashboard is due, **Anita** does her morning check. Everything is green. Every pipeline succeeded, every table refreshed on time, and every row count is in its normal range.
+This morning, everything is green for **Anita**. Every pipeline succeeded, every table refreshed on time, and every row count is in its normal range.
 
 Then she looks at the numbers. "Revenue at list price" for the Home and Garden category is up **9,900%** compared with last Tuesday. The average list price of a garden hose is $2,499.
 
@@ -89,7 +91,9 @@ The developer did everything the team's process asked: code review, tests and a 
 
 ### 7:30 AM: how far did it travel?
 
-It went further and faster than anything before in this platform. Part of the reason was last month's success.
+"How far did it get?" Anita asks.
+
+"Further than anything before," says Nikhil. "Last month we built a fast road for new prices. The wrong ones used it too."
 
 ```mermaid
 timeline
@@ -137,7 +141,7 @@ One more finding was not about prices. During the review, Seema forwarded financ
 
 The first suggestion is a process rule: "All changes to shared tables must be announced in the data channel." Rekha points out that the pricing team did not know `ProductPrices` was shared. It was their own table, in their own database.
 
-A process that needs the producer to know every consumer fails exactly when it matters.
+A process that needs the producer to know every consumer fails exactly when it matters. For example, nobody had ever told the pricing team about the loyalty job.
 
 The fixes must be built into the system:
 
@@ -179,7 +183,7 @@ The next category that moves to the new engine breaks again. The real fix: the p
 
 ## Under the hood
 
-This section explains contracts, checks, quarantine, lineage and cost control.
+Every part below answers one question from that Tuesday. Who promised what? Who checks it? Where do bad rows wait? Who reads the column? And who pays?
 
 > [!CAUTION]
 > A schema check can't see a change in meaning. A price in cents can pass the same type check as a price in dollars.
@@ -391,7 +395,11 @@ On Databricks, the structure cases have built-in controls (how Delta works is in
 - **Type widening** in Delta 4.x lets a column grow (for example `INT` to `BIGINT`) without rewriting files. From Delta 4.1 the automatic mode defaults to `always`. Readers that use the logical type are not broken. But it is still a contract change, and you should see it in review, not discover it later.
 - **Spark 4's ANSI mode** (strict SQL rules), on by default, turns invalid type changes and overflows into errors, not silent nulls. This helps data quality a lot. A bad price in the bronze-to-silver step now fails clearly, and does not become `NULL`.
 
-None of these help with a change of meaning. The cents change was perfectly valid `DECIMAL(10,2)`. Only a rule that knows what a normal price looks like could stop it.
+"ANSI mode is on," says Rahul. "Doesn't that catch a price in cents?"
+
+"It catches a price that isn't a number," you say. "2499 is a very good number."
+
+The cents change was perfectly valid `DECIMAL(10,2)`. Only a rule that knows what a normal price looks like could stop it.
 
 #### Worked example: week 1's supplier file, replayed
 
@@ -509,7 +517,9 @@ And **data profiling** of a table over time. Use it as a smoke alarm across hund
 
 Ask your legal team about that licence change before you build on v4 inside a commercial platform.
 
-**dbt tests and contracts.** dbt gives you three different things, and teams often mix them up:
+**dbt tests and contracts.** "We have dbt tests, so our SQL is tested," says Nikhil.
+
+"The data is tested," says Nisha. "The SQL needs a unit test." dbt gives you three different things, and teams often mix them up:
 
 - **Data tests** (`not_null`, `unique`, `accepted_values`, `relationships`, plus your own SQL) run **after** a model is built, against the data.
 - **Model contracts** (since dbt 1.5) check column names and data types **before** the model is built. They also declare constraints, which the platform may or may not enforce (`not_null` usually is; primary and foreign keys often are not). They work on table, incremental and (without constraints) view materialisations (ways of building a model). They do not work on Python models, materialized views or ephemeral models.
@@ -531,7 +541,7 @@ Changes to dbt in 2026 matter for planning:
 | Finance extract median margin | GX Core in the extract job | Extract not sent |
 | `fct_sales` names and types | dbt model contract | Model doesn't build |
 
-> **Boundary check:** expectations work only inside Lakeflow pipelines. GX reports results, but your code must act on them. If you forget the `raise`, you have a very well documented failure and nothing else.
+> **Boundary check:** expectations work only inside Lakeflow pipelines. GX reports results, but your code must act on them. For example, the finance extract job must stop itself when the margin check fails. If you forget the `raise`, you have a very well documented failure and nothing else.
 
 **Edge cases and exceptions:**
 
@@ -622,9 +632,11 @@ It is how the "quarantine nobody read" war story started. Add a third alarm: if 
 
 - A **service level indicator (SLI)** is a measurement: "minutes between now and the latest commit to `gold.fact_sales` that **passed all checks**".
 - A **service level objective (SLO)** is a target for that measurement over a period. For example: "yesterday's sales are complete and checked by 06:30 on 99% of days in a quarter". That allows about one late morning a quarter. This allowed amount of failure is the **error budget**.
-- A **service level agreement (SLA)** is the promise to a consumer, with results if broken. It is usually easier than the internal SLO, so you have time to recover.
+- A **service level agreement (SLA)** is the promise to a consumer, with results if broken. It is usually easier than the internal SLO, so you have time to recover. For example, the team aims for 06:30 and promises the finance chief 06:50.
 
-The important word in the SLI is **checked**. The month-7 dashboard was fresh: it updated at 06:12. It was not correct.
+The important word in the SLI is **checked**.
+
+"The tile said 'updated 06:12'," says Anita. "That told me when the box arrived. It didn't tell me that nobody had looked inside."
 
 If a freshness SLO counts unchecked data as fresh, it rewards you for publishing rubbish on time. OmniRetail's tiles now show the time of the last **checked** commit. A failed gate turns the tile amber (yellow warning).
 
@@ -866,7 +878,7 @@ A capacity sized for the busiest time sits idle all day. One sized for the avera
 
 It pauses development outside working hours, moves background refreshes away from the dashboard time, and watches carryforward (overuse not yet paid off) before making it bigger. On-demand billing and F0 capacity are **preview**: try them, but do not plan production on them.
 
-**Chargeback tagging: no owner, no compute.** None of these actions lasts unless someone owns each line of the bill. OmniRetail's tag standard has four required keys: `cost_center`, `owner_team`, `data_product` and `env`. The system forces them; it does not just ask:
+**Chargeback tagging: no owner, no compute.** None of these actions lasts unless someone owns each line of the bill. For example, nobody dares to switch off a cluster with no name on it, so it runs for another month. OmniRetail's tag standard has four required keys: `cost_center`, `owner_team`, `data_product` and `env`. The system forces them; it does not just ask:
 
 - Databricks **cluster policies** make the tags required on every classic cluster and job. Serverless usage is tagged through the platform's usage and budget policies. Tags go into `system.billing.usage`, which is the source for chargeback.
 - Azure Policy requires the same tags on resource groups and copies them to resources, as in [Tagging and cost allocation](#ea-finops/h-tagging-and-cost-allocation-walls-first-sticky-notes-second).
@@ -967,30 +979,44 @@ Spot saves only $1.5K because it works on what line 2 left, and only on workers.
 
 ## Boundaries, trade-offs and anti-patterns
 
-You can't put a contract on everything at once. This section helps you choose where to start and what to skip.
+You can't put a contract on everything at once. The skill is to know where to start, and what to leave alone.
 
 ### When to use it
 
+"So we write a contract for every table?" asks Vikram.
+
+"Only where a break wakes up somebody in another team," says Rekha.
+
 - **Contracts:** for every dataset that crosses a team boundary and that someone would be paged about. Start with tier-1 sources (prices, orders, customers, inventory) and the gold tables behind executive reports. OmniRetail started with 40 tables, not 4,000.
 - **Quality gates with quarantine:** between bronze and silver for every source you do not control, and on gold tables that drive money decisions, customers or regulators.
-- **Batch distribution checks:** on any number column whose unit or scale could change upstream (prices, quantities, weights, currencies, percentages), and on the row count of every feed.
+- **Batch distribution checks:** on any number column whose unit or scale could change upstream (prices, quantities, weights, currencies, percentages), and on the row count of every feed. For example, a supplier may start to send weights in grams, not kilograms.
 - **Column-level lineage:** wherever a change could break things and there are many consumers. In practice, that means silver and gold.
 - **FinOps tags and chargeback:** as soon as more than one team spends from the same platform. Start with showback.
 
 ### When NOT to use it
 
+"I can send every team its bill on Monday," says Seema.
+
+"With more than a third of it untagged?" asks Nisha. "They'll argue about the bill, and nobody will look at the clusters."
+
+A good tool at the wrong moment costs you people's trust:
+
 - **Contracts on exploration data or data only one team uses.** Contracts take effort to maintain. Spend it where a break hurts someone else.
 - **Gates that repeat each other.** Say the same null check is in the producer's CI, Lakeflow, GX and dbt. That means four places to update and four alerts for one problem. Give each rule one enforcement point.
 - **`expect_or_fail` on noisy, low-value feeds.** Say you fail the clickstream pipeline because 0.1% of events have no user agent (browser name). You stop data everyone needs to protect a field nobody uses. Quarantine or warn instead.
-- **Chargeback before the numbers are trusted.** If teams believe their share is wrong, charging them creates arguments, not savings. Use showback until the arguments stop.
+- **Chargeback before the numbers are trusted.** If teams believe their share is wrong, you get arguments, not savings. Use showback until the arguments stop.
 - **Spot for streaming that needs fast results**, and **Photon by default without measuring**.
 
 ### Hard boundaries and costs
 
+"So this can never happen again?" asks Vikram.
+
+"Not this one," you say. "The next one will be something that nobody wrote a rule for." The honest limits:
+
 - **Schema checks cannot see meaning.** Only value and distribution rules catch unit and meaning changes, and only if someone wrote them. Contracts state the meaning clearly; they do not enforce it by themselves.
 - **Batch gates add delay and need history.** A distribution check needs a baseline (OmniRetail uses the last 28 days) and adds seconds to each micro-batch. A new feed has no baseline for its first weeks, so use fixed ranges until then.
-- **Limits turn into noise.** A rule that fires every day gets switched to silent. Review the number of alerts every month.
-- **Lineage has parts it cannot see.** Unity Catalog does not keep lineage across renames or record RDD code. Its system tables keep 395 days. Anything outside the platform appears only if someone registers it. Treat lineage as very good evidence, not proof.
+- **Limits turn into noise.** A rule that fires every day gets switched to silent. For example, by the fifth false alarm about winter coats, nobody opens the message. Review the number of alerts every month.
+- **Lineage has parts it cannot see.** Unity Catalog does not keep lineage across renames or record RDD code. Its system tables keep 395 days. Anything outside the platform appears only if someone registers it. For example, the finance extract to Snowflake is invisible until then. Treat lineage as very good evidence, not proof.
 - **dbt constraints may not be enforced.** Model contracts check names and types before a build. On lakehouse platforms, `primary_key` and `foreign_key` constraints are often only information. Test them as well.
 - **Licences changed in 2025–2026.** Soda Core v4 uses Elastic License 2.0. The full dbt v2 program is proprietary (free), while dbt OSS is Apache 2.0. Ask legal about both before you put them inside a product you sell.
 - **Purview governance has a fixed date.** End of support is 2027-11-12, and new governance accounts cannot be created now. Anything you build there before you leave must be moved later.
@@ -1016,9 +1042,17 @@ You can't put a contract on everything at once. This section helps you choose wh
 
 ## Tool and architecture showdown
 
-These tables compare quality tools, lineage tools and ways to cut compute cost.
+Three choices wait here: where a rule runs, who draws the map, and which machine does the work.
 
 ### Quality tools
+
+"Four tools that check data," says Anita. "Which one is the best?"
+
+"Read the second row first," says Nisha. "When a rule fails, Lakeflow can drop the row. GX tells you about it, and your own code must act."
+
+"And Soda?"
+
+"It reads a contract file directly. But legal is still reading its licence."
 
 | | Lakeflow expectations | GX Core 1.25 | Soda Core v4 | dbt tests and contracts |
 |---|---|---|---|---|
@@ -1051,6 +1085,10 @@ quadrantChart
 
 ### Lineage and catalogue options
 
+"Can't we choose just one?" asks Nikhil.
+
+"Unity Catalog knows Databricks. The OneLake catalog knows Fabric," says Rekha. "OpenLineage carries the news between tools. And look at the last column: we have to leave that one."
+
 | Need | Unity Catalog | OpenLineage plus a backend | OneLake catalog | Purview Data Map |
 |---|---|---|---|---|
 | Databricks lineage, column level | native, automatic | possible, not documented on Databricks | via mirrored catalog, item level | scan-based, retiring |
@@ -1060,6 +1098,10 @@ quadrantChart
 | Long-term direction | strategic for Databricks | open standard | Microsoft's governance foundation | end of support 2027-11-12 |
 
 ### Compute cost levers
+
+"Spot is the cheapest," says Anita. "Why isn't everything on spot?"
+
+"The nightly batch can wait when a machine is taken away," says Nisha. "The stream from the tills can't."
 
 | Workload | Default choice | Why |
 |---|---|---|
@@ -1254,7 +1296,7 @@ The contract states the unit twice on purpose: in the description, for people, a
 
 ### 2. Producer CI: fail the pull request on a breaking change
 
-A small check runs in the pricing team's pipeline. It compares two things with the contract in the pull request. One is the contract on the main branch. The other is a sample of real output from the test environment. It shows the shape only. Any tool that understands ODCS can do the comparison. This shows the logic.
+A small check runs in the pricing team's pipeline. It compares two things with the contract in the pull request. One is the contract on the main branch. The other is a sample of real output from the test environment. It shows the shape only. Any tool that understands ODCS can do the comparison. Look at the list `breaking`: every entry is a change that looks harmless in a pull request.
 
 ```python
 import sys, yaml
@@ -1726,7 +1768,7 @@ A scheduled automation suspends `fcomnidev` at 20:00 and starts it again at 07:0
 
 ## War stories
 
-These stories show how quality rules and cost controls can fail.
+Good rules fail too. One made too much noise, one spoke and nobody listened, and one had a hole.
 
 > **War story:** *The gate that cried wolf.* (It gave too many false alarms.) In the first week of the price gate, the batch distribution rule held three batches. All were false alarms. A clearance sale really did halve the middle price of winter coats. The merchandising team started asking to turn the rule off. Instead, the rule got a **calendar of planned events**. Big promotions are registered before they happen, with the expected direction and size. The gate then allows a wider range for those categories and days. **Lesson:** a quality rule that ignores how the business really works gets switched off. A switched-off rule is worse than none, because everyone believes it is working.
 

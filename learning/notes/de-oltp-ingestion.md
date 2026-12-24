@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How OmniRetail Data stopped an hourly SELECT from locking the orders database and started seeing deleted rows, covering full and high-watermark loads and their blind spots, SQL Server Change Tracking vs CDC, PostgreSQL logical replication and slot bloat, Debezium into Event Hubs, Fabric mirroring, ADF self-hosted and managed VNet integration runtimes, and reading from replicas without hurting production.
 ---
 
-This chapter shows how to copy data from live databases without hurting them. It matters because a careless copy job can slow down the checkout page.
+Every hour, a small program asks the orders database a friendly question: "What's new?" It only reads. It has never changed a single row. And at 11:00 on a Tuesday, customers can't pay. After this chapter, you can copy changes out of a live database, deletes too, and the shop doesn't notice you.
 
 ## Learning objectives
 
@@ -71,7 +71,7 @@ Key facts to remember:
 
 ## The 6:00 AM pipeline failure
 
-This story shows a copy job harming the business it reads from. It also shows rows that never left the lake after the source deleted them.
+One script, two kinds of trouble. On Tuesday it takes too much from the shop. On Wednesday you find out what it never saw.
 
 ### Month 1, Tuesday 11:00: checkout slows every hour
 
@@ -114,6 +114,10 @@ timeline
 
 **Suresh** is the DBA (database administrator) for Azure SQL and PostgreSQL. He has spent years protecting production from reporting queries, and he is not surprised. He runs a query that shows who is blocking whom.
 
+"But it only reads," says Rahul.
+
+"Yes," says Suresh. "And while it reads, nobody can write."
+
 At the top is the extract's session. It holds a shared (read) lock on `dbo.Orders` for the **whole table**. 212 sessions wait behind it to insert or update orders.
 
 Two things together caused this:
@@ -141,7 +145,7 @@ sequenceDiagram
 
 *Reading is not harmless. With locking read committed, a long read is a long lock.*
 
-The Databases track explains lock escalation and isolation levels properly ([Lock escalation](#db-concurrency/h-lock-escalation)). The lesson for a data engineer is this: **the source pays the cost of your extract**, in locks, CPU, disk reads and memory, at the moment it runs.
+The Databases track explains lock escalation and isolation levels properly ([Lock escalation](#db-concurrency/h-lock-escalation)). For a data engineer, one sentence is enough: **the source pays the cost of your extract**, in locks, CPU, disk reads and memory, at the moment it runs.
 
 > **Mini-challenge:** Suresh first wants to add an index on `ModifiedAt` and turn the hourly job on again. Does the index alone fix Tuesday?
 
@@ -174,7 +178,11 @@ While he checks this, Rahul finds two more blind spots:
 
 ### Wednesday afternoon: the ERP nobody can reach
 
-At 15:00 the inventory team asks for stock levels from the **ERP** (the company's business system). It is a SQL Server 2019 in the distribution centre (warehouse) in Columbus, Ohio. Its server has never been on the internet. The firewall allows no incoming connections, and the network team (correctly) will not allow one.
+At 15:00 the inventory team asks for stock levels from the **ERP** (the company's business system). It is a SQL Server 2019 in the distribution centre (warehouse) in Columbus, Ohio. Its server has never been on the internet. The firewall allows no incoming connections.
+
+"Can't you open one small port for us?" you ask the network team.
+
+"No." They're right. A door that is open for you is open for others too.
 
 On Thursday the loyalty team asks for changes in points from `psql-omni-loyalty`, an Azure Database for PostgreSQL flexible server. Nobody on the data team has access, and Suresh is careful. The last time a reporting tool connected to it, the tool kept a transaction open for six hours, and autovacuum (PostgreSQL's clean-up) stopped working.
 
@@ -189,13 +197,17 @@ When Rahul wrote the script:
 - cancelled orders were kept, with a status;
 - there was no marketplace.
 
-A `SELECT *` with a watermark was the simplest correct choice. It was correct.
+A `SELECT *` with a watermark was the simplest correct choice.
+
+"Was I wrong?" asks Rahul.
+
+"No," says Suresh. "With 20 million rows at 02:00, I would have said yes to it."
 
 Then the system changed around it. An archive job started deleting rows. A vendor turned RCSI off.
 
 A batch import started using long transactions. A price job did not set the time column. And someone changed the schedule from nightly to hourly without checking what the query did to production at 11:00.
 
-None of these people were careless. Nothing in the platform made them check. There was no list of extracts, no rule about where they could read from, and no way to capture deletes. You fix that this month.
+Five sensible changes by five different people. Nothing in the platform made them check. There was no list of extracts, no rule about where they could read from, and no way to capture deletes. You fix that this month.
 
 ### What you write on the whiteboard
 
@@ -208,6 +220,10 @@ On Friday you show one table to Vikram, Suresh and **Nisha**:
 | `psql-omni-loyalty` (Azure Database for PostgreSQL) | None | No access | **Logical replication with Debezium to Event Hubs**, with slot monitoring |
 | ERP (on-premises SQL Server 2019) | None | Behind a firewall | **ADF Copy with a self-hosted IR**; **CDC** on the ERP for change capture |
 | SaaS feeds | Files on SFTP | Fine | Keep; land in bronze as in Chapter 1 |
+
+"Five sources and five ways to read them?" asks Vikram. "Can't we take the best one for all?"
+
+"The best one for the orders table is too expensive for a short list of stores," says Nisha. "That list we just copy, every night."
 
 There is also one rule. Suresh asks you to write it at the top. **No extract reads from a primary OLTP database without the DBA's approval, a named owner and a written cost.**
 
@@ -225,7 +241,7 @@ pie title Month 1 target, 500 source tables by ingestion pattern
 
 ## Under the hood
 
-This section explains each way to read changes from a database. It then covers the machine that does the copying.
+First the ways to ask "what changed?", from the simplest to the most complete. Then the machine that carries the answer.
 
 > [!WARNING]
 > A forgotten PostgreSQL replication slot keeps old log files. It can fill the disk and stop the database.
@@ -236,9 +252,7 @@ This section explains each way to read changes from a database. It then covers t
 
 A **full load** copies the whole table on every run and replaces the target. It is like counting every item in the warehouse each night to find what changed: slow, but you cannot get it wrong.
 
-This example has a limit. People who count stock would notice that a whole row of shelves is missing. A full load trusts whatever the source returns.
-
-So an empty or half-finished read looks exactly like a warehouse emptied overnight.
+But people who count stock would notice that a whole row of shelves is missing. A full load trusts whatever the source returns. So an empty or half-finished read looks exactly like a warehouse emptied overnight.
 
 Full loads have real strengths:
 
@@ -299,6 +313,12 @@ Two details matter:
 - The **upper limit** is fixed at the start of the run. So rows written during the copy are taken next time, not half now.
 - The new watermark is that upper limit. You save it **only after** the target is committed, as Chapter 1 showed.
 
+For example, with an index on the time column, the 11:00 run reads 40,000 changed orders and leaves the other 600 million alone.
+
+"So why don't we use it everywhere?" asks Nisha.
+
+"Because it can only find rows that are still there," says Rahul. He learned that on Wednesday.
+
 Watermark loads are cheap and simple. They are often the best choice for **append-only** tables (rows are only added: sales events, clickstream, audit logs) that have an indexed column kept by the database. Lakeflow Connect's query-based database connectors (GA 2026-05-29 for SQL Server, PostgreSQL, Oracle, MySQL and others) and Fabric's Copy job offer this pattern as a managed option.
 
 They follow a column (the cursor column) instead of using CDC.
@@ -332,7 +352,7 @@ Now suppose the batch had started at 10:30 and committed at 10:55. Its rows with
 - A child changes seat without passing the desk, and the old seat stays recorded (an update that does not set the column).
 - A child was in the corridor when the list closed, then comes in, and is marked absent all day (a late commit).
 
-This example has a limit. The teacher can look round the room. A watermark query cannot; it sees only the time marks.
+The teacher can look round the room. A watermark query cannot; it sees only the time marks.
 
 A watermark answers "which rows have a newer mark than my marker?" That is not the same as "what changed?" They differ in three ways. Wednesday found all three.
 
@@ -545,7 +565,7 @@ That is why the lag alert exists, and why "is SQL Server Agent running?" belongs
 
 **An everyday example:** a shop's security camera keeps seven days of video and then records over it. The manager is away for ten days, then wants to check something from day one. That video is already gone. Nobody did anything wrong. The video was kept for less time than the manager was away.
 
-Both CT and CDC add cost on the source. Suresh needs to see this before he approves:
+Both CT and CDC add cost on the source. "Nothing is free," says Suresh. "Tell me when I pay: during the sale, or after it?" That's the second row, and he won't approve anything before he has read it:
 
 | | Change Tracking | CDC |
 |---|---|---|
@@ -562,7 +582,7 @@ Both CT and CDC add cost on the source. Suresh needs to see this before he appro
 
 *These defaults come from Microsoft documentation at the time of writing; check the current docs for your version and tier.*
 
-The most important comparison is **retention against your longest failure**. The lake copy may be down for a long weekend (Friday night to Tuesday morning is about 80 hours). If retention is 2 days, you lose your change history and must copy everything again.
+The most important comparison is **retention against your longest failure**. For example, the lake copy may be down for a long weekend (Friday night to Tuesday morning is about 80 hours). If retention is 2 days, you lose your change history and must copy everything again.
 
 OmniRetail sets CT retention to **7 days** and CDC retention on the ERP to **5 days**. It alerts when any reader's marker is more than 24 hours behind.
 
@@ -646,7 +666,7 @@ Problems that surprise teams:
 
 Here is the danger that Suresh fears most. A replication slot **guarantees** that WAL is kept until its reader confirms it. That makes it reliable. It also makes it dangerous: **if the reader stops, the WAL keeps growing.**
 
-The reader can stop for simple reasons. Kafka Connect may be scaled to zero to save money. A password may expire or a connector may crash. Or someone removes a deployment but not its slot. The slot keeps every WAL file after its `restart_lsn` (restart position).
+The reader can stop for simple reasons. For example, Kafka Connect may be scaled to zero to save money. A password may expire or a connector may crash. Or someone removes a deployment but not its slot. The slot keeps every WAL file after its `restart_lsn` (restart position).
 
 On a busy server that can be tens of gigabytes an hour. When the disk is full, the database stops accepting writes. A slot also stops the clean-up of old rows in the **system catalog** (the database's own tables), through its `catalog_xmin`. So the catalog grows too.
 
@@ -703,7 +723,7 @@ A task failed on one event that it cannot convert while the worker stays up, or 
 
 **In plain English:** Debezium reads each database's change log and rewrites every change as a standard message: "this row, before, after, when". Event Hubs is the post room that these messages pass through on their way to the lake.
 
-**An everyday example:** a court typist records every word in the order it was said, and a news service sends each line to its subscribers. This example has a limit. The service is at-least-once. So after a short failure, a subscriber may get the same line twice and has to notice.
+**An everyday example:** a court typist records every word in the order it was said, and a news service sends each line to its subscribers. But the service is at-least-once. So after a short failure, a subscriber may get the same line twice and has to notice.
 
 **Debezium** is a free, open-source set of CDC connectors. It reads PostgreSQL logical replication slots, SQL Server CDC change tables, MySQL binlogs, Oracle redo logs and more. It turns each change into a structured event with:
 
@@ -776,7 +796,7 @@ To keep it simple, number the events 1, 2, 3. Debezium has sent events up to num
 
 **In plain English:** mirroring is change capture offered as a ready product. You choose the source and the tables. Fabric keeps an up-to-date Delta copy in OneLake, and you do not write or run a pipeline.
 
-**An everyday example:** mail forwarding. You do not go back to your old house to collect letters; the post office sends each one to your new address. This example has a limit. Forwarding still needs the old house's postman to do the work, and mirroring still runs a change mechanism on your source.
+**An everyday example:** mail forwarding. You do not go back to your old house to collect letters; the post office sends each one to your new address. It isn't magic, though: forwarding still needs the old house's postman to do the work, and mirroring still runs a change mechanism on your source.
 
 All the patterns so far are "build your own copying": choose a capture method, run a process that reads it, save the changes and merge them. **Fabric mirroring** is Microsoft's answer to "can the platform just do that for me?"
 
@@ -947,7 +967,7 @@ If OmniRetail moves this work to Fabric Data Factory later, a gateway on the sam
 
 **An everyday example:** a staff corridor in a hospital. Each ward has a card-lock door to it, and the ward's manager decides whether to accept the card. A porter in the corridor can reach only the wards that said yes.
 
-This example has a limit. A porter can knock and ask. A managed private endpoint that the owner never approved just stays **pending** (waiting), and the copy fails with a network error.
+A porter can also knock and ask. A managed private endpoint that the owner never approved just stays **pending** (waiting), and the copy fails with a network error.
 
 The Azure sources have the opposite problem. `sql-omni-orders`, `psql-omni-loyalty` and `stomnilakeprod` are in Azure. But OmniRetail's cloud policy turns off their public network access (from the Azure Infrastructure track's [Anatomy of a private endpoint](#az-private-endpoints-dns/h-anatomy-of-a-private-endpoint)). The default Azure IR cannot reach them.
 
@@ -1009,7 +1029,7 @@ All these connections sign in with the data factory's **managed identity** where
 
 **An everyday example:** in a busy library, you do not take the reference book off the librarian's desk while she is serving a queue. You read the copy in the reading room, and you do not photocopy all 600 pages at once.
 
-This example has a limit. The reading-room copy of a database is a few seconds old. That is fine for reports, but wrong for anything that must see the newest order.
+The reading-room copy of a database is a few seconds old. That is fine for reports, but wrong for anything that must see the newest order.
 
 The last part is good manners: how to read from an OLTP database without hurting it.
 
@@ -1024,7 +1044,7 @@ Replicas are a little behind, which is fine for reports. But check two things:
 - Does the capture method work on a replica? CT and CDC data live in the database and are copied with it. Check the current docs for which functions you can call on a readable secondary.
 - Does your watermark logic cope with the delay? It does, if the watermark comes from the data.
 
-**2. Use snapshot isolation to get one consistent moment.** A copy job that reads several tables should see them all as they were at one time. `SNAPSHOT` isolation reads row versions as they were when the transaction started.
+**2. Use snapshot isolation to get one consistent moment.** A copy job that reads several tables should see them all as they were at one time. For example, an order arrives after you've read `Orders`, but before you read `OrderLines`. Then you have lines without an order. `SNAPSHOT` isolation reads row versions as they were when the transaction started.
 
 It takes no shared locks and does not block writers. Azure SQL Database needs `ALLOW_SNAPSHOT_ISOLATION ON` for it.
 
@@ -1124,9 +1144,23 @@ Each of the 500 tables in `etl.ingestion_control` gets a `load_pattern` column (
 
 ## Boundaries, trade-offs and anti-patterns
 
-No method fits every table. This section shows when to use each one, when not to, and what it costs.
+No method fits every table. Before you choose, ask two questions about the table: can a row disappear, and does anybody need the old values?
 
 ### When to use it
+
+"Give me one table, and I'll tell you the method," says Rahul.
+
+"Store names," says Nisha.
+
+"Small. Copy all of it."
+
+"Orders?"
+
+"Rows disappear. Change Tracking."
+
+"Stock in the ERP, and somebody asks for last Tuesday's value?"
+
+"Then I need every change, so CDC." The same answers as a list:
 
 - **Full loads** for small tables and reference data, comparing snapshots in silver to catch deletes.
 - **Watermark loads** for append-only tables with an indexed ordering column that the database keeps.
@@ -1147,6 +1181,8 @@ No method fits every table. This section shows when to use each one, when not to
 
 ### Hard boundaries and costs
 
+Read these as Suresh does. Behind each line, he sees a phone that rings at night.
+
 - **Old changes are deleted for CT and CDC.** Retention is 2 days by default for CT, and 3 days for the CDC clean-up job. If the reader is further behind than that, the only recovery is a full copy. Set retention for your longest likely failure.
 - **CDC holds the log.** A stopped capture job stops the log being cleared. On Azure SQL Database this can reach the log size limit and stop writes.
 - **Replication slots keep WAL.** Without `max_slot_wal_keep_size`, an unused slot can fill the disk. With it, a slow reader can lose the slot and need a new full copy.
@@ -1158,7 +1194,7 @@ No method fits every table. This section shows when to use each one, when not to
 
 ## Tool and architecture showdown
 
-These tables compare the capture methods and the paths into the platform. Use them to choose for one source at a time.
+Take one source at a time, and find its worst habit first. Does it delete rows? Then the first line of the first table has already removed one method.
 
 ### Which capture method?
 
@@ -1182,6 +1218,8 @@ CDC. Finance's question needs **every** past value, in commit order. Only CDC (o
 
 ### Which path into the platform?
 
+The method says *how* you see a change. The path says *who carries it*. For example, the ERP has CDC, but its changes still need somebody inside the building to bring them out.
+
 | Situation | ADF | Fabric Data Factory | Databricks | Open source |
 |---|---|---|---|---|
 | On-premises SQL Server behind a firewall | Copy activity with **SHIR** | Pipeline or Copy job via **on-premises data gateway**; or mirroring for SQL Server | Lakeflow Connect (check its on-premises networking options) | Debezium on a VM in the data centre |
@@ -1193,6 +1231,8 @@ CDC. Finance's question needs **every** past value, in commit order. Only CDC (o
 *In Fabric, Copy jobs replace ADF's Change Data Capture items, and mirroring replaces Azure Synapse Link.*
 
 ### Change Tracking or CDC, for a SQL Server table?
+
+Change Tracking tells you which row changed, and you read the price that it has now. CDC tells you that the price was 19.99, then 14.99, then 19.99 again. If nobody will ask for the price in the middle, take the cheaper one.
 
 | Question | If yes, choose |
 |---|---|
@@ -1774,7 +1814,7 @@ For SCD2 history from mirrored data, turn on Change Data Feed through extended m
 
 ## War stories
 
-These short stories show how copy jobs have hurt real systems. Read them before you go live.
+"Before you go live, read these three," says Suresh. In each of them, the job itself was fine. Look for the thing that nobody owned.
 
 > **War story:** *The Saturday the loyalty database stopped.* A team tried Debezium on a PostgreSQL server. When the trial ended, they removed the Kafka Connect setup. Nobody deleted the replication slot. The server had no `max_slot_wal_keep_size`. For five weeks the slot kept every WAL file without anyone seeing it. On a Saturday morning the disk was full, and the database stopped accepting writes in the middle of a promotion. To recover, they deleted the slot and waited for the WAL to be cleared. **Lesson:** a replication slot is part of your systems. It needs an owner, a limit and an alert. Removing a reader is not finished until its slot is gone.
 

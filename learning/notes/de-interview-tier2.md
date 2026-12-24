@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Twenty-two practical data engineering questions. They cover metadata-driven ADF and tumbling window backfills, Spark shuffle, skew and salting, AQE, spill, OOM, small files, broadcast joins, Catalyst, the Delta log, liquid clustering, VACUUM, streaming watermarks, Auto Loader, Lakeflow pipelines, Unity Catalog, Snowflake micro-partitions, Snowpipe, warehouse sizing, Fabric capacity and dbt incremental models. Each has an OmniRetail answer, PySpark code and follow-up questions.
 ---
 
-This page holds the second set of data engineering interview questions. They're about running pipelines at scale: orchestration, Spark performance, Delta Lake, governance and warehouses.
+"The job was slow, and then we bought a bigger cluster." The candidate stops there, and the interviewer waits for the rest of the story. What did you see, and what changed? After this page, you can tell such a story to its end for 22 questions: the evidence, the cause, the fix and what it costs.
 
 ## Learning objectives
 
@@ -34,6 +34,8 @@ The questions cover:
 ## How to use this tier
 
 ### How answers are scored
+
+Say what you saw before you say what you did. For example, "the warehouse was too small" is a guess. "The profile showed spill to remote storage" is evidence.
 
 | What they score | What it sounds like when you get it right |
 |---|---|
@@ -254,9 +256,8 @@ gantt
 
 **Red flags:**
 - "We set `maxConcurrency` to the maximum to finish faster."
-- "We set `maxConcurrency` to the maximum to finish faster."
 - Monitoring that depends on someone reading email.
-- Monitoring that needs someone to read email.
+
 **Interviewer follow-up:** *Half the backfill windows failed overnight. How do you re-run only those?*
 
 **Answer:** Tumbling window runs are tracked per window. So in the monitoring view (or through the REST API or PowerShell) you can re-run only the failed windows. Each run gets its own window parameters and the load replaces that day's slice, so re-running is safe.
@@ -385,7 +386,15 @@ It worked for two years at one tenth of this size. Meanwhile online orders, all 
 
 Then 99 tasks finished in about 2 minutes, but task 87 ran for 45 minutes and failed with `java.lang.OutOfMemoryError`. The retries failed too. After the fourth try, the job failed at 06:20, so the 7:00 AM dashboard showed yesterday's sales.
 
-Nisha first doubled the cluster. It changed nothing: the 99 tasks got faster, and the one task did not.
+Nisha first doubled the cluster, as many teams do. If you tell this in an interview, the next questions come quickly:
+
+> **Interviewer:** "Twice the machines. What got faster?"
+>
+> **Candidate:** "The 99 tasks that were already fast."
+>
+> **Interviewer:** "And the last one?"
+>
+> **Candidate:** "It didn't change. All its rows have the same key, so they all go to the same place."
 
 The comparison: a supermarket with 100 tills and a rule that customers queue by the first letter of their surname. 99 tills clear their queues in two minutes. Then a busload arrives, all with the same surname. Opening more tills does not help, because the rule sends them all to the same one.
 
@@ -1200,7 +1209,7 @@ OPTIMIZE omni.gold.fact_sales;          -- incremental clustering
 OPTIMIZE omni.gold.fact_sales FULL;     -- force a full recluster, for example after changing keys
 ```
 
-**OmniRetail's month-4 debate:** a nightly `OPTIMIZE … ZORDER BY (store_id, customer_id)` on the 140 TB `silver.orders` table ran for six hours. ZORDER rewrote every file in each partition it touched. So one late refund in an old partition rewrote that whole partition.
+**OmniRetail's month-4 debate:** a nightly `OPTIMIZE … ZORDER BY (store_id, customer_id)` on the 4 TB `silver.orders` table ran for six hours. ZORDER rewrote every file in each partition it touched. So one late refund in an old partition rewrote that whole partition.
 
 And when analysts started filtering by `channel`, changing the columns meant rewriting the whole table. Nisha said: "ZORDER is a sort we pay for again every night. Liquid clustering is a sort we pay for once, a little at a time." With `CLUSTER BY AUTO`, predictive optimization chose `store_id` and `order_date`.
 
@@ -1246,6 +1255,10 @@ The log is kept for `delta.logRetentionDuration` (**30 days** by default). Once 
 **OmniRetail's month-4 crisis:** the ZORDER rewrites had doubled the storage of `silver.orders`. A well-meant clean-up script, written to reduce it, turned off Delta's retention safety check and ran `VACUUM … RETAIN 24 HOURS`. The next week, the external auditor asked for the orders table "exactly as it stood at quarter close", 24 days earlier.
 
 `DESCRIBE HISTORY` still listed that version, but `TIMESTAMP AS OF` failed. Every nightly MERGE had replaced the files it touched, and the first clean-up deleted the quarter-close files.
+
+> **Interviewer:** "The history still lists the version. So why can't you read it?"
+>
+> **Candidate:** "It's like a library catalogue. The card is still there, but the book is gone."
 
 Even with the default of 7 days, a 24-day-old version of a table rewritten every night would have been gone. Time travel was never a tool for audits; the script only made this clear. The team rebuilt the figure from bronze over three days, and the auditor accepted it with a written finding.
 
@@ -1846,6 +1859,10 @@ Most failures are permissions or event filters, not Snowpipe.
 
 The rest: Fabric scaled from F64 to F128 after throttling ($8K, Q37), idle development SQL warehouses ($5K) and $7K of planned work. The quick fixes in the first week brought the monthly rate to about $27K.
 
+> **Interviewer:** "The X-Large warehouse was mostly idle. Would a Small one solve it?"
+>
+> **Candidate:** "It would do nothing for less money. I want to pay nothing when it does nothing, so I start with auto-suspend."
+
 **Scale up or scale out?**
 
 ```mermaid
@@ -1933,7 +1950,7 @@ The comparison: a mobile phone plan with a data limit that is averaged over time
 
 But they used so much future capacity that new interactive Power BI requests were first delayed, then rejected.
 
-The quick fix was to scale up to F128, and nobody scaled it back: $8K of the $60K bill. Nothing was "broken". One type of work had simply used up the capacity at the cost of another.
+The quick fix was to scale up to F128, and nobody scaled it back: $8K of the $60K bill. Nothing was "broken". One type of work had simply used up the capacity at the cost of another. For example, a load that ended long before breakfast can still be the reason why a dashboard doesn't open at 7:00.
 
 The Chapter 6 decision put BI back on F64 (`fcomnibiprod`) and moved background loads out of the dashboard time.
 
@@ -2075,6 +2092,8 @@ They cannot share a Python environment, and the licence matters to the buying te
 ---
 
 ## Rapid-fire round
+
+Give the short answer, then add the reason without being asked. For example, after "scale out" the next question is nearly always "and why not up?"
 
 | Question | One-line answer |
 |---|---|
