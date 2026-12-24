@@ -1,4 +1,5 @@
 /* Opens one chapter */
+import { placeFigures } from "lab/wide";
 import { app } from "lab/state";
 import { esc, icon, script, kebab, bySlug, detail, status, isCv } from "lab/core";
 import { isRead, setRead } from "lab/progress";
@@ -173,12 +174,13 @@ export const showTopic = async (x, section, y, query) => {
       nodes.forEach((d) => {
         const svg = d.querySelector("svg"); if (!svg) return;
         svg.style.minWidth = Math.round(svg.viewBox.baseVal.width * .7) + "px";
-        d.classList.toggle("wide", d.scrollWidth > d.clientWidth + 4);
-        if (d.classList.contains("wide")) d.tabIndex = 0;
       });
+      placeFigures(prose);
     }).catch(() => {}));
     await draw();
     jump();
+    let wide = prose.clientWidth;
+    new ResizeObserver(() => { if (prose.clientWidth && Math.abs(prose.clientWidth - wide) > 8) { wide = prose.clientWidth; placeFigures(prose); } }).observe(prose);
     new MutationObserver(() => draw(true)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const onMode = async () => {
       if (!pane.isConnected) return document.removeEventListener("lab-mode", onMode);

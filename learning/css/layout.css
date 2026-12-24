@@ -76,5 +76,3 @@ body.lab { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-
 .side.one .grp ul:not(.rail ul) { margin-left: 0; padding-left: 0; border-left: 0; }
 .side.one .grp li > a.on { font-weight: 600; }
 .grp li:has(> .rail) > .tick { top: 7px; transform: none; }
-/* One menu leaves more room. The text stays in the middle, in lines that are easy to read */
-.pane:has(> .prose) { padding-inline: max(clamp(20px, 4vw, 64px), calc((100% - 800px) / 2)); }

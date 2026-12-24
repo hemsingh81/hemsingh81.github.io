@@ -1,11 +1,11 @@
 /* ---------- Right panel ---------- */
 .detail { overflow-y: auto; outline: none; width: auto; margin: 0; min-width: 0; }
-.pane { padding: 40px clamp(20px, 4vw, 64px) 80px; }
+.pane { padding: 28px clamp(18px, 2.2vw, 40px) 80px; }
 .pane > h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -.03em; margin: 8px 0 10px; }
 .lab-stats { display: flex; gap: 12px; flex-wrap: wrap; margin: 22px 0 30px; }
 .lab-stats div { padding: 10px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
 .lab-stats b { font-family: var(--display); font-size: 1.3rem; margin-right: 6px; color: var(--strong); }
-.ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 .ov-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
 .ov-card:hover { border-color: color-mix(in srgb, var(--h1) 50%, transparent); transform: translateY(-2px); }
 .ov-card .ti { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--c2); background: var(--panel-2); border: 1px solid var(--line); margin-bottom: 4px; }

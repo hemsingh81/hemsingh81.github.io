@@ -1,0 +1,18 @@
+/* ---------- The page uses the full width ----------
+   Long lines are harder to read, so the letters grow a little with the page, and narrow diagrams
+   stand beside their text (js/app/wide.js) */
+.detail { container: page / inline-size; }
+.pane .lead { max-width: none; }
+.lab-stats > * { flex: 1 1 auto; display: flex; align-items: center; flex-wrap: wrap; }
+.lab-stats > [hidden] { display: none; }
+.px-pane > h2 { font-size: 1.4rem; }
+.prose { display: flow-root; }
+.st-later .st-head { margin-bottom: 0; }
+@container page (min-width: 940px) {
+  .prose { font-size: clamp(1.07rem, .82rem + .42cqi, 1.3rem); line-height: 1.8; }
+  .prose > table { display: table; width: 100%; }
+  .prose > table.by { display: block; width: auto; }
+  .prose > .figure.beside { float: right; clear: right; width: var(--fw); margin: 6px 0 20px 30px; }
+  .prose > h2, .prose > .box-first, .prose > .below, .prose > .figure:not(.beside) { clear: both; }
+  .prose > :is(blockquote, details, pre, .co-line):not(.box) { display: flow-root; }
+}
