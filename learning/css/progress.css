@@ -6,7 +6,7 @@ button.tick { position: absolute; right: 4px; top: 50%; transform: translateY(-5
 .grp li.sub { position: static; }
 button.tick:hover, button.tick:focus-visible { opacity: 1; border-color: var(--h1); color: var(--h1); }
 button.tick::before { content: "✓"; }
-button.tick[aria-pressed="true"] { opacity: 1; background: var(--pri); border-color: var(--pri); color: #fff; }
+button.tick[aria-pressed="true"] { opacity: 1; background: var(--ok); border-color: var(--ok); color: var(--bg-2); }
 .done-box { margin: 40px 0 8px; padding: 18px 22px; border-radius: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: color-mix(in srgb, var(--h1) 10%, transparent); border: 1px solid color-mix(in srgb, var(--h1) 35%, transparent); }
 .recap-box { margin: 40px 0 -20px; padding: 18px 22px; border-radius: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: color-mix(in srgb, var(--pri) 9%, transparent); border: 1px solid color-mix(in srgb, var(--pri) 32%, transparent); }
 .recap-box p { margin: 0; }

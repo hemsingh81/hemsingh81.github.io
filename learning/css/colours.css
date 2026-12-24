@@ -1,0 +1,61 @@
+/* ---------- Where the eight soft colours go (the colours themselves are in css/theme.css) ----------
+   t-0 to t-7 give an element one colour: --tc for text and lines, --tp for a filled button with white text.
+   js/app/core.js gives every track one; cards, headings and lesson numbers take them in turn.
+   Right, finished and take care keep their own colours (--ok, --warn) everywhere */
+.t-0, [data-tone="t-0"], :is(.path-card, .px-card, .film-card, .film-tabs button, .lab-stats > *):nth-child(8n+1) { --tc: var(--h0); --tp: var(--p0); }
+.t-1, [data-tone="t-1"], :is(.path-card, .px-card, .film-card, .film-tabs button, .lab-stats > *):nth-child(8n+2) { --tc: var(--h3); --tp: var(--p3); }
+.t-2, [data-tone="t-2"], :is(.path-card, .px-card, .film-card, .film-tabs button, .lab-stats > *):nth-child(8n+3) { --tc: var(--h1); --tp: var(--p1); }
+.t-3, [data-tone="t-3"], :is(.path-card, .px-card, .film-card, .film-tabs button, .lab-stats > *):nth-child(8n+4) { --tc: var(--h4); --tp: var(--p4); }
+.t-4, [data-tone="t-4"], :is(.path-card, .px-card, .film-card, .film-tabs button, .lab-stats > *):nth-child(8n+5) { --tc: var(--h2); --tp: var(--p2); }
+.t-5, [data-tone="t-5"], :is(.path-card, .px-card, .film-card, .film-tabs button, .lab-stats > *):nth-child(8n+6) { --tc: var(--h5); --tp: var(--p5); }
+.t-6, [data-tone="t-6"], :is(.path-card, .px-card, .film-card, .film-tabs button, .lab-stats > *):nth-child(8n+7) { --tc: var(--h7); --tp: var(--p7); }
+.t-7, [data-tone="t-7"], :is(.path-card, .px-card, .film-card, .film-tabs button, .lab-stats > *):nth-child(8n+8) { --tc: var(--h6); --tp: var(--p6); }
+
+/* An open chapter: links, buttons, the player and the paper take the colour of its track */
+body.lab[data-tone] {
+  --c1: var(--tc); --pri: var(--tp); --pri-2: color-mix(in srgb, var(--tp) 86%, #000); --grad: linear-gradient(var(--tp), var(--tp));
+  --tint: color-mix(in srgb, var(--tc) 14%, var(--panel)); --bg: color-mix(in srgb, var(--tc) 5%, var(--paper));
+  --panel-2: color-mix(in srgb, var(--tc) 10%, var(--panel));
+}
+[data-tone] :is(.note-head, .st-later .st-head) { padding: 22px 26px 24px; border: 0; border-radius: 20px; background: color-mix(in srgb, var(--c1) 13%, var(--panel)); }
+[data-tone] .st-later .st-head { margin-top: -8px; }
+@media (max-width: 860px) { [data-tone] :is(.note-head, .st-later .st-head) { margin-inline: -8px; padding: 18px 16px 20px; } }
+.lab-top::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; opacity: .75; pointer-events: none;
+  background: linear-gradient(90deg, var(--h0), var(--h3), var(--h1), var(--h4), var(--h2), var(--h5), var(--h7), var(--h6)); }
+
+/* Cards */
+:is(.ov-card, .path-card, .px-card, .cont, .lab-stats > *, a.stat-link) { background: color-mix(in srgb, var(--tc) 8%, var(--panel)); border-color: color-mix(in srgb, var(--tc) 26%, transparent); }
+:is(.ov-card, .path-card, .px-card, .cont, a.stat-link):hover { border-color: var(--tc); }
+.film-tabs button { border-color: color-mix(in srgb, var(--tc) 32%, transparent); background: color-mix(in srgb, var(--tc) 7%, var(--panel)); }
+.film-tabs button[aria-pressed="true"] { color: var(--on); border-color: var(--tp); background: var(--tp); }
+.cont.main { background: color-mix(in srgb, var(--tc) 14%, var(--panel)); border-color: var(--tc); }
+:is(.ov-card, .path-card) .ti { flex: none; color: var(--tc); border-color: transparent; background: color-mix(in srgb, var(--tc) 18%, var(--panel)); }
+:is(.ov-card, .path-card) .lvl { background: var(--panel); white-space: normal; }
+:is(.ov-card .bar span, .path-card .bar span, .cont-p i, .mod-bar b) { background: var(--tc); }
+:is(.path-card small b, .cont em, .cont-t .ic, .px-card .ic, .px-card em i, .mod > summary .ic) { color: var(--tc); }
+.lab-stats > * b, a.stat-link b { color: var(--tc); }
+.mod { background: color-mix(in srgb, var(--tc) 6%, var(--panel)); border-color: color-mix(in srgb, var(--tc) 24%, transparent); }
+
+/* The menu: every track has its icon on a small coloured tile */
+.grp > summary .ic, .home-link .ic { box-sizing: border-box; width: 28px; height: 28px; padding: 5px; border-radius: 8px; color: var(--tc, var(--c2)); background: color-mix(in srgb, var(--tc, var(--c2)) 15%, var(--panel)); }
+.home-link:nth-of-type(1) { --tc: var(--h0); } .home-link:nth-of-type(2) { --tc: var(--h3); } .home-link:nth-of-type(3) { --tc: var(--h5); }
+.home-link:nth-of-type(4) { --tc: var(--h4); } .home-link:nth-of-type(5) { --tc: var(--h2); }
+.side a.on { background: color-mix(in srgb, var(--tc) 14%, var(--panel)); box-shadow: inset 3px 0 0 var(--tc); }
+
+/* The numbers of the lessons take the colours in turn */
+.rail ol > li { --n: var(--h0); }
+.rail ol > li:nth-child(8n+2) { --n: var(--h3); } .rail ol > li:nth-child(8n+3) { --n: var(--h1); } .rail ol > li:nth-child(8n+4) { --n: var(--h4); }
+.rail ol > li:nth-child(8n+5) { --n: var(--h2); } .rail ol > li:nth-child(8n+6) { --n: var(--h5); } .rail ol > li:nth-child(8n+7) { --n: var(--h7); } .rail ol > li:nth-child(8n+8) { --n: var(--h6); }
+.rail ol > li:not(.done, .now) i { color: var(--n); border-color: color-mix(in srgb, var(--n) 55%, transparent); background: color-mix(in srgb, var(--n) 10%, var(--panel)); }
+
+/* Diagrams: six soft colours in turn */
+body.lab { --d1: #26364a; --d2: #352f4b; --d3: #3d3324; --d4: #402d28; --d5: #283a2b; }
+[data-theme="light"] body.lab { --d1: #e6edf6; --d2: #ece8f7; --d3: #f8eedb; --d4: #f7e8e2; --d5: #e6f1e3; }
+.prose .mermaid .node:nth-of-type(6n+2) :is(rect, circle, polygon) { fill: var(--d1) !important; stroke: var(--h1) !important; }
+.prose .mermaid .node:nth-of-type(6n+3) :is(rect, circle, polygon) { fill: var(--d3) !important; stroke: var(--h3) !important; }
+.prose .mermaid .node:nth-of-type(6n+4) :is(rect, circle, polygon) { fill: var(--d2) !important; stroke: var(--h5) !important; }
+.prose .mermaid .node:nth-of-type(6n+5) :is(rect, circle, polygon) { fill: var(--d5) !important; stroke: var(--h2) !important; }
+.prose .mermaid .node:nth-of-type(6n+6) :is(rect, circle, polygon) { fill: var(--d4) !important; stroke: var(--h4) !important; }
+
+/* The quiet grey is a step stronger on a coloured background */
+.note-head, .cont.main { --dim: var(--muted); }

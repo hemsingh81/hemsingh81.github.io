@@ -5,9 +5,7 @@
 .film-tabs button em { font: normal .74rem var(--mono); opacity: .75; }
 .film-tabs button[aria-pressed="true"] { color: var(--text); border-color: var(--c2); background: color-mix(in srgb, var(--c2) 12%, transparent); }
 .film-row { display: grid; grid-auto-flow: column; grid-auto-columns: 178px; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x proximity; }
-.film-card { display: flex; flex-direction: column; gap: 8px; min-height: 164px; padding: 14px; border-radius: 16px; color: #fff; background: #27595e; scroll-snap-align: start; }
-.film-card:nth-child(3n+2) { background: #7a4a38; }
-.film-card:nth-child(3n) { background: #3b5478; }
+.film-card { display: flex; flex-direction: column; gap: 8px; min-height: 164px; padding: 14px; border-radius: 16px; color: #fff; background: color-mix(in srgb, var(--tp) 86%, #10181a); scroll-snap-align: start; }
 .film-card:hover { filter: brightness(1.12); }
 .film-card i { font-style: normal; font-size: 2.3rem; line-height: 1.1; }
 .film-card b { flex: 1; color: #fff; font: 700 .98rem/1.3 var(--display); }

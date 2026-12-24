@@ -44,14 +44,14 @@ const continueHtml = () => {
   const open = lastOpen();
   const card = ([slug, v], main) => {
     const x = bySlug.get(slug);
-    return `<a class="cont${main ? " main" : ""}" href="#${slug}" data-resume="${v.p}"><span class="cont-t">${icon(x.track.icon)}<span><small>${esc(x.track.title)}</small>${esc(x.title)}${v.p >= 0.97 ? "<i>You reached the end. Open it to mark it done.</i>" : v.h ? `<i>Stopped at: ${esc(v.h)}</i>` : ""}</span></span>
+    return `<a class="cont ${x.track.tone}${main ? " main" : ""}" href="#${slug}" data-resume="${v.p}"><span class="cont-t">${icon(x.track.icon)}<span><small>${esc(x.track.title)}</small>${esc(x.title)}${v.p >= 0.97 ? "<i>You reached the end. Open it to mark it done.</i>" : v.h ? `<i>Stopped at: ${esc(v.h)}</i>` : ""}</span></span>
       <span class="cont-p"><i style="width:${Math.round(v.p * 100)}%"></i></span><em>${lessonText(slug) || Math.round(v.p * 100) + "%"} · ${v.p >= 0.97 ? "Open" : "Continue"} ›</em></a>`;
   };
   if (open.length) return `<div class="cont-list">${open.slice(0, 4).map((e, i) => card(e, !i)).join("")}</div>`;
   // Nothing half-read: offer the next chapter of the module you last finished something in
   const last = Object.entries(app.readSet).filter(([s]) => bySlug.has(s)).sort((a, b) => b[1] - a[1])[0];
   const nx = last && chapters(bySlug.get(last[0]).track).find((z) => !isRead(z.slug));
-  return nx ? `<div class="cont-list"><a class="cont main" href="#${nx.slug}"><span class="cont-t">${icon(nx.track.icon)}<span><small>Next in ${esc(nx.track.title)}</small>${esc(nx.title)}</span></span><span></span><em>Start ›</em></a></div>`
+  return nx ? `<div class="cont-list"><a class="cont main ${nx.track.tone}" href="#${nx.slug}"><span class="cont-t">${icon(nx.track.icon)}<span><small>Next in ${esc(nx.track.title)}</small>${esc(nx.title)}</span></span><span></span><em>Start ›</em></a></div>`
     : `<p class="empty-note">Open any chapter and it will wait for you here. <a href="#">Pick a reading path</a>.</p>`;
 };
 const moduleHtml = (t) => {
@@ -60,7 +60,7 @@ const moduleHtml = (t) => {
   if (!list.length) return "";
   const next = all_.find((z) => stateOf(z) === "doing") || all_.find((z) => !isRead(z.slug));
   let group = null;
-  return `<details class="mod${r === all_.length ? " full" : ""}" data-mod="${t.id}"${meOpen.has(t.id) ? " open" : ""}>
+  return `<details class="mod ${t.tone}${r === all_.length ? " full" : ""}" data-mod="${t.id}"${meOpen.has(t.id) ? " open" : ""}>
     <summary>${icon(t.icon)}<span class="mod-t">${esc(t.title)}<small>${r === all_.length ? "All done" : `Next: ${esc(next.title)}`}</small></span>
       <i class="mod-bar"><b style="width:${share(r, all_.length)}%"></b></i><em>${r}/${all_.length}</em></summary>
     <div class="mod-body">

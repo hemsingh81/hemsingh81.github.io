@@ -1,7 +1,7 @@
 /* Small tools and page parts that every other file uses */
-import { TRACKS } from "lab/courses";
+import { TRACKS, SHELVES } from "lab/courses";
 
-export const V = "20261335a";
+export const V = "20261336a";
 export const label = { done: "Done", progress: "In progress", planned: "Planned" };
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -17,6 +17,9 @@ TRACKS.forEach((t) => t.topics.forEach((x) => {
 }));
 export const all = [...bySlug.values()];
 
+// Each track has one of the eight soft colours, in the order of the menu, so neighbours always differ (css/colours.css)
+SHELVES.flatMap((sh) => TRACKS.filter((t) => t.shelf === sh.id)).forEach((t, i) => { t.tone = "t-" + (i % 8); });
+
 /* ---------- Your reading progress (kept in this browser only) ---------- */
 export const store = {
   get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
@@ -29,11 +32,23 @@ export const q = document.getElementById("q");
 export const empty = document.getElementById("empty");
 export const body = document.body;
 export const sideBtn = document.querySelector(".side-btn");
-// On a small screen, and in the focus view, the menu slides in over the page
-export const setSide = (open) => {
-  body.classList.toggle("side-open", open);
+// On a small screen, and in the focus view, the menu slides in over the page (side-open).
+// On a wide screen it stands beside the page, and ☰ hides it until you show it again (side-off)
+const small = matchMedia("(max-width: 860px)");
+const slides = () => small.matches || body.classList.contains("focus");
+const tellSide = () => {
+  const open = slides() ? body.classList.contains("side-open") : !body.classList.contains("side-off");
   sideBtn.setAttribute("aria-expanded", open);
+  sideBtn.title = open ? "Hide the menu" : "Show the menu"; sideBtn.setAttribute("aria-label", sideBtn.title);
 };
+export const setSide = (open) => { body.classList.toggle("side-open", open && slides()); tellSide(); };
+export const showMenu = (on) => {
+  if (slides()) { setSide(on); return; }
+  body.classList.toggle("side-off", !on); store.set("lab-side-off", on ? 0 : 1); tellSide();
+};
+export const menuShown = () => sideBtn.getAttribute("aria-expanded") === "true";
+if (store.get("lab-side-off", 0)) body.classList.add("side-off");
+small.addEventListener("change", () => setSide(false)); tellSide();
 
 /* ---------- Right panel ---------- */
 export const status = (s) => `<span class="status ${s}">${label[s]}</span>`;

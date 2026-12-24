@@ -10,7 +10,7 @@ const trackCard = (t) => {
   const ns = t.topics.filter((x) => x.md);
   const r = ns.filter((x) => isRead(x.slug)).length;
   const start = r && r < ns.length ? ns.find((x) => !isRead(x.slug)) : ns[0] || t.topics[0];
-  return `<a class="ov-card" href="#${start.slug}">
+  return `<a class="ov-card ${t.tone}" href="#${start.slug}">
           <div class="ov-top"><div class="ti">${icon(t.icon)}</div>${t.level ? `<span class="lvl">${esc(t.level)}</span>` : ""}</div>
           <h3>${esc(t.title)}</h3><p>${esc(t.blurb)}</p>
           <div class="bar"><span style="width:${share(r, ns.length)}%"></span></div>
@@ -41,7 +41,7 @@ export const overview = () => {
       ${last && last.h ? `<a class="resume-here" href="${esc(last.h)}">▶ Go on where you stopped: <b>${esc(last.t)}</b></a>` : ""}
       ${cont.length ? `<section class="ov-sec"><h2>Continue learning</h2><div class="cont-list">${cont.map((r) => {
         const x = bySlug.get(r.s);
-        return `<a class="cont" href="#${x.slug}" data-resume="${r.p}"><span class="cont-t">${icon(x.track.icon)}<span><small>${esc(x.track.title)}</small>${esc(x.title)}</span></span>
+        return `<a class="cont ${x.track.tone}" href="#${x.slug}" data-resume="${r.p}"><span class="cont-t">${icon(x.track.icon)}<span><small>${esc(x.track.title)}</small>${esc(x.title)}</span></span>
           <span class="cont-p"><i style="width:${Math.round(r.p * 100)}%"></i></span><em>${lessonText(x.slug) || Math.round(r.p * 100) + "%"} · Resume ›</em></a>`;
       }).join("")}</div></section>` : ""}
       <section class="ov-sec"><h2>Speak and build</h2><p class="ov-sub">You remember what you say and do, not only what you read.</p>

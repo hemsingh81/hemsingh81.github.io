@@ -2,7 +2,7 @@
 .px-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; margin-top: 14px; }
 .px-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--muted); text-decoration: none; font-size: .9rem; line-height: 1.5; }
 .px-card:hover { border-color: var(--c1); }
-.px-card.ok { border-color: color-mix(in srgb, var(--pri) 60%, transparent); }
+.px-card.ok { border-color: var(--ok); }
 .px-card small { font: 500 .82rem var(--font); color: var(--dim); }
 .px-card b { display: flex; align-items: center; gap: 8px; color: var(--strong); font-size: 1.02rem; }
 .px-card em { margin-top: auto; padding-top: 6px; font-style: normal; font-size: .82rem; }

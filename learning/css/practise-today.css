@@ -5,7 +5,7 @@
 .prac-dots { display: flex; align-items: center; gap: 7px; margin: 0 0 12px; color: var(--muted); font-size: .85rem; }
 .prac-dots i { width: 22px; height: 7px; border-radius: 4px; background: var(--line); }
 .prac-dots i.now { background: var(--c1); }
-.prac-dots i.yes { background: var(--pri); }
+.prac-dots i.yes { background: var(--ok); }
 .prac-dots i.no { background: var(--h3); }
 .prac-dots span { margin-left: 6px; }
 .prac-card { padding: 20px 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
@@ -22,7 +22,7 @@
 .prac-act button { min-height: 42px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); background: var(--panel-2); font: 500 .9rem var(--font); cursor: pointer; }
 .prac-act button.btn-go { color: var(--on); background: var(--grad); border-color: transparent; font-weight: 600; }
 .prac-act button small { margin-left: 6px; color: var(--muted); font-size: .8rem; }
-.prac-act [data-ok="1"] { border-color: var(--pri); }
+.prac-act [data-ok="1"] { border-color: var(--ok); }
 .prac-act [data-ok="0"] { border-color: var(--h3); }
 .prac-more { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .prac-end h2 { margin: 0 0 8px; outline: none; }

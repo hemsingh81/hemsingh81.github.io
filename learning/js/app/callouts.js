@@ -23,7 +23,7 @@ export const colourSections = (prose) => {
       h.classList.add("box-first");
       els[els.length - 1].classList.add("box-last");
     } else {
-      const hue = "hue-" + (++n % 5);
+      const hue = "t-" + (++n % 8);
       [h, ...els.filter((e) => e.tagName === "H3")].forEach((e) => e.classList.add(hue));
     }
   });

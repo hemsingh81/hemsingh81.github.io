@@ -75,7 +75,7 @@
 /* Focus view: no menu; ☰ slides it in over the page (css/layout-narrow.css) */
 .focus .lab-shell { grid-template-columns: minmax(0, 1fr); }
 /* The menu shows the lessons already, so the button for it and the small bar with the contents aren't needed */
-@media (min-width: 861px) { body:not(.focus) :is(.st-list, .st-on .dock) { display: none; } }
+@media (min-width: 861px) { body:not(.focus, .side-off) :is(.st-list, .st-on .dock) { display: none; } }
 
 .st-rest { position: fixed; left: 50%; bottom: calc(24px + var(--pl-h, 0px)); transform: translateX(-50%); z-index: 60; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; width: min(680px, calc(100vw - 24px)); padding: 16px 20px; border-radius: 16px; color: var(--text); background: var(--bg); border: 2px solid var(--ok); box-shadow: 0 16px 44px rgba(0,0,0,.35); }
 .st-rest p { display: flex; align-items: center; gap: 14px; margin: 0; flex: 1 1 280px; line-height: 1.5; }

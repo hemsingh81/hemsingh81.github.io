@@ -1,6 +1,6 @@
 /* A chapter as a course: one lesson of 10 to 15 minutes at a time, the list of all lessons in the menu under its chapter,
    one question at the end of each. chapter.js calls startLessons() when a chapter is on the page; the player reads only the open lesson */
-import { esc, store, detail, tree, setSide } from "lab/core";
+import { esc, store, detail, tree, setSide, showMenu } from "lab/core";
 import { isRead, setRead, logDay, comeBack, lessonLogOf, keepLesson, tickLesson } from "lab/progress";
 import { questionsOf } from "lab/practise-today";
 import { cut, title, plain } from "lab/lesson-cut";
@@ -19,8 +19,8 @@ const shownPart = (pane) => (cur && cur.pane === pane && cur.on() ? cur : null);
 
 /* ---------- The list of lessons ---------- */
 const closeRail = () => { rail.remove(); rail.innerHTML = ""; };
-const openMenu = () => { setSide(true); toHere(); const b = rail.querySelector('[aria-current="step"]'); if (b) b.focus({ preventScroll: true }); };
-const setFocus = (on) => { setSide(false); body.classList.toggle("focus", on); store.set("lab-focus", on ? 1 : 0); rail.querySelectorAll('[data-r="focus"]').forEach((b) => b.setAttribute("aria-pressed", on)); document.querySelectorAll(".st-focus").forEach((b) => { b.setAttribute("aria-pressed", on); b.textContent = on ? "Show the menu" : "Focus view"; }); };
+const openMenu = () => { showMenu(true); toHere(); const b = rail.querySelector('[aria-current="step"]'); if (b) b.focus({ preventScroll: true }); };
+const setFocus = (on) => { body.classList.toggle("focus", on); setSide(false); store.set("lab-focus", on ? 1 : 0); rail.querySelectorAll('[data-r="focus"]').forEach((b) => b.setAttribute("aria-pressed", on)); document.querySelectorAll(".st-focus").forEach((b) => { b.setAttribute("aria-pressed", on); b.textContent = on ? "Show the menu" : "Focus view"; }); };
 const drawRail = () => {
   const m = cur, { x, parts, n } = m, log = lessonLogOf(x.slug), all = isRead(x.slug), done = (p) => all || log.done.includes(p.id);
   const ready = parts.filter(done).length, left = parts.filter((p) => !done(p)).reduce((a, p) => a + p.listen, 0);

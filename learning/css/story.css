@@ -20,7 +20,7 @@
 .pick.done .pick-btn { display: none; }
 .prose ul.pick > li.mine { border: 2px solid var(--h3); background: color-mix(in srgb, var(--h3) 10%, transparent); }
 .prose ul.pick[data-kind="guess"] > li.mine { border-color: var(--pri); background: color-mix(in srgb, var(--pri) 12%, transparent); }
-.prose ul.pick > li.best { border: 2px solid var(--pri); background: color-mix(in srgb, var(--pri) 12%, transparent); }
+.prose ul.pick > li.best { border: 2px solid var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
 .pick > li.best::after, .pick > li.mine:not(.best)::after { font: 600 .82rem var(--font); color: var(--strong); }
 .pick > li.best::after { content: "✓ Best choice"; }
 .pick > li.mine:not(.best)::after { content: "Your choice"; }
@@ -28,7 +28,7 @@
 .pick-msg p { margin: 0 0 6px; }
 .pick-msg .pick-again { margin-left: 8px; }
 .pick-msg .pick-score { font: 500 .82rem var(--font); color: var(--muted); margin-bottom: 16px; }
-.prose details.reveal > p.best { border-left: 4px solid var(--pri); padding-left: 12px; }
+.prose details.reveal > p.best { border-left: 4px solid var(--ok); padding-left: 12px; }
 .prose details.reveal > p.mine:not(.best) { border-left: 4px solid var(--h3); padding-left: 12px; }
 .guess-card { margin: 18px 0; padding: 14px 18px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--pri) 45%, transparent); background: color-mix(in srgb, var(--pri) 10%, transparent); }
 .guess-card[hidden], .spoil[hidden] { display: none; }

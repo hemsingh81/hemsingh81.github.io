@@ -1,7 +1,11 @@
 /* ---------- Narrow screens: topic tree becomes a drawer ---------- */
 .scrim { display: none; }
+/* A wide screen: ☰ hides the menu and shows it again */
+@media (min-width: 861px) {
+  .side-off:not(.focus) .lab-shell { grid-template-columns: minmax(0, 1fr); }
+  .side-off:not(.focus) .side { display: none; }
+}
 /* The focus view uses the same drawer on every screen */
-.focus .side-btn { display: flex; }
 .focus .side {
   position: fixed; top: 60px; bottom: var(--pl-h, 0px); left: 0; z-index: 25; width: min(320px, 88vw);
   transform: translateX(-100%); visibility: hidden; transition: transform .25s, visibility .25s;
@@ -10,7 +14,6 @@
 .focus.side-open .scrim { display: block; position: fixed; inset: 60px 0 0; z-index: 20; background: rgba(0,0,0,.45); }
 @media (prefers-reduced-motion: reduce) { .side { transition: none !important; } }
 @media (max-width: 860px) {
-  .side-btn { display: flex; }
   .lab-brand { width: auto; }
   .lab-name, .back span, .search kbd { display: none; }
   .lab-top { gap: 10px; padding: 0 12px; }

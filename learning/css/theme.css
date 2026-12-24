@@ -1,25 +1,28 @@
 /* ---------- The look of the Learning Lab: every colour and font is set here ----------
    Calm and low in contrast steps, but text always has a contrast of at least 4.5 to 1.
    --pri: buttons (white text on it) · --c1: links and what is open · --c2, --c3: quiet second colours
-   --h0 to --h4: the colours of the topics of a chapter · --ok, --warn: finished, and take care */
+   --h0 to --h7: the eight soft colours of the site · --p0 to --p7: the same for buttons with white text
+   css/colours.css says where they go · --ok, --warn: right or finished, and take care */
 body.lab {
   --font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --display: var(--font);
-  --bg: #151d1f; --bg-2: #1a2426; --panel: #1b2527; --panel-2: #243133; --line: rgba(172, 204, 202, .16);
+  --bg: #151d1f; --paper: #151d1f; --bg-2: #1a2426; --panel: #1b2527; --panel-2: #243133; --line: rgba(172, 204, 202, .16);
   --text: #d6e0df; --strong: #f0f5f4; --soft: #c8d4d3; --muted: #a0b1b0; --dim: #8fa1a0;
   --pri: #2f787d; --pri-2: #38878c; --on: #ffffff; --tint: #1f3436; --grad: linear-gradient(var(--pri), var(--pri));
   --c1: #82c5c5; --c2: #a3bfdf; --c3: #e0b096; --ok: #7cc7a0; --warn: #e2b872; --sky: #1c2a2d; --glow-op: 0;
   --glass: rgba(21, 29, 31, .8); --glass-2: rgba(21, 29, 31, .95); --float-bg: rgba(30, 41, 43, .97);
-  --h0: #82c5c5; --h1: #a3bfdf; --h2: #9ccb9f; --h3: #e2b872; --h4: #e0a898;
+  --h0: #82c5c5; --h1: #a3bfdf; --h2: #9ccb9f; --h3: #e2b872; --h4: #e0a898; --h5: #c0b2e6; --h6: #e2a9c6; --h7: #c5cc8a;
+  --p0: #2f787d; --p1: #4a6b98; --p2: #44764c; --p3: #8a6018; --p4: #9a5645; --p5: #6f5aa3; --p6: #97507a; --p7: #666f28;
   --shadow: 0 10px 30px rgba(0, 0, 0, .32); --lit: #f0c96a; --lit-ink: #1c2426;
   background: var(--bg); color: var(--text); font-family: var(--font);
 }
 [data-theme="light"] body.lab {
-  --bg: #f3f6f5; --bg-2: #ffffff; --panel: #ffffff; --panel-2: #e8eeec; --line: rgba(32, 58, 62, .14);
+  --bg: #f3f6f5; --paper: #fbfbfa; --bg-2: #ffffff; --panel: #ffffff; --panel-2: #e8eeec; --line: rgba(32, 58, 62, .14);
   --text: #26343a; --strong: #142328; --soft: #314147; --muted: #51636a; --dim: #596b71;
   --pri: #286a70; --pri-2: #1f575c; --tint: #dfecea;
   --c1: #1f646b; --c2: #3f618c; --c3: #8f4f38; --ok: #22704c; --warn: #835a12; --sky: #e2edeb;
   --glass: rgba(255, 255, 255, .8); --glass-2: rgba(255, 255, 255, .96); --float-bg: rgba(255, 255, 255, .98);
-  --h0: #246b72; --h1: #3f618c; --h2: #3d7045; --h3: #835a12; --h4: #96503f;
+  --h0: #246b72; --h1: #3f618c; --h2: #3d7045; --h3: #835a12; --h4: #96503f; --h5: #69539c; --h6: #944a70; --h7: #5d6620;
+  --p0: var(--h0); --p1: var(--h1); --p2: var(--h2); --p3: var(--h3); --p4: var(--h4); --p5: var(--h5); --p6: var(--h6); --p7: var(--h7);
   --shadow: 0 10px 30px rgba(30, 55, 60, .13); --lit: #ffe39a; --lit-ink: #26343a;
 }
 .lab ::selection { background: color-mix(in srgb, var(--c1) 30%, transparent); }

@@ -1,7 +1,7 @@
 /* The menu on the left, with two views: "this track" (its chapters, and the lessons of the open one, which
    js/lessons/lesson-page.js puts under it) and "all topics" (every track). Also the filter for the search box */
 import { app } from "lab/state";
-import { label, esc, icon, tree, detail, q, empty, body, sideBtn, setSide } from "lab/core";
+import { label, esc, icon, tree, detail, q, empty, body, sideBtn, setSide, showMenu, menuShown } from "lab/core";
 import { isRead, markTree, setRead, chapters, doneIn } from "lab/progress";
 import { typing, goSearch } from "lab/search";
 import { TRACKS, SHELVES } from "lab/courses";
@@ -24,7 +24,7 @@ const items = (t) => {
   return html;
 };
 const grp = (t) => `
-  <details class="grp" data-track="${t.id}">
+  <details class="grp ${t.tone}" data-track="${t.id}">
     <summary>${icon(t.icon)}<span>${esc(t.title)}</span><em>${t.topics.length}</em></summary>
     <ul>${items(t)}</ul>
   </details>`;
@@ -71,10 +71,10 @@ const view = (one) => {
   if (one) toHere(); else side.scrollTop = 0;
 };
 // main.js calls this for every page: x is the open chapter, or null
-export const inTrack = (x) => { if (x && x === here && isOne()) return; here = x; view(!!x); };
+export const inTrack = (x) => { if (x) body.dataset.tone = x.track.tone; else delete body.dataset.tone; if (x && x === here && isOne()) return; here = x; view(!!x); };
 bar.addEventListener("click", (e) => { if (e.target.closest("button")) { view(!isOne()); bar.querySelector("button").focus({ preventScroll: true }); } });
 document.addEventListener("lab-done", drawBar);
-sideBtn.addEventListener("click", () => setSide(!body.classList.contains("side-open")));
+sideBtn.addEventListener("click", () => { const on = !menuShown(); showMenu(on); if (on) toHere(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && body.classList.contains("side-open")) { setSide(false); sideBtn.focus(); } });
 document.querySelector(".scrim").addEventListener("click", () => setSide(false));
 
