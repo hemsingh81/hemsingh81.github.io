@@ -396,13 +396,30 @@ export const topic = (d) => {
   const n = partAt(i) + d; if (state === "stop" || !parts.length || n >= parts.length) return null;
   jump(n < 0 ? 0 : parts[n].k); return n < 0 ? "the start" : parts[n].name;
 };
+// The small part that is read: a sub-heading with what comes after it, a paragraph, a list or a table. d as above. Gives its first words
+export const block = (d) => {
+  if (state === "stop" || !items.length || !pane) return null;
+  const box = pane.querySelector(".prose") || pane, from = []; let last = null, head = false;
+  items.forEach((it, k) => {
+    if (it.ex || it.kw || !it.el || !box.contains(it.el)) return;
+    let b = it.el; while (b.parentElement && b.parentElement !== box && !/^(SECTION|ARTICLE)$/.test(b.parentElement.tagName)) b = b.parentElement;
+    if (b === last) return; const h = /^H[2-6]$/.test(b.tagName); if (!(head && !h)) from.push(k); head = h; last = b;
+  });
+  let n = -1; from.forEach((k, j) => { if (k <= i) n = j; }); n += d;
+  if (n >= from.length) return null; const k = n < 0 ? 0 : from[n]; jump(k); return items[k] ? items[k].say : null;
+};
+// Back to a sentence that was read before
+export const goTo = (say, k) => { const n = items.reduce((b, x, j) => (x.say === say && (b < 0 || Math.abs(j - k) < Math.abs(b - k)) ? j : b), -1); if (n >= 0 && state !== "stop") jump(n); return n >= 0; };
+// Louder and softer, 0.2 to 1. Only the natural voices can do it
+export const volume = (v) => { if (v != null) { cfg.vol = Math.min(1, Math.max(0.2, +v.toFixed(1))); save(); audio.volume = full() * loud; } return mode === "device" ? null : full(); };
+const full = () => cfg.vol || 1;
 // Somebody speaks: the lesson gets quiet for a moment, so the microphone hears the person and not the speakers
 export let loud = 1;
 let upT;
 export const duck = (on) => {
   if (on === (loud < 1)) return; loud = on ? 0.1 : 1; clearInterval(upT);
   if (mode === "device") { if (synth && !phone) try { on ? synth.pause() : synth.resume(); } catch (e) { /* not possible here */ } return; }
-  if (on) audio.volume = loud; else upT = setInterval(() => { audio.volume = Math.min(1, audio.volume + 0.15); if (audio.volume === 1) clearInterval(upT); }, 50);
+  if (on) audio.volume = loud * full(); else upT = setInterval(() => { audio.volume = Math.min(full(), audio.volume + 0.15); if (audio.volume >= full()) clearInterval(upT); }, 50);
 };
 export const left = () => (after ? after.left : (total() - pos()) / cfg.speed);
 // The sentence of the page that is read, or was read last

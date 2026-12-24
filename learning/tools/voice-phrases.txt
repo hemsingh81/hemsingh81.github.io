@@ -1,0 +1,184 @@
+# Many ways to say one thing. [what must happen], then the sentences with | between them. Checked by check-commands.mjs
+# A new scenario of the user goes here first. "-" is: do nothing
+
+[stop]
+hey stop | stop it | stop this | stop the chapter | stop the audio | stop playing this | please stop | just stop now | okay stop reading | stop talking please | shut up | can you stop | I want you to stop | stop the voice | don't play this | don't read | ruko | bas karo | turn off the sound | stop speaking | stop the playing
+[pause]
+pause it | pause this | pause the chapter | hold on please | wait wait | give me a minute | just a second | pause for a moment | hang on | ek minute | pause the lesson
+[play]
+start the playing | start playing | start this chapter | play this chapter | play this | start the chapter | start reading this chapter | begin | begin the chapter | let's start | start it | play the audio | please continue | continue playing | continue reading | keep going | go ahead | start the audio | read it for me | read this chapter for me | resume the chapter | please play this chapter for me | can you start playing this chapter | don't stop | chalu karo | shuru karo | hey the start the playing | start the lesson | play it now | unpause | start speaking | I want to listen to this chapter
+[part 1]
+skip it | skip this | skip this topic please | skip that | hey skip this topic | skip and go to the next topic | go to next topic | next topic please | move to the next topic | jump to the next section | leave this topic | I already know this topic | I already know this, skip it | not interested in this topic | go ahead to the next topic | let's move on | move ahead | next one please | can we move to the next section | skip this section | skip the current topic | I want to skip this topic | aage badho | take me to the next topic | this topic is boring skip it
+[part -1]
+previous topic please | go to the previous topic | take me to the previous section | go back to the last topic | play the previous topic | previous section | go one topic back | back to the previous topic
+[block 0]
+repeat | repeat this | repeat it | repeat that | repeat this please | hey repeat this | the repeat this | play this again | read this again | read it again | say it once more | once more | one more time | again please | can you repeat this | repeat this paragraph | read that paragraph again | repeat this subsection | repeat the sub section | dobara | phir se bolo | I want to hear this again
+[part 0]
+repeat this section | repeat this topic | repeat the whole section | repeat this section completely | read this section again | play the section again | start this section again | start this topic from the beginning | completely repeat this section | repeat the complete topic | restart this section | once more this topic | go to the start of this section | play this section from the start
+[block 1]
+skip this paragraph | next paragraph | go to the next paragraph | skip this subsection | skip the table | skip this list | move to the next sub section
+[block -1]
+previous paragraph | go back to the previous paragraph | go back one paragraph
+[lesson 0]
+repeat this lesson from the beginning | start from the beginning | start over | restart the lesson | play it from the start | start all over again | from the start please | repeat the lesson
+[whole]
+repeat this chapter | start this chapter from the beginning | play the chapter from the start | restart the chapter | read the whole chapter again | start the chapter again
+[lesson 1]
+next lesson please | go to the next lesson | skip this lesson | take me to the next lesson | play the next lesson | I want the next lesson
+[lesson -1]
+go back to the previous lesson | previous lesson please | back to the last lesson
+[chapter 1]
+go to the next chapter | skip this chapter | next chapter please | start the next chapter | take me to the next chapter | move on to the next chapter
+[chapter -1]
+go back to the previous chapter | previous chapter please
+[chapter 3]
+chapter 3 | open chapter three | go to chapter number 3
+[skip -30]
+go back 30 seconds please | take me 30 seconds back | repeat the last 30 seconds | rewind by 30 seconds
+[skip 120]
+skip two minutes | skip the next two minutes | go two minutes ahead
+[skip -10]
+say that again please | go back a little bit | repeat the last sentence | repeat that line | read the last line again | I missed that, go back a bit
+
+[speed -0.15]
+go slow | slow | please go slower | read slowly | it is too fast | this is very fast | you are speaking too fast | reduce the speed | decrease the speed | speak slowly please | slow it down | slow down please | lower the speed | not so fast | dheere bolo | too fast yaar | make it slow
+[speed -0.1]
+a little slower please | go a little slow | slightly slower | slow down a bit | yaar this is too fast, go little slow | thoda slow
+[speed 0.15]
+go fast | please go faster | speed it up | increase the speed | too slow | this is too slow | read faster | speak fast | make it faster | tez karo
+[speed 0.1]
+a bit faster please | little faster | speed up a little
+[speed =1]
+make the speed normal | go back to normal speed | normal speed please | reset to normal speed | default speed | play at normal speed
+[volume 1]
+louder | volume up | increase the volume | I can't hear you | speak louder | turn it up | make it louder please | turn up the volume
+[volume -1]
+softer | volume down | reduce the volume | too loud | turn it down | lower the volume
+
+[scroll 1]
+scroll down | go down | scroll down please | page down | move down | scroll the page down | move the page down | neeche | neeche jao | scroll it down
+[scroll 0.5]
+scroll down a little | go down a bit | scroll a little down | little down
+[scroll 2]
+scroll down more | scroll down a lot | go much down
+[scroll -1]
+scroll up | go up | page up | move up | scroll up please | scroll the page up | upar | upar jao
+[scroll =0]
+go to the top | top of the page | scroll to the top | take me to the top | back to top | go all the way up to the top
+[scroll =1]
+go to the end of the page | scroll to the bottom | bottom of the page | go to the bottom
+[auto on]
+keep scrolling | scroll slowly | auto scroll | automatically scroll | keep on scrolling | scroll down slowly | start auto scroll
+[auto off]
+stop scrolling | stop the scroll | stop auto scroll
+
+[page]
+go to the main menu | main menu | open the main menu | go to the main page | take me home | go to the home page | go home | back to the main menu | show me the main menu | go back to the main page | home page please | take me to the home screen | open the home page
+[tree]
+show all topics | all topics | show me all the chapters | change the menu | show all courses | switch the menu | open the list of topics | I want to see all topics | other topics
+[menu on]
+open the menu | show the menu | show me the side menu | open the left menu | open the side bar | show the list of lessons | show the contents
+[menu off]
+close the menu | hide the menu | hide the left menu | close the side bar | hide the side menu please | remove the menu
+[back]
+go back | take me back | go back please | back | piche jao
+[undo]
+undo | undo that | that was wrong | that's not what I said | I didn't say that | not what I meant
+[numbers on]
+show numbers | show me the numbers | put numbers on the screen | what can I click | show the buttons | show numbers on the buttons | what can I click here
+[numbers off]
+hide the numbers | hide numbers | remove the numbers
+[press 5]
+press 5 | click number five | number 5 | click on 5 | select number 5
+[press focus view]
+click on focus view | press the focus view button | click focus view
+[more]
+more | a little more | some more
+
+[theme dark]
+dark mode please | make it dark | change to dark mode | turn on the dark mode | switch to night mode | dark colour please
+[theme light]
+make it light | i do not like dark go to light | change to light mode | turn off the dark mode | light colours please
+[theme]
+change the theme | change the colours | change the background colour
+[focus on]
+focus mode | turn on the focus view | show only the lesson | focus please
+[focus off]
+turn off the focus mode | close focus view | exit focus mode
+[picture]
+make the picture bigger | open the picture | show me the diagram | enlarge this diagram | show the picture in full screen | zoom the image | open this chart
+[explain fig]
+explain this picture | explain the diagram | describe the image | what is in this picture, explain it | read the diagram
+[close]
+close it | close the picture | close this | exit | close the film | close the image please
+[film]
+play the film | start the movie | watch the video | show me the film | I want to watch the film | open the video
+
+[explain]
+explain this please | explain it to me | I don't understand this | I did not get it | this is not clear | it's too difficult | explain this in simple words | explain in simple language | explain it in an easy way | this is confusing | can you explain this section | tell me more about it | elaborate this | samajh nahi aaya | I am not able to understand | explain this topic | simplify this | I didn't follow that | this is very hard
+[example]
+give me an example please | can you give me an example | show me an example | I need an example | explain with an example | give me a real life example | any example | example please | one more example please
+[recap]
+give me the summary | summarise this chapter | quick recap please | what are the key points | tell me the main points | sum up | play the summary of this chapter | what did we learn
+[quiz]
+ask me a question | ask me some questions | test me please | start the quiz | quiz | check my knowledge | give me a question
+[answer]
+show me the answer | tell me the answer please | what is the answer | give me the answer | read the answer
+[where]
+where am I | where are we | which topic is this | what are you reading | which section is this | what are we learning | which chapter am I in | what is the current topic | where did we stop
+[left]
+how much time is left | how much is left | how long is this chapter | how much time is remaining | how long will this take | time left | show my progress | when does it end | how many lessons are left
+[mark]
+highlight this | highlight this line | mark this | save this | remember this | bookmark this | underline this | highlight that sentence
+[finish]
+I have finished this lesson | I'm done with this lesson | mark this lesson as complete | mark it as done | lesson done | I completed this chapter | finish the lesson | mark as read
+[sleepy]
+I am feeling sleepy | I'm getting tired | I am bored | so sleepy | neend aa rahi hai
+[rest]
+I need a break | let's take a break | short break | I want a break
+[who talk 0]
+turn off the student | student off | I don't want the student, turn off the student | hide the student | mute the student voice | stop the student
+[who talk 1]
+turn on the student | student on | start the student
+[who key 1]
+turn on the keywords | keywords on | show the keywords | explain keywords on
+[voice]
+change the voice | another voice please | I want a different voice | switch the voice | use another voice
+[voice f]
+use a woman's voice | female voice please | change to a female voice | woman voice
+[voice m]
+male voice please | change to a man's voice | switch to male voice
+[voices]
+show me the voices | open the voices | open the voice settings
+[help]
+what can I say | help me | show me the commands | what can I ask | what can you do | what are the commands | help please
+[micoff]
+stop listening | turn off the mic | stop listening to me | microphone off | switch off the microphone | mic off please
+
+# Names stay names
+[open pattern map]
+go to the pattern map | open the pattern map | take me to the pattern map | play the pattern map | start the pattern map | show me the pattern map | I want to go to the pattern map
+[open growth timeline]
+go to the growth timeline please | jump to the growth timeline | read the growth timeline
+[search retry pattern]
+search for retry pattern | search retry pattern | please search for the retry pattern
+[what circuit breaker]
+what is a circuit breaker | explain circuit breaker | tell me about the circuit breaker | what do you mean by circuit breaker
+
+# Two or three things in one sentence
+[open pattern map + play]
+go to the pattern map and start playing | open the pattern map and play it | go to the pattern map and then start reading
+[part 1 + speed -0.15]
+skip this topic and go slower
+[page + open architecture patterns]
+go to the main menu and open architecture patterns
+[chapter 1 + play]
+go to the next chapter and start playing
+[explain + example]
+explain this and give me an example
+[theme dark + focus on]
+dark mode and focus mode
+
+# Nothing to do: people talk, or a word of the lesson
+[-]
+the customers buy tickets at ten o'clock | I had lunch with my brother | the service returns an error message | can you bring some water to the table for me | it was raining yesterday evening | he sends the order to the kitchen | | my brother is playing football outside

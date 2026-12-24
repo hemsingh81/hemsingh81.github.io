@@ -1,6 +1,9 @@
 /* Voice control: from the words that were heard to one thing to do. No page and no microphone here, so it can be tested alone:
    node learning/tools/check-commands.mjs */
 
+import { NUM, num as said, meaning } from "lab/meaning";
+import { think, command } from "lab/brain";
+
 // "Hey Hem": speech recognition also writes it as hey Ham, he Ham, hey him, hey Hum … ("he him" and "he hum" are normal English)
 const HEM = "hem|ham|hum|hemm?|hems|him|hymn|hm+|hemp|ham's|hem's|aim|m|em|en|hen|ham?m|home|hemsingh";
 const WAKE = new RegExp(`(?:^|[^a-z])(?:(?:hey|hay|hei|heya|ok|okay)[ ,.!-]+(?:${HEM})|(?:he|hi|hello)[ ,.!-]+(?:hem|ham|hemm|hems|hemp|hymn)|(?:heyhem|heyham|hayhem|mayhem))(?![a-z'])[ ,.!?-]*`, "gi");
@@ -12,30 +15,36 @@ const WEAK = /(?:^|\s)(?:(?:hey|he|hay|hi|who)[ ,.!-]+(?:have|i'm|i am|am|hand|a
 // While the lesson is quiet because somebody speaks, the start of "Hey Hem" may be lost ("hem skip this topic", "him slower")
 const LOOSE = /(?:^|\s)(?:hem|ham|him|hum|hymn|hen|them|'em|em|am|have|hey|m)[ ,.!-]+/gi;
 export const weakAt = (text, loose = false) => {
-  for (const re of loose ? [WEAK, LOOSE] : [WEAK]) for (const m of text.matchAll(re)) { const at = m.index + m[0].length, rest = text.slice(at); if (!/^(?:read|done|said)\b/i.test(rest) && understand(rest)) return at; }
+  for (const re of loose ? [WEAK, LOOSE] : [WEAK]) for (const m of text.matchAll(re)) { const at = m.index + m[0].length, rest = text.slice(at); const c = !/^(?:read|done|said)\b/i.test(rest) && understand(rest); if (c && !c.own && !c.rest && c.do !== "guess") return at; }
+  // Only "Hey": "hey stop", "hey skip this topic"
+  const hey = /(?:^|[^a-z'])(?:hey|hay|hi|hello|arey|okay|ok)[ ,.!-]+(?=\S)/i.exec(text); if (hey && plain(text.slice(hey.index + hey[0].length), true)) return hey.index + hey[0].length;
   // "Hey" and any one word in place of "Hem": "hey name where am I"
   const any = /(?:^|\s)(?:hey|hay|hi|hello|okay|ok)[ ,.!-]+[a-z']{1,8}[ ,.!-]+(?=\S)/i.exec(text), rest = any && text.slice(any.index + any[0].length);
   return any && plain(rest) ? any.index + any[0].length : -1;
 };
 // A whole command and nothing else, so it can also be meant without "Hey Hem": "where am I", "skip this topic"
-export const plain = (text) => {
-  const n = text.trim().split(/\s+/).length, c = n < 7 && understand(text);
-  if (!c || /^(nothing|note|what|open|knew|sleepy)$/.test(c.do) || /^\W*(?:yes|yeah|no|ok|okay|enough|that's enough|find|look)\b/i.test(text) || /^\W*(?:\w+ )?minutes?\W*$/i.test(text)) return null;
+export const plain = (text, called = false) => {
+  const n = text.trim().split(/\s+/).length, c = n < (called ? 18 : 7) && understand(text);
+  // After "Hey" it is meant for the page: any clear command counts
+  if (called) return c && c.do !== "guess" && !c.rest && !(c.own && c.p < 0.75) ? c : null;
+  if (!c || c.own || c.rest || c.more || c.or || /^(nothing|note|what|open|knew|sleepy|guess|more|press|finish)$/.test(c.do) || /^\W*(?:yes|yeah|no|ok|okay|enough|that's enough|find|look)\b/i.test(text) || /^\W*(?:\w+ )?minutes?\W*$/i.test(text)) return null;
+  // Other people talk too: the small model must be sure that it is a command, and the same one
+  const b = think(text); if (b && (b[0].p < 0.75 || b[0].label === "none" || b[0].label !== "stop" && !alike(command(b[0].label), c))) return null;
   return c.do !== "search" || /^\W*search for /i.test(text) ? c : null;
 };
 
-const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6 };
 const TO = { to: 2, too: 2, for: 4, fore: 4, won: 1, tree: 3, ate: 8, free: 3 };      // only right after "lesson"
-const num = (w) => (w == null ? null : /^\d+$/.test(w) ? +w : NUM[w] || TO[w] || null);
+const num = (w) => said(w) || TO[w] || null;
 const N = "(\\d+|" + Object.keys(NUM).join("|") + ")";
 const nice = (s) => s.trim().replace(/^(?:the|a|an|about|word|words|term|topic|chapter|section|page|lesson) (?=\S)/, "").replace(/ (?:topic|chapter|section|page|lesson|please)$/, "").trim();
 export const clean = (s) => ` ${s} `.toLowerCase().replace(/[“”"?!,;:]|\.(?=\s)/g, " ").replace(/['’]/g, "'").replace(/\s+/g, " ")
+  .replace(/ (do|did|does|ca|is|are|was|wo|would|should|could)nt(?= )/g, " $1n't").replace(/ (what|that|it|let|where|who)s(?= )/g, (x, a) => (a === "it" || a === "let" ? x.replace("s", "'s") : ` ${a}'s`)).replace(/ im(?= )/g, " i'm")
   // Words that are often heard wrongly
-  .replace(/ (?:allison|alison|listen|lessen|leson|less than|a lesson) (?=(?:number )?(?:\d|one|two|to|too|three|tree|free|four|for|five|six|seven|eight|ate|nine|ten)\b)/, " lesson ").replace(/ as{1,2}(?= )/g, (x) => (x.length > 3 ? "s" : x)).replace(/^ (?:cause|paws|pose|boss|pos|pass|falls?|false|force) $/, " pause ")
+  .replace(/ (?:allison|alison|listen|lessen|leson|less than|a lesson) (?=(?:number )?(?:\d|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|(?:to|too|tree|free|for|ate) $))/, " lesson ").replace(/ as{1,2}(?= )/g, (x) => (x.length > 3 ? "s" : x)).replace(/^ (?:cause|paws|pose|boss|pos|pass|falls?|false|force) $/, " pause ")
   .replace(/^ (?:what's|what is|what|which) (?=the (?:film|movie|video) $)/, " watch ")
   .replace(/^ (?:who is|who's|quiz to|quick|whiz|which) me $/, " quiz me ")
   .replace(/^ (?:slow her|slova|slow a|slow up|slow our|so low|so|server) $/, " slower ").replace(/^ highlighte?rs? (?:this |that )?$/, " highlight this ")
-  .replace(/^ (?:(?:please|okay|ok|now|and|so|well|um|uh|can you|could you|would you|will you|can we|let's|let us|i want to|i want you to|i'd like to|i would like to|just) )+/, " ").replace(/ (?:please|for me|right now|now|thanks|thank you)(?= $)/g, "").trim();
+  .replace(/^ (?:(?:please|kindly|okay|ok|now|and|so|then|well|um|uh|hmm|pls|hey|hi|hello|arey|yaar|bhai|the|maybe|also|you can|you should|i said|i say|i am saying|can you|could you|would you|will you|can we|let's|let us|i want to|i want you to|i'd like to|i would like to|just) )+/, " ").replace(/ (?:please|for me|right now|now|thanks|thank you)(?= $)/g, "").trim();
 
 // The order matters: the first line that fits wins. Each gives what to do, and with what
 const RULES = [
@@ -48,14 +57,12 @@ const RULES = [
   [/^(?:note(?: down)?|remember)(?: that)? (.+)$/, (m) => ["note", { text: m[1] }]],
   [/^(?:i(?:'m| am) (?:done|finished)|(?:mark|set) (?:this|it|the lesson|the chapter|this lesson|this chapter)(?: \w+)? (?:as )?(?:done|finished|complete|read)|finish(?: (?:this|the))?(?: lesson)?|done|lesson done)$/, () => ["finish"]],
   // Speed
-  [/^(?:(?:play |read |speak |go |talk |make it |a |much |little |bit )*(?:slower|slow|slowly)(?: down)?(?: (?:a )?(?:little|bit|the speed))*|slow (?:it )?down.*|(?:this is |it's |that's |you(?:'re| are) )?(?:way )?too fast|decrease (?:the )?speed|reduce (?:the )?speed|speed down)$/, () => ["speed", { by: -0.15 }]],
-  [/^(?:(?:play |read |speak |go |talk |make it |a |much |little |bit )*(?:faster|quicker|fast)(?: (?:a )?(?:little|bit))*|speed (?:it )?up.*|(?:this is |it's |that's |you(?:'re| are) )?(?:way )?too slow|increase (?:the )?speed)$/, () => ["speed", { by: 0.15 }]],
   [/^(?:play |read |speak |back |go |at |set |the |to |back to )*normal(?: speed)?$/, () => ["speed", { to: 1 }]],
   [/^(?:(?:set |change |put |make )?(?:the )?speed (?:to |at )?|(?:play |read )?at )?(\d(?:\.\d+)?|one|two|half|one and a half|one point \w+|1 1\/2)(?: ?x| times)?(?: speed)?$/, (m, t) => (/speed|x\b|times|^at /.test(t) ? ["speed", { to: /^\d/.test(m[1]) && !/ /.test(m[1]) ? +m[1] : m[1] === "half" ? 0.5 : /half|1\/2/.test(m[1]) ? 1.5 : /point/.test(m[1]) ? 1 + (NUM[m[1].split(" ").pop()] || 0) / 10 : NUM[m[1]] }] : null)],
   // Seconds and minutes
   [new RegExp(`^(?:go |skip |jump |move |rewind |take me )*(back(?:wards?)?|rewind|forwards?|ahead|skip)?(?: by)? ?${N} (second|minute)s?(?: (back(?:wards?)?|forwards?|ahead))?$`), (m, t) => ["skip", { by: num(m[2]) * (m[3] === "minute" ? 60 : 1) * (/back|rewind/.test(t) ? -1 : 1) }]],
-  [/^(?:go |jump |skip |move )*(?:back|rewind|back) (?:a )?(?:little|bit|few seconds)(?: bit)?$|^rewind$|^(?:say (?:that|it) again|what did you say|pardon|come again|repeat|repeat (?:that|it)|once more|again|one more time)$/, () => ["skip", { by: -10, again: true }]],
-  [/^(?:fast )?forward$|^(?:skip|go|jump) (?:ahead|forward)(?: a (?:little|bit))?$/, () => ["skip", { by: 10 }]],
+  [/^(?:go |jump |skip |move )*(?:back|rewind|back) (?:a )?(?:little|bit|few seconds)(?: bit)?$|^rewind$|^(?:say (?:that|it|this) again|what did you (?:just )?say|(?:i beg your )?pardon|come again|what was that)$/, () => ["skip", { by: -10, again: true }]],
+  [/^(?:fast )?forward$|^(?:skip|go|jump) (?:ahead|forward) a (?:little|bit)$|^(?:skip|jump) (?:ahead|forward)$/, () => ["skip", { by: 10 }]],
   // Questions of the lesson
   [/^(?:show|tell|give|read|what is|what's)(?: me)?(?: the)? answer$/, () => ["answer"]],
   [/^(?:i (?:knew|know) (?:it|that|this)|got it|i got it|i was right|yes i knew it)$/, () => ["knew", { yes: true }]],
@@ -63,7 +70,6 @@ const RULES = [
   [/^(?:ask me|quiz me|test me|give me a question|question|ask me (?:a|the) question)$/, () => ["quiz"]],
   // Help with understanding
   [/^(?:give|tell|show)?(?: me)? ?(?:an?|one|another|one more|some)? ?(?:real |daily life |everyday |simple )*(?:life )?examples?$|^for example$/, () => ["example"]],
-  [/^(?:explain|explain (?:this|that|it|again|more)(?: .*)?|tell me more|more details?|i (?:don't|do not|didn't|did not|can't) (?:understand|get|follow)(?: .*)?|i(?:'m| am) (?:lost|confused)|(?:in )?simpler(?: words)?|say (?:that|it|this) in simple(?:r)? words)$/, () => ["explain"]],
   [/^(?:recap|quick recap|(?:play|give me|read)(?: me)? (?:the |a )?(?:quick )?(?:recap|summary)|summari[sz]e(?: (?:this|it|the chapter))?|what did (?:we|i) learn)$/, () => ["recap"]],
   // Where am I, how long
   [/^(?:where am i|which (?:lesson|topic|chapter) is this|what(?:'s| is) this (?:lesson|topic|chapter)?|what are we (?:reading|learning))$/, () => ["where"]],
@@ -72,16 +78,16 @@ const RULES = [
   [new RegExp(`^(?:open|go to|start|play|show|read|take me to|jump to|move to|change to|i want)?(?: me)?(?: the)? ?(?:lesson|part)(?: number)? (\\d+|${Object.keys(NUM).concat(Object.keys(TO)).join("|")})$`), (m) => ["lesson", { k: num(m[1]) }]],
   [new RegExp(`^(?:open|go to|start|play|show)?(?: me)?(?: the)? ?${N}(?:st|nd|rd|th)? lesson$`), (m) => ["lesson", { k: num(m[1]) }]],
   [/^(?:go to |open |start |play |skip to |move to )?(?:the )?(next|previous|last) lesson$/, (m) => ["lesson", { by: m[1] === "next" ? 1 : -1 }]],
-  [/^(?:go to |open |start |play |skip to |move to )?(?:the )?(next|previous|last) (?:chapter|page)$/, (m) => ["chapter", { by: m[1] === "next" ? 1 : -1 }]],
+  [/^(?:go to |open |start |play |skip to |move to )?(?:the )?(next|previous|last) (chapter|page)$/, (m) => (m[1] !== "next" && m[2] === "page" ? ["back", {}] : ["chapter", { by: m[1] === "next" ? 1 : -1 }])],
   [/^skip (?:this |the )?lesson$/, () => ["lesson", { by: 1 }]],
-  [/^(?:repeat|restart|replay|start|read|play)(?: this| the)? lesson(?: again| over)?$|^(?:start (?:again|over|from the (?:beginning|start|top))|from the (?:beginning|start)|restart)$/, () => ["lesson", { by: 0 }]],
+  [/^(?:repeat|restart|replay)(?: this| the)? lesson(?: again| over)?$|^(?:start|read|play)(?: this| the)? lesson (?:again|over)$|^(?:start (?:again|over|from the (?:beginning|start|top))|from the (?:beginning|start)|restart)$/, () => ["lesson", { by: 0 }]],
   [/^(?:skip|next)(?: (?:this|the|to the next|that|it|to next))?(?: (?:topic|part|section|one|heading))?$|^(?:go to |play |move to |jump to |skip to )?(?:the )?next(?: (?:topic|part|section|one))?$|^move on$|^change (?:the |this )?topic$/, () => ["part", { by: 1 }]],
   [/^(?:repeat|replay|restart|read|play)(?: this| the| that)? (?:topic|part|section)(?: again)?$|^(?:start|read) (?:this )?(?:topic|part|section) (?:again|over)$/, () => ["part", { by: 0 }]],
   [/^(?:rewind(?: this| the)? (?:topic|part|section))$/, () => ["part", { by: 0 }]],
   [/^(?:go to |play |move to )?(?:the )?(?:previous|last)(?: (?:topic|part|section|one))?$|^(?:go )?back (?:one|a) (?:topic|part|section)$/, () => ["part", { by: -1 }]],
   [/^(?:go )?back(?: to (?:the )?(?:results?|last page|previous page|lesson|story|where i was))?$|^go back$/, (m, t) => ["back", { page: / to /.test(t) }]],
   // Play
-  [/^(?:pause|wait|hold on|one moment|(?:just )?a (?:moment|second|minute)|wait a (?:moment|second|minute)|be quiet|quiet|silence|shut up|stop (?:for )?a (?:moment|minute|second))$/, () => ["pause"]],
+  [/^(?:pause|wait|hold on|one moment|(?:just )?a (?:moment|second|minute)|wait a (?:moment|second|minute)|stop (?:for )?a (?:moment|minute|second))$/, () => ["pause"]],
   [/^(?:stop|stop (?:it|reading|playing|the lesson|speaking|talking)|enough|that's enough)$/, () => ["stop"]],
   [/^(?:play|continue|resume|go on|carry on|keep going|start|start reading|read|read (?:it|this|to me|aloud)|play (?:it|the lesson|this)|listen|i(?:'m| am) back|yes)$/, () => ["play"]],
   // Who helps, voices, sound
@@ -90,12 +96,11 @@ const RULES = [
   [/^(?:show |open )?(?:me )?(?:the )?voices?(?: settings)?$/, () => ["voices"]],
   // The film and pictures
   [/^(?:watch|play|start|show|open)(?: me)?(?: the| a)? (?:film|movie|video)$/, () => ["film"]],
-  [/^(?:close|exit|leave|stop)(?: the)? (?:film|movie|video|picture|diagram|image|window|menu|list|help|this|it)$|^close$|^exit$/, (m, t) => ["close", { menu: /menu/.test(t) }]],
+  [/^(?:close|exit|leave|stop)(?: the)? (?:film|movie|video|picture|diagram|image|window|list|help)$|^close$|^exit$/, (m, t) => ["close", { menu: /menu/.test(t) }]],
   [/^(?:enlarge|zoom|open|show|make|expand)(?: me)?(?: the| this| that)? (?:picture|diagram|image|drawing|figure)(?: bigger| larger| full screen)?$|^(?:enlarge|full screen|show (?:me )?the picture)$/, () => ["picture"]],
   [/^(?:zoom in|bigger|make it bigger|larger)$/, () => ["zoom", { by: 1 }]], [/^(?:zoom out|smaller|make it smaller)$/, () => ["zoom", { by: -1 }]],
   [/^(?:explain|read|describe)(?: me)? (?:the |this )?(?:picture|diagram|image|drawing|figure)$/, () => ["explain", { fig: true }]],
   // The page
-  [/^(?:scroll|move|page|go)(?: the page)? (down|up)(?: .*)?$/, (m) => ["scroll", { by: m[1] === "down" ? 1 : -1 }]],
   [/^(?:scroll |go |jump )?(?:back )?to (?:the )?(top|bottom|end)(?: of (?:the )?page)?$/, (m) => ["scroll", { to: m[1] === "top" ? 0 : 1 }]],
   [/^(?:(?:switch|change|turn on|go|use|set)(?: it| the)?(?: to)? )?(?:the )?(dark|light|night|day)(?: (?:mode|theme|colou?rs?))?(?: on)?$/, (m) => ["theme", { dark: /dark|night/.test(m[1]) }]],
   [/^(?:switch|change)(?: the)? (?:theme|colou?rs?)$/, () => ["theme"]],
@@ -109,17 +114,66 @@ const RULES = [
   // Search, and its results
   [new RegExp(`^(?:open|show|go to|take|choose|play|read)(?: me)?(?: the)? (?:(?:result|number|one|link)(?: number)? )?${N}(?:st|nd|rd|th)?(?: (?:one|result|link|page))?$`), (m) => ["result", { k: num(m[1]) }]],
   [new RegExp(`^(?:the )?(first|second|third|fourth|fifth|sixth)(?: (?:one|result|link|page))?$`), (m) => ["result", { k: num(m[1]) }]],
+  [/^(?:open |go to |start |play |read )?(?:the )?chapter(?: number)? (\d+|[a-z]+)$/, (m) => (num(m[1]) ? ["chapter", { k: num(m[1]) }] : null)],
+  [/^(?:(?:click|press|tap|select|choose|push|hit)(?: on)?|number)(?: the)?(?: button| link| number)* (\d+|[a-z]+)$/, (m) => (num(m[1]) ? ["press", { k: num(m[1]) }] : null)],
+  [/^(?:more|some more|(?:a )?(?:little|bit)(?: bit)? more|even more|more please)$/, () => ["more"]], [/^(?:less|(?:a )?(?:little|bit) less)$/, () => ["more", { back: true }]],
+];
+// After the meaning: a sentence with a free name inside
+const LATE = [
   [/^(?:search|find|look|google)(?: (?:for|up|about|me|the|lab|some|new|topic|word))* (.+)$/, (m) => ["search", { q: nice(m[1]) }]],
   [/^(?:search|find)$/, () => ["search", { q: "" }]],
+  [/^(?:click|press|tap|select|choose|push|hit)(?: on)?(?: the)? (.+?)(?: button| link| tab)?$/, (m) => (m[1].split(" ").length < 5 ? ["press", { q: m[1] }] : null)],
   [/^(?:what(?:'s| is| are| does)|who(?:'s| is| are)|define|meaning of|the meaning of|what do you mean by|explain|tell me (?:more )?about|teach me(?: about)?)(?: the meaning of| meant by)? (.+?)(?: mean| means| again)?$/, (m) => ["what", { q: nice(m[1]) }]],
   [/^(?:open|go to|go back to|jump to|skip to|move to|take me to|show(?: me)?|start|play|read|change(?: the)? topic to|change to|switch to|i want to (?:learn|read|hear)(?: about)?|learn(?: about)?)(?: the)? (.+)$/, (m) => ["open", { q: nice(m[1]) }]],
 ];
 // The words, and other ways they may have been heard: the best guess first
-export const understand = (...heard) => {
-  for (const h of heard) {
-    const t = clean(h); if (!t) continue;
-    for (const [re, f] of RULES) { const m = t.match(re), r = m && f(m, t); if (r) return { do: r[0], ...(r[1] || {}), heard: t }; }
+// Names on the open page: "go to the summary" opens the heading Summary and doesn't play a summary
+let names = () => [];
+export const useNames = (f) => { names = f; };
+const rule = (list, t) => { for (const [re, f] of list) { const m = t.match(re), r = m && f(m, t); if (r) return { do: r[0], ...(r[1] || {}), heard: t }; } return null; };
+const named = (t) => { const m = /^(?:open|go to|take me to|jump to|move to|show(?: me)?|read|play|start|switch to)(?: the)? (.+)$/.exec(t); return m && names().some((n) => flat(n) === flat(m[1]) || flat(n) === flat("the " + m[1])) ? { do: "open", q: m[1], heard: t } : null; };
+// "my boss is here so stop reading": the reason hides the command, so the parts are looked at too
+const parts = (t) => { const p = t.split(/ (?:so|because|but|hence|since|therefore|as i|as my) /).map((x) => x.trim()).filter((x) => x.includes(" ") || x.length > 3); return p.length > 1 ? p.reverse() : []; };
+const mind = (raw, t) => {
+  const b = think(raw); if (!b || (b[0].p >= 0.55 && b[0].label !== "none")) return b;
+  for (const x of [t, ...parts(t)]) { const c = x !== raw && think(clean(x) || x); if (c && c[0].label !== "none" && c[0].p >= (x === t ? 0.55 : 0.75)) { c.part = x; return c; } }
+  return b;
+};
+// The small language model knows sentences that nobody wrote down (js/voice/brain.js). Rules first: they know numbers and names exactly
+const FREE = /^(open|search|what)$/;
+const alike = (a, b) => a && b && a.do === b.do && (a.do === "scroll" ? (a.to ?? null) === (b.to ?? null) && Math.sign(a.by || 0) === Math.sign(b.by || 0) : /^(speed|volume|part|block|lesson|chapter)$/.test(a.do) ? Math.sign(a.by || 0) === Math.sign(b.by || 0) && (a.to ?? null) === (b.to ?? null) : (a.on ?? null) === (b.on ?? null) && (a.who ?? null) === (b.who ?? null) && (a.dark ?? null) === (b.dark ?? null) && !a.fig === !b.fig);
+const single = (t, raw = t) => {
+  const c = named(t) || rule(RULES, t); if (c) return c;
+  const m = meaning(t), b = mind(raw, t), l = rule(LATE, b && b.part || t);
+  if (l && l.do === "press" || m && !m.rest && /\b(?:don't|do not|never|not)\b/.test(t) && !(b && b[0].p > 0.95)) return l && l.do === "press" ? l : m;
+  if (b && b[0].p >= 0.55) {
+    const w = b[0].label, p = b[0].p;
+    if (FREE.test(w)) { if (l) return l.do === w || l.do !== "press" ? { ...l, ...(m && !m.rest ? { or: m } : {}) } : l; if (!m) { const q = topic(b.part || t); return q ? { do: w === "what" ? "what" : "search", q, heard: t } : null; } }
+    else if (w === "none") return m && !m.rest && p < 0.9 ? m : null;
+    else if (m && !m.rest && p < 0.66 && !alike(m, command(w))) return m;
+    else { const x = command(w); return alike(m, x) ? { ...m, own: !!m.rest, rest: 0, p } : { ...x, heard: t, p, own: true }; }
   }
+  if (m && !m.rest) return m;
+  if (l) return m ? { ...l, or: m } : l;                  // or: when there is no such name
+  if (b && b[0].p >= 0.3 && !/^(none|open|search|what)$/.test(b[0].label)) return { do: "guess", c: { ...command(b[0].label), heard: t }, heard: t };
+  return m && m.rest === 1 && m.ideas > 1 ? m : null;
+};
+// The name inside a long sentence: "i want to read something about kafka" -> kafka
+const topic = (t) => { const m = /(?:about|for|of|on|to|open|find|search|called|named|is|are) ((?:(?!(?:about|for|on|called|named)\b)\S+ ?){1,5})$/.exec(t); return m ? nice(m[1]) : ""; };
+// "go to the pattern map and start playing": two or three commands, when each of them is clear
+const several = (t) => {
+  const ps = t.split(/ (?:and then|after that|then|and also|and) /).map((x) => clean(x)).filter(Boolean); if (ps.length < 2 || ps.length > 3) return null;
+  const cs = ps.map((x) => single(x)); if (cs.some((c) => !c || c.or || /^(note|nothing|guess)$/.test(c.do))) return null;
+  const list = cs.filter((c, k) => !k || c.do !== cs[k - 1].do || c.q !== cs[k - 1].q || c.by !== cs[k - 1].by);
+  return { ...list[0], heard: t, ...(list.length > 1 ? { then: list.slice(1) } : {}) };
+};
+export const understand = (...heard) => {
+  const ts = heard.map((raw) => [clean(raw), raw]).filter((x) => x[0]); let maybe = null;
+  for (const [t] of ts) { const c = named(t) || rule(RULES, t); if (c) return c; }
+  for (const [t, raw] of ts) { const c = several(t) || single(t, raw); if (c && c.do !== "guess") return c; maybe = maybe || c; }
+  // Not sure: the page asks "Did you mean …?"
+  if (maybe) return maybe;
+  for (const [t, raw] of ts) { const b = mind(raw, t), m = meaning(t); if (m && m.rest <= m.ideas && !(b && b[0].label === "none" && b[0].p > 0.6)) return { do: "guess", c: m, heard: t }; }
   return null;
 };
 

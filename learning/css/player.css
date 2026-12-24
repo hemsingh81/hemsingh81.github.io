@@ -183,6 +183,8 @@
 /* ---------- Voice control: "Hey Hem" (js/voice/listen.js) ---------- */
 .pl-opts .ear-btn { flex: 1 0 auto; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); color: var(--text); background: var(--bg); }
 .player.pinned .pl-opts .ear-btn { flex: none; }
+.ear-nums { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.ear-nums b { position: absolute; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 7px; font: 700 .8rem/1 var(--font); color: #1c1600; background: #ffd54a; border: 1px solid #6b5200; box-shadow: 0 1px 4px rgb(0 0 0 / .35); }
 .ear-btn[hidden], .ear[hidden], .ear-ask[hidden] { display: none; }
 .pl-opts .ear-btn[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--pri); animation: ear-soft 2.6s ease-in-out infinite; }
 .ear { --e: var(--h0); position: fixed; z-index: 59; left: 50%; bottom: calc(14px + var(--pl-h, 0px)); transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; width: max-content; max-width: min(620px, calc(100vw - 16px)); color: var(--text); font: 500 .92rem/1.4 var(--font); }

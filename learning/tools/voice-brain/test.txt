@@ -1,0 +1,204 @@
+# Sentences to measure with. Never copy them into teach.txt
+[stop]
+ok stop now | please stop the reading | hey can you just halt it there | the voice have been going on too long so cut it off | ok enough reading for now nothing more
+
+[pause]
+wait pause | pause for a minute | can you hold the reading for some time i need to note something down | pauze the reding for a bit | just put it on hold for a short while
+
+[play]
+play | start reading again | please continue the chapter from where it stopped and read aloud | play the reading now | read it again out loud from here only and keep going
+
+[part 1]
+next part | move on from this topic | i know this bit already take me forward | next one pls | i think we can go on to the next topic now and leave this one behind
+
+[part -1]
+go back a topic | previous section please | take me to the topic before this one | prevous part pls | back one topic and then keep reading from there i think i missed something earlier
+
+[part 0]
+read this whole topic again from start | start this section from the top again | from the beginning of this topic please | start this part again i want to hear it fresh | can we go to the top of this whole section and listen once more
+
+[block 0]
+repeat this | say that once more | read this small bit again | one more time please | that last bit went fast let me hear it again from the start of the paragraph
+
+[block 1]
+skip this para | skip this paragraph | i dont want this list just move past it | skp this table pls | leave this whole table out and carry on with the next paragraph please
+
+[block -1]
+go to previous paragraph | back to the para before | previous para pls | go back one para dont read the same thing again just the one before | i think the paragraph before this was the important one so take me back there
+
+[skip -10]
+say the last line again | go back a little | repeat the last sentence | last line again pls | just back up a tiny bit so i can hear what he said before
+
+[lesson 1]
+next lesson | go to next lesson | take me to the following lesson now | nex lesson please | i have finished this lesson let me go to the lesson after this one
+
+[lesson -1]
+previous lesson | go back to last lesson | take me to the lesson before | prevous lesson pls | i want the lesson that came before this one again
+
+[lesson 0]
+start this lesson again | hear this lesson from start | from the beginning of this lesson please | lesson zero start it again | restart this lesson i want to hear everything from the top
+
+[chapter 1]
+next chapter | go to next chapter | open the chapter after this one | next chapter pls | this chapter is done so give me the following chapter please
+
+[chapter -1]
+previous chapter | back to chapter before | go to the last chapter | previus chapter pls | i want to go back to the chapter that came before this one
+
+[whole]
+read whole chapter again | hear the full chapter from start | the whole thing again from the beginning please | whole chapter again | i missed the whole thing so start the entire chapter over from the very top
+
+[slower]
+slow down | slower please | read a little slower | slowr pls | the voice is too fast for me so please slow it down a bit
+
+[faster]
+speed up | faster | read faster now | fastr pls | i can follow this easily so please go a bit quicker
+
+[normal speed]
+normal speed | back to normal | regular speed please | normal speed pls | the speed is ok now so put it back to how it was before
+
+[louder]
+louder | speak louder | volume up | loudr pls | i cant hear it properly from here so make the voice more loud
+
+[softer]
+softer | lower the volume | quieter please | sofer pls | its too loud for the room so make it a bit more quiet
+
+[scroll down]
+scroll down | move the page down | go down a bit | scrol down pls | i want to see the next part of the page so move it down
+
+[scroll up]
+scroll up | move up a bit | go up the page | scrol up pls | i missed the picture above so move the page up please
+
+[top]
+go to top | top of the page | take me to the top | top pls | i want to start again from the very top of this page
+
+[bottom]
+go to bottom | bottom of page | take me to the end of the page | bottm pls | i want to see the end of this page
+
+[auto on]
+auto scroll on | scroll by itself slowly | keep moving the page down on its own | auto scroll on pls | i dont want to touch the page so let it move down slowly by itself
+
+[auto off]
+auto scroll off | no more automatic scrolling | stop moving the page by itself | auto off pls | i want to control the page myself now so dont move it on its own
+
+[page]
+go to home page | main menu please | take me back to the home | home pls | i want to go to the first page of the whole site
+
+[tree]
+show all topics | list of all courses please | show me the full list of subjects | tree pls | i want to see every course that is on this site
+
+[menu on]
+show menu | open the side menu | menu on pls | the left side panel should come up | i want to see the menu on the left so please show it
+
+[menu off]
+hide menu | close the side menu | menu off pls | take the left panel away | i dont need the menu now so please hide it
+
+[back]
+go back | back please | previous page | bak pls | take me to the page i was on before this
+
+[undo]
+undo | that was wrong undo it | cancel the last thing | undu pls | oops i pressed the wrong thing so reverse it
+
+[numbers on]
+show numbers | show numbers on buttons | what can i click | numbrs on pls | tell me the numbers so i can say which one to press
+
+[numbers off]
+hide numbers | remove the numbers | numbers off | numbrs off pls | the numbers are too many so take them away
+
+[dark]
+dark mode | dark colours | switch to dark | dark pls | the screen is hurting my eyes so make it dark
+
+[light]
+light mode | light colours | switch to light | lite pls | the page looks too dark so make it bright again
+
+[focus on]
+focus mode on | show only the lesson | hide everything else around it | focus on pls | i get distracted so remove the other things and show just the lesson
+
+[focus off]
+focus mode off | normal view again | show everything again | focus off pls | i want to see the whole screen with all the other things back
+
+[picture]
+show picture bigger | make the picture big | zoom the diagram | pictur bigger pls | i cant see the diagram clearly so make it large
+
+[explain picture]
+explain the picture | tell me about the diagram | what does the picture show | explane the picture pls | can you explain what this drawing is saying to me
+
+[close]
+close it | close this window | close the answer | clos pls | the picture is done so close it now
+
+[film]
+play film | play the video | show the chapter film | film pls | i want to watch the video for this chapter
+
+[explain]
+explain this again | i dont understand explain simply | say it in simple words | explan pls | this part is confusing so can you make it easy for me
+
+[example]
+give example | show me an example | example please | exmple pls | i understand the idea but show me one case from real life
+
+[recap]
+summary please | give me the recap | sum up the chapter | recap pls | i forgot the start so tell me the main points of this chapter
+
+[quiz]
+ask me a question | test me | quiz me now | quize pls | i want to check if i remember what i learned
+
+[answer]
+show answer | what is the answer | tell me the answer | answr pls | i am stuck on this so just tell me the right one
+
+[where]
+where am i | which lesson is this | what topic am i in | were am i pls | i lost track so tell me where we are now
+
+[left]
+how much time is left | how many lessons are left | how far to go | lft pls | i want to know how much more there is to do
+
+[mark]
+mark this | highlight this sentence | mark it pls | markk this line | i like this line so please highlight it for me
+
+[finish]
+i am done with this lesson | mark as done | finished this lesson | finish pls | this lesson is complete so tick it as done
+
+[sleepy]
+i am sleepy | im feeling tired | i am bored now | sleepy pls | my eyes are closing and i feel so tired
+
+[rest]
+take a break | i want to rest | let me rest a bit | rest pls | i need a little break from this now
+
+[student off]
+student voice off | no student voice | turn off the student | student off pls | i dont want the student talking now
+
+[student on]
+student voice on | turn on the student | i want the student to talk | student on pls | bring back the student voice
+
+[keywords off]
+keywords off | no keyword explanations | turn off the keyword part | keywrds off pls | i dont need the small explanations of words now
+
+[keywords on]
+keywords on | show keyword explanations | turn on the keyword part | keywords on pls | i want the explanations of hard words please
+
+[voice]
+change voice | use another voice | different voice please | voise pls | this voice is boring so try a new one
+
+[woman voice]
+woman voice | use a woman voice | female voice please | womn voice pls | i like a lady voice better so switch to that
+
+[man voice]
+man voice | use a man voice | male voice please | man voise pls | i want a male speaker now
+
+[voices]
+open voices | voices settings | show the voice settings | voices pls | i want to see all the voice choices
+
+[help]
+help | what can i say | which commands are there | help pls | i forgot the words so tell me what i can say
+
+[micoff]
+microphone off | stop listening | mic off now | mik off pls | dont listen to me anymore for now
+
+[open]
+open the pattern map | go to kubernetes | take me to event sourcing | open the cqrs page pls | can you show me the azure front door lesson
+
+[search]
+search for kubernetes | find redis cache | look up oauth | serch for terraform pls | i want you to hunt for the circuit breaker topic on this site
+
+[what]
+what is kubernetes | tell me about event sourcing | explain cqrs to me | wat is oauth pls | whats a service mesh and why people use it
+
+[none]
+i think this bit is hard for my brain today | my friend just called me on the phone | he is talking loud in the room again | i was thinking about the lesson on the bus | my tea got cold while i was reading | can you believe the cricket score last night | my mother is asking what is for dinner | i need to buy milk after class | the room is very hot today | i was dreaming about my exam | we should go to the temple on sunday | my brother is playing games in the next room | i didnt sleep well last night | the train was late so i missed the start | my cousin wants to visit us next month | i forgot my pen at home | the fan is making a strange noise | she said the teacher is coming soon | there is a wedding in our street this weekend | i am waiting for the bus to come | it was raining heavily this morning | my phone battery is almost dead | the kids are shouting outside the window | i wonder if the exam will be easy | i was just thinking about my job interview | we had samosa for breakfast today | the neighbour dog is barking again | i miss my home town in the village | my laptop is running very slow | i read the news about the weather | what a beautiful day it is outside | i got a message from my sister about money | my head is paining a little bit | the lesson reminded me of my college days | my uncle snores very loud at night | our office has a new manager now | the power went off for ten minutes | i am tired of waiting for the rain to end | my shoes are wet from the puddle | i am not sure what to cook tonight

@@ -1,0 +1,68 @@
+stop: the reading voice should stop
+pause: pause the reading for a short time
+play: start or continue reading the chapter aloud
+part 1: skip this topic/section, go to the next topic/section
+part -1: go to the previous topic/section
+part 0: hear this whole topic/section again from its beginning
+block 0: hear this small part again ("repeat this", "once more")
+block 1: skip only this paragraph/list/table
+block -1: go to the previous paragraph
+skip -10: hear the last sentence/line again, or go back only a little
+lesson 1: go to the next lesson
+lesson -1: go to the previous lesson
+lesson 0: hear this lesson from its beginning
+chapter 1: go to the next chapter
+chapter -1: go to the previous chapter
+whole: hear the whole chapter again from the beginning
+slower: read slower
+faster: read faster
+normal speed: normal reading speed
+louder: louder voice
+softer: quieter voice
+scroll down: move the page down
+scroll up: move the page up
+top: go to the top of the page
+bottom: go to the end of the page
+auto on: the page should scroll slowly by itself
+auto off: the page should not scroll by itself any more
+page: go to the main menu / home page of the site
+tree: see the list of all topics/courses of the site
+menu on: show the menu at the left side
+menu off: hide the menu at the left side
+back: go back to the page where I was before
+undo: that was the wrong action, undo it
+numbers on: show a number on every button, or: what can I click
+numbers off: take the numbers away
+dark: dark colours
+light: light colours
+focus on: show only the lesson, nothing else around it
+focus off: end this focus view
+picture: show the picture/diagram bigger
+explain picture: explain the picture/diagram
+close: close the window/picture/answer that is open now
+film: play the film/video of this chapter
+explain: I don't understand this part, explain it more simply
+example: give me an example
+recap: give me the summary of the chapter
+quiz: ask me a question, test me
+answer: show or tell me the answer
+where: tell me which topic/lesson/chapter I am in now
+left: how much time or how many lessons are left
+mark: highlight / mark this sentence
+finish: I am done with this lesson, mark it as done
+sleepy: I am sleepy, tired or bored
+rest: I want to take a break
+student off: switch the student voice off
+student on: switch the student voice on
+keywords off: switch the keyword explanations off
+keywords on: switch the keyword explanations on
+voice: use a different voice
+woman voice: use a woman's voice
+man voice: use a man's voice
+voices: open the settings of the voices
+help: what can I say, which commands are there
+micoff: stop listening to me, microphone off
+open: open or go to something that the person names (a topic, heading, chapter or lesson by its name, for example "the pattern map", "kubernetes", "event sourcing"; use many different technical names)
+search: search the site for something that the person names
+what: what is / explain / tell me about something that the person names (a technical word, not "this")
+none: not a command at all
