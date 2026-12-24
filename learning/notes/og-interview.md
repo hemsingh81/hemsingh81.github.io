@@ -5,7 +5,9 @@ date: 2026-12-24
 summary: Forty questions that an energy company or its main contractor can ask a solution architect. Each has a spoken answer in simple English, a place for your own example and the weak answer to avoid.
 ---
 
-This page prepares you for a talk with an energy client. The person opposite you often knows the plant much better than you do. So they don't test if you know every word. They test if you ask before you build, if you respect the danger, and if you say what you don't know.
+You sit down. The person opposite you puts a helmet on the table, looks at your clean shoes and says: "So you're the IT person." You have about one minute now.
+
+They know that you don't know every word. They want to see if you ask before you build, respect the danger, and say what you don't know. With these 40 questions, you practise that minute aloud, until it sounds like you.
 
 ## Learning objectives
 
@@ -20,6 +22,8 @@ After reading this page, you'll be able to:
 ## In short
 
 A good answer here has four parts: **safety, decision, method, limit**. First say what must be safe. Then name the decision that somebody makes with the number. Then explain your method in two or three steps. At the end, say where your method stops and who decides.
+
+For example: a tank level on your screen looks wrong. Safety: does the control room know, and is oil still flowing in? Decision: should they stop filling? Method: compare it with a second gauge and the flow. Limit: the operator decides, not my screen. That's a full answer in 20 seconds.
 
 The 40 questions are new. They don't repeat the three questions at the end of each chapter. Practise those too, because interviewers like them.
 
@@ -37,7 +41,7 @@ The answers use your voice, but they describe a method and not your past. Where 
 
 The numbers in the answers are simple examples for the calculation. Rules differ between companies and countries, so say "often" and ask for the client's own procedure.
 
-This diagram shows a way to think in the first ten seconds, before you speak.
+Nobody minds if you're silent for ten seconds. Use them like this.
 
 ```mermaid
 flowchart TB
@@ -53,7 +57,7 @@ flowchart TB
 - For an incident, the first box matters most. Don't start with the log files.
 - For a design question, the second box saves you. A design without a decision behind it is only a drawing.
 
-This table shows which questions train which kind of answer.
+No time for 40? Take one question of each kind, and begin with the kind that you fear most.
 
 | Kind | Questions |
 |---|---|
@@ -67,13 +71,13 @@ This table shows which questions train which kind of answer.
 
 ## Group 1: The first talk
 
-More on this group: [From rock to customer](#og-chain)
+Here nobody wants a solution yet. They want to know who they're letting in. More on this group: [From rock to customer](#og-chain)
 
 ### Q1. You are an IT person. Why should we trust you near our plant?
 
 You shouldn't trust me with the plant itself. That's the work of your operators and engineers. What I bring is another skill: I connect systems, I make numbers traceable, and I find the places where information gets lost between teams.
 
-I know some rules that I won't break. I read from a copy, not from the controllers. I don't change anything without your change process. And if I don't know a word, I ask, also when it's embarrassing. I'd like to spend my first days with the people who use the data, in the control room and in the field.
+There are rules that I won't break. I read from a copy, not from the controllers. I don't change anything without your change process. And if I don't know a word, I ask, also when it's embarrassing. "Which completion do you mean?" is a question that you'll hear from me. I'd like to spend my first days with the people who use the data, in the control room and in the field.
 
 What I already know from similar work is [your example]. The rest I'll learn from you, and I'll check it with you before I build.
 
@@ -101,11 +105,11 @@ I lived through something similar in [your example]. What I don't do is hide the
 
 ### Q4. Who owns the data of a field that has three partners?
 
-I'd answer in two parts. The legal answer is in the agreement between the partners and in the licence, so I ask for the real text and for your legal team. The general picture is this.
+Usually all three have rights to it, and the agreement between them says which ones. So I ask for the real text, and for your legal team. Often the operator keeps the data, and the partners may see it and audit it. The state often has rights too.
 
-The operator runs the field and keeps the data. The other partners pay their share and usually have rights to see the data of this field, and to audit it. The state often has rights too.
+In my design, access follows the licence, not only the job. For example, a partner has 15% of field A and nothing of field B. Then this partner sees all wells of A, and doesn't even see the names of the wells in B.
 
-For my design, that means four things. Access follows the licence, not only the job. A partner of one field sees nothing of another field. Shares have a start and an end date, because partners sell them. And each file that leaves the house is logged with its version. I met shared ownership in [your example]. I never solve it with one common folder.
+Shares also have a start and an end date, because partners sell them. And each file that leaves the house is logged with its version. I met shared ownership in [your example]. I never solve it with one common folder.
 
 **Weak answer:** "The operator owns it, because the operator has the server."
 
@@ -115,19 +119,19 @@ I don't try to build software for 30 years. I try to build **data** for 30 years
 
 So I separate the two. The data has open formats, clear units, time stamps, sources and stable IDs. The export is tested every year, not only promised in a contract. The meaning is written next to the data, because the people who know it will retire. Interfaces are simple and documented.
 
-I also choose boring technology where the plant depends on it. And I plan the end at the start: who switches the system off, and where does the history go? A system that I had to replace, and what I learned from its data, is [your example].
+I also choose boring technology where the plant depends on it. A plain table that anybody can open in 20 years is better than a clever format that needs one vendor. And I plan the end at the start: who switches the system off, and where does the history go? A system that I had to replace, and what I learned from its data, is [your example].
 
 **Weak answer:** "With microservices, the system will last for ever."
 
 ## Group 2: Completions and handover
 
-More on this group: [Completions, commissioning and handover](#og-completions)
+These people live with one date and a long list. Show that you know the list. More on this group: [Completions, commissioning and handover](#og-completions)
 
 ### Q6. How do you cut a plant into systems and subsystems, and who should decide?
 
-The start-up decides, and not the building site. People from commissioning and operations take the P&IDs and draw borders. A good subsystem has three signs. You can isolate it, you can test it alone, and you can hand it over with one certificate. I'd ask them to do this early, before the site is busy, because the contractor needs it for the plan.
+The start-up decides, and not the building site. People from commissioning and operations take the P&IDs and draw borders. A good subsystem has three signs. You can isolate it, you can test it alone, and you can hand it over with one certificate. One cooling water pump with its pipes and instruments can be a good one. "Everything in the north area" is a bad one.
 
-My part is the data behind the lines. Each tag gets a subsystem, and the link has dates, because borders move. I show every day how many tags have no subsystem yet. That number is important, because unplaced work appears in no report.
+I'd ask for this early, because the contractor needs it for the plan. My part is the data behind the lines. Each tag gets a subsystem, and the link has dates, because borders move. I show every day how many tags have no subsystem yet. That number is important, because unplaced work appears in no report.
 
 Then there are the difficult cases: a pipe that crosses a border, or a vendor package. For them I need written rules, not my own opinion. I did something comparable in [your example].
 
@@ -135,19 +139,21 @@ Then there are the difficult cases: a pipe that crosses a border, or a vendor pa
 
 ### Q7. The contractor wants to move 40 punch items from A to B before Friday. What do you do?
 
-I don't judge the items, because that isn't my role. But I make sure that nobody can do it quietly. First I ask what happens on Friday. Often a payment or a milestone hangs on it, and then the pressure is easier to understand.
+I make sure that no item moves quietly. I don't judge the items, because that isn't my role. First I ask what happens on Friday. Often a payment or a milestone hangs on it, and then the pressure is easier to understand.
 
 Then I follow the procedure. Each item needs a reason and the right approvers: commissioning, operations, and process safety for anything that touches safety. No bulk button. I'd offer a list, sorted by risk, so that they can decide in one meeting.
 
-Some items will be fine as B. Others won't. If the certificate is urgent, there's an honest way too: a signed exception list, with an owner, a limit and a date. But a missing safety protection doesn't belong on it. A situation where I had to keep a rule under time pressure was [your example]. The history stays visible for both sides.
+Some items will be fine as B, for example a missing label. Others won't. If the certificate is urgent, there's an honest way too: a signed exception list, with an owner, a limit and a date. But a missing safety protection doesn't belong on it. A situation where I had to keep a rule under time pressure was [your example]. The history stays visible for both sides.
 
 **Weak answer:** "If the contractor and the manager agree, I run a script and change them all."
 
 ### Q8. What are the main design decisions in the data model for completions?
 
-I see five. First, the tag and its subsystem are linked with dates, because borders and tags change. Second, a check sheet keeps the template version, the drawing revision and the serial number. If the valve is replaced, the old proof must not cover the new valve.
+The main one is this: every status keeps its proof. Take a valve that was tested in March and replaced in May. The old test must not cover the new valve. So a check sheet keeps the serial number, the drawing revision and the template version.
 
-Third, a punch item stores the gate that it blocks, not only a letter. A, B and C mean different things in different projects. Fourth, "work done" and "closed" are two states, with two different people. Fifth, a certificate is a snapshot. It keeps the list of tags, sheets and open items at the moment of signing. I don't store percent complete. I calculate it, and I show the rule.
+From the same idea come four more. A tag is linked to its subsystem with dates, because borders move. A punch item stores the gate that it blocks, because A, B and C mean different things in different projects. "Work done" and "closed" are two states, with two different people. And a certificate is a snapshot of the tags, sheets and open items at the moment of signing.
+
+I don't store percent complete. I calculate it, and I show the rule.
 
 The closest model that I designed was [your example]. Then I'd test it with awkward cases, for example a tag without any check sheet.
 
@@ -165,9 +171,9 @@ I'd also ask for one thing at the next contract: data formats and dates belong i
 
 ### Q10. A certificate was signed yesterday. Today someone finds an open safety item. What must happen?
 
-First the real world, then the system. The person who has control of the subsystem must know at once, because people may already work with it, or it may be under pressure. They decide if it's stopped or isolated.
+The person who has control of the subsystem must know at once, because people may already work with it, or it may be under pressure. They decide if it's stopped or isolated. The real world comes first.
 
-Then the system. The certificate isn't deleted, and nobody edits it. It gets a new state, for example "suspended" or "reopened", with the reason, the person and the time. Everybody who relied on it gets a message: permits, commissioning, planning. The item goes on the punch list with its real category.
+Then comes the system. The certificate isn't deleted, and nobody edits it. It gets a new state, for example "suspended" or "reopened", with the reason, the person and the time. Everybody who relied on it gets a message: permits, commissioning, planning. The item goes on the punch list with its real category.
 
 After it's closed, people sign again. At the end I ask how it was possible. Did a gate not check something? Was the item known, but in an email? A comparable moment was [your example]. The question is about the gap, not about a guilty person.
 
@@ -175,7 +181,7 @@ After it's closed, people sign again. At the end I ask how it was possible. Did 
 
 ### Q11. How would you forecast the date of first gas?
 
-I'd do a simple sum aloud, and I'd name what's missing. First, only the path counts. Which subsystems are really needed for first gas? Let's say 300. Of these, 180 have a mechanical completion certificate, so 120 are left.
+From the real speed, not from the plan. Let me do it aloud. First, which subsystems are really needed for first gas? Let's say 300. Of these, 180 have a mechanical completion certificate, so 120 are left.
 
 Now I look at the real speed, not the planned one. If the receiving team accepts 30 a month, that's 4 months. Then comes commissioning and the safety review, let's say 2 months, because not everything can overlap. So my first answer is about 6 months, with a range of perhaps 5 to 8.
 
@@ -205,7 +211,7 @@ My experience with a change during running work is [your example]. And I'd ask t
 
 ## Group 3: OT and IT
 
-More on this group: [Control systems, sensors and OT security](#og-ot)
+Behind each of these questions stands another one: "Will you touch my plant?" More on this group: [Control systems, sensors and OT security](#og-ot)
 
 ### Q14. Your dashboard says that a pump runs. The operator says it stopped. What do you do?
 
@@ -219,19 +225,19 @@ And what does "running" mean here: the command, the motor current, or the flow? 
 
 ### Q15. The control system vendor says that your data connection ends their support. What now?
 
-I take it seriously, because the plant needs this support more than it needs my dashboard. First I ask for the exact sentence. Is it a rule in the contract, a technical risk, or a general "no"?
+I stop and don't connect, because the plant needs this support more than it needs my dashboard. First I ask for the exact sentence. Is it a rule in the contract, a technical risk, or a general "no"?
 
 Then I bring the vendor and your control team to one table. I explain what I need: read only, a list of tags, how often. Usually there's an approved way, for example through the plant historian or an official interface, and a copy in a buffer network. That way I never touch the controllers.
 
-I ask for this in writing, with the version and the limits. If the approved way costs money, I compare it with the value and tell you openly. A disagreement with a vendor that I solved was [your example]. What I won't do is connect first and discuss later.
+I ask for this in writing, with the version and the limits. If the approved way costs money, I compare it with the value and tell you openly. A disagreement with a vendor that I solved was [your example]. What I won't do is connect at night and discuss it in the morning.
 
 **Weak answer:** "They only want to sell their own product. We connect it anyway."
 
 ### Q16. We want 20,000 tags in the cloud. How big is that, roughly?
 
-Let me do it aloud. I assume that each tag gives a new value every 5 seconds on average. So 20,000 divided by 5 is 4,000 values a second. A day has 86,400 seconds, so that's about 346 million values a day. With 40 bytes for each value, we have about 14 gigabytes a day, or 5 terabytes a year, before compression.
+Roughly 14 gigabytes a day, or 5 terabytes a year, before compression. Here's my sum. I assume that each tag gives a new value every 5 seconds on average. So 20,000 divided by 5 is 4,000 values a second. A day has 86,400 seconds, so that's about 346 million values a day. With 40 bytes for each value, that's the 14 gigabytes.
 
-That isn't scary for a cloud. The real cost sits somewhere else: in the names, the units and the owners of 20,000 tags, and in queries that read everything. So I'd ask two questions back. Which decisions need this data? And do we need each value, or only real changes? Often the first 500 tags give most of the value.
+That isn't scary for a cloud. The real cost sits somewhere else: in the names, the units and the owners of 20,000 tags. Somebody must know if a pressure is in bar or in psi. So I'd ask two questions back. Which decisions need this data? And do we need each value, or only real changes? Often the first 500 tags give most of the value.
 
 I estimated a similar load in [your example]. Before I give you a price, I'd measure one real day.
 
@@ -249,7 +255,7 @@ Third, if the plant really wants a closed loop, the optimiser moves inside the p
 
 ### Q18. Ransomware is found in the office network at night. What happens to the plant connection?
 
-The plan must exist before that night. The person on duty should be able to cut the connection between office and plant with one approved action, without waiting for three managers. The plant then runs alone or stops safely, and that must be tested.
+We cut it, and the plant runs alone or stops safely. For that, the plan must exist before that night, and it must be tested. The person on duty needs one approved action, without waiting for three managers.
 
 Cutting is easy to say. The question is what stops working: reports, laboratory results, invoices, remote support, perhaps the login of the operators. I'd go through this list in a calm week, and prepare a paper way for the important ones. When the office is clean, we don't simply switch on again.
 
@@ -259,13 +265,13 @@ We check the machines in the buffer network first. In the public case of Colonia
 
 ## Group 4: Production numbers
 
-More on this group: [Production and allocation](#og-production)
+Here a small difference is a lot of money, so nobody likes the word "about". More on this group: [Production and allocation](#og-production)
 
 ### Q19. Our manager wants the morning number to be equal to the month-end number. What do you say?
 
-I understand the wish, because two numbers look like a mistake. But they answer two questions. The morning number is a quick estimate for today's work. The month-end number is checked, approved and used for money. If I force them to be equal, one of the two gets worse.
+I'd say: they can't be equal, but I can explain every difference. I understand the wish, because two numbers look like a mistake. But they answer two questions. The morning number is a quick estimate for today's work. The month-end number is checked, approved and used for money. If I force them to be equal, one of the two gets worse.
 
-So I offer another promise: the difference is always explained. The screen says, for example, estimate 60,400, closed 59,400, difference 1,000, and then the reasons. Laboratory result, meter correction, late tank reading. After some months, we see which reason is the largest, and we can improve the estimate. I'd also write the word "estimate" next to the morning number, on each screen and in each file.
+So the screen says, for example, estimate 60,400, closed 59,400, difference 1,000, and then the reasons. Laboratory result, meter correction, late tank reading. After some months, we see which reason is the largest, and we can improve the estimate. I'd also write the word "estimate" next to the morning number, on each screen and in each file.
 
 A case where two correct numbers confused people was [your example]. If the manager still wants one number, I ask which decision needs it.
 
@@ -283,11 +289,11 @@ That builds more trust than a perfect folder. I also check what this partner may
 
 ### Q21. The allocation factor falls from 0.96 to 0.88 within a week. Where do you look?
 
-The factor is the measured total divided by the sum of what the wells should have made. So either the total went down, or the expected sum went up.
+First at the control room: is oil really leaving the pipe? I call them at once. Then I look at the sum. The factor is the measured total divided by what the wells should have made. So either the total went down, or the expected sum went up.
 
 On the measured side: the export meter, a new meter factor, the tank levels, temperature and quality flags. On the expected side: was a new well test entered, perhaps for the wrong well? Did a well stop, and the hours still say 24? Did somebody change a unit or a water cut?
 
-I'd draw the factor day by day. A jump points to an event or a typing mistake. A slow slide points to old well tests or a drifting meter. But one reason comes before all this: is oil really leaving the pipe? I ask the control room at once. I searched for a sudden jump in [your example]. I tell the accountant before the month is closed.
+I'd draw the factor day by day. A jump points to an event or a typing mistake. A slow slide points to old well tests or a drifting meter. I searched for a sudden jump in [your example]. I tell the accountant before the month is closed.
 
 **Weak answer:** "0.88 is still in the normal range, so I do nothing."
 
@@ -295,7 +301,7 @@ I'd draw the factor day by day. A jump points to an event or a typing mistake. A
 
 With respect, and with that person. The spreadsheet isn't the enemy. It holds 15 years of rules that nobody else has written down. So I'd sit next to the owner for a full month-end and ask at each step: why?
 
-Then I sort. Some rules come from the contract. Some repair a bad input. Some are old habits. I'd look at ready products first, because allocation is a known problem. Then the old and the new way run in parallel for at least two or three months. Every difference gets a reason.
+Then I sort. Some rules come from the contract. Some repair a bad input. Some are old habits, for example a "+ 12" in one cell, for a meter that was replaced years ago. I'd look at ready products first, because allocation is a known problem. Then the old and the new way run in parallel for at least two or three months. Every difference gets a reason.
 
 Sometimes the new system is wrong, and sometimes we find an old mistake in the sheet. How we correct that is a question for the partners, not for IT. A replacement like this was [your example]. And I give the expert a new role in the team, because we still need the judgement.
 
@@ -313,11 +319,11 @@ And the "2 hours" is a guess until we measure it. So I show a careful case and a
 
 ## Group 5: Safety and permits
 
-More on this group: [Process safety and permits](#og-safety)
+Speak slowly here, and say "I don't decide this" without shame. More on this group: [Process safety and permits](#og-safety)
 
 ### Q24. Our permit process is too slow. Can you make it twice as fast?
 
-I'd first ask where the time goes. Let's follow ten real permits from request to live. I guess that much of it is waiting: for a signature, for a missing drawing, for the isolation, for the rush at the start of a shift. This part I can help with. Requests on the evening before, a good list of equipment, the open isolations on one screen.
+The waiting perhaps, the checking no. So let's follow ten real permits from request to live. I guess that much of it is waiting: for a signature, for a missing drawing, for the isolation, for the rush at the start of a shift. This part I can help with. Requests on the evening before, a good list of equipment, the open isolations on one screen.
 
 Some minutes I don't touch. The visit to the place, the gas test, the check of the isolation, the look at other work nearby and the talk between the issuer and the worker. They look slow, but they are the protection. So I'd show two numbers: waiting time and checking time. The first one should fall. If the second one falls too, I get worried.
 
@@ -327,7 +333,7 @@ I made an approval faster without removing the check in [your example]. Your saf
 
 ### Q25. How would you design the handover between two shifts?
 
-I start with the question of the new shift: what is different from normal right now? So the page doesn't show everything. It shows what is open: permits that are live or suspended, isolations, bypassed protections, alarms that were switched off, equipment out of service, and work that must not start.
+I design it around one question of the new shift: what is different from normal right now? So the page doesn't show everything. It shows what is open: permits that are live or suspended, isolations, bypassed protections, alarms that were switched off, equipment out of service, and work that must not start.
 
 The system fills most of it by itself, so that nobody forgets a line at six in the morning. The people add what a system can't know: "This valve sounds strange." Then comes the part that no software replaces. Both people stand together and talk it through, best at the panel, and both confirm. I'd also keep the handovers searchable, because after an event you need them.
 
@@ -339,9 +345,9 @@ A handover that I designed or improved was [your example]. If the page is longer
 
 I call the control room first, before my manager. The operators must know now that the screen looks different, and what they should look at instead. If there's any doubt, we go back to the old version, and I agree on the moment with them.
 
-Then I report it as what it is: a change without management of change. I ask if somebody missed an alarm. If there was no harm, it's a near miss, and I still write it down. After that, I look for the hole. Which kinds of software change can touch what an operator sees or does?
+Then I report it as what it is: a change without management of change. I ask if somebody missed an alarm. If there was no harm, it's a near miss, and I still write it down. After that, I look for the hole. Which kinds of software change can touch what an operator sees or does? If yellow becomes grey, a developer sees a nicer screen. An operator sees no alarm.
 
-Those need an entry in the plant's change process, a named person from operations and a message before the release. Pure report changes usually don't. A release that surprised users was [your example]. I'd rather have a short list of rules that people follow than a long one.
+Such changes need an entry in the plant's change process, a named person from operations and a message before the release. Pure report changes usually don't. A release that surprised users was [your example]. I'd rather have a short list of rules that people follow than a long one.
 
 **Weak answer:** "It was only a colour, and it's described in the release notes."
 
@@ -357,15 +363,15 @@ For my work, I take three rules. Related permits must find each other. Work that
 
 ## Group 6: Projects, contractors and maintenance
 
-More on this group: [Building a plant](#og-projects) and [Maintenance, integrity and shutdowns](#og-maintenance)
+Behind each hard sentence in this group is a contract or a deadline. Look for it. More on this group: [Building a plant](#og-projects) and [Maintenance, integrity and shutdowns](#og-maintenance)
 
 ### Q28. The main contractor refuses to share its data with us. How do you solve this?
 
-I first look at the contract together with your contract manager. What was promised, in which form, and when? With a fixed price, each extra file is unpaid work for the contractor. So a "no" is often about money or risk, not about bad will.
+I start with the contract, together with your contract manager, and not with a fight. What was promised, in which form, and when? With a fixed price, each extra file is unpaid work for the contractor. So a "no" is often about money or risk, not about bad will.
 
 Then I ask for less. I don't need the whole system. Perhaps I need three lists: tags, documents with revisions, and open items, once a week, in any clean format. I offer something back, for example a report of errors that helps them too. If they fear claims, we agree on what the data may be used for.
 
-If it's still a no, it goes to the project leaders as a decision with a price, not as a technical fight. A supplier who didn't want to share was [your example]. For the next contract, I'd write format, dates and quality checks into it.
+If it's still a no, it goes to the project leaders as a decision with a price. A supplier who didn't want to share was [your example]. For the next contract, I'd write format, dates and quality checks into it.
 
 **Weak answer:** "I escalate to the director and say that they block us."
 
@@ -375,7 +381,7 @@ My first question is: 47% of what? It can be money, tonnes, documents or earned 
 
 Then: what was the plan for today? If it was 52, we have 47 divided by 52, about 0.90, so we're late. Did the total change this month, because new scope came in? Was work taken back when something had to be made again? If the number never goes down, I don't believe it.
 
-And how is it spread? Big straight pipes bring easy hours, while instruments and tests wait. Close to the end, I change the question completely: which systems can start? A progress number that I questioned was [your example]. I ask these things to understand the number, not to catch somebody.
+And how is it spread? Big straight pipes bring easy hours, while instruments and tests wait. Then the first half was the easy half. Close to the end, I change the question completely: which systems can start? A progress number that I questioned was [your example]. I ask these things to understand the number, not to catch somebody.
 
 **Weak answer:** "47% is fine, we're nearly at half."
 
@@ -391,9 +397,9 @@ And for new work orders, I add two short fields: what was broken, and why. The m
 
 ### Q31. Your go-live falls into our big planned shutdown. What do you do?
 
-I ask what the shutdown needs from my system, and what my system needs from the people. In a shutdown, everybody works at the limit, and each day costs money. It's a bad time to learn a new tool.
+I move my date, not yours. In a shutdown, everybody works at the limit, and each day costs money. Nobody wants to learn a new tool after a shift of twelve hours.
 
-So there are three options. We go live well before, with enough weeks to practise, and freeze the system during the shutdown. Or we go live afterwards. Or we bring only one small part that helps the shutdown itself, for example a simple list of open work, tested in advance. I'd avoid a full start in the middle.
+So we go live well before, with enough weeks to practise, and freeze the system during the shutdown. Or we go live afterwards. Or we bring only one small part that helps the shutdown itself, for example a simple list of open work, tested in advance.
 
 The one exception is work that is only possible while the plant stands still, such as a new network connection. That part must be in the plan before the scope is frozen. A release date that I moved for operations was [your example]. A late, calm start is better than a famous one.
 
@@ -401,7 +407,7 @@ The one exception is work that is only possible while the plant stands still, su
 
 ### Q32. When would you advise us against predictive maintenance?
 
-I'd say no, or not yet, in four cases. First, the machine is cheap and has a standby. Then you repair it when it breaks. Second, nobody can act in time. If a part needs ten weeks and the warning comes three weeks before, the money belongs in spare parts first.
+I'd say no, or not yet, in four cases. First, the machine is cheap and has a standby, for example a small water pump. Then you repair it when it breaks. Second, nobody can act in time. If a part needs ten weeks and the warning comes three weeks before, the money belongs in spare parts first.
 
 Third, there's no signal. Some failures come without a sign, or the sensor doesn't exist. Fourth, the basics are missing: tests are overdue, and the stock list is wrong. A model on top of that only shows the disorder faster. Then I'd offer a smaller first step: simple limits on the most critical machines, a count of critical parts, and a check of how many days you need to act.
 
@@ -411,7 +417,7 @@ A case where I advised against the exciting solution was [your example]. If thes
 
 ## Group 7: Wells, pipelines, emissions and AI
 
-More on this group: [Wells and drilling data](#og-wells), [Pipelines and custody transfer](#og-pipelines), [Emissions](#og-emissions) and [The data platform](#og-data-platform)
+The topics jump here, as in a real interview in its last half hour. More on this group: [Wells and drilling data](#og-wells), [Pipelines and custody transfer](#og-pipelines), [Emissions](#og-emissions) and [The data platform](#og-data-platform)
 
 ### Q33. We bought a field with 80 wells from another company. How do you take over the data?
 
@@ -425,9 +431,9 @@ Third, I ask how long we may use the seller's systems, because that date drives 
 
 ### Q34. The leak detection gives too many false alarms. How do you help without making it dangerous?
 
-I don't start with the limit. If I only raise it, the alarms fall, and a real leak can hide. First I sort the alarms of some months by cause: a pump start, a broken sensor, a valve that moved, different times at the two ends. Usually a few causes make most of the noise.
+I remove the causes of the false alarms. I don't just raise the limit, because then a real leak can hide. First I sort the alarms of some months by cause: a pump start, a broken sensor, a valve that moved, different times at the two ends. Usually a few causes make most of the noise.
 
-Then I repair causes: better sensors, correct clocks, a rule that knows when a pump starts, but never switches the detection off. Before each change, I run the new settings on old data.
+Then we repair them: better sensors, correct clocks, a rule that knows when a pump starts, but never switches the detection off. Before each change, I run the new settings on old data.
 
 We also need tests with simulated leaks. Two numbers count: false alarms, and how small a leak we still find, and how fast. The second must not get worse. The change goes through your process, and the control room is trained for it.
 
@@ -437,7 +443,7 @@ I reduced noise in another alert system in [your example]. Until it's better, ev
 
 ### Q35. Which AI use case would you start with in an energy company?
 
-I'd look for a case with three signs. People lose time every day, a mistake is easy to notice, and a person decides at the end. Search in technical documents often fits. An engineer asks for the test pressure of a valve, and the system shows the passage, the document and its revision.
+Probably with search in your technical documents. It has the three signs that I look for. People lose time every day, a mistake is easy to notice, and a person decides at the end. An engineer asks for the test pressure of a valve, and the system shows the passage, the document and its revision.
 
 I'd build a test with real questions from the engineers before I build the product. In such a system, old revisions are often a bigger problem than the model. So I filter on the valid revision, and nobody uses a number without opening the source.
 
@@ -447,9 +453,9 @@ I'd avoid two starts: anything in the safety loop, and a chatbot for everything.
 
 ### Q36. We found out that last year's emission number was wrong. It's already published. What do you do?
 
-First, I help to find the size and the cause, with the environment lead. Was it a wrong factor, a missing source, or an event such as an unlit flare that nobody recorded? I calculate again, with the inputs of last year and the corrected part, and I keep both runs.
+We tell it, and we don't hide it. First, I help to find the size and the cause, with the environment lead. Was it a wrong factor, a missing source, or an event such as an unlit flare that nobody recorded? I calculate again, with the inputs of last year and the corrected part, and I keep both runs.
 
-Then the responsible people decide how to correct it. Rules and permits often say when and how you must report a correction, so legal and compliance join on the first day. My advice is always the same: tell it early, with the cause and what changed.
+Then the responsible people decide how to correct it. Rules and permits often say when and how you must report a correction, so legal and compliance join on the first day. My advice is always the same: early, with the cause and what changed.
 
 In the system, the old number stays readable, and the new version has a reason. We also check other years and other sites for the same mistake. A published number that needed a correction was [your example]. If somebody asks me to "wait and see", I put my concern in writing.
 
@@ -457,11 +463,11 @@ In the system, the old number stays readable, and the new version has a reason. 
 
 ## Group 8: Working with us
 
-More on this group: [Oil and gas, the start page](#og-story) and [Nine cases to decide](#og-cases)
+If they ask these, they already imagine you in the team. Don't get careless now. More on this group: [Oil and gas, the start page](#og-story) and [Nine cases to decide](#og-cases)
 
 ### Q37. How would you plan your first 90 days with us?
 
-The first question is what must not go wrong in these 90 days. Then I'd work in three parts. In the first month I listen. I do your safety training, I visit the site if the rules allow it, and I sit with the people who use the numbers. I draw the systems and the data flows, and I let you correct the drawing.
+One month to listen, one month to solve something small, and one month to propose. But my first question is what must not go wrong in these 90 days. In the first month, I do your safety training, I visit the site if the rules allow it, and I sit with the people who use the numbers. I draw the systems and the data flows, and I let you correct the drawing.
 
 In the second month, I take one small problem that hurts and solve it with your team. It must be real, and it must be possible without a big approval. In the third month, I write down what I learned: the main risks, two or three options, and what I'd do first, with a range for cost and time. Then you decide.
 
@@ -471,9 +477,9 @@ I started like this in [your example]. I'd be careful with big promises in week 
 
 ### Q38. What does a data platform for one gas plant cost, roughly?
 
-I can give you days, with my assumptions, and it will be a wide range. Let's say four source systems. Each needs 20 to 40 days for the connection, so 80 to 160. Clean master data for equipment takes 40 to 100. The base, with network and security, takes 60 to 120. Two useful products on top take 20 to 40 each, so 40 to 80.
+Between 275 and 575 person-days, plus cloud and licences. That's a wide range, so here are my assumptions. Let's say four source systems. Each needs 20 to 40 days for the connection, so 80 to 160. Clean master data for equipment takes 40 to 100. The base, with network and security, takes 60 to 120. Two useful products on top take 20 to 40 each, so 40 to 80.
 
-Together that's 220 to 460 days. I add a quarter for tests, coordination and handover. So we're at 275 to 575 person-days, plus cloud and licences. The range is wide because I don't know two things: how clean the equipment data is, and how fast your control team can open the way. Four weeks of discovery would make it much smaller.
+Together that's 220 to 460 days. I add a quarter for tests, coordination and handover. That gives the 275 to 575. The range is wide because I don't know two things: how clean the equipment data is, and how fast your control team can open the way. Four weeks of discovery would make it much smaller.
 
 An estimate that I had to defend was [your example]. Please don't put the lower number alone into the budget.
 
@@ -481,9 +487,11 @@ An estimate that I had to defend was [your example]. Please don't put the lower 
 
 ### Q39. The owner and the main contractor want different things from your system, and both are your users. What do you do?
 
-I expect it, because their contract gives them different interests. The owner wants to see everything early. The contractor wants to finish and get paid, and fears that each open point is used against them.
+I give both the same facts, and each side a private place for its own comments. The conflict is normal, because their contract gives them different interests. The owner wants to see everything early. The contractor wants to finish and get paid, and fears that each open point is used against them.
 
-So I separate facts and judgement. Both see the same facts: tags, status, dates, documents. Comments and internal estimates stay private for each side. I ask who the owner of the system is, in writing, because that party decides about rules. Then I bring the two groups together for the few rules that both need, for example who may close an item.
+For example, "pump not tested, due on 12 May" is a fact, and both see it. "We'll probably need two weeks more" is an internal estimate, and it stays with the contractor's team. I ask who the owner of the system is, in writing, because that party decides about rules.
+
+Then I bring the two groups together for the few rules that both need, for example who may close an item.
 
 I don't carry messages between them, and I don't build a secret view for one side. If they can't agree, it goes to the two project leaders with options. I stood between two parties in [your example]. My aim is that both trust the numbers, even if neither likes them.
 

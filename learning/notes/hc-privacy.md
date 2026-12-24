@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: Who may open a health record, and how you prove it later. HIPAA, GDPR and India's rules in simple words, care relationship, break-glass, audit logs, de-identification with a small sum, and ransomware from the defender's side.
 ---
 
-This page shows how to protect health data without stopping care. It matters for architects, because most wrong access in a hospital comes from people with a valid login. A password can't solve that. You'll design the rules, the emergency door and the log that can answer a patient's question. This page explains ideas and is not legal advice.
+Who opened your health record last year, and why? You probably don't know. But could your hospital tell you by tomorrow? After this page, you can design the rules, the emergency door and the log that give this answer, without stopping care. (The page explains ideas. It's not legal advice.)
 
 ## Learning objectives
 
@@ -54,7 +54,7 @@ Linda closes the folder slowly. "So I have to call eighteen people. And each of 
 
 ## Words you need
 
-This table explains the words of privacy work in health care.
+Read the line *Breach* twice. It doesn't say anything about hackers.
 
 | Word | Simple meaning |
 |---|---|
@@ -95,7 +95,13 @@ Some data has stricter rules on top. Examples are records of treatment for drug 
 
 ### Three laws side by side
 
-Lantern Valley works in the US. Its partner Tulsi Clinics works in India. This table compares the main points, very short.
+Lantern Valley works in the US. Its partner Tulsi Clinics works in India.
+
+"Then we take the strictest law and use it everywhere," says Rohan.
+
+"Which one is it?" asks Linda. "Read the row *Health data*. Then read *Tell the authority*."
+
+Rohan reads. In the first row, the EU has extra conditions, and India has no own category. In the second, India's clock is the fastest. No column wins everywhere, so the rules must be settings for each country.
 
 | Question | HIPAA, US | GDPR, EU | DPDP Act, India |
 |---|---|---|---|
@@ -110,7 +116,7 @@ Lantern Valley works in the US. Its partner Tulsi Clinics works in India. This t
 
 ### You are a business associate
 
-NeemTree sees PHI when it runs or repairs the platform. So it needs a **business associate contract** before the first real record. The contract says what NeemTree may do and how it protects the data. It also says how fast NeemTree reports a problem. NeemTree needs the same promise from its own suppliers, for example the cloud company.
+NeemTree sees PHI when it runs or repairs the platform. So it needs a **business associate contract** before the first real record. The contract says what NeemTree may do and how it protects the data. It also says how fast NeemTree reports a problem. And NeemTree needs the same promise from its own suppliers, for example the cloud company.
 
 Two practical points for a team outside the US:
 
@@ -119,7 +125,7 @@ Two practical points for a team outside the US:
 
 ## Who may open this record?
 
-A role alone is too weak. "Nurse" says what a person can do. It doesn't say **for whom**. This diagram shows the decision with a care relationship and an emergency door.
+A role alone is too weak. "Nurse" says what a person can do. It doesn't say **for whom**. Look for the point in this diagram where treatment is refused. There is none.
 
 ```mermaid
 sequenceDiagram
@@ -143,13 +149,15 @@ sequenceDiagram
   P->>L: Decision, reason, time
 ```
 
-- The system never says a hard "no" to treatment. It asks, allows, writes down and **reviews**.
+- The system never says a hard "no" to treatment. It asks, allows and writes down. But without the later **review**, the door is simply open.
 - A care relationship comes from facts that already exist: admission to a ward, an appointment, a referral, membership in a team.
 - It also ends. A nurse who left the ward three weeks ago has no active relation.
 
 Think of a hotel. The cleaning team has a key for the floor of today, not for all rooms forever. In a fire, the fire team may open each door, and somebody checks the door log afterwards. The comparison stops here: a hotel guest can wait ten minutes, and a patient who is bleeding can't.
 
 ### Four layers of a decision
+
+A role answers only the first of four questions.
 
 | Layer | Question | Example |
 |---|---|---|
@@ -162,7 +170,7 @@ For the front desk this means: name, birth date, contact, appointment and insura
 
 ### Break-glass must stay rare
 
-If break-glass is used all day, it's not an emergency door. It's just a slower normal door. So count it. Each use needs a real reason and a review by the head of the unit or the privacy office within a few days.
+If break-glass is used all day, it's not an emergency door. It's a normal door with extra typing. So count it. Each use needs a real reason and a review by the head of the unit or the privacy office within a few days.
 
 > **Mini-challenge:** after go-live, one emergency department uses break-glass 60 times a day. The manager says that the staff are too curious. What do you check first?
 
@@ -191,13 +199,19 @@ For Radha and the 17 others, the timeline looks like this:
 
 This happens in real hospitals. In 2023, the US health department announced a settlement with a hospital in Washington state. 23 security guards had used their logins to look at records without a work reason. 419 people were affected. The hospital agreed to pay 240,000 dollars and to follow a plan for two years, without admitting guilt.
 
-Notice the lesson: the system knew each of these logins. **A log that nobody reads protects nobody.**
+The system knew each of these logins. **A log that nobody reads protects nobody.**
 
 ## Consent as a digital object: India's example
 
-In many countries, consent is a paper form. India has built something that is interesting for architects. The Ayushman Bharat Digital Mission (**ABDM**) is a public network for health records. A person can have a voluntary 14-digit health account number, called **ABHA**. The records stay where they were made.
+"Consent is a checkbox," says John. "We have it on every form."
 
-This diagram shows how Tulsi Clinics asks for an older report of Shyam from another hospital.
+"And if a patient says no again in March?" asks Linda. "Who tells the hospital that got the data?"
+
+John looks at the form. It has no box for March.
+
+India has built something for this question. The Ayushman Bharat Digital Mission (**ABDM**) is a public network for health records. A person can have a voluntary 14-digit health account number, called **ABHA**. The records stay where they were made.
+
+Here Tulsi Clinics asks another hospital for an older report of Shyam. Watch how many steps come before the first record moves.
 
 ```mermaid
 sequenceDiagram
@@ -220,7 +234,7 @@ sequenceDiagram
 - Shyam can take it back. Then the holder must stop sharing, and Tulsi Clinics must delete its copy.
 - The consent manager passes the request, but it doesn't read the health data.
 
-The idea is useful everywhere: consent isn't a checkbox. It's a record with a purpose, an end and a history. ABDM and the DPDP Act are separate things, so a connection to ABDM doesn't make you compliant with the Act.
+The idea is useful everywhere. A checkbox knows yes and no. A real consent is a record with a purpose, an end and a history. ABDM and the DPDP Act are separate things, so a connection to ABDM doesn't make you compliant with the Act.
 
 ## Data for research and tests
 
@@ -233,7 +247,9 @@ A **limited data set** is something between. It keeps dates and towns, but needs
 
 ### Why removing the name is not enough
 
-Do this sum once, and you'll never forget it. Take an area with 400,000 people. Assume that they're spread evenly over 80 years of age.
+"We took the names out," says Rohan. "Only area, sex and date of birth are left. Thousands of people fit."
+
+"Let's count them," says Shweta. Take an area with 400,000 people. Assume that they're spread evenly over 80 years of age.
 
 | What you keep | People who share the same values |
 |---|---|
@@ -241,9 +257,9 @@ Do this sum once, and you'll never forget it. Take an area with 400,000 people. 
 | Area, sex, **date** of birth | 2,500 ÷ 365 = about **7** |
 | Town of 4,000, sex, date of birth | 4,000 ÷ 80 ÷ 365 ÷ 2 = **0.07** |
 
-0.07 means that such a combination almost always points to one single person. With a public list of names and birth dates, the "anonymous" row gets its name back.
+Not thousands, but seven. And in a small town, 0.07 means that such a combination almost always points to one single person. With a public list of names and birth dates, the "anonymous" row gets its name back.
 
-Now add a diagnosis that 1 of 10,000 people has. In the group of 2,500, you expect 0.25 people. So even with the year only, a rare illness can point to one person.
+Now add a diagnosis that 1 of 10,000 people has. In the group of 2,500, you expect 0.25 people. So even with only the year, a rare illness can point to one person.
 
 ### Small groups
 
@@ -270,7 +286,7 @@ No. It's still PHI. Birth date, visit dates and record number identify people ea
 
 ## The data behind it
 
-The audit log is the heart of this chapter. It must answer Radha's question in minutes: *who opened my record, and why?* This is one event, in a short form.
+The audit log is the heart of this chapter. It must answer Radha's question in minutes: *who opened my record, and why?* Here is one event, in a short form. Compare the line `careRelation` with the line `decision`.
 
 ```json
 {
@@ -304,7 +320,7 @@ FHIR has a resource for this, **AuditEvent**. If all six systems send this one f
 
 HIPAA asks you to keep certain documents for six years, and many hospitals use the same time for audit logs. 9 TB is small for a cloud. So storage is no reason to log less.
 
-This table shows the main records and their traps.
+The first two traps in this table are the same mistake. Somebody writes down a start, and nobody writes down an end.
 
 | Record | Important fields | Trap |
 |---|---|---|
@@ -316,7 +332,7 @@ This table shows the main records and their traps.
 
 ## Build it
 
-This diagram shows the design. The screens stay in the record system. New are the access service, one log and the review.
+The screens stay in the record system. New are the access service, one log and the review.
 
 ```mermaid
 flowchart TB
@@ -337,6 +353,8 @@ flowchart TB
 - If the log service is down, treatment goes on. Events wait in a local queue, and an alarm tells operations.
 
 ### Decisions, and when the other option is better
+
+"I've never built a door that opens when you give it a reason," says Shweta. The first row explains why this one does.
 
 | Decision | Why here | The other option is better when |
 |---|---|---|
@@ -392,15 +410,25 @@ Be careful with `person_link`. It uses private data of employees. Agree on it wi
 
 ### Ransomware, from the defender's side
 
-**Ransomware** means that criminals lock your systems and ask for money. Often they also steal the data first. For a hospital this is a safety problem, because the record is gone for days or weeks. US guidance treats locked PHI as a presumed breach too, unless the risk assessment shows something else.
+**Ransomware** means that criminals lock your systems and ask for money. For a hospital this is a safety problem, because the record is gone for days or weeks.
+
+"We have backups," says John.
+
+"What did you restore last?" asks Shweta.
+
+"A file. In spring."
+
+"One file," says Shweta. "And often they steal the data before they lock it. Which backup helps then?"
+
+US guidance treats locked PHI as a presumed breach too, unless the risk assessment shows something else.
 
 - **Make entry hard:** a second factor for all remote access, quick updates for systems on the internet, no shared admin accounts.
 - **Limit the spread:** separate networks for medical devices, offices and servers. Old devices get their own zone.
-- **Keep copies that can't be changed:** backups in a separate account, with another login. Test the restore of a **whole** system, not of one file.
+- **Keep copies that can't be changed:** backups in a separate account, with another login. Test the restore of a **whole** system, not of John's one file.
 - **See it early:** alarms for mass reads, mass exports and disabled protection.
 - **Practise without IT:** paper forms, a read-only copy, a list of what comes back first. This is the subject of [going live and downtime](#hc-golive).
 
-Backups bring your systems back. They don't bring stolen data back. That's why the amount of data that one account can read is also a ransomware defence.
+And Shweta's last question? No backup brings stolen data back. So a limit on what one account can read is also a ransomware defence.
 
 ## A worked example
 
@@ -410,7 +438,7 @@ Backups bring your systems back. They don't bring stolen data back. That's why t
 
 **Step 3 · Remove the old rule.** The team looks at who used the right "all staff". The front desk of all 38 clinics gets a new screen with five fields. It takes three weeks. No clinic loses a function that it needs.
 
-**Step 4 · Care relations.** The access service starts in one hospital. In the first month there are 1,900 break-glass uses. That is a shock. Nisha finds the reason: moves between wards arrive only each hour. David changes this to immediate messages. In the third month there are 240 uses. The reviewers need about 5 minutes each, so 20 hours a month.
+**Step 4 · Care relations.** The access service starts in one hospital. In the first month there are 1,900 break-glass uses. Shweta wants to write to all users. Nisha looks at the data first and finds the reason: moves between wards arrive only each hour. David changes this to immediate messages. In the third month there are 240 uses. The reviewers need about 5 minutes each, so 20 hours a month.
 
 **Step 5 · Detection.** Now the numbers for all openings:
 
@@ -423,9 +451,11 @@ Is 1.7% bad? The other 98% had a harmless reason, for example a call for a colle
 
 **Step 6 · The answer for patients.** Lisa, the patient representative, now gets a report in ten minutes. It shows names of units, dates and purpose. Before, it took fourteen days.
 
-**What still isn't perfect.** The old lab system can't send audit events, so it's still checked by hand. Two of the 18 people had asked for no letters to their home, because the family would see them. HIPAA asks for a written notice, and a phone call alone isn't enough. So Linda uses the other address that they gave. And the detection finds only links that it knows. A person who looks up a new friend stays invisible, until somebody asks.
+**Linda's list.** Three points are on it. The old lab system can't send audit events, so it's checked by hand. Two of the 18 people had asked for no letters to their home, because the family would see them. HIPAA asks for a written notice, and a phone call alone isn't enough. So Linda uses the other address that they gave. And the detection finds only links that it knows. A person who looks up a new friend stays invisible, until somebody asks.
 
 ## What goes wrong
+
+The first two rows look like opposites. Both end with an access that nobody can explain.
 
 | Mistake | What you see | What to do |
 |---|---|---|

@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How oil and gas move from the field to the ship, and how two companies agree on one number. With temperature correction, tank gauging, loss maths, leak alarms, ship loading and the ticket data model.
 ---
 
-This page follows oil and gas from the field to the customer, and shows how each barrel is counted on the way. It matters for an architect because these numbers become invoices. They also help to find leaks. One dropped quality flag can hide a real leak, or create one that doesn't exist.
+A meter counts 30,900 barrels. The buyer pays for 30,026, and nobody complains. After this page, you can explain where the other 874 barrels went. And you can decide which gap between two meters is normal, and which one sends a patrol team onto the road.
 
 ## Learning objectives
 
@@ -56,7 +56,7 @@ The oil left Date Palm at exactly 100.0 °F. On every ticket. For seven days. (N
 
 ## Words you need
 
-This table gives the main words of the page in one line each.
+The first seven words belong to the meter, the next three to the pipe, and the last three to the schedule and the ship.
 
 | Word | Simple meaning |
 |---|---|
@@ -76,7 +76,7 @@ This table gives the main words of the page in one line each.
 
 ## How oil and gas move
 
-This diagram shows the route of Banyan's crude and gas, with the points where somebody measures.
+Count the tickets on the way to the ship. The same oil is measured three times before it sees the sea.
 
 ```mermaid
 flowchart TB
@@ -93,27 +93,27 @@ flowchart TB
 
 - Oil is measured several times. Each measurement can start a discussion about money.
 - Gas is usually sold by energy, not only by volume. So the gas meter station also analyses the gas.
-- Tanks sit between the steady field and the ships, which come and go.
+- The field flows day and night, but ships come late. Without tanks in between, one late ship could stop the wells.
 
 ### Crude lines
 
-Pumps push the oil, and friction slows it down. So the pressure falls along the way, and long lines have pump stations in between. Hills matter too: oil needs extra pressure to climb.
+Pumps push the oil, and friction slows it down. So the pressure falls along the way, and long lines have pump stations in between.
 
 Banyan's line has an inner diameter of 12 inches. It holds about **82,600 barrels**, and it's always full. With 30,000 barrels a day, one barrel needs about 2.75 days from Date Palm to Pelican. So the oil that arrives today is not the oil that left this morning.
 
-**Think of it like this:** a garden hose is full of water before you open the tap. The first water that comes out was already inside. The comparison stops at two points. Oil shrinks when it cools, and a pipeline is under high pressure.
+**Think of it like this:** a garden hose is full of water before you open the tap. The first water that comes out was already inside. The comparison has two limits. Oil shrinks when it cools, and a pipeline is under high pressure.
 
 ### One line, several products
 
 Many product pipelines carry diesel, petrol and jet fuel one after another in the same pipe. Each quantity is a **batch**. Where two batches meet, they mix a little. This part is the **interface**. The operator finds it with a density meter and sends it to a separate tank, or blends small amounts into a product that allows it.
 
-The order of batches is a planning problem, because jet fuel has strict quality rules. Date Palm's line carries only one crude, so Banyan doesn't need this today.
+The order of batches is a planning problem, because jet fuel has strict quality rules.
 
 ### Gas lines and linepack
 
 Gas can be pressed together much more than oil. So a gas pipeline is also a storage. **Linepack** is the gas inside it. When customers take more than the plant sends, the pressure falls and the linepack helps for a while.
 
-This is an example for a gas line of 100 km with an inner diameter of 0.489 m, at about 25 °C. The table shows the gas inside at two average pressures.
+Take a gas line of 100 km with an inner diameter of 0.489 m, at about 25 °C. The pressure falls by 5 bar.
 
 | Average pressure, absolute | Gas inside, at standard conditions |
 |---|---|
@@ -121,7 +121,7 @@ This is an example for a gas line of 100 km with an inner diameter of 0.489 m, a
 | 65 bar | about 47.0 million standard cubic feet |
 | Difference | about 3.6 million standard cubic feet |
 
-Banyan sends 120 million standard cubic feet a day. So these 5 bar cover about 43 minutes of full flow.
+Banyan sends 120 million standard cubic feet a day. So these 5 bar cover about 43 minutes of full flow. That's a long coffee break, not a night.
 
 ### LNG in a few sentences
 
@@ -133,13 +133,13 @@ Banyan sends 120 million standard cubic feet a day. So these 5 bar cover about 4
 
 ## Counting a barrel so that two companies agree
 
-An everyday comparison helps here. You buy a balloon in a warm room and carry it outside in winter. It gets smaller, but no air is lost. Crude oil does the same, only much less. So the industry agreed on a common condition. In the US it's 60 °F and normal air pressure. Many other countries use 15 °C.
+You buy a balloon in a warm room and carry it outside in winter. It gets smaller, but no air is lost. Crude oil does the same, only much less. So the industry agreed on a common condition. In the US it's 60 °F and normal air pressure. Many other countries use 15 °C.
 
 A **standard barrel** is a barrel at these conditions. Always write the reference condition next to the number.
 
 ### From the meter to the ticket
 
-This is the usual way from the raw meter value to the paid volume. The names follow common industry use.
+Five steps lead from the raw meter value to the paid volume. Watch step 3. It takes away the most.
 
 1. **Indicated volume:** what the meter counted. Example: 30,900 barrels.
 2. **Times the meter factor**, from proving. With 1.0012 it's 30,937.1 barrels. This is the gross observed volume.
@@ -147,13 +147,19 @@ This is the usual way from the raw meter value to the paid volume. The names fol
 4. **Times CPL**, for pressure. Here it's 1.0015. Result: 30,116.3 barrels, the gross standard volume.
 5. **Minus sediment and water.** With 0.3%, the **net standard volume** is 30,025.9 barrels.
 
-The meter counted 30,900, but the buyer pays for 30,026. That's 874 barrels less, and nobody did anything wrong.
+"So we lost 874 barrels?" asks Rohan.
+
+"We never had them," says Sarah. "Warm oil takes more space. We sell oil, not space."
+
+"And the last step?"
+
+"That's water and dirt. Try to put that on an invoice."
 
 > **Limit:** real tickets follow the exact order, tables and rounding rules of the contract and its measurement standard. Never ship your own formula for invoices. Use a tested library or the certified flow computer, and compare results with it.
 
 ### The temperature sum by hand
 
-This is the sum behind CTL for a crude of 36 °API at 118 °F. The formula is the known one for crude oils. API gravity is a number for density, and a higher number means a lighter oil.
+Do this sum once with a calculator, and CTL is no longer a mystery. Our crude has 36 °API and a temperature of 118 °F. API gravity is a number for density, and a higher number means a lighter oil.
 
 1. Density at 60 °F: 141.5 ÷ (131.5 + 36) = 0.8448. Times 999.0 gives about 844 kg/m³.
 2. Expansion for each degree: 341.0957 ÷ 844² = 0.000479.
@@ -167,13 +173,19 @@ A quick rule for this crude: **10 °F more means about 0.5% more volume.** On 30
 
 A meter wears out, and wax can build up inside it. So operators test it against a **prover**. This is often a pipe section with an exactly known volume. A ball or piston moves through it, and the meter must count the same volume. The result is a new meter factor.
 
-One run isn't enough. A US rule for oil from federal land asks for five runs in a row that agree within 0.05%. After proving, the new factor counts from a certain ticket on. A big change needs a check of the older tickets too.
+One run isn't enough. A US rule for oil from federal land asks for five runs in a row that agree within 0.05%. After proving, the new factor counts from a certain ticket on. A big change needs a check of the older tickets too. For example, the factor jumps on a Thursday. Was Wednesday's ticket still right?
 
 ### Measuring in a tank
 
 A tank is also a measuring device. A radar on the roof measures the distance to the oil. A calibration table, the **strapping table**, turns the level into a volume.
 
-Tanks are wide, so small errors become large. Pelican's biggest tank has a diameter of 60 m. One millimetre of level is 2.83 m³, or about **18 barrels**. So an error of 3 mm is already 53 barrels.
+"The radar is wrong by 3 millimetres," says Amit. "That's two coins. Who cares?"
+
+"Our biggest tank has a diameter of 60 m," says Sarah. "One millimetre of level is 2.83 m³, or about **18 barrels**."
+
+Amit takes the calculator. "So my two coins are 53 barrels."
+
+"Now you care," says Sarah.
 
 The real sum also needs the temperature at several heights, the water at the bottom, and the weight of a floating roof. And the tank must stand still during the reading.
 
@@ -187,7 +199,7 @@ Probably not. Cool oil needs less space, so the level falls although the quantit
 
 ## When is a difference a leak?
 
-Every pipeline has a difference between "in" and "out". The names vary between companies: loss and gain, over and short, or unaccounted oil. The basic sum is simple:
+Every pipeline has a difference between "in" and "out". The names vary between companies: loss and gain, over and short, or unaccounted oil. The basic sum:
 
 > **Left over = in − out − change of the oil inside the line**
 
@@ -201,12 +213,12 @@ Suppose each meter station is good to ±0.25% for a weekly total. That's a story
 - Outlet: 0.25% of 209,600 = 524 barrels
 - Together: √(525² + 524²) = about **742 barrels**
 
-You don't simply add the two errors, because they're independent. They will rarely be at their worst in the same direction at the same time. So a weekly difference of up to about 742 barrels can come from the meters alone. The number 2,300 is far outside.
+You don't simply add the two errors, because they're independent. Think of two dice: a double six happens, but not often. So a weekly difference of up to about 742 barrels can come from the meters alone. The number 2,300 is far outside.
 
 But "inside the band" doesn't mean "no problem". There are two kinds of error:
 
 - **Random errors** go up and down. Over many days they partly cancel each other.
-- **Systematic errors** always go in the same direction. They don't cancel. A wrong meter factor is a typical example.
+- **Systematic errors** always go in the same direction. They don't cancel. A bathroom scale that shows one kilo too much does it every morning. A wrong meter factor does the same.
 
 So watch the **running total**, not only the single week. If each day is a little short, always in the same direction, something is wrong. It can be a meter, a small leak or theft.
 
@@ -220,7 +232,15 @@ Each day is inside its band. The week is 630 barrels short, which is also inside
 
 ### Ways to find a leak
 
-No single method finds every leak. This table compares common ones.
+"Which method is the best one?" asks Rohan.
+
+"For which leak?" asks David. "A big break shows in the pressure at once. A small one can hide there for days."
+
+"So we need two methods?"
+
+"More. And the farmers along the line have our phone number."
+
+Read the last column first. Every method is blind somewhere.
 
 | Method | How it works | Good at | Weak at |
 |---|---|---|---|
@@ -235,7 +255,7 @@ In the US, federal rules tie software-based leak detection for liquid lines to a
 
 ### An alarm is a decision for people
 
-A leak alarm asks a controller to act in minutes. This sequence shows a typical way. The exact steps are always in the operator's own procedure.
+A leak alarm asks a controller to act in minutes. Look at the lower branch: nobody is sure, and the line stops anyway. The exact steps are always in the operator's own procedure.
 
 ```mermaid
 sequenceDiagram
@@ -256,17 +276,17 @@ sequenceDiagram
 ```
 
 - The controller has a fixed time to find a normal cause. When the time is over, the line stops.
-- The controller must have the right to stop the line without asking for permission.
+- The right to stop the line must be written down. A controller who first has to call the boss loses the minutes that count.
 - The software shows the reason and the data quality. It doesn't close the alarm alone.
 
-A system that alarms too often is dangerous too, because people learn to ignore it. Security teams know this problem as well, see [the alarm that rang four thousand times](#lock-c10).
+A system that alarms too often is dangerous too. For example, an alarm that rings at every pump start soon gets a nickname, but no answer. Security teams know this too, see [the alarm that rang four thousand times](#lock-c10).
 
 ## Schedules, ships and waiting time
 
-A pipeline sells transport. Several companies may use one line, and the capacity has a limit. So there is a monthly or daily game of requests and answers.
+A pipeline sells transport. Several companies may use one line, so there is a monthly or daily game of requests and answers.
 
 1. A **shipper** sends a nomination: how much, which quality, which days, from where to where.
-2. The operator checks all requests against the capacity. If it's too much, the contract says how to share it.
+2. The operator checks all requests against the capacity. If it's too much, the contract says how to share it. For example, three shippers want 20,000 barrels a day each, but the line carries 45,000.
 3. The operator confirms and publishes the schedule.
 4. Flow starts, and the plan changes during the period.
 5. After the period, the operator compares the plan with the measured volumes. The rest is an **imbalance**, settled in oil or in money.
@@ -275,7 +295,7 @@ Gas works in shorter steps, often days or even hours. So a nightly batch job is 
 
 ### Loading a ship
 
-Pelican loads 600,000 barrels for a buyer. The states below show the life of a cargo in the system.
+Pelican loads 600,000 barrels for a buyer. Follow the cargo down to "Measured". There the way splits, because two parties have measured the same oil.
 
 ```mermaid
 stateDiagram-v2
@@ -294,7 +314,7 @@ stateDiagram-v2
 
 - The **laycan** is the agreed window of days when the ship may arrive.
 - The **notice of readiness** says "we are here and ready". In many contracts, the clock starts from this notice, sometimes with some free hours.
-- An independent inspector often takes part. The inspector measures, takes samples and seals them.
+- An independent inspector often measures, takes samples and seals them. So neither side has to trust the other.
 
 **Shore and ship.** The terminal measures 600,000 barrels. The ship measures 598,500 in its own tanks. Ships have their own calibration errors. So the ship compares its figures with the shore figures of earlier voyages. The average ratio is the **vessel experience factor**. A common guideline asks for at least five valid voyages. For this ship the factor is 0.9980.
 
@@ -307,11 +327,13 @@ stateDiagram-v2
 - Rate: 60,000 credits a day
 - Demurrage: 8 ÷ 24 × 60,000 = **20,000 credits**
 
-Every time stamp in this sum needs a source. The usual document is the **statement of facts** from the port.
+"Who says that the storm lasted three hours?" asks Rohan.
+
+"The port," says Sarah. "It's in the **statement of facts**. Every time stamp in this sum needs a source, and an email isn't one."
 
 ## The data behind it
 
-The ticket is the heart of this domain. It's small, but it carries money and trust. These are the entities that you usually need:
+The ticket is the heart of this domain. Each trap in the last column has cost somebody a weekend.
 
 | Entity | What identifies it | Typical trap |
 |---|---|---|
@@ -323,7 +345,7 @@ The ticket is the heart of this domain. It's small, but it carries money and tru
 | Nomination | Shipper, contract, period, version | Plan and actual are kept in one row |
 | Cargo | Voyage and terminal reference | Local time and UTC are mixed |
 
-This JSON shows one ticket as an event. Look at the temperature: the value is there, and so is its origin.
+Here is one ticket as an event. Look at the temperature: the value is there, and so is its origin.
 
 ```json
 {
@@ -370,7 +392,7 @@ The `IS NULL` line matters. In SQL, an empty source is not "different from LIVE"
 
 ## Build it
 
-This diagram shows a design that Banyan can start with. The measurement stays in the field. The cloud gets copies and does the comparison.
+In Banyan's first design, the measurement stays in the field. The cloud gets copies and does the comparison.
 
 ```mermaid
 flowchart TB
@@ -387,7 +409,7 @@ flowchart TB
 ```
 
 - Leak detection stays next to the control system. It must work when the cloud link is down.
-- The raw event is stored before any check. So you can repeat the calculation later.
+- The raw event is stored before any check. If a rule was wrong for a month, you can calculate that month again.
 - The balance service creates work for a person. It doesn't correct tickets.
 
 ### Decisions and when the other option is better
@@ -403,7 +425,7 @@ Tickets can arrive twice or late. So check for duplicates by ticket number and v
 
 ### The calculation as a check
 
-This Python code recalculates the balance. It's a second opinion on the tickets, not the invoice.
+This Python code gives a second opinion on the tickets. It never writes an invoice.
 
 ```python
 from math import exp, sqrt
@@ -438,7 +460,7 @@ print(balance(hot * ctl(36, 118), 209_600, 95, 0.0025, 0.0025))  # (319, 742, Fa
 
 ## A worked example
 
-Back to Monday. The patrol team is on the road. Arjun, Sarah and David go through three causes.
+Back to Monday. Arjun, Sarah and David go through three causes.
 
 **1. The temperature.** The sensor at Date Palm failed eight days ago. The flow computer changed to its fallback of 100 °F and raised a flag. The integration dropped this flag, because the ticket table had no column for it. A second sensor on the same pipe shows that the oil was really at 118 °F.
 
@@ -452,9 +474,13 @@ The meter counted 216,062 barrels in the week at line temperature. To keep the s
 
 So 1,886 of the 2,300 barrels never existed.
 
+"We're looking for hot air?" asks Rohan.
+
+"For hot oil," says Sarah. "And 414 barrels are still missing. Go on."
+
 **2. The oil inside the line.** The average pressure in the line was about 220 psi higher at the end of the week. Oil is pressed together only a little. The factor for this crude is about 0.0000052 for each psi. So 82,600 × 0.0000052 × 220 = about **95 barrels** stayed inside.
 
-**3. The rest.** This table puts everything together.
+**3. The rest.** Now the number on the screen shrinks, line by line.
 
 | Step | Barrels |
 |---|---|
@@ -476,7 +502,7 @@ At 15:40 the patrol reports no sign of oil, and the drone sees nothing at the ri
 
 ## What goes wrong
 
-This table lists mistakes that you meet in many projects of this kind.
+The first line was Banyan's Monday. The other seven are still waiting for somebody.
 
 | Mistake | What you see | What to do |
 |---|---|---|
@@ -505,7 +531,7 @@ Put your own example here: a record that had to stand in an audit, and how you k
 
 **3. "Would you put leak detection in the cloud?"**
 
-> "Not the first line of defence. The controller needs an answer in minutes, also when the link is down. So the main system stays near the control system, and it follows the operator's procedure. The cloud can be a second look. It has more history, so it can find slow drifts over weeks or compare several lines. But I'm careful with one thing. The software may show the reason and the data quality. It may not close a leak alarm alone. A person decides, and that person must have the right to stop the line."
+> "Not the first line of defence. The controller needs an answer in minutes, also when the link is down. So the main system stays near the control system, and it follows the operator's procedure. The cloud can be a second look. It has more history, so it can find slow drifts over weeks or compare several lines. The software may show the reason and the data quality, but it may not close a leak alarm alone. A person decides, and that person must have the right to stop the line."
 
 Put your own example here: a function that you kept close to the user or the machine, and why.
 
@@ -531,7 +557,7 @@ The oil was warm, so it took more space than at 60 °F. The volume is converted 
 
 <details><summary>Answer</summary>
 
-They're independent, so they rarely are at their worst in the same direction together. You square them, add them and take the root. This works for independent errors only. A shared wrong setting is different.
+They're independent, so they rarely are at their worst in the same direction together. You square them, add them and take the root. This works for independent errors only.
 
 </details>
 

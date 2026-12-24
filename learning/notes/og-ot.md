@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: The machines that run the plant. Sensors, controllers, safety systems and historians, why they follow other rules than office IT, how to give a vendor safe remote access, and how plant data reaches Azure.
 ---
 
-This page shows the computers that run a plant, from the sensor in the pipe to the data platform in the cloud. It matters because most energy projects need this data, and most of them meet the control team first as a wall. When you know their world, the wall gets a door, with a good lock.
+Could you write down every way that leads from the internet into your company, and then sign the list? In a gas plant, the same list isn't only about files. It's about valves and pumps. After this page, you can follow a value from the sensor to the cloud and use it without being misled. And you can let a vendor in without leaving a door open.
 
 ## Learning objectives
 
@@ -81,11 +81,11 @@ A pressure controller works like this:
 3. It calculates a new valve position and sends it to the actuator.
 4. After a short time, for example 100 milliseconds, it starts again.
 
-This **scan time** explains why control stays local. A message to a cloud region and back often needs longer than one scan, and sometimes the line is down. **The cloud can advise. It must not be a part of the loop.**
+This **scan time** explains why control stays local. Imagine that you wait two seconds for the water after each turn of the tap. A message to a cloud region and back often needs longer than one scan, and sometimes the line is down. **The cloud can advise. It must not be a part of the loop.**
 
 ### Control and safety are two systems
 
-The control system keeps the plant at the wanted values. The **safety instrumented system** does almost nothing on most days. It watches a few dangerous limits. If one is passed, it closes valves and stops machines, without asking.
+The control system keeps the plant at the wanted values. The **safety instrumented system** has a boring job: it watches a few dangerous limits, and on most days nothing happens. If one is passed, it closes valves and stops machines, without asking.
 
 They are separate on purpose. If control fails, safety must still work. Often the safety system has three sensors for one value and acts when two of them agree. So one broken sensor doesn't stop the plant, and it doesn't blind it either. How strong this protection must be is a topic of [process safety](#og-safety).
 
@@ -93,7 +93,7 @@ For your project this means: you may often read a copy of safety system values. 
 
 ### PLC, DCS or SCADA?
 
-The borders become softer each year, but this table helps in most talks.
+The borders become softer each year. The size and the distance still tell you a lot.
 
 | | Where you meet it | Typical size |
 |---|---|---|
@@ -105,7 +105,9 @@ Ask one question early: *who maintains it?* A DCS belongs to David's team. A ven
 
 ### The levels
 
-People in this field often draw the plant in levels. The drawing is called the **Purdue model**.
+Rohan has a laptop and a small wish: one value from a pump controller. "I'm in the same building. Can I just connect?"
+
+"You're in the same building," says David, "but not on the same level." David takes a pen and draws the plant as a stack. People call this drawing the **Purdue model**. Rohan's laptop is in the top box. The controller is in the fifth.
 
 ```mermaid
 flowchart TB
@@ -118,7 +120,7 @@ flowchart TB
 ```
 
 - Traffic goes only to the **next** level. A laptop in the office never talks to a controller directly.
-- The DMZ is the only meeting point. No session goes straight through it.
+- The DMZ is the only meeting point. No session goes straight through it. Rohan gets the value from a copy there, and the controller never notices.
 - Modern devices that talk directly to the cloud don't fit this drawing. The levels still help you to ask: what can this device touch if someone else controls it?
 
 > **Mini-challenge:** a sales person offers a new flow meter with its own mobile connection. The values go to the vendor's cloud, and nothing is connected to the control system. Is it a risk for the plant?
@@ -135,7 +137,7 @@ It's a small risk for control, because it can't move anything and touches no pla
 
 A plant value isn't only a number. With OPC UA, each value has a **time stamp** and a **status**, in short: good, uncertain or bad. Historians keep a similar flag.
 
-If a sensor fails, the number can be 0, or the last value, or something wild. The flag says "bad". Many projects read only the number, because it's in the first column.
+If a sensor fails, the number can be 0, or the last value, or something wild. For example, a dead level sensor can show a calm 3.2 metres for a week. The flag says "bad". But many projects read only the number, because it's in the first column.
 
 Here is one hour of pressure for a gas line:
 
@@ -172,23 +174,29 @@ def hourly_average(readings, start, end):
     return (total / good_seconds if good_seconds else None), coverage
 ```
 
-For the table above it returns 42.2 and 0.75. The function assumes that a value stays until the next one. That's right for many slow values. For others, a straight line between two points is better. Ask the control engineer.
+For the table above it returns 42.2 and 0.75. The function assumes that a value stays until the next one. That's right for many slow values. For others, a straight line between two points is better. The control engineer knows which.
 
 ### The historian doesn't keep everything
 
 To save space, a historian often stores a value only when it changes enough. The limit is called a **deadband**. If the deadband of a pressure is 0.5 bar, a slow wave of 0.3 bar is never stored.
 
-So a flat line has three possible reasons: nothing changed, the change was smaller than the deadband, or the sensor is frozen. A model that learns from this data can't know the difference. Ask for the deadband of each tag before you promise anything about [failure prediction](#og-maintenance).
+So a flat line has three possible reasons: nothing changed, the change was too small, or the sensor is frozen. A model can't know the difference. Ask for the deadband of each tag before you promise anything about [failure prediction](#og-maintenance).
 
 ### Two clocks
 
-A value has the time of the source and the time of the server. If a link is down for six hours, about 78 million values can arrive late. **Use the source time for the calculation, and the arrival time for finding late data.** Store both in UTC. And check the clocks: a controller that is four minutes wrong makes the cause look later than the effect.
+A value has the time of the source and the time of the server. If a link is down for six hours, about 78 million values can arrive late. **Use the source time for the calculation, and the arrival time for finding late data.** Store both in UTC.
+
+And check the clocks. For example, a pump stops at 10:00, and the pressure falls at 10:01. If the clock of the pump is four minutes ahead, your chart shows the pressure falling first.
 
 ## Security in a plant
 
 ### Why the office rules don't fit
 
-This table shows the difference. Neither side is careless. They protect different things.
+Sanjay brings the office rules to the first meeting. "Five wrong passwords, and the account is locked."
+
+"At three in the morning?" asks David. "With a red alarm, cold fingers and gloves?"
+
+Sanjay looks at the rule again, and crosses it out for the operator screens. Neither side is careless. They protect different things.
 
 | Topic | Office IT | OT |
 |---|---|---|
@@ -203,7 +211,7 @@ This table shows the difference. Neither side is careless. They protect differen
 
 "Just patch it" isn't a plan here. The control vendor must first approve a patch for its system. Then it's tested on a copy. Then it waits for a moment when the unit stands still, and that can be months.
 
-So a good team works with **compensating controls**, which means other protections until the patch comes:
+So a good team works with **compensating controls**, which means other protections until the patch comes. For example, the web page of a controller has a known weakness, and nobody uses the page. The team blocks it today and patches in eight months. The steps:
 
 1. Know each device, its version and its connections.
 2. Sort weaknesses by one question: can someone reach it, and what could they move?
@@ -215,14 +223,20 @@ So a good team works with **compensating controls**, which means other protectio
 
 The standard series **IEC 62443** gives a useful method. Put equipment with the same need for protection into a **zone**. Allow traffic between zones only through named ways, called **conduits**. Then decide for each zone how strong the attacker is that you want to stop. This is a **security level**, from 1 (mistakes and casual attempts) to 4 (attackers with large resources).
 
-In the first talk at Lagoon, all vendor packages were in one zone with the main control system. So the weakest package decided the security of the whole plant. A pump package doesn't need to see a dryer package. It needs one way: status values to the control system.
+In the first talk at Lagoon, all vendor packages were in one zone with the main control system. So the weakest package decided the security of the whole plant. Why should a pump package see a dryer package? It needs one way only: status values to the control system.
 
 > [!TIP]
 > Draw the zones on the wall with the control team. Then ask for each line: "What stops working if I cut this?" Lines that nobody can explain go on a list. That list is your first security project.
 
 ### Remote access that people can live with
 
-If the safe way takes three days, people buy a box with a SIM card. So the safe way must be quick. This diagram shows it.
+"We have a safe way for vendors," says David. "One form, three signatures, three days."
+
+"My pump shakes today," says John. "On day two, I buy the box myself."
+
+Rohan laughs. Sanjay doesn't. "John is right. A slow safe way makes people build a fast secret one."
+
+So they design a quick one. Two people say yes, and a clock says stop.
 
 ```mermaid
 sequenceDiagram
@@ -242,7 +256,7 @@ sequenceDiagram
   Note over V,O: At 16:00 the way closes by itself
 ```
 
-The rules behind it:
+These rules make it work:
 
 - **Named people**, never "vendor1". Each one signs in with a second factor.
 - **Off is the normal state.** Access opens for a job and closes by itself.
@@ -283,7 +297,7 @@ Be careful. If someone takes over the office directory, they also have the plant
 
 ## The data behind it
 
-A tag name such as `LAG-P207-VIB-01` isn't enough to use a value. This table shows what you must store for each tag.
+A tag name such as `LAG-P207-VIB-01` isn't enough to use a value. Cover the right column with your hand and guess why each field is there.
 
 | Field | Example | Why |
 |---|---|---|
@@ -320,7 +334,7 @@ These are the usual traps:
 
 ## Build it
 
-This is the path for Lagoon. The plant always pushes data out. Nobody pulls from outside.
+This is the path for Lagoon. All arrows point away from the plant: it pushes data out, and nobody pulls from outside.
 
 ```mermaid
 flowchart TB
@@ -353,6 +367,8 @@ Test this. Pull the cable on a normal day, and watch the order, the double value
 
 ### Decisions and when the other option is better
 
+Each default is good until your site has a special need. The right column says when.
+
 | Decision | Good default | The other option is better when |
 |---|---|---|
 | Direction of data | Outgoing connection through a DMZ | A **data diode**, hardware that lets data pass in one direction only, for the most critical sites |
@@ -371,7 +387,7 @@ It's Tuesday, eleven o'clock. David, Sanjay, Arjun and Rohan have opened all cab
 
 **The green light.** It's a mobile router from the vendor of the old air dryers. The contract ended three years ago. The SIM card still works.
 
-They make a list of all ways into the plant from outside. David's register has 7. In two days they find **11**. This table shows what happens to them.
+They make a list of all ways into the plant from outside. David's register has 7. In two days they find **11**. David reads the list twice. Only the first five may stay as a way in.
 
 | Ways | Number | Decision |
 |---|---|---|
@@ -392,9 +408,11 @@ Before, 11 ways were open all the time. In 91 days, that's 11 × 91 × 24 = **24
 
 John asks how long a vendor now waits. "On average 40 minutes," says David. "At night, two hours." John thinks. "The box would be faster." "Yes," says David. "For everybody."
 
-**What still isn't perfect.** Two old packages can't work through the gateway. Their vendors must come to the site. The register is checked by hand twice a year, so a new box could blink for six months. And the vendor packages are still in one big zone. To split them, a unit must stand still, and the next chance is the shutdown next year.
+**The list on David's wall.** Three points are still open. Two old packages can't work through the gateway. Their vendors must come to the site. The register is checked by hand twice a year, so a new box could blink for six months. And the vendor packages are still in one big zone. To split them, a unit must stand still, and the next chance is the shutdown next year.
 
 ## What goes wrong
+
+Each of these started as a quick and friendly idea.
 
 | Mistake | What you see | What to do |
 |---|---|---|

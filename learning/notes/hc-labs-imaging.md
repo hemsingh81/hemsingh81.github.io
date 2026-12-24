@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How a blood test and a scan travel from order to answer, why a delivered message is not a read message, how to guarantee that a critical result reaches a person, and how to calculate storage for medical images.
 ---
 
-This page shows how lab tests and medical images move through a hospital, from the order to the person who acts. It matters for architects, because all interfaces can be green while an urgent result waits in a place where nobody looks. You'll design the part that closes this gap.
+64%. That's the chance that a healthy person gets at least one red value from 20 independent blood tests. So how does a hospital find the one red number that can't wait? And how does it know that a person has seen it? After this page, you can design a service that keeps asking until somebody says: "I have it."
 
 ## Learning objectives
 
@@ -22,7 +22,7 @@ After reading this page, you'll be able to:
 
 Laboratories and imaging departments answer questions from doctors. The answer has value only when the right person sees it in time. Most integration projects stop one step too early. They prove that a message **arrived**. They don't prove that somebody **took over**.
 
-This page follows one critical blood result that waited five hours in an empty mailbox. Then it adds the world of images: large files, long retention and special standards. The main rule is the same for both. **A result is finished when a named person has accepted it, not when a system has stored it.**
+First you follow one critical blood result through a morning. Then come the images: large files, long retention and special standards. One rule is the same for both. **A result is finished when a named person has accepted it, not when a system has stored it.**
 
 ## The story
 
@@ -56,7 +56,7 @@ David looks at the board. "We have been measuring the postman," David says slowl
 
 ## Words you need
 
-This table explains the words that lab and imaging people use every day.
+Start with the last line. Without an accession number, a scan has no order, and a report has no scan.
 
 | Word | Simple meaning |
 |---|---|
@@ -76,9 +76,9 @@ This table explains the words that lab and imaging people use every day.
 
 ## From a tube to a number
 
-A lab test looks simple: blood in, number out. In reality, seven or eight hands touch it. People in this field divide the way into three parts: **before** the analysis, the **analysis** itself, and **after** it. Machines do the middle part very well. Most problems happen before and after, where people carry, label, wait and read.
+A lab test looks simple: blood in, number out. But seven or eight hands touch it. The way has three parts: **before** the analysis, the **analysis** itself, and **after** it. Machines do the middle part very well. Most problems happen before and after, where people carry, label, wait and read.
 
-This diagram shows the way of one tube. The identity check is the important word in the second box.
+Follow one tube down. The most important words are in the second box: "at the bed".
 
 ```mermaid
 flowchart TB
@@ -95,11 +95,11 @@ flowchart TB
 
 - The label belongs on the tube **at the bed**, after the scan of the wristband. Labels that are printed early and used later are a well-known way to mix up two patients.
 - Many normal results are released by rules, without a person. Labs call this **autoverification**.
-- The last arrow is where our story broke.
+- The last arrow has no machine behind it. That's where our story broke.
 
 ### Four numbers with one name
 
-One test creates several numbers. If your data model has only one, you'll lose the connection between them.
+One test creates several numbers. For example, one tube of Geeta's blood serves five tests, and the doctor cancels one. If your model has only one number, all five are gone.
 
 - The **order number** comes from the record system.
 - The **lab number** (also called filler number or accession number) comes from the lab.
@@ -108,9 +108,17 @@ One test creates several numbers. If your data model has only one, you'll lose t
 
 ### Results change after they are sent
 
-A result has a status. `Preliminary` means that more will come. `Final` means finished. `Corrected` means that the lab found a mistake after the release. US lab rules ask for a quick corrected report, and the lab must keep the original too.
+A result has a status. `Preliminary` means that more will come. `Final` means finished.
 
-Some tests take days. A test for bacteria can send a first note on day 1 and names on day 3. The patient may already be at home. Hospitals call this **pending at discharge**, and it needs an owner too.
+"So after `Final` I can close the case," says Rohan.
+
+"After `Final` comes `Corrected`," says James. "We found a mistake after the release, and we send the right value. US lab rules want that quickly. And we must keep the original too."
+
+"Then why do you call it final?"
+
+"Because on most days it is."
+
+Some tests take days. For example, a test for bacteria can send a first note on day 1 and names on day 3. The patient may already be at home. Hospitals call this **pending at discharge**, and it needs an owner too.
 
 > **Mini-challenge:** the lab sends a value, and two hours later a corrected value for the same line. Your interface overwrites the first one. The new value is right. What is still wrong?
 
@@ -122,13 +130,13 @@ A doctor may have acted on the first value. Now the record shows no reason for t
 
 ## When is a result critical?
 
-There are three different questions about a number. Architects often mix them.
+A red number raises three different questions. Architects often mix them, and then the alarm rings for the wrong one.
 
 ### Is it outside the reference range?
 
 A **reference range** usually covers the middle 95% of healthy people. So 5% of healthy people are outside it, by definition.
 
-Now take 20 independent tests for one healthy person. The chance that all 20 are inside is 0.95 to the power of 20, which is 36%. So the chance of at least one "abnormal" value is **64%**. That is why a red mark is not an alarm. If you send a push message for each red mark, people switch the messages off in a week.
+Now take 20 independent tests for one healthy person. The chance that all 20 are inside is 0.95 to the power of 20, which is 36%. So the chance of at least one "abnormal" value is **64%**, the number from the top of this page. A red mark is not an alarm. If you send a push message for each red mark, people switch the messages off in a week.
 
 The range also depends on age, sex, method and lab. So store the range **with the result**, as the lab sent it. Never look it up later in your own table.
 
@@ -136,7 +144,7 @@ The range also depends on age, sex, method and lab. So store the range **with th
 
 A **critical result** (also "critical value" or "panic value") crosses a second, wider limit. The hospital writes its own list with its doctors. US lab regulation says that the lab must alert the right person immediately when a result crosses these alert values. The Joint Commission, which accredits many US hospitals, asks for a written process too. It must say what is critical, who tells whom, and how fast. Then the hospital must measure it.
 
-So this is not a comfort function. Your design is a part of a duty that already exists. Agree with the lab director which step counts as the lab's alert.
+So your design is a part of a duty that already exists. Ask the lab director which step counts as the lab's alert.
 
 ### Does it fit this patient?
 
@@ -148,11 +156,11 @@ A **delta check** compares the new value with the last one:
 
 In this example the lab's limit is 25% within three days. So the machine stops the release. There are two explanations. The patient changed, or this is **not the blood of this patient**. A new tube gives the answer. In our example, it is Shyam's blood in a tube with Raju's label. A lab specialist catches it before the result goes out.
 
-A comparison from daily life: your bank stops a card payment that doesn't fit you. It may be you on holiday, or somebody else with your card. The picture stops fitting at one point. The bank can block and wait. The lab can't wait long, because a real change is urgent.
+Your bank does the same with a card payment that doesn't fit you. It may be you on holiday, or somebody else with your card. But the bank can block and wait. The lab can't wait long, because a real change is urgent.
 
 ## Three kinds of received
 
-This is the most important idea on this page. The word "received" has three meanings, and each has its own proof.
+Arjun's question on the board has three right answers. Read the last column first: no machine can give the third proof.
 
 | Level | Question | Proof | Who can give it |
 |---|---|---|---|
@@ -173,15 +181,15 @@ OBX|1|NM|2823-3^Potassium^LN||6.9|mmol/L|3.5-5.1|HH|||F
 - `OBX` holds the value, the unit, the range, the flag and the status.
 - The answer `MSA|AA|L774120` says "I have accepted your message". It says nothing about a human.
 
-Also notice what is missing: the place where Geeta is **now**. The message knows the order. It doesn't know about the move from emergency to ward 3 West at 06:50. More about these messages is in [HL7, FHIR and the interface engine](#hc-interop).
+One thing is missing: the place where Geeta is **now**. The message doesn't know about the move from emergency to ward 3 West at 06:50. More about these messages is in [HL7, FHIR and the interface engine](#hc-interop).
 
 > **Limit:** a screen that was opened is not a level 3 proof. People open a list and look at one line of it. Only a clear action, such as "I take over this result", counts. Even this doesn't prove that the right treatment follows. That stays a medical task.
 
 ## Imaging, from request to report
 
-Imaging has the same start and end as a lab test: an order and an answer. But the middle is different, because a second doctor writes the answer. A **radiologist** is a doctor who reads images. The answer is a text report, and the images are the evidence.
+Imaging also starts with an order and ends with an answer. But a second doctor writes this answer: the **radiologist**, who reads the images. The answer is a text report, and the images are the evidence.
 
-This diagram shows the messages between the systems for one scan.
+Count how often somebody types the patient's name in this diagram. The answer is zero, and that's the plan.
 
 ```mermaid
 sequenceDiagram
@@ -211,13 +219,13 @@ DICOM orders the images in levels. One **study** is one visit to the machine. It
 
 - A CT study can have hundreds or thousands of images.
 - Each image carries data fields (tags) for patient, time, machine and settings.
-- So patient data is **inside** the file, not only next to it. Sometimes names are even burned into the picture. Think of this before you share images for research.
+- So patient data is **inside** the file. For example, a file called `scan_001` can still carry Raju's name and birth date. Sometimes names are even burned into the picture. Think of this before you share images for research.
 
 Older systems talk DICOM over their own network protocol. Newer ones use **DICOMweb**, which is DICOM over HTTPS. It has three main parts: search (QIDO-RS), load (WADO-RS) and store (STOW-RS).
 
 ### Findings that are not urgent, but must not get lost
 
-A scan of the chest after a fall may show a small spot that has nothing to do with the fall. The report says "check again in six months". This is an **incidental finding**. It isn't critical today, so no alarm rings. But somebody must own it in six months. Many hospitals now keep a separate follow-up list for these findings.
+A scan of the chest after a fall may show a small spot that has nothing to do with the fall. The report says "check again in six months". This is an **incidental finding**. It isn't critical today, so no alarm rings. But somebody must own it in six months. Many hospitals now keep a separate list for these findings.
 
 > **Mini-challenge:** the emergency scanner is offline from the network. The team scans a patient and types the name by hand. Which two problems do you expect when the network is back?
 
@@ -229,7 +237,11 @@ First, there is no accession number, so the images don't connect to the order. S
 
 ## How much storage do images need?
 
-Images are the biggest files in a hospital. This table shows Lantern Valley's yearly plan. Sizes are averages after compression without loss, and they are story numbers. Measure your own.
+Rohan opens the yearly plan. "X-ray is the big one, right? It's almost half of all studies."
+
+"Of the studies, yes," says James. "Now look at the last column."
+
+(Sizes are averages after compression without loss. They're story numbers: measure your own.)
 
 | Kind | Studies a year | MB for each study | TB a year |
 |---|---|---|---|
@@ -240,11 +252,11 @@ Images are the biggest files in a hospital. This table shows Lantern Valley's ye
 | Breast imaging, with 3D | 40,000 | 450 | 18.0 |
 | **All** | **545,000** | | **64.1** |
 
-X-ray is almost half of the studies, but only 8% of the storage. So plan from size, not from the number of patients.
+X-ray needs only 8% of the storage. So plan from size, not from the number of patients.
 
 **Ten years.** Without growth: 64.1 × 10 = 641 TB. With 8% growth a year, it is about 929 TB. A second copy in another region doubles it to about 1,857 TB.
 
-**Retention.** How long must you keep images? It depends on the kind of image, the state or country, and the age of the patient. One US example: a mammography facility keeps the images for at least 5 years. If the patient has no later images there, it's at least 10 years. For children, many rules are longer. Ask the records manager, and make the retention period a **setting**, not a constant in code.
+**Retention.** How long you must keep images depends on the kind of image, the state or country, and the age of the patient. One US example: a mammography facility keeps the images for at least 5 years. If the patient has no later images there, it's at least 10 years. For children, many rules are longer. Ask the records manager, and make the retention period a **setting**, not a constant in code.
 
 ### Storage tiers
 
@@ -253,21 +265,31 @@ Old images are rarely opened. At Lantern Valley, 85% of the opened studies are y
 - **All hot:** 641 × 1 = 641 credits a month.
 - **Tiered:** year 1 hot, 64.1 × 1 = 64.1. Years 2 to 4 cool, 192.3 × 0.5 = 96.2. Years 5 to 10 archive, 384.6 × 0.1 = 38.5. Together about **199** credits, which is 69% less.
 
-This looks like an easy win. But Azure's archive tier is **offline**. Getting a file back can take up to 15 hours. For a planned visit, you can load the old study the evening before. This is called **prefetching**. For an emergency, 15 hours is far too long.
+Rohan likes the second plan. Dr Sarah has one question. "It's three in the morning, and I need an old scan to compare. How long do I wait?"
 
-So Dr Sarah decides that the last seven years stay in online tiers. Only older studies go to the archive, and only as a second copy at first. The saving is smaller, and nobody waits at night. The "cold" tier of Azure is also online. It's often a better home for old images than the archive.
+Arjun looks it up. Azure's archive tier is **offline**. Getting a file back can take up to 15 hours. "For a planned visit, we load the study the evening before," says Arjun. "That's called **prefetching**."
+
+"Emergencies don't book the evening before," says Dr Sarah.
+
+So Dr Sarah decides that the last seven years stay in online tiers. Only older studies go to the archive, and only as a second copy. The saving is smaller, and nobody waits at night. Azure's "cold" tier is also online, and often a better home for old images.
 
 > **Limit:** this sum has only the storage price. Reading from cool and cold tiers costs extra, and there are minimum storage times. If a research team reads all old images each month, the "cheap" tier becomes the expensive one.
 
 ## Devices at the bedside
 
-Not every test goes to the lab. **Point-of-care testing** means that a small device gives the result next to the patient, for example a blood sugar meter. It's fast. But for the architect it is a small lab without lab people.
+**Point-of-care testing** means that a small device gives the result next to the patient, for example a blood sugar meter.
+
+"I love them," says Emma. "The answer is there before the lab picks up the phone."
+
+"I see a small lab in each corridor," says James, "and no lab people in it."
+
+So the system must do what the lab people do elsewhere:
 
 - **Who and whom:** the device should scan the wristband and the badge of the user. Without this, you get values without a patient.
 - **When:** the device may be offline for hours and then send 40 results at once. Keep two times: measured and received. Sort by *measured*.
 - **Clock:** a wrong device clock puts the value into the wrong hour. Compare the clock at each connection.
 - **Same test, other method:** a bedside value and a lab value can differ a little. Don't draw them as one line in a chart without a mark.
-- **Quality:** devices need regular control tests. A device that missed its control test should be blocked by the system, not by a paper note.
+- **Quality:** devices need regular control tests. A device that missed its control test should be blocked by the system, not by a paper note that falls off.
 
 Connected monitors at home have their own chapter: [telehealth and connected devices](#hc-devices).
 
@@ -275,7 +297,7 @@ Connected monitors at home have their own chapter: [telehealth and connected dev
 
 The core has two groups: the clinical facts, and the **handling** of a critical result. Keep them separate. The value belongs to the lab. The question "who has it now?" belongs to your service.
 
-This table shows the main records, with the FHIR name next to it.
+Read the last line first. Most systems have a place for every fact, but none for this question.
 
 | Record | Key | FHIR resource | Trap |
 |---|---|---|---|
@@ -286,7 +308,7 @@ This table shows the main records, with the FHIR name next to it.
 | Imaging study | Study UID | ImagingStudy | Images without an order |
 | Critical handling | Result line + version | Task, Communication | Missing in most systems |
 
-The handling record has clear states. Only two of them are quiet.
+The handling record has clear states. Every way through it ends with a person.
 
 ```mermaid
 stateDiagram-v2
@@ -322,11 +344,11 @@ GROUP BY location
 ORDER BY pct_in_30_min;
 ```
 
-An open result counts as "not in 30 minutes", because its difference is empty. That is what you want. A query that ignores open rows makes the worst ward look good.
+An open result counts as "not in 30 minutes", because its difference is empty. A query that ignores open rows makes the worst ward look good.
 
 ## Build it
 
-This diagram shows the design for Lantern Valley. The new part is the critical result service. The normal way of results into the record stays as it is.
+The normal way of results into the record stays as it is. New are the critical result service, and a checker that doesn't trust it.
 
 ```mermaid
 flowchart TB
@@ -346,19 +368,25 @@ flowchart TB
 
 - The **owner lookup** asks where the patient is now and who is on duty there. It doesn't ask who placed the order.
 - The **checker** takes its list directly from the lab system. So it also finds results that never came through the engine.
-- If the service is down, the lab sees this at once and uses the phone. The phone list is the plan B for each day, not only for a disaster.
+- If the service is down, the lab sees this at once and uses the phone. The phone list is for every day, not only for a disaster.
 
 ### Decisions, and when the other option is better
+
+"A queue, a service and a checker," says David. "Why not a phone and a list?"
+
+"With ten critical results a week, I'd take the phone," says Arjun. "You have 180 a day."
+
+Read the right column too. It may describe your hospital.
 
 | Decision | Why here | The other option is better when |
 |---|---|---|
 | Own service for the handling | The record system can't show "no owner" | Your record system already does acceptance and escalation. Then set it up and test it |
 | Owner from the current location | Patients move, shifts change | Clinic patients. There the ordering doctor stays the owner, with a named cover for nights and holidays |
-| Message queue with retry | A short failure must not lose a result | You have ten critical results a week. A phone call and a list are enough |
+| Message queue with retry | A short failure must not lose a result | You have ten critical results a week. Then use the phone and a list |
 | Two separate proofs, engine and checker | One silent fault can't hide | Never leave it out for critical results |
 | Phone message without the value | Lock screens are read by others | A hospital app with login may show it |
 
-The timer part can be a scheduled message in Service Bus, or a durable workflow. But don't trust the timer alone. Each minute, a small job also reads all open rows and calculates the next step from the time. This function is the heart of it. It has no hidden state, so it's easy to test.
+The timer can be a scheduled message in Service Bus, or a durable workflow. "And if a restart loses the timer?" asks Rohan. Then nobody is called, and nobody notices. So each minute, a small job also reads all open rows and calculates the next step from the time. The function below has no hidden state, so it's easy to test.
 
 ```csharp
 public enum Step { NotifyOwner, NotifyBackup, PhoneCall, Supervisor, Done }
@@ -398,7 +426,7 @@ public sealed class CriticalResult(string resultKey, int version, DateTimeOffset
 
 **What to log and test.** Log each step with result key, target person or team, channel and time. Don't put the value or the name into technical logs. Test at least these cases:
 
-1. The patient moves between order and result.
+1. The patient moves between order and result, like Geeta.
 2. The shift changes one minute before the result.
 3. The place has no owner in the duty plan.
 4. The same message comes twice.
@@ -420,7 +448,7 @@ For images, you can store DICOM files in your PACS, in a vendor-neutral archive,
 
 92% sounds good. But 108 results in a month means more than three a day. Of these 108, 41 went into pools without members. There were nine such pools.
 
-**Step 2 · Fix the simple thing today.** David and James close the nine pools the same evening. Each remaining pool needs an owner and at least two members. A daily report shows pools that break this rule. This takes two hours and no new software.
+**Step 2 · Fix the simple thing today.** David and James close the nine pools the same evening. One has the name "Test, delete on Friday". It doesn't say which Friday. Each remaining pool needs an owner and at least two members. A daily report shows pools that break this rule. This takes two hours and no new software.
 
 **Step 3 · Build the service.** The critical result service starts on two wards, together with phone calls. After four weeks without a missed result, the other wards follow.
 
@@ -438,6 +466,8 @@ For images, you can store DICOM files in your PACS, in a vendor-neutral archive,
 **What still isn't perfect.** Five results a month still take more than an hour. Most are for clinic patients who went home before the evening result. They need a separate duty plan. And nurses say that 11% of the messages concern patients with a known, stable value. The doctors now discuss a rule for repeated results. The software team doesn't decide this.
 
 ## What goes wrong
+
+None of these eight mistakes shows an error message. That's why they live so long.
 
 | Mistake | What you see | What to do |
 |---|---|---|

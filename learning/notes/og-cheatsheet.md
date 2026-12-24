@@ -5,7 +5,9 @@ date: 2026-12-24
 summary: One page to keep open in a meeting. More than 100 words by chapter, units and conversions, 16 formulas with small sums, words with two meanings, short forms, and the standards that people name.
 ---
 
-This page is for looking things up. Use it before a meeting with an energy client, or when somebody says a word that you half know. The chapters explain the ideas. Here you find the short version and the link.
+"MC is signed, but the PSSR still has two open points," says somebody in the meeting. Everybody nods. You nod too, and under the table you open this page.
+
+Here you find the short version of each word in seconds, and a link to the chapter that explains it.
 
 ## Learning objectives
 
@@ -19,13 +21,13 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Three habits solve most problems with numbers here. Ask for the **unit**. Ask for the **reference**, for example the temperature, the start point or the period. And ask for the **basis**: gross or share, estimate or closed.
+Three habits solve most problems with numbers here. Ask for the **unit**. Ask for the **reference**, for example the temperature, the start point or the period. And ask for the **basis**: gross or share, estimate or closed. For example, "we made 60" can mean 60 barrels or 60,000, yesterday or this month, for all owners or for one.
 
 Three habits solve most problems with words. Ask "which kind of?" when you hear *well*, *system*, *completion* or *operator*. Use the client's word, not the one from this page. And write the agreed meaning into your glossary on the same day.
 
 ## Where to look
 
-This table brings you to the right part of the page.
+Find your question on the left, and jump.
 
 | You ask | Go to |
 |---|---|
@@ -36,7 +38,7 @@ This table brings you to the right part of the page.
 | "What are these letters?" | [Short forms](#og-cheatsheet/h-short-forms) |
 | "Which standard is it?" | [Standards that people name](#og-cheatsheet/h-standards-that-people-name) |
 
-This diagram shows the chain with the words and short forms that you hear at each step.
+You caught some letters, but you don't know which world they come from? Look for them here.
 
 ```mermaid
 flowchart TB
@@ -51,16 +53,16 @@ flowchart TB
 ```
 
 - Drill, produce, move and refine: this is the way of the oil.
-- The project starts at "Build". It also ends in production, through completions and handover.
-- Safety, control and maintenance support production on every single day.
+- The project starts at "Build". It also ends in production, through completions and handover. Careful: drillers say *completion* too, and mean something else.
+- Safety, control and maintenance support production on every single day. The dotted lines carry no oil, but without them the oil stops.
 
 ## Words by chapter
 
-The words are in groups. Each group belongs to one chapter, where you find the full explanation.
+Each group belongs to one chapter. In the long groups, one sentence tells you which three words to learn first.
 
 ### Business and roles
 
-More in [Chapter 1 · From rock to customer](#og-chain).
+More in [Chapter 1 · From rock to customer](#og-chain). Only time for three? **Operator**, **working interest** and **royalty**. They tell you whose barrels a number counts.
 
 | Word | Simple meaning |
 |---|---|
@@ -68,7 +70,7 @@ More in [Chapter 1 · From rock to customer](#og-chain).
 | **Midstream** | Moving, treating and storing it |
 | **Downstream** | Refining it and selling the products |
 | **Reservoir** | Porous rock that holds oil, gas and water in tiny holes |
-| **Field** | One or more reservoirs that are developed together, with wells and plants |
+| **Field** | One or more reservoirs that are developed together, with wells and plants. Heron is one field with 40 producing wells |
 | **Licence** | The right from the state to search or produce in an area |
 | **Operator** | The company that runs the field for all owners |
 | **Joint venture** | Several companies own one licence or field together |
@@ -83,7 +85,7 @@ More in [Chapter 1 · From rock to customer](#og-chain).
 
 ### Wells and drilling
 
-More in [Chapter 2 · Wells and drilling data](#og-wells).
+More in [Chapter 2 · Wells and drilling data](#og-wells). First **measured depth**, **true vertical depth** and **wellbore**. If people mix these up, two correct numbers look like a mistake.
 
 | Word | Simple meaning |
 |---|---|
@@ -98,32 +100,32 @@ More in [Chapter 2 · Wells and drilling data](#og-wells).
 | **Measured depth** | Length along the hole from a reference point |
 | **True vertical depth** | Straight depth downwards from a reference point |
 | **Wellbore** | One drilled path. A well can have several |
-| **Sidetrack** | A new path from the side of an existing hole |
+| **Sidetrack** | A new path from the side of an existing hole, like a side street |
 | **Tripping** | Pulling the drill string out, or running it in |
 | **Non-productive time** | Hours that are lost because of a problem |
 
 ### Production and allocation
 
-More in [Chapter 3 · Production and allocation](#og-production).
+More in [Chapter 3 · Production and allocation](#og-production). First **allocation**, **entitlement** and **closed month**. These three are about money, so nobody forgives a mistake here.
 
 | Word | Simple meaning |
 |---|---|
 | **Separator** | A vessel in which oil, gas and water separate by weight |
-| **Water cut** | Part of the liquid that is water, in percent |
+| **Water cut** | Part of the liquid that is water, in percent. 30 barrels of water in 100 barrels of liquid are 30% |
 | **Well test** | One well flows alone through a test separator for some hours |
 | **Shrinkage** | Oil gets smaller at the surface, because gas leaves it |
 | **Standard conditions** | Agreed temperature and pressure, so that volumes can be compared |
 | **Fiscal meter** | A very exact meter where tax or ownership depends on the result |
 | **Theoretical production** | What a well should have made, from its last test and its hours |
 | **Allocation** | Sharing the measured total back to wells and partners |
-| **Deferment** | Production that didn't happen now, but may happen later |
+| **Deferment** | Production that didn't happen now, but may happen later. The pump stood still for a day, and the oil is still in the rock |
 | **Entitlement** | The volume that a partner has the right to take |
 | **Overlift, underlift** | A partner took more, or less, than its right |
-| **Closed month** | Approved numbers, used for reports and money |
+| **Closed month** | Approved numbers, used for reports and money. After that, a correction needs a new version |
 
 ### Projects and documents
 
-More in [Chapter 4 · Building a plant](#og-projects).
+More in [Chapter 4 · Building a plant](#og-projects). First **tag**, **revision** and **as-built**: which thing, which drawing, and is it really like that?
 
 | Word | Simple meaning |
 |---|---|
@@ -131,25 +133,25 @@ More in [Chapter 4 · Building a plant](#og-projects).
 | **FEED** | Enough design to know the cost and the risk before the big decision |
 | **Final investment decision** | The owner says yes to the big money |
 | **EPC** | One contract for engineering, buying and building |
-| **Tag** | The unique name of a place or function in the plant |
+| **Tag** | The unique name of a place or function in the plant, for example pump P-207 |
 | **P&ID** | The main drawing with pipes, equipment and instruments |
 | **Isometric** | Drawing of one piece of pipe with sizes and welds |
 | **Spool** | A piece of pipe that is made in a workshop and mounted on site |
-| **Transmittal** | A formal delivery note for documents |
+| **Transmittal** | A formal delivery note for documents: who sent which revision to whom, and when |
 | **Revision** | A numbered version of a document |
 | **As-built** | The document shows what was really built |
-| **Earned hours** | Planned hours of the work that is really done |
+| **Earned hours** | Planned hours of the work that is really done. A job was planned with 10 hours and took 14: you earn 10 |
 
 ### Completions and handover
 
-More in [Chapter 5 · Completions, commissioning and handover](#og-completions).
+More in [Chapter 5 · Completions, commissioning and handover](#og-completions). First **subsystem**, **punch item** and **mechanical completion**. A status meeting uses all three before the coffee is cold.
 
 | Word | Simple meaning |
 |---|---|
 | **System** | A part of the plant with one job, for example instrument air |
 | **Subsystem** | A part of a system that can be checked, tested and handed over alone |
 | **Check sheet, ITR** | A form that proves one check on one tag |
-| **Punch item** | Something missing, wrong or damaged, on a list with a category |
+| **Punch item** | Something missing, wrong or damaged, on a list with a category. For example "handle missing on valve" |
 | **Walkdown** | People walk along the real pipes with the drawing and compare |
 | **Mechanical completion** | Built as designed, inspected and tested without running it |
 | **Pre-commissioning** | Cleaning, drying and first checks, without the real product |
@@ -158,12 +160,12 @@ More in [Chapter 5 · Completions, commissioning and handover](#og-completions).
 | **Loop check** | Proof that one signal works all the way: from the sensor to the screen, or from the controller to the valve |
 | **Care, custody and control** | Who looks after a system, holds it, and decides what happens on it |
 | **Temporary item** | A blind plate, bypass or strainer that must leave before a gate |
-| **Preservation** | Keeping equipment healthy between delivery and start |
+| **Preservation** | Keeping equipment healthy between delivery and start. For example, somebody turns a shaft by hand every month |
 | **Dossier** | The complete set of papers for a subsystem or system |
 
 ### Safety and permits
 
-More in [Chapter 6 · Process safety and permits](#og-safety).
+More in [Chapter 6 · Process safety and permits](#og-safety). First **barrier**, **isolation** and **management of change**. When somebody says one of these, stop typing and listen.
 
 | Word | Simple meaning |
 |---|---|
@@ -176,23 +178,23 @@ More in [Chapter 6 · Process safety and permits](#og-safety).
 | **LOPA** | A sum: are there enough independent protections? |
 | **Permit to work** | Written permission for one job, with conditions and a time limit |
 | **Isolation** | Cutting off all energy: pressure, electricity, movement |
-| **Simultaneous operations** | Jobs at the same time that can influence each other |
+| **Simultaneous operations** | Jobs at the same time that can influence each other. For example, painting below and welding above |
 | **Management of change** | A check before you change equipment, limits or procedures |
 | **Near miss** | Something went wrong, but this time without harm or damage |
 
 ### Control systems and security
 
-More in [Chapter 7 · Control systems, sensors and OT security](#og-ot).
+More in [Chapter 7 · Control systems, sensors and OT security](#og-ot). First **historian**, **deadband** and **quality flag**. They decide what arrives in your database, and what never does.
 
 | Word | Simple meaning |
 |---|---|
 | **OT** | Technology that watches and moves real things |
 | **Transmitter** | A sensor that sends its value as a signal |
-| **Set point** | The value that the controller tries to reach |
+| **Set point** | The value that the controller tries to reach. At home, it's the number on your air conditioner |
 | **Scan time** | How often a controller reads, calculates and writes |
 | **Safety instrumented system** | A separate system that brings the plant, or a part of it, to a safe state when a limit is passed |
 | **Historian** | A database that stores plant values for years |
-| **Deadband** | In a historian: a change smaller than this isn't stored |
+| **Deadband** | In a historian: a change smaller than this isn't stored. With 0.5 bar, a step from 40.0 to 40.3 disappears |
 | **Quality flag** | A mark that a value is good, bad or uncertain |
 | **DMZ** | A buffer network between plant and office |
 | **Zone and conduit** | Equipment with the same protection need, and the controlled way between groups |
@@ -203,16 +205,16 @@ More in [Chapter 8 · Maintenance, integrity and shutdowns](#og-maintenance).
 
 | Word | Simple meaning |
 |---|---|
-| **Functional location** | The place and its job, also when the machine is replaced |
+| **Functional location** | The place and its job, also when the machine is replaced. The pump is new, the place is still P-118A |
 | **Notification** | A notice that something is wrong or needs work |
 | **Work order** | The planned job with people, parts, hours and costs |
 | **Criticality** | How bad it is when this item fails |
 | **Backlog** | Approved work that isn't done yet, often in weeks |
-| **P-F interval** | Time between the first clear sign and the failure |
+| **P-F interval** | Time between the first clear sign and the failure. For example, a bearing gets loud three weeks before it breaks |
 | **Integrity** | The equipment holds its pressure and load safely |
 | **Risk-based inspection** | Look most where failure is likely and the result is bad |
 | **Turnaround** | A planned stop of a plant for big work |
-| **Common cause** | One reason that makes several protections or machines fail |
+| **Common cause** | One reason that makes several protections or machines fail. One empty battery, and three alarms are silent |
 
 ### Pipelines and terminals
 
@@ -227,7 +229,7 @@ More in [Chapter 9 · Pipelines, terminals and custody transfer](#og-pipelines).
 | **Fallback value** | A fixed value that a device uses when a sensor fails |
 | **Line fill** | The oil that is inside the pipe all the time |
 | **Linepack** | How much the pipe holds now, which changes with pressure |
-| **Nomination** | A shipper's request to move a quantity in a period |
+| **Nomination** | A shipper's request to move a quantity in a period: "20,000 barrels on Tuesday, please" |
 | **LNG** | Natural gas as a very cold liquid |
 | **Bill of lading** | The document that names the cargo, its quantity and who receives it |
 | **Demurrage** | Money for a ship that waits longer than agreed |
@@ -246,7 +248,7 @@ More in [Chapter 10 · Refining, blending and trading](#og-refining).
 | **Crude slate** | The mix of crudes that a refinery runs |
 | **Crack spread** | Simple difference between product prices and crude price |
 | **Benchmark, differential** | A known price, and how far a crude is above or below it |
-| **Position** | What you own or owe: bought minus sold |
+| **Position** | What you own or owe: bought minus sold. Bought 500, sold 300: the position is 200 |
 | **Hedge** | A second trade that balances the price risk of the first |
 
 ### Data and emissions
@@ -256,7 +258,7 @@ More in [Chapter 11 · The data platform](#og-data-platform) and [Chapter 12 · 
 | Word | Simple meaning |
 |---|---|
 | **Master data** | The basic list of things that all systems share |
-| **Cross-reference** | A table that connects the names in all systems to one ID |
+| **Cross-reference** | A table that connects the names in all systems to one ID. "HN-1" here and "Heron North 1" there are one well |
 | **Digital twin** | A model of a real thing, connected to its data, for a decision |
 | **OSDU** | An open standard and platform for energy data |
 | **Flaring** | Burning gas at the top of a tall pipe |
@@ -297,7 +299,7 @@ An example with Banyan's gas: 120 million scf a day ÷ 6,000 = 20,000 boe a day.
 
 ### The trap with M
 
-In US oil field habit, **M means thousand and MM means million**. In the metric system, M means million. So "5 M" can be 5,000 or 5,000,000.
+In US oil field habit, **M means thousand and MM means million**. In the metric system, M means million. So "5 M" can be 5,000 or 5,000,000. One letter, and the plan is wrong by a factor of 1,000.
 
 | You read | Usual meaning in the oil field |
 |---|---|
@@ -430,7 +432,7 @@ Range 0 to 10 bar, 12 mA: (12 − 4) ÷ 16 × 10 = **5 bar**
 
 ## Words that mean different things
 
-This is the table that saves the most time in a first workshop. In each case, ask "which one do you mean?".
+This table saves the most time in a first workshop. "We had a release last night" is good news from a developer and bad news from a plant. So ask "which one do you mean?".
 
 | Word | One meaning | Another meaning |
 |---|---|---|
@@ -463,7 +465,7 @@ At least four. *Operator* can be the company or a person. *Completion* can be th
 
 ## Short forms
 
-Interviewers often use the letters without explaining them. The number shows the chapter that is closest to it.
+Interviewers often use the letters without explaining them. The number is the chapter where you find more.
 
 | Short | Full words | Ch |
 |---|---|---|

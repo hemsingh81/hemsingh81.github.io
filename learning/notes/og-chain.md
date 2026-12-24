@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How oil and gas gets from the rock to the customer, who owns and does what, how the money flows, and why the simple question "who is our user" has nine answers.
 ---
 
-This page follows a barrel of oil from the rock to the customer. It shows who is involved at each step, who pays, and who decides. As an architect, you need this map first, because the same word and the same number mean different things to different people here.
+Somebody asks you to build one screen for an oil field. Before you draw anything: who will look at it? Take ten seconds and write down one job title. After this page, you can follow a barrel from the rock to the customer, and say at each step who pays and who decides. Then look at your job title again.
 
 ## Learning objectives
 
@@ -52,7 +52,11 @@ Arjun looks at the list. On the way out, Arjun asks Kavita quietly: "You worked 
 
 ## Words you need
 
-This table has the words that appear in almost every meeting.
+In the car, Rohan reads the meeting notes aloud. "The operator decides when a well is closed. So that's a person in the control room?"
+
+"Sometimes," says Kavita. "But in that sentence, it's a company. Banyan is the operator of Heron."
+
+Fourteen words like this one come up in almost every meeting. Read *operator* twice.
 
 | Word | Simple meaning |
 |---|---|
@@ -73,9 +77,17 @@ This table has the words that appear in almost every meeting.
 
 ## How a barrel travels
 
-Oil doesn't lie in an underground lake. It sits in the small holes of the rock, like water in a hard sponge. When a well opens a way, pressure pushes the oil towards it. The comparison stops at one point: you can't press rock like a sponge, so a large part of the oil usually stays behind.
+Rohan has made a drawing for the first presentation. It shows a platform, and under it a lake of oil.
 
-This diagram shows the way of Banyan's oil and gas, and where one company's work ends.
+"There's no lake," says Kavita. "Think of a hard sponge full of water. The oil sits in the rock like that, in tiny holes. When a well opens a way, pressure pushes the oil towards it."
+
+"All of it?"
+
+"No. You can't press rock like a sponge. A large part usually stays behind."
+
+Rohan deletes the lake. It was the best part of the drawing.
+
+Now follow Banyan's oil and gas. Find the places where another company takes over.
 
 ```mermaid
 flowchart TB
@@ -91,17 +103,15 @@ flowchart TB
 ```
 
 - **Upstream** is the upper part: reservoir, wells and separation. Banyan makes most of its money here.
-- **Midstream** is the pipeline, the terminal and often the gas plant. Companies draw this border differently.
+- **Midstream** is the pipeline, the terminal and often the gas plant. Companies draw this border differently, so ask which plants somebody means.
 - **Downstream** is the refinery and the sale of products. At Banyan, another company of the same group does this.
-- Water comes up too. In an old field, it's often more than the oil. It must be cleaned, used again or put back into the ground.
+- Water comes up too, and it has no customer. In an old field, it's often more than the oil. It must be cleaned, used again or put back into the ground.
 
-Oil and gas also behave differently as a business. Oil can wait in a tank or on a ship. Gas is hard to store, so somebody must take it at the moment when it's produced. If the gas plant stops, the oil wells may have to stop too, because their gas has nowhere to go.
-
-The rest of the track follows this chain: [wells](#og-wells), [production](#og-production), [pipelines](#og-pipelines) and [refining](#og-refining).
+Oil and gas also behave differently as a business. Oil can wait in a tank or on a ship. Gas is hard to store, so somebody must take it at the moment when it's produced. For example, the Lagoon gas plant stops on a Sunday night. The tanks at Pelican still have room for oil. But the oil wells may have to stop too, because their gas has nowhere to go.
 
 ## The long life of a field
 
-A field lives longer than most software companies. This diagram shows the usual stages. The years are typical ranges, and real fields can be far outside them.
+A field lives longer than most software companies. Compare the years below with the age of the oldest system that you know. They're typical ranges, and real fields can be far outside them.
 
 ```mermaid
 timeline
@@ -114,24 +124,32 @@ timeline
 ```
 
 - In **exploration**, the company buys knowledge. Most of the information is uncertain, and a dry well is a normal result.
-- In **appraisal**, more wells show if the discovery is large enough.
+- In **appraisal**, more wells show if the discovery is large enough. A clear "no" is useful here, because the big money isn't spent yet.
 - In **development**, the company spends for years before the first barrel is sold.
 - In **production**, output is flat for some time (the plateau) and then falls each year.
 - In **decommissioning**, there is no income. The money for it must be planned many years before.
 
-People change with the stage. An exploration team thinks in probabilities. A project team thinks in dates and drawings. An operations team thinks in shifts. If you use one team's words on another team's screen, people won't trust the screen.
+People change with the stage. Rohan learns this with a first sketch: one green light for each well or plant.
+
+"Green means good?" asks Emma. "My next well may be dry. Is it 40% green?"
+
+"My plant is green when the last certificate is signed," says Robert.
+
+"Mine is green until the end of the shift," says John.
+
+New wells are planned in probabilities, a project in dates and drawings, operations in shifts. If you use one team's words on another team's screen, people won't trust the screen.
 
 > **Mini-challenge:** Heron has produced for 20 years. Somebody finds that the well files from the first five years exist only as scanned paper. Is that still worth money?
 
 <details><summary>Answer</summary>
 
-Yes. When a well is closed for ever, the engineers must know its pipes, its cement and what was left inside. If the records are missing, they must measure again, and that costs rig time. Old records also help to plan new wells near old ones. So the data must live longer than the system that created it.
+Yes. When a well is closed for ever, the engineers must know its pipes, its cement and what was left inside. If the records are missing, they must measure again, and that costs rig time. So the data must live longer than the system that created it.
 
 </details>
 
 ## Who is who
 
-One field has many companies on it. On a bad day, "who is responsible?" is the most important question. This table shows the main roles.
+One field has many companies on it. For example, a crane stops on a Heron platform. The crane belongs to a rental firm, the crew works for a contractor, and the platform has three owners. Who decides now? Start with the third row.
 
 | Role | What it does | Example in the story |
 |---|---|---|
@@ -148,17 +166,21 @@ One field has many companies on it. On a bad day, "who is responsible?" is the m
 
 Few companies want to carry the whole risk of a field. So they share it. In Heron, Banyan has 60%, Coral Peak 25% and Sandgrouse 15%. An agreement between the partners, often called a **joint operating agreement**, says who runs the field and how they vote.
 
-Three rules follow from it, and each one is a requirement for your system:
+"Banyan has 60%," says Rohan. "Why do we have to ask the others at all?"
+
+"Because they pay," says Sarah. "John buys a pump for Heron, for 100,000 credits. Coral Peak pays 25,000 of it and has never seen the pump. Wouldn't you ask for the bill?"
+
+Three rules follow, and each one is a requirement for your system:
 
 1. **The operator spends the partners' money.** Partners get bills for their share, and they have the right to audit them.
 2. **Partners may see their data, but not all data.** Coral Peak may see Heron, but it has no right to see Date Palm.
 3. **Shares can change.** A partner can sell its part. So a share always has a start date and an end date.
 
-Think of a shared family house, where one brother manages the repairs and the others pay their part. They trust him, and they still want to see the bills. The comparison stops at the law: in a joint venture, each right and each deadline is written down.
+It's like a family house where one brother manages the repairs and the others pay their part. But a family can discuss the bill at dinner. In a joint venture, each right and each deadline is written down.
 
 ### Three contracts with the state
 
-The company also needs an agreement with the state. There are three basic families. Real contracts mix them, so always ask for the real one.
+The company also needs an agreement with the state. There are three basic families. Compare the middle column first: whose oil is it? Real contracts mix the families, so always ask for the real one.
 
 | Contract | Who owns the produced oil? | How the company earns |
 |---|---|---|
@@ -182,13 +204,15 @@ Here is a small sum with story numbers, in millions of credits for one year. Rev
 - **Profit oil**, the part that is shared: 100 − 10 − 60 = 30. The state gets 18 and the company 12.
 - The company receives 60 + 12 = 72. It spent 70. The state gets 10 + 18 = 28.
 
-Now look at it as an architect. Under production sharing, the state pays back costs. So the state audits costs, and each cost needs a licence, a contract and a document. "Which system recorded this cost, and who approved it?" is then worth real money.
+It's the same oil and the same year. But the company has 2 left and not 12, and it waits for another 10 of its costs.
+
+Now look at it as an architect. Under production sharing, the state pays back costs. So the state audits costs, and each cost needs a licence, a contract and a document. For example, a helicopter flight that is booked on the wrong licence may not be paid back. "Which system recorded this cost, and who approved it?" is then worth real money.
 
 > **Limit:** this is a simple model for one year. Real contracts have bonuses, sliding scales, limits by field and special taxes. Never build the rules from a general text. Take them from the contract and let finance and tax check your test cases.
 
 ## How the money flows
 
-Now follow one barrel. This table uses story numbers for all of Banyan's production, as if one concession covered it. The price is 70 credits. It isn't a market price.
+A barrel is sold for 70 credits. Guess first: how much is left after tax? The numbers are story numbers for all of Banyan's production, as if one concession covered it. The price isn't a market price.
 
 | Step | Per barrel | For 90,000 barrels a day |
 |---|---|---|
@@ -201,7 +225,9 @@ Now follow one barrel. This table uses story numbers for all of Banyan's product
 | Tax, 40% | −10.50 | −945,000 |
 | Profit after tax | 15.75 | 1,417,500 |
 
-Depreciation needs one more sentence. The money for the wells and plants was paid years ago. Accounting spreads it over the barrels, but today no cash goes out.
+Rohan stops at the line with depreciation. "So we pay 18 credits for each barrel today, for old steel?"
+
+"No," says Sarah. "The wells and plants were paid years ago. Accounting spreads that money over the barrels. Today, no cash goes out."
 
 What happens if the price falls to 40?
 
@@ -209,11 +235,13 @@ What happens if the price falls to 40?
 - After depreciation of 18, the profit is zero.
 - The field still brings cash, so nobody closes it. But new projects stop.
 
-This explains a common experience for suppliers. When prices fall, running systems live on, and new projects are often cut within weeks. A project that saves running cost has a better chance than a project that promises growth.
+For a supplier, this moment is important. Running systems live on, but new projects are often cut within weeks.
+
+"At 40, bring me something that saves a helicopter flight each week," says John. "That one has a chance. Don't bring me a slide with the word *growth*."
 
 ### Old fields get expensive
 
-Most of the lifting cost is fixed: people, helicopters, power, inspection. Assume that 80% is fixed. At 90,000 barrels a day, the lifting cost is 1,260,000 credits a day, so 1,008,000 are fixed. The other 2.80 credits come with each barrel.
+Most of the lifting cost is fixed: people, helicopters, power, inspection. A helicopter doesn't get cheaper because the wells below it get weaker. Assume that 80% is fixed. At 90,000 barrels a day, the lifting cost is 1,260,000 credits a day, so 1,008,000 are fixed. The other 2.80 credits come with each barrel.
 
 - At 81,000 barrels: (1,008,000 + 2.80 × 81,000) ÷ 81,000 = **15.24 credits** for each barrel.
 - At 45,000 barrels: (1,008,000 + 2.80 × 45,000) ÷ 45,000 = **25.20 credits** for each barrel.
@@ -230,7 +258,7 @@ Both can be right. 90,000 is **gross**: everything that Banyan operates. 66,000 
 
 ## Long-lived, remote and dangerous
 
-These three facts explain most of the technical rules that surprise software people. The table shows what each one means for your design.
+These three facts explain most of the technical rules that surprise software people. The table adds three more. Read the last column as your first list of requirements.
 
 | Fact | What it means on site | What it means for software |
 |---|---|---|
@@ -241,11 +269,11 @@ These three facts explain most of the technical rules that surprise software peo
 | Measured, not counted | Each volume has an uncertainty | Store unit, conditions, quality and method with the value |
 | Regulated | Evidence is needed years later | Keep the original, the change and the reason |
 
-A web shop can release a mistake on Tuesday and repair it on Wednesday. Here, some mistakes can't be repaired. So people ask for proof before they change something. This isn't fear of new things. It's what the industry learned from bad accidents, as [process safety](#og-safety) shows.
+A web shop can release a mistake on Tuesday and repair it on Wednesday. Here, some mistakes can't be repaired, so people ask for proof before they change something. The industry learned this from bad accidents, as [process safety](#og-safety) shows.
 
 ## The data behind it
 
-Each stage has its own main systems. This table is your first map when somebody says "we have about 300 applications".
+Sooner or later, somebody tells you: "We have about 300 applications." Don't ask for the list. Ask for the stage, because each stage has its own main systems.
 
 | Stage | Typical systems | Main data |
 |---|---|---|
@@ -262,7 +290,7 @@ A **historian** is a database that is built for sensor values over time. You'll 
 
 ### The few things that all systems share
 
-Behind these systems there's a small group of shared things. Each one needs one owner and one identity.
+Behind these systems there's a small group of shared things. Each one needs one owner and one identity. For example, "Heron" in the finance system must be the same Heron as in the maintenance system.
 
 ```mermaid
 erDiagram
@@ -278,7 +306,7 @@ erDiagram
 
 - **Licence and field aren't the same.** One reservoir can lie under two licences. Then the owners often agree to develop it as one unit.
 - **Interest belongs to the licence and has dates.** Don't store "Coral Peak 25%" as a column in the field table.
-- **A well can change the facility** it flows to. So this link needs dates too.
+- **A well can change the facility** it flows to. So this link needs dates too. Otherwise last year's oil moves with the well.
 - **Volume needs a basis.** Oil, gas or water? Gross or share? Measured or estimated?
 
 This query gives each partner's share of one month. It takes the share that was valid on each day, not the share of today.
@@ -306,7 +334,7 @@ GROUP BY i.company_id;
 
 ## Build it
 
-Arjun doesn't start with a screen. Arjun starts with a table of decisions, and then draws the smallest platform that serves them. This is the first architecture.
+Arjun doesn't start with a screen. Arjun starts with a table of decisions, and then draws the smallest platform that serves them. Look for an arrow back into the plant.
 
 ```mermaid
 flowchart TB
@@ -324,12 +352,14 @@ flowchart TB
   I --> K["Microsoft Entra ID<br/>access by role and licence"]
 ```
 
-- Data leaves the plant side in one direction. The platform has no way to control anything.
+- Data leaves the plant side in one direction. The platform has no way to control anything. David looked at this arrow before anything else.
 - The shared list comes early. Without it, each product invents its own well names.
 - The morning view and the month-end data use the same source, but they are two products with two promises.
 - Access follows the licence, because a partner may see one field and not the other.
 
 ### Four decisions and when the other option is better
+
+No choice here is right everywhere. The last column says when we'd change ours.
 
 | Decision | Our choice | When the other option is better |
 |---|---|---|
@@ -338,11 +368,11 @@ flowchart TB
 | Central cloud or on site? | Cloud for hours and longer | On site, if people must work when the link is down |
 | Seconds or minutes? | One value a minute is enough here | Seconds, for [drilling](#og-wells) and for fault analysis |
 
-Many of these systems exist as mature products. So the main skill is to connect them well. [Build or buy](#ea-build-buy) shows how to compare in a fair way.
+Many of these systems exist as mature products, so the main skill is to connect them. [Build or buy](#ea-build-buy) shows how to compare in a fair way.
 
 ### Put the meaning into the code
 
-The most dangerous bug in this industry isn't a crash. It's a correct number with the wrong meaning. This Python code refuses to add two volumes that don't have the same basis.
+The most dangerous bug in this industry isn't a crash. It's a correct number with the wrong meaning. For example, 60,000 and 36,000 can both be called "Heron today". This Python code refuses to add two volumes that don't have the same basis.
 
 ```python
 from dataclasses import dataclass
@@ -385,14 +415,14 @@ assert banyan.bbl == 66000
 
 ## A worked example
 
-Back to the nine names. Arjun and Kavita meet each person for 45 minutes. They don't ask "what do you want to see?". They ask four other questions:
+Back to the nine names. Arjun and Kavita meet each person for 45 minutes. They don't ask for wishes. They ask four questions:
 
 1. What did you decide yesterday?
 2. Which number did you need for it?
 3. How soon did you need it?
 4. What happens if the number is wrong?
 
-After one week, the nine answers fall into five groups by speed. This table is the result.
+After one week, the nine answers fall into five groups by speed. Only one of the five becomes the first product.
 
 | Speed | Who | Decision | What NeemTree does |
 |---|---|---|---|
@@ -420,6 +450,8 @@ Mary corrects one word. "You wrote *lost*. Most of this oil isn't lost. It stays
 **What still isn't perfect.** Emma's wells aren't in the first release. James must still copy the pump number into the maintenance system by hand. And nobody has asked the partners yet. In [Chapter 3](#og-production), they ask first.
 
 ## What goes wrong
+
+Rohan has put this table on the wall above the desk. The first row comes from Rohan's own notes.
 
 | Mistake | What you see | What to do |
 |---|---|---|

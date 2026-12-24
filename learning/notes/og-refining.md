@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: What happens to crude oil in a refinery, how a refinery earns money, and why a cheap crude can cost more. With margin and sulphur sums, a small planning model, hedging in simple words and the systems of a trading desk.
 ---
 
-This page shows how crude oil becomes petrol, diesel and other products, and how the business side decides which crude to buy. It matters for an architect because the best plan is only as good as its data. One old laboratory result can turn a good deal into a bad month.
+A trader sees one number: the price of a barrel. A refinery sees a hundred: sulphur, weight, metals, boiling points. Both look at the same oil. After this page, you can calculate what a barrel is worth to one refinery, and design the data flow that brings the two views together.
 
 ## Learning objectives
 
@@ -58,7 +58,7 @@ Sarah is quiet for a moment. "So we had the right number. But the people who dec
 
 ## Words you need
 
-This table gives the main words of the page in one line each.
+The first six words come from the refinery. All the others are about money.
 
 | Word | Simple meaning |
 |---|---|
@@ -85,7 +85,11 @@ Crude oil is a mix of thousands of different molecules. Some are small and boil 
 
 **Sulphur** must be removed, because it damages units and makes air dirty. EIA calls crude with under 1% sulphur sweet, and with more than 1% sour.
 
-Light sweet crude is usually more expensive, because it's easier to turn into petrol and diesel. This table compares the two crudes in the story.
+"Sweet?" asks Rohan. "Who tasted it?"
+
+"Nobody here," says Sarah. "It only means less sulphur. Light sweet crude is usually more expensive, because it's easier to turn into petrol and diesel."
+
+These are the two crudes of the story. Traders look at the last row first. This time, start with the row above it.
 
 | | Crude A, normal | Crude B, cheap |
 |---|---|---|
@@ -97,11 +101,11 @@ Light sweet crude is usually more expensive, because it's easier to turn into pe
 
 So one barrel of crude B brings more than five times the sulphur of crude A.
 
-An **assay** says much more than these two numbers. It gives the yield and quality of each cut, metals, acid and how the oil flows when it's cold. An assay is a snapshot. Fields change with age, and blends change with their sources. So the same crude name can mean another oil after some years.
+An **assay** says much more than these two numbers. It gives the yield and quality of each cut, metals, acid and how the oil flows when it's cold. An assay is a snapshot. Fields change with age, and blends change with their sources. So the same crude name can mean another oil after some years. It's like a tea stall that keeps its name but changes the cook.
 
 ## How a refinery works
 
-The next diagram shows the main path in a typical refinery. Real plants have many more units and recycle streams.
+Follow the heavy parts in this diagram. They take the longest way to a product. Real plants have many more units and recycle streams.
 
 ```mermaid
 flowchart TB
@@ -122,14 +126,14 @@ flowchart TB
 
 - **Distillation** separates. It doesn't change the molecules.
 - **Cracking and coking** change heavy parts into lighter, more valuable ones.
-- **Hydrotreating** uses hydrogen to remove sulphur. A sulphur plant then makes solid or liquid sulphur, which can be sold.
+- **Hydrotreating** uses hydrogen to remove sulphur. These were the full units in the story. A sulphur plant then makes solid or liquid sulphur, which can be sold.
 - **Blending** mixes the streams until each product meets its rules.
 
 **Think of it like this:** a sawmill gets tree trunks and sells boards. The mill chooses how to cut, but it can't get wide boards from thin trees. In a refinery it's similar, with one big difference. A refinery can really change the material, not only cut it.
 
 ### The cuts
 
-This table shows typical cuts. The borders are approximate. They differ between regions, and each refinery moves them a little to earn more.
+The table goes from light to heavy. The borders are approximate. They differ between regions, and each refinery moves them a little to earn more.
 
 | Cut | Boils at about | Goes to |
 |---|---|---|
@@ -143,11 +147,17 @@ This table shows typical cuts. The borders are approximate. They differ between 
 
 In the US, a barrel of 42 gallons gave about 45 gallons of products in 2023. EIA calls this **processing gain**, about 6.3%. The products are lighter than the crude, so they take more space.
 
-No mass appears from nowhere. In tonnes, the balance must close: products, fuel, losses and stock changes together equal the input. So a refinery keeps two balances. Volume is good for sales, and mass is good for finding errors.
+No mass appears from nowhere. In tonnes, the balance must close: products, fuel, losses and stock changes together equal the input. So a refinery keeps two balances. Volume is good for sales, and mass is good for finding errors. For example, a loss of 1% can hide behind a gain of 6% in barrels. In tonnes, it can't hide.
 
 ### Blending and quality limits
 
-A product must meet a list of limits, such as sulphur, octane, density and vapour pressure. Giving away too much quality costs money. Missing a limit means that the batch can't be sold.
+A product must meet a list of limits, such as sulphur, octane, density and vapour pressure.
+
+"Our diesel has 8 ppm sulphur, and the limit is 10," says Rohan. "ppm" means parts per million. "Better than needed. That's good, isn't it?"
+
+"It's a gift," says the planner. "The customer pays for 10 and gets 8. But with 11, we can't sell the batch at all."
+
+So planners want to be close to the limit, but never over it.
 
 Some properties blend in a simple way. Sulphur follows the weight, so you can use a weighted average. Octane doesn't follow a straight line, so refineries use blending models for it.
 
@@ -165,7 +175,7 @@ There are two ways to look at it. One is quick and public. The other is exact an
 
 ### The crack spread, the quick view
 
-"Crack" means breaking crude into products. The common **3-2-1 crack spread** assumes that three barrels of crude give two barrels of petrol and one of diesel. This is the sum with story prices: petrol 88, diesel 92, benchmark crude 72.
+"Crack" means breaking crude into products. The common **3-2-1 crack spread** assumes that three barrels of crude give two barrels of petrol and one of diesel. With story prices, petrol is at 88, diesel at 92 and the benchmark crude at 72.
 
 1. Products: 2 × 88 + 1 × 92 = 268
 2. Crude: 3 × 72 = 216
@@ -176,7 +186,7 @@ It's useful for watching the market. But it leaves out other products. And EIA s
 
 ### The margin, the exact view
 
-The next table uses the yields of each crude in Bay Refinery. Yields are barrels of product for 100 barrels of crude. They add up to more than 100 because of the processing gain.
+Compare the last two columns. They are the same crude, once in the old file and once in the real plant. Yields are barrels of product for 100 barrels of crude. They add up to more than 100 because of the processing gain.
 
 | | Price | Crude A | Crude B, plan | Crude B, real |
 |---|---|---|---|---|
@@ -193,11 +203,17 @@ The next table uses the yields of each crude in Bay Refinery. Yields are barrels
 - More of it became fuel oil, and this fuel oil had more sulphur. So its price was lower too.
 - Fixed costs, such as people and maintenance, are not in this table.
 
-How cheap must crude B be to equal crude A? 79.01 − 7.50 − 11.06 = 60.45. So the discount against crude A must be **9.55 credits, not 6**. And this is still without the lost throughput.
+"So how cheap must crude B be?" asks Sarah.
+
+"79.01 − 7.50 − 11.06 = 60.45," says the planner. "It must be **9.55 credits cheaper than crude A, not 6**."
+
+"And then we're safe?"
+
+"Only if the plant doesn't slow down. The lost barrels aren't in this sum."
 
 ### Planning: the best mix inside the limits
 
-Every month, planners ask: which crudes, how much of each, and which products? A common tool is **linear programming**. You describe the goal and the limits with simple equations. The computer then finds the best mix.
+Every month, planners ask: which crudes, how much of each, and which products? A common tool is **linear programming**. Think of a suitcase before a flight. Each thing has a value for you and a weight, and the scale at the airport says stop. You describe the goal and the limits with simple equations, and the computer finds the best mix.
 
 This is the small version for Bay Refinery, for one day:
 
@@ -229,7 +245,10 @@ print(best_plan(10, 4.336, 79.01))   # (1112.8, 85, 15)   buy it, but only 15%
 
 - With the new assay and a discount of 6, the best amount of crude B is zero.
 - With a discount of 10, it's 15,000 barrels a day. Then the sulphur limit stops it, not the price.
-- The model isn't clever about old data. It gives a perfect answer to the wrong question.
+
+"So last month the model was wrong?" asks Rohan.
+
+"The model was perfect," says the planner. "We asked it about an oil that was four years old."
 
 > **Limit:** straight lines are only an approximation. Octane, tank mixing and slow units behave differently. So experienced planners check the result, and the plan needs a comparison with reality every month.
 
@@ -242,7 +261,7 @@ print(best_plan(10, 4.336, 79.01))   # (1112.8, 85, 15)   buy it, but only 15%
 
 Most crude isn't sold for a fixed number. The contract says: **benchmark plus or minus a differential**, on certain days. In the story, the benchmark is 72. Crude A is "benchmark minus 2" and crude B is "benchmark minus 8".
 
-Two well-known benchmark names are Brent and WTI. Even a benchmark changes over time. Since 2023, the US grade WTI Midland is one of the crudes behind the Dated Brent price from Platts. So store the name of the price source and its version, not only a number.
+Two well-known benchmark names are Brent and WTI. Even a benchmark changes over time. Since 2023, the US grade WTI Midland is one of the crudes behind the Dated Brent price from Platts. So store the name of the price source and its version, not only a number. A field with "72" and nothing else is a riddle for the next person.
 
 ### Physical and paper
 
@@ -253,7 +272,9 @@ The desk needs both. A ship may need weeks until its oil becomes diesel. In this
 
 ### A hedge with numbers
 
-A **hedge** is like an insurance for the price, but with a difference. An insurance keeps the good side for you. A simple hedge with futures also takes away the gain when prices rise.
+"So a **hedge** is an insurance for the price," says Rohan.
+
+"Half of one," says Sarah. "An insurance pays on the bad days and lets you keep the good ones. A simple hedge with futures takes the good days too. If prices rise, the gain is gone."
 
 The desk buys 600,000 barrels of crude B at 64. On the same day it sells futures for 600,000 barrels at 72. One common crude oil future, for example Brent, is for 1,000 barrels. So that's 600 contracts. Some weeks later, the benchmark is 67.
 
@@ -267,7 +288,9 @@ The fall of the benchmark is balanced. But the differential also moved, from −
 
 ### Position and exposure
 
-The risk team looks at the whole book, not at one deal. This table shows the desk after the two trades.
+"600,000 bought and 600,000 sold," says Rohan. "That's zero. Can we all go home?"
+
+"Read the last row," says Sarah. "The risk team looks at the whole book, not at one deal."
 
 | What | Long or short | Barrels |
 |---|---|---|
@@ -288,17 +311,23 @@ Physical: 600,000 × −5 = −3.0 million. Futures: 400,000 × +5 = +2.0 millio
 
 ### Who may do what
 
-Trading houses separate three groups. This is an important rule for your access design.
+Trading houses separate three groups, and your access design must do the same.
 
 - **Front office** makes deals.
 - **Middle office** checks prices, limits and risk, and doesn't report to the traders.
 - **Back office** confirms, invoices and pays.
 
-Nobody should be able to enter a deal and also approve its value. Finance systems follow the same rule, see [compliance and guardrails](#fin-compliance).
+Nobody should be able to enter a deal and also approve its value. For example, a trader with a bad deal could change one price a little, and the loss would disappear from the screen. Finance systems follow the same rule, see [compliance and guardrails](#fin-compliance).
 
 ## The data behind it
 
-Many entities are the same as in financial trading. The difference is the real oil: it has a place, a quality, a temperature and a ship. This table shows the main ones.
+"How do we identify a crude?" asks Nisha.
+
+"By its name," says Rohan.
+
+"Which one? I found crude B under three names in four systems."
+
+Many entities are the same as in financial trading. The difference is the real oil: it has a place, a quality, a temperature and a ship. Most traps in the last column come from there.
 
 | Entity | What identifies it | Typical trap |
 |---|---|---|
@@ -310,7 +339,7 @@ Many entities are the same as in financial trading. The difference is the real o
 | Plan | Period, version, inputs used | Nobody can say which assay was used |
 | Blend | Recipe, tanks, sample, certificate | The certificate isn't linked to the batch |
 
-A deal goes through clear states. The diagram shows the usual ones.
+A deal goes through clear states. Look how late the final price comes.
 
 ```mermaid
 stateDiagram-v2
@@ -330,7 +359,7 @@ stateDiagram-v2
 - **Delivered** often comes before **Priced**. The final price may be an average over several days.
 - So there's a provisional invoice first, and a final one later. Your design must expect both.
 
-The next query shows the check that was missing. It compares each approved assay with the latest cargo samples of the same crude.
+This is the check that was missing. It compares each approved assay with the latest cargo samples of the same crude.
 
 ```sql
 SELECT a.grade_id, a.assay_id, a.sampled_on,
@@ -353,7 +382,7 @@ WHERE  a.status = 'APPROVED'
 
 ## Build it
 
-This diagram shows how the pieces connect at Bay Refinery. Most boxes are products that you buy. The connections and the rules between them are yours.
+At Bay Refinery, most boxes in this diagram are products that you buy. The connections and the rules between them are yours. No box was broken in the story. One connection was missing.
 
 ```mermaid
 flowchart TB
@@ -374,11 +403,11 @@ flowchart TB
 
 - **The assay service** is small, but it closes the hole in the story. It offers only approved versions, with their age.
 - **The planning model** stores the versions of all inputs with each result.
-- **The look back** compares plan and actual. Without it, a wrong yield can stay for years.
+- **The look back** is the box that people forget, because nothing stops without it. A wrong yield can then stay for years.
 
 ### The purchase as a conversation between systems
 
-This sequence shows the new way to buy an unusual crude. One automatic check and one human check come before the deal.
+An unusual crude now needs one automatic check and one human check before the deal. Watch the assay service: it says no before it says yes.
 
 ```mermaid
 sequenceDiagram
@@ -399,6 +428,8 @@ sequenceDiagram
 ```
 
 ### Decisions and when the other option is better
+
+Only one row has no other option: the prices.
 
 | Decision | Our choice | The other option is better when |
 |---|---|---|
@@ -423,7 +454,7 @@ For the general way to decide between buying and building, see [build, buy or op
 
 Now we can explain the bad month. A normal month at Bay Refinery is 30 days with 100,000 barrels a day.
 
-**Step 1. The sulphur.** This table shows why the unit limits were hit. The limit is 135 tonnes a day.
+**Step 1. The sulphur.** The limit is 135 tonnes a day. Compare the second row with the third: the same mix, but another laboratory result.
 
 | Mix for one day | Sulphur, tonnes | Inside the limit? |
 |---|---|---|
@@ -450,13 +481,15 @@ So the plan promised 1.56 million more. The real month was **3.02 million lower*
 - **Lost throughput:** 120,000 barrels × 11.06 = 1.33 million
 - **Worse margin on crude B:** 476,000 barrels × 3.55 = 1.69 million
 
+"That was the most expensive discount of my life," says Sarah.
+
 **What happened next.** Sarah's desk didn't stop buying unusual crudes. That would be the wrong lesson. Three months later, crude B is offered again, now 10 below crude A. The model runs with the new assay. The desk buys 450,000 barrels, which is 15% of a month. On paper this earns about 0.2 million more than crude A alone. It's small, but this time it's real.
 
-**What still isn't perfect.** 124,000 barrels of the first cargo stayed in a tank and blocked space. The sulphur limit of 135 tonnes is one simple number for several units. And the new assay is also only a snapshot. So now each cargo gets a quick sample before the ship is unloaded.
+**On the planner's wall.** Three open points hang there. 124,000 barrels of the first cargo stayed in a tank and blocked space. The sulphur limit of 135 tonnes is one simple number for several units. And the new assay is only a snapshot too. So now each cargo gets a quick sample before the ship is unloaded.
 
 ## What goes wrong
 
-This table lists mistakes that you meet between laboratory, planning and trading.
+Most of these mistakes live between two departments. Each one believes that the other has checked.
 
 | Mistake | What you see | What to do |
 |---|---|---|

@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How a medicine travels from the prescription to the patient, where software can catch a mistake, and how a hospital cut its warnings from 18,000 to 3,600 a week, and checked what it had made silent.
 ---
 
-This page shows how medicines move through a hospital and how software helps people to notice a mistake in time. It matters for architects, because a warning is easy to build and hard to make useful. You'll learn to measure warnings, remove the bad ones and test the good ones. All medicines and doses here are invented. This is not medical advice.
+"Are you sure?" asks the screen. It has asked this three times since lunch, and each time the answer was yes. What happens on the day when the answer should be no? After this page, you can measure such warnings, remove the bad ones and test the good ones. (All medicines and doses here are invented. This is not medical advice.)
 
 ## Learning objectives
 
@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-A medicine passes five steps: **prescribe, check, prepare, give, watch**. Each step has people and a check. Software helps most when it makes the right action easy. It helps least when it opens a window and asks "Are you sure?".
+A medicine passes five steps: **prescribe, check, prepare, give, watch**. Each step has people and a check. Software helps most when it makes the right action easy. It helps least when it only opens one more window.
 
 **Clinical decision support** means software that gives advice at the moment of a decision. When it warns too often, people learn to click it away. This is **alert fatigue**. The cure is not more red colour. The cure is fewer warnings, better reasons, and one number that everybody watches: of 100 warnings, how many were useful?
 
@@ -56,7 +56,7 @@ It is very quiet in the room. (Numbers of the story.)
 
 ## Words you need
 
-This table explains the words of this chapter.
+Two of these words look alike: *override rate* and *precision*. The whole chapter is about the difference.
 
 | Word | Simple meaning |
 |---|---|
@@ -76,7 +76,7 @@ This table explains the words of this chapter.
 
 ## Five steps and five checks
 
-This diagram shows the way of one medicine, with the person and the check at each step.
+Look at the boxes with the dotted arrows. No two steps have the same check.
 
 ```mermaid
 flowchart TB
@@ -92,17 +92,17 @@ flowchart TB
   E1["Lab rules,<br/>reports of side effects"] -.-> E
 ```
 
-- The circle matters. Step 5 often changes step 1.
+- The circle matters. Step 5 often changes step 1. For example, a lab value from the morning changes the order at noon.
 - No check is perfect. Robert caught what the screen missed. Safety comes from several checks that work in **different** ways.
 - Step 3 has many forms: a ready pack, a locked cabinet on the ward, or a mixture for a drip.
 
-An airport works in a similar way. Ticket, passport and bag are checked at different places. A mistake must pass all of them. The comparison stops at one point. At the airport, each check is the only task of a person. A nurse does it between twenty other tasks, often in a hurry.
+An airport works in a similar way. Ticket, passport and bag are checked at different places, and a mistake must pass all of them. But at the airport, each check is the only task of a person. A nurse does it between twenty other tasks, often in a hurry.
 
 ### The five rights
 
 Nurses learn a short list, the **five rights**: right patient, right medicine, right dose, right route, right time. **Route** means the way into the body, such as by mouth or into a vein. Many hospitals add more, for example right reason and right documentation.
 
-For an architect, this list is a data model. Each right needs a field that can be compared by a machine. If the dose is free text, no machine can compare it.
+For an architect, this list is a data model. Each right needs a field that a machine can compare. For example, "half a tablet, as before" is clear for a nurse who knows the patient. For a machine it's only text.
 
 ### Bar-code check at the bed
 
@@ -110,22 +110,28 @@ At step 4, the nurse scans the **wristband** and then the **medicine**. The syst
 
 It works well when people really use it. One US hospital study from 2010 watched about 14,000 administrations. Errors that were not about timing fell from 11.5% to 6.8%, about 41% less. They did not fall to zero. In this study, some medicines were still given without a scan.
 
-What can the scan **not** catch? It compares with the order. If the order is wrong, the scan says "correct". So it protects step 4, not step 1.
+"So the scanner would have saved Asha too," says Rohan.
 
-People also find ways around a scanner that is slow. They keep a copy of the wristband at the desk, or they scan after giving. At Lantern Valley, 93% of 20,000 daily doses are scanned. The other 7% are 1,400 doses. Emma asks for reasons and doesn't look for guilty people:
+"No," says Robert. "The order said medicine A. The packet said medicine A. Green light." The scan compares with the order, and here the order was wrong. So it protects step 4, not step 1.
+
+People also find ways around a slow scanner. They keep a copy of the wristband at the desk, or they scan after giving. At Lantern Valley, 93% of 20,000 daily doses are scanned. The other 7% are 1,400 doses.
+
+"I can find out who," says Nisha.
+
+"Find out why," says Emma. These are the reasons of one day:
 
 - Bar code damaged or missing: 560
 - Patient asleep or wristband hard to reach: 390
 - Scanner empty or slow: 330
 - Other: 120
 
-Two of these four reasons are IT and purchasing problems.
+Two of these four reasons are problems of IT and purchasing. A new battery helps more than a new reminder.
 
 ## Prescriptions between systems
 
 Inside the hospital, orders and pharmacy often share one database. Outside, the prescription goes to a shop pharmacy. In the US, this uses the **NCPDP SCRIPT** standard. As of December 2026 there is a change of version: for Medicare Part D, only version 2023011 is allowed from 1 January 2028. Check your interface plan for this date.
 
-A good design supports more than "new prescription". This table shows the messages that people forget.
+Nearly every project builds the first line of this table. Look for the bold line, because it's often forgotten.
 
 | Message | What it does | If it's missing |
 |---|---|---|
@@ -135,9 +141,9 @@ A good design supports more than "new prescription". This table shows the messag
 | **Cancel** | Stops a prescription | The patient can still collect a medicine that the doctor stopped |
 | Fill status | Says if the patient collected it | The doctor thinks that the patient takes it |
 
-The cancel message is the important one. Stopping a medicine in the record doesn't stop it in the shop.
+Stopping a medicine in the record doesn't stop it in the shop.
 
-**One medicine, many codes.** The product on the shelf has a package code, in the US the **NDC**. The meaning, "ingredient, strength, form", has an **RxNorm** code. Rules should work on ingredients and meanings. Bar codes work on packages. So you need a mapping, and it changes each month. More about codes is in [the record](#hc-record).
+**One medicine, many codes.** The product on the shelf has a package code, in the US the **NDC**. The meaning, "ingredient, strength, form", has an **RxNorm** code. Rules should work on ingredients and meanings. Bar codes work on packages. For example, packs of 20 and of 100 have two package codes and one meaning. So you need a mapping, and it changes each month. More about codes is in [the record](#hc-record).
 
 **Several lists of the truth.** What was ordered, collected, given, and what the patient really takes at home are four different lists. When a patient arrives or leaves, somebody must compare them. This is **reconciliation**. It's one of the hardest screens in health care, so give it design time.
 
@@ -157,7 +163,11 @@ That is the key. **A high override rate doesn't prove that doctors are careless.
 
 ### Measure the use, not the clicks
 
-The log shows only clicks. It doesn't show if the warning was right. So Robert, Dr Sarah and a second pharmacist review 400 random warnings by hand. For each one they ask: *should this have changed something for this patient?*
+"94% ignored," says John. "Our doctors are careless."
+
+"The log shows clicks, John," says Dr Sarah. "It doesn't show who was right."
+
+So Robert, Dr Sarah and a second pharmacist review 400 random warnings by hand. For each one they ask: *should this have changed something for this patient?*
 
 | Of 400 warnings | Accepted | Overridden | All |
 |---|---|---|---|
@@ -171,7 +181,7 @@ Now you can calculate three numbers:
 - **Precision** = 48 ÷ 400 = 12%. Only one warning in eight is useful.
 - **Useful but overridden** = 28 ÷ 400 = 7%. For 18,000 warnings, that is about **1,260 a week**. This is the dangerous group.
 
-Also, 348 of 376 overrides were right. That is 93%. The doctors read the system better than the system read the patients.
+And the careless doctors? 348 of 376 overrides were right. That is 93%. The doctors read the system better than the system read the patients.
 
 ### What it costs
 
@@ -179,7 +189,7 @@ One warning takes about 9 seconds. 18,000 × 9 seconds = 45 hours a week. That's
 
 ### Where they come from
 
-This table splits the week by kind of rule.
+Which rule would you repair first? Guess before you read the last column.
 
 | Rule | Warnings | Accepted | Rate |
 |---|---|---|---|
@@ -199,7 +209,7 @@ Two kinds of rules make 65% of the noise. Many allergy warnings are weak too. Th
 
 People in this field use a short guide, the **five rights of decision support**: right information, right person, right form, right channel, right moment. A window at the end is only one form, and it is the most expensive one.
 
-This table shows four levels. Choose the lowest level that still protects the patient.
+There are four levels. Choose the lowest one that still protects the patient.
 
 | Level | How it looks | Good for |
 |---|---|---|
@@ -235,7 +245,7 @@ One way to connect such advice to a record system is the **CDS Hooks** standard.
 ```
 
 - `source` shows the rule and its version, so a doctor can check it.
-- The reason "the allergy entry is wrong" is gold. It creates a task to repair the record. The same warning doesn't come back forever.
+- The reason "the allergy entry is wrong" is the most useful one. It creates a task to repair the record. The same warning doesn't come back forever.
 
 **Is this a medical device?** In the US, the FDA revised its guidance on decision support in January 2026. One central point: a health care professional must be able to check the basis of the advice, and not depend only on the software. Some functions are outside the device rules, and others are inside. Ask a regulatory specialist early. See also [AI in care, done safely](#hc-ai).
 
@@ -249,7 +259,7 @@ Use this for few medicines. A second check for everything becomes a habit withou
 
 ## Units, decimal points and weight
 
-These small things cause very large mistakes. The errors are often factor 10 or factor 1,000. All values here are examples.
+A dot of one pixel can change a dose by factor 10. Read the first column of this table like somebody at the end of a night shift. All values here are examples.
 
 | Trap | What can happen | What your system does |
 |---|---|---|
@@ -276,7 +286,7 @@ Don't guess. Reject the message or put it into a queue for a person. Then fix th
 
 ## The data behind it
 
-The most important idea: order, dispense and administration are **different facts**. One order can lead to thirty administrations. This diagram shows the main records with their FHIR names.
+The most important idea: order, dispense and administration are **different facts**. For example, one order for ten days, three times a day, leads to thirty administrations. So each fact has its own box in the diagram, with its FHIR name.
 
 ```mermaid
 erDiagram
@@ -312,7 +322,7 @@ ORDER BY shown DESC;
 
 ## Build it
 
-Most hospitals buy the medicine knowledge (interactions, dose limits) from a specialist company. They don't write it. Your work is around it: patient facts, filters, form, log and change process. This diagram shows the structure.
+Most hospitals buy the medicine knowledge (interactions, dose limits) from a specialist company. They don't write it. Your work is around it: patient facts, filters, form, log and change process. In the diagram, follow the way back from the log to the rules. Without it, the noise returns.
 
 ```mermaid
 flowchart TB
@@ -334,6 +344,8 @@ flowchart TB
 
 ### Decisions, and when the other option is better
 
+The third row starts the longest discussions: what if the check is too slow?
+
 | Decision | Why here | The other option is better when |
 |---|---|---|
 | Buy the knowledge | Thousands of medicines, new facts each month | A small local rule, for example your own order set |
@@ -341,7 +353,7 @@ flowchart TB
 | Answer in under 500 ms, else go on | A blocked order screen is also dangerous | Level 4 rules. They may wait and then ask the pharmacy |
 | Suppress an answer for the same stay | The doctor already decided | The dose or a lab value changed. Then ask again |
 
-This function shows the allergy rule in its new form. It returns a level, not only yes or no.
+The old allergy rule knew only yes and no. The new one returns a level.
 
 ```python
 from dataclasses import dataclass, field
@@ -375,8 +387,16 @@ The third test matters. A medicine can have two ingredients. The quiet finding m
 
 ### How to test rules
 
+"The test is easy," says Rohan. "I order medicine A for Asha. The window opens. So the rule works."
+
+"Now order something that's no problem," says Robert.
+
+In the test system, Rohan orders a medicine that Asha stopped last year. "Same medicine twice," says the old rule for doubles, in a big window.
+
+"So you've tested the window," says Robert. "Not the rule." So the team now has five steps:
+
 1. **Must-fire cases.** For each rule, 5-10 cases where a warning is needed. If one fails, the release stops.
-2. **Must-not-fire cases.** Cases from the review where the warning was noise. Without this list, the noise comes back.
+2. **Must-not-fire cases.** Cases from the review where the warning was noise, for example an order that was stopped. Without this list, the noise comes back.
 3. **Silent run.** The new version runs next to the old one on real orders, but shows nothing. Compare the difference before you switch it on.
 4. **Pharmacist review of removed warnings.** Look at a sample of what is now quiet.
 5. **After each knowledge update**, run steps 1 to 3 again.
@@ -427,11 +447,13 @@ That's 80% fewer windows. The override rate went from 94% to 61%.
 
 The team checks 200 of these quiet cases. In most of them the pharmacist changed the order later, or the quiet line was enough. In three cases, one rule was filtered too hard. The committee brings this rule back to level 3. Fewer warnings are a trade, not a gift. You must look at what you removed.
 
-**What still isn't perfect.** 61% of the warnings are still overridden. For severe interactions, this can be right: the doctor knows the risk and watches the patient. And the allergy list is clean only for patients who were in hospital. In the 38 clinics, the old entries still wait.
+**Two notes on Robert's wall.** The first one says *61%*, because so many warnings are still overridden. For severe interactions, this can be right: the doctor knows the risk and watches the patient. The second one says *38 clinics*. The allergy list is clean only for patients who were in hospital. In the clinics, the old entries still wait.
 
 > **Limit:** these numbers show better warnings. They don't prove that patients had less harm. For that, you need reports of near misses and side effects over a long time, and somebody who studies them properly.
 
 ## What goes wrong
+
+John knows the fourth row well. It was John's first idea.
 
 | Mistake | What you see | What to do |
 |---|---|---|

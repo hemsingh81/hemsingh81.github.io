@@ -2,34 +2,32 @@ LabFilm.kit("hc-story", `
 # hc-story | 🕵️ | A fine detective story. / The end is on page one!
 @title 📕 🕵️
 - A fine detective story! But somebody wrote on page one who did it. {shake 1}
+@scene ward night | Arjun, architect ; Emma, head nurse
+- It's Arjun's first night on a hospital ward. The screens look good. {sign 🟢 All fine}
+Arjun: Every light is green, Emma. So it's a good night?
+Emma: Who says that?
+Arjun: The system. {look arjun}
+Emma: The system has never stood at this bed. {look emma}
+- And somewhere in the house, something is wrong. {alarm} {sign 🟢 All fine}
+@place 🟢 Green lights | +🔔 Warnings | +💬 A signed note
+- One night, 11 connections stop. And every light stays green. {bubble 1 All fine!}
+- In one week, 18,000 warnings come. Almost all are clicked away. {show 2} {bubble 2 18,000!}
+- An AI writes an answer into a note. But nobody had asked the question. {show 3} {bubble 3 Who said that?}
+@map a 🐛 Mistake > b 🖥️ System > c 🧑‍⚕️ Person
+- A mistake goes through the system. The system says nothing. {a>b} {no b}
+- Most of the time, a person notices it. A nurse, a pharmacist, or the patient. {b>c} {ok c}
 @stall
-r: A team wants to build software for a hospital. They know Azure and AI very well. {sign Azure ✅ AI ✅ Hospital ❓}
-j: Then it's easy. A hospital is a shop with beds!
-p: My stall closes at night. When does a hospital close? {table 🫖🌙}
-r: Never. And an empty field can be dangerous there. {sign It never closes}
-@place 🩺 Care | 📝 Information | 💰 Money | ⚖️ Rules
-- Somebody needs help. Then four kinds of work start together. First, the care itself. {hot 1}
-- Notes and results. Somebody who pays. And laws that protect the patient. {hot 2} {hot 3} {hot 4}
-@place 👭 One record | 🟢 Green lights | 🔔 Warnings
-- Twelve chapters, one invented hospital group. And each time, something goes wrong.
-- Two women share one record. {hot 1} {bubble 1 Is that me?}
-- At night, 11 connections stop. But every light is green. {hot 2} {bubble 2 All fine!}
-- And in one week, 18,000 warnings appear. Most are clicked away. {hot 3} {bubble 3 18,000!}
-@stall
-j: And? How does it end?
-r: I won't tell you. But always ask: why did the system not notice it? {sign ❓ Why did the system not notice?}
+j: And who did it? Tell me!
+p: I always read the last page first. Is that bad? {table 📕👀}
+r: Yes! And there's a better question. {rule Don't only ask: who was it? | Ask: why did no system see it?}
 @decide Your first week in a hospital project | 🏥
 - Now you. Everybody waits for your first screen. What do you do first?
-A* Spend a day with a nurse = Good choice! You see the real work, and how little time there is.
-B Draw the screen = It may ask for things that nobody can type at the bed. A is better: see one real day.
-C Learn all the short words = Words help, but they don't show the work. A is better: see one real day.
-@compare 🗺️ Your way | 🧾 It costs
-- Three chapters read well are better than thirteen read fast. {left 3 read well} {left Not 13 read fast}
-- Each one takes about half an hour. And you answer aloud. {right Half an hour each} {right Answer aloud}
-- So the technology comes second. {rule First know the work. | Then build.}
-@lesson 🕵️ | First know the work, then build. | Ask: why didn't the system see it? | Who did it? Read it yourself!
-r: First know the work. Then build.
-j: And ask each time: why did the system not notice it?
-p: And who did it? No, no. Read it yourself! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+A Draw the screen = It may ask for things that nobody can type at the bed. C is better: see one real day.
+B Learn all the short words = Words help, but they don't show the work. C is better: see one real day.
+C* Spend a day with a nurse = Good choice! Now you stand at the bed, too. And you see how little time there is.
+@lesson 🕵️ | Don't only ask who did it. | Ask why no system saw it. | It was the ... no! Read it!
+r: Don't only ask who did it.
+j: Ask why no system saw it.
+p: I know who did it! It was the ... no, no. Read it yourself! {hop thing}
+- Chapter 1 begins with a small box called Customer. Dr Sarah finds five people in it.
 `);

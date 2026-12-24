@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How an oil and gas company measures and reports its emissions, and what happens when a satellite sees more than the report. With methane and flare sums, reporting rules as of December 2026, carbon storage, hydrogen and the design of an emissions data system.
 ---
 
-This page shows how emissions are counted, checked and reported in oil and gas. It matters for an architect because emission numbers are now checked from outside, also from space. A number without evidence is a risk for the company, in the same way as a wrong invoice.
+Somebody from outside writes that your number is far too low. You open your report, and everything looks clean. So you answer: "Your measurement must be wrong." Almost anybody would do that. After this page, you know what to check before you send such an answer. And you can design a system that keeps the proof for each emission number.
 
 ## Learning objectives
 
@@ -52,7 +52,7 @@ Arjun checks the interface list. The flow meter of the flare is there. The flame
 
 ## Words you need
 
-This table gives the main words of the page in one line each.
+The first three words are easy to mix up. Gas is burned, released on purpose, or lost by mistake.
 
 | Word | Simple meaning |
 |---|---|
@@ -74,7 +74,9 @@ This table gives the main words of the page in one line each.
 
 ### Three scopes
 
-Companies sort greenhouse gases into three groups. This table uses Banyan as an example.
+"We don't burn the fuel, our customers do," says Rohan. "Why is that in our report?"
+
+"Because it's our oil that they burn," says Lisa. "But it gets its own box. There are three boxes, and they're called scopes."
 
 | Scope | What it is | Banyan example |
 |---|---|---|
@@ -95,11 +97,11 @@ Banyan operates the Heron field, but owns only 60% of it. Suppose Heron emits 20
 - **By operational control:** 200,000 tonnes, because Banyan runs the field
 - **By equity share:** 200,000 × 60% = 120,000 tonnes, because that's Banyan's part
 
-Both ways are common. A regulator often wants the whole site from the operator. An investor report may use the share. So store the full number for each site, and store the ownership with dates. Never store only the share.
+Both ways are common, and both numbers are right. A regulator often wants the whole site from the operator. An investor report may use the share. So store the full number for each site, and store the ownership with dates. Never store only the share.
 
 ### Flare, vent, leak
 
-The next diagram shows the ways that gas can take at a site.
+Gas has one wanted way through a site and three others. Look at the flare: it has two endings.
 
 ```mermaid
 flowchart TB
@@ -131,11 +133,17 @@ Methane stays in the air for a shorter time than CO2, but it warms much more. Th
 
 So 10 tonnes of methane are 298 tonnes of CO2e over 100 years, or 825 over 20 years. Both are right. They answer different questions.
 
-Many rules name their own value. Some still use 28, from an older IPCC report. So the GWP is a **parameter with a name and a version**, not a number in your code.
+Many rules name their own value. Some still use 28, from an older IPCC report. Then the same 10 tonnes of methane are 280 tonnes of CO2e and not 298, although nothing changed in the plant. So the GWP is a **parameter with a name and a version**, not a number in your code.
 
 ### The sum for a flare
 
-Three things decide the result: how much gas, what's in it, and how well it burns. Date Palm's gas has 85% methane, some heavier gases and 2% CO2. This is the result for 1 million standard cubic feet.
+Three things decide the result: how much gas, what's in it, and how well it burns. Date Palm's gas has 85% methane, some heavier gases and 2% CO2.
+
+"98% or 91%, that's almost the same," says Rohan.
+
+"Look at the part that doesn't burn," says Lisa. "2% or 9%. That's more than four times the methane."
+
+Here is 1 million standard cubic feet of this gas in three cases.
 
 | | Burns with 98% | Burns with 91.1% | No flame |
 |---|---|---|---|
@@ -161,11 +169,17 @@ Always 98%: 2 × 69.5 = 139 tonnes. With the bad hour: 1.98 × 69.5 + 0.02 × 48
 
 ### Two ways to know
 
-**From below:** you count all equipment and multiply with factors. 1,200 valves times a factor, plus 40 pumps, plus the flare. This is cheap and complete on paper. But it doesn't see the valve that leaks 100 times more than the average.
+**From below:** you count all equipment and multiply with factors. 1,200 valves times a factor, plus 40 pumps, plus the flare. This is cheap and complete on paper.
+
+"Did somebody look at our 1,200 valves?" asks Amit.
+
+"At other valves, years ago," says Lisa. "The factor knows the average valve. It has never met ours."
+
+So this way doesn't see the one valve that leaks 100 times more than the average.
 
 **From above:** you measure the whole site, with a drone, an aircraft, sensors at the fence or a satellite. This sees the unknown. But it's often only a short look, and it doesn't always tell which valve it was.
 
-Neither is "the truth". Together they are strong. This is the main idea of **OGMP 2.0**, a partnership led by the UN environment programme. It has five reporting levels.
+Neither is "the truth". Together they are strong. This is the main idea of **OGMP 2.0**, a partnership led by the UN environment programme. It has five reporting levels. Between level 3 and level 4, somebody has to leave the office.
 
 | Level | In simple words |
 |---|---|
@@ -177,7 +191,7 @@ Neither is "the truth". Together they are strong. This is the main idea of **OGM
 
 ### A gap is a finding, not a failure
 
-Last year, Date Palm made this comparison for the first time. The numbers are methane in one year.
+Last year, Date Palm made this comparison for the first time. The numbers are methane in one year, and each step found more.
 
 | Step | Methane |
 |---|---|
@@ -216,6 +230,8 @@ Example: a team finds 40 leaks with 50 kg an hour together. The four largest mak
 > [!IMPORTANT]
 > Rules in this area change often. This section shows the state of 24 December 2026 in simple words. It's not legal advice. Check the current text before you design for it.
 
+The dates in the last column will get old first.
+
 | Rule | What it asks, in short | State |
 |---|---|---|
 | OGMP 2.0 | Voluntary. Better levels over time, up to level 5 | Active |
@@ -224,10 +240,14 @@ Example: a team finds 40 leaks with 50 kg an hour together. The four largest mak
 | US waste emissions charge | A fee for methane above a limit | Delayed to 2034 |
 | US greenhouse gas reporting | Yearly reports of large sites | Still applies. EPA proposed in September 2025 to stop or suspend large parts, not final. Reports for 2025 are now due by 10 March 2027 |
 
-What does this mean for your design? Three things are stable, although the rules move:
+"Which of these dates do I put into the project plan?" asks Amit.
+
+"All of them," says Lisa. "With a pencil."
+
+The dates move, but three things are stable, and your design can trust them:
 
 1. **More measurement** and less trust in general factors.
-2. **Evidence** for each number: who, when, how, with which device.
+2. **Evidence** for each number: who, when, how, with which device. For example, a photo of the burning flare with its time and place.
 3. **The chain of buyers.** For contracts under the EU rule, a gas seller outside the EU will be asked for its data too.
 
 So don't build a system for one form. Build a store of events, measurements and calculations. Each report is then a view on it.
@@ -245,7 +265,7 @@ Two technical points show that it isn't simply "gas backwards":
 
 **Hydrogen** burns without CO2. But today most of it is made from natural gas, and this process emits CO2. It can be made with that CO2 captured, or with clean electricity and water. It leaks easily, and it can make some steels brittle. So its climate effect depends on the whole chain.
 
-This table shows which skills move, and what's new.
+You know most of the left column from earlier chapters. The right column is what you'd have to learn.
 
 | You know this from oil and gas | In CCS and hydrogen | What's new |
 |---|---|---|
@@ -259,7 +279,7 @@ This table shows which skills move, and what's new.
 
 ## The data behind it
 
-An emission number is the end of a chain. If one link is missing, the number can't be defended. These are the main entities.
+An emission number is the end of a chain. If one link is missing, the number can't be defended. The last column shows where the chain usually breaks.
 
 | Entity | What it holds | Typical trap |
 |---|---|---|
@@ -271,7 +291,7 @@ An emission number is the end of a chain. If one link is missing, the number can
 | Calculation run | Inputs, method, result, version | Nobody can repeat last year's number |
 | Evidence | Photo, certificate, log, notification | A link to somebody's laptop |
 
-An event goes through clear states. The diagram shows them for an unlit flare or a plume notification.
+An event, such as an unlit flare or a plume notification, goes through clear states. Look for the arrow that goes back.
 
 ```mermaid
 stateDiagram-v2
@@ -313,7 +333,7 @@ ORDER BY f.source_id, f.hour_utc;
 
 ## Build it
 
-This diagram shows the emissions system for Banyan. It uses the data platform that already exists.
+Banyan's emissions system uses the data platform that already exists. Two boxes matter most. The factor library knows the normal days, and the event service knows the bad ones.
 
 ```mermaid
 flowchart TB
@@ -337,7 +357,7 @@ flowchart TB
 
 ### The calculation
 
-This Python code calculates one flare period. The efficiency isn't fixed. It comes from the flame state.
+In this Python code for one flare period, the efficiency isn't a fixed number. It comes from the flame state.
 
 ```python
 CH4_KG_PER_SCF = 0.01918      # at 60 F and 14.696 psia
@@ -362,7 +382,7 @@ print(flare(hours * rate, efficiency=0.0, **gas))   # {'ch4': 55.8, 'co2': 3.6, 
 
 ### When a message comes from outside
 
-This sequence shows the new way at Banyan. The aim is a first answer within three working days.
+Banyan now wants to send a first answer within three working days. Look at the order: the site comes first, the data second.
 
 ```mermaid
 sequenceDiagram
@@ -382,6 +402,8 @@ sequenceDiagram
 ```
 
 ### Decisions and when the other option is better
+
+One small site needs much less than this.
 
 | Decision | Our choice | The other option is better when |
 |---|---|---|
@@ -414,7 +436,11 @@ Now we can solve the case of 14 October. Lisa's team puts the pieces on one time
 
 The satellite said 3.2 ± 1.1. So its range goes from 2.1 to 4.3 tonnes. The two numbers agree.
 
-**What does the report need?** This table compares the first report with the corrected one for these 19 hours.
+"So the satellite was right," says Amit.
+
+"Yes," says Lisa. "And our report was very tidy."
+
+**What does the report need?** For these 19 hours, the gas is the same in both columns. Only the flame is different.
 
 | | First report, 98% | Corrected, no flame |
 |---|---|---|
@@ -429,11 +455,11 @@ So 19 hours added 1,427 tonnes of CO2e that nobody knew about. The methane was 5
 
 **What changed in the plant.** This is more important than the report. Linda, head of process safety, saw a second problem. A cloud of gas that doesn't burn can also be a danger for people. So the pilot alarm got a higher priority and an automatic way to light the flame again. The long alarm list became a project of its own.
 
-**What still isn't perfect.** The gas analysis was three weeks old, so the methane part could differ by some percent. A second flare has no flame detector yet. And 98% for the normal hours is still an assumption. The team will measure it next year.
+**On Lisa's list for next year.** The gas analysis was three weeks old, so the methane part could differ by some percent. A second flare has no flame detector yet. And 98% for the normal hours stays an assumption until the team measures it.
 
 ## What goes wrong
 
-This table lists mistakes that you see in many emissions projects.
+The first line is the story of 14 October. The others make less noise, so they live longer.
 
 | Mistake | What you see | What to do |
 |---|---|---|

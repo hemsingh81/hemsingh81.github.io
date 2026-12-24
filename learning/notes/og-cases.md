@@ -5,7 +5,9 @@ date: 2026-12-24
 summary: Six invented decisions at Banyan Gulf Energy and three public cases from official reports. For each one you get the facts, choose A, B or C, and then see what happened and what it teaches a software architect.
 ---
 
-This page gives you nine decisions from oil and gas. In six invented ones, you choose first and read the result after. The other three really happened, and official reports explain them. They matter for an architect because each one turns on information: who had it, how old it was, and who trusted it.
+You have ten seconds. Your system must start in nine days, and four small parts are broken. The same four parts sit in a finished system that nobody needs for ten weeks. Do you take them?
+
+Keep your answer in mind, it's case 1. You'll make six decisions like this, each with a wrong answer that sounds good. Then come three cases that really happened, told from the official reports.
 
 ## Learning objectives
 
@@ -21,11 +23,11 @@ After reading this page, you'll be able to:
 
 In most of these cases, nobody was lazy or careless. The wrong option looks sensible, because it saves time or keeps a promise. The better one often starts with a small, boring question: **is this still true?**
 
-Try to answer before you open the solution. Choose a letter and say one reason aloud. If you chose another letter than the team, compare the reasons. Your reason may show a risk that the team didn't see.
+If you chose another letter than the team, compare the reasons. Yours may show a risk that the team didn't see.
 
 ## How to use a case
 
-This diagram shows five steps that work for each case on this page, and also for your own.
+Choose a letter and say one reason aloud. Only then open the solution. These five steps help, also with your own cases.
 
 ```mermaid
 flowchart TB
@@ -38,10 +40,9 @@ flowchart TB
   E -.->|"next case"| A
 ```
 
-- Step 2 is the one that people skip. Most surprises live there.
-- Step 1 keeps you fair. Afterwards, everybody knows what was important.
+Step 2 is the one that people skip. Most surprises live there.
 
-This table shows the nine cases and the chapter that teaches the background.
+Only time for one case? Take the question that you'd like to ask your own team.
 
 | Case | The question | Chapter |
 |---|---|---|
@@ -55,7 +56,7 @@ This table shows the nine cases and the chapter that teaches the background.
 | 8 · Buncefield, 2005 | The level stands still | [Pipelines and terminals](#og-pipelines) |
 | 9 · Colonial Pipeline, 2021 | Can you run by hand? | [Control systems](#og-ot) |
 
-> **Limit:** a case is one example, not a rule. Every site has its own procedures, and qualified people decide about safety and pressure equipment. Use the cases to find good questions.
+> **Limit:** a case gives you questions, not rules. At a real site, its procedures count, and qualified people decide about safety and pressure equipment.
 
 ## Six cases from Banyan
 
@@ -68,6 +69,10 @@ All people, places and numbers in these six cases are invented.
 Amit finds four of the same model on the other side of the plant. They sit in subsystem 77-03, water treatment. 77-03 has had its **mechanical completion certificate** for three weeks. This paper says that it's built and tested as designed. Nobody needs 77-03 for the next ten weeks.
 
 "Perfect," says Amit. "We borrow them."
+
+"You borrow nothing," says the contractor's site manager. "We're paid for finished systems. That one is finished, and I want it to stay finished."
+
+Robert, the completions manager, looks at both. Robert has promised fuel gas in nine days.
 
 **The numbers:**
 
@@ -85,11 +90,11 @@ Amit finds four of the same model on the other side of the plant. They sit in su
 
 **The team chose B.**
 
-A is honest, but it costs 3.6 million credits for a system that nobody needs now.
+A is honest, and the contractor likes it. But it costs 3.6 million credits to protect a system that nobody needs now.
 
-C is the tempting one. It's quick, and nothing is hidden. But then the certificate says "complete", and four instruments are missing. Everybody who trusts the green status, now or in six weeks, is wrong. The next team may put pressure on open connections. By Banyan's own rule, a missing instrument is a punch item of category A, and with an open A item no certificate is allowed.
+C is the tempting one, and nothing seems hidden. But then the certificate says "complete", and four instruments are missing. Everybody who trusts the green status, now or in six weeks, is wrong. The next team may put pressure on open connections. By Banyan's own rule, a missing instrument is a punch item of category A, and with an open A item no certificate is allowed.
 
-With B, both systems tell the truth. The four open connections in 77-03 were closed with tested plugs and got a tag. Robert, the completions manager, signed the loan. The software did four things:
+With B, both systems tell the truth. The four open connections in 77-03 were closed with tested plugs and got a tag. Robert signed the loan. The software did four things:
 
 1. The certificate of 77-03 changed to "suspended", with the reason and the date.
 2. Eight check sheets were opened again, two for each tag.
@@ -98,7 +103,7 @@ With B, both systems tell the truth. The four open connections in 77-03 were clo
 
 **What happened.** An instrument engineer compared the data sheets first. Material and approval for areas with gas were right. But two of the four had the wrong pressure range, so the workshop set and tested them again. The team also searched for the way in for the water, and checked the other transmitters nearby. Fuel gas started on the planned day. The new parts arrived in week seven, and 77-03 got version 2 of its certificate in week eight.
 
-**Not perfect.** The contractor complained, because its number of certificates went down by one. So the rule now says: if the owner borrows, the payment stays. A walk through the site then found three older loans that nobody had written down.
+**What still isn't perfect.** The contractor complained, because its number of certificates went down by one. So the rule now says: if the owner borrows, the payment stays. A walk through the site then found three older loans that nobody had written down.
 
 **Lesson:** a status is a statement about today. If the thing behind it changes, the status must change too, also when it was signed.
 
@@ -120,7 +125,9 @@ Now it's 11:20. The 60 minutes are over. IT has said "fifteen more minutes" for 
 - By this list, 29 jobs are still working, with 58 people
 - One hour of standing still costs 58 working hours
 
-"They've got their papers," says John, the operations director. "Nothing changes in fifteen minutes."
+"They've got their papers," says John, the operations director. "Nothing changes in fifteen minutes. And if we stop, every crew loses its morning."
+
+The IT person on the phone sounds sure this time. Linda looks at the clock.
 
 **You decide.**
 
@@ -130,19 +137,19 @@ Now it's 11:20. The 60 minutes are over. IT has said "fifteen more minutes" for 
 
 <details><summary>What the team chose, and why</summary>
 
-**The team chose A.**
+**40 open permits, not 38.** That was the result of the count, because the team chose A.
 
-B sounds small. But it was the third time for the same fifteen minutes. A limit that moves each time isn't a limit. And a paper copy shows only its own job. It doesn't show a new job next to it.
+"Stop" didn't mean "drop everything and leave". A load on a crane was put down first, and the crews closed the pipes that they had opened. All locks and isolations stayed in place. Then teams walked the areas and counted with radios for 50 minutes.
 
-C is the best of the wrong ones. It uses the prepared paper process. But it starts from a picture that is 80 minutes old, and nobody knows what changed in the last 20 minutes before the fault.
+Two new jobs had started after 10:00. And one job had changed from live to suspended. Its mechanics had left, and a pipe was still open behind a temporary cover. The snapshot showed people at work there.
 
-**What happened.** "Stop" didn't mean "drop everything and leave". A load on a crane was put down first, and the crews closed the pipes that they had opened. All locks and isolations stayed in place. Then teams walked the areas and counted with radios. After 50 minutes they had the real list: **40 open permits, not 38**. Two new jobs had started after 10:00. And one job had changed from live to suspended. Its mechanics had left, and a pipe was still open behind a temporary cover. The snapshot showed people at work there.
+With C, the prepared paper process, they would have started from this wrong picture. It was 80 minutes old. And B? It was the third time for the same fifteen minutes. A paper copy shows only its own job. It doesn't show a new job next to it.
 
 At 12:15, work started again on paper, after a fresh check at each job. That was 55 minutes for 58 people, about 53 hours. The server came back at 13:00, and not at 11:35.
 
 **What they changed.** The system now saves a snapshot after each change of state, not once an hour. The local copy has its own power. And twice a year, Linda's team pulls the plug on purpose.
 
-**Not perfect.** Some mechanics were angry, because the stop "found nothing dangerous". Linda answered with the open pipe. But it was luck that it was quiet there.
+"You stopped us for nothing," said one mechanic at lunch. "For one open pipe," said Linda. "And today it was quiet there. That was luck, not planning."
 
 **Lesson:** decide the limit before the bad day, and then respect it. And a snapshot is history. Someone must look at the present.
 
@@ -162,7 +169,7 @@ The time of the data, not the time of printing. The number of open permits, so t
 
 The vendor's engineer can help from far away, through the access gateway. But the gateway asks for a second factor, a code on the phone. Tonight, the mobile network has a fault. No code arrives.
 
-David, who leads the control systems, has the vendor on the plant's fixed line. "I know the voice," says David. "It's the same engineer as last month."
+David, who leads the control systems, has the vendor on the plant's fixed line. "I know the voice," says David. "It's the same engineer as last month. In 40 minutes we could all sleep again."
 
 **The numbers:**
 
@@ -180,17 +187,17 @@ David, who leads the control systems, has the vendor on the plant's fixed line. 
 
 **The team chose C.**
 
-A is what many good engineers would do. It has a time limit, a watcher and a recording. But look at the picture from outside. It's night, it's urgent, the second factor "doesn't work", and somebody asks for an exception. An attacker would build exactly this scene.
+A is what many good engineers would do. It has a time limit, a watcher and a recording. But look at it from outside. It's night, it's urgent, the second factor "doesn't work", and somebody asks for an exception. An attacker would build exactly this scene.
 
-A known voice is no proof any more, because voices can be copied. And Sanjay, the security engineer, found one more thing. The switch in the gateway wasn't for one vendor. It was for all of them.
+A known voice is no proof any more, because voices can be copied. And Sanjay, the security engineer, asked one more question on the phone. "Which switch do you mean, David? This one isn't for one vendor. It's for all of them."
 
 B protects the rule and forgets the plant. Hours on one generator are a real risk too.
 
-**What happened.** The control room first prepared for the worst case, a stop of the second generator. David called the vendor back on the number in the contract. It was the right person. The technician didn't work alone, and touched nothing without a yes from the control room. The technician read 22 values aloud and sent two log files through the file check in the buffer network. At 05:50 the cause was clear: a broken temperature sensor. The day shift replaced it with a permit, and the generator ran at 09:30.
+**The rest of the night.** The control room first prepared for the worst case, a stop of the second generator. David called the vendor back on the number in the contract. It was the right person. The technician didn't work alone, and touched nothing without a yes from the control room. The technician read 22 values aloud and sent two log files through the file check in the buffer network. One value was written down wrongly, and this cost 25 minutes. At 05:50 the cause was clear: a broken temperature sensor. The day shift replaced it with a permit, and the generator ran at 09:30.
 
 **What they changed.** The vendor's named engineers now have hardware keys as a second factor. These work without a mobile network. Two more keys, for Banyan's own people on call, lie in a sealed box in the control room. Sanjay tests this way every three months. For steps that need a change in the controller, a change request is needed also at night.
 
-**Not perfect.** The technician wrote down one value wrongly, and this cost 25 minutes. Now there's a form with the 22 values, their units and their normal range.
+And there's now a form with the 22 values, their units and their normal range.
 
 **Lesson:** the emergency way is a part of the design. If you don't build and test it, somebody will invent one at 02:40.
 
@@ -213,6 +220,8 @@ Amit looks at the contract. "All wells at Heron have the same owners with the sa
 
 "Right," says Sarah, the hydrocarbon accountant.
 
+Mary, the production manager, has other plans for the test separator this week. "Give me one good reason to change them," says Mary.
+
 **You decide.**
 
 - **A.** Let the factor do its job. The total is right, and the partners get the right shares.
@@ -221,11 +230,11 @@ Amit looks at the contract. "All wells at Heron have the same owners with the sa
 
 <details><summary>What the team chose, and why</summary>
 
-**The team chose B.**
+If you chose A, you were right about the money. That's what makes A dangerous. Allocation has a second user: Mary's engineers decide with these numbers which well to repair. With A, the loss disappears into all 14 wells, and nobody acts.
 
-A is correct for the money, and that makes it dangerous. Allocation has a second user. Mary's engineers decide with these numbers which well to repair. With A, the loss disappears into all 14 wells, and nobody acts. C finds the answer too, but perhaps only on day 14.
+So **the team chose B**. C finds the answer too, but perhaps only on day 14.
 
-**What happened.** Sarah first checked the simple things: the open hours of each well and the typed values. They were right. Three wells had an unusual trend. On the second day, the test of Heron 9 showed the reason.
+**What happened.** Sarah first checked the simple things: the open hours of each well and the typed values. They were right. Three wells had an unusual trend, so Mary gave up the plan. On the second day, the test of Heron 9 showed the reason.
 
 | Heron 9 | Old test | New test |
 |---|---|---|
@@ -239,7 +248,7 @@ With option A, Heron 9 would still show 2,400 × 0.88 = 2,112 barrels a day. The
 
 The engineers now let Heron 9 flow less. This made room in the water treatment for other wells, and brought back about 400 barrels a day.
 
-**Not perfect.** Real life is rarely so clean. The numbers of this story fit exactly, because it's a story. Often two wells change a little, and the meter too. That's why "provisional" stayed on the days until all three tests were done.
+**Don't expect it so clean.** The numbers fit exactly, because it's a story. In real life, two wells often change a little, and the meter too. That's why "provisional" stayed on the days until all three tests were done.
 
 **Lesson:** one number can be right for one user and wrong for another. Before you say "it doesn't matter", ask who else reads it.
 
@@ -275,15 +284,15 @@ John has promised the date of the restart to the national grid. "Fourteen months
 | B. Lower pressure for four years | 8% × 120 × 1,460 days = 14,016 |
 | C. Extra stop of nine days next year | 9 × 120 = 1,080 |
 
-C is the tempting one, because the promise to the grid stays. It even has regular checks. But the speed of 0.5 mm is only an average of six years. Nobody knew *why* the wall got thinner. If the speed has grown, 1.2 years can be much less. An unknown cause makes each forecast weak.
+C is the tempting one, because the promise to the grid stays. It even has regular checks. But the speed of 0.5 mm is only an average of six years. Nobody knew *why* the wall got thinner. If the speed has grown, 1.2 years can be much less.
 
 B is safer than C, and it can be a good bridge for some months if parts are missing. But lower pressure is a formal change: new calculation, safety valves set lower, approval. And the five years come from the same uncertain speed. A common rule says: measure again after half of the remaining life at the latest. That's 2.5 years, long before the next shutdown.
 
-**What happened.** On day 13, John called the grid operator with a new date and one clear reason. The repair took six days, not five, with a pressure test at the end. So the loss was 720. During the work, the team found the cause: a broken plate at the inlet sent the gas stream directly against the wall. With B or C, the plate would have stayed broken for a year or longer.
+**The call.** On day 13, John called the grid operator with a new date and one clear reason. The repair took six days, not five, with a pressure test at the end. So the loss was 720. During the work, the team found the cause: a broken plate at the inlet sent the gas stream directly against the wall. With B or C, the plate would have stayed broken for a year or longer.
 
 **What it means for software.** The old measurement existed, but its position was only described as "north side". The first new measurement was 40 cm away from it, and it looked healthy. So now each point has a drawing, a photo and a number on the steel.
 
-**Not perfect.** The grid operator asked for compensation, and the talks took months.
+**What John would do differently.** The grid operator asked for compensation, and the talks took months. "I'd choose A again," says John. "But I'd never again promise a date before the vessel is open."
 
 **Lesson:** a remaining life is a sum with an assumption inside. Ask for the cause before you trust the speed.
 
@@ -313,6 +322,10 @@ Nikhil has built an AI reader. It finds the values and shows how sure it is.
 
 Of the 12 wrong values, five had a confidence above 0.95. Reading everything by hand takes about three hours for each wellbore.
 
+"94%, on scans from paper!" says Nikhil. "Let it run tonight, and you have your list tomorrow."
+
+Emma wants that list. But it also says which wells are safely closed.
+
 **You decide.**
 
 - **A.** Load each value with a confidence above 0.95, and let people check the rest.
@@ -323,7 +336,7 @@ Of the 12 wrong values, five had a confidence above 0.95. Reading everything by 
 
 **The team chose C.**
 
-A is the standard answer in many AI projects. But the model is sometimes very sure and wrong. Five of 12 errors would pass without a look, and some of them would be barrier values. B feels safe. It costs 251 × 3 = 753 hours, almost 19 weeks for one person. And tired people make mistakes too.
+A is the standard answer in many AI projects. But five of 12 errors would pass without a look, and some of them would be barrier values. The model is sometimes very sure and wrong. B feels safe. It costs 251 × 3 = 753 hours, almost 19 weeks for one person. And tired people make mistakes too.
 
 The effort for C is small, because the reader shows the page for each value. A check takes about four minutes. The person also looks if the page belongs to this wellbore, and if a newer report exists.
 
@@ -333,7 +346,7 @@ The effort for C is small, because the reader shows the page for each value. A c
 
 **What happened.** The check needed 97 hours, because some scans were hard to read. Of the 1,004 barrier values, 119 were wrong. That's 11.9%, very near to the test. Nine of them were feet that the reader took for metres. For two closed wells, no file proved the depth of the plug. That was the most important result, and no accuracy number had promised it. Emma opened a review for both.
 
-**Not perfect.** In the unchecked rest, probably 3 to 4% of the values are wrong, if the test was typical. An old file can be wrong too. They carry the mark "read by AI, not checked", and no safety decision may use them.
+**What Emma still worries about.** In the unchecked rest, probably 3 to 4% of the values are wrong, if the test was typical. An old file can be wrong too. They carry the mark "read by AI, not checked", and no safety decision may use them.
 
 **Lesson:** don't ask "how good is the model?" Ask "what happens when this value is wrong?" Then spend the time of your people there.
 
@@ -360,7 +373,7 @@ Both pipes should have shown the same pressure. On the rig, an explanation for t
 
 Both reports look at the conditions too. The Commission found no standard procedure for this test, not in the rules and not in the two companies. People had no formal training in it either. According to the CSB, BP's written instructions reached the crew only on the same afternoon.
 
-The next diagram shows the logic of the barriers in simple form.
+Follow the dotted arrows. They show how one test, wrongly believed, took away a second barrier.
 
 ```mermaid
 flowchart TB
@@ -389,7 +402,7 @@ It shows both values, side by side, and the state "not proved". It must not show
 
 **What happened.** On the night of 10 December 2005, petrol flowed through a pipeline into Tank 912 at the Buncefield oil depot in the UK. The tank overflowed. A cloud of vapour formed and exploded in the early morning. **Nobody died, but more than 40 people were injured.** The fire reached more than 20 tanks, and polluted liquid got into the groundwater.
 
-This time line comes from the report of the authorities that supervise such sites.
+The authorities that supervise such sites wrote this time line in their report. Between the second and the third row lie about two and a half hours.
 
 | Time | What happened |
 |---|---|
@@ -430,9 +443,9 @@ assert level_is_suspicious([9000] * 20, 0) is False     # nothing flows in
 
 ### Case 9: Colonial Pipeline, can you run by hand?
 
-**What happened.** On 7 May 2021, Colonial Pipeline found ransomware in its office IT. This is software that locks data and asks for money. The company stopped its whole pipeline system of about 5,500 miles, so that the attack couldn't reach the control systems. The way in, an old remote access, is described in [the chapter on control systems](#og-ot). Here we look at the other half: getting back to work.
+**What happened.** On 7 May 2021, Colonial Pipeline found ransomware in its office IT. This software locks data and asks for money. The company stopped its whole pipeline system of about 5,500 miles, so that the attack couldn't reach the control systems. [The chapter on control systems](#og-ot) describes the way in. Here we look at the way back.
 
-**The way back.** The head of the company told the US Senate that the backups were good, but going through them still took days. The team also discussed running the pipeline by hand. They did this for small parts. For the whole system, it seemed quicker to repair the IT. The Senate also heard that people with experience in manual operation are getting older and retire.
+**Restarting.** The head of the company told the US Senate that the backups were good, but going through them still took days. The team also discussed running the pipeline by hand. They did this for small parts. For the whole system, it seemed quicker to repair the IT. The Senate also heard that people with experience in manual operation are getting older and retire.
 
 According to the US pipeline safety agency PHMSA, the first parts started again on 9 May. The full system followed on 12 May. Some other official pages name 12 May as the beginning of the restart.
 
@@ -460,7 +473,7 @@ Nothing yet. First, spend one morning on a drill at one site. Switch off the scr
 
 ## What the nine cases share
 
-This table puts the cases side by side. The third column is a question that you can use in your next design review.
+In each case, something looked fine. Cover the third column and look for the question yourself. Then take one of them into your next design review.
 
 | Case | What looked fine | The question that helps |
 |---|---|---|
@@ -476,7 +489,7 @@ This table puts the cases side by side. The third column is a question that you 
 
 ### A case sheet that you can copy
 
-Use one page for each case from your own work. This one is filled in for case 2.
+One page for each case from your own work is enough. Here is case 2.
 
 ```text
 CASE SHEET (one page)

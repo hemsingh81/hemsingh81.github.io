@@ -5,7 +5,9 @@ date: 2026-12-24
 summary: How plants keep old equipment healthy. Work orders, criticality, spare parts, corrosion and remaining life, planned shutdowns, reliability numbers, and why a good failure prediction is worth nothing when nobody can act on it.
 ---
 
-This page shows how a plant decides what to repair, when, and with which parts. It matters because "predictive maintenance" is the most common AI idea in this industry. Most of these projects don't fail at the model. They fail at the step after it: the part, the people and the free day.
+"The pump is fine today," says James, the maintenance manager. "That's the problem with pumps. They're all fine until the day when they aren't."
+
+After this page, you can decide what to repair, when, and with which parts. You can also tell a prediction that helps James from one that only looks clever.
 
 ## Learning objectives
 
@@ -86,7 +88,7 @@ Software often mixes them. Then a model learns from the history of a pump that i
 
 ### The life of a work order
 
-This diagram shows the usual way, with simple names. Your maintenance system has other words for the same steps.
+Follow one job from the notice to the end, and look for the box where it can sit for months. Your maintenance system has other words for the same steps.
 
 ```mermaid
 stateDiagram-v2
@@ -106,11 +108,11 @@ stateDiagram-v2
 
 - **Planning and scheduling are two jobs.** Planning says *what and how*. Scheduling says *when and who*.
 - "Done" means that the pump runs. "Closed" means that somebody wrote what was broken. The second step is the one that people skip, and it's the one that your model needs.
-- Before work starts, there is a [permit](#og-safety), and the isolation is proved.
+- Before work starts, there is a [permit](#og-safety), and the isolation is proved. Long before that, many jobs get old in the box "Waiting". Nobody works in that box, so nobody complains there.
 
 ### Who comes first? Criticality
 
-Not all equipment is equal. Banyan sorts by one question: what happens when it fails? This table shows the classes.
+Not all equipment is equal. Banyan sorts by one question: what happens when it fails? The answer gives the class, and the class decides how much care it gets.
 
 | Class | If it fails | Example | Treatment |
 |---|---|---|---|
@@ -121,6 +123,12 @@ Not all equipment is equal. Banyan sorts by one question: what happens when it f
 "Repair it when it breaks" is a right decision for class C. If a team wants to predict everything, ask them about the lamp.
 
 ### Five ways to maintain
+
+"So my models replace all this?" asks Nikhil.
+
+"They're one row of five," says James. "You don't need a forecast for the lamp. And a relief valve gives you no curve at all. It sits still for years, and one day it must open. So you test it."
+
+Read the last column first. Each way has its own weak point.
 
 | Way | How you decide | Good when | Weak when |
 |---|---|---|---|
@@ -136,7 +144,9 @@ The last row is easy to forget. A standby pump that never runs can be broken for
 
 Many failures give a sign first: more vibration, warmer oil, small metal parts in the oil. The time between the first clear sign and the failure is often called the **P-F interval**. This time is all you have.
 
-**Warning time − time to act = your margin.** Time to act means: find the reason, plan, get the part, get the permit and repair. If the margin is below zero, the best model in the world only tells you the date of the problem.
+**Warning time − time to act = your margin.** Time to act means: find the reason, plan, get the part, get the permit and repair.
+
+Say the first sign comes 40 days before the failure, and you need 22 days to act. The margin is 18 days, and everybody sleeps well. Now the part alone takes 60 days. The margin is below zero, and the best model in the world only tells you the date of the problem.
 
 ## Numbers for reliability
 
@@ -151,7 +161,7 @@ Take one pump over a year of 8,760 hours. It failed three times. The repairs too
 
 Now add the real life of P-118B: six weeks of waiting for a part. That's 1,008 hours more. Availability falls to (8,760 − 1,128) ÷ 8,760 = **87.1%**. The hands of the mechanics needed only 40 hours for each repair. The part needed six weeks.
 
-So ask for each MTTR: does it include waiting? Many reports show only the active repair time. Then the biggest loss is invisible. The standard ISO 14224 gives common words for equipment, failures and times, so that people compare the same thing.
+So ask for each MTTR: does it include waiting? Many reports show only the active repair time, and the biggest loss is invisible. The standard ISO 14224 gives common words for equipment, failures and times, so that people compare the same thing.
 
 ### Two pumps are not two chances
 
@@ -171,13 +181,13 @@ There can be more failures, each with a shorter repair. Or the report counts onl
 
 A list of 900 open jobs says little. Hours say more. Date Palm and Lagoon together have 5,400 hours of ready work. 30 mechanics work 40 hours a week, and about 75% of it is time for planned jobs. So 30 × 40 × 0.75 = 900 hours a week, and the backlog is 5,400 ÷ 900 = **6 weeks**.
 
-Is that bad? Not by itself. No backlog means too many people or unreported work. What matters is the trend, and the age of the class A jobs. Show **overdue safety-critical work** on its own line. An average hides it.
+Is that bad? Not by itself. No backlog at all means too many people, or work that nobody reports. What matters is the trend, and the age of the class A jobs. Show **overdue safety-critical work** on its own line. An average hides it.
 
 ## Integrity: keeping the pressure inside
 
 Steel gets thinner. Acid water, salt air, sand and CO2 eat it from inside or outside. One nasty kind sits under the insulation, where nobody sees it.
 
-Inspectors measure the wall with ultrasound at fixed points, again and again. This table shows one point on a gas line at Lagoon.
+Inspectors measure the wall with ultrasound at fixed points, again and again. Here is one point on a gas line at Lagoon, over 12 years.
 
 | Year | Wall |
 |---|---|
@@ -186,7 +196,13 @@ Inspectors measure the wall with ultrasound at fixed points, again and again. Th
 | 2026 | 9.6 mm |
 | Smallest allowed wall | 7.2 mm |
 
-How long can this pipe stay? You need the speed of the loss.
+How long can this pipe stay? Rohan is quick. "It lost 3 millimetres in 12 years. That's 0.25 a year. So we have more than nine years."
+
+"And in the last two years?" asks James.
+
+Rohan looks again. "0.6 millimetres. That's 0.30 a year. It got faster."
+
+"Then which speed do you trust?" Here is the full sum:
 
 1. **Long-term rate:** (12.6 − 9.6) ÷ 12 years = 0.25 mm a year.
 2. **Short-term rate:** (10.2 − 9.6) ÷ 2 years = 0.30 mm a year.
@@ -194,9 +210,9 @@ How long can this pipe stay? You need the speed of the loss.
 4. **Remaining life:** (9.6 − 7.2) ÷ 0.30 = **8 years**.
 5. A common rule: measure again after at most half of it, so in **4 years**. Codes also set a highest interval.
 
-The loss became faster. That's a question for an engineer: did the gas change, or the temperature? A program can calculate the 8 years. It doesn't know why.
+Why did it get faster? That's a question for an engineer: did the gas change, or the temperature? A program can calculate the 8 years. It doesn't know why.
 
-**Risk-based inspection** decides where to look first. For each part, you combine two things: how likely is a failure, and how bad is it? This small table shows the idea.
+**Risk-based inspection** decides where to look first. For each part, you combine two things: how likely is a failure, and how bad is it? For example, a water pipe behind the store and a gas pipe near the control room lose the same metal. They don't get the same number of visits.
 
 | | Small result | Big result |
 |---|---|---|
@@ -213,7 +229,7 @@ Three traps in thickness data:
 
 ## Turnarounds: the big planned stop
 
-Some work is only possible when the plant is empty and cold. So every few years, a plant stops for a **turnaround**, also called shutdown. Lagoon stops for 28 days next year. In this time, more people are on site than in the rest of the year, and each day without gas costs money.
+Some work is only possible when the plant is empty and cold. So every few years, a plant stops for a **turnaround**, also called shutdown. Lagoon stops for 28 days next year. Then more people are on site than in the rest of the year, and each day without gas costs money.
 
 A turnaround is a project with one hard rule: the date is fixed long before. These are the usual steps:
 
@@ -224,7 +240,7 @@ A turnaround is a project with one hard rule: the date is fixed long before. The
 5. Find surprises. Behind a cover, the damage is often bigger than expected. So plan hours for it.
 6. Close, test, start again. This is a small [completions project](#og-completions) with its own check sheets.
 
-Lagoon's list had 1,420 jobs at the freeze. In the next months, people asked for 118 more. That's 8.3%. James accepted 41 and moved 77 to normal weeks. The question was always the same: "What happens if we wait until the next stop?"
+Lagoon's list had 1,420 jobs at the freeze. In the next months, people asked for 118 more. That's 8.3%. James accepted 41 and moved 77 to normal weeks. The question was always the same: "What happens if we wait until the next stop?" For new paint in the canteen, the answer was: nothing.
 
 ### The critical path
 
@@ -240,7 +256,7 @@ In the first case, not later: 2 days are less than 5 days of float. If the float
 
 ## The data behind it
 
-Maintenance data is old, important and written by tired people. This table shows the main entities.
+Maintenance data is old, important and written by tired people. The last column shows where it goes wrong.
 
 | Entity | Holds | Watch out for |
 |---|---|---|
@@ -285,7 +301,7 @@ C-04                     40           23
 
 ## Build it
 
-This diagram shows the way from the sensor to the closed job, and back to the model.
+Follow the data from the sensor down to the repair. Then find the one arrow that goes back up.
 
 ```mermaid
 flowchart TB
@@ -311,7 +327,7 @@ Use a model when many signals matter together, or when the limit moves with the 
 
 ### How good must a model be?
 
-Nikhil's first version ran for a year on old data of 320 pumps. This table shows the result.
+Nikhil's first version ran on one year of old data from 320 pumps. Which row would you show to James?
 
 | | Number |
 |---|---|
@@ -324,7 +340,15 @@ Nikhil's first version ran for a year on old data of 320 pumps. This table shows
 - **Recall:** 18 ÷ 24 = 75% of the failures had a warning.
 - **Useful recall:** 11 ÷ 24 = **46%**. Only here, part and people were possible before the failure.
 
-The third number is the one for the business. You can improve it in two ways: a longer warning, or a shorter way to act. The second one is often cheaper. A bearing on the shelf needs no better algorithm.
+"75%!" says Nikhil. "We saw three of four failures."
+
+"And in how many could I still do something?" asks James.
+
+"Eleven of 24."
+
+"Then that's my number. The rest is an exact report about a broken pump."
+
+You can improve James's number in two ways: a longer warning, or a shorter way to act. The second one is often cheaper. A bearing on the shelf needs no better algorithm.
 
 Is 30% precision bad? A check takes 6 hours. 42 warnings without damage cost 252 hours in a year. For a class A pump, that's fine. For a fan with a standby, it isn't. So the limit depends on the class, and people from the plant set it. How to build a fair test set is in [golden datasets](#llmops-golden-datasets).
 
@@ -347,6 +371,8 @@ def next_step(days_left_low, days_needed, has_standby):
 For P-118A, the margin is 10 − 74 = −64 days, and the standby is out. So the last line is right. The values 14 and 0 come from James, not from the code team. Store them as settings, by class.
 
 ### Decisions and when the other option is better
+
+None of these answers is right for every plant. So read the right column too.
 
 | Decision | Good default | The other option is better when |
 |---|---|---|
@@ -390,9 +416,11 @@ Nikhil gets applause. Then Nikhil does something smart and asks the store keeper
 
 So the next project isn't a better model. It's a count of critical parts each month, a scanner at the door for the night, and a "time to act" next to each warning.
 
-**What still isn't perfect.** Between day 8 and day 16, B ran without a standby. Bay Refinery had no part until the normal order came on day 70. Nobody knows yet why both pumps had the same damage. The first idea is the alignment after a repair of the base. And John now asks the model about everything, also about the lamp in the store.
+**What James doesn't celebrate yet.** Between day 8 and day 16, B ran without a standby. Bay Refinery had no part until the normal order came on day 70. Nobody knows yet why both pumps had the same damage. The first idea is the alignment after a repair of the base. And John now asks the model about everything, also about the lamp in the store.
 
 ## What goes wrong
+
+The first two rows come straight from the story. The others belong to the same kind of Monday.
 
 | Mistake | What you see | What to do |
 |---|---|---|

@@ -1,31 +1,35 @@
 LabFilm.kit("og-cases", `
 # og-cases | 👒 | Leave the price tag / on Grandma's hat
 @title 👒 ✂️
-- I bought a hat for Grandma. I take the scissors, to cut off the price tag. Stop! {shake 2}
+- A new hat for Grandma. Quick, cut off the price tag! Stop. What if she doesn't like it? {shake 2}
+@scene site | Amit, senior developer ; Robert, completions manager
+Robert: Four sensors are dead. There's water inside. {table 💧🎛️}
+Amit: I found four of the same kind, over there. That part is finished, and nobody needs it now.
+Robert: Finished, tested and signed. {sign ✅ Signed: complete}
+Amit: Perfect. We borrow them! {look robert}
+@time Day 2 🔧 Borrowed | Day 9 🔥 Start | +Day 49 📦 New parts
+- In nine days, the plant needs its fuel gas. {hot 2}
+- New sensors need 49 days. {show 3} {shake 3}
+- Borrowing takes two. It's so tempting! {hot 1} {sign Each late day: 90,000 credits}
 @stall
-r: At a gas plant, four sensors were dead. The same ones sat in a finished system. {sign Four sensors missing}
-j: Take those! Nobody needs them now.
-r: Maybe. But first, I ask three small questions. {sign ❓❓❓ Three questions}
-p: I ask one too, before a guest pays tomorrow: will I see him again? {table 🥛🪙}
-@place 🤕 Who gets hurt? | 👀 Who notices? | ↩️ Take it back?
-- Let's try them with the hat. Who gets hurt if it's ugly? Nobody! {ok 1}
-- Who would notice? Grandma, in one second. {ok 2} {bubble 2 Too small!}
-- Can I take it back? Yes, with the price tag on. So I buy it. {ok 3}
-@compare 👒 The hat | 🎂 The cake
-- The hat was easy. A mistake is seen at once, and it can go back. {left Seen at once} {left Can go back}
-- Next, a cake. One child at the party gets ill from nuts. And there's no label. {right A child gets ill} {right No label}
-@decide The party starts in an hour | 🎂
-- Now you. The seller says: I think there are no nuts. What do you do?
-A Buy it, he should know = He only thinks so. You'd notice too late. C is better: buy one you can check.
-B Buy it, and warn everybody = That's kind, but children eat fast. C is better: buy one you can check.
-C* Buy one with a label = Good choice! You can read it. An ill child isn't a hat.
-@map a 👀 Known > b ❓ Assumed > c ✋ Decide
-- Use this for the nine cases too. First, what do people really know? {hot a}
-- Then, what do they only assume? Many skip this step, and the surprises live there. {hot b} {b>c no nuts?}
-- The price: you need a minute, and sometimes you lose the quick way. {rule Who gets hurt? Who would notice? | And can we take it back?}
-@lesson 👒 | Who gets hurt? Who would notice? | Can we take it back? | The price tag stays on the hat
-r: Ask who gets hurt, and who would notice.
-j: And can we take it back? Now I'll try the four sensors!
-p: Grandma loves her hat. She wears it every day, with the price tag! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: Take them! They come back anyway.
+p: Like Grandma's hat. It can go back, if the price tag is still on. {table 👒🏷️}
+r: And what's the price tag of a borrowed sensor? {sign 🏷️❓}
+@decide May we borrow four sensors? | 🎛️
+- Now you. What do you do with the signed paper?
+A Touch nothing, it's signed = That's honest, but the start is 40 days late. B is better: an open loan.
+B* Borrow, and pause the paper = Good choice! Now both parts of the plant tell the truth.
+C Borrow, and leave it green = Then green says complete, with four holes. B is better: an open loan.
+@map a 📄 Certificate > b 🕳️ Four holes ; c 📒 Loan > b
+- The certificate isn't complete now. So it says: suspended. {no a} {sign Suspended}
+- And the loan has an owner. No pressure here before the four are back! {hot c} {c>b owner}
+@scene site | Robert, completions manager ; Amit, senior developer
+Amit: Fuel gas started on the planned day! {sign 🔥 On time}
+Robert: And in our walk, we found three older loans. Nobody had written them down. {num 3 | older loans, without a note}
+Amit: Three hats without a price tag. {rule If the thing changes, | its status changes too.}
+@lesson 👒 | Green is a promise about today. | Write down what must go back. | The price tag stays on the hat
+r: Green must be true today, not three weeks ago.
+j: And a loan needs a note and an owner.
+p: Grandma loves her hat. She wears it with the price tag! {hop thing}
+- On the page, eight more cases wait. Decide first, then open the answer.
 `);

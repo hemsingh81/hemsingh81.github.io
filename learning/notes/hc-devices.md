@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How care works when the patient is at home and the measurement comes from a machine. Video visits, home monitoring, bedside alarms, medical device rules, device security, and an alarm design that lets nurses work.
 ---
 
-This page shows how measurements travel from a patient to a nurse, and what can go wrong on the way. It matters for architects, because a small technical fault, such as a message that is sent twice, becomes a phone that rings at night.
+Take your phone and count the messages since this morning. How many of them really needed you? Now imagine that each one is about a patient, and you're the nurse. After this page, you can plan the way from a device at home to a person who acts, and say how many calls that person can take.
 
 ## Learning objectives
 
@@ -22,7 +22,7 @@ After reading this page, you'll be able to:
 
 A connected device doesn't care for anybody. A person does. So the first question is not "how do we collect the data?" but "**who looks at it, when, and what may they do?**" If nobody can answer, more data only makes more noise.
 
-The second question is about rules. Software that only moves and shows data is treated differently from software that raises an alarm. In many countries, the second kind can be a **medical device**, and then other duties apply to the company that makes it.
+The second question is about rules. Software that only moves and shows data is treated differently from software that raises an alarm. In many countries, the second kind can be a **medical device**, with other duties for its maker.
 
 ## The story
 
@@ -56,7 +56,7 @@ Amit looks at Arjun. Arjun looks at the list of 412 lines and has no answer.
 
 ## Words you need
 
-This table explains the terms of this page in one line each.
+If you read only two lines, take *alarm fatigue* and *intended use*. The rest of the page stands on them.
 
 | Word | Simple meaning |
 |---|---|
@@ -75,7 +75,7 @@ This table explains the terms of this page in one line each.
 
 ## Four ways to care from a distance
 
-The word "telehealth" covers very different services. This table shows who is where and who watches. The last column is the one that architects forget.
+Four very different services share the name "telehealth". Read the last column first. It's the one that architects forget.
 
 | Service | Where is the patient? | How often is data seen? | Who watches? |
 |---|---|---|---|
@@ -90,10 +90,10 @@ So tell the patient the truth at the start, in simple words: "Our team reads you
 
 ### What a good video visit needs
 
-A video visit is a clinic visit with one part missing: you can't touch the patient. The video is the easy part. These points cause the real problems:
+In a video visit, you can't touch the patient. But the video is the easy part. These points cause the real problems:
 
 1. **Identity.** Ask for name and birth date, as in the clinic. A family often shares one phone.
-2. **Place.** Ask where the patient is right now. If there's an emergency, help must go to that address. In the US, the place also matters for the clinician's licence.
+2. **Place.** Ask where the patient is right now. Perhaps it's a car park two towns away, and the record shows the home address. In an emergency, help must go to the right place. In the US, the place also matters for the clinician's licence.
 3. **Fallback.** If the picture fails, change to a phone call. Store the number before the visit.
 4. **Access.** Plan interpreters, captions and big text. Offer a phone or clinic visit to people without a good connection.
 5. **Record.** The visit needs the same order, note and code as a visit in the room.
@@ -102,7 +102,7 @@ In the US, the public programme Medicare pays for many telehealth visits at home
 
 ### Home monitoring is a service, not a gadget
 
-This diagram shows the whole loop. The device is only one step.
+The device is only one step in this loop. Count how many of the others need a person.
 
 ```mermaid
 flowchart TB
@@ -117,9 +117,11 @@ flowchart TB
 
 - The order needs an **end date**. Without it, devices stay in cupboards and still send errors.
 - Limits belong to one patient. A single limit for all patients makes many useless alarms.
-- If step F doesn't exist, don't build step D.
+- If nobody has time to call or visit, don't build the platform.
 
-In the US, billing depends on data too. For Medicare, one code needs values from at least 16 days in a 30-day period. Since 2026, a second code covers 2 to 15 days. Only one of them can be billed for a period. Check the rule each year. So "days with a value" becomes a number with money behind it, and it needs the patient's own time zone.
+In the US, billing depends on data too. For Medicare, one code needs values from at least 16 days in a 30-day period. Since 2026, a second code covers 2 to 15 days. Only one of them can be billed for a period. Check the rule each year.
+
+So each day with a value is worth money, and it must be the patient's day. For example, 23:30 in Raju's kitchen is already tomorrow on a server that runs on UTC.
 
 > **Mini-challenge:** in one 30-day period, 231 of the 300 patients sent values on 16 days or more, and 48 on 2 to 15 days. How many patients can't be billed with either code, and what would you do first?
 
@@ -131,11 +133,11 @@ In the US, billing depends on data too. For Medicare, one code needs values from
 
 ## Alarms: count them before you design them
 
-An alarm asks a person to stop their work and look. Each one costs attention, and attention is limited.
+An alarm takes a person away from other work. Nobody has endless attention to give.
 
-A review in the American Journal of Critical Care looked at 30 years of studies. In most of them, only 5 to 13 percent of monitor alarms were clinically relevant. Other authors give shares of 80 to 99 percent for alarms that are false or don't matter. The studies count in different ways, so use these numbers only as a direction.
+A review in the American Journal of Critical Care looked at 30 years of studies. In most of them, only 5 to 13 percent of monitor alarms were clinically relevant. Other authors give shares of 80 to 99 percent for alarms that are false or don't matter. The studies count differently, so take the numbers only as a direction.
 
-Arjun and Emma sort the 412 alarms of the first night. The table shows the result.
+Arjun and Emma sort the 412 alarms of the first night into five heaps. The smallest heap is the reason why the programme exists.
 
 | Reason | Alarms | What it really is |
 |---|---|---|
@@ -148,11 +150,19 @@ Arjun and Emma sort the 412 alarms of the first night. The table shows the resul
 
 Now the maths. 12 ÷ 412 is about **3%** useful alarms. If each alarm takes only 2 minutes, the night needs 412 × 2 = 824 minutes, or 13.7 hours. The shift has 8 hours. So the design was impossible before the first patient joined.
 
-The first three rows are 348 alarms, or 84%. **None of them needs a medical decision.** They need better software. Amit's idea of a higher limit would not have helped with them.
+The first three rows are 348 alarms, or 84%. **None of them needs a medical decision.** They need better software. Amit's higher limit would change nothing here.
 
 ### Four levels in place of one bell
 
-A good design gives each kind of message its own path. This table is the one that Emma's team agreed on.
+"So we switch off the small ones," says Rohan.
+
+"Which ones are small?" asks Emma. "An empty battery is small for me at night. For Raju it means that nobody sees the next value."
+
+"Then the question isn't how loud it is. The question is who gets it."
+
+Emma pushes the pen across the table. "Write that down."
+
+So each kind of message gets its own path. Read the third column: most alarms don't disappear, they only get another address.
 
 | Level | Example | Where it goes | Who acts |
 |---|---|---|---|
@@ -165,17 +175,17 @@ Three more rules make this work:
 
 - **Every "call now" has an owner and a clock.** If nobody confirms in 5 minutes, a second person gets it.
 - **Silence is also a signal.** If the app asks for a second measurement and none comes, a timer must make a task.
-- **Every alarm gets an answer:** useful, not useful, technical. Without this, you can't improve the rule.
+- **Every alarm gets an answer:** useful, not useful, technical. Without this, you can't improve the rule. Emma wants one tap for it, because nobody fills in a form at three in the morning.
 
-> **Limit:** fewer alarms are not automatically safer. You can reach zero alarms by switching them off. Always look at both numbers together: how many alarms were useful, and how many important events had no alarm.
+> **Limit:** fewer alarms are not automatically safer. You can reach zero by switching them off. Always look at two numbers: useful alarms, and important events without an alarm.
 
 ## When does your app become a medical device?
 
 Jennifer's question is the most expensive one in this chapter. The answer starts with the **intended use**: the sentence that says what the product is for.
 
-A widely used definition of **software as a medical device** comes from a group of regulators, the IMDRF. In simple words: software for a medical purpose, which does this without being part of a hardware device. Software *inside* a pump or a monitor is a part of that device, and the same kind of care applies.
+A widely used definition of **software as a medical device** comes from a group of regulators, the IMDRF. In simple words: software for a medical purpose, which does this without being part of a hardware device. Software *inside* a pump or a monitor is a part of that device.
 
-This table shows examples from the US view. It helps you to start the talk. It's not legal advice.
+Compare the second row with the third. That step is small in code and large in law. This is the US view, not legal advice.
 
 | Your software ... | Direction in the US | Why |
 |---|---|---|
@@ -186,13 +196,15 @@ This table shows examples from the US view. It helps you to start the talk. It's
 | measures a finding on a medical image | Device | It analyses an image for diagnosis |
 | shows a doctor a guideline with its reasons | May be outside, if all conditions are met | See the decision support part in [AI in care](#hc-ai) |
 
-So moving a value is one thing, and ringing a bell is another. Amit's team went from the first to the second without noticing it.
+"It was one *if*," says Amit. "One line of code."
+
+"Before that line, you moved values," says Jennifer. "After it, you rang a bell."
 
 ### Risk classes in simple words
 
 More possible harm means more proof. The US uses classes I, II and III. The EU uses I, IIa, IIb and III. In the EU, software that helps with decisions about diagnosis or treatment is generally class IIa or higher. A change of these EU rules was under discussion in 2026, so check the current text.
 
-The IMDRF idea helps to think. Ask two questions: how serious is the patient's situation, and how much does the decision depend on the software?
+The IMDRF idea asks two questions. How serious is the patient's situation, and how much does the decision depend on the software? For example, a program that chooses the treatment in a critical situation is in category IV.
 
 | Situation | Software treats or diagnoses | Software drives the next step | Software only informs |
 |---|---|---|---|
@@ -200,7 +212,7 @@ The IMDRF idea helps to think. Ask two questions: how serious is the patient's s
 | Serious | III | II | I |
 | Not serious | II | I | I |
 
-These are categories for thinking and talking. They are not the legal classes of a country.
+These categories help you to think. They aren't the legal classes of a country.
 
 ### Standards that an architect should know
 
@@ -208,11 +220,11 @@ Device makers use these names often:
 
 - **ISO 13485**: the quality system of the maker. Since February 2026, the US quality rule refers directly to it.
 - **ISO 14971**: risk management. You list hazards, estimate how bad and how likely the harm is, reduce the risk, and check what is left.
-- **IEC 62304**: the life cycle of medical software. Each software part gets a safety class A, B or C. Class C means that death or serious injury is possible, so it needs the most proof. A new edition is in work.
+- **IEC 62304**: the life cycle of medical software. Each software part gets a safety class A, B or C. Class C means that death or serious injury is possible, so it needs the most proof. The page with the help texts is probably class A. A new edition is in work.
 - **IEC 62366-1**: usability. Can real users work safely with it under stress?
 - **IEC 60601-1-8**: alarms on medical electrical equipment, with high, medium and low priority.
 
-You can use agile work with these standards. You still need requirements, risk controls, tests and releases that point to each other. Good traceability in your normal tools covers a large part of it.
+Agile work is possible with them. You still need requirements, risk controls, tests and releases that point to each other. For example, the ticket for the 15-minute rule links to its risk, its test and its release.
 
 > **Mini-challenge:** the marketing team wants to change one sentence on the web page. Old: "Keep a diary of your values." New: "We warn you before your blood pressure becomes dangerous." The code stays the same. Does anything change?
 
@@ -224,7 +236,7 @@ Yes, possibly everything. The new sentence is a medical promise, so the intended
 
 ## Old devices in the hospital network
 
-A hospital has thousands of connected things: monitors, pumps, scanners, lab machines, beds. James, who leads imaging and lab IT, had a list with 6,300 devices. A passive scan of the network found 7,940. So 1,640 devices were unknown to the people who must protect them.
+A hospital has thousands of connected things: monitors, pumps, scanners, lab machines, beds. James, who leads imaging and lab IT, had a list with 6,300 devices. A passive scan of the network found 7,940. "That can't be right," said James, and ran it again. It was right. 1,640 devices were unknown to the people who must protect them. One of them was a coffee machine.
 
 Why are they hard to protect?
 
@@ -233,7 +245,7 @@ Why are they hard to protect?
 - You can't scan them like a laptop. An active scan can disturb some old devices.
 - You can't just switch one off, because a patient may be connected to it.
 
-These steps help, in this order:
+The order of these steps matters, because you can't separate a device that you don't know:
 
 1. **Know what you have.** Use passive discovery and connect it with the maintenance system. Each device needs an owner.
 2. **Separate.** A pump talks to its server and to nothing else. Block the internet, mail and office computers.
@@ -241,16 +253,16 @@ These steps help, in this order:
 4. **Ask before you buy.** Ask for the maker's security form (MDS2), a list of software parts (SBOM), the end date of support and a plan for updates.
 5. **Plan the failure.** What does the nurse do when this device must leave the network today? Write it down and practise it.
 
-US law now asks makers of new connected devices for a plan for weaknesses and for a software list. FDA described this in its guidance of February 2026. This helps with new devices. The old ones remain your work.
+US law now asks makers of new connected devices for a plan for weaknesses and for a software list. FDA described this in its guidance of February 2026. The old ones remain your work.
 
 > [!CAUTION]
 > Never start with "block everything" on a clinical network. First watch the traffic, then write the rules, then test them with the clinical engineers on one unit.
 
-The idea behind steps 2 and 3 is the same as in [zero trust](#sec-zero-trust): don't trust a device only because it stands inside the building.
+Steps 2 and 3 follow the idea of [zero trust](#sec-zero-trust): standing inside the building is no reason for trust.
 
 ## The data behind it
 
-A reading looks simple: a number and a time. You also need who, which device, when, how, and how sure. This diagram shows the main entities.
+A reading looks simple: a number and a time. Then somebody asks whose number it was. Look for the box that connects a patient with a device.
 
 ```mermaid
 erDiagram
@@ -267,7 +279,7 @@ erDiagram
 - A reading points to the device. The patient comes from the assignment at the moment of measuring.
 - An alarm has its own life: raised, seen, accepted, closed, with a reason.
 
-**Trap 1: the device goes to the next patient.** Shyam returns the device, and Asha gets it two days later. The phone in Shyam's drawer still has three old values and sends them now. If you use the *current* owner, Shyam's values land in Asha's record. This query uses the time of the measurement.
+**Trap 1: the device goes to the next patient.** Shyam returns the device, and Asha gets it two days later. The phone in Shyam's drawer still has three old values and sends them now. With the *current* owner, they land in Asha's record. This query uses the time of the measurement.
 
 ```sql
 SELECT r.reading_id, a.patient_id
@@ -281,13 +293,13 @@ JOIN device_assignment a
 
 **Trap 2: three different times.** Store the time of measuring, the time of arrival, and the time when a person saw it. Trends use the first one. Delays use the difference.
 
-**Trap 3: the device clock is wrong.** At each contact, compare the device clock with the server clock. An example: the device says 13:12, and the server says 19:12. The device is 6 hours behind. A value with the device time 07:05 was really measured at 13:05. Keep the original time and the correction, and don't overwrite.
+**Trap 3: the device clock is wrong.** Compare it with the server clock at each contact. For example, the device says 13:12, and the server says 19:12. So a value from 07:05 was really measured at 13:05. Keep the original time and the correction.
 
 **Trap 4: a gap is not a zero.** "No value", "device not worn", "battery empty" and "value 0" are four different facts. Draw a gap in the chart as a gap. A line across it invents data.
 
-**Trap 5: a different way to measure.** A cuff on the arm and an estimate from a watch are not the same. Keep the method and the device type next to the value.
+**Trap 5: a different way to measure.** A cuff on the arm and an estimate from a watch are not the same. Without the method next to the value, the chart jumps on the day when Geeta buys a watch.
 
-In FHIR, the modern exchange format for health data, a value is an `Observation` and the machine is a `Device`. This is a shortened, invented example. It uses pulse to keep it short.
+In FHIR, the modern exchange format for health data, a value is an `Observation` and the machine is a `Device`. This shortened, invented example uses pulse.
 
 ```json
 {
@@ -306,7 +318,11 @@ In FHIR, the modern exchange format for health data, a value is an `Observation`
 
 ## Build it
 
-The design separates two jobs. The first job is transport: receive, clean, store, show. The second job is the medical rule that rings a bell. After the talk with Jennifer, the second job moved to a vendor product that is made and cleared for this purpose.
+"Can't we just repair our alarm code?" asks Amit. "It's nearly ready."
+
+"You can," says Jennifer. "Then your company is probably a maker of medical devices. With a quality system, a risk file and an audit. For one *if*."
+
+Amit closes the laptop. The design now separates two jobs. Transport stays with the team: receive, clean, store, show. The medical rule that rings a bell moves to a vendor product, made and cleared for this purpose.
 
 ```mermaid
 flowchart TB
@@ -326,9 +342,9 @@ flowchart TB
 - The edge server keeps working when the line to the cloud is cut. **Alarms at the bed never depend on the cloud.**
 - The record doesn't get every second of data. Many hospitals store one value per interval, checked by a nurse.
 
-Why not send everything to the record? Do the sum. One signal with 250 values a second, at 2 bytes each, makes 43 MB a day. For 60 beds with 4 signals each, it's about 10 GB a day. A platform can store this, but no nurse can read it.
+"Why don't we send everything to the record?" asks Rohan. Arjun does the sum. One signal with 250 values a second, at 2 bytes each, makes 43 MB a day. For 60 beds with 4 signals each, it's about 10 GB a day. A platform can store this, but no nurse can read it.
 
-These are the main decisions.
+The last column says when Lantern Valley's choice would be wrong.
 
 | Decision | Lantern Valley's choice | The other option is better when ... |
 |---|---|---|
@@ -337,7 +353,7 @@ These are the main decisions.
 | Device types | Three supported models | Research needs many types, and somebody can check quality |
 | Patient's own phone | Allowed, with a loan phone for others | The app needs fixed settings, for example no battery saving |
 
-This short Python program shows the cleaning and the order of the questions. The team uses it to replay stored readings and to compare the result with the vendor product. The limit is an invented number. A real rule also needs a lower limit.
+The order of the questions matters: double message, symptom, clock. The team replays stored readings with this program and compares the result with the vendor product. The limit is an invented number. A real rule also needs a lower limit.
 
 ```python
 from dataclasses import dataclass
@@ -392,13 +408,13 @@ assert decide(Reading("a5", t, t, 100, symptom=True), seen, None, 120) == "CALL_
 
 ## A worked example
 
-Arjun's team needs five weeks for the change. Until then, a second nurse helps at night. Here is what they do and what they measure.
+Arjun's team needs five weeks for the change. Until then, a second nurse helps at night.
 
 **Step 1: repair the technical faults.** The app now gives each reading a fixed number. The entry point answers at once, and the double messages end. Late values don't ring as new ones. The "no data" rule waits three days and goes to the device team.
 
 **Step 2: decide who owns the medical rule.** Dr Sarah and Emma write the rule for each patient group. The vendor product runs it. Jennifer writes one page with the intended use, the owner of the limits and the date of the next review.
 
-**Step 3: replay before switching.** They replay the stored readings of 28 nights with the old and the new rules. Two nurses and Dr Sarah had marked 120 events in these nights where a call in the same night was right.
+**Step 3: replay before switching.** They replay the stored readings of 28 nights with the old and the new rules. Two nurses and Dr Sarah had marked 120 events where a call in the same night was right. Look at the third row. The old rules win it.
 
 | Measure, 28 nights | Old rules | New rules |
 |---|---|---|
@@ -411,13 +427,13 @@ The new rules find 97.5% of the important events (117 ÷ 120). On paper, the old
 
 **Step 4: look at the three missed ones.** In all three cases, the app asked for a second measurement and none came. So the values waited for the morning list. Now a timer makes a call when no second value arrives in 15 minutes. With this change, a new replay finds all 120. It also adds 9 calls, so there are 149 alarms, or 5.3 a night. Useful: 120 ÷ 149, about 81%.
 
-**What happened.** The new version started with 50 patients, then with all 300. In the first four weeks, the night phone rang about five times a night. Raju now sleeps, and sent a friendly message about it.
+**What happened.** The new version started with 50 patients, then with all 300. In the first four weeks, the night phone rang about five times a night. Raju now sleeps, and sent a friendly message about it. At ten in the morning.
 
-**What still isn't perfect.** The replay uses the same 28 nights that helped to find the rule, so the real result will be a little worse. 21 patients send almost nothing. And the 1,640 unknown devices in the hospital have owners for only two thirds of them. The team tracks each of these three points in the monthly safety meeting.
+**What still isn't perfect.** The replay uses the same 28 nights that helped to find the rule, so real life will be a little worse. 21 patients send almost nothing. And only two thirds of the 1,640 unknown devices have an owner now. All three points are on the list of the monthly safety meeting.
 
 ## What goes wrong
 
-This table lists common mistakes.
+Most of these mistakes look harmless at first. The fifth one looks like a normal ticket.
 
 | Mistake | What you see | What to do |
 |---|---|---|
@@ -436,19 +452,19 @@ This table lists common mistakes.
 
 > "I start with the people, not with the device. Who looks at the values, at what time, and what may they do? Then I design four paths: call now, today, technical and only store. For the data, I need a fixed message number, the time of measuring, the time of arrival and the assignment of the device to the patient. The phone keeps data when there is no network. I'd keep the medical alarm rule in a regulated product, because an alarm is usually a device function. Before go-live I replay old data and count two things: useful alarms and missed events. Then I start with a small group."
 
-Put your own example here: a system where you reduced alarms or messages, and how you checked that nothing important was lost.
+Put your own example here: a system where you reduced alarms, and how you checked that nothing important was lost.
 
 **2. "When does software become a medical device?"**
 
 > "It depends on the intended use, so on what we say it's for. Moving, storing and showing data is usually fine in the US. When the software raises alarms, analyses an image or tells somebody what the diagnosis is, it's probably a device. The EU has its own rule for software, and many decision tools are class two a or higher there. I don't decide this alone. I write one clear sentence about the purpose and ask a regulatory specialist early. It changes the plan, the team and the documents. I also watch marketing texts, because one new promise can change the answer."
 
-Put your own example here: a feature that you changed or stopped because of a rule, or a time when you asked a specialist early.
+Put your own example here: a feature that you changed or stopped because of a rule.
 
 **3. "How do you secure devices that you can't patch?"**
 
 > "First I need to know them, so I use passive discovery and give each device an owner. Then I put them into small network zones. A pump talks to its server and to nothing else. Vendors get remote access with a personal account, a second factor and a time window, and we record it. When we buy new devices, I ask for the list of software parts and the end of support. And I plan with nurses what happens if we must disconnect a device today. I never block traffic blindly, because a patient may be connected to it."
 
-Put your own example here: an old system that you protected from outside because you couldn't change it.
+Put your own example here: an old system that you protected without changing it.
 
 ## Check your understanding
 
@@ -488,7 +504,7 @@ Showing data is usually no device function in the US. Sorting patients by urgenc
 
 <details><summary>Answer</summary>
 
-The network can fail. An alarm must work near the patient without outside help. The cloud is good for trends, reports and learning.
+The network can fail. An alarm must work near the patient without outside help.
 
 </details>
 

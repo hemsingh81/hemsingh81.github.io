@@ -2,30 +2,38 @@ LabFilm.kit("og-maintenance", `
 # og-maintenance | 🚂 | Train in ten minutes, / station in an hour
 @title 🚂 📱
 - Your train leaves in ten minutes, says the phone. It's right! But the station is an hour away. {hop 2}
+@scene plant | Nikhil, AI models ; James, maintenance manager ; Rohan, junior developer
+- An oil field. A computer model watches a big pump. {sign 📈 It shakes more and more}
+Nikhil: Our first real warning! One part will fail in about 21 days. {sign ⏳ About 21 days}
+Rohan: Then we repair it, and use the second pump.
+James: The second pump is open. It waits for a part.
+Rohan: Which part?
+James: The same one. {look james}
+@scene desk | Kavita, staff engineer ; James, maintenance manager ; Nikhil, AI models
+Kavita: But the system says: one is in the store! {sign 🖥️ In stock: 1}
+- They walk over. Under the label is a very clean, empty place. {sign 🏷️❌ Nothing there}
+- Somebody took it at night, and wrote nothing down.
+James: And a new one takes ten weeks. {look james}
+@bars Now count the days | We have = 21 = 21 days | +The new part needs = 70 = 70 days
+- The pump gives us 21 days, perhaps only ten. {hot 1}
+- The part needs 70. {show 2}
+- The warning was right. And it was too late. {rule How many days do we have? | How many days do we need?}
 @stall
-r: A computer model watched a big oil pump. It said: one part will fail in about 21 days. {sign ⏳ About 21 days}
-j: Super! Repair it, and use the second pump.
-r: The second pump was already open. It was waiting for the same part. {sign Two pumps, no part}
+j: Then the model must warn earlier!
 p: My list says: one bag of sugar. But what does the shelf say? {table 📋🥄}
-@place 🖥️ In the system | 🗄️ On the shelf
-- The system said: one part is here. {hot 1} {bubble 1 Stock: 1}
-- But somebody took it at night, a year ago, and wrote nothing down. {no 2} {bubble 2 Empty!}
-- A new part takes ten weeks. The warning was right, and it didn't help. {num 70 | days for the part, only 21 left}
+r: They counted 200 parts. For 23 of them, the list was wrong. {sign 23 of 200 were wrong}
 @decide The part takes ten weeks | ⚙️
-- Now you. The pump may fail in 21 days, or even in 10. What do you do?
+- Now you. The pump may fail in 21 days. What do you do?
 A Build a better model = Then you know the exact day, and the shelf is still empty. C is better: find a part.
 B Order one, and wait = It comes on day 70. That's too late. C is better: find a part nearby.
-C* Borrow one from another plant = Good choice! It came on day 4. An engineer checked that it's really the same.
-@map a 📦 Part > b 🔧 Pump B > c ⚙️ Pump A
-- They repaired the open pump first. On day 8, it took over. {a>b day 4} {ok b}
-- Only then they stopped the sick one. The part inside was really damaged. {b>c day 9} {hot c}
-@compare 🧠 A better model | 📦 A fuller shelf
-- A better model warns you earlier. That's slow and hard work. {left Warns earlier} {left Slow, hard work}
-- Parts on the shelf cost money, and somebody must count them. But you can act. {right Costs money} {right You can act}
-- So compare two numbers. {rule How many days do we have? | How many days do we need?}
+C* Borrow one from another plant = Good choice! An engineer checks that it's really the same.
+@time Day 4 📦 Borrowed | +Day 8 ✅ Pump two | +Day 9 🔧 Pump one
+- The part comes on day 4. It goes into the open pump, not into the sick one. {hot 1}
+- On day 8, this pump takes over. Only then they open the sick one. {show 2 3} {hot 3}
+- The part was really damaged! And the plant that helped? No spare part until day 70. {sign 📦 No spare until day 70}
 @lesson 🚂 | How many days do we need? | Is the part really on the shelf? | Right warning, missed train
 r: First ask how long it takes to act.
 j: Then go and look at the shelf.
 p: The phone was right. I still waved to the train! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, you find out why they didn't repair the sick pump first.
 `);

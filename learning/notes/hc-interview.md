@@ -5,7 +5,9 @@ date: 2026-12-24
 summary: Forty questions that a hospital group, a payer or a health software company can ask a solution architect. Each has a spoken answer in simple English, a place for your own example and the weak answer to avoid.
 ---
 
-This page prepares you for an interview about health care systems. The people in the room may be a CIO, a doctor, a privacy officer and a head of claims. Each of them listens for something else, so the answers here speak to all four.
+The door closes, and four people look at you: a CIO, a doctor, a privacy officer and a head of claims. One of them asks the first question. All four listen, and each waits for another word: the budget, the patient, the data, the money. You have about one minute.
+
+After this page, you can use that minute. You'll have 40 answers that speak to all four, and honest words for what you haven't done yet.
 
 ## Learning objectives
 
@@ -19,7 +21,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-A health care interviewer wants to know three things. Do you understand the work? Do you know where software can hurt people? And will you say "I don't know" at the right moment? Technical knowledge comes after that.
+A health care interviewer wants to know three things. Do you understand the work? Do you know where software can hurt people? And will you say "I don't know" at the right moment? Technical knowledge comes after that. For example, a perfect talk about FHIR doesn't help you if you never say the word "patient".
 
 The questions here are not the ones at the end of the chapters. Practise both. About a third are "what would you do" situations: an incident, a conflict, an estimate. There's no perfect answer to them. The interviewer looks at the **order** of your steps.
 
@@ -33,7 +35,7 @@ The answers describe a way of working, not a story about you. Where you see [you
 4. Leave out names of clients and patients. "A large hospital group" is enough.
 5. Say it again in 60 to 90 seconds.
 
-This diagram shows an order that works for most answers.
+Most good answers walk down this diagram. Most nervous answers begin at box 3.
 
 ```mermaid
 flowchart TB
@@ -57,7 +59,7 @@ More on this group: [Who is who in health care](#hc-system)
 
 ### Q1. You come from another industry. Why should a hospital trust you?
 
-It's a fair question, and I'd answer it openly. I bring things that work everywhere: integration, data quality, security and safe releases. What I don't bring is clinical judgement, and I won't pretend that I do. So I need a clinical partner in the project from the first week, somebody who can say no to me.
+Trust me with the things that work the same way everywhere: integration, data quality, security and safe releases. Please don't trust me with clinical judgement. I don't have it, and I won't pretend that I do. So I need a clinical partner in the project from the first week, somebody who can say no to me.
 
 I'd also show how I learn. I ask to follow a nurse for a full shift, and I ask the billing team to show me five real cases. Then I repeat in my own words what I understood, so that they can correct me. From my earlier work, the closest case is [your example]. I'd say what was similar and what was different.
 
@@ -77,7 +79,7 @@ A first talk that taught me something was [your example].
 
 ### Q3. Our new programme keeps patients out of hospital, and the finance director is against it. What is going on?
 
-Probably both sides are right. If the hospital is paid for each stay, then every stay that you avoid is lost income. The doctors see healthier patients. The finance director sees empty beds with fixed costs.
+Probably both sides are right. If the hospital is paid for each stay, then every stay that you avoid is lost income. A hundred patients who stay healthy at home are a hundred bills that nobody writes. The doctors see healthier patients. The finance director sees empty beds with fixed costs.
 
 So I'd put three numbers on one page. How much income goes away? How much cost really goes away, not only on paper? And what do the free beds bring, if other patients are waiting?
 
@@ -91,7 +93,7 @@ A case where a good idea lost money for one side was [your example].
 
 My first answer is always: use what the record system has. It knows the patient, the user, the rights and the audit. One more screen with one more login costs nurses time on every shift.
 
-I'd build next to it in three cases. The function goes across several record systems or partners. The hospital needs it to be different, and it changes often. Or the vendor really can't do it, and we've tested that, not only heard it.
+I'd build next to it in three cases. The function goes across several record systems or partners, for example one view of free beds in four hospitals. The hospital needs it to be different, and it changes often. Or the vendor really can't do it, and we've tested that, not only heard it.
 
 Then I connect it through standard interfaces and open it from the record, with the patient already chosen. I'd also write down who runs it in five years. A small app without an owner becomes a risk.
 
@@ -105,9 +107,9 @@ More on this group: [One patient's way through the hospital](#hc-journey), [the 
 
 ### Q5. Two hospital groups become one. How do you bring the patient records together?
 
-I wouldn't start with moving data. First I'd build a shared patient index, so that both sides can see: this person has a record over there. Doctors get value from that early, and nothing is mixed yet.
+I'd link the records first and merge them much later. The first step is a shared patient index, so that both sides can see: this person has a record over there. Doctors get value from that early, and nothing is mixed yet.
 
-Then comes matching. An example: if 40,000 people are in both groups and 15% of these pairs are unclear, 6,000 pairs need a person. At 4 minutes each, that's 400 hours. I'd plan this work and not hide it.
+Then comes matching. An example: if 40,000 people are in both groups and 15% of these pairs are unclear, 6,000 pairs need a person. At 4 minutes each, that's 400 hours. That's ten weeks for one person, so I'd put it in the plan and not hide it.
 
 Each link keeps its source, so we can take it back. Clinical lists, such as allergies and medicines, are never merged silently. A clinician or pharmacist checks them, usually at the next visit. Only after that would I talk about one system.
 
@@ -157,9 +159,9 @@ More on this group: [HL7, FHIR and the interface engine](#hc-interop)
 
 ### Q9. Explain FHIR to our head nurse in one minute. Can you?
 
-I'd say: "Today, your systems send each other short messages, like printed slips. Each system knows only the slips it was made for. FHIR is a common way to ask a question. An app can say: show me the allergies of this patient. If the app has permission, any system that speaks FHIR can answer in the same form."
+Yes. I'd say: "Today, your systems send each other short messages, like printed slips. Each system knows only the slips it was made for. FHIR is a common way to ask a question. An app can say: show me the allergies of this patient. If the app has permission, any system that speaks FHIR can answer in the same form."
 
-"What does it change for you? You type less twice, and a new app can be connected faster. What doesn't it change? If nobody wrote the allergy down, FHIR can't know it. And if two hospitals use different words for the same test, somebody must still translate."
+"What does it change for you? You type fewer things twice, and a new app can be connected faster. What doesn't it change? If nobody wrote the allergy down, FHIR can't know it. And if two hospitals use different words for the same test, somebody must still translate."
 
 Then I'd stop and ask which data the nurse types twice today. That's more useful than my explanation. When I had to explain something technical to non-technical people, I did it like [your example].
 
@@ -167,7 +169,7 @@ Then I'd stop and ask which data the nurse types twice today. That's more useful
 
 ### Q10. We need 20 interfaces. How long will it take?
 
-I can give a first range today, and a better one after two weeks. I'd sort them into three sizes. An example: 8 simple ones with 6 days each, 8 medium ones with 12 days, and 4 difficult ones with 25 days. That's 48 + 96 + 100 = 244 days of work. With a reserve of 25% for bad data and partners, it's about 305.
+About 300 days of work, as a first guess. In two weeks, you get a better number from me. For the guess, I sort them into three sizes. An example: 8 simple ones with 6 days each, 8 medium ones with 12 days, and 4 difficult ones with 25 days. That's 48 + 96 + 100 = 244 days of work. With a reserve of 25% for bad data and partners, it's about 305.
 
 But the calendar is decided by other people. Each interface needs a partner who sends test messages, answers questions and gives us a time slot. So I'd ask for ten real sample messages for each one before I promise anything. I'd also build one from start to end first, including tests and monitoring, and correct the plan with that number. Where I learned this was [your example].
 
@@ -175,7 +177,7 @@ But the calendar is decided by other people. Each interface needs a partner who 
 
 ### Q11. A vendor says "we are fully FHIR compliant". What do you ask?
 
-I'd be friendly and ask for details, because the sentence alone says little. Which version, R4 or something else? Which resources, and which profiles, for example US Core? Which searches work? Can we only read, or also write? How do apps sign in, and which scopes exist?
+I ask: "What exactly can we read and write, and in which version?" I ask it in a friendly voice, because the sentence alone says little. Is it R4 or something else? Which resources, and which profiles, for example US Core? Which searches work? How do apps sign in, and which scopes exist?
 
 Then the practical questions. Is there a test system with invented patients that we can use this week? How do you tell us about changes, and how long do old versions stay? Are there limits on the number of calls, or extra costs? I'd read the capability statement, the page where a server says what it can do, and try three real requests. An hour of testing is better than ten slides.
 
@@ -185,7 +187,7 @@ A time when I had to check a vendor's promise was [your example].
 
 ### Q12. How do you replace an interface engine when the hospital never sleeps?
 
-Not in one night. I'd move one interface after the other, with the old and the new engine next to each other. First comes the inventory: which interfaces are alive, who owns them, and which have hidden logic inside? Some of them can often be switched off, and that's the cheapest work.
+Not in one night. I'd move one interface after the other, with the old and the new engine next to each other. It's like changing the wheels while the train is moving, so I change one wheel at a time. First comes the inventory: which interfaces are alive, who owns them, and which have hidden logic inside? Some of them can often be switched off, and that's the cheapest work.
 
 For each route, the new engine first runs silently. It gets the same messages, and we compare its output with the old one. Differences are explained or repaired. Then we switch one route at a quiet hour, with the ward informed and a way back in minutes.
 
@@ -197,9 +199,9 @@ I'd plan this like [your example], a change under running traffic.
 
 ### Q13. A payer asks for the data of 50,000 members. How do you deliver it?
 
-Before the technology, I'd ask why. Which purpose, which data, which period, and is it allowed for each member? The answer can make the export much smaller. Our privacy officer must agree in writing.
+As a bulk export, and only with the data that the purpose needs. So my first question isn't technical. What do they need it for, which data, which period, and is it allowed for each member? The answer can make the export much smaller. Our privacy officer must agree in writing.
 
-For the delivery I'd do a small sum. If each member has 200 entries, that's 10 million entries. With 50 on each page, a normal search needs 200,000 requests, and this hurts the live system. So I'd use a bulk export: we start it, the server prepares files, and the payer downloads them with a short-lived access.
+For the delivery I'd do a small sum. If each member has 200 entries, that's 10 million entries. With 50 on each page, a normal search needs 200,000 requests, and this hurts the live system. With a bulk export, the server prepares files instead, and the payer downloads them with a short-lived access.
 
 It runs from a copy and not from the live record. After the first full load, we send only changes, also the corrected and deleted entries. I'd check the numbers on both sides after each run.
 
@@ -209,7 +211,7 @@ My nearest experience is [your example].
 
 ### Q14. Our FHIR API is slow, and the record vendor says your app is the problem. How do you react?
 
-I'd say: "Perhaps they're right. Let's look together." Then I bring facts. For one slow request, I show the time in our app, on the network and in the server. I look at our own mistakes first. Do we ask for each result in its own call? Do we load everything and show ten lines? Do we ask again every ten seconds?
+I'd say: "Perhaps they're right. Let's look together." Then I bring facts, not feelings. For one slow request, I show the time in our app, on the network and in the server. I look at our own mistakes first. Do we ask for each result in its own call? Do we load everything and show ten lines? Do we ask again every ten seconds?
 
 If our side is clean, I send the vendor three exact requests with times and numbers, so that they can repeat them. No long story, no blame. Meanwhile the clinic needs help today. We can ask for fewer fields, load the first page only, or keep a short-lived copy with a clear time on the screen. It must never look newer than it is.
 
@@ -221,7 +223,7 @@ A case with two parties and one problem was [your example].
 
 It's normal, and the design must live with it. A sender that gets no answer sends again. That's better than losing a result. So each message needs a fixed number. Then the receiver can say: "I know this one already", without doing the work twice. Some systems give a new number when they send again, so I'd also compare the order number and the result.
 
-The order is harder. A preliminary result must not replace a final one that came earlier. So I'd compare the status and the result time from the lab, not the time of arrival.
+The order is harder. For example, the final result arrives at 10:02, and the preliminary one at 10:05. The late one must not replace the final one. So I'd compare the status and the result time from the lab, not the time of arrival.
 
 A corrected value makes a new version, and people who saw the old one get a note. I'd test exactly these cases: twice, late, and corrected before the first one arrived. Then the head of the lab can see on a page how often it happens.
 
@@ -231,9 +233,9 @@ I solved something similar in [your example].
 
 ### Q16. Our hospital doesn't want to share data with a rival clinic. "It is our data." What do you say?
 
-I'd first listen to the reason. Perhaps there's a real one: an open security question, a missing agreement or a bad experience. Then I'd say it clearly. The patient needs the information to travel, and in the US there are rules against blocking health information.
+I'd say: "It's about a patient, and this patient goes to both of you." The information has to travel with the patient, and in the US there are rules against blocking it. Then I'd ask for the reason. Perhaps there's a real one: an open security question, a missing agreement or a bad experience.
 
-Hospitals, health networks and makers of certified software are covered. Competition isn't one of the accepted reasons. There are exceptions, for example for privacy, security or to prevent harm, and each has its own conditions. We write down why one fits.
+These rules cover hospitals, health networks and makers of certified software. Competition isn't one of the accepted reasons. There are exceptions, for example for privacy, security or to prevent harm, and each has its own conditions. We write down why one fits.
 
 So I'd suggest a small meeting with the legal team and the privacy officer. We sort the request: what must we share, what may we refuse, and why? Technically, we can limit access to patients of that clinic. The decision isn't mine. But I'd not build a quiet delay into the system. A talk of this kind was [your example].
 
@@ -245,7 +247,9 @@ More on this group: [Labs and imaging](#hc-labs-imaging) and [medicines and deci
 
 ### Q17. How do you find out if your software could harm a patient?
 
-I'd do it with clinical people, early, and in a simple form. We walk through the process step by step and ask: what if this value is wrong, late, missing or shown for the wrong patient? Each answer becomes a line in a hazard log. It says what can happen, how bad it is, how likely it is, and what we do about it.
+I walk through the process with clinical people, early, and at each step we ask one question. What if this value is wrong, late, missing or shown for the wrong patient? For example, a result comes at 07:12, and the doctor who ordered it went home at seven.
+
+Each answer becomes a line in a hazard log. It says what can happen, how bad it is, how likely it is, and what we do about it.
 
 The best measures are built in. The patient's name stays on every screen, units are fixed, and an unknown value looks different from "none". A training slide is the weakest measure. Before each release, we look at the open lines again, and one clinical person with the right to stop it signs. I can prepare this work, but I can't judge the harm alone.
 
@@ -265,7 +269,9 @@ What I learned about this comes from [your example].
 
 ### Q19. Two weeks before go-live, a nurse finds a serious problem. The date is public. What now?
 
-I'd treat it first as a gift. Then I look at the case myself, with the nurse, on the real screen. Two questions decide the next step. Can it harm a patient? And can people see it when it happens? If it can do harm and nobody would notice, we don't go live with it.
+First we find out if it can hurt somebody, and only then we talk about the date. I look at the case myself, with the nurse, on the real screen. I also say thank you, because in three weeks the same thing would be an incident.
+
+Two questions decide the next step. Can it harm a patient? And can people see it when it happens? If it can do harm and nobody would notice, we don't go live with it.
 
 I'd write one page for the steering group with three choices. We repair it, test it again and keep the date. We go live without this part. Or we move the date. Each choice has its risk and its cost.
 
@@ -305,9 +311,9 @@ More on this group: [Telehealth and connected devices](#hc-devices) and [going l
 
 ### Q22. Everything is down. What do you bring back first?
 
-I wouldn't decide this on that day. The order must be agreed before, with doctors and nurses, and practised. The rule is clinical need, not technical beauty. The question for each function is: how long can care go on safely with paper?
+First comes what people on the wards need to see: who's here, allergies, medicines, last results. But I wouldn't decide the order on that day. It must be agreed before, with doctors and nurses, and practised. The question for each function is: how long can care go on safely with paper?
 
-Typically, people first need to see: who's here, allergies, medicines, last results. So a read-only copy that works without the main system is worth a lot. Then come orders, lab and pharmacy.
+That's why a read-only copy that works without the main system is worth a lot. After it come orders, lab and pharmacy.
 
 Billing and reports can wait longer, but not forever, because money and deadlines run too. There's a technical order as well: network, sign-in, patient identity and the interface engine stand below everything. Both orders must fit together, and only a real exercise shows if they do. After an attack, nothing comes back before security says that it's clean.
 
@@ -327,7 +333,7 @@ I'd compare it with [your example], a planned stop with many people.
 
 ### Q24. How much data do 200 monitored beds produce, and what do you keep?
 
-Let me calculate it. I assume one signal with 250 values a second and 2 bytes for each value. That's 500 bytes a second, or about 43 MB a day. With 4 signals and 200 beds, it's 800 times 43 MB, so roughly 35 GB a day, or 12 to 13 TB a year.
+Roughly 35 GB a day, and I'd keep most of it only for some days. Let me show the sum. I assume one signal with 250 values a second and 2 bytes for each value. That's 500 bytes a second, or about 43 MB a day. With 4 signals and 200 beds, it's 800 times 43 MB, so the 35 GB, or 12 to 13 TB a year.
 
 The storage isn't the problem. The question is who needs it. The bedside monitor needs every value now, and its alarms must work without us. The record needs one checked value for each interval.
 
@@ -339,7 +345,7 @@ A similar sum helped in [your example].
 
 ### Q25. Patients say that the home device shows other values than the clinic. What do you check?
 
-I take it seriously, and I don't start with "user error". First, a nurse must look at the patients: does anybody need care now? Then I sort the cases. Is it one patient, one device model or everybody since a date?
+First the patients, then the data. A nurse checks: does anybody need care now? Then I sort the cases, and I don't start with "user error". Is it one patient, one device model or everybody since a date?
 
 For the data, I check simple things. Is the unit the same? Is the value linked to the right patient, or did the device belong to somebody else last month? Is the clock right, and do we compare values from the same hour? Was it an app update?
 
@@ -357,7 +363,7 @@ More on this group: [Privacy, consent and security](#hc-privacy)
 
 I'd say: "HIPAA is a US law about health data. For us, three parts matter. The Privacy Rule says who may use the data and for what. The Security Rule says that we must protect electronic data, with a risk analysis. The Breach Rule says that patients must be told about a breach without unreasonable delay. The last limit is 60 days after somebody finds it."
 
-"In your daily work it means this. Open only what your task needs. Never use real patient data in a test, a ticket or a chat. Don't put names or results into logs. Use your own account, never a shared one."
+"In your daily work it means this. Open only what your task needs. Never use real patient data in a test, a ticket or a chat. Don't put names or results into logs, not even "just for today". Use your own account, never a shared one."
 
 "If you see too much, or send something to the wrong place, tell us in the first hour. Telling us early is always right. And if a rule is unclear, ask the privacy officer, not the internet."
 
@@ -423,7 +429,7 @@ More on this group: [AI in care, done safely](#hc-ai)
 
 ### Q31. Where would you start with AI in our hospital, and what would you leave for later?
 
-I'd start where three things come together. There's a lot of routine work, a person checks the result anyway, and a mistake is easier to see and does little harm. Examples are a search over the hospital's own guidelines, sorting of incoming documents, or a draft for a letter. We learn how to test, watch and stop such a system.
+I'd start with something boring: a search over the hospital's own guidelines, the sorting of incoming documents, or a draft for a letter. There, three things come together. It's a lot of routine work, a person checks the result anyway, and a mistake is easier to see and does little harm. Meanwhile, we learn how to test, watch and stop such a system.
 
 I'd leave tools that decide alone, talk to patients about symptoms, or change orders for later, or maybe for never. Before the first start, I'd set up the common things: a list of all AI uses, one owner for each, a contract check, and a way to report errors. Then we choose one use, one clinic and one number that must get better. If it doesn't, we stop.
 
@@ -445,7 +451,7 @@ I explained a test result in this way in [your example].
 
 I'd bring them together around cases, not opinions. The doctors say that it saves time, and that's a real benefit. The safety officer has seen something. So I ask for the three worst examples and for the size of the problem. Is it one case or a pattern?
 
-Until we know, I'd look for a middle way that is really safe. The tool can go on for simple visits and stop for the risky ones. Or one kind of sentence is removed from the draft at once.
+Until we know, I'd look for a middle way that is really safe. The tool can go on for simple visits and stop for the risky ones. Or one kind of sentence is removed from the draft at once, for example every "patient denies".
 
 If the safety officer sees danger for patients today, the stop has priority, and the doctors get a date for the next decision. We agree on a number before we measure: under this rate, it goes on. Above it, it stops. Then nobody has to win.
 
@@ -455,9 +461,9 @@ A conflict between speed and safety was [your example].
 
 ### Q34. Since Monday, the AI writes different summaries, and nobody changed anything. Where do you look?
 
-I'd believe the users and take five examples from before and after. First question: is something dangerous in them, such as a missing allergy? Then we switch the tool off now and search afterwards.
+In everything that can change without our release: the model, the prompt, a setting, the input. But first I believe the users, and I take five examples from before and after. Is something dangerous in them, such as a missing allergy? Then we switch the tool off now and search afterwards.
 
-If not, I go through the parts that can change without our release. Did the vendor change the model version? Did somebody edit the prompt or a setting? Did the record system send other fields after an update? Did a new clinic start, with other kinds of patients?
+If not, I go through the parts one by one. Did the vendor change the model version? Did somebody edit the prompt or a setting? Did the record system send other fields after an update? Did a new clinic start, with other kinds of patients?
 
 This is quick only if the log keeps the version of everything for each text. If it doesn't, that's my first repair. I run our fixed test set again and compare it with last month.
 
@@ -509,9 +515,9 @@ A process with rules and people was [your example].
 
 ### Q38. The money on the bank account doesn't match the payment message. Where do you look?
 
-I'd first check that I compare the right things. One bank payment often covers many claims, and one message can belong to one payment. The number that connects them must be in both. Weekends and different posting dates explain some cases.
+In three places: the link between the two, the message itself, and our own system. First, do I compare the right things? One bank payment often covers many claims, and one message can belong to one payment. The number that connects them must be in both. Weekends and different posting dates explain some cases.
 
-Then I look inside the message. A payer can take money back from old claims, so the sum of the claims is higher than the payment. There can be interest or a fee on a level above the single claim.
+Then I look inside the message. A payer can take money back from old claims, so the sum of the claims is higher than the payment. For example, the claims add up to 100,000, the bank shows 97,000, and the payer took back 3,000 for an old claim. There can be interest or a fee on a level above the single claim.
 
 After that I check our own side: was a file read twice, or was one missed? Each claim must balance: billed amount minus reductions is the paid amount. And all claims together, with the corrections above them, must give the bank payment. If not, no automatic posting. I'd build a daily list of differences with an owner, because small ones hide big ones.
 
@@ -535,7 +541,9 @@ A moment when I had to set a limit was [your example].
 
 ### Q40. A payer has one million members. How many claims a second must the system handle?
 
-Let me assume 12 claims a year for each member. That's 12 million a year. With 250 working days, it's 48,000 a day. If 60% come in four busy hours, that's 28,800 in 14,400 seconds, so **2 a second**. Even ten times more is only 20 a second. I'd ask for the real numbers, and also for batch files, because one file can bring 50,000 claims at once.
+About two a second, so a laptop could count them. Here's the sum. I assume 12 claims a year for each member. That's 12 million a year. With 250 working days, it's 48,000 a day. If 60% come in four busy hours, that's 28,800 in 14,400 seconds, so **2 a second**. Even ten times more is only 20 a second.
+
+I'd ask for the real numbers, and also for batch files, because one file can bring 50,000 claims at once.
 
 So speed isn't the hard part. The hard part is that each claim must be right, explainable and never paid twice. Rules change with dates, a claim can come back after months, and somebody will ask why we decided in that way. I'd spend my design time on versions, history, balance checks and repeatable decisions. And I'd size the system for the big files and the year-end peak.
 
@@ -548,9 +556,9 @@ I used such a quick sum in [your example].
 - **Start with people.** Name the patient, the nurse or the clerk before the technology.
 - In an incident: **make it safe, keep the facts, tell people, then find the cause.**
 - In a conflict, bring cases and a number. The clinical leader decides clinical questions.
-- Say your assumptions in an estimate. **The order of size** matters more than the exact number.
+- Say your assumptions in an estimate. **The rough size** matters more than the exact number.
 - Know your limits, and name who decides: doctor, privacy officer, compliance, regulatory specialist.
-- An honest "I haven't done this yet" is better than a borrowed story.
+- An honest "I haven't done this yet" is better than a borrowed story. Somebody in the room always knows the real one.
 
 ## What next?
 

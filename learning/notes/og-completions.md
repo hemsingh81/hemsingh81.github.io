@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How a finished building site becomes a plant that can run. Systems and subsystems, check sheets, punch lists, certificates and handover, the maths of progress, and the software that tells the truth about readiness.
 ---
 
-This page shows how thousands of installed pieces become a plant that people may start. It's the most important page of this track, because here software decides nothing, but everybody decides with it. If your numbers are too kind, people start a system that isn't ready, or they plan a start that can't happen.
+Take 60 parts that don't depend on each other. Each one is ready with a chance of 98%. The chance that all 60 are ready at the same moment is only about 30%. And a gas plant has thousands of parts. After this page, you can say what is missing in such a chain and who must bring it. And you can build software that shows it honestly.
 
 ## Learning objectives
 
@@ -76,15 +76,15 @@ Nobody did. (Numbers of the story.)
 
 ## From areas to systems
 
-Think of a new house. The builder works by room: walls, floor, windows. But you can't "switch on the kitchen". You switch on the water, the power and the heating, and each of them goes through all rooms.
+Think of a new house. The builder works by room. But you can't "switch on the kitchen". You switch on the water, the power and the heating, and each of them goes through all rooms.
 
-A plant is the same, only bigger. During construction, the contractor works by area and by discipline: steel, piping, electrical, instruments. In the last part of the project, often in the last third, the work must turn from areas to systems. If the turn comes late, many areas look nearly finished, and no single system can start.
+A plant is the same, only bigger. The contractor works by area and by discipline: steel, piping, electrical, instruments. Often in the last third of the project, the work must turn from areas to systems. If the turn comes late, many areas look nearly finished, and no single system can start.
 
 The comparison stops here: a house has one plumber. In Lagoon Train 2, one system can touch three contractors, five areas and four disciplines.
 
 ### How systems and subsystems are cut
 
-**Systemisation** means drawing the borders of the systems on the P&IDs. A P&ID is the drawing that shows all pipes, equipment and instruments with their connections. People from commissioning and operations should draw these borders early, long before the site is busy.
+**Systemisation** means drawing the borders of the systems on the P&IDs. A P&ID is the drawing that shows all pipes, equipment and instruments with their connections. People from commissioning and operations should draw them early.
 
 A good border has three marks:
 
@@ -92,7 +92,11 @@ A good border has three marks:
 2. **You can test it alone.** It has a clear function and a clear start and end.
 3. **You can hand it over alone.** One list of tags, one team, one certificate.
 
-Lagoon Train 2 has 212 systems and about 1,900 subsystems. This table shows System 41 with its nine subsystems.
+Rohan looks at the list for System 41. "Nine subsystems, only for air?"
+
+"Look at compressor B," says Robert. "It's the spare one. If A and B were one subsystem, the spare one would hold up the first air."
+
+So the borders decide what can wait. Lagoon Train 2 has 212 systems and about 1,900 subsystems. Here are the nine of System 41. Read the last column first.
 
 | Subsystem | What it is | Needed for the first air? |
 |---|---|---|
@@ -108,27 +112,27 @@ Lagoon Train 2 has 212 systems and about 1,900 subsystems. This table shows Syst
 
 ### Each tag belongs somewhere
 
-Each tag gets a subsystem. These are the usual hard cases:
+Each tag gets a subsystem. "That's one afternoon of work," says Rohan. Robert holds up a hand and counts the hard cases on five fingers:
 
 - **A pipe crosses a border.** The line has one number, but the valve in the middle is the border. So the line needs two parts, each with its own subsystem.
 - **A test pack isn't a subsystem.** For the pressure test with water, the piping team groups pipes by pressure and material. One test pack can touch three subsystems. The software must link both, many to many.
 - **A cable serves two systems.** Agree on one rule. A common one: the cable follows the equipment that it feeds.
 - **A vendor package.** A compressor arrives as a complete unit on a steel frame, called a skid. It can have 200 tags inside, and the vendor may use its own numbers.
-- **New tags after a drawing change.** Someone must place them. Until then, they have no subsystem and appear in no progress number.
+- **New tags after a drawing change.** Someone must place them. Until then, they appear in no progress number.
 
-The last point is dangerous. **A tag without a subsystem isn't late. It's invisible.**
+The last finger is the dangerous one. For example, a change on Tuesday adds one drain valve, and nobody gives it a subsystem. On Friday, all progress numbers look the same. **A tag without a subsystem isn't late. It's invisible.**
 
 > **Mini-challenge:** a pressure sensor stands on the pipe of System 41. Its signal goes to the control system, which is System 90. Which system owns the sensor?
 
 <details><summary>Answer</summary>
 
-Usually System 41, because the sensor is needed to run the air system. The input card in the cabinet belongs to System 90. The loop check needs both sides, so the check must wait for both. Whatever you choose, write the rule down and use it for all sensors.
+Usually System 41, because the air system needs the sensor to run. The input card in the cabinet belongs to System 90. The loop check must wait for both sides. Whatever you choose, write the rule down and use it for all sensors.
 
 </details>
 
 ## The five gates from steel to operation
 
-This diagram shows the way of one subsystem or system. Five gates need a signature: mechanical completion, ready for commissioning, ready for start-up, the start itself and the final handover.
+Follow one subsystem down to the last box. Five gates need a signature: mechanical completion, ready for commissioning, ready for start-up, the start itself and the final handover.
 
 ```mermaid
 flowchart TB
@@ -141,17 +145,23 @@ flowchart TB
   G --> H["Performance test and final handover"]
 ```
 
-- The first gates are per **subsystem**, the later ones per **system**.
+- The first gates are per **subsystem**, the later ones per **system**. So eight finished subsystems can wait for the ninth.
 - Nitrogen doesn't burn, but it can suffocate people. So "test fluid" never means "harmless".
-- The phases overlap in real life. One subsystem is cleaned while the next one is still being built.
+- The boxes stand in a row, but the phases overlap. One subsystem is cleaned while its neighbour is still being built.
 - Before the start with hydrocarbons, a **pre-start-up safety review** checks the whole picture. In the US, the process safety rule of OSHA asks for one: built as designed, procedures ready, people trained, recommendations from the hazard study solved.
 
 > [!IMPORTANT]
-> The names of phases and certificates differ. Some projects count loop checks as pre-commissioning, others as commissioning. Some have one certificate where others have three. Before you design a single screen, get the project's completions procedure and use its words.
+> The names of phases and certificates differ. Some projects count loop checks as pre-commissioning, others as commissioning. Before you design a single screen, get the project's completions procedure and use its words.
 
 ### Check sheets: A, B and C
 
-A **check sheet** (also ITR, or test record) proves one check on one tag. A common split has three kinds. This table shows it with examples from System 41.
+A **check sheet** (also ITR, or test record) proves one check on one tag.
+
+"The motor of compressor A is bolted down and the cable is good," says Rohan. "So we're finished?"
+
+"That's sheet A," says Robert. "Does the motor turn the right way? That's sheet B. Do we get air for three days without a break? That's sheet C."
+
+Three kinds are a common split. Remember the third column.
 
 | Kind | Phase | The question | Example |
 |---|---|---|---|
@@ -159,7 +169,7 @@ A **check sheet** (also ITR, or test record) proves one check on one tag. A comm
 | B | Pre-commissioning | Does each piece work? | Motor turns the right way, loop check done, pipe blown clean |
 | C | Commissioning | Does the system work? | Air stays at 7 bar for 72 hours, standby compressor starts by itself |
 
-Which sheets does a tag need? That comes from its **type**. So the software holds a matrix: tag type × phase = list of sheet templates. When a tag is created, its sheets are created too.
+Which sheets does a tag need? That comes from its **type**. So the software holds a matrix: tag type × phase = list of sheet templates. A pressure sensor gets a loop check, for example, and a hand valve doesn't. When a tag is created, its sheets are created too.
 
 A sheet usually needs two people. The contractor does the check and signs. The owner's inspector, or a third party, reviews or witnesses it. An **inspection and test plan** says in advance which checks need a witness.
 
@@ -167,13 +177,21 @@ A sheet usually needs two people. The contractor does the check and signs. The o
 
 A **loop** is the full way of one signal: from the sensor in the field, through cables and cabinets, to the screen in the control room. A **loop check** proves that this way works, and that the screen shows the right thing under the right name.
 
-Many sensors send a current between 4 and 20 milliamperes (mA). 4 mA means 0% of the range, 20 mA means 100%. The value on the screen is:
+Many sensors send a current: 4 milliamperes (mA) mean 0% of the range, 20 mA mean 100%. The value on the screen is:
 
 value = low end + (current − 4) ÷ 16 × range
 
-Take a pressure sensor with the range 0 to 10 bar. The technician sends 12 mA into the loop. (12 − 4) ÷ 16 = 50%, so the screen must show **5 bar**. Why does the range start at 4 and not at 0? Because then a broken wire shows 0 mA, and that's clearly a fault and not a low pressure.
+Take a pressure sensor with the range 0 to 10 bar. The technician sends 12 mA into the loop. (12 − 4) ÷ 16 = 50%, so the screen must show **5 bar**.
 
-A loop check also tests alarms and the movement of valves. The standard IEC 62382 describes loop checks as the step between finished installation and cold commissioning.
+"Why start at 4?" asks Rohan. "With 0, the sum is easier."
+
+"Imagine that the wire breaks," says Robert. "What do you read?"
+
+"0 mA."
+
+"And an empty pipe gives 4. So you know at once: it's the wire, not the pressure."
+
+A loop check also tests alarms and the movement of valves. In the standard IEC 62382, it stands between installation and cold commissioning.
 
 ### Punch lists: who may do what
 
@@ -187,7 +205,7 @@ During a walkdown, people write down what is missing or wrong. Each entry is a *
 
 Other projects cut it in another way. In some, B must be closed before commissioning begins. In others, the letters are numbers. **So the category alone means nothing. Store the gate that it blocks.**
 
-The rights are as important as the letters. This table shows who may do what at Banyan.
+The rights are as important as the letters. Two rows matter most: who may close, and who may delete.
 
 | Action | Who may do it |
 |---|---|
@@ -198,7 +216,7 @@ The rights are as important as the letters. This table shows who may do what at 
 | Lower the category, A to B | Robert and operations, with a reason. For safety items, also Linda |
 | Delete | Nobody. A wrong item is closed as "not valid", with a reason |
 
-This diagram shows the life of one punch item with these rights.
+Here is the life of one item. Look for the two ways back to "Agreed".
 
 ```mermaid
 stateDiagram-v2
@@ -214,13 +232,13 @@ stateDiagram-v2
 ```
 
 - "Work done" and "Closed" are two states. If your software has only one, somebody will close their own work.
-- Watch how often a category goes down near a deadline. Ten items from A to B on the last day before a payment is a warning sign.
+- Watch how often a category goes down near a deadline. Ten items from A to B on the day before a payment is a warning sign.
 
 > **Mini-challenge:** the contractor's payment depends on the mechanical completion certificate. What will happen to the punch categories, and what can your software do?
 
 <details><summary>Answer</summary>
 
-There will be pressure to call A items B items. The software can't judge the item. But it can demand a reason and the right approvers for each change, keep the old value, and show a list "category lowered in the last 14 days" to both sides. The decision stays with people, but it's visible.
+There will be pressure to call A items B items. The software can't judge the item. But it can demand a reason and the right approvers, and keep the old value. It can also show both sides a list "category lowered in the last 14 days". The decision stays with people, but it's visible.
 
 </details>
 
@@ -230,7 +248,7 @@ There will be pressure to call A items B items. The software can't judge the ite
 
 At each moment, exactly **one** team is responsible for a subsystem. This is called **care, custody and control**. Care means looking after it. Custody means holding it. Control means deciding who may open, start or change something.
 
-This table shows Banyan's way. In other projects, the change comes earlier or later. Some EPC contractors keep control until after the performance test. The contract decides, and it also says who pays for damage.
+At Banyan, control moves twice. In other projects, it moves earlier or later. Some EPC contractors keep control until after the performance test. The contract decides, and it also says who pays for damage.
 
 | Phase | Who has control | What this means on site |
 |---|---|---|
@@ -238,11 +256,19 @@ This table shows Banyan's way. In other projects, the change comes earlier or la
 | From there to ready for start-up | The commissioning team | A label on each border. Work only with a permit from commissioning |
 | After that | Operations, with commissioning people in support until final handover | Operations gives permits, plans maintenance, answers emergencies |
 
-Why does this matter so much? Think of a welder who comes back to finish a small thing. Yesterday the pipe was empty. Since this morning, it's under pressure. If the handover is only a PDF in a mailbox, the welder doesn't know. So the handover must change the **permit system**, the **labels on site** and the **maintenance plan**, all on the same day. More about permits is in [process safety and permits](#og-safety).
+"Why so strict?" asks Rohan. "We're all in one project."
+
+"Think of a welder who comes back to finish a small thing," says Robert. "Yesterday the pipe was empty. Since this morning, it's under pressure. Who tells the welder?"
+
+"We sent a PDF."
+
+"To the welder?"
+
+Rohan checks the addresses. Eleven managers, no welder. So a handover must change the **permit system**, the **labels on site** and the **maintenance plan**, all on the same day. See [process safety and permits](#og-safety).
 
 ### Exceptions
 
-Sometimes a certificate is signed although something is open. This can be a good decision. But then the certificate carries an **exception list**. Each exception needs five things: what is open, why it's acceptable, a limit, an owner and a last date.
+Sometimes people sign a certificate although something is open. This can be right, but then it carries an **exception list**. Each exception needs five things: what is open, why it's acceptable, a limit, an owner and a last date.
 
 An example: "Compressor B isn't ready. Air may be produced with compressor A only. No start with hydrocarbons before B is ready. Owner: Robert."
 
@@ -256,23 +282,23 @@ To test a plant, people add things that must leave again. These are typical ones
 - **Jumpers**, small wires that bridge a contact
 - Temporary power, hoses and scaffolds
 
-Each of them needs a number, a place, an owner and **the gate before which it must be gone**. A forgotten blind plate stops a flow. A forgotten bypass is worse: the protection looks fine on the screen, but it does nothing.
+Each of them needs a number, a place, an owner and **the gate before which it must be gone**. A forgotten blind plate stops a flow. A forgotten bypass is worse. For example, somebody switches off the trip of a pump for a test in the morning. In the evening, the pump runs well, and nothing protects it.
 
 ### Preservation
 
-Big equipment often arrives a year before it runs. A hot, wet coast is hard for it. **Preservation** keeps it healthy: turn the shaft of a motor by hand, keep the heater in a cabinet on, keep nitrogen in a vessel, change the drying salt.
+Big equipment often arrives a year before it runs, and it waits on a hot, wet coast. **Preservation** keeps it healthy: turn the shaft of a motor by hand, keep the heater in a cabinet on, keep nitrogen in a vessel, change the drying salt.
 
-Preservation tasks repeat, and they start at delivery, not at installation. Who does the task in month 9, when the equipment moves from the store to the site? The responsibility changes with care, custody and control. If the record has a hole of three months, the vendor may reject a warranty claim.
+Preservation tasks repeat, and they start at delivery, not at installation. Who does the task in month 9, when the equipment moves from the store to the site? If the record has a hole of three months, the vendor may reject a warranty claim.
 
 ### The dossier
 
 The **dossier** is the proof. For mechanical completion, it usually holds the drawings with the marked border, the tag list, the A sheets, the pressure test records, the certificates of materials and instruments, the preservation log and the punch list.
 
-It's best when the software knows from the first day which documents a subsystem needs. **A missing document is then an open item, like a missing bolt.**
+The software should know from the first day which documents a subsystem needs. **A missing document is then an open item, like a missing bolt.**
 
 ### Start by start-up order, not by area
 
-This list shows a common order in which a gas plant comes alive.
+A gas plant often comes alive in this order. The part that earns the money comes last.
 
 1. Power, control room and the control system
 2. Fire water, and fire and gas detection
@@ -283,11 +309,11 @@ This list shows a common order in which a gas plant comes alive.
 
 The order comes from two questions: what needs what, and what protects us? No hydrocarbons come in before the flare, the fire water and the gas detection work.
 
-So the contractor's plan must follow this order **backwards**. If first gas is in October, which systems must be ready in June? Then which subsystems in April? Then which areas get the people today? If each area only finishes "its easy metres", you get high progress and late systems.
+So the contractor's plan must follow this order **backwards**. If first gas is in October, which systems must be ready in June? Then which subsystems in April? Then which areas get the people today? If each area finishes "its easy metres" first, you get high progress and late systems.
 
 ## Why 98% lies
 
-The dashboard on Thursday counted A sheets. This table shows the real state behind the green bar.
+The dashboard on Thursday counted A sheets. Here is what stands behind the green bar. Two rows have all their sheets and still no certificate. Can you find them?
 
 | Subsystem | A sheets | Accepted | Open | Open punch A | MC certificate |
 |---|---|---|---|---|---|
@@ -312,11 +338,11 @@ The dashboard on Thursday counted A sheets. This table shows the real state behi
 
 **4. The defects are not in the number.** Look at 41-04. All 90 sheets are accepted, so it's at 100%. And it's the reason why nobody may press the button.
 
-**5. An average hides a chain.** A system needs *all* its parts. Imagine 60 items in a start path, and each one is ready with a chance of 98%. If they don't depend on each other, the chance that all are ready is 0.98 multiplied 60 times with itself. That's about **30%**.
+**5. An average hides a chain.** A system needs *all* its parts. Remember the 60 parts from the top of this page. The chance for all of them is 0.98 × 0.98 × 0.98 and so on, 60 times. That's about **30%**.
 
-So which number is honest? For the question "can we start?", there is only this one: 3 of the 6 subsystems for first air have a certificate. And even better than a number is the list of the five A items on that path.
+So which number is honest? For "can we start?", only this one: 3 of the 6 subsystems for first air have a certificate. Even better is the list of the five A items on that path.
 
-> **Limit:** percent numbers aren't useless. For money, staffing and a long trend, a weighted progress number is right, and contracts often need it. [Building a plant](#og-projects) shows how to weigh it. Just don't use it as a traffic light for readiness.
+> **Limit:** percent numbers aren't useless. For money, staffing and a long trend, a weighted number is right. [Building a plant](#og-projects) shows how to weigh it. Just don't use it as a traffic light for readiness.
 
 ### Two more sums for a steering meeting
 
@@ -326,7 +352,7 @@ So which number is honest? For the question "can we start?", there is only this 
 
 ## The data behind it
 
-This diagram shows the main entities and their links.
+Find TAG and SUBSYSTEM in this picture. They never touch each other directly, and that's on purpose.
 
 ```mermaid
 erDiagram
@@ -347,7 +373,7 @@ erDiagram
 - A **certificate** is a snapshot. It stores the list of tags, sheets and open items at the moment of signing.
 - Don't store "percent complete" as a field. Calculate it, and show the rule next to it.
 
-These traps cost the most time:
+These traps cost the most time. The first is only about hyphens:
 
 | Trap | What it does | Protection |
 |---|---|---|
@@ -385,13 +411,13 @@ id     open_a_sheets  open_a_punch  has_mc
 41-07              0             0       1
 ```
 
-Five A items and 18 sheets.
+Five A items and 18 sheets. John can call the owners of these today. Nobody can call 98%.
 
 ## Build it
 
-Should you build this at all? Good completions products exist, and a new product costs years. In most projects, it's better to buy the core and build around it: the tag flow, the readiness view and the links to other systems. Your own core makes sense only for a very special way of working, or for many projects a year. See [build or buy](#ea-build-buy).
+Should you build this at all? Good products exist, and a new one costs years. Usually, it's better to buy the core and build around it: the tag flow, the readiness view and the links. Your own core makes sense only for a very special way of working, or for many projects a year. See [build or buy](#ea-build-buy).
 
-This diagram shows a design on Azure that works for both cases.
+This design on Azure works for both cases. Only one box in it may change a state.
 
 ```mermaid
 flowchart TB
@@ -413,7 +439,7 @@ flowchart TB
 
 ### Gates return reasons, not yes or no
 
-A gate that only says "no" makes people call the help desk. This C# method returns the list of blockers. An empty list means that people may sign.
+A gate that only says "no" makes people call the help desk. This C# method returns the blockers. An empty list means that people may sign.
 
 ```csharp
 public record Blocker(string Kind, string Reference, string Owner);
@@ -449,7 +475,7 @@ public static IReadOnlyList<Blocker> BlocksMechanicalCompletion(Subsystem s)
 ```
 
 - The punch item says which **gate** it blocks. So the code works also for a project with other letters.
-- Two checks look for what is missing: tags without sheets, and a subsystem without tags. Without them, an empty subsystem would look perfect.
+- Two checks look for what is missing: tags without sheets, and a subsystem without tags. Without them, an empty subsystem looks perfect.
 
 ### Signatures and approvals
 
@@ -457,7 +483,7 @@ A signature is a statement by a person: "I checked this, and I answer for it." Y
 
 - **Bind the signature to the content.** Store a hash (a short digital fingerprint) of what the person saw. If a sheet changes later, the signature doesn't fit anymore, and the software must say so.
 - **Ask again at the moment of signing.** A tablet lies on a table, and several people use it. A fresh sign-in or a PIN is a small effort for a strong proof.
-- **Use the order of the procedure.** Often the disciplines sign first, then construction, then commissioning.
+- **Use the order of the procedure.** Often the disciplines sign first, commissioning last.
 - **Plan for shifts and rotation.** On many sites, people work four weeks and are away for four weeks. Delegation needs a start, an end and a written yes. A shared account isn't a delegation.
 - **Ask the lawyers early.** Which kind of electronic signature does the contract accept, and does any authority need paper?
 
@@ -477,7 +503,7 @@ Steel, distance and safety rules make bad networks. So offline is the normal cas
 
 ### Dashboards that tell the truth
 
-After that Thursday, Arjun removes the green bar. The new first page answers four questions.
+After that Thursday, Arjun removes the green bar. "Where is my number?" asks John. "It's a list of names now," says Arjun. The new first page answers four questions.
 
 | Question | What the page shows |
 |---|---|
@@ -487,16 +513,16 @@ After that Thursday, Arjun removes the green bar. The new first page answers fou
 | What don't we know? | Tags without subsystem, sheets without owner, last sync of each contractor |
 
 - **Colour needs a rule from the business.** Green now means "certificate accepted", and nothing else.
-- Each number opens the list behind it. If people can't reach the items, they don't trust the number.
+- Each number opens the list behind it. Without the items, nobody trusts the number.
 - Show the time of the data. "Contractor C: last file 9 days ago" explains many strange numbers.
 
-**AI can help here, but not sign.** It can suggest a subsystem for a new tag, find double punch items, read serial numbers from photos and prepare the dossier index. A person confirms, and the software stores who did. A model that fills check sheets by itself would destroy the purpose of the system: proof.
+**AI can help here, but not sign.** It can suggest a subsystem for a new tag, find double punch items and read serial numbers from photos. A person confirms, and the software stores who did. A model that fills check sheets by itself destroys the one thing that the system is for: proof.
 
-**What to log and test.** Log each change of state with old value, new value, person, device time and server time. Test the gates with awkward cases: a tag with no sheets, a reopened item after signing, a border change, two offline tablets on one sheet, a delegation that ended yesterday.
+**What to log and test.** Log each change of state with old value, new value, person, device time and server time. Test the gates with awkward cases: a reopened item after signing, a border change, two offline tablets on one sheet, a delegation that ended yesterday.
 
 ## A worked example
 
-It's Thursday again, five o'clock. John wants a date, not a lesson. Robert, Kavita and Arjun take the query result and a paper drawing.
+Thursday, five o'clock. John wants a date, not a lesson. Robert, Kavita and Arjun take the query result and a paper drawing.
 
 **Step 1: make the goal smaller.** Nobody needs all of System 41 on the first day. For the first air, six subsystems are enough. Compressor B and two pipes can come later. So of 7 A items, 5 are on the path. Of 24 open A sheets, 18 are.
 
@@ -516,13 +542,15 @@ It's Thursday again, five o'clock. John wants a date, not a lesson. Robert, Kavi
 
 **Step 5: close the border.** Air must not flow into parts that aren't ready. So they put three blind plates: to compressor B, to the process area and to the storage area. All three go into the register of temporary items, with owner and gate.
 
-**What happened.** The last certificate of the path came on day 8. The remaining loop checks ran at the same time and finished on day 12. On **day 13**, a Wednesday, compressor A filled the receiver, and the first control valve moved. The green bar had promised day 4, so the truth was nine days later. But it was a date that everybody could plan with.
+**What happened.** The last certificate of the path came on day 8. The remaining loop checks ran at the same time and finished on day 12. On **day 13**, a Wednesday, compressor A filled the receiver, and the first control valve moved. The green bar had promised day 4. The truth was nine days later, but everybody could plan with it.
 
 John asks Arjun for one more thing. "Do this for all 212 systems. And put the ones that wait for *us* on top."
 
-**What still isn't perfect.** Compressor B and the pipes 41-08 and 41-09 took five more weeks. Until then, the air came from one compressor, with a written exception. Two contractors still use their own sheet templates, and Nisha's team maps them by hand. And the first list "waits for us" had 31 names from Banyan on it.
+**What still isn't perfect.** Compressor B and the pipes 41-08 and 41-09 took five more weeks. Until then, one compressor made the air, with a written exception. Two contractors still use their own sheet templates, and Nisha's team maps them by hand. And the first list "waits for us" had 31 names from Banyan on it, with John's near the top.
 
 ## What goes wrong
+
+Read the middle column first. Which of these have you seen yourself?
 
 | Mistake | What you see | What to do |
 |---|---|---|
@@ -545,15 +573,15 @@ Put your own example here: a project where the work was finished by area, and th
 
 **2. "Your dashboard shows 98%. The client says it's wrong. What do you do?"**
 
-> "I first ask which decision the client wants to make with it. If the question is 'can we start?', then a percentage is the wrong tool. I look at five things: which check sheets are counted, whether all count the same, which tags are missing in the total, where the open defects are, and which parts are really needed for the start. Then I show the path to the first start with certificates and the names of the blockers. The new picture usually looks worse. I say that openly."
+> "I first ask which decision the client wants to make. If the question is 'can we start?', then a percentage is the wrong tool. I look at five things: which check sheets are counted, whether all count the same, which tags are missing in the total, where the open defects are, and which parts are really needed for the start. Then I show the path to the first start with certificates and the names of the blockers. The new picture usually looks worse, and I say so."
 
-Put your own example here: a report where you replaced a nice number with a list of real blockers.
+Put your own example here: a nice number that you replaced with a list of blockers.
 
 **3. "How do you design digital signatures and offline work for a site?"**
 
 > "Offline is normal there, so the tablet takes a work pack and saves events with their own IDs. Checks and photos work without a network. But certificates are signed only online, because everybody must see the same state. A signature is bound to the content, so a later change is visible. I ask for a fresh sign-in at that moment. Closing a defect needs another person than the one who repaired it. I also check two things early: does the contract accept electronic signatures, and are the devices allowed in areas with gas?"
 
-Put your own example here: an approval flow or an offline app that you designed, and one conflict that you had to solve.
+Put your own example here: an approval flow or an offline app, and one conflict that you solved.
 
 ## Check your understanding
 
@@ -561,7 +589,7 @@ Put your own example here: an approval flow or an offline app that you designed,
 
 <details><summary>Answer</summary>
 
-Because sheets are only one part of the proof. An open punch A item, a missing document, a missing walkdown or a tag without sheets also blocks the gate. In the story, 41-04 had 90 of 90 sheets and one relief valve without a certificate.
+Because sheets are only one part of the proof. An open punch A item, a missing document or a missing walkdown also blocks the gate. In the story, 41-04 had 90 of 90 sheets and one relief valve without a certificate.
 
 </details>
 
@@ -569,7 +597,7 @@ Because sheets are only one part of the proof. An open punch A item, a missing d
 
 <details><summary>Answer</summary>
 
-In commissioning, the system runs as a test, usually with fluids that don't burn, such as air, water or nitrogen. At start-up, the real product comes in, for example gas. Between them is the gate "ready for start-up", with a safety review.
+In commissioning, the system runs as a test, usually with air, water or nitrogen. At start-up, the real product comes in, for example gas. Between them is the gate "ready for start-up", with a safety review.
 
 </details>
 
@@ -593,7 +621,7 @@ The list shrinks by 6 a week, so 10 weeks, and not 4. If the walkdowns end earli
 
 <details><summary>Answer</summary>
 
-Because the danger changes on that day. A pipe that was empty can now be under pressure or a cable can be live. The team that gives permits must be the team that has control.
+Because the danger changes on that day. An empty pipe can now be under pressure, or a cable can be live. The team that gives permits must be the team that has control.
 
 </details>
 
@@ -602,7 +630,7 @@ Because the danger changes on that day. A pipe that was empty can now be under p
 - A plant is built by area and **started by system**. Cut each system so that people can isolate it, test it and hand it over alone.
 - The proof has three parts: **check sheets, punch list and certificate**. Names and letters differ, so read the project's procedure first.
 - **Readiness isn't an average.** One A item can stop a system at 98%.
-- The person who repairs doesn't close. The person who lowers a category gives a reason.
+- The person who repairs doesn't close. Who lowers a category gives a reason.
 - At each moment, **one team** has care, custody and control, and permits must know it.
 - Good software shows blockers, owners and what is unknown. It never signs for a person.
 

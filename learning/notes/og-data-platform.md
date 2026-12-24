@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How an energy company gets from 14 copies of the well list to one trusted source. Master data, sensor values, documents, OSDU, a digital twin without magic, where AI helps, and an honest value case with cost levers on Azure.
 ---
 
-This page shows how to build a data platform that people in an energy company really use. It matters for an architect because this is often the largest IT promise in the industry, and a common disappointment. The hard part isn't storage. It's agreeing on what a well is.
+How many customers does your company have? Don't look it up. Would sales, support and finance all give the same number? After this page, you can answer such a question for the wells of an energy company. And you can build a data platform around the answer that people really use.
 
 ## Learning objectives
 
@@ -56,7 +56,7 @@ John closes the folder. "I need one number by Friday. And I need to know what it
 
 ## Words you need
 
-This table gives the main words of the page in one line each.
+If you learn only three words now, take *wellbore*, *cross-reference* and *digital twin*. They carry the whole page.
 
 | Word | Simple meaning |
 |---|---|
@@ -76,7 +76,13 @@ This table gives the main words of the page in one line each.
 
 ## Four kinds of data, four homes
 
-The data in this industry is not one big pile. It has four kinds, and each behaves differently. This diagram shows them and what connects them.
+"Which data is the most important?" asks Nisha.
+
+"The sensor values," says Rohan. "There are billions of them."
+
+"No, the smallest pile. Without the right well, your billions belong to nobody."
+
+The data in this industry has four kinds, and each behaves differently. Follow the arrows, and you see which pile Nisha means.
 
 ```mermaid
 flowchart TB
@@ -88,9 +94,9 @@ flowchart TB
 ```
 
 - Everything points to master data. If the ID is wrong, all four kinds are lost.
-- So master data comes first, although it's the least exciting part.
+- So master data comes first. It's also the part that nobody shows in a demo.
 
-This table compares the four kinds.
+The four kinds also grow and change in different ways. So one store can't serve them all well.
 
 | Kind | Size | How it changes | Good home |
 |---|---|---|---|
@@ -109,7 +115,7 @@ The word has several parts. PPDM, an association for data in this industry, publ
 - A **wellbore** is one drilled path from there to one end point.
 - A **wellbore completion** is one or more open zones that produce or inject together.
 
-The next diagram shows how one well can have several of each.
+Read the diagram from the top. Each new box is another thing that somebody can count.
 
 ```mermaid
 erDiagram
@@ -121,11 +127,15 @@ erDiagram
   COMPLETION ||--o{ PRODUCTION_VOLUME : "is allocated"
 ```
 
-So the question "how many?" needs a second word. How many wells, wellbores or completions? Production people think in completions. Integrity people think in wellbores and steel. The regulator may use another definition again.
+So the question "how many?" needs a second word. How many wells, wellbores or completions? Heron 7, for example, is one well with two wellbores. Production people think in completions. Integrity people think in wellbores and steel. The regulator may use another definition again.
 
 ### Equipment has the same problem
 
 A pump has a serial number. The place where it works has a tag, such as P-101. If the pump breaks, another one takes its place. The tag stays, but the machine is new.
+
+"P-101 is old and shakes a lot," says Rohan, with the chart open.
+
+"P-101 is three weeks old," says James. "You're looking at the pump before it."
 
 If you store both as one thing, the new pump inherits the vibration history of the old one. Then your model learns nonsense. So keep the place and the machine apart, and connect them with dates. More about this is in [maintenance, integrity and shutdowns](#og-maintenance).
 
@@ -143,7 +153,11 @@ A value without context is only a number. Three small things cause most of the t
 
 **Units.** A pressure of 60 can be bar or psi. And "bar" can be measured from zero or from the air pressure outside. Store the original value with its unit, and convert in one known place.
 
-**Quality flags.** Control systems mark each value as good, bad or uncertain. If your interface drops the flag, a broken sensor looks like a quiet well. Keep the flag up to the final chart, and show gaps as gaps.
+**Quality flags.** Rohan looks at a new chart. "This well is very calm. The pressure hasn't moved for six hours."
+
+"A producing well always moves a little," says Mary. "Your sensor is dead."
+
+The control system knew it. It marks each value as good, bad or uncertain, but the interface had dropped the mark. Keep the flag up to the final chart, and show gaps as gaps.
 
 **Time.** Sensors often write UTC, reports use local time, and the production day has its own start. At Banyan, a production day runs from 06:00 to 06:00 local time. This is normal in the industry, but new developers rarely know it.
 
@@ -159,7 +173,13 @@ A value without context is only a number. Three small things cause most of the t
 
 ### What OSDU is
 
-For decades, each application for ground data kept its data in its own format. A project then spent months moving data between tools. **OSDU** is an answer by the industry itself. It's run by The Open Group, and both energy companies and vendors take part.
+For decades, each application for ground data kept its data in its own format. A project then spent months moving data between tools.
+
+"And OSDU is the product that repairs this?" asks John.
+
+"First it's an agreement," says Kavita. "Like the shape of a plug. When all agree on the shape, many companies can sell you things that fit."
+
+**OSDU** is run by The Open Group, and both energy companies and vendors take part.
 
 It has three parts that you should know:
 
@@ -170,6 +190,8 @@ It has three parts that you should know:
 In June 2026, The Open Group published **version 1.0 of the OSDU Data Platform Standard**. It describes a defined set of APIs and isn't tied to one implementation. The community also builds open platform software, with its own releases. Cloud vendors offer managed versions. On Azure, one option is Azure Data Manager for Energy.
 
 ### When it fits, and when not
+
+Banyan finds itself in the last row.
 
 | Situation | Better choice |
 |---|---|
@@ -187,9 +209,15 @@ A **data product** is a dataset that somebody offers like a service. It has an o
 
 ## A digital twin without magic
 
-Many vendors show a beautiful 3D plant with glowing pipes and call it a digital twin. A 3D picture can be useful. But the picture isn't the point.
+A vendor shows a beautiful 3D plant with glowing pipes and calls it a digital twin.
 
-A **digital twin** answers a question about a real thing with current data and a model. This table shows five levels. Each one is useful alone.
+"Very nice," says James. "Which of these valves needs a test this month?"
+
+The vendor turns the plant around once more.
+
+A 3D picture can be useful, but it isn't the point.
+
+A **digital twin** answers a question about a real thing with current data and a model. It can have five levels, and each one is useful alone. The 3D picture is only a part of level 2.
 
 | Level | What you get | Example at Banyan |
 |---|---|---|
@@ -209,11 +237,11 @@ Three questions show quickly if a twin project is healthy:
 2. How old may the data be for this decision?
 3. Who updates the model when the plant changes?
 
-The third question ends many projects. A twin that isn't updated after a change is worse than none, because people trust it. So connect it to the change process of the plant, not to a yearly project.
+The third question ends many projects. For example, a pipe is moved in March, and in June the twin still shows the old way. A twin that isn't updated after a change is worse than none, because people trust it. So connect it to the change process of the plant, not to a yearly project.
 
 ## AI in this industry, and where people decide
 
-AI can help, but the work here has real pressure and real gas. This table separates useful tasks from the decisions that stay with people.
+AI can help, but the work here has real pressure and real gas. So read the last column first. It never says "the model".
 
 | Task | What AI can do | Who decides |
 |---|---|---|
@@ -228,7 +256,7 @@ AI can help, but the work here has real pressure and real gas. This table separa
 
 At Banyan, Nikhil builds a document search for engineers. It uses a language model with retrieval: the system first finds passages, then writes an answer from them. The technique is explained in [RAG fundamentals](#rag-fundamentals).
 
-This sequence shows the two checks that make it safe enough for daily work.
+Two checks make it safe enough for daily work. May this person read the document? And is this revision still the current one?
 
 ```mermaid
 sequenceDiagram
@@ -248,7 +276,7 @@ sequenceDiagram
   E->>D: Opens the page and checks it
 ```
 
-Before the start, engineers wrote 200 real questions and judged the answers. This table shows the two rounds.
+Before the start, engineers wrote 200 real questions and judged the answers. Watch the last row. A wrong answer is worse than no answer.
 
 | Result | Round 1 | Round 2, with revision filter |
 |---|---|---|
@@ -256,11 +284,15 @@ Before the start, engineers wrote 200 real questions and judged the answers. Thi
 | "I can't find this" | 22 (11%) | 24 (12%) |
 | Wrong | 14 (7%) | 5 (2.5%) |
 
-Nine of the 14 wrong answers quoted an old revision. The model wasn't stupid. The index was. A filter on revisions helped more than a larger model. And 5 of 200 are still wrong, so the rule stays: **no number goes into a work order without a look at the source.**
+"After round 1, I wanted a larger model," says Rohan.
+
+"Nine of the 14 wrong answers quoted an old revision," says Nikhil. "The model can read. We gave it old paper."
+
+A filter on revisions helped more than a larger model. But 5 of 200 are still wrong, so the rule stays: **no number goes into a work order without a look at the source.**
 
 ## The data behind it
 
-The most important table is the cross-reference. It connects each name in each system to one ID, with dates and a level of trust. This JSON shows one well record.
+The most important table is the cross-reference. It connects each name in each system to one ID, with dates and a level of trust. Take the record of Heron 7. Maintenance calls this well HRN_007, and finance calls it H-7A.
 
 ```json
 {
@@ -285,13 +317,13 @@ The most important table is the cross-reference. It connects each name in each s
 
 - `wellId` has no meaning inside. Names change, fields are sold, but the ID stays.
 - `crs` is the coordinate system. The same numbers in two systems can be many metres apart.
-- `match` says how a name was connected. So you can find and undo a wrong link.
+- `match` says how a name was connected. So you can find and undo a wrong link, even one from Emma.
 
 Typical traps in this data:
 
 - **Meaning inside the ID.** "HER-P-007" becomes wrong when the producer changes into an injector.
 - **Status without a date.** You can't repeat last year's report.
-- **Deleted wells.** A closed well still has steel in the ground and duties for the owner. Never delete it.
+- **Deleted wells.** A closed well still has steel in the ground and duties for the owner. You can delete the row, but not the steel. So keep both.
 - **Planned wells in the same list.** They have no hole yet. Mark them clearly.
 
 The next query gives John an honest answer. It counts three things with three names.
@@ -310,7 +342,7 @@ GROUP BY w.field;
 
 ## Build it
 
-This diagram shows the target design for Banyan on Azure. It starts small: master data, one feed of sensor values, one document source.
+Banyan's design on Azure starts small: master data, one feed of sensor values, one document source. Look for the arrow that goes back to the start.
 
 ```mermaid
 flowchart TB
@@ -334,7 +366,7 @@ flowchart TB
 
 ### Matching names with a rule, then a person
 
-This Python code cleans well names. It never guesses. If the field is unclear, the name goes to a person.
+This Python code cleans well names, and it never guesses. If the field is unclear, the name goes to a person.
 
 ```python
 import re
@@ -362,14 +394,18 @@ A name alone isn't proof. The service also compares the position, the drilling d
 
 ### The largest cost lever: sensor values
 
-Banyan has about 80,000 sensor tags. This table shows the raw size if each sends one value a second, with 16 bytes for each value before compression.
+"Which sensor values do you want in the cloud?" asks Nisha.
+
+"All of them, every second," says Rohan. "Storage is cheap."
+
+"We have about 80,000 tags. Take 16 bytes for each value, before compression, and do the sum."
 
 | Way | Values a day | Raw size a day |
 |---|---|---|
 | Everything, each second | 6.9 billion | about 111 GB |
 | Only real changes, about 5% | 346 million | about 5.5 GB |
 
-Historians have worked like this for decades. They store a value only when it moves more than a small limit. So ask for the change data, and agree on the limit with the engineers. For some machines, such as large compressors, you need the fast raw data. Then copy only these tags.
+A tank at rest, for example, sends the same level 28,800 times in a night of eight hours. Historians have had an answer for decades. They store a value only when it moves more than a small limit. So ask for the change data, and agree on the limit with the engineers. For some machines, such as large compressors, you need the fast raw data. Then copy only these tags.
 
 More cost levers:
 
@@ -379,6 +415,8 @@ More cost levers:
 - Delete copies. The 14 lists also had 14 nightly jobs.
 
 ### Decisions and when the other option is better
+
+The last row needed the longest meeting.
 
 | Decision | Our choice | The other option is better when |
 |---|---|---|
@@ -410,7 +448,7 @@ It's Friday, and John wants one number. This is how Nisha and Emma got there.
 
 The last 13 were the interesting ones. Nine were wellbores that looked like wells. Three were planned and never drilled. One well was in the list twice, with an old coordinate system. No program could decide this alone.
 
-This is the agreed list:
+John gets the number, and the words that belong to it:
 
 | | Producing | Injecting water or gas | Closed or waiting | Wells | Wellbores |
 |---|---|---|---|---|---|
@@ -419,6 +457,8 @@ This is the agreed list:
 | **Banyan** | **150** | **34** | **34** | **218** | **251** |
 
 So Mary was right with 150 producing wells. James was right with 251, because the maintenance system counts wellbores. John's budget needs 218, plus extra work for the 33 additional wellbores.
+
+"So you were both right," says John, "and I still had no number."
 
 **Is the platform worth its money?** Nikhil and Nisha make an honest sum for John. The hour of an engineer costs 80 story credits.
 
@@ -439,11 +479,11 @@ John agrees to the first step, with one condition. The 30 barrels are a guess un
 
 **After six months.** Ten of the 14 lists are switched off. The morning check brings about 22 barrels a day, not 30. That's still 321,200 credits a year.
 
-**What still isn't perfect.** Four lists are still alive, because two old applications can't read from outside. Finance still says 209, because its contract with the insurer uses another definition. The difference is now written down, and that's enough.
+**The last four lists.** They're still alive, because two old applications can't read from outside. Finance still says 209, because its contract with the insurer uses another definition. The difference is now written down, and that's enough.
 
 ## What goes wrong
 
-This table lists what often stops data platforms in this industry.
+Most of these mistakes have little to do with technology.
 
 | Mistake | What you see | What to do |
 |---|---|---|

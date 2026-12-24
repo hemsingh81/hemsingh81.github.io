@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How a hospital in the US gets paid. Eligibility, prior authorisation, coding, claims and answers from the insurer, with worked sums for denials, rework and days in A/R, and a rules engine that catches a missing field.
 ---
 
-This page shows how care becomes a claim, and how a claim becomes money. It matters for architects, because claims are a long chain of data that starts at the front desk. One empty field at the start can stop thousands of payments at the end. The examples are from the US, where this process is most complex.
+Picture a form with forty fields. Thirty-nine are filled in, clean and correct. One is empty, and so the hospital gets no money. After this page, you can follow such a form from the front desk to the bank, calculate what the empty field costs, and design the check that finds it early. The examples are from the US, where this process is most complex.
 
 ## Learning objectives
 
@@ -22,7 +22,7 @@ After reading this page, you'll be able to:
 
 A **claim** is an invoice to an insurer. It says who the patient was, what was done, why it was needed, and what it costs. The insurer, called the **payer**, checks it against a contract and thousands of rules. Then it pays, reduces or refuses.
 
-When a payer refuses, this is a **denial**. Many denials have nothing to do with medicine. A number is missing, a name is different, or a deadline has passed. So the best place to repair a denial is not the billing office. It's the screen where the data was born. This page shows how to find that place and how to keep it repaired.
+When a payer refuses, this is a **denial**. Many denials have nothing to do with medicine. A number is missing, or a deadline has passed. Or a name is different, for example with a hyphen on the insurance card and without one in the record. So the best place to repair a denial is not the billing office. It's the screen where the data was born.
 
 ## The story
 
@@ -56,7 +56,7 @@ Mary looks at the yellow lines. Then at the pile. "I did," says Mary quietly. "I
 
 ## Words you need
 
-This table explains the words of the billing office.
+If you remember only one line, take *Remittance*. The reason for each refusal stands there.
 
 | Word | Simple meaning |
 |---|---|
@@ -75,7 +75,7 @@ This table explains the words of the billing office.
 
 ## From appointment to payment
 
-People call the whole way the **revenue cycle**. This diagram shows it with the numbers of the X12 messages. X12 is the standard for these messages in the US, and HIPAA makes many of them mandatory.
+People call the whole way the **revenue cycle**. The numbers in the diagram are messages of **X12**, the US standard, and HIPAA makes many of them mandatory. Look how much happens before the care.
 
 ```mermaid
 sequenceDiagram
@@ -103,7 +103,7 @@ sequenceDiagram
 
 ### Rejected, denied or reduced?
 
-These three are often counted together. But they need different repairs.
+These three are often counted together. But each one needs another repair, and one needs none.
 
 | Word | What happened | Message | What to do |
 |---|---|---|---|
@@ -111,7 +111,7 @@ These three are often counted together. But they need different repairs.
 | Denied | The payer decided: no money | 835, paid amount 0 with a reason | Correct it, or appeal with reasons |
 | Reduced | Paid at the price of the contract | 835, reason CO 45 | Usually nothing. This is normal |
 
-The dangerous one is **rejected**. No decision comes, and no letter. If nobody reads the 277CA, the claim is dead and the deadline runs. Payers have a time limit for claims. For Medicare it's usually one year. For private plans it's often much shorter.
+The dangerous one is **rejected**. No decision comes, and no letter. For example, a claim with a wrong member number goes out in March and is turned away the same day. If nobody reads the 277CA, somebody asks in June where the money is. The deadline didn't wait. Payers have a time limit for claims. For Medicare it's usually one year. For private plans it's often much shorter.
 
 > **Mini-challenge:** a new dashboard says: "38% of all billed money was refused." The billing team says that this is nonsense. What did the dashboard count?
 
@@ -127,19 +127,25 @@ A payer doesn't read the whole record. It reads codes. This is done by trained p
 
 - **Diagnosis codes** (ICD-10-CM) say **why** the patient needed care.
 - **Procedure codes** say **what** was done. Clinics and doctors use CPT and HCPCS. For hospital stays, the hospital uses ICD-10-PCS.
-- Both must fit together. A scan of the knee with a diagnosis of the ear will come back.
+- Both must fit together. For example, a scan of the knee with a diagnosis of the ear will come back.
 
 There are two main kinds of claims. The **professional** claim (837P) is for the work of a doctor. The **institutional** claim (837I) is for the hospital: room, staff, material. One operation can create both.
 
 ### The idea of a DRG
 
-For a hospital stay, Medicare and many other payers don't pay for each bandage. They pay one amount for the case. The codes put the stay into a group, called a **DRG** (diagnosis-related group). Each group has a weight.
+"So we write each bandage on the bill?" asks Rohan.
 
-The base sum is simple: weight × base rate. An example: 1.4 × 5,000 credits = **7,000 credits**. The hospital gets the same amount for three days or for six days. There are extra rules for very expensive cases and for other situations.
+"Not for a hospital stay," says Mary. "Medicare and many other payers pay one amount for the case. Three days or six days, it's the same." The codes put the stay into a group, called a **DRG** (diagnosis-related group). Each group has a weight.
 
-This changes the behaviour of a hospital. A longer stay costs the hospital money. And one forgotten second diagnosis can move the case into a group with a lower weight. So good documentation has a price. We come back to the risk of this at the end.
+The base sum is simple: weight × base rate. For example, 1.4 × 5,000 credits = **7,000 credits**. There are extra rules for very expensive cases and for other situations.
 
-A comparison: a garage offers "new brakes" for a fixed price, however long it takes. The comparison ends quickly. A car doesn't get a new problem because it left the garage too early.
+So a longer stay costs the hospital money. And one forgotten second diagnosis can move the case into a group with a lower weight.
+
+"Then software should look for forgotten ones," says Rohan.
+
+"It can," says Mary. "But one day somebody will ask it to find some that aren't there." We come back to this risk at the end.
+
+A garage works like this when it offers "new brakes" for a fixed price. The comparison ends quickly. A car doesn't get a new problem because it left the garage too early.
 
 ### One claim, line by line
 
@@ -158,7 +164,7 @@ DTP*472*D8*20260903~
 - `REF*G1` is the authorisation number. **This line was missing in 3,696 claims.**
 - `HI` is the main diagnosis. `SV1` is the service with a mark for "right side". `DTP` is the date.
 
-And this is the payer's answer in the 835, for a paid claim and for a denied one.
+The payer answers with an 835. The first claim here is paid. In the second one, look for a zero and the code from Mary's list.
 
 ```text
 CLP*LV-88213*1*1000*512*128*12*BPC55190~
@@ -193,12 +199,18 @@ The hard part is not sending the request. It's three questions before it:
 
 ### The rules, as of December 2026
 
+Four points, four dates. The third one is only a proposal.
+
 - **CMS-0057-F** is a US rule for certain payers. Examples are Medicare Advantage plans, Medicaid and children's programmes. Since 1 January 2026 they must decide in **72 hours** for urgent requests and in **7 calendar days** for standard ones. They must give a specific reason for a denial. The rule doesn't cover medicines.
 - From 1 January 2027, these payers mainly need **FHIR APIs**, also one for prior authorisation.
 - **Medicines:** in April 2026, CMS proposed similar rules for them. We found no final rule in the Federal Register, so treat it as a proposal. Check the current state.
 - **Attachments:** a separate rule from March 2026 adopts X12 messages for sending documents with claims. Payers and providers must follow it from 26 May 2028.
 
-Private employer plans of Beacon Plan are not directly under the first rule. Beacon's Medicare Advantage plan is. So your software needs the rule **for each plan**, not for each insurer.
+"So Beacon must answer in seven days," says David. "I'll put that in."
+
+"Which Beacon?" asks Mary. "Their Medicare Advantage plan, yes. Their private employer plans aren't directly under this rule."
+
+David deletes the line again. The software needs the rule **for each plan**, not for each insurer.
 
 The HL7 Da Vinci project has FHIR guides for this. Remember three short names. **CRD** asks at the order: is an authorisation needed? **DTR** collects the documents. **PAS** sends the request and gets the answer.
 
@@ -212,7 +224,7 @@ These sums use Mary's October. An average claim should bring 420 credits.
 
 Denial rate = claims that came back ÷ claims that were sent = 6,600 ÷ 60,000 = **11%**.
 
-Always ask what is counted: claims or money? Only denied, or rejected too? First answer, or final? Two hospitals can both say "8%" and mean different things. Mary counts rejected and denied claims, at the first answer.
+Always ask what is counted: claims or money? Only denied, or rejected too? First answer, or final? For example, two hospitals both say "8%", but only one of them counts rejected claims. Mary counts rejected and denied claims, at the first answer.
 
 How does this compare? In a vendor survey from August 2026, 40% of 204 people from the billing side said that 10% or more of their claims are denied. It's a survey with opinions, not a measurement.
 
@@ -227,15 +239,17 @@ And some money never comes. If 30% of these claims are never paid: 1,980 × 420 
 
 ### Days in accounts receivable
 
-**Days in A/R** says how many days of income are still outside.
+**Days in A/R** says how many days of income are still outside. For example, with 10 credits of income a day and 300 credits of open bills, it's 30 days.
 
 - Income for each day = 60,000 × 420 ÷ 30 = 840,000 credits
 - Open money today = 45,360,000 credits
 - Days in A/R = 45,360,000 ÷ 840,000 = **54 days**
 
-How much of it comes from the missing number? 3,696 claims × 420 = 1,552,320 credits a month, or 51,744 a day. Each of these claims waits about 45 days longer. So 51,744 × 45 = 2,328,480 credits are stuck. Divided by 840,000, that's **2.8 days**.
+"We repair the number, and then we're at 30," says John.
 
-This number is important for honesty. John hoped that the repair would bring A/R from 54 to 30 days. It can bring 2 or 3 days. The rest has other causes.
+"Let me calculate before you tell anybody," says Nisha, who knows the data. 3,696 claims × 420 = 1,552,320 credits a month, or 51,744 a day. Each of these claims waits about 45 days longer. So 51,744 × 45 = 2,328,480 credits are stuck. Divided by 840,000, that's **2.8 days**.
+
+John hoped for 24 days, and the repair can bring 2 or 3. The rest has other causes. So do this sum first, and promise later.
 
 > **Mini-challenge:** you have three denied claims and one hour. A: 900 credits, 80% chance, 20 minutes. B: 4,000 credits, 30% chance, 120 minutes. C: 120 credits, 90% chance, 10 minutes. Which one first?
 
@@ -247,9 +261,13 @@ Calculate amount × chance ÷ minutes. A gives 36 credits a minute, B gives 10, 
 
 ## The data behind it
 
-A claim isn't one row that you update. It has versions and several answers. Payments can even be taken back months later. So treat it like a ledger: you add events, and you never overwrite. The idea is the same as in [the immutable ledger](#fin-ledger).
+"I'd make one row for each claim, with a status," says Rohan. "Paid or denied."
 
-This diagram shows the states of a claim.
+"In March they pay," says Mary. "In June they take the money back. What does your row say then?"
+
+A claim has versions and several answers. So treat it like a ledger: you add events, and you never overwrite. The idea is the same as in [the immutable ledger](#fin-ledger).
+
+The states of a claim have only two exits. One brings money, and the other one needs a signature.
 
 ```mermaid
 stateDiagram-v2
@@ -276,7 +294,7 @@ stateDiagram-v2
 - `WrittenOff` needs a person and a reason. If a program does it silently, nobody learns.
 - A state without movement for 14 days needs an alarm. "No answer" is also an answer.
 
-This table shows the main records and what usually goes wrong with each one.
+Three of these six records have a start and an end date. Forget one date, and a correct fact becomes a wrong one.
 
 | Record | Important fields | Trap |
 |---|---|---|
@@ -307,7 +325,7 @@ A claim with two reasons is counted in two lines. So don't add the lines to a to
 
 ## Build it
 
-This diagram shows the claims pipeline for Lantern Valley. The rules engine checks at two points: early, at the appointment, and late, before sending.
+The pipeline for Lantern Valley checks at two points: early, at the appointment, and late, before sending. Follow the arrow with the word "stop". It goes back, not down.
 
 ```mermaid
 flowchart TB
@@ -331,6 +349,10 @@ flowchart TB
 
 ### Decisions, and when the other option is better
 
+"When a payer writes on Monday, I want the new rule on Tuesday," says Mary. "Without waiting for a release."
+
+"Then the rules can't live in the code," says Arjun. "But a second person looks at each change." That's row two.
+
 | Decision | Why here | The other option is better when |
 |---|---|---|
 | Own rules engine next to the bought scrubber | Local rules change each week | You have few payers. The scrubber of the clearing house is enough |
@@ -338,7 +360,7 @@ flowchart TB
 | Check at the appointment | A repair costs a minute, not 40 | Emergency care. There you treat first and check later |
 | X12 for claims, FHIR for authorisation | X12 is required for claims, FHIR grows for authorisation | A payer offers only a portal. Then plan for manual work and count it |
 
-This small engine shows the most important detail: **the rule date is compared with the service date**, not with today. Old claims must follow old rules.
+This small engine shows the most important detail: **the rule date is compared with the service date**, not with today. For example, a scan from July that is billed in September needs no number.
 
 ```python
 from datetime import date
@@ -369,7 +391,7 @@ assert check(c | {"service_date": date(2026, 7, 31)}) == []      # before the ru
 assert balances(1000, 512, [("CO", "45", 360), ("PR", "2", 128)])
 ```
 
-This is the first version of the engine. It still misses one case. The replay in the worked example will find it.
+This first version still misses one case. Do you see it? If not, the replay in the worked example will find it.
 
 **What to log and test**
 
@@ -383,7 +405,7 @@ This is the first version of the engine. It still misses one case. The replay in
 
 Money puts pressure on codes. So write down some limits before somebody asks you for "more revenue by AI".
 
-- **Upcoding** means billing a more serious illness or a bigger service than the real one. **Unbundling** means billing parts separately that belong together. In the US, both can lead to cases under the False Claims Act.
+- **Upcoding** means billing a more serious illness or a bigger service than the real one, for example a long visit for a five-minute talk. **Unbundling** means billing parts separately that belong together. In the US, both can lead to cases under the False Claims Act.
 - Money that a public programme paid by mistake must be reported and returned. For Medicare, the basic deadline is 60 days after it's identified. Since 2025, it can pause for up to 180 days while you investigate in good faith. So when your new report finds old mistakes, call the compliance team first.
 - A coding assistant may **propose** a code and show the sentence in the note that supports it. A coder decides.
 - Measure both directions: codes that were too high and codes that were too low. A tool that finds only missing money isn't neutral.
@@ -431,11 +453,13 @@ One field creates more than half of the work. And only 7% are a real medical dis
 
 Mary doesn't need the four extra people. And no one works on Saturdays.
 
-**What still isn't perfect.** 370 claims a month still come without a number that fits, mostly because the scan changed on the day. Then the approved service and the done service are different. And A/R fell by only 2.5 days. John now sees that slow answers of two payers are the bigger topic. That is a talk about contracts, not about software.
+**The next pile on John's desk.** It's smaller. 370 claims a month still come without a number that fits, mostly because the scan changed on the day. Then the approved service and the done service are different. And A/R fell by only 2.5 days. John now sees that slow answers of two payers are the bigger topic. That is a talk about contracts, not about software.
 
 And the letter? Letters of payers now go to a shared mailbox with two readers. Each rule change becomes a ticket with a start date. It's the cheapest part of the project, and Mary calls it the best one.
 
 ## What goes wrong
+
+Rows one, five and six are mistakes that people make while they repair something.
 
 | Mistake | What you see | What to do |
 |---|---|---|

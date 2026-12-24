@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How a gas plant is planned, designed and built by several companies, why tags, drawings and revisions decide about cost and safety, and how one register for tags and documents keeps the wrong drawing away from the steel.
 ---
 
-This page follows a gas plant from the first idea to finished steel. A plant is built twice: first in documents and data, and then in the real world. If the documents are wrong, the steel is wrong. As an architect, you'll often be asked to connect these documents across several companies.
+Imagine a drawing in your hand. It shows one piece of pipe, with every size and every weld. The paper is clean, and there's a number in the corner. Would you cut steel from it? After this page, you can say what you must check first. You can also follow a plant from the first idea to finished steel, and design the register that all its companies need.
 
 ## Learning objectives
 
@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-A large project moves through **gates**. At each gate, the owner decides: go on, change, or stop. The most important gate comes before the big money, because changes on paper are cheap and changes in steel are not.
+A plant is built twice: first in documents and data, then in steel. If the documents are wrong, the steel is wrong. The project moves through **gates**. At each gate, the owner decides: go on, change, or stop. The most important gate comes before the big money, because changes on paper are cheap and changes in steel are not.
 
 Two things hold the project's data together. The **tag** is the name of a place in the plant, for example one pump. The **revision** says which version of a drawing is valid. When many companies work at the same time, both need one register with clear rules. A shared folder isn't enough, because a folder can't say "this drawing was valid yesterday".
 
@@ -54,7 +54,7 @@ Nobody answers. Amit opens the folder of the piping subcontractor. There are 2,6
 
 ## Words you need
 
-These words come up on every building site.
+Watch the words *revision*, *transmittal* and *IFC*. This morning's problem sits exactly between them.
 
 | Word | Simple meaning |
 |---|---|
@@ -75,7 +75,7 @@ These words come up on every building site.
 
 ## From idea to operation
 
-A large plant takes many years. The industry cuts this time into stages, and puts a **gate** after each one. Names differ between companies, but the idea is almost always the same.
+A large plant takes many years. The industry cuts this time into stages, and puts a **gate** after each one. Names differ between companies, but the idea is almost always the same. Look at the dotted arrows too: a project may go back, and it may stop.
 
 ```mermaid
 flowchart TB
@@ -105,7 +105,7 @@ Ask which parts of the design are still open, and what depends on them. If the o
 
 ### Who signs what: four contract types
 
-The contract decides who carries the risk, and this also decides who shares data willingly. This table shows four common types.
+The contract decides who carries the risk, and this also decides who shares data willingly. Read the last column first. It tells you how easily you'll get data.
 
 | Contract | How it's paid | Who carries the risk of higher cost | Effect on data |
 |---|---|---|---|
@@ -116,7 +116,9 @@ The contract decides who carries the risk, and this also decides who shares data
 
 At Train 2, the main contractor has an EPC contract with a fixed price. The compressor comes from another company as a finished package. A third one does the civil work.
 
-So "just give us your data" isn't a technical wish. With a fixed price, each extra file is work that somebody must pay for. **What isn't written in the contract will arrive late, or as a scan.** [Contract models and change](#win-contracts) shows the same from the side of an IT supplier.
+So "just give us your data" isn't a technical wish. With a fixed price, each extra file is work that somebody must pay for. For example, Arjun asks for the line list as a table and gets a PDF. The contract says "list", and a PDF is a list.
+
+**What isn't written in the contract will arrive late, or as a scan.** [Contract models and change](#win-contracts) shows the same from the side of an IT supplier.
 
 ## Tags and drawings
 
@@ -155,7 +157,7 @@ A line number is a small sentence too. `8"-HC-2041-B1-H` could mean: 8 inch, hyd
 
 ### One document, many revisions
 
-A drawing goes through several steps before anybody may build from it.
+A drawing goes through several steps. Only one state in this diagram allows you to build.
 
 ```mermaid
 stateDiagram-v2
@@ -171,7 +173,7 @@ stateDiagram-v2
 
 - Many projects use letters for early revisions (A, B, C) and numbers for construction (0, 1, 2, 3). Ask for the rule, don't guess it.
 - Only one revision of a document can be IFC at one time. This is the rule that was broken on the site.
-- **Superseded** is the dangerous state. The old drawing still looks perfect. Nothing on the paper says that it's old.
+- **Superseded** is the dangerous state. The old drawing still looks perfect. For example, revision 2 is valid at breakfast. At noon, revision 3 is issued, and the paper in the crew's hands doesn't change its colour.
 
 A **transmittal** moves documents from one company to another. It lists each document with its revision, says why it's sent, and asks for a confirmation. But "received" is a word with three meanings: the server has it, the document controller has it, or the crew has it. Only the third one helps.
 
@@ -179,9 +181,21 @@ A **transmittal** moves documents from one company to another. It lists each doc
 
 ### Where two companies meet
 
-Most surprises happen at the border between two contracts. The compressor vendor ends at a flange. The main contractor's pipe starts at the same flange. If one drawing says 2,400 mm above the floor and the other says 2,440, both companies have done "their" work correctly.
+Robert draws two lines on the back of an old drawing. They almost meet.
 
-So each interface gets an entry in an **interface register**. This is one row of it.
+"Here the compressor vendor ends, at this flange," says Robert. "And here the pipe of the main contractor starts, at the same flange. One drawing says 2,400 mm above the floor. The other says 2,440."
+
+"Who made the mistake?" asks Arjun.
+
+"Nobody. Each company did *its own* work correctly."
+
+"It's only four centimetres."
+
+"Steel isn't good at compromises," says Robert.
+
+Most surprises happen at such a border between two contracts.
+
+So each interface gets an entry in an **interface register**. Here is one. Which field do people forget most easily?
 
 | Field | Example |
 |---|---|
@@ -192,7 +206,7 @@ So each interface gets an entry in an **interface register**. This is one row of
 | Needed on | 12 May, because then the pipe is designed |
 | Status | Agreed by both on 9 May, with drawing and revision |
 
-The date is as important as the number. An answer that comes after the design is a change.
+It's the date. An answer that comes after the design is a change.
 
 ### Two kinds of change
 
@@ -229,7 +243,7 @@ First, agree on the steps and their weight. This is an example for pipe:
 
 ### The sum for Train 2
 
-This table shows the main building work at the end of the month, in thousands of hours.
+Here is the main building work at the end of the month, in thousands of hours. Concrete is finished, and steel almost. So is the project half done?
 
 | Work | Budget | Done | Earned |
 |---|---|---|---|
@@ -246,10 +260,14 @@ This table shows the main building work at the end of the month, in thousands of
 - Hours really used: 131. Productivity: 118 ÷ 131 = **0.90**. Below 1 means that the work needs more hours than planned
 - If this goes on: 250 ÷ 0.90 = about **278 thousand hours** at the end, not 250
 
+"The teams worked 131 and earned 118," says Rohan. "Where are the other 13?"
+
+"In waiting, in searching, and in doing things twice," says Robert. "Thirteen thousand hours. And look at the electrical work. It stands at 10%, and concrete alone has never started a plant."
+
 ### Where this number can lie
 
 - **Easy work first.** Large straight pipe brings many hours quickly. Difficult connections stay open.
-- **By area, not by system.** 90% in each area can mean that no single system is complete. This is the big theme of [Chapter 5](#og-completions).
+- **By area, not by system.** 90% in each area can mean that no single system is complete. For example, the pump in area 20 is mounted, but its cable from area 40 is missing. This is the big theme of [Chapter 5](#og-completions).
 - **Rework.** If a finished spool must be cut, its hours must be taken away again. Many reports never go down. Then they're not true.
 - **Documents.** "Drawing issued" isn't the same as "drawing correct".
 
@@ -263,7 +281,7 @@ Each spool had earned 40 hours. So 5 × 40 = 200 earned hours go back to zero un
 
 ## The data behind it
 
-This is the core of the model that NeemTree needs for Train 2.
+This is the core of the model for Train 2. Look for the box RECEIPT. On Tuesday, nobody could say who had really received the drawings.
 
 ```mermaid
 erDiagram
@@ -306,14 +324,24 @@ CREATE UNIQUE INDEX one_ifc_per_document
 
 ### Handover of information
 
-At the end, the owner doesn't only get a plant. The owner also gets the information to run it: tags, equipment data, drawings, certificates, manuals. This is called **information handover**. If it starts at the end, it's too late, because the people who know the answers have already left.
+At the end, the owner doesn't only get a plant. The owner also gets the information to run it: tags, equipment data, drawings, certificates, manuals. This is called **information handover**.
+
+"Then we collect it at the end," says Rohan. "Once, and complete."
+
+"At the end, the people who know the answers have already left," says Kavita. "Ask them while they still have a desk here."
 
 The industry has a common specification for it, **CFIHOS**. It's a project of the producers' association IOGP. In simple words, it's a shared dictionary: names for kinds of equipment, their properties and the documents that each kind needs. It saves the work of inventing a new list for each project.
 
-Measure completeness by what matters. Train 2 has 320 pressure relief valves, and each needs 10 values. That's 3,200 values. Today 2,240 are filled.
+"The report says 85% for all tags," says Amit. "That's not bad."
+
+"And for my pressure relief valves?" asks Robert.
+
+Amit counts. Train 2 has 320 of them, and each needs 10 values. That's 3,200 values. Today 2,240 are filled.
 
 - 2,240 ÷ 3,200 = **70%**
-- For all tags together, the report says 85%. That sounds better, but the missing values are in the safety devices.
+- So 960 values are missing, and all of them belong to safety devices.
+
+Measure completeness by what matters, not by the average.
 
 ### Typical traps
 
@@ -348,6 +376,8 @@ flowchart TB
 - The compressor vendor may see its own documents and the shared interfaces, and nothing else.
 
 ### Decisions and when the other option is better
+
+The third row is the unpopular one. A blocked drawing always has an owner who is in a hurry.
 
 | Decision | Our choice | When the other option is better |
 |---|---|---|
@@ -450,9 +480,11 @@ Rohan asks: "So whose mistake is it?"
 
 **After two months.** The average time from "issued" to "confirmed at the work place" fell from 9 days to 1 day. The nightly check found 6 more differences. All 6 were found before steel was cut.
 
-**What still isn't perfect.** The code helps only if people scan it. In the first weeks, one crew in five didn't. And drawings from the compressor vendor still arrive without tags in a clean list, because the contract doesn't ask for it. Robert has written it on a list for the next contract.
+**Robert's list for the next contract.** Drawings from the compressor vendor still arrive without a clean list of tags, because the contract doesn't ask for it. That's line one. Line two is about people: the code helps only if they scan it, and in the first weeks, one crew in five didn't.
 
 ## What goes wrong
+
+On a real project, you'll meet the middle column first. The cause is one step to the left.
 
 | Mistake | What you see | What to do |
 |---|---|---|

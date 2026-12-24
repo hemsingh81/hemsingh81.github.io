@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How a hospital measures quality without fooling itself. Numerator, denominator and exclusions, risk adjustment by hand, cohorts, OMOP, small numbers, research rules and the data platform behind it.
 ---
 
-This page shows how data from single patients becomes a statement about a hospital, a group or a disease. It matters for architects, because a dashboard can be technically perfect and still tell the board the opposite of the truth.
+A wrong number on a dashboard gets a question. A correct number gets a decision, and sometimes that's worse. After this page, you can take a quality number apart, compare two hospitals fairly, and say what the number doesn't tell you.
 
 ## Learning objectives
 
@@ -54,7 +54,7 @@ John looks at the red bar. "I've already sent this to the newspaper people for t
 
 ## Words you need
 
-This table explains the terms of this page in one line each.
+Begin with the denominator. Many quarrels about a number are really about who is in it.
 
 | Word | Simple meaning |
 |---|---|
@@ -74,9 +74,13 @@ This table explains the terms of this page in one line each.
 
 ## What a quality measure really says
 
-Hospitals measure for four reasons: to improve, to report, to get paid, and to learn. The same event can have different rules in each of them. So always write the purpose next to the number.
+Hospitals measure for four reasons: to improve, to report, to get paid, and to learn. The same event can have different rules in each of them. For example, the bed planner counts a planned return, and the quality report doesn't. So always write the purpose next to the number.
 
-Good measures come in three kinds. This table shows them with an example.
+"Which kind is mine?" asks Nisha and points to the red bar.
+
+"An outcome," says Dr Sarah. "Everybody wants that kind, and nobody controls it alone."
+
+There are three kinds. The last column says how each of them can fool you.
 
 | Kind | Question | Example | Weak point |
 |---|---|---|---|
@@ -84,15 +88,19 @@ Good measures come in three kinds. This table shows them with an example.
 | Process | Did we do the right thing? | Share of patients whose medicine list was checked at discharge | People may tick a box |
 | Outcome | Did it help the patient? | Share of patients readmitted in 30 days | Depends on many things outside the hospital |
 
-A fourth kind keeps you honest: the **balancing measure**. If you want fewer readmissions, also watch emergency visits and deaths after discharge. A hospital could reach a low readmission number by not admitting people who need a bed.
+"Then we want this number as low as possible," says John.
 
-In the US, readmission has money behind it. The public programme Medicare compares each hospital with what is expected for its patients. It can lower the payments to hospitals with too many readmissions, by up to 3 percent. This programme covers six conditions and operations, such as heart failure, pneumonia and hip or knee replacement.
+"I can give you zero tomorrow," says Dr Sarah. "I just don't give a bed to anybody who comes back."
+
+John doesn't write that down. A fourth kind keeps you honest here: the **balancing measure**. If you want fewer readmissions, also watch emergency visits and deaths after discharge.
+
+In the US, readmission has money behind it. The public programme Medicare compares each hospital with what is expected for its patients. It can lower the payments to hospitals with too many readmissions, by up to 3 percent. On payments of 50 million, that's up to 1.5 million. This programme covers six conditions and operations, such as heart failure, pneumonia and hip or knee replacement.
 
 A measure for sepsis, a dangerous reaction to an infection, was added in the 2026 rules. It counts for payment only from the fiscal year 2030, which starts in October 2029.
 
 ### Read the measure like a contract
 
-This is the way from all stays to a clean number. It's the logic that Nisha was missing.
+Nisha's first query knew only one box: all stays. Here are the questions that it didn't ask.
 
 ```mermaid
 flowchart TB
@@ -114,7 +122,7 @@ flowchart TB
 
 Real measures have more detail, and the rules change each year. Medicare, for example, also asks for a time of insurance before the stay, because the risk model needs earlier diagnoses. So use the official document of the measure and write its version next to the number.
 
-Nisha corrects both hospitals. This table shows how the numbers move.
+Nisha corrects both hospitals, step by step. Each line that takes people out needs a reason that you can say aloud.
 
 | Step | Riverside | Hillside |
 |---|---|---|
@@ -130,7 +138,7 @@ Nisha corrects both hospitals. This table shows how the numbers move.
 | Rate before | 18.9% | 11.2% |
 | **Rate after** | **16.0%** | **10.4%** |
 
-The rates are cleaner now. But Riverside still looks worse. So the definition explains a part of it, and not the most important part.
+The rates are cleaner now, and Riverside still looks worse. The definition explains only a part of it.
 
 > **Mini-challenge:** the quarter ended on 31 March. The dashboard shows it on 5 April, and March looks wonderful. Why?
 
@@ -142,7 +150,7 @@ Patients who left on 28 March have had only 8 of their 30 days. Some of them wil
 
 ## Case mix: when the total tells the wrong story
 
-Now Nisha splits the patients into two groups. One group has a high risk, for example many diseases at the same time. The other group has a lower risk. The table shows both hospitals.
+Now Nisha splits the patients into two groups: high risk, for example many diseases at the same time, and lower risk. Cover the last line with your hand and decide who is better. Then take the hand away.
 
 | Group | Riverside | Hillside | Who is better? |
 |---|---|---|---|
@@ -150,7 +158,15 @@ Now Nisha splits the patients into two groups. One group has a high risk, for ex
 | Lower risk | 28 of 400 = **7%** | 68 of 850 = **8%** | Riverside |
 | All | 160 of 1,000 = **16.0%** | 104 of 1,000 = **10.4%** | Hillside? |
 
-Riverside is better in **both** groups and worse in the total. This isn't a mistake in the calculation. Statisticians call it **Simpson's paradox**. It happens because the groups have different sizes: 60% of Riverside's patients have a high risk, but only 15% at Hillside.
+"You mixed up two lines," says John. "Riverside can't be better in **both** groups and worse in the total."
+
+"I checked it three times," says Nisha. "Look at the sizes, not at the rates. 60% of Riverside's patients have a high risk. At Hillside, it's 15%."
+
+"So the total mostly shows who gets the difficult patients?"
+
+"Yes. It shows where the ambulances go."
+
+Statisticians call this **Simpson's paradox**. Nobody made a mistake in the calculation.
 
 **An everyday example.** A teacher takes the students with the biggest problems in mathematics. The average mark of this class is lower. Nobody would say that the teacher is bad. You'd ask how much the students improved. Patients aren't students, of course, and "risk" is only an estimate from old data.
 
@@ -180,13 +196,13 @@ Now Riverside looks a little better. Can Dr Sarah tell the newspaper that Rivers
 
 The honest sentence is: "Both hospitals are where we'd expect them to be." It's less exciting than a red bar. But nobody loses their job because of ambulances.
 
-Real programmes use statistical models with many factors, such as age and earlier diagnoses. The idea is the same as in these three steps.
+Real programmes use models with many factors, such as age and earlier diagnoses. The idea stays the same.
 
 > **Limit:** adjustment can also hide a problem. If one group of patients always gets worse care, a model can learn "worse is normal for them". Then the bad result disappears in the expected value. So show results for groups next to the adjusted number, and discuss which factors belong in the model.
 
 ## Small numbers: protect the reader and the patient
 
-Small groups cause two different problems.
+Small groups make trouble twice: once for the reader, and once for the patient.
 
 **The number jumps.** A small unit had 8 patients, and 3 came back: 37.5%. If one patient fewer comes back, it's 25%. Nothing in the care changed. For small units, use longer periods or show the count and the range, not only a percentage.
 
@@ -223,7 +239,7 @@ A recipe has five parts:
 4. **Rules to stay out.**
 5. **End.** An event, a date, or the last day with data.
 
-One diagnosis code is weak proof. A code can mean "we want to rule this out". So teams often ask for two codes on different days, or a code plus a laboratory result or a medicine. Then clinicians read a sample of records. This table shows how Nisha's first cohort got smaller. It's called an **attrition table**.
+One diagnosis code is weak proof. A code can mean "we want to rule this out". So teams often ask for two codes on different days, or a code plus a laboratory result or a medicine. Then clinicians read a sample of records. Nisha's first cohort loses almost a third of its people at the third line. A list like this is called an **attrition table**.
 
 | Step | Patients left |
 |---|---|
@@ -264,7 +280,13 @@ A **registry** is a curated list for one disease or treatment. Trained people ch
 
 ### OMOP: one shape for many hospitals
 
-Each hospital stores data differently. **OMOP** gives research a common shape: the same tables and the same standard codes. A study can then run as the same program in many hospitals, and only the summary leaves each building. This is called a **federated** study.
+"Five hospitals want to join one study," says Rohan. "So they all send us their patients?"
+
+"No. We send them our program," says Nisha. "They send back a page of totals."
+
+"But their tables look different from ours."
+
+That's the problem that **OMOP** solves. It gives research a common shape: the same tables and the same standard codes. One program runs in many hospitals, and only the summary leaves each building. This is called a **federated** study. In the table, don't skip the second line. It saves you from a wrong conclusion.
 
 | OMOP table | What it holds |
 |---|---|
@@ -275,11 +297,11 @@ Each hospital stores data differently. **OMOP** gives research a common shape: t
 | `drug_exposure` | Medicines ordered or given |
 | `measurement` | Laboratory results and vital signs |
 
-Two points matter for architects. First, OMOP keeps the original code next to the standard code. Never delete the original, because mappings get better over time. Second, OMOP is for analysis. Don't use it to run a hospital, and don't expect it to answer questions about bills.
+Two points matter for architects. First, OMOP keeps the original code next to the standard code. Never delete the original, because mappings get better over time. For example, a local lab code may get a more exact partner next year. Second, OMOP is for analysis. Don't use it to run a hospital, and don't expect it to answer questions about bills.
 
 ## The data behind it
 
-The platform must be able to answer one question for each number, also after a year: **"which data, which rule, which version?"** This diagram shows how a measure version moves through its life.
+The platform must be able to answer one question for each number, also after a year: **"which data, which rule, which version?"** So each version of a measure has a life. Look for an arrow that goes back. There isn't one.
 
 ```mermaid
 stateDiagram-v2
@@ -296,7 +318,7 @@ stateDiagram-v2
 - A published version never changes. A repair makes a new version, and both numbers stay visible.
 - "Replaced" keeps the old rule. The report of last year must be repeatable.
 
-This query shows the readmission logic in a short form. It was tested with ten invented stays. Date functions differ between databases, so change that line for yours.
+The readmission logic fits into a few lines. This query was tested with ten invented stays. Date functions differ between databases, so change that line for yours.
 
 ```sql
 WITH next_stay AS (
@@ -320,7 +342,7 @@ GROUP BY hospital;
 - This query counts all stays. For one quarter, add the date filter only in the last `WHERE`. If you filter inside `next_stay`, a return after the end of the quarter is invisible.
 - The code still needs a rule for merged patients. If one person has two numbers, the readmission is invisible.
 
-These are typical traps in health data. Each one can change a real decision.
+None of these traps gives you an error message. The chart only looks a little better or a little worse than the truth.
 
 | Trap | Effect | Check |
 |---|---|---|
@@ -333,7 +355,11 @@ These are typical traps in health data. Each one can change a real decision.
 
 ## Build it
 
-Nisha and Arjun draw the platform again. The layers are the same as in other industries. The difference is identity, meaning and access.
+Nisha and Arjun draw the platform again. John counts the boxes. "Three copies of the same patients? I pay for that storage."
+
+"Three readers," says Nisha. "The nurse needs the name, or there's no call. The board must never see it. And the researcher shouldn't be able to find it out."
+
+The layers are the same as in other industries. The difference is in the names, the codes and the access.
 
 ```mermaid
 flowchart TB
@@ -347,11 +373,11 @@ flowchart TB
   F --> I["Nurses and clinics"]
 ```
 
-- Three outputs have three different rules for names. Dashboards need none, worklists need them, and research normally works without.
+- Three outputs have three different rules for names. Dashboards need none. If somebody copies a worklist into a dashboard, the rule is broken in one click.
 - The research room lets people work with data inside. A person checks each result before it leaves.
 - On Azure, one option is a lakehouse with Delta tables in Microsoft Fabric or Azure Databricks. The layers matter more than the product.
 
-**How does the data arrive?** Most projects use a mix: messages during the day, database copies at night, and files from insurers. A newer way is **bulk FHIR**. You ask the server for all data of a group, and it prepares files. The flow is asynchronous:
+**How does the data arrive?** Most projects use a mix: messages during the day, database copies at night, and files from insurers. A newer way is **bulk FHIR**. You ask the server for all data of a group, and it prepares files. The flow is asynchronous, like in a busy kitchen: you order, get a number and come back later.
 
 1. Your program sends a start request for a group. The server answers `202 Accepted` with an address for the status.
 2. You ask this address from time to time and respect the waiting time that the server gives.
@@ -360,7 +386,7 @@ flowchart TB
 
 Check the version of your server. Older versions allow a start with GET, and version 4 of the guide uses only POST. Also ask how deleted records are reported. If you miss them, your copy keeps patients that the hospital has corrected or merged.
 
-This small program calculates the adjustment from the story. It's short enough to explain to a board member.
+Here's the adjustment from the story again, now as a program. It's short enough to explain to a board member.
 
 ```python
 data = {
@@ -384,7 +410,7 @@ for name, rows in data.items():
 # Hillside: observed 104, expected 98.9, ratio 1.05, adjusted 13.9%
 ```
 
-These decisions come up in nearly every project.
+Take the last column seriously. The common choice isn't always yours.
 
 | Decision | Common choice | The other option is better when ... |
 |---|---|---|
@@ -393,7 +419,7 @@ These decisions come up in nearly every project.
 | How fresh | Daily for quality, minutes for worklists on a ward | Research, where a fixed copy is better than fresh data |
 | OMOP | Build it when a research network needs it | Your only need is dashboards |
 
-**Test** each measure with small invented patients: died, moved, planned, day 30, day 31, two numbers for one person. **Log** the rule version, the data date and the number of rows removed at each step. Row counts find more errors than any fancy tool.
+**Test** each measure with small invented patients: died, moved, planned, day 30, day 31, two numbers for one person. **Log** the rule version, the data date and the number of rows removed at each step. If a step suddenly removes 4,000 rows and yesterday it was 40, you know where to look.
 
 ## A worked example
 
@@ -415,11 +441,11 @@ It's still Tuesday, and the newspaper people print on Friday.
 
 After two quarters, 151 of 755 high-risk patients came back: 20.0%, down from 22.4%. "Did the calls do this?" asks Rohan. "Perhaps," says Nisha. "The change is about 2.4 points, and chance alone can give a change of this size. We need more time."
 
-**What still isn't perfect.** Lantern Valley can't see stays in hospitals of other owners. A comparison with claims from Beacon Plan, a private insurer, found that about one in nine readmissions happens elsewhere. The board page now says so in one line at the bottom. And the two risk groups are rough. A model with more factors is planned.
+**The line at the bottom.** Lantern Valley can't see stays in hospitals of other owners. A comparison with claims from Beacon Plan, a private insurer, found that about one in nine readmissions happens elsewhere. The board page now says so in one line. John would like it smaller, and Nisha would like it bigger. And the two risk groups are rough. A model with more factors is planned.
 
 ## What goes wrong
 
-This table lists mistakes that good teams make, too.
+Good teams make these mistakes, too. Nisha's team made the first two in its first six weeks.
 
 | Mistake | What you see | What to do |
 |---|---|---|

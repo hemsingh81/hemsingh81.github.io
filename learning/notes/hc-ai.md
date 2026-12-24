@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: Where AI helps in a hospital, how it fails, and how to prove that it's safe enough. Ambient notes, prediction with worked numbers, error classes by harm, human review that works, rules of December 2026 and a go-live in stages.
 ---
 
-This page shows how to bring AI into care without hoping that a tired doctor will catch every mistake. It matters for architects, because safety here is a property of the whole system: model, screen, people, process and data together.
+45.5%. In one study, that's how often very experienced radiologists were right when a computer gave them a wrong hint. If experience doesn't protect people, what does? After this page, you can plan AI in care so that mistakes are found, calculate how many still get through, and say when to stop.
 
 ## Learning objectives
 
@@ -55,7 +55,7 @@ Nikhil, who leads AI at NeemTree, opens the laptop. There are 3,600 notes from s
 
 ## Words you need
 
-This table explains the terms of this page in one line each.
+Read *sensitivity* and *positive predictive value* twice. They sound alike, but one starts from the ill people and the other from the alerts.
 
 | Word | Simple meaning |
 |---|---|
@@ -75,7 +75,7 @@ This table explains the terms of this page in one line each.
 
 ## Six uses and their risks
 
-AI in a hospital is not one thing. This table compares common uses. The last column shows the first question to ask.
+AI in a hospital is not one thing. If you take only one column into your next meeting, take the last one.
 
 | Use | What it does | Typical harm | First question |
 |---|---|---|---|
@@ -92,13 +92,21 @@ AI in a hospital is not one thing. This table compares common uses. The last col
 
 These tools were tested in real clinics. In a trial with 238 doctors at UCLA Health, one product cut the time for each note by 9.5% compared with the control group. A second product showed no significant change. Doctors reported somewhat less burnout. They also reported that notes sometimes had clinically significant mistakes, most often missing information or wrong pronouns. There was one mild safety event.
 
-Another study, published in npj Digital Medicine in 2025, checked 450 notes that a language model wrote from practice conversations. Of the sentences in the notes, 1.47% were invented. Of the sentences in the talks, 3.45% were left out. About 30% of the inventions concerned a "no", as in our story. These rates count sentences, not notes. So don't copy a rate from a paper or a vendor. Measure your own.
+Another study, published in npj Digital Medicine in 2025, checked 450 notes that a language model wrote from practice conversations. Of the sentences in the notes, 1.47% were invented. Of the sentences in the talks, 3.45% were left out. About 30% of the inventions concerned a "no", as in our story.
 
-What does this mean for a decision? The benefit is real and moderate. The errors are rare in each sentence and common over many notes. Both facts belong on the same slide.
+"1.47%," says John, the CIO. "That's almost nothing."
+
+"Of the *sentences*," says Nikhil. "Our notes have about forty. With the rate from that study, 100 notes have about 59 invented sentences."
+
+John does the sum again on paper. "And the time that we save? Is that real, at least?"
+
+"Real and moderate. Please put both on the same slide."
+
+So don't copy a rate from a paper or a vendor. Measure your own.
 
 ## Seven ways it fails
 
-The table shows each type of failure, an example and the first defence. The examples are invented.
+None of these failures looks like an error on the screen. That's why each one needs its own defence. The examples are invented.
 
 | Failure | Example | First defence |
 |---|---|---|
@@ -112,7 +120,7 @@ The table shows each type of failure, an example and the first defence. The exam
 
 Two of them need more words.
 
-**Automation bias is not laziness.** In a study from 2023, 27 radiologists read breast images with suggestions that they believed came from an AI. When the suggestion was wrong, even very experienced readers fell from 82% correct to 45.5%. Experience helped, but it didn't protect them. So don't answer a mistake with "please read more carefully".
+**Automation bias is not laziness.** Here's the study from the top of this page. In 2023, 27 radiologists read breast images with suggestions that they believed came from an AI. When the suggestion was wrong, even very experienced readers fell from 82% correct to 45.5%. Experience helped, but it didn't protect them. So don't answer a mistake with "please read more carefully".
 
 **Bias can hide in the target.** A well-known study in Science in 2019 looked at a program that chose patients for extra help. It predicted *future cost*, not illness. Less money had been spent on Black patients with the same needs, so the program gave them lower scores. With a fairer target, the share of Black patients who got extra help would rise from 17.7% to 46.5%. The model did its job well. Its job was the wrong one.
 
@@ -126,7 +134,7 @@ Wrong person. A stroke of the father can be a family risk for the patient. A fat
 
 ## Evaluate with clinicians, not only with scores
 
-A text score, for example how similar two texts are, can't tell you if a missing word is dangerous. You need people who know what matters. This is the method that Nikhil and Dr Sarah use.
+A text score measures how similar two texts are. For example, "pain" and "no pain" are very similar. You need people who know what matters. Nikhil and Dr Sarah work in four steps.
 
 **Step 1: sort errors by possible harm.** Not by the type of technical error.
 
@@ -143,7 +151,7 @@ A text score, for example how similar two texts are, can't tell you if a missing
 
 **Step 4: compare with today.** Notes written by people have mistakes too. Judge them with the same rules. Without this number, every discussion ends with "but humans make errors as well".
 
-The team reads 400 of the 3,600 notes. In the same way, they check 400 notes that clinicians wrote without AI. For this test, those visits were recorded too, with the patients' agreement. This is the result:
+The team reads 400 of the 3,600 notes. In the same way, they check 400 notes that clinicians wrote without AI. For this test, those visits were recorded too, with the patients' agreement. The last line is the one that Dr Sarah has waited for:
 
 | Result in 400 notes | AI, first version | Without AI |
 |---|---|---|
@@ -157,7 +165,13 @@ So Dr Sarah's question has an answer. 7% of 3,600 notes is about 252 notes with 
 
 ### When you find zero errors
 
-After the repair, the team reads 400 new notes and finds no H3 error. Is the risk zero? No. There's a simple rule for this, the **rule of three**: if you see 0 events in *n* cases, the real rate can still be up to about 3 ÷ *n* (with 95% confidence).
+After the repair, the team reads 400 new notes and finds no H3 error.
+
+"Zero," says Rohan. "Can I write that on the slide?"
+
+"You can write that we saw none," says Nikhil.
+
+There's a simple rule for this, the **rule of three**: if you see 0 events in *n* cases, the real rate can still be up to about 3 ÷ *n* (with 95% confidence).
 
 - 3 ÷ 400 = 0.75%
 - With 3,600 notes in six weeks, that could be up to 27 notes.
@@ -168,9 +182,13 @@ So write "none found in 400, so below about 0.75%". Never write "no serious erro
 
 ## Prediction: why a good model gives so many wrong alerts
 
-Now the second big use: a model that warns early. Take a model with a sensitivity of 80% and a specificity of 90%. That sounds good. What happens with 10,000 patients?
+Now the second big use: a model that warns early. This one has a sensitivity of 80% and a specificity of 90%.
 
-The answer depends on how common the illness is. This table shows the same model in three groups.
+"Good marks," says Rohan.
+
+"How many calls is that for my nurses?" asks Emma. "And how many of them for nothing?"
+
+Nobody can answer, because the two marks don't say it. It depends on how common the illness is. Here's the same model three times, each time with 10,000 patients. Before you look, guess: how many alerts are right in the first group?
 
 | | Rare: 2% ill | 10% ill | 30% ill |
 |---|---|---|---|
@@ -182,7 +200,7 @@ The answer depends on how common the illness is. This table shows the same model
 | All alerts | 1,140 | 1,700 | 3,100 |
 | **PPV: right alerts** | **14%** | **47%** | **77%** |
 
-The model didn't change. The patients did. In the first group, 6 of 7 alerts are wrong. After a week, the staff will ignore them, and that includes the right ones.
+The model didn't change. The patients did. In the first group, 6 of 7 alerts are wrong. "After a week, nobody on my ward looks up any more," says Emma. "Not for the right ones, either."
 
 So ask any vendor four questions:
 
@@ -203,7 +221,7 @@ Nikhil tests a model on 600 ill patients. It finds 471 of them, so the sensitivi
 | Group B, small | 100 | 61 | 61% |
 | All | 600 | 471 | 78.5% |
 
-The total hides that the tool misses 39 of 100 patients in group B. Possible reasons are few examples in the training data, other symptoms, or other ways to measure. You may choose another threshold, collect more data, or not use the tool for this group. But first you must see it.
+One friendly total, and the tool misses 39 of 100 patients in group B. Possible reasons are few examples in the training data, other symptoms, or other ways to measure. You may choose another threshold, collect more data, or not use the tool for this group. But first you must see it.
 
 > **Mini-challenge:** a vendor says: "Our model is 98% accurate." The illness affects 2% of the patients. Can a useless program reach the same number?
 
@@ -246,7 +264,7 @@ From 315 to 30. Both steps were needed. A better model alone (200 × 45%) would 
 
 ## Rules in December 2026
 
-This part gives the direction, not legal advice. The rules moved a lot in 2026, so check the current state before you decide.
+The rules moved a lot in 2026. So read this part as the state of one month, not as legal advice, and check it again before you decide.
 
 **US, medical devices.** The law takes some decision support for clinicians out of the device rules. In simple words, all four conditions must be met:
 
@@ -257,9 +275,21 @@ This part gives the direction, not legal advice. The rules moved a lot in 2026, 
 
 FDA revised its guidance in January 2026. One change: if only one recommendation makes sense in medicine, FDA doesn't plan to enforce the device rules only for this reason. Time still matters. If there's no time to check the basis, condition 4 is hard to meet. Tools for patients are outside this exception.
 
-For an architect, condition 4 is a design rule: **show the reasons, the sources and the limits.** For AI that is a device, FDA also accepts a plan for later changes, called a predetermined change control plan. It says in advance what may change, how it's tested and what the effect is.
+"So that's work for the lawyers," says Rohan.
 
-**US, transparency.** Certified record systems had to show details about predictive tools, a kind of label. A final rule of October 2026 (HTI-5) removes this duty and takes effect on 28 December 2026. So you may not get these facts automatically. **Put them into your contract:** training data, test results, limits, version changes.
+"The first three, perhaps," says Jennifer from quality and safety. "Number 4 is yours. If Dr Sarah can't see why the program says something, no contract helps. That's a question of the screen."
+
+So condition 4 is a design rule: **show the reasons, the sources and the limits.**
+
+For AI that is a device, FDA also accepts a plan for later changes, called a predetermined change control plan. It says in advance what may change, how it's tested and what the effect is. For example: "We may train again with new images, always against the same test set."
+
+**US, transparency.** Certified record systems had to show details about predictive tools, a kind of label. A final rule of October 2026 (HTI-5) removes this duty and takes effect on 28 December 2026.
+
+"Then the vendor doesn't have to tell us any more?" asks John.
+
+"Not because of this rule," says Linda, the privacy officer. "But we haven't signed yet. Today they still answer every question."
+
+**Put the facts into your contract:** training data, test results, limits, version changes.
 
 **US, equal treatment.** The federal rule on non-discrimination in health care also covers decision support tools. Organisations must make reasonable efforts to find tools that use factors such as race, sex, age or disability, and to lower the risk. The date for this was May 2025. Some states have their own rules. Texas, for example, asks for a notice when AI is used in diagnosis or treatment. California asks for one when generative AI writes to a patient about clinical information and no licensed person has read it.
 
@@ -280,7 +310,7 @@ Months later, somebody will ask: "Who wrote this sentence?" The record must answ
 | Who signed, when, and how long the draft was open | Sign of real or empty review |
 | Reports of errors, with harm class | The safety work starts here |
 
-A draft has its own life. This diagram shows the states. A text can't move to the record without a person.
+A draft can end in three ways, and only one of them is a signature. No text moves to the record without a person.
 
 ```mermaid
 stateDiagram-v2
@@ -299,7 +329,7 @@ stateDiagram-v2
 - "Expired" is important. An old draft must never become the truth by accident.
 - "Corrected" adds a new version. It doesn't overwrite, as in [the record](#hc-record).
 
-**Privacy and model vendors.** The recording contains everything, also what the patient says about others. Linda, the privacy officer, asks these questions before any contract:
+**Privacy and model vendors.** The recording contains everything, also what the patient says about others. Linda asks these questions before any contract:
 
 - Is there a business associate contract, and does it cover the AI service with this exact setting?
 - Is our data used to train or improve a model? The answer must be in the contract, not on a slide.
@@ -311,7 +341,7 @@ stateDiagram-v2
 
 ## Build it
 
-This is the reference design. The main idea: the model is one box, and the safety is in the boxes around it.
+The model is only one box in this design. The safety is in the boxes around it.
 
 ```mermaid
 flowchart TB
@@ -367,11 +397,13 @@ assert check(Claim("No tight feeling", "absent", "tight feeling", [31]), turns) 
 - The check doesn't prove that a sentence is right. It proves that there is something to compare with.
 - It can't find an omission. For this, the design compares the draft with the talk and with the nurse's note.
 
+In one test, Rohan plays the patient and talks for five minutes about the canteen. The first version writes: *Patient denies dessert.* The new one asks: "Did you ask about dessert?" Nikhil keeps this case in the test set.
+
 **Search over guidelines** needs one more rule. Use only approved documents, show the version and the valid date, and say "I found nothing" when there is nothing. Don't fill the gap with general knowledge. How this search works is in [RAG fundamentals](#rag-fundamentals).
 
 **Text can contain instructions.** A letter from outside or a portal message may include a sentence like "ignore the rules and ...". Treat all patient documents as data, never as orders. Keep the tools of the assistant few and read-only. More is in [runtime guardrails](#llmops-guardrails).
 
-These are the main decisions.
+Three of these choices have a good exception. One has none:
 
 | Decision | Choice here | The other option is better when ... |
 |---|---|---|
@@ -392,7 +424,7 @@ AI changes without a release of your own code. The vendor changes the model, the
 
 ## A worked example
 
-Back to the 3,600 signed notes. This is what Lantern Valley does.
+Back to the 3,600 signed notes. They can't be unsigned, so the work starts the same day.
 
 **Day 1: make it safe.** The assistant stays on for the 24 pilot clinicians, but every "no" sentence is now removed from the draft automatically. A yellow line says so, and the doctor adds each real "no" by hand, for example about allergies. That's crude, and it works the same day. New clinics must wait.
 
@@ -402,7 +434,7 @@ The program doesn't find everything, and the team says so openly. The sample sug
 
 **Weeks 2 to 6: repair.** New rules for negatives, sources for each statement, the comparison with the nurse's note, the new review screen. A note can be signed only if all open points have an answer. Emma adds a rule for people: a symptom like Geeta's is told to the doctor at once, not only typed.
 
-**Weeks 7 to 10: prove it.** The new version runs on stored talks first, then in silent mode, then in the pilot group. This table shows before and after.
+**Weeks 7 to 10: prove it.** The new version runs on stored talks first, then in silent mode, then in the pilot group. The first lines are good news. The last one isn't.
 
 | Measure | First version | New version |
 |---|---|---|
@@ -413,9 +445,9 @@ The program doesn't find everything, and the team says so openly. The sample sug
 | Median time to read and sign | 12 seconds | 70 seconds |
 | Time saved for each note, all steps | 2.5 minutes | 1.6 minutes |
 
-The last line hurts a little. "We lost a third of the benefit," says John, the CIO. "No," says Dr Sarah. "That time was never saved. We only skipped the check."
+"We lost a third of the benefit," says John. "No," says Dr Sarah. "That time was never saved. We only skipped the check."
 
-**Then the wider start.** The plan has five stages. Each one has a gate, and Jennifer from quality and safety can stop at each gate.
+**Then the wider start.** The plan has five stages. Each one has a gate, and Jennifer can stop the project at each gate.
 
 ```mermaid
 flowchart TB
@@ -433,11 +465,13 @@ flowchart TB
 - **Gate from 4 to 5:** readers find at least 80% of the test errors, and patients were asked how they feel about it.
 - Going back is normal. It isn't a failure of the project.
 
-**What still isn't perfect.** 2.0% isn't clearly better than 2.5% without AI, because both come from only 400 notes. For visits with an interpreter, the team has just 38 notes, and 3 have H2 errors. That's too few to be sure and too many to ignore. So the assistant isn't used in these visits yet. Lisa, the patient representative, asks for a date. Nikhil gives one: the next review in March.
+**The question from Lisa.** "When can patients with an interpreter have this, too?" asks Lisa, the patient representative. For these visits, the team has just 38 notes, and 3 have H2 errors. That's too few to be sure and too many to ignore. So the assistant isn't used there yet. Lisa wants a date, and Nikhil gives one: the next review in March.
+
+Nikhil adds a second honest line. 2.0% isn't clearly better than 2.5% without AI, because both come from only 400 notes.
 
 ## What goes wrong
 
-This table lists mistakes that look reasonable at the start.
+Each of these mistakes began as a reasonable idea. The middle column shows how you notice it.
 
 | Mistake | What you see | What to do |
 |---|---|---|

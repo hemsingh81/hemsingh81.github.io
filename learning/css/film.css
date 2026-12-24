@@ -84,3 +84,8 @@
 .fl-svg .fl-lamp { animation: fl-glow 3.6s ease-in-out infinite; animation-delay: var(--d); }
 @keyframes fl-glow { 50% { opacity: .62; } }
 @media (prefers-reduced-motion: reduce) { .fl-svg *, .fl-svg { animation: none !important; transition: none !important; } .fl-svg .talk .mouth { transform: scaleY(.8); } }
+.fl-svg .grow { transform-box: fill-box; transform-origin: 0 50%; transition: transform 1.5s cubic-bezier(.3, .7, .25, 1); }      /* a bar grows when it comes */
+.fl-svg .h .grow { transform: scaleX(0); }
+.fl-svg .fl-alarm:not(.h) { opacity: .16; animation: fl-alarm 2.4s ease-in-out infinite alternate; }      /* slow, so it never flashes */
+@keyframes fl-alarm { from { opacity: .07; } to { opacity: .24; } }
+@media (prefers-reduced-motion: reduce) { .fl-svg .fl-alarm:not(.h) { animation: none; } }

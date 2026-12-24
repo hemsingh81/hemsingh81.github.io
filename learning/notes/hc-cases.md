@@ -5,7 +5,9 @@ date: 2026-12-24
 summary: Six invented decisions at Lantern Valley, where you choose between A, B and C before you read on, and three public cases from official reports and papers. Each case ends with one lesson for your own work.
 ---
 
-This page gives you nine real kinds of decisions from hospital IT. Six are invented and three are public. In each invented case, you decide first and then compare. It matters for architects, because the wrong options here are not stupid. A good engineer would choose them on a busy day.
+A nurse scans a new package at the bed. The scanner says *Unknown product*. The wards need this medicine tonight, and a developer can make the scanner green in two minutes. Yes or no? You have ten seconds.
+
+Both answers cost something, and you'll meet the package again in case 3. Six cases here are invented, and three are public. After them, you can decide under pressure with three short questions. And you can say why the wrong option looked so good.
 
 ## Learning objectives
 
@@ -19,13 +21,13 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Most mistakes in hospital IT are not made by careless people. They come from a good idea that looks at one side only. The software is right, and the nurse gets a wrong green light. The message queue is right, and a patient gets a text about a visit that was cancelled.
+The mistakes on this page aren't made by careless people. They come from a good idea that looks at one side only. The software is right, and the nurse gets a wrong green light. The message queue is right, and a patient gets a text about a visit that was cancelled.
 
 So use the same three questions in each case. **Who gets hurt if this is wrong? Who would notice, and when? Can we take it back?** An option that you can't take back needs much more proof than one that you can.
 
 ## How to work with these cases
 
-Read the situation, choose A, B or C, and say your reason aloud. Only then open the answer. This diagram shows the questions that help you to choose.
+Read the situation, choose A, B or C, and say your reason aloud. Only then open the answer. If you're stuck, walk through this diagram. It has two exits: try it small, or ask the owner.
 
 ```mermaid
 flowchart TB
@@ -42,9 +44,9 @@ flowchart TB
 ```
 
 - The first question is always about the patient, also in a billing case.
-- "Nobody would notice" is the most dangerous answer. Then even a small error can live for months.
+- "Nobody would notice" is the most dangerous answer. Then even a small error can live for months. In case 5, one does.
 
-This table links each case to the chapter that teaches the skill. The people and numbers of cases 1 to 6 are invented (numbers of the story).
+Short of time? Begin with case 3. The right column names the chapter that teaches the skill. The people and numbers of cases 1 to 6 are invented (numbers of the story).
 
 | Case | Topic | Chapter |
 |---|---|---|
@@ -70,13 +72,13 @@ Emma looks it up. On day one, a doctor ordered a blood test "every morning". The
 
 **The numbers.** On a normal morning, 290 patients at Riverside have blood taken because of a repeating order. Dr Sarah and two colleagues look at 300 of these tests. In 96 cases, nobody opened the result in time to use it, or the test had no reason any more. That's 32%. Each blood draw takes about 6 minutes.
 
-Why does it matter? Each test costs sleep, a needle and a little blood. It also costs the time of a nurse at the busiest hour.
+Emma wants the 6 minutes back, 290 times a morning. Shyam wants to sleep. And the doctors want one thing: no missing result when they need it.
 
 **You decide.**
 
-- **A.** The system ends each repeating order after three days. It's simple, and doctors can order again.
-- **B.** The system shows a window from day three: "This test has run for three days. Do you want to go on?"
-- **C.** Each repeating order needs an end or a reason. On day three, it appears on the list for the daily ward round, with two buttons: go on or stop. Without an answer, the test goes on, and a nurse asks.
+- **A.** The system ends each repeating order after three days. It's simple, and doctors can order again. It works from tonight, and Shyam can sleep.
+- **B.** The system shows a window from day three: "This test has run for three days. Do you want to go on?" It takes nothing away and costs one click.
+- **C.** Each repeating order needs an end or a reason. On day three, it's on the list for the daily ward round: go on or stop? Without an answer, the test goes on, and a nurse asks. The round is already too long.
 
 <details><summary>Our answer</summary>
 
@@ -92,7 +94,7 @@ Why does it matter? Each test costs sleep, a needle and a little blood. It also 
 
 The team also looked at the other direction. They checked 200 stopped orders. In 3 cases, a doctor ordered the test again on the same day. No treatment was late.
 
-**What still isn't perfect.** On weekends the ward round is short, and more questions stay open. The number of tests on Sundays fell by only 12%.
+Emma still isn't happy with Sundays. The ward round is short then, more questions stay open, and the number of tests fell by only 12%.
 
 **Lesson:** a repeating action needs an end and an owner. And if software takes something away, it must say so.
 
@@ -100,7 +102,7 @@ The team also looked at the other direction. They checked 200 stopped orders. In
 
 **The situation.** CarePetal, the partner with the app for clinics, had a failure from Friday 18:00 to Monday 06:00. That's 60 hours. The interface engine of Lantern Valley kept every message for CarePetal. Now 46,000 are waiting: 31,000 about appointments, 9,000 about results and 6,000 about patient data.
 
-At 06:10, CarePetal's engineer calls David, head of integration. "We're back. Send everything. We're built for this." David's hand is already on the button.
+At 06:10, CarePetal's engineer calls David, head of integration. "We're back. Send everything. We're built for this." The first clinics open at 08:00. David's hand is already on the button.
 
 Rohan asks: "What does the app do when it gets a message about an appointment?"
 
@@ -108,9 +110,9 @@ Rohan asks: "What does the app do when it gets a message about an appointment?"
 
 **You decide.**
 
-- **A.** Replay all messages in the right order, but marked as "replay", with the original time. The app stores them and sends nothing to patients. Then compare both systems, and only after that send one correct message where it's needed.
+- **A.** Replay all messages in the right order, but marked as "replay", with the original time. The app stores them and sends nothing to patients. Then compare both systems, and only after that send one correct message where it's needed. It takes the whole morning.
 - **B.** Forget the 46,000. Send one fresh copy of all current appointments and results. It's faster and has no old messages.
-- **C.** Send everything as normal, in the right order. The app must be able to handle each message, and the end state will be correct.
+- **C.** Send everything as normal, in the right order. The app can handle each message, the end state will be correct, and it's done before the clinics open.
 
 <details><summary>Our answer</summary>
 
@@ -124,7 +126,7 @@ Rohan asks: "What does the app do when it gets a message about an appointment?"
 
 </details>
 
-This diagram shows the order of the steps.
+In this diagram, look for the first moment when a patient hears something. It's almost the last step.
 
 ```mermaid
 sequenceDiagram
@@ -144,7 +146,7 @@ sequenceDiagram
 
 **What happened.** The laboratory had phoned each critical result during the weekend. At 06:30, David's team compared that phone list with the queue, and nothing was missing. Then they tried the replay on a copy of the app. It would have sent 7,900 texts, and 2,300 of them were about past or cancelled visits. In the real run, 4,100 patients got one text each. The comparison of 12,400 open appointments found 38 differences. Most came from changes that a clinic had made in the app just before the failure.
 
-**What still isn't perfect.** The whole work took until 11:30. In these hours, clinics used the hospital's own screen to see appointments. And replay mode exists only at CarePetal. Six other partners can't separate storing from acting yet.
+The price was the morning. The work took until 11:30, and the clinics had to use the hospital's own screen to see appointments. Then David asked the six other partners: "Can you store without acting?" Six times, the answer was: not yet.
 
 **Lesson:** before a replay, ask what each message **does**, not only what it says.
 
@@ -158,9 +160,9 @@ Amit, senior developer, has the drug table open. "I can add the new bar code to 
 
 **You decide.**
 
-- **A.** Switch off the bar-code check for medicine B tonight. The nurses check with a second person, until the table is ready.
-- **B.** Create a new product with its own strength. The pharmacy puts its own label on each package. Until a package is labelled, it doesn't leave the pharmacy. The most urgent wards come first.
-- **C.** Add the new bar code to the old product now, as Amit says, and repair the table tomorrow.
+- **A.** Switch off the bar-code check for medicine B tonight. The nurses check with a second person, until the table is ready. No ward has to wait.
+- **B.** Create a new product with its own strength. The pharmacy puts its own label on each package. Until a package is labelled, it doesn't leave the pharmacy. The most urgent wards come first, and the last ones wait until morning.
+- **C.** Add the new bar code to the old product now, as Amit says, and repair the table tomorrow. The calls stop, and every ward has its medicine tonight.
 
 <details><summary>Our answer</summary>
 
@@ -178,7 +180,11 @@ Amit, senior developer, has the drug table open. "I can add the new bar code to 
 
 A week later, the team looked at older changes. In two earlier cases, somebody had added a new code to an old product. Both had the same strength, so nothing happened. It was luck.
 
-**What still isn't perfect.** Shortages come without a warning. The team now has a checklist with seven systems that must know a new product. It takes 90 minutes of work, and nobody has found a shorter way.
+The team now has a checklist with seven systems that must know a new product. It takes 90 minutes.
+
+"My way took two," says Amit.
+
+"Yours was faster," says Robert. "And wrong on 1,200 packages."
 
 **Lesson:** never make a safety check green by teaching it something false.
 
@@ -201,8 +207,8 @@ Nisha, who leads data, has a tool that finds names, dates, addresses and numbers
 **You decide.**
 
 - **A.** Run the tool and send the file on Friday, together with a contract that forbids any search for persons. The ethics committee has said yes, and 99.2% is an excellent value.
-- **B.** Refuse. Free text can never be made safe, so research with notes isn't possible.
-- **C.** Keep the notes in the house. The researchers work in a closed research room, with cleaned notes. They can't copy text out. Results leave only after a check. A sample of notes is read by people first.
+- **B.** Refuse. Free text can never be made safe, so research with notes isn't possible. A file that never leaves can't hurt anybody.
+- **C.** Keep the notes in the house. The researchers work in a closed research room, with cleaned notes. They can't copy text out. Results leave only after a check. A sample of notes is read by people first. Friday is lost.
 
 <details><summary>Our answer</summary>
 
@@ -220,7 +226,7 @@ Nisha, who leads data, has a tool that finds names, dates, addresses and numbers
 
 The ethics committee approved the new way, and the researchers started 12 days after the first date. The student wrote a part of the method first, and nobody lost a scholarship. In the first three months, 26 results left the room, and Linda's team stopped 2 of them because the groups were too small.
 
-**What still isn't perfect.** The room is slower than a laptop, and the university would like to use its own tools. Each new tool must be checked first, and that takes about a week.
+The university still complains, and it has a point. The room is slower than a laptop. Each new tool must be checked first, and that takes about a week.
 
 **Lesson:** multiply the error rate by the amount. A small percentage of a very large number is still a lot of people.
 
@@ -236,7 +242,7 @@ Mary, head of billing and claims, puts a hand on the desk. "One moment. Sit down
 
 **You decide.**
 
-- **A.** Stop the job now. Tell Mary and the compliance officer today. Check each pair, then return the money in the way that each payer asks for, and keep the proof.
+- **A.** Stop the job now. Tell Mary and the compliance officer today. Check each pair, then return the money in the way that each payer asks for, and keep the proof. It takes days, and the mistake becomes official.
 - **B.** Repair the job and wait. Payers have their own checks for double claims. If they want money back, they'll write a letter.
 - **C.** Repair the job and start a second job tonight that sends 260 refunds at once. It's honest, and it's fast.
 
@@ -254,7 +260,7 @@ Mary, head of billing and claims, puts a hand on the desk. "One moment. Sit down
 
 Amit's new version keeps the **same claim number** when it sends again, and it first asks the payer for the status. A daily check now counts pairs with the same patient, day and service.
 
-**What still isn't perfect.** The job had run for six months. In the log, each repeated sending was written as "info", so nobody looked. The team now reads the ten most common "info" lines once a month.
+One question kept Amit awake: why did nobody see it for six months? The log knew it all the time. It called each repeated sending "info", and nobody reads "info". Now the team reads the ten most common "info" lines once a month.
 
 **Lesson:** a retry without a fixed number creates new facts. And when you find money that isn't yours, the first message goes to a person, not to a job.
 
@@ -276,15 +282,15 @@ The nurse saw it and called Asha. Asha is fine. But this happened in 9 of 500 me
 
 **You decide.**
 
-- **A.** Go live in all clinics. A nurse reads each message and each draft before sending. So the human check exists already.
-- **B.** Split the work. Fixed rules and a nurse look for signs of illness first, before any draft. Drafts exist only for appointments, bills and forms. For a message with a symptom, the tool shows the patient's own sentence in large letters and writes no answer.
+- **A.** Go live in all clinics. A nurse reads each message and each draft before sending. So the human check exists already, patients like the tone, and the nurses get their evenings back.
+- **B.** Split the work. Fixed rules and a nurse look for signs of illness first, before any draft. Drafts exist only for appointments, bills and forms. For a message with a symptom, the tool shows the patient's own sentence in large letters and writes no answer. The nurses save less time.
 - **C.** Stop the project. A tool that can miss such a sentence has no place in care.
 
 <details><summary>Our answer</summary>
 
 **B.** The tool is good at friendly, simple answers and weak at seeing what's important. So use it for the first and keep it away from the second.
 
-**What all three options forget.** Nurses answer in the evening. A message about numb fingers from nine in the morning would wait all day, with or without AI. So the rules must run when a message arrives, and a nurse must be on duty for the results.
+**The hole in all three options.** Nurses answer in the evening. A message about numb fingers from nine in the morning would wait all day, with or without AI. So the rules must run when a message arrives, and a nurse must be on duty for the results.
 
 **Why A is tempting.** The check exists on paper. But a finished, polite draft changes how people read. They read the draft and no longer the message. The nurse in the pilot knew that the tool was new. In week 30, that will be different. If you want A, first measure how many of such sentences the nurses find.
 
@@ -298,7 +304,7 @@ So the rules are not the last net. Nurses still open **every** message, and the 
 
 Jennifer, who leads quality and safety, asked one more question before the start: "The tool now puts messages in an order of urgency. Is that still a normal office program?" A specialist for medical device rules answered it in writing.
 
-**What still isn't perfect.** 30% of the messages go to the "doubtful" group, although most are harmless. And messages in other languages always go to a nurse, so these patients wait a little longer. The team tests rules for the two most common languages next.
+**Who pays for the caution?** The nurses do: 30% of the messages are "doubtful", and most of them are harmless. So do patients who write in other languages. Their messages always go to a nurse, and they wait a little longer. Rules for the two most common languages come next.
 
 **Lesson:** a friendly tone is not a sign of quality. Test what the tool does with the one sentence that matters.
 
@@ -321,7 +327,7 @@ Nancy Leveson and Clark Turner studied the documents and published their investi
 - **The risk analysis left software out.** An analysis of 1983 looked at hardware failures. Remaining errors in the software were not part of it.
 - **The first answers were too quick.** After an early accident, the maker suspected a switch, changed it, and claimed a very large gain in safety. It hadn't proved the cause.
 
-In the end, the US regulator asked for hardware protection that works independently of the software. This table turns the findings into questions for your own system.
+In the end, the US regulator asked for hardware protection that works independently of the software. Read the right column as if somebody asked you in a review.
 
 | Finding | Question for you |
 |---|---|
@@ -346,7 +352,7 @@ In the end, the US regulator asked for hardware protection that works independen
 
 **What happened.** On 14 May 2021, criminals locked systems of the Health Service Executive (HSE), which runs Ireland's public health service. The HSE had more than 70,000 devices in about 4,000 places. It shut down its whole network to stop the spread. So systems that were not attacked were gone as well. The attackers had also copied data, and some of it was published.
 
-The HSE's board ordered an independent review by PwC, and the HSE published it in December 2021. Ireland's Comptroller and Auditor General also examined the case. This is the timeline from both reports.
+The HSE's board ordered an independent review by PwC, and the HSE published it in December 2021. Ireland's Comptroller and Auditor General also examined the case. In this timeline from both reports, read the line of 31 March twice.
 
 | Date in 2021 | Event |
 |---|---|
@@ -392,7 +398,7 @@ Today: take this computer off the network and treat it as an incident, with a na
 
 Researchers at the University of Michigan tested it with their own patients. JAMA Internal Medicine published the result in 2021. The study covers 38,455 hospital stays between December 2018 and October 2019.
 
-**The numbers.** This table uses the threshold that the study looked at, a score of 6 or more. We calculated the last two rows from the published counts.
+**The numbers.** The study looked at a score of 6 or more. Start with the last two rows, which we calculated from the published counts.
 
 | Measure | Value |
 |---|---|
@@ -409,7 +415,7 @@ So a team must look at about 8 patients to find 1 with sepsis, if each patient c
 
 The overall quality number (AUC) was 0.63. A value of 0.5 is like throwing a coin, and 1.0 is perfect. The vendor's own documents gave 0.76 to 0.83.
 
-**Why so different?** One reason is the question "what does the model know, and when?" A second study from the same university looked at this in 2024, with 77,582 hospital stays. This table shows its AUC for the same model.
+**Why so different?** One reason is the question "what does the model know, and when?" A second study from the same university looked at this in 2024, with 77,582 hospital stays. Watch the AUC of the same model when later information is taken away.
 
 | Which scores count? | AUC |
 |---|---|
@@ -454,7 +460,7 @@ Owner and date:    pharmacist on duty, from the next delivery
 
 Such reviews need one rule: people who speak openly aren't punished for an honest mistake. Otherwise you'll read only nice stories. How to lead this talk is in [incident command](#sre-incident-command) and in [delivery case studies](#dl-cases).
 
-Look again at the six answers. They have a pattern:
+Look again at the six answers. None of them is the fastest option, and none says only "no". They have a pattern:
 
 | Case | The good option did this |
 |---|---|

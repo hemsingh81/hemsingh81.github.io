@@ -3,29 +3,37 @@ LabFilm.kit("hc-privacy", `
 @title 🪴 🍫
 - The neighbour has our key, to water the plants. The plants are happy. But where's the chocolate? {shake 2}
 @stall
-r: Radha was a patient. Then a neighbour asked about the operation. Radha had told nobody! {sign ☎️ How does my neighbour know?}
-j: Somebody stole a password!
-r: No. It was a real login, from a front desk. But there was no task for Radha. {sign Real login, no reason}
 p: A man repairs the stove in my kitchen. Does he look under my bed? {table 🔧🛏️}
-@map a 🩺 Doctor > b 📁 Records ; c 💁 Front desk > b
-- Nine years ago, a doctor couldn't open a record in an emergency. {a>b please!} {no a}
-- So they opened all records for all staff. They wanted to protect patients. {ok a} {sign All staff can read all}
-- But then one front desk account read about 18 people, without a work reason. {c>b login} {num 18 | people, and no work reason}
-@place 🪪 My job | 🤝 My patient
-- A job says what you do. It doesn't say for whom. {hot 1} {bubble 1 I'm a nurse}
-- So now the system also asks: is this your patient, today? {hot 2} {bubble 2 On my ward today}
+j: Of course not!
+r: In one hospital, somebody did look. {sign 🛏️👀}
+@scene home | Radha, patient
+- Radha calls the clinic. {table ☎️}
+Radha: Yesterday, my neighbour asked how my operation went.
+Radha: I haven't told anybody about an operation. {look radha}
+@scene office | Linda, privacy officer ; Shweta, security lead ; John, head of IT
+John: Did somebody steal a password? {sign ❓ 14 days later}
+Shweta: No. It was a real login, from a front desk. But there was no task for Radha. {sign 🪪 Real login, no task}
+Linda: Only Radha? {look linda}
+Shweta: No. Neighbours, a former teacher, a cousin. {num 18 | people in one year}
+John: Nine years ago, a doctor couldn't open a record in an emergency. So we opened them all, for all staff. {look john}
 @decide Night, and an emergency | 🚑
 - Now you. A doctor needs a record. But the system sees no link to this patient. What should it do?
 A Say no, that's the rule = The doctor must see the allergies now. B is better: care goes on.
 B* Ask why, open, check later = Good choice! Care goes on, and a person reads the reason later.
 C Open it, ask nothing = Then nobody can explain it later. B is better: one short question.
-@compare 🔍 Ask and write down | 🧾 It costs
-- Now a patient learns in ten minutes who looked. Before, it took fourteen days. {left Who looked, and why} {left 10 minutes, not 14 days}
-- But somebody must read the reasons. That's about 20 hours a month. {right Somebody must read} {right 20 hours a month}
-- A list that nobody reads protects nobody. {rule A login is not a reason. | Ask why, and read the answers.}
+@bars The system had to ask: why? | First month = 1900 = 1,900 | +Third month = 240 = 240
+- In the first month, it asks 1,900 times. Who can read so many reasons? {hot 1}
+- It learned too late who lies on which ward. They repair that. {show 2} {hot 2}
+- Now people need 20 hours a month to read them. And they do read them. {sign 👓 20 hours a month}
+@scene desk | Lisa, patient representative ; Radha, patient
+Radha: Who opened my record? {hop radha}
+Lisa: Here's the list: which unit, when, and why. {table 📄}
+Lisa: It took ten minutes, not fourteen days. {num 10 | minutes, not 14 days}
+Radha: And if somebody has no reason? {look radha}
+Lisa: Then we ask the manager, politely. {rule A login is not a reason. | Ask why, and read the answers.}
 @lesson 🍫 | A login is not a reason. | Never block care, but ask why. | I counted the chocolate!
 r: A login is not a reason.
-j: Never block care. But ask why, and check later.
+j: Never block care. But ask why.
 p: The key is for the plants, dear neighbour. And I counted the chocolate! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, 2,100 openings a day look strange. You find the 36 that matter.
 `);

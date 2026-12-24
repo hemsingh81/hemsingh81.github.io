@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How a hospital starts a new system safely and how it cares for patients when the system stops. Safety case, hazard log, cutover, command centre, downtime boxes, recovery by clinical need, RTO and RPO by function, and the weeks of a cyber attack.
 ---
 
-This page shows two hard moments of every hospital system: the first day and the night when it stops. It matters for architects, because patients don't wait for a repair. Care goes on, and your design decides how well.
+You write the emergency plan and save it on the server. Where else? Then the server stops, and the plan is on it. Anybody could make this mistake. After this page, you can start a hospital system safely and plan how the wards work while it's away.
 
 ## Learning objectives
 
@@ -22,7 +22,7 @@ After reading this page, you'll be able to:
 
 A hospital can't close because a computer stopped. So there must always be a second way to work: a read-only copy, paper forms, a phone list and people who have practised. This second way is a part of the product, not a folder in a cupboard.
 
-Going live and going down are the same skill. In both cases, people must do known work in an unknown way, under pressure. If you prepare one of them well, the other one gets better too.
+Going live and going down are the same skill. In both cases, people must do known work in an unknown way, under pressure. Prepare one well, and the other gets better too.
 
 ## The story
 
@@ -54,7 +54,7 @@ In five weeks, the group wants to go live with new screens for medicines and nur
 
 ## Words you need
 
-This table explains the terms of this page in one line each.
+RTO and RPO look like twins. The first is about waiting, the second is about losing.
 
 | Word | Simple meaning |
 |---|---|
@@ -73,9 +73,9 @@ This table explains the terms of this page in one line each.
 
 ## Show that it's safe: hazard log and safety case
 
-Software teams have a risk list. A hospital also needs a list that starts from the patient. This is the **hazard log**.
+Software teams have a risk list. For example: "We may finish three weeks late." A hospital also needs a list that starts from the patient: "A nurse may read an old medicine list." This is the **hazard log**.
 
-The way of thinking has five steps, and it's the same idea as in the device standard ISO 14971:
+Five steps lead to each line, as in the device standard ISO 14971:
 
 1. What could happen to the patient?
 2. Why could it happen? Look at software, people and process.
@@ -83,7 +83,7 @@ The way of thinking has five steps, and it's the same idea as in the device stan
 4. What do we do against it? The best control changes the design. The weakest one is "we tell people to be careful".
 5. What risk is left, and who accepts it?
 
-This table shows three lines of Jennifer's log. Severity and likelihood go from 1 to 5, and the risk is their product. The numbers are the group's own scale.
+Here are three lines of Jennifer's log. Severity and likelihood go from 1 to 5, on the group's own scale, and the risk is their product. Watch which of the two numbers moves.
 
 | Hazard | Cause | Before | Control | After |
 |---|---|---|---|---|
@@ -99,13 +99,21 @@ A **clinical safety case** collects the argument: "We say it's safe enough for t
 
 The public health service in England has two standards for this. One is for the maker of the software (DCB0129), and one is for the hospital that uses it (DCB0160). Both ask for a hazard log, a report and a responsible health professional. A public consultation about both ended in September 2026, so check the current version.
 
-In the US, there's no direct copy of these two standards. But the federal **SAFER Guides** give checklists for safe use of electronic records, and one of them is about downtime. The method works everywhere, also when nobody asks for it.
+In the US, there's no direct copy of these two standards. But the federal **SAFER Guides** give checklists for safe use of electronic records, and one of them is about downtime.
 
-> **Limit:** a safety case can become a paper exercise. The sign is easy to see: the document is ready, and no design has changed because of it.
+> **Limit:** a safety case can become a paper exercise. You can see it easily: the document is ready, and no design has changed.
 
 ## Go live: four ways and their price
 
-There is no way without risk. You only choose which risk you want. This table compares the common ways.
+"All four hospitals on one Saturday," says John, the CIO. "Then it's done."
+
+"Then all four have the same problem on the same Sunday," says Emma.
+
+"So ward by ward?"
+
+"And when Shyam moves from the third floor to the second, which medicine list is right?"
+
+There's no way without risk. You only choose the problem that you can handle. So read the last column first.
 
 | Way | How it works | Good | Difficult |
 |---|---|---|---|
@@ -114,22 +122,22 @@ There is no way without risk. You only choose which risk you want. This table co
 | Module by module | First nursing, then medicines | Smaller changes | Staff must learn again and again, and need temporary links |
 | Pilot ward first | One ward for some weeks | Real feedback early | One ward isn't a hospital: transfers cross the border |
 
-What decides? Ask: **where does information cross the border between old and new?** Medicines and allergies must never live in two places at the same time. So medicine screens usually change for a whole hospital at once. A new scheduling screen can move clinic by clinic.
+Emma's question decides: **where does information cross the border between old and new?** Medicines and allergies must never live in two places at the same time. So medicine screens usually change for a whole hospital at once. Scheduling, for example, can move clinic by clinic.
 
 ### Before the day
 
-A hospital go-live is mostly people work. For the smallest hospital, Hillside, the sum looks like this:
+A hospital go-live is mostly work with people. Even for Hillside, the smallest hospital, the sum is not small:
 
 - 1,100 people need a 3-hour class. With 12 in a class, that's 92 classes.
 - 4 rooms with 2 classes a day make 8 classes a day. So training takes 12 working days.
 - Training too early is forgotten. Training too late has no reserve. So plan the 12 days inside the last four weeks, and add short practice at the workplace.
 - One **super user** for about 10 colleagues on each shift, also at night. Super users need time away from their normal work. Otherwise they exist only in the plan.
 
-Do a **dress rehearsal** too: real roles, invented patients, a full day in two hours. Let a patient arrive, get a medicine, move to another ward and go home. The gaps between departments show up here.
+Do a **dress rehearsal** too: real roles, invented patients, a full day in two hours. Let a patient arrive, get a medicine, move to another ward and go home. At Hillside, Arjun plays the patient and goes home after lunch. The screen still shows Arjun in bed 14. There's your gap between two departments.
 
 ### The day and the first weeks
 
-Choose a quiet time, with fewer planned operations. Stop changes in other systems. Move open orders and medicine plans by hand or with a checked program, and let a second person compare each one.
+Choose a quiet time. Stop changes in other systems. Move open orders and medicine plans by hand or with a checked program, and let a second person compare each one.
 
 The **command centre** is one place with one list. Each problem gets a class:
 
@@ -140,13 +148,15 @@ The **command centre** is one place with one list. Each problem gets a class:
 | Slow | Work is possible, but hard | The same day |
 | Wish | "I'd like it to be ..." | Collected for later |
 
-Hillside had 212 tickets on day 1 and 38 on day 10. The number falls, and that's good. But look at the safety class alone, and at wards that send **no** tickets. Silence can mean that they don't use the system.
+For example, a label with the wrong name is in the safety class. A label that comes out crooked is a wish.
+
+Hillside had 212 tickets on day 1 and 38 on day 10. That's good. But look at the safety class alone, and at wards that send **no** tickets. Silence can mean that they don't use the system.
 
 > **Mini-challenge:** on day 3, a ward has 0 tickets. The bar-code scanners there show 11 scans, and about 400 are normal. What do you think?
 
 <details><summary>Answer</summary>
 
-The ward has found a way around the system. Don't start with a warning. Go there and look. Perhaps the scanner doesn't reach the bed, or its battery is empty. A workaround is a message about your design.
+The ward has found a way around the system. Don't start with a warning. Go there and look. Perhaps the scanner doesn't reach the bed. A workaround is a message about your design.
 
 </details>
 
@@ -154,7 +164,7 @@ The ward has found a way around the system. Don't start with a warning. Go there
 
 Planned downtime has a date and a printed list. Unplanned downtime has neither. A third type is the most dangerous: **partial downtime**. The screens work, but the lab results stopped at 01:40. Nobody sees a grey box. So each screen needs an "as of" time, and a stopped interface needs a visible warning.
 
-This diagram shows the first minutes on a ward, as it should work.
+Here are the first minutes on a ward as they should be. Compare them with Emma's night.
 
 ```mermaid
 sequenceDiagram
@@ -178,7 +188,7 @@ sequenceDiagram
 
 ### The downtime box
 
-Each ward has a box with everything for the first hours. These are the parts:
+Each ward has a box for the first hours. It must help somebody who opens it for the first time, at night, with a phone ringing:
 
 - Current forms for orders, medicines given, vital signs, notes and transfer. The SAFER Guide asks for enough paper for at least 8 hours.
 - Wristbands and a list of **temporary patient numbers**. New patients need a number, and the numbers must not repeat between wards.
@@ -188,26 +198,36 @@ Each ward has a box with everything for the first hours. These are the parts:
 
 ### The read-only copy
 
-The guide recommends a read-only system, ideally updated at least once an hour and tested every week. The important design question is: **what does it need to work?** At Riverside it needed the sign-in service, and this service had the same storage as the record. So both failed together.
+"I don't understand it," says David. "We tested the copy every week. It always worked."
 
-A good copy shares nothing with the main system: its own computer on emergency power, a local encrypted file, local sign-in, a printer on the same cable. Then draw the list of what it depends on, and cut each line in a test.
+"When?" asks Emma.
+
+"On Tuesdays at ten."
+
+"With everything else running."
+
+"Yes," says David after a moment.
+
+The SAFER Guide recommends a read-only system, ideally updated at least once an hour and tested every week. But the better question is: **what does it need to work?** At Riverside it needed the sign-in service, and this service had the same storage as the record.
+
+A good copy shares nothing with the main system. It has its own computer on emergency power, a local encrypted file, local sign-in and a printer on the same cable. Test it on a bad day that you make yourself. For example, pull out the network cable and then try to print.
 
 > **Mini-challenge:** the copy is updated every hour. The system stopped at 02:10, and the last update ran at 02:00. A nurse gave a medicine at 02:05. What does the copy show, and what must the process do?
 
 <details><summary>Answer</summary>
 
-The copy doesn't show the medicine from 02:05. The process must bridge the gap. Each nurse writes down what happened since the last copy, before the paper work starts. If a nurse isn't sure about a medicine, they ask the pharmacist before the next dose. And the printed page shows "as of 02:00" in large letters.
+The copy doesn't show the medicine from 02:05. So each nurse writes down what happened since the last copy, before the paper work starts. If a nurse isn't sure, they ask the pharmacist before the next dose. And the printed page shows "as of 02:00" in large letters.
 
 </details>
 
 ## Recovery: first what protects patients
 
-When systems come back, everybody wants to be first. The order must be decided on a quiet day, by clinicians and IT together. Two rules make the order:
+When systems come back, everybody wants to be first. Clinicians and IT decide the order together, on a quiet day. Two rules help:
 
 1. **Technical need.** A record without patient identity is useless. So identity, network and the patient index come first.
 2. **Clinical need.** After that, ask: "If this is missing for one more hour, who could be harmed?"
 
-This table is the group's agreement. The times are their choice, not a standard.
+This is what the group agreed on. The times are its own choice, not a standard. Look where billing is now.
 
 | Function | RTO | RPO | How people work until then |
 |---|---|---|---|
@@ -223,11 +243,11 @@ This table is the group's agreement. The times are their choice, not a standard.
 
 Why does "read medicines" need 15 minutes and "order medicines" 4 hours? Because paper can replace an order. Paper can't replace knowledge that you don't have. So: **first restore the ability to read.**
 
-US privacy law helps here. The HIPAA Security Rule asks for a contingency plan. It names backup, disaster recovery, emergency mode, tests and an analysis of which applications are critical. So this table isn't only useful. It's a part of a duty.
+US privacy law helps here. The HIPAA Security Rule asks for a contingency plan. It names backup, disaster recovery, emergency mode, tests and an analysis of which applications are critical. So this table is a part of a duty.
 
 ### After the repair: two dangerous hours
 
-The system is back, and everybody is glad. Now the risk goes up again, because two truths exist: the screen and the paper.
+The system is back, and everybody is glad. But now two truths exist: the screen and the paper.
 
 **Interfaces.** Messages waited in queues. Start them in the right order: first patients and moves, then orders, then results. If a result comes before its patient, it lands in an error list. More about this is in [HL7, FHIR and the interface engine](#hc-interop).
 
@@ -241,20 +261,20 @@ The system is back, and everybody is glad. Now the risk goes up again, because t
 | Vital signs, only the latest for each patient | 455 | 1 | 455 |
 | **Sum** | | | **2,565** |
 
-2,565 minutes are almost 43 hours of work. With 12 people, it takes about 3.6 hours. So the hospital needs 12 extra people in the morning, or a longer time with two truths. Plan this. It never happens by itself.
+2,565 minutes are almost 43 hours of work. With 12 people, it takes about 3.6 hours. So the hospital needs 12 extra people, or a longer time with two truths. Plan this now.
 
-Each typed line gets the time when it **happened**, the time when it was typed, and the mark "from downtime paper". A second person checks the medicines. The ward changes to "complete" only after that.
+Each typed line gets the time when it **happened**, the time when it was typed, and the mark "from downtime paper". For example: given at 03:10, typed at 09:55, from paper. A second person checks the medicines. The ward changes to "complete" only after that.
 
 ## The data behind it
 
-Downtime needs data of its own. These are the entities that make the difference between order and guesswork.
+Downtime needs data of its own. Without these four, the morning after is guesswork.
 
 - **Downtime event:** start, end, declared by, systems, reason, planned or not.
 - **Temporary patient:** temporary number, ward, name if known, and the real number after the match. The [patient index](#hc-journey) must merge them safely.
 - **Paper item:** ward, patient, type, happened at, typed at, typed by, checked by.
 - **Ward state:** normal, on paper, catching up, complete.
 
-This diagram shows the ward state. The third state is the one that most systems forget.
+Follow one ward through the night. Most systems forget the third state.
 
 ```mermaid
 stateDiagram-v2
@@ -268,7 +288,7 @@ stateDiagram-v2
 - In "catching up", the screen shows a yellow line: "Medicines from 02:10 to 09:40 may be missing. Look at the paper."
 - The state belongs to a ward, not to the whole hospital. A small ward may finish early.
 
-A query like this one feeds the command centre. It shows which wards still have two truths.
+This query shows the command centre which wards still have two truths.
 
 ```sql
 SELECT w.ward_name,
@@ -283,11 +303,11 @@ GROUP BY w.ward_name
 ORDER BY medicines_not_checked DESC;
 ```
 
-**A trap with averages.** The outage at Riverside took 7.5 hours. A year has 8,760 hours. So the availability of the year is still 99.91%, and a contract with 99.9% is fulfilled. So also agree on the longest single outage and on the time to a working read-only copy.
+**A trap with averages.** The outage at Riverside took 7.5 hours. A year has 8,760 hours. So the availability of the year is still 99.91%, and a contract with 99.9% is fulfilled. So agree on the longest single outage, too, and on the time to a working read-only copy.
 
 ## Build it
 
-This design keeps a second way to work that doesn't share its weak points with the first one.
+Look at the lines between the two frames. A file goes across, and never a sign-in.
 
 ```mermaid
 flowchart TB
@@ -308,7 +328,7 @@ flowchart TB
 ```
 
 - The watcher runs in another place. It asks each downtime computer: "How old is your file, and can I sign in?" An old file is an alarm.
-- The backup lives in another account with other administrators. Nobody can delete it before its time ends. On Azure, immutable storage and separate subscriptions are one option.
+- The backup lives in another account with other administrators. Nobody can delete it early. On Azure, immutable storage and separate subscriptions are one option.
 - The clean recovery area is a prepared, empty environment. After an attack, you can't trust the old one.
 
 The recovery order should be data, not a discussion. This program sorts by technical need first and by clinical need second.
@@ -344,9 +364,9 @@ while sorter.is_active():
 # 4 ['medicine orders and bar-code check', 'billing']
 ```
 
-ADT means admission, discharge and transfer: the messages about where a patient is. If a team finds a new dependency, it changes the data, and the order follows.
+ADT means admission, discharge and transfer: the messages about where a patient is. A new dependency changes the data, and the order follows.
 
-These are the main decisions.
+The third choice was easy after that night.
 
 | Decision | Choice here | The other option is better when ... |
 |---|---|---|
@@ -370,7 +390,13 @@ A plan that nobody has practised is a text. The SAFER Guide recommends at least 
 
 ## When it takes weeks: a cyber attack
 
-A normal downtime ends in hours. An attack with ransomware, software that locks data and asks for money, can take weeks. The difference is not only the time:
+A normal downtime ends in hours. An attack with ransomware, software that locks data and asks for money, can take weeks.
+
+"We have a backup," says John. "Why not start it the same evening?"
+
+"After a broken disk, I would," says David. "After an attack, I first need to know that nobody is still inside. Otherwise we rebuild the house and leave the visitor in the kitchen."
+
+So the time isn't the only difference. Look at the first two lines:
 
 | | Broken storage | Ransomware |
 |---|---|---|
@@ -380,7 +406,7 @@ A normal downtime ends in hours. An attack with ransomware, software that locks 
 | How long is paper needed? | Hours | Weeks, so also for appointments, supplies and pay |
 | What about data? | Perhaps some minutes lost | Perhaps stolen, so duties to inform people |
 
-After three days, new questions appear. Paper records fill whole rooms. Young colleagues have never worked with paper orders. Results come by foot. So plan a "week two" as well: extra staff, a paper archive, and fewer planned operations. The security side of such a morning is in [the morning every file had the same ending](#lock-c11).
+"On day one, everybody helps," says Emma. "On day four, somebody must find one sheet in a room full of paper." Young colleagues have never worked with paper orders. So plan a "week two" as well: extra staff, a paper archive, and fewer planned operations.
 
 ### A public case: Change Healthcare, 2024
 
@@ -392,10 +418,10 @@ Change Healthcare is a US company that moves claims and payments between hospita
 - Nearly 40% said that patients had difficulty getting care, because approvals from insurers were late.
 - The company paid a ransom of 22 million US dollars. The data of about 192.7 million people was affected.
 
-What can an architect learn, without blaming single people?
+Four lessons for an architect, without blaming single people:
 
 1. **One missing control on one door can be enough.** Check that *every* remote access asks for a second factor, also old ones and those of a bought company.
-2. **A partner is a part of your system.** Put the partner on your downtime list, with a second way and a phone number.
+2. **A partner is a part of your system.** Put the partner on your downtime list, with a second way and a phone number. For example: "No claims for three days: who calls whom, and which clinic needs money first?"
 3. **Money is a clinical topic.** A clinic that gets no payments for six weeks may close. Plan a second path for claims and a reserve.
 4. **Paying doesn't bring trust back.** You still need to check, rebuild and inform.
 
@@ -403,7 +429,7 @@ What can an architect learn, without blaming single people?
 
 Back to the night at Riverside, and to the go-live in five weeks.
 
-**The night.** At 03:05 a technician finds a way to open the read-only copy with a local account. At 03:20 each ward has printed lists, as of 02:00. The storage comes back at 08:10. The team follows the technical order, and at 09:40 the record is open again. The downtime took 7.5 hours. Between 02:10 and 03:20, there were three near misses with medicines. In each case, a second nurse noticed it before anything was given. One of them was Shyam's: the printed list from noon was old.
+**The night.** At 03:05 a technician finds a way to open the read-only copy with a local account. At 03:20 each ward has printed lists, as of 02:00. The storage comes back at 08:10. The team follows the technical order, and at 09:40 the record is open again. The downtime took 7.5 hours. Between 02:10 and 03:20, there were three near misses with medicines. In each case, a second nurse noticed it before anything was given. One of them was Shyam's. The printed list from noon was old.
 
 **The morning.** 12 people type for almost four hours. At 13:20, the last ward is "complete".
 
@@ -417,11 +443,11 @@ Back to the night at Riverside, and to the go-live in five weeks.
 | Recovery list made by billing | List by clinical need, signed by Dr Sarah | Jennifer |
 | No typing plan | List of 24 trained people, 12 needed | Mary |
 
-**The decision about the go-live.** John, the CIO, asks: "Do we move the date?" The team looks at the safety case. Two controls in the hazard log aren't tested: the new downtime forms and the typing process. "Then the answer is on the page," says Jennifer.
+**The decision about the go-live.** John asks: "Do we move the date?" The team looks at the safety case. Two controls in the hazard log aren't tested: the new downtime forms and the typing process. "Then the answer is on the page," says Jennifer.
 
 They move the start by three weeks and change the way: first Hillside, then the other three hospitals, with four weeks between them. In the rehearsal at Hillside, they switch the system off on purpose. The ward has its lists in 8 minutes.
 
-**What happened.** Hillside went live on a Saturday. In the first week, there were 9 tickets in the safety class, and all were solved on the same day. This table shows the adoption after six weeks.
+**What happened.** Hillside went live on a Saturday. In the first week, there were 9 tickets in the safety class, and all were solved on the same day. Week 1 is the week when everybody wants the old system back:
 
 | Measure | Before | Week 1 | Week 6 |
 |---|---|---|---|
@@ -430,13 +456,13 @@ They move the start by three weeks and change the way: first Hillside, then the 
 | Tickets a day | – | 212 on day 1 | 6 |
 | Staff who say "I can do my work" | – | 48% | 79% |
 
-It got worse before it got better. That's normal, and John had told the board before the start. So nobody was surprised in week 1.
+It got worse before it got better. John had told the board before the start, so nobody was surprised.
 
-**What still isn't perfect.** 21% of the staff still say that they can't work well. Most of them are on the night shift, where fewer super users were present. For the next hospital, night shifts get the same number of super users as day shifts. And the group still depends on one company for its claims. A second path is planned, but it isn't tested yet.
+**Two open lines on Jennifer's board.** The first: 21% of the staff still say that they can't work well. Most of them are on the night shift, where fewer super users were present. For the next hospital, nights get as many super users as days. The second: the group still depends on one company for its claims. Another path is planned. Next to it, Jennifer has written "not tested".
 
 ## What goes wrong
 
-This table lists common mistakes.
+Riverside made at least three of these mistakes in one night. Find them before you read the last column.
 
 | Mistake | What you see | What to do |
 |---|---|---|
@@ -453,13 +479,13 @@ This table lists common mistakes.
 
 **1. "How do you plan downtime for a hospital system?"**
 
-> "I start on the ward, not in the data centre. What does a nurse need in the first ten minutes? Usually that's allergies, medicines and the last results. So I build a read-only copy that shares nothing with the main system: own power, local sign-in, a printer. Next to it is a box with current forms and temporary patient numbers. Then I agree with clinicians on the recovery order, because medicines come before billing. I also plan the typing afterwards, with people and hours. And I test it with short drills. A plan that nobody has tried usually fails at a small thing, like a password."
+> "I start on the ward, not in the data centre. What does a nurse need in the first ten minutes? Usually that's allergies, medicines and the last results. So I build a read-only copy that shares nothing with the main system: own power, local sign-in, a printer. Next to it is a box with current forms and temporary patient numbers. Then I agree with clinicians on the recovery order, because medicines come before billing. I also plan the typing afterwards, and I test it all with short drills. A plan that nobody has tried usually fails at a small thing, like a password."
 
 Put your own example here: an outage in your work, and which small thing made it longer.
 
 **2. "Big bang or step by step for a new hospital system?"**
 
-> "I look for the place where information crosses between old and new. If medicines or allergies would live in two systems, I change a whole hospital at once. For less critical parts, like scheduling, I go step by step. With several hospitals, I like to start with a small one, learn, and then move on. Each step has a gate: hazards controlled, people trained, downtime tested, interfaces checked. A clinician can say no at the gate. And I tell management before the start that work will be slower for some weeks. That's better than a surprise."
+> "I look for the place where information crosses between old and new. If medicines would live in two systems, I change a whole hospital at once. Less critical parts, like scheduling, go step by step. With several hospitals, I start with a small one, learn, and move on. Each step has a gate: hazards controlled, people trained, downtime tested, interfaces checked. A clinician can say no at the gate. And I tell management before the start that work will be slower for some weeks."
 
 Put your own example here: a go-live where you chose the way, and what you'd do differently now.
 
@@ -491,7 +517,7 @@ It needed the central sign-in service, which ran on the broken storage. The seco
 
 <details><summary>Answer</summary>
 
-2,565 ÷ 6 = about 428 minutes, or 7.1 hours. For this time, the wards have two truths. With 12 people it's about 3.6 hours.
+2,565 ÷ 6 = about 428 minutes, or 7.1 hours with two truths.
 
 </details>
 

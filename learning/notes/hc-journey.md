@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: From the front door to going home. Registration, triage, admission, transfer and discharge, how a hospital knows who you are, and what happens when two people share one record.
 ---
 
-This page follows a patient from the front door to the way home, and shows the messages that each step sends. It also answers the hardest question of health IT: is this the same person? Everything in later chapters depends on that answer, because a perfect result in the wrong record is a danger.
+A parcel gets a number in the first minute, and a scanner reads it at every stop. A patient arrives in pain, says a first name, and has less than a minute at the desk. Both need the right address for the whole way. After this page, you can follow a patient from the front door to the way home, read the message of each step, and decide if two records belong to one person.
 
 ## Learning objectives
 
@@ -56,7 +56,7 @@ Both Radhas are fine. One of them needs a new blood sample and waits two hours l
 
 ## Words you need
 
-This table explains the words that this page uses most.
+Read *duplicate* and *overlay* twice. They sound equally harmless, and one of them is the worst word in this table.
 
 | Word | Simple meaning |
 |---|---|
@@ -77,7 +77,7 @@ This table explains the words that this page uses most.
 
 ## From the front door to the way home
 
-This diagram shows the way of the Radha who came to the emergency department, and what the registration system tells the others. The codes such as A04 are event types of HL7 version 2, the older message standard that most hospitals use.
+Follow the Radha who came to the emergency department. On the left side, registration talks all day, and the others only listen. The codes such as A04 are event types of HL7 version 2, the older message standard that most hospitals use.
 
 ```mermaid
 sequenceDiagram
@@ -100,20 +100,24 @@ sequenceDiagram
   E->>B: bed is free, but not clean
 ```
 
-Each step has a reason, a risk and a message:
+Each step has a reason and a risk. From outside, none of them looks dangerous:
 
 1. **Registration.** The clerk finds or creates the record and opens a visit. Risk: the wrong record.
 2. **Triage.** A nurse sorts by urgency. Many US hospitals use a scale with five levels. Risk: a long queue hides a person who gets worse. So staff check waiting patients again.
 3. **Orders and results.** A clinician orders tests, and the results come back to the visit. Risk: the result goes to a doctor who has gone home.
 4. **Admission.** A doctor decides that the patient stays. The patient needs a bed, a team and a plan. Risk: the decision is there, but no bed is.
-5. **Transfer.** The patient moves to another bed, ward or hospital. Risk: the medicines or the samples follow the old address.
+5. **Transfer.** The patient moves to another bed, ward or hospital. Risk: the medicines, the samples or the lunch follow the old address.
 6. **Discharge.** The patient leaves, with a letter, a medicines list and the next appointment. Risk: the clinic doesn't get the letter in time.
 
-At each shift change there's also a **handover**. Many hospitals use a fixed form for it, such as SBAR: situation, background, assessment, recommendation. A form helps, because people forget different things when they're tired.
+At each shift change there's also a **handover**. Rohan listens to one in the evening. "Why do you read from a form?" asks Rohan. "You know all these patients."
+
+"After twelve hours, I know what I remember," says Emma. "The form knows what I forgot."
+
+Emma's form is called SBAR: situation, background, assessment, recommendation. Many hospitals use it or a similar one.
 
 ### The messages that you'll meet
 
-These are the event codes that nearly every hospital project meets.
+Nearly every hospital project meets these event codes. Read the right column first. David has a story for every line.
 
 | Code | Event | What a consumer often gets wrong |
 |---|---|---|
@@ -125,7 +129,7 @@ These are the event codes that nearly every hospital project meets.
 | A11, A12, A13 | Admission, transfer or discharge cancelled | Isn't handled at all |
 | A40 | Two patients merged | Keeps the old number for ever |
 
-Look at the cancelled events. A hospital corrects itself many times a day: "The patient isn't leaving after all." If your system can't take an event back, its picture is wrong by the evening.
+Look at the cancelled events. For example, a discharge goes out at 10:00. At 10:20, the son calls: the car doesn't start. The patient stays one more night, and A13 follows. A system that ignores A13 now shows an empty bed with a person in it.
 
 **An everyday comparison.** ADT messages work like the announcements at a railway station. The train itself moves on the track. The announcements tell drivers, cleaners and travellers what changed.
 
@@ -133,21 +137,29 @@ The comparison stops fitting here: a missed announcement costs you a train. A mi
 
 ## Who is this person?
 
-The US has no national patient number for all health records. So hospitals compare names, dates, addresses and phone numbers. The accounting office of the US Congress wrote that no single effort would solve this matching problem.
+"Why don't we use the national patient number?" asks Rohan.
+
+"Because there isn't one," says David. "Not in the US, not for all health records. We compare names, dates, addresses and phone numbers."
+
+The accounting office of the US Congress wrote that no single effort would solve this matching problem.
 
 There are three ways to match, and most products mix them:
 
-- **Exact rules:** link if the insurance number and the date of birth are the same. Easy to explain, but one typing mistake breaks it.
+- **Exact rules:** link if the insurance number and the date of birth are the same. Easy to explain, but one typing mistake breaks it. For example, somebody swaps day and month, and 3 April becomes 4 March: no link.
 - **Scores:** each field gives plus or minus points, and the sum decides. Good with typing mistakes, but needs tuning.
 - **Reference data:** a vendor compares both records with address history from other sources. Helps after a move or a marriage, but raises questions about privacy, and about people who are missing in that data.
 
 ### A score that you can calculate by hand
 
-The idea is old and simple. Ask two questions about each field. How often do two records of the **same** person agree here? How often do records of two **different** persons agree by chance?
+Rohan has a simple idea. "One point for each field that agrees. The two Radhas get four of six. Not bad!"
 
-Take the date of birth. For the same person, it agrees in 97% of cases. For two strangers, it agrees in about 0.01% of cases. The ratio is 0.97 ÷ 0.0001 = 9,700. We take the logarithm with base 2, so the numbers stay small: about **+13** points. If the dates differ, the same method gives **−5**.
+"Then sex counts as much as the date of birth," says Nisha, who works with the data. "Half of all strangers agree with you there. But only one stranger in 10,000 has your date of birth."
 
-This table shows the points for Lantern Valley, rounded, and the two Radhas.
+So each field needs its own weight. Ask two questions. How often do two records of the **same** person agree here? How often do records of two **different** persons agree by chance?
+
+Take the date of birth. For the same person, it agrees in 97% of cases. For two strangers, it's Nisha's one in 10,000, or 0.01%. The ratio is 0.97 ÷ 0.0001 = 9,700. We take the logarithm with base 2, so the numbers stay small: about **+13** points. If the dates differ, the same method gives **−5**.
+
+Now add up the two Radhas. The points are rounded, and one field pulls the sum down.
 
 | Field | Same | Different | The two Radhas |
 |---|---|---|---|
@@ -165,9 +177,9 @@ Three zones decide what happens with the sum:
 - **10 to 27:** a trained person looks at both.
 - **Under 10:** the records stay separate.
 
-With 12 points, the two Radhas belong to a person's desk. The clerk's screen had shown only the name, the sex, the year and the postcode. On that screen, all visible fields agreed. **The most useful field, the full date of birth, was cut to a year to save space.**
+With 12 points, the two Radhas belong to a person's desk. The clerk's screen had shown only the name, the sex, the year and the postcode. On that screen, all visible fields agreed. **The most useful field, the full date of birth, was cut to a year to save space.** It saved six characters.
 
-Sex gives only +1 when it agrees, because half of all strangers agree too. This also shows a fairness problem. If a first name is common in one community, it proves less. With the same points for all names, people of that community get mixed up more often. Better tools give fewer points for common names. Test your error rate for different groups, not only the average.
+Names bring a fairness problem. Suppose that one patient in 20 is called Radha in one community, and one in 5,000 in another. Then +6 is too much for the first group and too little for the second. With the same points for all names, people of the first community get mixed up more often. Better tools give fewer points for common names. Test your error rate for different groups, not only the average.
 
 > **Mini-challenge:** calculate two cases. Case 1: Radha moved and has a new phone. All other fields agree. Case 2: two records agree in everything except the first name. What should the system do?
 
@@ -181,7 +193,7 @@ Case 2: 7 − 4 + 13 + 1 + 5 + 11 = 33. That's over 28, so the system would link
 
 ## Duplicate, overlay, merge and unmerge
 
-These words sound alike, but the repairs are very different. This table puts them side by side.
+The first two of these words are the problems, the other two are repairs. The third line of the table shows why an overlay is worse: the doctor sees something wrong, and it looks normal.
 
 | | Duplicate | Overlay |
 |---|---|---|
@@ -195,7 +207,7 @@ In the US, a public roadmap of 2015 set a goal of no more than 2% duplicates ins
 
 **A merge** connects two records of the same person. One number survives, the other becomes an old name for it. The message A40 carries both: the surviving number in the patient segment (PID), and the old one in the merge segment (MRG). The old number must never be given to anybody else.
 
-**An unmerge** is needed when the merge was wrong. It works only if you kept the origin of each item. If your merge copied everything into one table and forgot where it came from, nobody can take it apart. So never move data without its old address.
+**An unmerge** is needed when the merge was wrong. It works only if you kept the origin of each item. For example, a merged list has five medicines. Which two belong to the other person? If your merge forgot where each one came from, nobody can say. So never move data without its old address.
 
 > **Limit:** a system can't repair an overlay alone. Notes are written by people who had read the other person's data. A sentence such as "no change since last year" can be wrong, even if it's stored in the right place. So a clinician must read the unclear items, and the record must show what was moved.
 
@@ -218,7 +230,11 @@ A bed is the scarce thing in a hospital. Three small sums explain most talks abo
 
 These sums use one rule: *people inside = arrivals per hour × hours inside*. It's called Little's law, and you know it from queues in software.
 
-Now turn it round. If each discharge happens 4 hours earlier, 90 × 4 ÷ 24 = **15 beds** are free. Nobody built a room for that. The letter, the medicines and the transport were ready in time. Most "bed management" projects are really discharge projects.
+John, the CIO, has a plan for a new wing on the table. "We need 15 more beds."
+
+"Or 15 patients who don't wait for a letter," says Emma.
+
+Turn the sum round, and Emma is right. If each discharge happens 4 hours earlier, 90 × 4 ÷ 24 = **15 beds** are free. Nobody builds a room for that. The letter, the medicines and the transport are ready in time. Most "bed management" projects are really discharge projects.
 
 A bed also has its own states, and the difference between them costs hours:
 
@@ -236,7 +252,7 @@ stateDiagram-v2
 ```
 
 - "Free" in the billing sense isn't "ready". The dirty and cleaning states are often missing on the board.
-- The discharge **order** and the real **leaving** are two times. If you mix them, the numbers look better than the ward feels.
+- The discharge **order** and the real **leaving** are two times. For example, the order comes at 10:00, and the patient leaves at 14:30. If you mix them, the numbers look better than the ward feels.
 
 > **Mini-challenge:** the management report says that occupancy was 88% last month, counted at midnight. Emma says: "Every day at 11:00 we're over 100%." Who is right?
 
@@ -248,18 +264,24 @@ Both. At midnight, many patients of the day have left. At 11:00, the new patient
 
 ## When the system is down
 
-A hospital can't close the door when the record system stops. People still arrive, and each of them needs an identity in the next minute. So identity needs a plan for paper:
+"Then we write the names on paper and type them in later," says Rohan. "Where's the problem?"
+
+"It's 03:00," says Emma. "Two people come in without papers, and neither of them can speak. What do you write?"
+
+Rohan writes *Unknown* on the first form. Then Rohan looks at the second form for quite a long time.
+
+People still arrive when the record system stops, and each of them needs an identity in the next minute. So identity needs a plan for paper:
 
 1. **Prepared kits.** Each kit has a wristband, labels and forms with one number from a reserved range. Emergency at Riverside expects at most 15 arrivals an hour. For 12 hours that's 180 people, so the cupboard holds **200 kits**.
 2. **Never reuse a kit number**, and never let the main system give out numbers of this range.
 3. **Unknown persons** get a temporary name from a fixed list, with a number. Two unknown patients must never look the same on a list.
 4. **Afterwards, search first.** Staff look for the real record and link the kit to it. Only then they type in the data, with the real time of care.
 
-The same kits help when one person arrives unconscious and without papers. [Going live and working through downtime](#hc-golive) has the full plan.
+The same kits help on a normal day, when one person arrives unconscious and without papers. [Going live and working through downtime](#hc-golive) has the full plan.
 
 ## The data behind it
 
-The rule "keep the origin" needs a model in which nothing depends on a single patient number. This table shows the main entities.
+The rule "keep the origin" needs a model in which nothing depends on a single patient number. The right column shows how each part goes wrong in practice.
 
 | Entity | Identity | Trap |
 |---|---|---|
@@ -286,7 +308,7 @@ One more trap decides our story. Orders, results and notes belong to an **encoun
 
 ## Build it
 
-Lantern Valley needs one place that decides who is who, and event consumers that can live with corrections. This diagram shows the design, with Azure as one option.
+Lantern Valley needs one place that decides who is who, and event consumers that can live with corrections. In the design below, with Azure as one option, look for the arrow "identity changed". First designs often forget it.
 
 ```mermaid
 flowchart TB
@@ -302,11 +324,11 @@ flowchart TB
   IDX -->|"identity changed"| BUS
 ```
 
-- The index stands **before** the topic. So each consumer gets the same answer about the person.
+- The index stands **before** the topic. So each consumer gets the same answer about the person. If the laboratory and the bed board each match on their own, you soon have two answers.
 - A merge or a move is an event like any other: "identity changed". Each consumer must say how it reacts.
-- The session keeps the events of one encounter in order. Different encounters run in parallel.
+- The session keeps the events of one encounter in order. Different encounters run in parallel, so one stuck stay doesn't stop the hospital.
 
-These are the main decisions:
+Each of these four decisions has a case where the other way is better:
 
 | Decision here | Why | When the other option is better |
 |---|---|---|
@@ -376,11 +398,11 @@ The machine could sort 36 of 41, about 88%. The five others were the most import
 
 **The result after three months.** Registration takes 12 seconds longer. With 210 visits a day, that's 42 minutes a day at the emergency desk. Overlays that somebody noticed fell from 9 a month to 2 a month in the whole group. The review desk works through about 60 pairs a day. At 4 minutes for each pair, that's 4 hours of work, so John pays for half a job more.
 
-**What still isn't perfect.** "Overlays that somebody noticed" isn't the same as "overlays". Nobody knows the true number. The three systems without the move event will need an update from their vendors. And 126,000 records with a possible partner are about 63,000 pairs. At 60 pairs a day, that's about three years of work.
+**The list on David's wall.** It has three lines. One: "Overlays that somebody noticed" isn't the same as "overlays", and nobody knows the true number. Two: three systems still can't move a visit, and they need an update from their vendors. Three: 126,000 records with a possible partner are about 63,000 pairs. At 60 pairs a day, that's about three years of work. Under line three, somebody has written: "Buy more coffee."
 
 ## What goes wrong
 
-This table shows mistakes that come back in many hospital projects.
+Start with the middle column. If you've seen one of these in your own project, that line is for you.
 
 | Mistake | What you see | What to do |
 |---|---|---|

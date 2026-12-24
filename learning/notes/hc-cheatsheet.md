@@ -5,7 +5,9 @@ date: 2026-12-24
 summary: The page to keep open next to you. More than 120 health words by chapter, code systems side by side, HL7 segments, FHIR resources, X12 numbers, 15 formulas with small sums, dates of the rules, and words that mean something else in a hospital.
 ---
 
-This page is for looking things up, not for reading from start to end. Use it in a meeting, before an interview, or when a chapter uses a word that you have forgotten. Each group links to the chapter that explains more.
+Somebody in the meeting says: "The 835 came back with a CO 197." Everybody nods, and you nod too. You know both words, a little. You're fairly sure that it isn't a train.
+
+That's the moment for this page. Find the word, read one line, and look up again before the next sentence ends. Each group links to the chapter that explains more.
 
 ## Learning objectives
 
@@ -19,13 +21,13 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Health care has three languages at the same time. Clinicians speak about patients. Billing people speak about claims. IT people speak about messages. The same word can have three meanings in one meeting. If you ask "what do you mean by *encounter* here?", nobody will laugh. Good people in this field ask it all the time.
+Health care has three languages at the same time. Clinicians speak about patients, billing people about claims, and IT people about messages. Say "encounter": the nurse thinks of a stay of ten days, and the billing clerk of one visit with a bill. So ask "what do you mean by *encounter* here?" Nobody will laugh.
 
 All sums use the story numbers of [Lantern Valley Health](#hc-story). Rules and versions are as of December 2026, so check the current state before you rely on a date. Nothing here is medical or legal advice.
 
 ## How to use this page
 
-This table sends you to the right part.
+The left column says it as people really ask it.
 
 | You ask | Go to |
 |---|---|
@@ -41,32 +43,32 @@ This table sends you to the right part.
 
 ## Words by chapter
 
-Each word is here once, in the chapter where it matters most.
+Each word is here once, in the chapter where it matters most. No time for a whole group? The sentence above the table says where to begin.
 
 ### People and money
 
-From [Chapter 1, who is who in health care](#hc-system).
+From [Chapter 1, who is who in health care](#hc-system). Learn **provider, payer and member** first. The usual mistake is to call all three "customer".
 
 | Word | Simple meaning |
 |---|---|
 | Provider | A person or an organisation that gives care |
 | Payer | Insurer or public programme that pays the provider |
 | Member | A person who is covered by a health plan |
-| Subscriber | The person who holds the policy |
+| Subscriber | The person who holds the policy. Shyam holds it, and Geeta is a member through it |
 | Guarantor | The person who must pay what the payer doesn't pay |
 | Referral | One provider sends a patient to another |
 | Inpatient, outpatient | Formally admitted; comes for a visit and goes home |
 | Primary care | First contact, prevention, long-term conditions |
 | Secondary and tertiary care | Specialists; very special care for few patients |
 | Deductible | What a member pays first each year, before the plan pays |
-| Coinsurance | The percentage that a member pays after the deductible |
+| Coinsurance | The percentage that a member pays after the deductible, for example 20% |
 | Fee for service | Each visit, test and operation is paid |
 | Value-based care | A part of the money depends on results and total cost |
-| Capitation | A fixed payment for each member and period |
+| Capitation | A fixed payment for each member and period, also if nobody comes |
 
 ### The way through the hospital
 
-From [Chapter 2, one patient's way](#hc-journey).
+From [Chapter 2, one patient's way](#hc-journey). **ADT, MRN and overlay** matter most: the events, the number, and the mistake that you must never make.
 
 | Word | Simple meaning |
 |---|---|
@@ -78,13 +80,13 @@ From [Chapter 2, one patient's way](#hc-journey).
 | Overlay | Two persons, one record. More dangerous than a duplicate |
 | Merge, unmerge | Two records become one; a wrong merge is taken apart |
 | Wristband | Carries at least two identifiers. The room number isn't one |
-| Handover | One person or team gives the care to another |
+| Handover | One person or team gives the care to another, for example at the change of shift |
 | Boarding | An admitted patient waits in the emergency department for a bed |
 | Bed board | The live view of all beds and their state |
 
 ### The record and its meaning
 
-From [Chapter 3, the record](#hc-record).
+From [Chapter 3, the record](#hc-record). Begin with **no known allergy, mapping and entered in error**. In each of them, an easy shortcut changes the meaning.
 
 | Word | Simple meaning |
 |---|---|
@@ -95,15 +97,15 @@ From [Chapter 3, the record](#hc-record).
 | Structured data | Data in fields that a computer can check |
 | Terminology | Codes that describe a meaning exactly |
 | Classification | Boxes for counting and paying |
-| Mapping | Translates codes. From fine to coarse, details are lost |
+| Mapping | Translates codes. From fine to coarse, details are lost: "left knee" becomes "knee" |
 | Amendment | A later change or addition to a finished entry |
 | Entered in error | The entry never should have been there. Hidden, not deleted |
 | Provenance | Where data comes from: who, when, which system |
-| Happened, recorded | Two different times of one fact. Keep both |
+| Happened, recorded | Two different times of one fact: given at 08:00, typed in at 10:30. Keep both |
 
 ### Messages and interfaces
 
-From [Chapter 4, HL7, FHIR and the interface engine](#hc-interop).
+From [Chapter 4, HL7, FHIR and the interface engine](#hc-interop). If you only have a minute: **segment, ACK and resource**. The first two are the old world, the third is the new one.
 
 | Word | Simple meaning |
 |---|---|
@@ -123,14 +125,14 @@ From [Chapter 4, HL7, FHIR and the interface engine](#hc-interop).
 
 ### Labs and images
 
-From [Chapter 5, labs and imaging](#hc-labs-imaging).
+From [Chapter 5, labs and imaging](#hc-labs-imaging). Three words carry the group: **critical result, accession number and worklist**. One is about time, two are about the right patient.
 
 | Word | Simple meaning |
 |---|---|
 | Specimen | The thing that is tested, for example a tube of blood |
 | Reference range | The values that most healthy people have for this test |
 | Critical result | May mean danger now, so somebody must be told at once |
-| Delta check | Compares a new result with the last one of the same patient |
+| Delta check | Compares a new result with the last one of the same patient. A jump can mean a mixed-up tube |
 | Autoverification | Normal results are released by rules, without a person |
 | Read-back | The listener repeats the result on the phone |
 | Point-of-care test | A small device gives the result next to the patient |
@@ -142,7 +144,7 @@ From [Chapter 5, labs and imaging](#hc-labs-imaging).
 
 ### Medicines and warnings
 
-From [Chapter 6, medicines and decision support](#hc-medication).
+From [Chapter 6, medicines and decision support](#hc-medication). Take **administer, override and alert fatigue** into your first talk with a pharmacist.
 
 | Word | Simple meaning |
 |---|---|
@@ -160,7 +162,7 @@ From [Chapter 6, medicines and decision support](#hc-medication).
 
 ### Privacy and security
 
-From [Chapter 7, privacy, consent and security](#hc-privacy).
+From [Chapter 7, privacy, consent and security](#hc-privacy). **PHI, minimum necessary and break-glass** are the three that change your design.
 
 | Word | Simple meaning |
 |---|---|
@@ -178,7 +180,7 @@ From [Chapter 7, privacy, consent and security](#hc-privacy).
 
 ### Claims and denials
 
-From [Chapter 8, money, coding and claims](#hc-claims).
+From [Chapter 8, money, coding and claims](#hc-claims). Know **rejected, denied and remittance** before you meet the billing team. Mixing up the first two costs you their trust.
 
 | Word | Simple meaning |
 |---|---|
@@ -197,7 +199,7 @@ From [Chapter 8, money, coding and claims](#hc-claims).
 
 ### Devices and care at a distance
 
-From [Chapter 9, telehealth and connected devices](#hc-devices).
+From [Chapter 9, telehealth and connected devices](#hc-devices). The word that decides most is **intended use**.
 
 | Word | Simple meaning |
 |---|---|
@@ -213,12 +215,12 @@ From [Chapter 9, telehealth and connected devices](#hc-devices).
 
 ### Quality and research
 
-From [Chapter 10, quality, population health and research](#hc-analytics).
+From [Chapter 10, quality, population health and research](#hc-analytics). Before you believe a ranking, ask about **denominator, exclusion and case mix**.
 
 | Word | Simple meaning |
 |---|---|
 | Numerator, denominator | Those who had the event; all who could have it |
-| Exclusion | A reason to leave somebody out of the count |
+| Exclusion | A reason to leave somebody out of the count, for example a planned second operation |
 | Case mix | How ill, old and complex the patients are |
 | Risk adjustment | Comparing with what we'd expect for the same patients |
 | Simpson's paradox | The total says the opposite of each group |
@@ -237,10 +239,10 @@ From [Chapter 11, AI in care](#hc-ai).
 | Ambient note | A draft that AI writes from the recorded talk |
 | Omission, invention | Something is missing; something was never said |
 | Pertinent negative | An important "no". Only true if somebody asked |
-| Automation bias | People follow the machine, also when it's wrong |
+| Automation bias | People follow the machine, also when it's wrong. Drivers know this from navigation |
 | Prevalence | How common the illness is in the group |
 | Silent mode | The AI runs on real data, but nobody in care sees it |
-| Drift | The world or the model changes, and the results get worse |
+| Drift | The world or the model changes, and the results get worse. No error appears |
 | Local validation | Testing with your own patients and ways of working |
 
 ### Going live and downtime
@@ -256,11 +258,11 @@ From [Chapter 12, going live and downtime](#hc-golive).
 | Read-only copy | Shows the last known data when the main system is down |
 | Partial downtime | The screen works, but the data has stopped |
 | Back-loading | Typing the paper records into the system afterwards |
-| RTO, RPO | How long a function may be away; how much data may be lost |
+| RTO, RPO | How long a function may be away; how much data may be lost. For example 4 hours; 15 minutes |
 
 ## Code systems side by side
 
-Start with the question, not with the code. This diagram shows the shortest way to the right system for the US.
+Start with the question, not with the code. A code that was made for bills is often too coarse for an allergy warning. The diagram is for the US.
 
 ```mermaid
 flowchart TB
@@ -280,7 +282,7 @@ flowchart TB
 - Store the code, the name of the code system and its version together.
 - Keep the original text and the local code next to the mapped one.
 
-This table shows what each system names, how a code looks, and who uses it.
+With a little practice, you recognise a code by its shape. A letter first and a dot inside, as in E11.9, is a diagnosis. A hyphen before the last digit, as in 2345-7, is a test.
 
 | System | What it names | Example of the shape | Who uses it |
 |---|---|---|---|
@@ -301,7 +303,7 @@ This table shows what each system names, how a code looks, and who uses it.
 
 ## HL7 version 2 segments and messages
 
-A message is a list of segments. This table shows the ones that you'll meet most, with the closest FHIR resource.
+A message is a list of segments. Learn three first: **PID, PV1 and OBX**. They say who, which visit and what result. The last column is only the *closest* FHIR resource, not a twin.
 
 | Segment | What it holds | Closest in FHIR |
 |---|---|---|
@@ -321,7 +323,7 @@ A message is a list of segments. This table shows the ones that you'll meet most
 | MSA | The answer to a message | MessageHeader, the part `response` |
 | Z... | A local segment, agreed between two partners | Extension |
 
-And these are the message types behind the short names.
+Of the message types, know **ADT and ORU** best: somebody moved, and a result is here.
 
 | Message | Job |
 |---|---|
@@ -340,7 +342,7 @@ Result status in OBX-11: **P** preliminary, **F** final, **C** corrected, it rep
 
 ## FHIR resources
 
-FHIR R4 is the version that most systems use in production. This table groups the resources by the question that they answer.
+FHIR R4 is the version that most systems use in production. Don't learn the names. Find your question on the left.
 
 | Question | Resources |
 |---|---|
@@ -355,11 +357,11 @@ FHIR R4 is the version that most systems use in production. This table groups th
 | Who may see it, and who saw it? | `Consent`, `AuditEvent` |
 | Where does it come from? | `Provenance`, `Device`, `DocumentReference` |
 
-Four medicine resources look like too many. They are four different facts: ordered, handed out, given, and "the patient says".
+Four medicine resources look like too many, but they're four different facts: ordered, handed out, given, and "the patient says". Asha's medicine can have the first three, and Asha still says: "I didn't take it."
 
 ## X12 messages for money
 
-X12 is the US standard for messages between providers and payers. The numbers follow the way of a claim, except the last one.
+X12 is the US standard for messages between providers and payers. The numbers follow the way of a claim, except the last one. Three are enough for a first meeting: **278** asks before the care, **837** sends the bill, **835** brings the answer.
 
 | Number | Question or job | Direction |
 |---|---|---|
@@ -415,7 +417,7 @@ Ill and found: 90% of 20 = 18. False alerts: 5% of 980 = 49. So 67 alerts come, 
 
 ## Words that mean different things
 
-This is the most useful table before your first meeting. The left meaning comes from IT or daily life. The right one is what the other side of the table may hear.
+This is the most useful table before your first meeting. The left meaning comes from IT or daily life. The right one is what the other side of the table may hear. For example, "the test was negative" is a reason to smile, not to open a ticket.
 
 | Word | You may think | In health care |
 |---|---|---|
@@ -444,7 +446,7 @@ This is the most useful table before your first meeting. The left meaning comes 
 | Coding | Writing programs | Giving codes to diagnoses and services |
 | Indication | A hint | The medical reason for a treatment |
 
-One more tip: when people use the same word and still don't understand each other, write it on the board with two examples. That takes one minute.
+When people use the same word and still don't understand each other, write it on the board with two examples.
 
 ## Abbreviations in interviews
 

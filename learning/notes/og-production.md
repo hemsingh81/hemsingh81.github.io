@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How oil is measured on its way from the well to the tank, how one total is shared between wells and partners with a full sum by hand, and how closed months are corrected without losing trust.
 ---
 
-This page shows how a company knows what each well and each partner produced. The surprise for most IT people is this: nobody measures it directly all the time. It's measured once at the end and then shared backwards by rules. As an architect, you build the system that must explain each of these numbers, even years later.
+An oil station sends 1,500 barrels into the pipeline today. "So it produced 1,500 today," you write in the report. Anybody would. But some of that oil was already in the tank last night, so your number is probably wrong. After this page, you can share one measured total between wells and partners, and explain each number years later.
 
 ## Learning objectives
 
@@ -56,7 +56,7 @@ Mary folds the letters. "Coral Peak has asked for an audit of the last 24 months
 
 ## Words you need
 
-This table explains the words that Sarah uses every day.
+Sarah uses these words before the first coffee. Be careful with *lifting*: it needs a ship, not a crane.
 
 | Word | Simple meaning |
 |---|---|
@@ -75,9 +75,13 @@ This table explains the words that Sarah uses every day.
 
 ## From the well to the tank
 
-Think of a block of flats with one water meter for the whole house. At the end of the month, the bill is exact, but nobody knows who used what. So the owner measures each flat for one day and shares the bill by these samples. Allocation does the same, only backwards: from the total production to each well. The comparison stops here: wells also stop, change and mix oil with water and gas.
+"I only need the meter of each well," says Rohan. "Then I add them up."
 
-This diagram shows the flow and the places where something is measured.
+"Most wells don't have a meter that I'd pay a partner from," says Sarah. "Think of a block of flats with one water meter for the whole house. The bill is exact, but nobody knows who used what. So the owner measures each flat for one day and shares the bill by these samples."
+
+Allocation does the same, only backwards: from the total production to each well. The comparison stops here: wells also stop, change and mix oil with water and gas.
+
+Follow the oil down to the last box. Only there is the measurement good enough for money.
 
 ```mermaid
 flowchart TB
@@ -91,7 +95,7 @@ flowchart TB
   O --> E["Fiscal meter<br/>best measurement in the field"]
 ```
 
-- The **test separator** is shared. One well uses it for some hours, then the next one.
+- The **test separator** is shared. One well uses it for some hours, then the next one. With 40 wells at Heron, that's a long queue.
 - The **export meter** is the best oil measurement. Ownership and tax depend on it.
 - Gas also needs an account: sold, used as fuel, put back into the rock, or burned. [Emissions](#og-emissions) needs the same numbers.
 - Water isn't waste in the data. A rising water cut is the first sign that a well gets old.
@@ -100,11 +104,11 @@ flowchart TB
 
 Oil gets larger when it's warm, and gas gets much larger when the pressure falls. So "100 barrels" means nothing without temperature and pressure. The industry converts all volumes to **standard conditions**. For oil, many countries use 60 °F or 15 °C, at normal air pressure. The two are close, but not equal.
 
-The conversion for temperature depends on the kind of oil. A rough value for a normal crude is 0.083% for each degree Celsius. For 30 degrees, that's about 2.5%. Remember this number, because it solves today's story.
+The conversion for temperature depends on the kind of oil. A rough value for a normal crude is 0.083% for each degree Celsius. For 30 degrees, that's about 2.5%, or 25 barrels in every 1,000. Keep this number in mind.
 
 ### How good are the measurements?
 
-This table compares three levels of quality. The values for well tests come from the measurement guidelines of the UK regulator.
+Compare the first row with the last one. The values for well tests come from the measurement guidelines of the UK regulator.
 
 | Measurement | How good | Used for |
 |---|---|---|
@@ -112,7 +116,15 @@ This table compares three levels of quality. The values for well tests come from
 | Test separator, in good condition | 2 to 4% uncertainty on liquids, 2 to 5% on gas | Sharing between wells |
 | Test separator, difficult conditions | Often above 5% on liquids, 10 to 15% on gas | The same, but with care |
 
-A well test is a photo, not a film. Between two tests, the system assumes that the well behaves as before. So the older the photo, the larger the error.
+"DP-12 was tested five months ago, and it made 300 barrels a day," says Rohan. "What did it make yesterday?"
+
+"We start from 300," says Mary. "A well test is a photo, not a film."
+
+"And if the well has changed since then?"
+
+"Then we still use the photo, until somebody takes a new one."
+
+So the older the photo, the larger the error can be.
 
 Some wells have a **multiphase meter** that measures oil, gas and water together all the time. Others have a **virtual meter**, a model that estimates the flow from pressure and temperature. Both help to see changes early. They still need tests to stay honest.
 
@@ -125,6 +137,8 @@ This is the sum behind most production numbers. We use gathering station 3 at Da
 Take the last well test, remove the water, and count only the hours in which the well was open.
 
 > Theoretical oil = liquid rate × (1 − water cut) × hours open ÷ 24
+
+Look at DP-19. It's the strongest well here, but it was open for only 18 hours.
 
 | Well | Test, liquid a day | Water cut | Oil at full day | Hours open | Theoretical oil |
 |---|---|---|---|---|---|
@@ -144,7 +158,7 @@ The station has a tank. So production isn't the same as delivery.
 - Tank in the morning: 620. Tank at the end: 560
 - Production = 1,500 + 560 − 620 = **1,440 barrels**
 
-The station delivered 1,500, but 60 of them were produced yesterday.
+The station delivered 1,500, but 60 of them were produced yesterday. This is the mistake from the first lines of this page.
 
 ### Step 3: share the difference
 
@@ -166,7 +180,9 @@ The sum fits the measured total again. This is the first law of allocation: **no
 
 The factor is a health check. The UK guidelines call it perhaps the most valuable number to judge the well test system. The further it's from 1, the more doubt you should have. The same document says that factors in practice are often between 0.85 and 0.90. One common reason: a test runs on a good day, and normal days are worse.
 
-A factor of 1.00 every day is suspicious too. Then somebody may calculate the tests backwards from the total.
+Rohan writes an example file for the new software. The factor is 1.00 on every day. "Perfect," says Rohan.
+
+"Suspicious," says Sarah. "Wells aren't that polite. In real life, I'd ask who calculated the tests backwards from the total."
 
 > **Mini-challenge:** DP-12's last test is five months old. A new test shows a water cut of 50% in place of 40%. The measured total stays 1,440. What does DP-07 get now?
 
@@ -193,7 +209,7 @@ Companies calculate these numbers in slightly different ways. Some use allocated
 
 ### A list of reasons that people really use
 
-This table shows a short list. Six groups are enough for the first level.
+Six groups are enough for the first level. The last column is the reason for the whole list: each loss needs somebody who can act.
 
 | Group | Example | Who can act |
 |---|---|---|
@@ -210,7 +226,7 @@ Two rules make the list useful. First, one loss has one main reason, so the sums
 
 ## Day, month, partner
 
-The same oil is counted three times, each time with another purpose. This table shows the three views.
+The same oil is counted three times, each time with another purpose. All three numbers are honest, and all three are different.
 
 | View | When | Quality | Used for |
 |---|---|---|---|
@@ -222,7 +238,11 @@ Don't try to make the three numbers equal. Make the **difference explainable**. 
 
 ### Entitlement: who may take how much?
 
-Heron's shares are 60% for Banyan, 25% for Coral Peak and 15% for Sandgrouse. The oil goes to ships, and one ship takes several hundred thousand barrels. So a partner can't take exactly its share each month. There's always somebody who has taken too much and somebody who has taken too little.
+Heron's shares are 60% for Banyan, 25% for Coral Peak and 15% for Sandgrouse. "Why doesn't each partner just take its share every month?" asks Rohan.
+
+"Because nobody can send a quarter of a ship," says Sarah. "One ship takes several hundred thousand barrels."
+
+So there's always somebody who has taken too much and somebody who has taken too little.
 
 This is Coral Peak's account for November with the corrected total:
 
@@ -258,7 +278,7 @@ erDiagram
 - **Rule set** has its own version. The formula may change after a contract change.
 - **Publication** says who received which run, and when. This table was missing at Banyan.
 
-A run moves through clear states:
+A run moves through clear states. Look for an arrow that leads back to "Draft". You won't find one.
 
 ```mermaid
 stateDiagram-v2
@@ -302,7 +322,7 @@ ORDER BY r.published_at DESC;
 
 ## Build it
 
-Many companies buy a product for production accounting. That's often right, because the rules are many and well known. The architect's work is around it: inputs, flags, versions, access and proof.
+Many companies buy a product for production accounting. That's often right, because the rules are many and well known. The architect's work is around it: inputs, flags, versions, access and proof. Find the one box through which every number leaves.
 
 ```mermaid
 flowchart TB
@@ -325,6 +345,8 @@ flowchart TB
 
 ### Decisions and when the other option is better
 
+Expect the longest meeting about the first row, because it needs the partners.
+
 | Decision | Our choice | When the other option is better |
 |---|---|---|
 | Reopen the month, or book the correction in the next month? | Reopen above a limit that the partners agreed | Next month, for small changes, if the agreement says so |
@@ -334,7 +356,15 @@ flowchart TB
 
 ### The engine in a few lines
 
-This Python code allocates a total to wells and handles the rounding. It uses whole barrels for the published result.
+"I just round the shares at the end," says Rohan.
+
+"Share 100 barrels between three equal wells," says Amit. "You get 33, 33 and 33. Who has the last barrel?"
+
+"Nobody will notice one barrel."
+
+"An auditor will," says Sarah.
+
+So this Python code publishes whole barrels, and it gives the last ones away by a fixed rule.
 
 ```python
 from decimal import Decimal, ROUND_FLOOR
@@ -394,7 +424,7 @@ Warm oil is larger. When you convert it to standard conditions, you must make th
 
 "It was a missing question," says Kavita. "Nobody had asked what the flow computer does when a sensor dies."
 
-**What it means for the partners.** This table compares both versions. At the story price of 70 credits, the difference for Coral Peak is 315,000 credits.
+**What it means for the partners.** Look at the row of Coral Peak. At the story price of 70 credits, its difference is worth 315,000 credits.
 
 | Partner | Share | Version 1 | Version 2 | Difference |
 |---|---|---|---|---|
@@ -415,7 +445,7 @@ Nobody stole anything, and no oil disappeared. Oil that was never there was writ
 
 **What happened with the audit.** Coral Peak's auditors came on Monday. They asked for ten days, chosen by them. For nine days, the team could repeat the calculation exactly. For one day, an old well test had been overwritten in a spreadsheet, and only the new value was left. The auditors wrote it down as a finding. They also wrote that the correction itself was handled openly.
 
-**What still isn't perfect.** The 55 °C is an estimate from a sensor nearby. So the correction itself has an uncertainty, and the report says so. And each partner's own system still needs a person who types in the new version.
+**One honest line in the report.** The 55 °C is an estimate from a sensor nearby. So the correction itself has an uncertainty, and the report says so. Rohan asks if this line looks weak. "It's the reason why they believe the rest," says Sarah. One gap stays: each partner's own system still needs a person who types in the new version.
 
 > **Mini-challenge:** Coral Peak took a ship with 500,000 barrels in November and had 30,000 barrels open from October. What was its balance with version 1, and what is it with version 2?
 
@@ -426,6 +456,8 @@ Version 1: 30,000 + 450,000 − 500,000 = −20,000. Version 2: 30,000 + 445,500
 </details>
 
 ## What goes wrong
+
+Mary's two letters needed three of these mistakes: rows 1, 2 and 5.
 
 | Mistake | What you see | What to do |
 |---|---|---|

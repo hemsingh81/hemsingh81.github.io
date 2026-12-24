@@ -3,30 +3,37 @@ LabFilm.kit("og-production", `
 @title 👋 🚗
 - Uncle says his last goodbye, and sits down again. Outside, the driver has already started the car! {hop 1}
 @stall
-r: An oil company reported November to two partners. Both files were called FINAL. {sign 📄 FINAL · 📄 FINAL}
-j: Then both files are the same!
-r: No. Between the two totals, there were 18,000 barrels. {sign 18,000 barrels apart}
 p: I tell a guest: I close at eight. Then I stay until nine. Who tells the guest? {table 🕗🕘}
-@map a 🛢️ Wells > b 📏 Meter > c 🧮 Shares > d 🤝 Partners
-- Oil from many wells flows together. A very good meter measures the total. {a>b oil} {hot b}
-- Single wells are only tested sometimes. So rules share the total back. That's allocation. {b>c total} {hot c}
-- Then each partner gets its share of the total. {c>d shares} {hot d}
-@place 🌡️ Sensor | 🚩 Warning | 📄 Report
-- In November, a temperature sensor broke. The meter's computer used a fixed value. {no 1} {sign Fixed value, not measured}
-- It gave a warning too, but our software didn't copy it. {1>2 warning} {no 2}
-- So the first total was too high. Sarah corrected it, but one partner never heard. {hot 3} {bubble 3 FINAL?}
+j: Just write a new sign!
+r: He has already read the old one. An oil company had the same problem.
+@scene office | Mary, production manager ; Sarah, oil accountant ; Rohan, junior developer
+- Two partners have written. Same oil field, same month. {table ✉️✉️}
+Mary: One letter says 1,800,000 barrels. The other one says 18,000 less. {sign 18,000 barrels apart}
+Sarah: The second one is right. I corrected it.
+Rohan: And does the first partner know? {look rohan}
+- Sarah opens the two files. {sign 📄📄 FINAL, and FINAL}
+Mary: They had lunch together yesterday. {look mary}
+@map a 🌡️ Sensor > b ⚖️ Meter > c 🖥️ Software > d 📄 Report
+- Warm oil takes more space. So the meter needs the temperature. But the sensor broke. {no a}
+- The meter used a fixed value, and raised a flag: not measured! {hot b} {b>c flag}
+- Our software didn't copy the flag. So for 12 days, we counted too much. {no c} {c>d too much}
+@time 4 Dec 📄 FINAL | +9 Dec ✏️ Corrected | +10 Dec 📄 FINAL
+- On the fourth, the first partner gets the wrong number. {hot 1}
+- On the ninth, Sarah corrects it. Only the second partner gets the new one. {show 2 3} {ok 3} {no 1}
 @decide One partner has the old number | 📄
 - Now you. The old report is already in the partner's office. What do you do?
-A Replace the file quietly = Then nobody can explain the two numbers. C is better: tell both.
-B Wait until somebody asks = Until then, they plan with the old number. C is better: tell both.
-C* Tell both: version 2, and why = Good choice! And keep version 1, so everybody can compare.
-@compare 🔢 With versions | 🧾 It costs
-- Later, an auditor asks what you knew in December. You can show it. {left Old numbers stay} {left Each has a reason}
-- But you must keep everything, and know who got which version. {right Keep every input} {right Know who got what}
-- So don't write final. {rule Don't overwrite a closed number. | Send a new version, and say why.}
+A* Tell both: version 2, and why = Good choice! And keep version 1, so everybody can compare.
+B Replace the file quietly = Then nobody can explain the two numbers. A is better: tell both.
+C Wait until somebody asks = Until then, they plan with the old number. A is better: tell both.
+@scene office | Mary, production manager ; Sarah, oil accountant
+- Mary calls both. Then auditors come, and check ten old days. {sign 🔎 10 days to check}
+Sarah: For nine days, we showed every step.
+Mary: And the tenth?
+Sarah: Somebody had typed over the old value. {look sarah}
+- That goes into their report. {rule Don't overwrite a closed number. | Send a new version, and say why.}
 @lesson 👋 | Write a version, not FINAL. | Tell everyone who has the old one. | And who tells the driver?
 r: Give every report a version and a reason.
 j: And tell everybody who has the old one.
 p: Uncle is at goodbye number three. Please, somebody tell the driver! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, you calculate how one broken sensor makes 18,000 barrels.
 `);

@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How oil and gas plants keep big accidents away. Hazards, barriers, HAZOP and LOPA in simple words, permits, isolation and shift handover, and what software may and may never do in safety work.
 ---
 
-This page explains how people keep gas and oil inside the pipe, and what happens when they must open the pipe. As an architect, you'll be asked to build or connect permit systems, safety data and dashboards. Here a design mistake can hurt people, so you must know which decisions belong to a person.
+Look up at the ceiling. Is there a smoke alarm? When did somebody last press its test button? A protection can hang there for years, look fine and do nothing. After this page, you can explain how a plant stacks its protections, tests them and opens a pipe safely. You also know which decisions your software must leave to a person.
 
 ## Learning objectives
 
@@ -22,7 +22,7 @@ After reading this page, you'll be able to:
 
 **Personal safety** is about falls, cuts and cars. **Process safety** is about keeping dangerous material and pressure under control. A site can have no injuries for years and still be close to a very big accident. So the two need different numbers.
 
-No single protection is perfect. That's why plants use several barriers, and check them. A **permit to work** is one of these barriers: a written agreement about one job, at one place, for a limited time. **The permit doesn't make a job safe. The people, the isolation and the checks do. The permit makes sure that they talk to each other.**
+No single protection is perfect. So plants use several barriers, and check them. A **permit to work** is one of these barriers: a written agreement about one job, at one place, for a limited time. **The permit doesn't make a job safe. The people, the isolation and the checks do. The permit makes sure that they talk to each other.**
 
 ## The story
 
@@ -74,7 +74,7 @@ Rohan is pale. "And if nobody had read them?"
 
 Think of a restaurant kitchen. A cook can cut a finger. That happens often, and it hurts one person. A gas leak in the kitchen is rare, and it can destroy the house. Plasters don't help against gas leaks. (In a kitchen, one person sees everything. In a plant, no one does. There the comparison stops.)
 
-This table shows the difference at a plant.
+Read the last row first. It says why one number can't cover both.
 
 | | Personal safety | Process safety |
 |---|---|---|
@@ -103,16 +103,24 @@ flowchart TB
   J --> K["Result<br/>fire with less harm"]
 ```
 
-- Barriers before the event make it less likely. Barriers after it make it smaller.
-- A barrier can be a thing (a relief valve), a system (a trip) or a person with a procedure (a permit).
+- Barriers before the event make it less likely. Barriers after it make it smaller. You need both kinds, because the first kind fails one day.
+- A barrier can be a thing (a relief valve), a system (a trip) or a person with a procedure (a permit). Only the last kind gets tired at five in the morning.
 
-The **Swiss cheese model** adds one idea. Each barrier is like a slice of cheese with holes. A hole is a broken sensor, a tired person or an overdue test. One hole is no accident. The accident comes when the holes in all slices stand in one line. So safety work means: find the holes early, and don't let one cause make holes in several slices.
+In the **Swiss cheese model**, each barrier is a slice of cheese with holes. A hole is a broken sensor, a tired person or an overdue test. One hole is no accident. The accident comes when the holes in all slices stand in one line.
+
+So find the holes early. And don't let one cause make holes in several slices. For example, one box of wrong seals can weaken three valves on the same day.
 
 ## HAZOP, LOPA and SIL in simple words
 
 ### HAZOP: ask the same questions everywhere
 
-In a **HAZOP** (hazard and operability study), a team goes through the drawings, piece by piece. For each piece they combine a **guide word** with a value. This table shows a few.
+In a **HAZOP** (hazard and operability study), a team goes through the drawings, piece by piece. Rohan may listen for a morning. "What if nothing flows?" asks the leader. "What if too much flows? What if it flows backwards?"
+
+"Those are questions of a child," whispers Rohan.
+
+"Yes," says Linda. "The engineer drew how it should work. Somebody must ask how it can go wrong."
+
+Each question is a **guide word** plus a value:
 
 | Guide word + value | The question | Possible cause | Protection today |
 |---|---|---|---|
@@ -121,13 +129,13 @@ In a **HAZOP** (hazard and operability study), a team goes through the drawings,
 | Less + temperature | What if it gets too cold? | Fast pressure drop | Special steel, heating |
 | Reverse + flow | What if it flows back? | Pump stops, check valve leaks | Second check valve |
 
-The result is a list with causes, results, protections and **recommendations**. Each recommendation needs an owner and a date. This list is very useful for your software: it says which tags are important for safety, and why. But often it's only a PDF.
+The result is a list with causes, results, protections and **recommendations**. Each recommendation needs an owner and a date. For your software, this list is a present: it says which tags matter for safety, and why. But often it's only a PDF.
 
 ### LOPA: count only what is independent
 
 **LOPA** (layers of protection analysis) takes one bad scenario from the HAZOP and asks: do we have enough protection? You multiply how often the cause happens by the chance that each protection fails.
 
-This example uses invented, round values. A separator is a vessel that divides gas and liquid. Its pressure control valve fails closed, and the pressure rises.
+The values here are invented and round. A separator is a vessel that divides gas and liquid. Its pressure control valve fails closed, and the pressure rises.
 
 | Step | Value | Why |
 |---|---|---|
@@ -138,11 +146,17 @@ This example uses invented, round values. A separator is a vessel that divides g
 | Target of the company | 0.00002 per year | Once in 50,000 years |
 | Missing factor | 0.001 ÷ 0.00002 = **50** | We need one more protection |
 
-The row with the alarm is the important one. If the sensor is broken, the control is wrong **and** the alarm is silent. One cause removes both. If a team counts the alarm with 0.1, the missing factor becomes 5, and the plant looks much better than it is.
+"Why isn't the alarm counted?" asks Rohan. "The operator hears it and does something. That's a protection."
 
-So the team adds a **safety instrumented function**: its own sensors, its own logic, its own valve that closes. It must work at least 49 times out of 50. In other words, its **probability of failure on demand** (PFD) may be 1 ÷ 50 = 0.02 at most.
+"Which sensor makes it ring?" asks Linda.
 
-This is where **SIL** comes in. In process plants, the standard for it is IEC 61511. The table shows the common bands for functions that are rarely needed.
+Rohan follows the line on the drawing. "The same one that controls the valve. Oh. If that sensor is broken, the control is wrong **and** the alarm is silent."
+
+One cause removes both. If a team counts the alarm with 0.1, the missing factor becomes 5, and the plant looks much better than it is.
+
+So the team adds a **safety instrumented function**: its own sensors, its own logic, its own valve that closes. It must work at least 49 times out of 50. So its **probability of failure on demand** (PFD) may be 1 ÷ 50 = 0.02 at most.
+
+This is where **SIL** comes in, with the standard IEC 61511 for process plants. These are the common bands for functions that are rarely needed. Each level is ten times stronger than the one before.
 
 | Level | Risk becomes smaller by a factor of | PFD |
 |---|---|---|
@@ -150,7 +164,9 @@ This is where **SIL** comes in. In process plants, the standard for it is IEC 61
 | SIL 2 | 100 to 1,000 | 0.01 to 0.001 |
 | SIL 3 | 1,000 to 10,000 | 0.001 to 0.0001 |
 
-A factor of 50 is in the band of SIL 1. But "SIL 1" isn't enough as a requirement, because the band starts at 10. Write both: SIL 1, with a factor of at least 50.
+Arjun finds the 50 in the first row and writes "SIL 1" on the order.
+
+"Then you may get a function with a factor of 10," says Linda. "That's SIL 1 too. Write both: SIL 1, with a factor of at least 50."
 
 **A SIL is a promise about the whole life, not a label on a box.** Take a simple function with 0.02 hidden dangerous failures a year. A common approximation is: PFD ≈ failure rate × test interval ÷ 2.
 
@@ -158,13 +174,13 @@ A factor of 50 is in the band of SIL 1. But "SIL 1" isn't enough as a requiremen
 - Test every 2 years: 0.02 × 2 ÷ 2 = 0.02. Just enough.
 - Test every 3 years: 0.02 × 3 ÷ 2 = **0.03**. The promise is broken, and nothing on the screen changed.
 
-So an overdue safety test isn't a small maintenance delay. It's a hole in a barrier. A dashboard that shows overdue tests is one of the best safety tools you can build.
+It's the smoke alarm from the top of this page. An overdue safety test isn't a small delay, it's a hole in a barrier. A dashboard of overdue tests is one of the best safety tools you can build.
 
 > **Mini-challenge:** a team wants to add a second alarm on the same pressure sensor, with a louder sound. How much better does this make the LOPA?
 
 <details><summary>Answer</summary>
 
-Not at all. The alarm still depends on the sensor that can cause the problem. A new alarm needs its own sensor, a person with enough time, and a clear action. Only then may the team discuss a credit for it.
+Not at all. The alarm still depends on the sensor that can cause the problem. A new alarm needs its own sensor, a person with enough time, and a clear action.
 
 </details>
 
@@ -174,7 +190,7 @@ Not at all. The alarm still depends on the sensor that can cause the problem. A 
 
 ### The life of a permit
 
-A plant needs permits for non-routine and dangerous work. Common types are hot work (sparks or flames), opening a pipe, electrical work, confined space (inside a tank), digging and heavy lifting. This diagram shows the way of one permit.
+A plant needs permits for non-routine and dangerous work. Common types are hot work (sparks or flames), opening a pipe, electrical work, confined space (inside a tank), digging and heavy lifting. Follow one permit, and remember the state "Suspended".
 
 ```mermaid
 stateDiagram-v2
@@ -195,7 +211,7 @@ stateDiagram-v2
 - **Suspended is not closed.** The pipe can still be open. This difference is a matter of life, as you'll see below.
 - "Work finished" is the word of the worker. "Closed" is the check by the issuer: tools gone, covers back, plant safe.
 
-Three roles are common, with different names in each company. The **permit holder** does the work and knows the conditions. The **issuer** gives and takes back the permit. The **area owner** knows what else happens at this place. On a small site, issuer and area owner can be one person. But nobody may issue a permit to themselves.
+Three roles are common. The **permit holder** does the work and knows the conditions. The **issuer** gives and takes back the permit. The **area owner** knows what else happens at this place. On a small site, issuer and area owner can be one person. But nobody may issue a permit to themselves.
 
 ### Isolation: cut off all energy
 
@@ -208,7 +224,11 @@ Three roles are common, with different names in each company. The **permit holde
 5. Only then make the permit live.
 6. Remove the isolation in a controlled way, when *all* permits on it are closed.
 
-Not each closed valve is a good isolation. Valves leak, and valves move. This table shows three levels for pressure.
+"The valve is closed and locked," says Rohan. "So it's safe."
+
+"The handle says that it's closed," says Linda. "What does the pipe say?"
+
+Valves leak, and valves move. So for pressure there are three levels, from weak to strong.
 
 | Isolation | Protection |
 |---|---|
@@ -216,7 +236,7 @@ Not each closed valve is a good isolation. Valves leak, and valves move. This ta
 | Double block and bleed: two closed valves, with a drain or vent between them | Better. At the drain, you can check if the first valve leaks |
 | A blind plate in the pipe, or a piece of pipe removed | Strong. Called positive isolation. To install it, you open the pipe, so this job needs a safe isolation too |
 
-There's one more trap, and it's the one from our story. **A valve with a motor or air drive has two ways to move:** the hand wheel and the drive. A lock on the hand wheel doesn't stop a signal from the control room.
+And then there's the trap from our story. **A valve with a motor or air drive has two ways to move:** the hand wheel and the drive. A lock on the hand wheel doesn't stop a signal from the control room.
 
 Cutting the power isn't enough by itself: some valves have a spring that moves them when the air is gone. So a competent person decides how to disconnect the drive and hold the valve. Then the team proves the isolation again.
 
@@ -226,32 +246,32 @@ Before work at a dangerous place, a trained person measures the air. In the US r
 
 Flammable gas is measured in percent of the **lower explosive limit** (LEL), the smallest share of gas in the air that can burn. For methane, this is about 5% of the air. If the meter shows 8% LEL, then 8% of 5% = **0.4%** of the air is methane. So "8%" on this meter isn't 8% gas. Label the unit on each screen.
 
-A gas test is a photo, not a film. It's true for one place and one moment. So a permit says when to test again.
+A gas test is a photo, not a film. It's true for one place and one moment. For example, a clean test at eight says nothing about eleven, when somebody has opened a drain nearby. So a permit says when to test again.
 
 ### Jobs that disturb each other
 
-**Simultaneous operations** are jobs that are safe alone and dangerous together. A welder on the upper deck and an opened pipe on the lower deck. A crane that lifts over a running pipe. Many sites use a simple table: which two kinds of work may never happen near each other, which ones need an extra check, and which ones are fine.
+**Simultaneous operations** are jobs that are safe alone and dangerous together. A welder on the upper deck and an opened pipe on the lower deck. A crane that lifts over a running pipe. Many sites use a simple table: which two kinds of work are never allowed near each other, which need a check, and which are fine.
 
-"Near" is the difficult word. It can mean the same pipe, the same room, below, downwind, or on the same drain system. That's why a map alone isn't enough.
+"Near" is the difficult word. It can mean the same pipe, the same room, below, downwind, or on the same drain system. So a map alone isn't enough.
 
 ### Management of change
 
-If somebody replaces a part by the same kind of part, it's a repair. Everything else is a **change**: another material, a higher limit, a new alarm value, a temporary hose. Management of change asks before: what can this do to safety, who must know, which drawings change, and when does a temporary change end?
+If somebody replaces a part by the same kind of part, it's a repair. Everything else is a **change**: another material, a higher limit, a new alarm value, a temporary hose "only until Friday". Management of change asks before: what can this do to safety, who must know, which drawings change, and when does a temporary change end?
 
-Software changes count too. A new alarm limit in the control system can remove a barrier as well as a wrong valve can.
+Software changes count too. A new alarm limit can remove a barrier as well as a wrong valve can.
 
 ### What Piper Alpha taught
 
 On 6 July 1988, the oil platform Piper Alpha in the North Sea was destroyed by explosions and fire. **167 people died.** The public inquiry led by Lord Cullen made 106 recommendations, and they changed the offshore industry.
 
-What happened with the permits, in short:
+Read what happened with the permits as if you had the night shift. What do you know, and what don't you know?
 
 - One of two pumps was out of service for maintenance. A separate job had removed its **safety valve**. A blind flange (a metal plate) closed the opening, and it wasn't leak-tight.
 - The safety valve wasn't back at the end of the day shift. There were separate permits, and suspended permits lay in another office, sorted by trade.
 - The night shift knew that the pump was in maintenance. They **didn't know that the safety valve was missing**.
 - In the evening, the other pump stopped. The team started the first one, and gas came out at the flange.
 
-Many other things made it so terrible, such as fire walls that weren't built for explosions, and fire pumps that were set to manual. The inquiry looked at the whole system, not only at one shift.
+Other things made it far worse. The fire walls weren't built for explosions, and the fire pumps were set to manual. The inquiry looked at the whole system, not only at one shift.
 
 For your design, four lessons stay:
 
@@ -270,7 +290,7 @@ Suspended permits. The equipment can still be open, without a safety valve or is
 
 ## The data behind it
 
-A permit is a small document. The value is in its links. This table shows the main entities.
+A permit is a small document. The value is in its links. The right column holds what a first design often forgets.
 
 | Entity | Holds | Important detail |
 |---|---|---|
@@ -288,7 +308,7 @@ Typical traps in this data:
 - **Time.** A conflict isn't only "same hour". A suspended job has no active hours, but the pipe is open.
 - **Effect.** Two permits on one valve are often fine. They clash when one needs it closed and the other one moves it.
 
-This query finds exactly that kind of clash. It compares what each job *needs* with what another job *does*.
+This query compares what each job *needs* with what another job *does*.
 
 ```sql
 SELECT a.id AS permit, b.id AS other_permit, x.point_id,
@@ -323,11 +343,17 @@ Agree on this list with the safety team before you draw the first screen.
 | Suggest hazards from old jobs | Replace the visit to the work place |
 | Keep the full history | Hide or delete an entry |
 
-The same border holds for AI. A model can say: "In five old jobs like this one, trapped liquid was a problem. Did you think of it?" That's helpful. A model that writes the complete risk assessment is dangerous in a quiet way. People stop thinking and start clicking "accept". So let people write first, and show suggestions second.
+The same border holds for AI. A model can say: "In five old jobs like this one, trapped liquid was a problem. Did you think of it?" But a model that writes the complete risk assessment is dangerous in a quiet way: people start clicking "accept". So let people write first, and show suggestions second.
 
 ### The architecture
 
-This diagram shows an electronic permit system with its neighbours.
+Arjun draws the new system on the wall. Linda looks at it for a while. "And if it stops at ten in the morning?"
+
+"Then we start it again," says Arjun. "That takes some minutes."
+
+"In these minutes, my people stand at an open pipe. What do they read?"
+
+Arjun takes the pen again and adds the last box.
 
 ```mermaid
 flowchart TB
@@ -344,8 +370,8 @@ flowchart TB
 
 - **It runs near the site.** The permit system must work when the link to the cloud is down. One option is a local server or cluster at the plant, with a copy to Azure for reports.
 - **It isn't connected to the control system for writing.** It may read a valve position as a hint. It never moves anything. See [control systems](#og-ot).
-- **It has a paper way.** After each change, the system saves a snapshot of open permits and isolations, with the time on it. If it stops, no new permits start until the paper process is running. Live jobs stop or continue by a rule that Linda wrote before.
-- **Alternative:** a ready permit product is often the better choice, because many exist and safety people know them. Then your work is the tags, the links and the board. Build only the parts that connect.
+- **It has a paper way.** After each change, the system saves the snapshot of open permits and isolations, with the time on it. If it stops, no new permits start until the paper process is running. Live jobs stop or continue by a rule that Linda wrote before.
+- **Alternative:** a ready permit product is often the better choice, because safety people know them. Then your work is the tags, the links and the board.
 
 ### Rules that return reasons
 
@@ -366,7 +392,7 @@ public static IReadOnlyList<string> ReasonsToKeep(
 
 ### Warnings that people still read
 
-If a system warns all the time, people click without reading. So measure two things: how many warnings are right, and how many real conflicts you find. Alarm floods are a problem in software operations too, as in [the alarm that rang four thousand times](#lock-c10).
+If a system warns all the time, people click without reading. So measure how many warnings are right, and how many real conflicts you find. Alarm floods are a problem in software operations too, as in [the alarm that rang four thousand times](#lock-c10).
 
 **What to log and test.** Log each state change with person, role, place and time, and each warning with the reason why it was accepted. Test with real old permits, and with Linda's worst cases: a suspended job, a valve with two ways to move, two names for one pipe, a shift change in the middle of a job. Run paper and tablet side by side at first. And train the *permit process*, not only the buttons. HSE in the UK gives the same advice.
 
@@ -384,7 +410,7 @@ So three slices of cheese had a hole: the permit office, the isolation plan and 
 
 **Three months later.** NeemTree and Banyan start the new system at Lagoon, first as a second pair of eyes next to the paper. In the first month there are 1,240 permits. The rules give 96 warnings. Linda's team looks at each one: 22 are real.
 
-22 ÷ 96 = **23%** of the warnings are right. The officers say, politely, that this is too much noise. Arjun's team tries two new versions with the same month of data.
+22 ÷ 96 = **23%** of the warnings are right. The officers say, politely, that this is too much noise. So Arjun's team tries two new versions on the same month.
 
 | Version | Warnings | Real ones found | Share that is right | Missed |
 |---|---|---|---|---|
@@ -396,9 +422,11 @@ The strict filter has the nicest number. Linda says no. "You removed 55 warnings
 
 **Then they check the silence.** Linda takes 200 permits without a warning and reads them by hand. Two had a conflict that the system didn't see. In both cases, the line had no link to its valves in the tag register. So better rules wouldn't have helped. Better data did.
 
-**What still isn't perfect.** About one permit in eight still uses free text for the place. The system doesn't know the wind, and it knows "below" only for two buildings. And after half a year, one officer told Rohan: "I don't read the papers anymore. The system would tell me." Linda now takes ten permits each week, hides the warnings and lets the officers search by themselves.
+**What Linda still worries about.** About one permit in eight still uses free text for the place. The system doesn't know the wind, and it knows "below" only for two buildings. But one sentence worries Linda more. After half a year, an officer told Rohan: "I don't read the papers anymore. The system would tell me." So Linda now takes ten permits each week, hides the warnings and lets the officers search by themselves.
 
 ## What goes wrong
+
+Look at the middle column: most of it looks harmless, or even good.
 
 | Mistake | What you see | What to do |
 |---|---|---|
@@ -415,7 +443,7 @@ The strict filter has the nicest number. Linda says no. "You removed 55 warnings
 
 **1. "What is the difference between personal and process safety?"**
 
-> "Personal safety is about one person and a common risk, for example a fall. Process safety is about keeping pressure and dangerous material inside the equipment. Those events are rare, but very big. The important point is that one number can't show both. A plant can have no injuries for a year while its safety valves are overdue for testing. So I ask for other numbers too: leaks, tests that are late, protections that are bypassed, and near misses. For an architect that means: connect the maintenance data with the safety function that it protects."
+> "Personal safety is about one person and a common risk, for example a fall. Process safety is about keeping pressure and dangerous material inside the equipment. Those events are rare, but very big. One number can't show both. A plant can have no injuries for a year while its safety valves are overdue for testing. So I ask for other numbers too: leaks, tests that are late, protections that are bypassed, and near misses. For an architect that means: connect the maintenance data with the safety function that it protects."
 
 Put your own example here: a green number that hid a real risk in your system.
 
@@ -423,11 +451,11 @@ Put your own example here: a green number that hid a real risk in your system.
 
 > "I start with the process and the safety team, not with the screen. The core is the link between permits, equipment, isolations and time. So I need a clean tag list. The system has clear states, and approved isn't the same as live, because a person must check the place first. It shows everything that isn't closed, also suspended jobs. It finds conflicts and gives reasons, but a person decides. It must run locally if the network fails, and there's a paper way. In the first months, I measure right warnings and missed ones."
 
-Put your own example here: an approval system where a wrong step had real consequences.
+Put your own example here: an approval system where a wrong step had consequences.
 
 **3. "Would you use AI in safety work?"**
 
-> "Yes, in a supporting role. AI is good at reading thousands of old reports and finding similar jobs. So it can ask the team a question that they forgot. It can also find two reports about the same weak point. But it doesn't approve, it doesn't say that a place is safe, and it doesn't remove a protection. I also look at the human side. If the text comes ready, people stop thinking. So the team writes first, and the tool adds later. And we test regularly if people still find problems without it."
+> "Yes, in a supporting role. AI is good at reading thousands of old reports and finding similar jobs. So it can ask the team a question that they forgot. It can also find two reports about the same weak point. But it doesn't approve, it doesn't say that a place is safe, and it doesn't remove a protection. If the text comes ready, people stop thinking. So the team writes first, and the tool adds later. And we test regularly if people still find problems without it."
 
 Put your own example here: an AI feature where you decided that a person must act.
 
@@ -461,7 +489,7 @@ No. Suspended means that the work isn't finished. The isolation stays until all 
 
 <details><summary>Answer</summary>
 
-That the safety valve of the pump was removed. They knew about the maintenance of the pump, but the job on the valve had its own permit, and this information didn't reach them.
+That the safety valve of the pump was removed. They knew about the maintenance of the pump. But the job on the valve had its own permit, and this information didn't reach them.
 
 </details>
 

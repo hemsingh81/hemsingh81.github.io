@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How a well is found, drilled and made safe, what drilling data means, why two depths for the same hole can both be right, and how to build a real-time feed from a rig with a weak link.
 ---
 
-This page explains how a well is drilled and what data it creates. It matters for an architect, because drilling is expensive, fast and dangerous. A depth without its reference point is one of the oldest data mistakes in this industry.
+One hole, two documents. The first says that it's 3,100 metres deep. The second says 3,068. Both are right, and a crew that mixes them up can stop too late. After this page, you can say what a depth needs to be complete, and you can design a feed from a rig that people can trust.
 
 ## Learning objectives
 
@@ -22,7 +22,7 @@ After reading this page, you'll be able to:
 
 A well is drilled in steps. Each step makes a hole, protects it with a steel pipe and cement, and then goes deeper with a smaller bit. During all this time, at least two **barriers** should stand between the high pressure below and the people above.
 
-Drilling creates two kinds of data. The **real-time stream** comes every second or every few seconds from sensors. The **daily drilling report** is written by people and explains what happened. They often disagree. Usually nobody has lied. They use a different reference point, a different time or a different correction. So your system must store **value, unit, reference point, time and source** together.
+Drilling creates two kinds of data. The **real-time stream** comes every second or every few seconds from sensors. The **daily drilling report** is written by people and explains what happened. They often disagree, because they use a different reference point, a different time or a different correction. So your system must store **value, unit, reference point, time and source** together.
 
 ## The story
 
@@ -52,7 +52,7 @@ Arjun writes the sentence on the page. It's the hardest line of text in the whol
 
 ## Words you need
 
-These words come up in every talk with a drilling team.
+"They're tripping until noon," says Emma after a call with the rig. Rohan asks where the trip goes. "Out of the hole," says Emma, "and back in." So here are the words first.
 
 | Word | Simple meaning |
 |---|---|
@@ -73,7 +73,7 @@ These words come up in every talk with a drilling team.
 
 ## Find the place before you drill
 
-Nobody can see oil from above. So the first step is to reduce the uncertainty. This table shows the main sources of knowledge, from cheap and broad to expensive and exact.
+Nobody can see oil from above. So the first step is to reduce the uncertainty. The sources below go from cheap and broad to expensive and exact. Read the last column first: each source is silent about something.
 
 | Source | How it works | What it tells you | What it can't tell you |
 |---|---|---|---|
@@ -91,7 +91,7 @@ A discovery then needs **appraisal wells** such as HN-1. They answer the questio
 
 ## How a well is drilled
 
-A well isn't one long hole of the same width. It's more like a telescope: wide at the top, narrow at the bottom. This list shows the cycle, which repeats three to five times in many wells.
+A well isn't one long hole of the same width. It's more like a telescope: wide at the top, narrow at the bottom. The cycle below repeats three to five times in many wells.
 
 1. **Drill.** The bit turns and cuts rock. Mud goes down through the pipe and comes back outside it.
 2. **Clean.** The returning mud carries small pieces of rock, called **cuttings**. The geologist looks at them.
@@ -101,7 +101,15 @@ A well isn't one long hole of the same width. It's more like a telescope: wide a
 6. **Test.** A pressure test shows if the steel holds.
 7. **Go on** with a smaller bit through the bottom of the casing. After a few metres of new rock, a second test often shows if the cement and the rock at the shoe can hold.
 
-Why not drill all the way at once? Deeper layers have higher pressure and need heavier mud. But heavy mud can break the weaker rock above. So the upper part gets steel first, and then the mud can become heavier. The depth at which you stop is called the **casing point**. That's why 20 metres matter to Emma.
+"Why do you stop at all?" asks Rohan. "The bit turns, and the rig costs money every hour."
+
+"Because the next layer has a higher pressure," says Emma. "It needs heavier mud. But heavy mud can break the weaker rock above. So the upper part gets steel first, and then I can make the mud heavier."
+
+"And if you notice it 20 metres too late?"
+
+"Then I'm in the high pressure with the light mud."
+
+The depth at which you stop is called the **casing point**. That's why 20 metres matter to Emma.
 
 ### Mud does four jobs
 
@@ -115,13 +123,13 @@ For HN-1 at 2,940 metres, measured from the rig floor:
 - Fluid in the rock, which here acts like a density of 1.15: 0.0981 × 1.15 × 2,940 = **331.7 bar**
 - Difference: about **29 bar** in favour of the mud
 
-If the mud is too light, fluid enters the well. That's a **kick**. If it's too heavy, the rock breaks and mud disappears into it. Between the two limits lies the **mud window**. In some wells, this window is very small.
+If the mud is too light, fluid enters the well. That's a **kick**. If it's too heavy, the rock breaks and mud disappears into it. Between the two limits lies the **mud window**. In some wells, it's very small. For example, a layer needs 1.40 kg per litre and breaks at 1.46. Then a small mistake in the mixing tank is already too much.
 
 ### Two barriers at all times
 
 A **well barrier** is a closed envelope of parts that stops uncontrolled flow. The Norwegian standard NORSOK D-010 is well known for its rule: as a rule, two independent and tested barriers. Many companies outside Norway use similar rules. The first, shallow part of a well is often drilled without a blowout preventer, so other protection is needed there.
 
-This diagram shows the usual picture while a well is drilled.
+While a well is drilled, the picture usually looks like this. Ask of each box: who can prove that it works today?
 
 ```mermaid
 flowchart TB
@@ -135,23 +143,34 @@ flowchart TB
 - The first barrier works all the time. The second waits until it's needed.
 - The barrier is the *whole* envelope. A perfect blowout preventer doesn't help if the cement below leaks.
 - When one barrier is lost, the crew stops normal work and first restores two.
-- "Tested" is a data word. Somebody must be able to show the test, the pressure, the time and the result.
 
-The **blowout preventer** stands on top of the well. It has several closing parts. Some close around the pipe. Some can cut the pipe and close the hole. It's not a normal tool but the last strong door.
+Rohan offers two green lights for the page, one for each barrier.
 
-The best early sign of a kick is simple: more mud comes back than goes in, so the level in the tanks rises. Trained people watch it on the rig. Your dashboard in the office can help to learn, but it isn't a barrier. The public case of Deepwater Horizon in [nine cases](#og-cases) shows how much depends on reading a test correctly.
+"What makes a light green?" asks Emma.
+
+"Somebody clicks on it?"
+
+"Then I know that somebody can click. Show me the test: the pressure, the time and the result."
+
+So "tested" is a data word.
+
+The **blowout preventer** stands on top of the well. Some of its parts close around the pipe, and some can cut the pipe and close the hole.
+
+The best early sign of a kick is simple: more mud comes back than goes in, so the level in the tanks rises. For example, 2,000 litres a minute go down and 2,100 come back. The extra 100 may come from the rock.
+
+Trained people watch this on the rig. Your dashboard in the office isn't a barrier. The public case of Deepwater Horizon in [nine cases](#og-cases) shows how much depends on reading a test correctly.
 
 > **Mini-challenge:** somebody proposes that NeemTree's cloud page sends the kick alarm to the rig. What do you answer?
 
 <details><summary>Answer</summary>
 
-No. The alarm must work on the rig, close to the sensors, without a satellite link and without the cloud. Trained people must know it, test it and act on it. The cloud page may show the same data for support and learning. It must never be the only alarm, and it should say so on the screen.
+No. The alarm must work on the rig, close to the sensors, without a satellite link and without the cloud. Trained people must know it, test it and act on it. The cloud page may show the same data for support and learning, and it should say that it's no alarm.
 
 </details>
 
 ## A day on the rig, in numbers
 
-A rig costs almost the same each hour, whether it drills or waits. So the central question is: what did we do with the 24 hours? The **daily drilling report** answers it. This is a short example for HN-1.
+A rig costs almost the same each hour, whether it drills or waits. So the central question is: what did we do with the 24 hours? The **daily drilling report** answers it. Here is one for HN-1. Find the longest block in which the hole didn't get one metre deeper.
 
 | From | To | Hours | Activity | Kind |
 |---|---|---|---|---|
@@ -164,19 +183,29 @@ A rig costs almost the same each hour, whether it drills or waits. So the centra
 
 - The hours add up to 24. A good system checks this before it accepts the report.
 - The report day goes from 06:00 to 06:00. Other companies use midnight. This is a trap when you add up a month.
-- All depths are measured from the rig floor. The header of the report says it, the table doesn't.
+- All depths are measured from the rig floor. The header of the report says it, the table doesn't. If somebody copies only the table, this information is gone.
+
+"Sixteen hours of drilling," says Rohan. "So a third of the day is lost?"
+
+"Three and a half hours are lost," says Emma. "That was the pump. The rest is work, even if the bit doesn't turn."
 
 ### Non-productive time
 
-**Non-productive time (NPT)** is time that is lost because of a problem: a broken pump, bad weather, a stuck pipe, waiting for a tool. After 30 days, HN-1 has 86 hours of it.
+Those lost hours have a name. **Non-productive time (NPT)** is time that is lost because of a problem: a broken pump, bad weather, a stuck pipe, waiting for a tool. After 30 days, HN-1 has 86 hours of it.
 
 - 30 days = 720 hours
 - 86 ÷ 720 = **11.9%**
 - With story costs of 3,000 credits an hour for the rig and all services: 86 × 3,000 = **258,000 credits**
 
-But be careful. NPT shows only the time that somebody calls a problem. If each pipe connection takes 14 minutes and the best crew needs 9, those 5 minutes are not in the NPT. They're called **invisible lost time**. The real-time stream can show them, and the report can't.
+But be careful. NPT shows only the time that somebody calls a problem. If each pipe connection takes 14 minutes and the best crew needs 9, those 5 minutes are not in the NPT. With 30 connections, that's 2.5 hours, and nobody reports them. They're called **invisible lost time**. The real-time stream can show them, and the report can't.
 
-NPT also has a human side. The code often helps to decide who pays: the operator, the rig owner or a service company. So people discuss it. Give them a field for the reason, a second opinion and a history of changes.
+NPT also has a human side. For the 3.5 hours of the pump, Amit finds two codes. The rig owner wrote "waiting for a part". Banyan wrote "pump failure".
+
+"Which one is true?" asks Amit.
+
+"Both," says Emma. "But the code often helps to decide who pays."
+
+So give people a field for the reason, a second opinion and a history of changes.
 
 ### What the other files contain
 
@@ -188,7 +217,7 @@ NPT also has a human side. The code often helps to decide who pays: the operator
 
 ## Depth, the classic trap
 
-A depth is a distance, so it needs a start. On a rig, there are several candidates. This table shows the common ones with HN-1's numbers.
+A depth is a distance, so it needs a start. On a rig, there are several candidates. Keep Emma's 26 metres in mind while you read the last column.
 
 | Start point | Short form | Height above sea level at HN-1 |
 |---|---|---|
@@ -200,7 +229,7 @@ A depth is a distance, so it needs a start. On a rig, there are several candidat
 
 So the same point in the hole is 2,940 metres below the rig floor and 2,916 metres below mean sea level. Both numbers are right.
 
-It gets worse in time. When this rig leaves, another one with another height may come back for repair work. "From the rig floor" then means a different start. Old documents still use the old one. So **the rig floor height is a part of the well's data**, with a date and a rig name.
+It gets worse in time. When this rig leaves, another one with another height may come back for repair work. For example, its floor is 31 metres above the sea. The steel that was set at 2,960 metres is now at 2,967, and nobody has moved it. So **the rig floor height is a part of the well's data**, with a date and a rig name.
 
 **Six questions make a depth complete:**
 
@@ -219,7 +248,7 @@ The driller's depth and the logger's depth also differ. The driller adds up the 
 
 <details><summary>Answer</summary>
 
-2,975 + 24 = 2,999 m from the rig floor. The casing point is 2,960 m from the rig floor. So there are 39 m between them. With the uncertainty of 15 m, it can be as little as 24 m. If you forget the rig floor, you think that there are only 15 m, or in the other direction that you have more room than you really have.
+2,975 + 24 = 2,999 m from the rig floor. The casing point is 2,960 m from the rig floor. So there are 39 m between them. With the uncertainty of 15 m, it can be as little as 24 m. If you forget the rig floor, you think that there are only 15 m.
 
 </details>
 
@@ -242,13 +271,13 @@ erDiagram
 - The **well** begins at one place on the ground or sea floor.
 - A **wellbore** is one path from there to one end. If the crew leaves the first path and drills a second one from the side, that's a **sidetrack**: same well, new wellbore.
 - A **completion** is the equipment through which one interval produces. A wellbore can have more than one. In [Chapter 5](#og-completions), the word "completion" has a very different meaning.
-- Drilling people, regulators and accountants often count differently. The industry group PPDM published shared definitions for this reason.
+- Drilling people, regulators and accountants often count differently. For this reason, the industry group PPDM published shared definitions.
 
 ### One identity for a life of 40 years
 
 Names change, and people write them in many ways: "HN-1", "Heron North 1", "HN1ST". The regulator may have its own number. So give each well and each wellbore its own identifier that never changes and has no meaning. Keep all names in a list next to it, with source and dates.
 
-This diagram shows the states of a well.
+A well also changes its state. Two of these states sound like the end, but they aren't.
 
 ```mermaid
 stateDiagram-v2
@@ -300,11 +329,11 @@ CREATE TABLE depth_reading (
 - Two times are stored. The gap between them shows how old the picture is.
 - A correction is a new revision. The old value stays.
 
-Units need the same care. A depth in feet that is read as metres is easy to see, because it's three times too large. A mud density in pounds per gallon that is read as another unit is harder to see. So convert at the door, and keep the original value and unit.
+Units need the same care. A depth in feet that is read as metres is easy to see, because it's three times too large. A wrong unit for mud density is harder to see. So convert at the door, and keep the original value and unit.
 
 ## Build it
 
-The rig has good computers, but the link to the shore is weak and sometimes gone. This is the architecture that NeemTree builds.
+The rig has good computers, but the link to the shore is weak and sometimes gone. So the most important box here is the buffer.
 
 ```mermaid
 flowchart TB
@@ -324,7 +353,7 @@ flowchart TB
 
 - The rig always keeps its own full copy. The cloud can be away for days, and no data is lost.
 - The buffer sends the newest data first. In parallel, it sends the gap from the past.
-- The comparison between report and stream is a separate job, not a person with two windows.
+- A job compares report and stream, not a person with two windows.
 
 **WITSML** is the common language here. Older versions send XML through a web service, and the receiver asks again and again for news. Newer versions use the Energistics Transfer Protocol (ETP), where the server sends new values by itself. On real rigs, you'll meet both. So put an adapter at the edge and use one clean format inside.
 
@@ -342,7 +371,7 @@ So for half an hour, new and old values arrive mixed. If your stream job expects
 
 ### Convert in one place
 
-This Python code changes the start point of a depth. It refuses to guess, and that is its main job.
+This Python code changes the start point of a depth. Its main job is to refuse a guess.
 
 ```python
 from dataclasses import dataclass
@@ -388,6 +417,8 @@ except ValueError:
 
 ### Decisions and when the other option is better
 
+Read the last row twice. It's the only one without a second good option.
+
 | Decision | Our choice | When the other option is better |
 |---|---|---|
 | Send all seconds or only averages? | All seconds, the link can carry it | Averages plus events, on a very thin link |
@@ -395,7 +426,7 @@ except ValueError:
 | Build the feed or buy a service? | Buy the rig side, build the checks | Build more, if you run many rigs and own data people |
 | Correct the stream or keep it? | Keep raw, store the correction next to it | Never overwrite. There's no good other option here |
 
-> **Limit:** this feed is for watching, supporting and learning. Control of the drilling and the well control alarms stay on the rig. Automation of drilling exists, but it's designed and tested close to the machine. A cloud service with a delay is the wrong place for it.
+> **Limit:** this feed is for watching, supporting and learning. Control of the drilling and the well control alarms stay on the rig. Automation of drilling exists, but it's designed and tested close to the machine.
 
 **What to log and test**
 
@@ -403,7 +434,7 @@ except ValueError:
 - Pull the network cable for three hours in a test, and check every second afterwards.
 - Send the same block twice. The number of rows must stay the same. [Delivery and idempotency](#messaging-delivery) explains why this will happen.
 - Send a report with 23 hours, a depth that jumps up, and a new rig floor height.
-- Make sure that a silent sensor is shown as silent, and not as "last value, still good".
+- Make sure that a silent sensor is shown as silent, not as "still good".
 
 ## A worked example
 
@@ -413,7 +444,7 @@ Back to HN-1, 06:15. Rohan wanted to add 26. The team takes one hour and finds t
 
 **Cause 2: the time.** 2 metres are still open. Amit looks at the two time fields. The value that Emma saw at 06:15 had been measured at 05:50, because the link was slow. The report shows the depth at 06:00. The bit drills 12 metres an hour. In the 10 minutes between them, that's 2 metres.
 
-This table shows the way from one number to the other.
+Now walk from one number to the other, step by step.
 
 | Step | Metres |
 |---|---|
@@ -430,7 +461,7 @@ Now test Rohan's quick repair. At 07:00, the bit is at 2,952 metres from the rig
 
 "A constant that nobody can explain is the most expensive kind of code," says Kavita. Rohan writes it on a card.
 
-**What happened.** The crew stopped at 2,960 metres and set the casing as planned. They used the driller's depth, as they always do. NeemTree's page was not a part of this decision. After three days, the page came back with three changes:
+**What happened.** The crew stopped at 2,960 metres and set the casing as planned. They used the driller's depth, as they always do, and not NeemTree's page. After three days, the page came back with three changes:
 
 - Each depth has its full label: "2,940 m MD from rig floor (24 m above sea level)".
 - The age of the value is large and visible. After 2 minutes it turns orange, after 5 minutes the number becomes grey.
@@ -438,9 +469,11 @@ Now test Rohan's quick repair. At 07:00, the bit is at 2,952 metres from the rig
 
 In the first month, the job found 11 differences. Seven came from late data, three from typing mistakes in the report, and one from a corrected pipe length. All 11 were explained within a day.
 
-**What still isn't perfect.** The rig floor height is still typed in by hand when a new rig arrives. A wrong value would shift every depth, and the comparison would show it only the next morning. So Emma now asks for two signatures on this one number.
+**What Emma still worries about.** When a new rig arrives, somebody types in the height of its floor by hand. A wrong value would shift every depth, and the comparison would show it only the next morning. So this one number now needs two signatures.
 
 ## What goes wrong
+
+None of these mistakes gives you an error message. That's what they have in common.
 
 | Mistake | What you see | What to do |
 |---|---|---|

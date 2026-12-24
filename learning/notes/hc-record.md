@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: What is inside an electronic health record, how codes carry meaning, why none and unknown must never look the same, and how a record is corrected without losing the past.
 ---
 
-This page opens the electronic health record and shows what is really in it: lists, notes, codes, units and times. It matters for you as an architect, because a record isn't a normal database of facts. It's a collection of statements that people made at a certain time, and some of them are wrong.
+Picture an old patient record: a brown paper folder, four different handwritings, a coffee ring on page two. One line is crossed out, but you can still read it. On a screen, all of this looks clean, and every line looks equally true. After this page, you can say what each part of an electronic record means and how sure it is, and you can correct it without losing the crossed-out line.
 
 ## Learning objectives
 
@@ -60,7 +60,7 @@ Nisha starts to count. (Numbers of the story.)
 
 ## Words you need
 
-This table explains the words that this page uses most.
+Look at *terminology* and *classification*. People use them as if they were the same, and they have different jobs.
 
 | Word | Simple meaning |
 |---|---|
@@ -79,7 +79,7 @@ This table explains the words that this page uses most.
 
 ## What is inside the record
 
-The record has several parts, and each one behaves differently. This table shows them.
+Most records have eight parts like these, and each one can mislead you in its own way. The right column says how.
 
 | Part | Question that it answers | Typical trap |
 |---|---|---|
@@ -92,17 +92,21 @@ The record has several parts, and each one behaves differently. This table shows
 | Notes and letters | What did the clinician think, and why? | Copied text, long and old |
 | Plans | What happens next, and who does it? | Nobody owns the task |
 
-Look at the allergy list more closely, because it's harder than it seems. An **allergy** is a reaction of the immune system. An **intolerance** is another bad reaction, for example a strong stomach ache. Patients use one word for both. A good entry has the substance, the reaction, how dangerous it could be, and how sure we are.
+The allergy list is harder than it seems. "I'd fill it in one minute," says Rohan. "Allergic to milk. It gives me a stomach ache."
+
+"Then we have a question already," says Robert. "An **allergy** is a reaction of the immune system. An **intolerance** is another bad reaction, for example a strong stomach ache. Patients use one word for both."
+
+So a good entry has the substance, the reaction, how dangerous it could be, and how sure we are.
 
 A wrong entry also has a price. If a patient is marked as allergic without a reason, doctors must avoid a medicine that would be the best one. So an allergy list needs care in both directions.
 
-**An everyday comparison.** Think of a recipe card in a kitchen that many people use. "No nuts" is written on it. Good. If nothing is written, a careful cook asks. A careless cook thinks "nothing written, so no problem".
+**An everyday comparison.** Think of a recipe card in a kitchen that many people use. "No nuts" is written on it. Good. If nothing is written, a careful cook asks.
 
-The comparison stops fitting when it comes to numbers. A cook knows the ten guests. A hospital computer checks thousands of orders a day, and it can't ask. It only sees what the field says.
+The comparison stops fitting when it comes to numbers. A cook has ten guests and can ask them. A hospital computer checks thousands of orders a day, and it only sees what the field says.
 
 ## Five kinds of empty
 
-"No value" isn't one state. This table shows five states, with allergies as the example.
+"No value" isn't one state. For allergies there are five, and the old screen had words for only two of them.
 
 | State | What really happened | What the screen must say |
 |---|---|---|
@@ -132,6 +136,10 @@ The health data standard FHIR makes the same difference. "No known allergies" is
 }
 ```
 
+"Fifteen lines to say *nothing*?" asks Rohan.
+
+"Fifteen lines to say that somebody asked," says Dr Sarah.
+
 - The resource says that a person asked and that the answer was "none". The date shows how old this answer is.
 - If the server returns no resource at all, you know **nothing**. That isn't "none".
 - For "not asked yet", FHIR R4 points to a list with the reason `notasked`. Not every system sends it. So agree on it with each partner.
@@ -151,7 +159,7 @@ The smallest repair is three choices: yes, no, not asked. Nothing is chosen at t
 
 ## Codes: one meaning, many languages
 
-A code gives a meaning one fixed name. Without codes, "heart attack", "MI" and "myocardial infarction" are three things for a computer. There are several code systems, because they have different jobs. This table shows the most important ones with real example codes.
+A code gives a meaning one fixed name. Without codes, "heart attack", "MI" and "myocardial infarction" are three things for a computer. There are several code systems, because they have different jobs. The example codes are real. Look for type 2 diabetes: it's in the table three times, each time for another reader.
 
 | System | Its job | Example | Who uses it most |
 |---|---|---|---|
@@ -163,7 +171,7 @@ A code gives a meaning one fixed name. Without codes, "heart attack", "MI" and "
 | CPT and HCPCS | Name a service for the bill in the US | 99213, a visit in the clinic | Billing teams |
 | UCUM | Write units so that a computer understands them | mg/dL, mmol/L | All systems with results |
 
-Three things about this table are worth remembering:
+Three things to remember:
 
 1. **A terminology describes, a classification counts.** SNOMED CT has very many fine meanings, with relations between them. ICD has fewer boxes, and each case must fit into one. For research and warnings you want the fine one. For a bill you need the box.
 2. **LOINC is the question, the value is the answer.** "Glucose in blood plasma" is the question. "99 mg/dL" is the answer.
@@ -173,7 +181,15 @@ ICD-11 has been in effect at the World Health Organization since January 2022. I
 
 ### Mapping loses something
 
-A mapping from fine to coarse works, but you can't go back. This diagram shows why.
+Rohan wants to save space. "We keep only the ICD code. If we need the SNOMED code again, we map it back."
+
+Nisha closes a paper box and writes *fruit* on it. "What's inside, an apple or a pear?"
+
+"How can I know? It only says *fruit*."
+
+"And an ICD code only says the box," says Nisha.
+
+A mapping from fine to coarse works, but you can't go back. The dotted line in this diagram is the way that doesn't exist.
 
 ```mermaid
 flowchart TB
@@ -188,7 +204,9 @@ flowchart TB
 - Sometimes one term needs two boxes, or the right box depends on age or other facts. The official US map has rules for this, and a person still confirms the result.
 - So keep the **original text and the original code**, and add the mapped code. Never replace.
 
-Local codes are the bigger daily problem. Lantern Valley's laboratories have 2,400 local test codes. For 1,920 of them there's a LOINC code, so 80%. That sounds weak. But James, who leads laboratory IT, sorted the tests by volume. The 300 most common tests make 94% of all results, and all 300 are mapped. So the team maps the rest by risk, not by alphabet.
+Local codes are the bigger daily problem. Lantern Valley's laboratories have 2,400 local test codes. For 1,920 of them there's a LOINC code, so 80%. "That sounds weak," says Arjun.
+
+"Count results, not tests," says James, who leads laboratory IT. "The 300 most common tests make 94% of all results, and all 300 are mapped." So the team maps the rest by risk, not by alphabet.
 
 > **Limit:** a code can be correct and still not tell the truth. A diagnosis for a bill says what was treated and paid. It can be "suspected", or the best box for a rule. If you count patients from bills, compare a sample with the notes first.
 
@@ -225,7 +243,13 @@ If the system stores only 11:30, the rule thinks that the value is five minutes 
 
 ## Corrections never erase
 
-People make mistakes in records, as everywhere. In a normal app, you change the value and forget the old one. In a health record, someone may have acted on the old one. So an entry has a life:
+"Fixed," says Amit. "The wrong value is overwritten."
+
+"A doctor read it at 14:00," says Dr Sarah. "What did that doctor see?"
+
+Amit looks at the table. It shows only the right value. Now it seems that the doctor read a good number and made a bad decision.
+
+In a normal app, you change the value and forget the old one. Here, someone may have acted on the old one. So an entry has a life:
 
 ```mermaid
 stateDiagram-v2
@@ -246,7 +270,9 @@ stateDiagram-v2
 
 A correction must also **travel**. If the laboratory corrects a value, the doctor who read the old one must hear about it. A corrected result that only replaces a number on a screen is a trap. The design for such messages is in [labs and imaging](#hc-labs-imaging).
 
-In the US, patients may ask for an amendment of their record. The hospital must answer within 60 days, with one possible extension of 30 days. It may refuse, for example if the entry is right. Then the patient can add a written statement. Linda, the privacy officer, needs a workflow for this, not only a mailbox. [Privacy, consent and security](#hc-privacy) has more on these rights.
+In the US, patients may ask for an amendment of their record. For example, it says "smoker", and the patient stopped ten years ago. The hospital must answer within 60 days, with one possible extension of 30 days.
+
+It may refuse, for example if the entry is right. Then the patient can add a written statement. Linda, the privacy officer, needs a workflow for this, not only a mailbox. [Privacy, consent and security](#hc-privacy) has more on these rights.
 
 ## The copy and paste problem
 
@@ -255,7 +281,7 @@ Clinicians copy yesterday's note and change a few words. A large US study looked
 Why do good people do this? The record asks for the same facts every day, and time is short. The harm comes quietly. An example from Riverside, with invented content:
 
 - The note of day 5 has 1,200 words. 980 of them are the same as on day 4, so 82%.
-- One copied sentence says: "Scan planned for tomorrow." It's true on day 2. On day 5, it's still there.
+- One copied sentence says: "Scan planned for tomorrow." It's true on day 2. On day 5, tomorrow is still tomorrow.
 - The night doctor reads it and thinks that the scan is still open.
 
 A ban isn't a good answer. The authors of the study warn about simple bans too, because information can then get scattered over many places. Better ideas:
@@ -269,7 +295,7 @@ This problem gets a new form with AI that writes notes. Then the question is no 
 
 ## The data behind it
 
-All rules above lead to one idea: store **statements with versions**, not facts. This diagram shows a small model for allergies and results.
+All rules above lead to one idea: store **statements with versions**, not facts. Look for ALLERGY_REVIEW in this small model. That's the box that was missing when Asha sat on the bed.
 
 ```mermaid
 erDiagram
@@ -318,7 +344,7 @@ Take a result that was recorded at 13:20 as 6.9, and corrected at 15:05 to 4.6. 
 
 ## Build it
 
-Lantern Valley doesn't build an EHR. It builds the data layer next to it, for apps and reports. This diagram shows the design, with Azure as one option.
+Lantern Valley doesn't build an EHR. It builds the data layer next to it, for apps and reports. Azure is one option for it. Look at what happens to a code that the system doesn't know.
 
 ```mermaid
 flowchart TB
@@ -337,7 +363,7 @@ flowchart TB
 - An unknown code never stops the message. The result is shown with its local name, and the code goes to a person.
 - All screens use **one** component for empty values. So the sentence from the story can't come back in another app.
 
-These are the main decisions:
+This is what the team decided, and when they would decide differently:
 
 | Decision here | Why | When the other option is better |
 |---|---|---|
@@ -391,6 +417,8 @@ Follow the sums:
 - For 97 + 9 + 30 = **136** thousand of them, nobody had confirmed it. That's 136 ÷ 382 = **35.6%**.
 - So more than one in three of these sentences had no basis.
 
+Nisha reads the last number aloud. John, the CIO, asks how long a new screen would take. "The new screen can wait," says Dr Sarah. "The sentence can't."
+
 **What the team did:**
 
 1. In week 1, they changed the text on the screen. This took one day of work and three days of tests.
@@ -401,11 +429,11 @@ After 12 weeks, the unconfirmed group went from 136,000 to 41 + 8 + 11 = **60 th
 
 And 11,000 patients now have an allergy in the list that the old screen had shown as "none". Asha is one of them.
 
-**What still isn't perfect.** Some answers are old, so the screen now shows the date. The team can't agree when an answer is too old: one year, or at each visit? Emergency patients who can't speak stay "could not ask", and that's right. Also, the partner app of CarePetal still showed the old sentence for two more weeks, because it had its own copy of the text.
+**What they still argue about.** When is an answer too old? After one year, says Nisha. At each visit, says Robert. For now, the screen shows the date, and the reader decides. Emergency patients who can't speak stay "could not ask", and that's right. And the partner app of CarePetal showed the old sentence for two more weeks. It had its own copy of the text, and nobody had thought of it.
 
 ## What goes wrong
 
-This table shows mistakes that make a record look better than it is.
+Most of these mistakes make a record look better than it is. That's why nobody complains about them.
 
 | Mistake | What you see | What to do |
 |---|---|---|

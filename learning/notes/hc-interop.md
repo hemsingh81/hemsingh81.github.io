@@ -5,7 +5,7 @@ date: 2026-12-24
 summary: How health systems talk to each other. An HL7 version 2 message read line by line, acknowledgements and replay, FHIR resources and app access, the interface engine, and tests that catch a change before Sunday night.
 ---
 
-This page shows how health systems exchange data: with old text messages, with modern web APIs, and with an engine in the middle. It matters for you as an architect, because in most health projects the interfaces are the biggest risk, and the last thing in the plan.
+You send an email with an important question. No error comes back, so you think that somebody has read it. A week later, you're still waiting. Everybody makes this mistake once, and computers in hospitals can make it all night long. After this page, you can read their messages line by line, say what each answer really means, and give an app only the data that it needs.
 
 ## Learning objectives
 
@@ -56,7 +56,7 @@ David finds the release notes. Page 212, one line. Nobody had read that far. (Nu
 
 ## Words you need
 
-This table explains the words that this page uses most.
+Many of these are short forms that nobody explains in a meeting. Start with ACK and FHIR. (You say FHIR like *fire*.)
 
 | Word | Simple meaning |
 |---|---|
@@ -76,7 +76,7 @@ This table explains the words that this page uses most.
 
 ## Three families of standards
 
-Each family was made for another job. This table shows them side by side.
+Each family was made for another job. The line "Weak at" is the one that a vendor won't read to you.
 
 | | HL7 version 2 | CDA documents | FHIR |
 |---|---|---|---|
@@ -94,7 +94,11 @@ There's a fourth name that you'll hear: **IHE**. IHE doesn't make a new format. 
 
 ## Reading a version 2 message
 
-This is a laboratory result for Asha. The patient, the numbers and the laboratory are invented, and the value is an example.
+Rohan opens the first message and closes it again. "This file is broken."
+
+"It's fine," says Kavita. "That's a blood test. Don't read it. Count the bars."
+
+It's a laboratory result for Asha. The patient, the numbers and the laboratory are invented, and the value is an example.
 
 ```text
 MSH|^~\&|LVLAB|RIVERSIDE|EHR|LANTERN|20261214132000-0500||ORU^R01^ORU_R01|MSG000381|P|2.5.1
@@ -114,10 +118,10 @@ Read it line by line. Each line starts with the name of its segment. A bar `|` e
 
 Four details cause many mistakes:
 
-1. **Counting in MSH is shifted by one.** The first bar is itself field 1. So in MSH, the version is field 12, not 11.
+1. **Counting in MSH is shifted by one.** The first bar is itself field 1. So in MSH, the version is field 12, not 11. Nearly everybody gets this wrong once.
 2. **Fields can repeat.** The sign `~` separates two values. PID-3 often has several numbers. If your code takes the first one, it may take the number of another clinic.
 3. **Special signs are escaped.** A real bar inside a text arrives as `\F\`. If you don't translate it back, notes look broken.
-4. **Empty isn't "delete".** An empty field means "I say nothing about this". Two quotation marks, `""`, mean "delete the old value". If you mix them, an update removes a phone number, or keeps a wrong one.
+4. **Empty isn't "delete".** An empty field means "I say nothing about this". Two quotation marks, `""`, mean "delete the old value". Mix them up, and an update deletes a good phone number. Or the ward still calls the old one, a year after Asha gave it up.
 
 > **Mini-challenge:** a message arrives with this field in PID-3: `C-77^^^NORTHCLINIC^MR~LV-001530^^^LANTERN^MR`. Which number is the record number at Lantern Valley, and how does your code find it?
 
@@ -129,7 +133,7 @@ LV-001530. The code must look at the fourth part, the organisation that gave the
 
 ## Acknowledge, order and replay
 
-The receiver answers each message. This diagram shows the good case and the case of the story.
+The receiver answers each message. Watch the left side of the diagram: how much does the record system know about the trouble?
 
 ```mermaid
 sequenceDiagram
@@ -152,7 +156,7 @@ sequenceDiagram
 
 - The engine says "accepted" only after it has stored the message. Otherwise a crash loses it.
 - The record system sees no problem. For the sender, everything was accepted.
-- The queue keeps the order, so one bad message stops all others.
+- The queue keeps the order, so one bad message stops all others. Message 3 is about another patient, and it waits too.
 
 Most systems use three answers: **AA** (accepted), **AE** (error) and **AR** (rejected). In real life, vendors use AE and AR loosely. So don't build on the letters. Ask one question: **can the same message work later?**
 
@@ -162,7 +166,13 @@ Most systems use three answers: **AA** (accepted), **AE** (error) and **AR** (re
 | It will never pass | A field is wrong, a code is unknown | Stop after two or three tries, put it aside, tell a person |
 | No answer at all | Timeout | Send again. The receiver must handle repeats |
 
-Putting a message aside has a price: the order is broken for this patient. If "patient admitted" waits and "patient moved" goes through, the receiver is confused. A good compromise is to hold back **all later messages of the same patient or visit**, and to let the other patients pass. The general theory is in [poison messages and dead-letter queues](#messaging-failures).
+"So we put the bad message aside, and the rest goes on," says Rohan. "Done."
+
+"The one that you put aside says *patient admitted*," says David. "The next one says *patient moved to bed 14*. What does the receiver think?"
+
+"Moved? Who?"
+
+"Exactly." A good compromise is to hold back **all later messages of the same patient or visit**, and to let the other patients pass. The general theory is in [poison messages and dead-letter queues](#messaging-failures).
 
 **Replay** means to send stored messages again, after a repair or for a new system. Three rules make it safe:
 
@@ -182,17 +192,19 @@ GET /fhir/Observation?patient=example-asha
 Accept: application/fhir+json
 ```
 
-- The answer is a **Bundle** of the type `searchset`. It holds one page and a link to the next one. Follow that link until there's no more. Many first apps show 50 results and hide the rest.
+- The answer is a **Bundle** of the type `searchset`. It holds one page and a link to the next one. Follow that link until there's no more. Many first apps forget it. For example, Asha has 63 results, the app shows 50, and there's no error.
 - `ge` means "greater or equal". The search uses the time when the value was true for the patient.
 - Another type of Bundle is the `transaction`: the server stores all resources in it, or none.
 
-**Versions.** R4 is the version that most systems use in production. R6 is still in ballot as of December 2026, so it's not finished. Don't promise it to a client. Ask instead: which version, which resources, which search fields, read only or also write?
+"Do you support FHIR?" asks an engineer of CarePetal on the phone. "Yes," says Rohan, happy about an easy question. Kavita takes the phone. "R4, read only. Which resources do you need, and which search fields?" A simple yes says almost nothing here.
+
+**Versions.** R4 is the version that most systems use in production. R6 is still in ballot as of December 2026, so it's not finished. Don't promise it to a client.
 
 **Profiles.** The basic FHIR rules allow nearly everything to be empty. A profile makes it useful. In the US this is **US Core**. It says which elements a system must support and which codes it should use. Version 9.0.0 is the current one, still based on R4. Your partner may run an older version, so read their capability statement, the page on which a server says what it can do.
 
 ### How an app gets access
 
-CarePetal, a vendor of software for clinics, wants to show laboratory results in its app. The app never gets the password of the record system. This diagram shows the way with **SMART on FHIR**, which builds on OAuth 2.
+CarePetal, a vendor of software for clinics, wants to show laboratory results in its app. The app never gets the password of the record system. It uses **SMART on FHIR**, which builds on OAuth 2. Find the step where Asha decides.
 
 ```mermaid
 sequenceDiagram
@@ -212,8 +224,8 @@ sequenceDiagram
 
 - A **scope** names who, what and which action. `patient/Observation.rs` means: read and search observations of the one patient in the token.
 - The letters are c, r, u, d, s: create, read, update, delete, search. They stand in this order.
-- `user/` follows the rights of a clinician. `system/` is for a service without a person. Ask twice before you give `system/*.rs` to anybody.
-- The server must check the patient on **each** request. A valid token isn't enough.
+- `user/` follows the rights of a clinician. `system/` is for a service without a person. Ask twice before you give `system/*.rs` to anybody. At Lantern Valley, it can open 2.1 million records.
+- The server must check the patient on **each** request. For example, Asha's token with the number of another patient must get a no.
 
 > **Mini-challenge:** a wellness app asks for `patient/*.cruds` and says: "We only show the pulse curve." What do you answer?
 
@@ -225,7 +237,7 @@ The scope lets the app read, change and delete everything of this patient. For a
 
 ### Documents and mass data
 
-**CDA** is still common for summaries at discharge and between organisations. A CDA file has a part for people to read and a part for machines. The two can differ. When you import one, show the readable part, and take over single entries only after a person checked them.
+**CDA** is still common for summaries at discharge and between organisations. A CDA file has a part for people to read and a part for machines. The two can differ. For example, the text says that a medicine was stopped, and the coded list still has it. When you import one, show the readable part, and take over single entries only after a person checked them.
 
 **Bulk data** is the FHIR way for large exports, for example all results of 50,000 members. You start the export, the server works in the background, and later you download files with one resource per line. Use it for [quality and research data](#hc-analytics). Don't use normal search for this, because millions of page requests will hurt the live system.
 
@@ -247,6 +259,10 @@ It should not do these jobs:
 - **Be the only place that knows the truth.** The engine moves data. It isn't the database for reports.
 - **Collect secret logic.** If only David knows why route 37 cuts a field, the hospital has a problem on David's first holiday.
 
+"Why *does* it cut the field?" asks Arjun.
+
+David thinks for a while. "There was a reason," says David. "I remember that it was a good one."
+
 > **Limit:** an engine makes connections cheap, and that's also its weakness. After ten years there are hundreds of small scripts, and each one was a good idea on its day. Treat them like code: source control, reviews, tests and a yearly clean-up.
 
 ### Sharing is also a duty
@@ -257,7 +273,7 @@ As of December 2026, these exceptions still apply without a change. A new rule o
 
 ## The data behind it
 
-An interface landscape needs its own data. Without it, nobody can answer the question of that Sunday: what breaks if this field changes? This table shows the entities.
+An interface landscape needs its own data. Without it, nobody can answer the question of that Sunday: what breaks if this field changes? Six things are enough to answer it.
 
 | Entity | What to store | Trap |
 |---|---|---|
@@ -299,7 +315,7 @@ A queue with 500 messages can be healthy, if it moves. A queue with one message 
 
 ## Build it
 
-Lantern Valley keeps its engine for version 2 and adds a FHIR side for apps and partners. This diagram shows the design, with Azure as one option.
+Lantern Valley keeps its engine for version 2 and adds a FHIR side for apps and partners. Azure is one option for it. Follow the CarePetal app through the diagram: it never touches a hospital system.
 
 ```mermaid
 flowchart TB
@@ -319,7 +335,7 @@ flowchart TB
 - The FHIR side is fed by events. Apps never ask the old systems directly.
 - The FHIR service in Azure Health Data Services is one managed option. The older product "Azure API for FHIR" was retired on 30 September 2026, so check which one a client means. The service can also convert version 2 to FHIR with templates, but Microsoft says that the default ones aren't meant for production.
 
-These are the main decisions:
+Each decision has a case where the other way wins:
 
 | Decision here | Why | When the other option is better |
 |---|---|---|
@@ -328,7 +344,7 @@ These are the main decisions:
 | Mapping in code with tests | Reviews, versions, fast checks | Simple routes: the visual tool of the engine is fine |
 | Refuse only what we really need | New fields don't stop us | Orders for medicines: check strictly, a person repairs |
 
-This Python function maps the message from above to a FHIR `Observation`. It reads only the fields that it needs.
+This Python function maps the message from above to a FHIR `Observation`. It reads only the fields that it needs. The most important line is the last one of `field`: extra fields don't matter.
 
 ```python
 STATUS = {"P": "preliminary", "F": "final", "C": "corrected"}
@@ -390,7 +406,7 @@ Without the category, the search from above wouldn't find this result. A real ma
 
 ## A worked example
 
-This is the Sunday, with times and sums.
+Here's the Sunday again. The longest gap is between the first refusal and the first phone call.
 
 | Time | What happens |
 |---|---|
@@ -421,11 +437,11 @@ Of the 64 interfaces, 23 receive patient messages. 12 of them had no problem, be
 
 **What happened next time.** Before the next upgrade, the test pack found 3 interfaces that would have failed. They were repaired two weeks before the date.
 
-**What still isn't perfect.** The pack knows only the cases that somebody thought of. Two partner companies don't allow tests against their systems, so for these two David's team watches the queue during the night. And the release notes still have more than 200 pages. Nikhil tries a language model that reads them and marks changes in messages. A person checks the list.
+**What keeps David awake.** The pack knows only the cases that somebody thought of. Two partner companies don't allow tests against their systems, so for these two David's team watches the queue during the night. And the release notes still have more than 200 pages. Nikhil tries a language model that reads them and marks changes in messages. A person checks the list. But the model has one advantage: it does get to page 212.
 
 ## What goes wrong
 
-This table shows mistakes that you'll meet in nearly every interface project.
+The first three lines together make the Sunday of this chapter. The other four are still waiting for their own.
 
 | Mistake | What you see | What to do |
 |---|---|---|
