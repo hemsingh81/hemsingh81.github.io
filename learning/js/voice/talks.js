@@ -2,7 +2,7 @@
    io (listen.js): say(text, role, title) speaks and waits until it is spoken; hear(label, ms, quiet) gives back what you said, "" for silence.
    The questions and the main points of a right answer are written ahead (explain/ask/quiz/<chapter>.json). ask.js checks which points you said.
    It never says "wrong": it only knows which points it heard */
-import { check, answerTo, remember, known, due, quizOf } from "lab/ask";
+import { check, answerTo, remember, known, quizOf, nameOf } from "lab/ask";
 
 const STOP = /^(?:(?:please |ok(?:ay)? |no )?(?:stop|enough|exit|quit|end|finish|cancel|leave)(?: (?:it|this|here|now|the (?:quiz|interview|questions?)))*|that's (?:all|enough)|no more(?: questions?)?|(?:go )?(?:back|continue)(?: (?:to|with))?(?: the lesson)?)[.! ]*$/i;
 const SKIP = /^(?:skip(?: (?:it|this|this one|this question))?|next(?: (?:one|question))?|pass|(?:sorry )?i (?:don't|do not) (?:know|remember)(?: (?:it|this|that|the answer))?|no idea|not sure|leave it|(?:tell|show|give)(?: me)?(?: the)? answer|what(?:'s| is)(?: the)? answer|i forgot(?: it)?)[.! ]*$/i;
@@ -36,17 +36,17 @@ const askOne = async (io, item, { interview = false } = {}) => {
 
 // "Teach me about saga": explain, ask if it is clear, simpler words and an example when it isn't, then you say it yourself
 export const teach = (e) => async (io) => {
-  const title = cap(e.q[0]), parts = [["s", "Then in simpler words."], ["eg", "Here is an example."], ["more", "One more thing helps."]].filter(([k]) => e[k]); remember(e.q[0]);
+  const title = cap(nameOf(e)), parts = [["s", "Then in simpler words."], ["eg", "Here is an example."], ["more", "One more thing helps."]].filter(([k]) => e[k]); remember(nameOf(e), null, e.slug);
   await io.say(e.a, "E", title);
   for (let more = 0; more < 4; more++) {
     await io.say(more ? one("Is it clear now?", "Is that better?") : "Is that clear?", "E", title); const t = await io.hear("Yes, no, or ask me", 9000, 900);
     if (STOP.test(t)) return;
-    if (QUESTION.test(t) && t.split(" ").length > 2) { const a = await answerTo(t); await io.say(a || "I don't find that in this chapter.", "E", title); continue; }
+    if (QUESTION.test(t) && t.split(" ").length > 2) { const a = await answerTo(t); await io.say(a || "I don't find that in the Learning Lab.", "E", title); continue; }
     if (!t || !NO.test(t)) break;
     const p = parts.shift(); if (!p) { await io.say("Then let it rest. Read this part once more later, it often gets clear the second time.", "E", title); return; }
     await io.say(`${p[1]} ${e[p[0]]}`, "E", title);
   }
-  const item = quizOf(e.q[0]); if (!item) return void await io.say(`Good. ${e.eg ? "Remember it like this. " + e.eg : "That was all."}`, "E", title);
+  const item = quizOf(nameOf(e)); if (!item) return void await io.say(`Good. ${e.eg ? "Remember it like this. " + e.eg : "That was all."}`, "E", title);
   await io.say("Good. Now you.", "E", title); const r = await askOne(io, item);
   if (r !== "stop") await io.say("Now let's go on.", "E", title);
 };
@@ -63,7 +63,7 @@ export const quiz = (items) => async (io) => {
 };
 
 export const interview = (items) => async (io) => {
-  await io.say(`Let's do a short interview about this chapter, with ${["no", "one", "two", "three", "four", "five", "six"][items.length] || items.length} questions. Answer in a few sentences and take your time. Say stop when you want to end.`, "S", "Interview");
+  await io.say(`Let's do a short interview, with ${["no", "one", "two", "three", "four", "five", "six"][items.length] || items.length} questions. Answer in a few sentences and take your time. Say stop when you want to end.`, "S", "Interview");
   const all = [];
   for (const [k, item] of items.entries()) {
     await io.say(k ? k === items.length - 1 ? "The last question." : "Next question." : "First question.", "S", `Question ${k + 1} of ${items.length}`);

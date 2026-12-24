@@ -1,6 +1,6 @@
 // Checks that spoken commands are understood (learning/js/voice/commands.js):   node learning/tools/check-commands.mjs
 import { V, B, short } from "./voice-load.mjs";
-import { readFileSync, readdirSync } from "fs";
+import { readFileSync, readdirSync, existsSync } from "fs";
 const { wakeAt, weakAt, plain, understand, bestOf } = V;
 // say "a sentence" ...: what the page would do
 if (process.argv[2] === "say") { for (const s of process.argv.slice(3)) console.log(`${s}\n   ${short(understand(s))}${wakeAt(s) >= 0 ? " (Hey)" : weakAt(s) >= 0 ? " (nearly Hey)" : " (only after Hey)"}`); process.exit(0); }
@@ -18,9 +18,13 @@ if (process.argv[2] === "brain") {
 }
 // page <slug>: can every heading be opened by its name?
 if (process.argv[2] === "page") {
-  const names = [...readFileSync(lab(`notes/${process.argv[3]}.md`), "utf8").replace(/```[\s\S]*?```/g, "").matchAll(/^#{2,3} (.+)$/gm)].map((m) => m[1].replace(/[*_`]/g, "").trim()); V.useNames(() => names); let no = 0;
-  for (const h of names) for (const say of [`go to ${h}`, `open the ${h}`, `take me to ${h} and start playing`]) { const c = understand(say), hit = c && c.do === "open" && bestOf(c.q, names.map((t) => ({ t }))); if (!hit || hit.t !== h) { no++; console.log(`✗ ${say}  ->  ${hit ? hit.t : short(c)}`); } }
-  console.log(`${names.length} headings, ${no} sentences open something else`); process.exit(0);
+  // One chapter, or the start of the names of many: "sd-", "" for all
+  const list = existsSync(lab(`notes/${process.argv[3]}.md`)) ? [process.argv[3]] : readdirSync(lab("notes/")).filter((f) => f.endsWith(".md") && f !== "TEMPLATE.md" && f.startsWith(process.argv[3] || "")).map((f) => f.slice(0, -3)); let all = 0, no = 0;
+  for (const s of list) {
+    const names = [...new Set([...readFileSync(lab(`notes/${s}.md`), "utf8").replace(/```[\s\S]*?```/g, "").matchAll(/^#{2,3} (.+)$/gm)].map((m) => m[1].replace(/[*_`]/g, "").trim()))]; V.useNames(() => names);
+    for (const h of names) for (const say of list.length > 1 ? [`go to ${h}`] : [`go to ${h}`, `open the ${h}`, `take me to ${h} and start playing`]) { all++; const c = understand(say), hit = c && c.do === "open" && bestOf(c.q, names.map((t) => ({ t }))); if (!hit || hit.t !== h) { no++; console.log(`✗ ${s}: ${say}  ->  ${hit ? hit.t : short(c)}`); } }
+  }
+  console.log(`${list.length} chapters, ${all} sentences, ${no} open something else`); process.exit(0);
 }
 let bad = 0; const is = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.log("✗", name, "\n   got ", JSON.stringify(got), "\n   want", JSON.stringify(want)); } };
 // Said with "Hey" or "Hey Hem", as the recogniser writes it

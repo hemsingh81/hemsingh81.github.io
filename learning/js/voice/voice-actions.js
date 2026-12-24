@@ -15,7 +15,7 @@ import { enc } from "lab/search";
 import * as P from "lab/player";
 import { shared } from "lab/voice-state";
 import { reveal } from "lab/follow";
-import { tell, entryFor, pickQuiz, again, missed } from "lab/ask";
+import { tell, entryFor, elsewhere, interviewItems, nameOf, pickQuiz, again, missed } from "lab/ask";
 import * as Talks from "lab/talks";
 
 const $ = (s) => document.querySelector(s), press = (s) => { const b = $(s); if (!b || b.disabled) return false; b.click(); return true; };
@@ -96,6 +96,12 @@ export const speakIt = (text, role, end) => {
   u.rate = Math.min(1.2, cfg.speed || 1); u.lang = "en-GB"; u.onend = u.onerror = ok; setTimeout(ok, 4000 + text.length * 110); speechSynthesis.cancel(); speechSynthesis.speak(u);
 };
 
+// Where an answer stands, when it isn't on this page
+const placeOf = (e) => {
+  const x = e.slug && bySlug.get(e.slug), here = page(); if (!x || here && here.slug === x.slug) return null;
+  return { t: short(x), say: `I found this in the chapter ${short(x).replace(/ · /g, ", ")}, in ${x.track.title}`, go: { do: "goto", slug: x.slug, id: e.id } };
+};
+
 const DO = {
   nothing: () => ({ t: "Okay" }),
   help: () => ({ t: "Here is what you can say", help: true, stay: true, ask: true }),
@@ -150,8 +156,9 @@ const DO = {
     if (here) { P.home(true); if (location.hash === `#${x.slug}/${here.h.id}`) here.h.scrollIntoView(); else location.hash = `#${x.slug}/${here.h.id}`; await new Promise((r) => setTimeout(r, 120)); if (on) readFrom(here.h); else { P.stop(); here.h.scrollIntoView(); } return { t: here.t, stay: true }; }
     if (part) return lessonTo(part.k, on);
     const list = all.filter((y) => y.md && !isCv(y)).map((y) => ({ t: short(y), y })), near = x && bestOf(q, list.filter((y) => y.y.track === x.track), 0.6), far = near || bestOf(q, list, 0.75);
-    if (far && !(or && !near)) return visit("#" + far.y.slug, on, `Opening ${far.t}`);
-    const tr = bestOf(q, TRACKS.filter((y) => y.topics.some((z) => z.md && !isCv(z))).map((y) => ({ t: y.title, y })), 0.6);
+    const tracks = TRACKS.filter((y) => y.topics.some((z) => z.md && !isCv(z))).map((y) => ({ t: y.title, y })), exact = !near && bestOf(q, tracks, 0.95);
+    if (far && !exact && !(or && !near)) return visit("#" + far.y.slug, on, `Opening ${far.t}`);
+    const tr = exact || bestOf(q, tracks, 0.6);
     if (tr) { const ns = tr.y.topics.filter((z) => z.md); return visit("#" + (ns.find((z) => !isRead(z.slug)) || ns[0]).slug, on, `Opening ${tr.t}`); }
     if (far) return visit("#" + far.y.slug, on, `Opening ${far.t}`);
     const b = q.length > 2 && bestOf(q, pressable(), 0.9); if (b) return pressIt(b);
@@ -172,19 +179,21 @@ const DO = {
     return { t: `Opening ${t}`, stay: true };
   },
   // Understanding
-  // An answer about the chapter (ask.js). Not quite sure: ask first
-  tell: ({ hit, ask }, on) => {
-    const q = hit.e.q[0], ask_ = q[0].toUpperCase() + q.slice(1);
-    if (ask) return no(`Do you mean: “${ask_}?” Say “yes” or “no”`, { ask: true, stay: true, offer: { do: "tell", hit } });
+  // An answer out of the chapters (ask.js). Not quite sure: it says so
+  tell: ({ hit, unsure }) => {
+    const q = nameOf(hit.e), ask_ = q[0].toUpperCase() + q.slice(1), there = placeOf(hit.e);
     let text = tell(hit); if (!text && hit.part === "eg" && (hit.e.s || hit.e.more)) text = `The chapter has no example for that. ${hit.e.s ? "But in simpler words. " + hit.e.s : hit.e.more}`;
     if (!text) return no(hit.part === "eg" ? "The chapter has no example for that. Ask me something else" : "That's all the chapter says about it. Ask me something else", { chat: true });
-    return { t: ask_, more: text, say: text, chat: true };
+    const first = unsure ? "I'm not sure, but this may help. " : "";
+    // It stands in another chapter: say where, and offer to go there
+    if (there && hit.part === "a") return { t: `${ask_} · ${there.t}`, more: text, say: `${first}${there.say}. ${text} Shall I open it?`, ask: true, label: "Open it? Or ask me something else", offer: there.go };
+    return { t: ask_, more: text, say: first + text, chat: true };
   },
-  unknown: ({ q }) => no("I don't find that in this chapter. Say “yes” to search the whole Lab", { ask: true, offer: { do: "search", q: (q.toLowerCase().match(/[a-z0-9.#+-]+/g) || []).filter((w) => !/^(?:what|why|who|when|where|which|how|is|are|was|were|do|does|did|can|could|should|will|would|the|a|an|i|you|me|we|to|of|in|for|and|about|tell|explain|it|that|this)$/.test(w)).slice(-4).join(" ") || q }, stay: true }),
+  unknown: ({ q }) => no("I don't find that in the Learning Lab. Say “yes” to search for the words", { ask: true, offer: { do: "search", q: (q.toLowerCase().match(/[a-z0-9.#+-]+/g) || []).filter((w) => !/^(?:what|why|who|when|where|which|how|is|are|was|were|do|does|did|can|could|should|will|would|the|a|an|i|you|me|we|to|of|in|for|and|about|tell|explain|it|that|this)$/.test(w)).slice(-4).join(" ") || q }, stay: true }),
   what: async (c, on) => {
     const { q, also = [] } = c;
     const list = Object.entries(await keywords()).flatMap(([k, text]) => k.split("|").map((t) => ({ t, text }))), qs = [q, ...also], hit = qs.map((x) => bestOf(x, list, 1)).find(Boolean) || qs.map((x) => nearest(x, list)).find(Boolean);
-    if (!hit && c.hit) return DO.tell({ hit: c.hit, ask: !c.hit.sure }, on);
+    if (!hit) { const far = c.hit && c.hit.sure ? c.hit : await elsewhere(c.said || `what is ${q}`), best = far && far.sure ? far : c.hit || (far && far.maybe ? far : null); if (best) return DO.tell({ hit: best, unsure: !best.sure }, on); }
     if (!hit) return c && c.or ? DO.guess({ c: c.or }) : offer(q);
     return { t: hit.t, more: hit.text, say: hit.text, role: "K", chat: true };
   },
@@ -205,21 +214,22 @@ const DO = {
   // Small conversations (talks.js), on pages with an answer book
   teach: async ({ q, also, e }, on) => {
     const x = e ? { e, sure: true } : await entryFor(q, also); if (x && x.sure) return { t: "Let's learn it", talk: Talks.teach(x.e) };
-    if (x) return no(`Do you mean: “${x.e.q[0]}?” Say “yes” or “no”`, { ask: true, stay: true, offer: { do: "teach", e: x.e } });
-    return q ? no(`I can't teach ${quote(q)} from this chapter. Ask me something else`) : DO.explain({}, on);
+    // "teach me about casting": a keyword that sounds like it
+    const like = q && nearest(q, Object.keys(await keywords()).flatMap((k) => k.split("|").map((n) => ({ t: n })))), y = like && await entryFor(like.t); if (y && y.sure) return no(`Do you mean ${quote(like.t)}? Say “yes” or “no”`, { ask: true, stay: true, offer: { do: "teach", e: y.e } });
+    if (x) return no(`Do you mean: “${nameOf(x.e)}?” Say “yes” or “no”`, { ask: true, stay: true, offer: { do: "teach", e: x.e } });
+    return q ? no(`I find no chapter that teaches ${quote(q)}. Ask me something else`) : DO.explain({}, on);
   },
-  interview: () => { const l = pickQuiz("interview", "", 5); return l.length ? { t: "Interview", talk: Talks.interview(l) } : no("This chapter has no interview. Say “open interviews” for the written ones"); },
+  interview: async () => { const l = await interviewItems(5); return l.length ? { t: "Interview", talk: Talks.interview(l) } : no("There is no interview here. Say “open interviews”, and choose one"); },
   review: () => { const x = again(); return x ? { t: "Let's see what you remember", talk: Talks.review(x, true) } : no("You haven't asked anything here yet. Ask me something first"); },
   missed: () => { const n = missed().length; return n ? { t: `Here ${n === 1 ? "is one question" : `are ${n} questions`} I couldn't answer`, missed: true, long: true } : { t: "There is no question I couldn't answer", long: true }; },
   // "Which chapter explains caching": the tables of the page say where each pattern is taught
   chap: async ({ q, also = [] }) => {
-    const p = prose(); if (!p) return no("Open a chapter first");
-    const rows = [...p.querySelectorAll("tbody tr")].map((r) => ({ t: r.cells[0].textContent.trim(), a: [...r.querySelectorAll("a[href^='#']")].pop() })).filter((r) => r.a && bySlug.get(r.a.getAttribute("href").slice(1).split("/")[0]));
-    let r = [q, ...also].map((x) => bestOf(x, rows, 0.6)).find(Boolean); if (!r) { const x = await entryFor(q, also); r = x && x.sure && bestOf(x.e.q[0].replace(/^what (?:is|are|does)(?: an?)? | do$/g, ""), rows, 0.6); }
-    if (!r) return no(`I don't find a chapter about ${quote(q)} on this page`);
+    const p = prose(), rows = [...(p ? p.querySelectorAll("tbody tr") : [])].map((r) => ({ t: r.cells[0].textContent.trim(), a: [...r.querySelectorAll("a[href^='#']")].pop() })).filter((r) => r.a && bySlug.get(r.a.getAttribute("href").slice(1).split("/")[0]));
+    const r = [q, ...also].map((x) => bestOf(x, rows, 0.8)).find(Boolean);
+    if (!r) { const hit = await elsewhere(`what is ${q}`), there = hit && hit.maybe && placeOf(hit.e); return there ? { t: `${nameOf(hit.e)} · ${there.t}. Shall I open it?`, say: `${there.say}. Shall I open it?`, ask: true, offer: there.go } : no(`I don't find a chapter about ${quote(q)}`); }
     const x = bySlug.get(r.a.getAttribute("href").slice(1).split("/")[0]); return { t: `${r.t}: ${x.title.replace(" · ", ", ")}. Shall I open it?`, say: `You find ${r.t} in ${x.title.replace(/^Ch(?:apter)? (\d+) · /, "chapter $1, ")}. Shall I open it?`, ask: true, offer: { do: "goto", slug: x.slug } };
   },
-  goto: ({ slug }, on) => visit("#" + slug, on, `Opening ${short(bySlug.get(slug))}`),
+  goto: ({ slug, id }, on) => visit(`#${slug}${id ? "/h-" + id : ""}`, on, `Opening ${short(bySlug.get(slug))}`),
   quiz: (c, on) => {
     const m0 = headNow(() => true), l = pickQuiz("check", m0 ? name(m0) : "", 5); if (l.length) return { t: "Your turn", talk: Talks.quiz(l) };
     const p = detail.querySelector(".pane"), v = p && LabStudy.voice(p); if (!v) return no("Open a lesson first, then I can ask you");

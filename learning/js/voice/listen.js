@@ -1,14 +1,15 @@
 /* Voice control: "Hey, skip this topic". This file has the microphone, the wake words and what you see while it listens and works.
-   commands.js understands the words, voice-actions.js does the work. For now it starts only on the pages in PAGES */
-import { player, state, i, items, pause, home, play, unlock } from "lab/player";
+   commands.js understands the words, voice-actions.js does the work, ask.js answers questions. mic.js loads this file, on any page */
+import { bySlug, isCv } from "lab/core";
+import { pressed } from "lab/mic";
+import { state, i, items, pause, home, play, unlock } from "lab/player";
 import { cfg, save } from "lab/voice-settings";
 import { wakeAt, weakAt, understand } from "lab/commands";
 import { act, speakIt } from "lab/voice-actions";
 import { loadBrain, think } from "lab/brain";
-import { loadBook, route, status, due, offered, missed, clearMissed } from "lab/ask";
+import { loadBook, wake as wakeModel, sleep as sleepModel, route, status, due, offered, missed, clearMissed } from "lab/ask";
 import { review } from "lab/talks";
 
-const PAGES = ["arch-story"];
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const LOCAL = !!(SR && SR.available && SR.install && "processLocally" in SR.prototype);
 // Who gets your voice when the browser's own online service is used
@@ -18,9 +19,6 @@ const LANG = (navigator.languages || []).includes("en-IN") || /Kolkata|Calcutta/
 const LISTEN = 8000, SILENCE = 2100, SOON = 1000, REST = 10 * 60e3;
 
 /* ---------- What you see ---------- */
-const btn = document.createElement("button");
-btn.type = "button"; btn.className = "ear-btn"; btn.hidden = true; btn.title = "Control the lesson with your voice"; btn.innerHTML = "🎤<span> Hey</span>"; btn.setAttribute("aria-label", "Voice control"); btn.setAttribute("aria-pressed", "false");
-player.querySelector(".g-learn .pl-opts").append(btn);
 const ear = document.createElement("section");
 ear.className = "ear"; ear.hidden = true; ear.setAttribute("aria-label", "Voice control");
 ear.innerHTML = `<div class="ear-ask" hidden></div>
@@ -43,13 +41,13 @@ const show = (m, top, text = "") => {
 const HELP = [
   ["Play", ["start playing", "stop", "pause", "slower", "faster", "louder", "change the voice"]],
   ["Again", ["repeat this", "repeat this section", "repeat this lesson", "start this chapter again", "say that again"]],
-  ["Move on", ["skip this", "skip this paragraph", "previous topic", "next lesson", "next chapter", "go to the pattern map and start playing"]],
+  ["Move on", ["skip this", "skip this paragraph", "previous topic", "next lesson", "next chapter", "go to the summary"]],
   ["Move the page", ["scroll down", "scroll up a little", "go to the top", "keep scrolling", "stop scrolling"]],
   ["Menus", ["go to the main menu", "show all topics", "hide the menu", "open architecture patterns", "go back"]],
   ["Press anything", ["show numbers", "click 5", "undo"]],
   ["Search", ["search for circuit breaker", "open the first one"]],
-  ["Ask about the chapter", ["why did the checkout crash", "who is Suresh", "why is that", "say it more simply", "which chapter explains caching"]],
-  ["Talk with me", ["teach me about saga", "quiz me", "interview me", "ask me about yesterday"]],
+  ["Ask anything", ["what is a cache", "how do I give feedback to a senior", "why is that", "say it more simply", "which chapter explains prompt injection"]],
+  ["Talk with me", ["teach me about zero trust", "quiz me", "interview me", "ask me about yesterday"]],
   ["Understand", ["explain this", "give me an example", "what is CQRS", "recap"]],
   ["Remember", ["highlight this", "take a note: check the outbox"]],
   ["Picture and colours", ["enlarge the picture", "zoom in", "close", "dark mode", "focus mode"]],
@@ -63,7 +61,7 @@ const help = () => {
     <dl>${HELP.map(([n, l]) => `<div><dt>${n}</dt><dd>${l.map((c) => `<button type="button" data-say="${c}">${c}</button>`).join("")}</dd></div>`).join("")}</dl>
     <label><input type="checkbox" data-e="wake"${cfg.wake === false ? "" : " checked"}> Wait for “Hey” all the time. Off: it listens only after you press 🎤</label>
     <label><input type="checkbox" data-e="follow"${cfg.follow === false ? "" : " checked"}> After an answer, listen a few seconds for the next question, without “Hey”</label>
-    <p class="ear-where">${cfg.mic === "local" ? "Your voice stays on this computer." : `When somebody speaks near the computer, the sound goes to ${WHO}, which writes down the words.`} What you mean is worked out in this browser by two small open language models. Answers come from this chapter. <button type="button" data-e="where">Change</button></p>
+    <p class="ear-where">${cfg.mic === "local" ? "Your voice stays on this computer." : `When somebody speaks near the computer, the sound goes to ${WHO}, which writes down the words.`} What you mean is worked out in this browser by two small open language models. Answers come from the chapters of the Learning Lab. <button type="button" data-e="where">Change</button></p>
     ${missed().length ? `<p class="ear-where"><button type="button" data-e="missed">Questions I couldn't answer (${missed().length})</button></p>` : ""}
     <button type="button" class="ear-x" data-e="shut" aria-label="Close">✕</button>`;
   ask.hidden = false;
@@ -84,7 +82,7 @@ const choose = async (problem = "") => {
   ask.innerHTML = `<h3>Say “Hey”, then what you want</h3><p>For example: “Hey, skip this topic”. ${problem || "First, choose how your voice is understood:"}</p>
     <div class="ear-ways">${local ? `<button type="button" data-e="local"><b>🔒 On this computer</b><span>Your voice stays here. ${can === "available" ? "It is ready to use." : "Chrome downloads a language pack once, about 60 MB."}</span></button>` : ""}
       <button type="button" data-e="cloud"><b>☁️ With ${WHO}'s service</b><span>It works at once. ${CHROME ? `When somebody speaks near the computer, that sound goes to ${WHO}` : `While the microphone is on, everything it hears goes to ${WHO}`}, also from other people in the room.</span></button></div>
-    <p class="ear-where">This page records nothing. The microphone is off while you are in another tab. A small open language model (about 30 MB, once) helps to answer your questions about the chapter.</p>
+    <p class="ear-where">This page records nothing. The microphone is off while you are in another tab. A small open language model (about 30 MB, once) helps to answer your questions.</p>
     <button type="button" class="ear-x" data-e="off" aria-label="Close">✕</button>`;
   ask.hidden = false;
 };
@@ -180,13 +178,13 @@ const listen = () => {
 const deaf = () => { const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ } if (cfg.wake !== false) setTimeout(listen, 120); };     // forget what was said so far
 const trouble = (t) => { no = true; off(true); show("what", "Voice control", t); ear.hidden = false; setTimeout(() => { if (!on && ask.hidden) { ear.hidden = true; show("off"); } }, 12000); };
 const denied = (e) => e.name === "NotFoundError" ? "I found no microphone." : /system/i.test(e.message) ? "Your computer doesn't let the browser use the microphone. On a Mac: System Settings, Privacy & Security, Microphone, switch your browser on." : "The microphone isn't allowed. Click the icon beside the web address and allow it, then try again.";
-// The answers to questions about this chapter, and the small model for them
-const talkBook = () => { const p = location.hash.slice(1).split("/")[0]; if (PAGES.includes(p)) loadBook(p); };
+// The answers of the chapter that is open, and the small model that finds the right one
+const talkBook = () => { const x = bySlug.get(location.hash.slice(1).split("/")[0]); loadBook(x && x.md && !isCv(x) ? x.slug : ""); wakeModel(); };
 const start = async () => {
   if (cfg.mic !== "local" && cfg.mic !== "cloud") return choose();
   shut(); ear.hidden = false; show("work", "Starting the microphone…");
   try { await openMic(); } catch (e) { return trouble(denied(e)); }
-  loadBrain(); talkBook(); on = true; still = 0; note("on", stream ? stream.getAudioTracks()[0].label : "no own track", cfg.mic, LANG, "sound", ctx ? ctx.state : "-"); cfg.ear = "on"; save(); fails = 0; lastUse = Date.now(); btn.setAttribute("aria-pressed", "true"); level();
+  loadBrain(); talkBook(); on = true; still = 0; note("on", stream ? stream.getAudioTracks()[0].label : "no own track", cfg.mic, LANG, "sound", ctx ? ctx.state : "-"); cfg.ear = "on"; save(); fails = 0; lastUse = Date.now(); pressed(true); level();
   if (cfg.wake === false) { attend(false); } else { idle(); listen(); }
   // Another day: once it asks about something you asked last time
   setTimeout(async () => { if (!on || cfg.wake === false || mood !== "wait" || chat) return; const x = due(); if (!x) return; offered(); held = state === "play"; job++; converse(review(x)); }, 3500);
@@ -194,9 +192,8 @@ const start = async () => {
 const off = (keep) => {
   clearTimeout(wakeT); clearTimeout(quietT); job++; waiter = chat = null; soft = false; if (speaking) hush();
   on = false; const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ }
-  if (stream) stream.getTracks().forEach((t) => t.stop()); stream = meter = tape = null; till = 0; btn.setAttribute("aria-pressed", "false");
+  if (stream) stream.getTracks().forEach((t) => t.stop()); stream = meter = tape = null; till = 0; pressed(false); sleepModel();
   if (!keep) { shut(); ear.hidden = true; show("off"); }
-  here();
 };
 const local = async () => {
   shut(); show("work", "Getting the language pack…", "Chrome downloads it once");
@@ -276,6 +273,7 @@ const FINE = /^(?:no|nope|nahi|no thanks?|no thank you|nothing|thanks?|thank you
 const work = async (cmd, others = [], hey = true) => {
   if (waiter && !hey) return answer(cmd);
   waiter = null; chat = null; const quietly = soft; soft = false; if (quietly && FINE.test(cmd)) { idle(); return goOn(); }
+  if (quietly && /^(?:yes|yeah|yep|sure|haan?|yes please)[.! ]*$/i.test(cmd)) { deaf(); return attend(false); }      // "Another question?" "Yes": then ask it
   clearTimeout(wakeT); clearTimeout(quietT); const my = ++job, d = dictate; lastUse = Date.now();
   let c = understand(cmd, ...others); const answered = !!offer && /^(?:yes|yeah|yep|ya|ok|okay|sure|please|correct|right|haan?|no|nope|nahi)\b/i.test(cmd) && cmd.split(" ").length < 5;
   if (offer && /^(yes|yeah|yep|ya|ok|okay|sure|please|correct|right|haan?|do it|search|search for it)\b/i.test(cmd)) c = typeof offer === "string" ? { do: "search", q: offer } : offer;
@@ -307,7 +305,7 @@ const after = (r, my) => {
   const wait = r.say ? 150 : 1700, ms = r.say ? 300 : r.more ? Math.min(14000, 2500 + r.more.length * 55) : r.long || r.bad ? 4200 : 2300;
   if (typeof r.ask === "string") { dictate = r.ask; setTimeout(() => { if (my === job && on) attend(false); }, r.say ? 150 : 900); return; }
   const end = () => { if (my !== job) return; if (till && on) return setTimeout(end, 300);      // you speak already: first listen
-    ear.classList.remove("cheer", "more"); if (!on) return; if (r.ask && state !== "play") attend(false, r.t);
+    ear.classList.remove("cheer", "more"); if (!on) return; if (r.ask && state !== "play") attend(false, r.label || r.t);
     // After an answer it listens a moment, for the next question without "Hey"
     else if (r.chat && cfg.follow !== false && cfg.wake !== false) { attend(false, "Another question? Or I go on", 5500); soft = true; }
     else { idle(); goOn(); } };
@@ -318,7 +316,7 @@ const after = (r, my) => {
 // Switched off by you: it doesn't come back or ask again by itself, only with the button in the player
 const quit = () => { cfg.ear = "off"; save(); off(); goOn(); };
 const talk = () => { if (!on) return start(); if (mood === "hear") { idle(); return goOn(); } deaf(); attend(false); };
-btn.addEventListener("click", () => { if (on && cfg.wake === false) talk(); else if (on) quit(); else if (!ask.hidden) off(); else start(); });
+export const toggle = () => { if (on && cfg.wake === false) talk(); else if (on) quit(); else if (!ask.hidden) off(); else start(); };
 ear.addEventListener("click", (e) => {
   const b = e.target.closest("button, input"); if (!b) return; const a = b.dataset.e;
   if ("mic" in b.dataset) { cfg.micId = b.dataset.mic; save(); return reopen().then(() => { if (on) pickMic(); }); }
@@ -340,16 +338,13 @@ document.addEventListener("keydown", (e) => {
 // Another tab: the microphone is off there. Ten minutes with nothing said and nothing playing: off
 let slept = false;
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (on) { slept = true; off(); goOn(); } } else if (slept) { slept = false; start(); } });
-setInterval(() => { if (on && state !== "play" && mood === "wait" && Date.now() - lastUse > REST) off(); else if (state === "play") lastUse = Date.now(); }, 20000);
-const here = () => { btn.hidden = !SR || !PAGES.includes(location.hash.slice(1).split("/")[0]) && !on; };
-addEventListener("hashchange", here); here();
-// A lesson with voice control: the bar asks to turn the microphone on. Once you did that, it comes on by itself when the lesson plays
+setInterval(() => { if (on && state !== "play" && mood === "wait" && Date.now() - lastUse > REST) { rested = true; off(); } else if (state === "play") lastUse = Date.now(); }, 20000);
+let rested = false; ["pointerdown", "keydown", "hashchange"].forEach((n) => addEventListener(n, () => { rested = false; }, { passive: true }));
+// Once you turned the microphone on, it comes on by itself on every page. Before that, the bar asks when a lesson plays
 const invite = async () => {
-  if (!SR || on || no || cfg.ear === "off" || document.hidden || !ask.hidden) return;
-  const there = PAGES.includes(location.hash.slice(1).split("/")[0]);
-  if (mood === "invite") { if (!there) { ear.hidden = true; show("off"); } else if (state !== "play" || cfg.ear !== "on") return; }
-  if (!there || mood !== "off" && mood !== "invite") return;
-  if (state === "play" && cfg.ear === "on" && cfg.mic) { let p = {}; try { p = await navigator.permissions.query({ name: "microphone" }); } catch (e) { /* it can't tell */ } if (on) return; if (p.state === "granted") return start(); }
+  if (!SR || on || no || rested || cfg.ear === "off" || document.hidden || !ask.hidden || mood !== "off" && mood !== "invite") return;
+  if (cfg.ear === "on" && cfg.mic && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { let p = {}; try { p = await navigator.permissions.query({ name: "microphone" }); } catch (e) { /* it can't tell */ } if (on || mood === "work") return; if (p.state === "granted") return start(); }
+  if (state === "stop") { if (mood === "invite") { ear.hidden = true; show("off"); } return; }
   if (mood === "invite") return; show("invite", "The microphone is off", "Say “Hey, start”"); ear.hidden = false;
 };
 setInterval(invite, 700);

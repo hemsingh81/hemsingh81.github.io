@@ -18,5 +18,14 @@ used = {m for f in names.values() for m in re.findall(r'(?:from|import) "lab/([\
 if used - set(names): sys.exit(f"imported but missing: {used - set(names)}")
 rows = ",\n".join(f'    "lab/{n}": "./{f}?v={old}a"' for n, f in names.items())
 page = re.sub(r'(<script type="importmap">\n)[\s\S]*?(\n  </script>)', lambda m: m[1] + '  { "imports": {\n' + rows + "\n  } }" + m[2], page)
+# The files the first page needs, so that the browser asks for all of them at once instead of one after the other
+need, todo = [], ["main"]
+while todo:
+    n = todo.pop(0)
+    if n in need: continue
+    need.append(n); todo += re.findall(r'^(?:import|export)[^;]*?"lab/([\w-]+)"', open(names[n]).read(), re.M)
+pre = "\n".join(f'  <link rel="modulepreload" href="{names[n]}?v={old}a" />' for n in need)
+page = re.sub(r"\n  <!-- first files -->[\s\S]*?<!-- /first files -->", "", page).replace("\n</head>", f"\n  <!-- first files -->\n{pre}\n  <!-- /first files -->\n</head>", 1)
+print(len(need), "files for the first page")
 open("index.html", "w").write(page.replace(old + "a", new + "a")); open("js/app/core.js", "w").write(core.replace(old + "a", new + "a"))
 print(f"{len(names)} script files, version {new}a")

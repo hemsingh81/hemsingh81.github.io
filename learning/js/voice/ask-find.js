@@ -1,6 +1,5 @@
-/* Finds the answer to a question of the learner in the answer book of the chapter (explain/ask/<chapter>.json).
-   Every entry has several ways to ask (q), so the question is compared with questions. Two views together: the same words
-   (works at once, without any model) and the same meaning (a small open model, ask-worker.js, gives each sentence as numbers) */
+/* Finds the answer to a question of the learner in the answer book of a chapter (ask-make.js, and explain/ask/<chapter>.json where one was written).
+   First the same words choose about 16 answers, which works at once. Then a small open model (ask-worker.js) reads the question with each of them */
 const STOP = new Set("a an the is are was were be been do does did what why how when who whom which where it its that this these those of to in on for and or can could would should will i me my we you they he she them his her not with from at by as about tell give say please there their our us have has had if so than then any some actually want know one doubt question ask also just like really exactly mean basically chapter course track page lesson".split(" "));
 const stem = (w) => w.length > 4 ? w.replace(/ies$/, "y").replace(/(?:ing|ed|es|s)$/, "") : w.length > 3 ? w.replace(/s$/, "") : w;
 export const words = (s) => (s.toLowerCase().replace(/['’]/g, "").match(/[a-z0-9]+/g) || []).filter((w) => !STOP.has(w)).map(stem);
@@ -14,39 +13,34 @@ const BACK = /\b(?:it|its|that|this|he|she|they|them|him|her|his|their|those|the
 export const pointsBack = (s) => { const n = s.trim().split(/\s+/).length; return n < 10 && BACK.test(s) || n < 6 && /^(?:and|but|or|what about|how about)\b/i.test(s.trim()) || n < 5 && !words(s).length; };
 
 // Which main points were said? Each point has word beginnings (any), other ways to say it (ways) and what people say who got it wrong (no).
-// near(list) gives how near each sentence is to what you said (from the model); null: the words alone decide.
-// Measured with 224 answers of another writer: 89 of 100 points judged right; 9 of 100 points that weren't said count as said. So the page always says the full answer too
+// Measured with 224 answers of another writer: 91 of 100 points judged right; 12 of 100 points that weren't said count as said. So the page always says the full answer too
 export const pieces = (said) => [...new Set([said, ...said.split(/[.,;]|\b(?:and|so|because|but|then|which)\b/i)].map((x) => x.trim()).filter((x) => x.split(/\s+/).length > 2 || x === said))];
 const plain = (s) => s.toLowerCase().replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ");
 export const told = (points) => points.flatMap((p) => [p.p, ...p.ways, ...p.no]);
-export const hits = (points, said, near = null) => {
+// fit = how well each of these sentences fits to what you said (from the model), about -11 (not at all) to 10
+export const hits = (points, said, fit = null) => {
   const t = ` ${plain(said)} `; let k = 0;
   return points.map((p) => {
-    const w = p.any.filter((x) => t.includes(" " + plain(x))).length; if (!near) return w > 0;
-    const yes = Math.max(...near.slice(k, k += 1 + p.ways.length)), no = Math.max(...near.slice(k, k += p.no.length));
-    return (w > 1 || no - yes <= 0.08) && yes + 0.2 * Math.min(2, w) >= 0.6;
+    const w = p.any.filter((x) => t.includes(" " + plain(x))).length; if (!fit) return w > 0;
+    const yes = Math.max(...fit.slice(k, k += 1 + p.ways.length)), no = Math.max(-99, ...fit.slice(k, k += p.no.length));
+    return yes - 0.5 * Math.max(0, no - yes) + 4 * Math.min(2, w) >= -3;
   });
 };
-
-// A number that changes when the sentences change: are the stored meanings (explain/ask/<chapter>.bin) still right?
-export const stamp = (l) => { let h = 5381; for (const c of l.join("\n")) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h; };
 const far = (a, b) => { let row = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(n[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = n; } return row[b.length]; };
 
 export const makeBook = (list) => {
-  const docs = list.map((e) => ({ q: e.q.map((x) => words(x)), all: words(`${e.h || ""} ${e.q.join(" ")} ${e.a}`) })), df = new Map();
-  docs.forEach((d) => new Set(d.all).forEach((w) => df.set(w, (df.get(w) || 0) + 1)));
+  const docs = list.map((e) => ({ q: e.q.map((x) => words(x)), all: new Set(words(`${e.h || ""} ${e.q.join(" ")} ${e.a}`)) })), df = new Map();
+  docs.forEach((d) => d.all.forEach((w) => df.set(w, (df.get(w) || 0) + 1)));
   const idf = (w) => Math.log(1 + (docs.length + 0.5) / ((df.get(w) || 0) + 0.5));
   // How many of the important words are the same, 0 to 1. A word nobody wrote here counts against it
   const lex = (ws, k) => {
     if (!ws.length) return 0; const total = ws.reduce((a, w) => a + idf(w), 0); let best = 0;
     for (const q of docs[k].q) { const set = new Set(q), hit = ws.filter((w) => set.has(w)).reduce((a, w) => a + idf(w), 0), own = q.reduce((a, w) => a + idf(w), 0); best = Math.max(best, 2 * hit / (total + own || 1)); }
-    const all = new Set(docs[k].all); return 0.7 * best + 0.3 * ws.filter((w) => all.has(w)).reduce((a, w) => a + idf(w), 0) / total;
+    const all = docs[k].all, part = ws.reduce((a, w) => a + (all.has(w) ? idf(w) : 0), 0) / total; return Math.max(0.7 * best + 0.3 * part, 0.6 * part);
   };
   const known = new Set(list.flatMap((e) => `${e.h || ""} ${e.q.join(" ")} ${e.a}`.toLowerCase().match(/[a-z0-9']+/g) || []));
-  const at = []; list.forEach((e, k) => e.q.forEach(() => at.push(k)));
   return {
-    // For the model: all the questions, then all the answers
-    list, sentences: [...list.flatMap((e) => e.q), ...list.map((e) => e.a)],
+    list, rare: idf,
     // Words that were heard wrongly: "check out crack" -> "checkout crash". Only to words of this book; null when nothing changes
     mend(text) {
       const ws = text.toLowerCase().replace(/[^a-z0-9' ]/g, " ").split(/\s+/).filter(Boolean), out = [];
@@ -57,10 +51,7 @@ export const makeBook = (list) => {
       }
       const s = out.join(" "); return s === ws.join(" ") ? null : s;
     },
-    // near = how near the meaning of every sentence is (from the model), or null while there is no model
-    rank(text, near = null, w = 0.3) {
-      const ws = [...new Set(words(text))], m = new Array(list.length).fill(0); if (near) at.forEach((k, j) => { if (near[j] > m[k]) m[k] = near[j]; });
-      return list.map((e, k) => { const l = lex(ws, k); return { e, k, l, m: m[k], s: near ? (1 - w) * m[k] + w * l + 0.15 * (near[at.length + k] - 0.35) : l }; }).sort((a, b) => b.s - a.s);
-    },
+    // The best answers by their words alone: [{ e, s: 0 to 1 }]
+    rank(text) { const ws = [...new Set(words(text))]; return list.map((e, k) => ({ e, s: lex(ws, k) })).sort((a, b) => b.s - a.s); },
   };
 };

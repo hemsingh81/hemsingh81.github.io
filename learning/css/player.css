@@ -183,6 +183,11 @@
 /* ---------- Voice control: "Hey Hem" (js/voice/listen.js) ---------- */
 .pl-opts .ear-btn { flex: 1 0 auto; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); color: var(--text); background: var(--bg); }
 .player.pinned .pl-opts .ear-btn { flex: none; }
+.ear-top-btn { height: 34px; padding: 0 11px; border-radius: 17px; border: 1px solid var(--line); color: var(--text); background: var(--panel); font: 600 .9rem var(--font); cursor: pointer; white-space: nowrap; }
+.ear-top-btn:hover { border-color: var(--c1); }
+.ear-top-btn[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--pri); }
+.ear-btn[aria-busy="true"] { opacity: .6; }
+@media (max-width: 720px) { .ear-top-btn { padding: 0; width: 34px; } .ear-top-btn span { display: none; } }
 .ear-nums { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
 .ear-nums b { position: absolute; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 7px; font: 700 .8rem/1 var(--font); color: #1c1600; background: #ffd54a; border: 1px solid #6b5200; box-shadow: 0 1px 4px rgb(0 0 0 / .35); }
 .ear-btn[hidden], .ear[hidden], .ear-ask[hidden] { display: none; }
