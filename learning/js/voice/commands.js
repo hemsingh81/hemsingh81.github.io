@@ -56,6 +56,9 @@ const RULES = [
   [new RegExp(`^(?:go |skip |jump |move |rewind |take me )*(back(?:wards?)?|rewind|forwards?|ahead|skip)?(?: by)? ?${N} (second|minute)s?(?: (back(?:wards?)?|forwards?|ahead))?$`), (m, t) => ["skip", { by: num(m[2]) * (m[3] === "minute" ? 60 : 1) * (/back|rewind/.test(t) ? -1 : 1) }]],
   [/^(?:go |jump |skip |move )*(?:back|rewind|back) (?:a )?(?:little|bit|few seconds)(?: bit)?$|^rewind$|^(?:say (?:that|it|this) again|what did you (?:just )?say|(?:i beg your )?pardon|come again|what was that)$/, () => ["skip", { by: -10, again: true }]],
   [/^(?:fast )?forward$|^(?:skip|go|jump) (?:ahead|forward) a (?:little|bit)$|^(?:skip|jump) (?:ahead|forward)$/, () => ["skip", { by: 10 }]],
+  [/^(?:(?:go|move|jump|skip|come|take me|bring me|get me)(?: \w+)? to|open|play|start) (?:the )?(?:very )?(?:last|final) lesson$/, () => ["lesson", { last: true }]],
+  [/^(?:(?:go|move|jump|skip|come|take me|bring me|get me)(?: \w+)? to|open|play|start) (?:the )?(?:very )?(?:last|final) (?:part|topic|section|lesson) (?:of|in) (?:this|the) (?:chapter|page)$/, () => ["lesson", { last: true }]],
+  [/^(?:go|move|jump|skip|come|take me|bring me|get me|scroll)(?: \w+)? to (?:the )?(?:chapter |final |last )?(summary|conclusion)$/, (m) => ["open", { q: m[1], or: { do: "recap" } }]],
   // Questions of the lesson
   [/^(?:show|tell|give|read|what is|what's)(?: me)?(?: the)? answer$/, () => ["answer"]],
   [/^(?:i (?:knew|know) (?:it|that|this)|got it|i got it|i was right|yes i knew it)$/, () => ["knew", { yes: true }]],
@@ -124,6 +127,10 @@ const LATE = [
 let names = () => [];
 export const useNames = (f) => { names = f; };
 const rule = (list, t) => { for (const [re, f] of list) { const m = t.match(re), r = m && f(m, t); if (r) return { do: r[0], ...(r[1] || {}), heard: t }; } return null; };
+// "skip everything and move to the summary of this chapter" -> "move to the summary"
+const LEAD = /^.{0,30}?\b(?:skip|leave|forget|ignore|drop|stop) (?:(?:every ?thing|all(?: (?:this|that|these|those))?|the rest|the others?|rest|it|this|that)(?: of (?:this|it|that|them))?(?: (?:else|now|here|part|thing|things|stuff))?)(?:,? and then|,? and|,? then|,) (?:just |please |directly |straight |now )*(?=(?:go|move|jump|skip|come|take|bring|open|read|show|start|play|get|begin|quiz|explain|give|tell)\b)/i;
+const HERE = /(\b(?:go|move|jump|skip|come|take me|bring me|get me|open|show(?: me)?|read|start|play|scroll)\b.* )(?:of|in|for|from) (?:this|the|that) (?:whole |full |current )?(?:chapter|lesson|page|tutorial|course)\b\s*[.?!]?\s*$/i;
+const trim = (raw) => { let s = raw.trim().replace(LEAD, ""); const m = HERE.exec(s), k = m && m[1].trim(); if (k && !/\b(?:top|end|start|beginning|bottom|last|first|part|rest|name|quiz|recap)$/i.test(k)) s = k; return s; };
 const named = (t) => { const m = /^(?:open|go to|take me to|jump to|move to|show(?: me)?|read|play|start|switch to)(?: the)? (.+)$/.exec(t); return m && names().some((n) => flat(n) === flat(m[1]) || flat(n) === flat("the " + m[1])) ? { do: "open", q: m[1], heard: t } : null; };
 // "my boss is here so stop reading": the reason hides the command, so the parts are looked at too
 const parts = (t) => { const p = t.split(/ (?:so|because|but|hence|since|therefore|as i|as my) /).map((x) => x.trim()).filter((x) => x.includes(" ") || x.length > 3); return p.length > 1 ? p.reverse() : []; };
@@ -160,7 +167,8 @@ const several = (t) => {
   const list = cs.filter((c, k) => !k || c.do !== cs[k - 1].do || c.q !== cs[k - 1].q || c.by !== cs[k - 1].by);
   return { ...list[0], heard: t, ...(list.length > 1 ? { then: list.slice(1) } : {}) };
 };
-export const understand = (...heard) => {
+export const understand = (...said) => {
+  const heard = said.map(trim);
   const ts = heard.map((raw) => [clean(raw), raw]).filter((x) => x[0]); let maybe = null;
   for (const [t] of ts) { const c = named(t) || rule(RULES, t); if (c) return c; }
   for (const [t, raw] of ts) { const c = several(t) || single(t, raw); if (c && c.do !== "guess") return c; maybe = maybe || c; }

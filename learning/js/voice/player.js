@@ -348,7 +348,7 @@ const play = () => {
   if (p !== pane || fresh || (solo && (state === "stop" || startAt))) load(p);
   if (!items.length) return;
   if (mode === "natural" && !worker) startWorker();
-  shared.hold = 0; shared.moved = null;
+  follow();
   if (startAt) {
     quiet();
     const k = seek(startAt); startAt = null;
@@ -365,7 +365,9 @@ const play = () => {
   } else go(onScreen());
 };
 // Going somewhere else keeps a paused player paused
-const jump = (k) => { if (!items.length) return; shared.hold = 0; shared.moved = null; note = ""; const was = state; if (mode === "natural" && !worker) startWorker(); go(k); if (was === "pause") pause(); };
+// The page goes with the voice again. Not when you just asked to see another place (look)
+const follow = () => { if (Date.now() > (shared.look || 0)) shared.hold = 0; shared.moved = null; };
+const jump = (k) => { if (!items.length) return; follow(); note = ""; const was = state; if (mode === "natural" && !worker) startWorker(); go(k); if (was === "pause") pause(); };
 const skip = (secs) => { if (state === "stop") return; const k = itemAt(pos() + secs * cfg.speed); jump(secs > 0 ? Math.max(i + 1, k) : k); };
 const part = (d) => {
   if (state === "stop" || !parts.length) return;

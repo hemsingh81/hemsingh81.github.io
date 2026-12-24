@@ -132,6 +132,8 @@ const bring = (box, always, tries = 2) => {
   detail.scrollBy({ top: r.height > h ? r.top - z.top : r.top - z.top - (h - r.height) * 0.4, behavior: calm() });
   if (tries) again = setTimeout(() => bring(box, always, tries - 1), 1000);
 };
+// After a command: what is read now must be on the screen, also when you scrolled just before
+export const reveal = (el) => bring(() => el.getBoundingClientRect(), true);
 const show = (hit) => {
   const r = (hit.el || hit.range).getBoundingClientRect(), wide = hit.el && hit.el.closest(".mermaid.wide");
   detail.querySelectorAll(".pointed.now").forEach((x) => x.classList.remove("now"));

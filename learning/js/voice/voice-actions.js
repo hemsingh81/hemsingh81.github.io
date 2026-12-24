@@ -13,6 +13,8 @@ import { rest } from "lab/breaks";
 import { viewer } from "lab/viewer";
 import { enc } from "lab/search";
 import * as P from "lab/player";
+import { shared } from "lab/voice-state";
+import { reveal } from "lab/follow";
 
 const $ = (s) => document.querySelector(s), press = (s) => { const b = $(s); if (!b || b.disabled) return false; b.click(); return true; };
 const until = async (ok, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = ok(); if (v) return v; await new Promise((r) => setTimeout(r, 60)); } return null; };
@@ -73,7 +75,8 @@ const pressIt = ({ e, t }, sure) => {
 };
 // The page moves by itself while you read
 let rolling = 0;
-const roll = (on) => { cancelAnimationFrame(rolling); rolling = 0; if (!on) return; let last = performance.now(), y = detail.scrollTop; const step = (now) => { y += (now - last) * 0.035; last = now; if (Math.abs(detail.scrollTop - y) > 60) y = detail.scrollTop; detail.scrollTop = y; if (detail.scrollTop + detail.clientHeight >= detail.scrollHeight - 2) { rolling = 0; return; } rolling = requestAnimationFrame(step); }; rolling = requestAnimationFrame(step); };
+const away = (ms) => { shared.look = shared.hold = Date.now() + ms; };          // you want to see another place: the voice doesn't pull the page back at once
+const roll = (on) => { cancelAnimationFrame(rolling); rolling = 0; if (!on) return; let last = performance.now(), y = detail.scrollTop; const step = (now) => { away(2000); y += (now - last) * 0.035; last = now; if (Math.abs(detail.scrollTop - y) > 60) y = detail.scrollTop; detail.scrollTop = y; if (detail.scrollTop + detail.clientHeight >= detail.scrollHeight - 2) { rolling = 0; return; } rolling = requestAnimationFrame(step); }; rolling = requestAnimationFrame(step); };
 // How everything was before the last command, for "undo"
 const now = () => ({ lesson: (openLesson() || {}).k, state: P.state, hash: location.hash, top: detail.scrollTop, say: (P.items[P.i] || {}).say, i: P.i, solo: P.solo, speed: cfg.speed, vol: cfg.vol, voice: cfg.voice, theme: document.documentElement.dataset.theme, menu: menuShown(), focus: document.body.classList.contains("focus") });
 let old = null, last = null;
@@ -114,9 +117,9 @@ const DO = {
   auto: ({ on: want }) => { roll(want); return { t: want ? "The page moves slowly. Say “stop scrolling”" : "The page stands still" }; },
   play: async () => { if (P.state !== "play") { if (!detail.querySelector(".listen-btn") && $(".resume-here")) return visit($(".resume-here").getAttribute("href"), true, "Going on where you stopped"); if ($(".film:not([hidden])") || P.state === "pause") P.play(); else if (detail.querySelector(".listen-btn")) LabReader.open(); else return no("There is nothing to read aloud here"); } return { t: "Here we go", stay: true }; },
   // Lessons, chapters and other pages
-  lesson: ({ k, by }, on) => {
+  lesson: ({ k, by, last: end }, on) => {
     const m = openLesson(); if (!m) return no("This page has no lessons");
-    const j = k != null ? k - 1 : (m.on() ? m.k : m.at < 0 ? 0 : m.at) + by;
+    const j = end ? m.n - 1 : k != null ? k - 1 : (m.on() ? m.k : m.at < 0 ? 0 : m.at) + by;
     if (j < 0) return no("This is the first lesson"); if (j >= m.n) return k != null ? no(`There are ${m.n} lessons here`) : no("This is the last lesson. Say “next chapter”");
     return lessonTo(j, on || by === 0);
   },
@@ -178,7 +181,7 @@ const DO = {
     const ls = eg(h), last = +(h.dataset.eg || 0); h.dataset.eg = last + 1; const line = ls[last % ls.length];       // asked again: the next one
     return { t: `An example: ${name(h)}`, more: P.unasked() ? line : "", stay: P.aside(() => talk(h, line, { gap: 0.9, ...TOPIC }), on) };
   },
-  recap: (c, on) => { const b = detail.querySelector(".recap-box"); if (!b) return no("This chapter has no recap"); P.home(true); LabReader.explain(b); return { t: "The chapter in short", stay: true }; },
+  recap: (c, on) => { const b = detail.querySelector(".recap-box"); if (!b) return no("This chapter has no recap"); P.home(true); const m = openLesson(); if (m && m.on() && !b.getBoundingClientRect().height) m.open(m.n - 1); LabReader.explain(b); return { t: "The chapter in short", stay: true }; },
   quiz: (c, on) => {
     const p = detail.querySelector(".pane"), v = p && LabStudy.voice(p); if (!v) return no("Open a lesson first, then I can ask you");
     v.card.scrollIntoView({ block: "center" }); const said = P.aside(() => talk(v.card, v.ask || v.card.querySelector(".st-q").textContent, { gap: 0.4, role: "S" }), false);
@@ -212,7 +215,7 @@ const DO = {
     if (!viewer.hidden) press("#viewer [data-z=close]"); else if ($(".film:not([hidden])")) press('.film [data-f="close"]'); else if ($("dialog[open]")) $("dialog[open]").close(); else if (menu || $(".side-open")) showMenu(false); else P.showCast(false);
     return { t: "Closed" };
   },
-  scroll: ({ by, to }) => { const el = viewer.hidden ? detail : viewer.querySelector(".viewer-stage"); el.scrollTo({ top: to != null ? to * el.scrollHeight : el.scrollTop + by * el.clientHeight * 0.8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return { t: to === 0 ? "Top of the page" : to === 1 ? "End of the page" : by > 0 ? "Down" : "Up" }; },
+  scroll: ({ by, to }) => { away(12000); const el = viewer.hidden ? detail : viewer.querySelector(".viewer-stage"); el.scrollTo({ top: to != null ? to * el.scrollHeight : el.scrollTop + by * el.clientHeight * 0.8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return { t: to === 0 ? "Top of the page" : to === 1 ? "End of the page" : by > 0 ? "Down" : "Up" }; },
   theme: ({ dark }) => { const now = document.documentElement.dataset.theme !== "light"; if (dark == null || dark !== now) press(".theme-btn"); return { t: (dark == null ? !now : dark) ? "Dark colours" : "Light colours" }; },
   tree: () => { if (!menuShown()) showMenu(true); const b = $(".side-top button:not(.to-page)"); if (b && !b.closest("[hidden]")) b.click(); return { t: "All topics are in the menu. Say “open” and a name", stay: false }; },
   numbers: ({ on: want }) => { if (!want) { noNumbers(); return { t: "Numbers are off" }; } const n = putNumbers(); return n ? { t: `Say a number from 1 to ${n}`, ask: true } : no("I found nothing to press here"); },
@@ -248,10 +251,21 @@ const one = async (c, on) => {
   return DO[c.do](c.do === "result" && marked.length ? { do: "press", k: c.k } : c, on);
 };
 const MOVE = /^(open|lesson|chapter|part|block|result|page)$/;
+// These show what is read now. A part that is folded away opens first
+const SEE = /^(open|lesson|part|block|skip|whole|read|play|recap|explain|example|finish|undo)$/;
+let shown = 0;
+const showIt = async () => {
+  const my = ++shown; for (const ms of [250, 900]) {
+    await new Promise((r) => setTimeout(r, ms)); const it = P.items[P.i]; if (my !== shown || P.state === "stop" || !it || !it.el || !it.el.isConnected || Date.now() < (shared.look || 0)) return;
+    if (!it.el.getBoundingClientRect().height && P.pane && P.pane.toPart) P.pane.toPart(it.el);
+    reveal(it.el);
+  }
+};
 export const act = async (c, on) => {
   try {
     if (c.do === "result" && marked.length) c = { ...c, do: "press" };
-    const list = [c, ...(c.then || [])]; let r = null, go = on;
+    const list = [c, ...(c.then || [])]; let r = null, go = on; shown++;
+    if (!/^(scroll|auto|more|where|left|help)$/.test(c.do)) { shared.look = shared.hold = 0; shared.moved = null; }
     for (let k = 0; k < list.length; k++) {
       // "go to the pattern map and start playing": it starts at the new place
       if (list[k + 1] && list[k + 1].do === "play" && MOVE.test(list[k].do)) { go = true; list.splice(k + 1, 1); }
@@ -259,6 +273,7 @@ export const act = async (c, on) => {
       if (list[k + 1]) await new Promise((ok) => setTimeout(ok, 500));
     }
     if (go && !on && !r.stay && P.state === "pause") { P.play(); r.stay = true; }
+    if (SEE.test(list[list.length - 1].do)) showIt();
     return r;
   } catch (e) { console.error(e); return no("That didn't work. Please try again"); }
 };
