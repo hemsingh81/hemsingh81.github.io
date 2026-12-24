@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Eighteen database scenarios at principal (very senior) level. They go from splitting a 50-billion-row order store and reading a real deadlock graph to wraparound emergencies, changing partition keys on live data and writing in many regions. Each has ShopScale diagrams, warning signs and 3 a.m. follow-up questions.
 ---
 
-These are the principal-level database interview questions, with model answers. They ask you to scale, investigate incidents, migrate and design whole data tiers.
+It's three in the morning. Four people are on the call, and nobody is speaking. They're waiting for one word from you: yes or no.
+
+After these 18 questions, you can say that word and the reason for it. And you can say how to take it back.
 
 ## Learning objectives
 
@@ -49,8 +51,6 @@ If a word here is new to you, first go back to [Tier 1](#db-interview-tier1) and
 
 ## How principal-level database answers differ
 
-This section shows the shape of a strong senior answer and how it is scored.
-
 A senior engineer knows how to fix the slow query. A principal knows four more things:
 
 - **which queries matter to the business**;
@@ -89,6 +89,14 @@ flowchart TB
 
 ### How these answers are scored
 
+"Something holds back the xmin horizon," says the candidate.
+
+"Will our merchants get their money?" asks Ashok.
+
+"Yes. New payments have to wait for an hour or a bit longer. We don't lose any."
+
+"Now I understand you," says Ashok.
+
 Interviewers at this level usually look for four things:
 
 1. **Evidence first:** did you ask for the deadlock graph, the Query Store history or the partition numbers before you suggested a fix?
@@ -102,7 +110,7 @@ Each question has a **Short answer** and a **Full answer** with ShopScale diagra
 
 ## Part 1 · Scale
 
-These questions cover very large data, shard keys and busy tenants.
+A big number makes people hurry. For example, 50 billion rows sounds like a reason to split the database tomorrow. These four questions ask what you measure first, and what you can't join again after the cut.
 
 ### Q39. ShopScale's order store is heading for 50 billion rows across `dbo.Orders` and `dbo.OrderLines`. Do you shard it, and if so, how: Hyperscale, elastic clusters (Citus), application sharding or Cosmos DB?
 
@@ -447,6 +455,12 @@ I would not freeze anyway and hope the remaining changes are few.
 
 ---
 
+"Merchant 40017 gets its own database," says Vikram. "Then the other shops are safe."
+
+"What do they still share?" asks the candidate.
+
+Vikram starts to count on his fingers. He needs the second hand.
+
 ### Q42. Merchant 40017 runs a flash sale and degrades checkout for every other merchant on its shard and in the shared services. Design hot-tenant isolation.
 
 > **The idea:** One busy tenant can slow everyone through shared parts. So separate tenants at each shared layer.
@@ -538,7 +552,7 @@ Inside one container you cannot avoid the per-logical-partition limit for one ke
 ---
 ## Part 2 · Forensics
 
-These questions are live incidents. Practise finding the cause in order.
+Six incidents, and each time somebody already has a finger on a button. For example, "restart it" is a red flag in more than one of these answers. First find out what is waiting, and for what.
 
 > [!WARNING]
 > In a wraparound emergency, do not restart the server and do not run VACUUM FULL.
@@ -808,6 +822,14 @@ A useful load test uses a realistic spread of products, adds provider delay, and
 It is useful in two places. One is DDL and maintenance, so a schema change gives up instead of making everyone queue behind it (Q49). The other is reads where speed matters and there is a backup answer. For checkout, a short command timeout plus idempotent retry with growing delays is cleaner.
 
 ---
+
+"600 requests are waiting," says Kiran. "Do I end them all?"
+
+"Then 600 new ones come," says the candidate. "I'm looking for the one that isn't waiting."
+
+"That one is asleep."
+
+"Yes. With its hand on the door handle."
 
 ### Q45. On Tuesday at 03:10 an automatic statistics update fires on `dbo.Orders`. By 03:20, CPU is at 100% and checkout search takes 30 seconds. Nothing was deployed. Triage and fix it.
 
@@ -1259,7 +1281,7 @@ Then the delay is close to the change feed delay. Show "price updated" if the ch
 
 ## Part 3 · Migrations
 
-These questions cover schema changes and moves between engines.
+On an empty table, all of this is easy. For example, a new name for a column is one line of SQL. With 2 billion rows and shoppers in the checkout, it takes weeks, and you must be able to stop after every step.
 
 > [!IMPORTANT]
 > Always plan the way back before you switch.
@@ -1387,6 +1409,14 @@ Without the null check it would write over rows that dual-write had already set 
 
 ---
 
+"It's one word," says Amit. "`Price` becomes `UnitPriceUsd`. Why seven steps?"
+
+"Because old code and new code run at the same time," says the candidate. "Each of them needs its own word."
+
+"And when can I throw the old word away?"
+
+"When you've checked that nobody asks for it. Not when you *think* so."
+
 ### Q50. Move the on-premises SQL Server order warehouse, 6 TB plus a 400 GB staging database, to Azure SQL Hyperscale with near-zero downtime and an instant rollback.
 
 > **The idea:** A migration is a copy plus a live stream of changes. Keep a way back until you trust the new side.
@@ -1492,6 +1522,14 @@ If it is an analytics report, move it to a named replica. I would roll back for 
 With four kinds of fixable blocker and heavy reporting, Hyperscale wins. With forty kinds, I would go to MI first and modernise later.
 
 ---
+
+"All rows are copied, and the counts are equal," says the candidate. "Are we finished?"
+
+"Search for this merchant," says Nisha. "But write the email with a capital F."
+
+"Not found. But it's there!"
+
+"It's there with a small f. Yesterday, that was the same."
 
 ### Q51. Move ShopScale's payouts service from SQL Server to PostgreSQL, next to the ledger. What breaks that nobody expects?
 
@@ -1729,7 +1767,7 @@ Check the history table and check for leftovers, drop or finish them, and run ag
 
 ## Part 4 · Architecture
 
-These questions ask you to design whole systems and defend the trade-offs.
+Now two people want opposite things, and both are right. For example, Ashok wants a smaller bill, and Vikram wants a faster checkout. In these three questions, you decide while both are listening.
 
 ### Q54. Product wants a new "split payouts" feature: one customer payment is split between several merchants, with fees, refunds and daily settlement. Azure SQL, PostgreSQL or Cosmos DB?
 
@@ -1927,6 +1965,12 @@ For anything about money, the choice is the other way round.
 
 ---
 
+"Can't both regions write in the ledger?" asks Vikram. "Then nobody waits."
+
+"Then two regions can pay the same merchant in the same second," says the candidate. "Who asks for the money back?"
+
+"Not me," says Ashok.
+
 ### Q56. Ashok wants the data-tier bill down 30%. Vikram wants checkout under 300 ms. Design ShopScale's read path with replicas and caches, and show the trade-off.
 
 > **The idea:** Sort reads by how fresh they must be. Then serve each from the cheapest place that meets that need.
@@ -2027,6 +2071,8 @@ So the client shows it at once and merges it with the view. Or the API reads the
 
 ## Rapid-fire round
 
+Say each answer in one breath, as you would on a call at night.
+
 | Question | One-breath answer |
 |---|---|
 | What forces sharding: row count or write rate? | Write rate. Rows at rest are a storage problem. |
@@ -2059,7 +2105,7 @@ So the client shows it at once and merges it with the view. Or the API reads the
 
 ## Questions to ask your interviewer
 
-Good questions show how you think. Pick a few that matter to you.
+Now you ask. Pick a few that matter to you, and listen for the pause before the answer. For example, the third one is about a practised rollback. A quick answer with a number is a good sign.
 
 - "Which database incident in the last year cost the most, and what changed afterwards?"
 - "Who can run DDL in production today, and how is it reviewed?"

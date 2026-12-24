@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The story, the people, the problems and the data behind a database internals course on Azure SQL, SQL Server, PostgreSQL and Cosmos DB. It also shows where related topics are on this site, and what this track explains itself.
 ---
 
-This page starts the database track. It tells the story of ShopScale, whose data grew faster than the team's knowledge of it. It also shows you where every topic lives.
+You've been in the new job for four days. You still ask where the meeting rooms are. Then somebody puts a coffee on your desk and asks if you can stay a little longer tonight. After this page, you can say what a slow database was waiting for, and you know which chapter to open for which trouble.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Choose a reading path for your role
 
 ## In short
-
-This section says what the track teaches and introduces ShopScale's data.
 
 This track goes **further than `SELECT *`**. It teaches what a database really does with your query:
 
@@ -49,7 +47,7 @@ At the end you can read an execution plan (the steps the database takes to run a
 
 You can explain MVCC (keeping old row versions) to a doubtful developer. You can change a 2-billion-row table without anyone noticing.
 
-This page is your map. It starts the story and introduces the people. It also shows where this site already covers database topics, so this track can go deeper and not repeat them.
+Use this page as your map. Some database topics are already explained elsewhere on this site. You find those links here, so this track can go deeper.
 
 ## Words you need
 
@@ -72,7 +70,7 @@ This page is your map. It starts the story and introduces the people. It also sh
 
 ## Week 1: the flash sale
 
-A flash sale overloads the checkout database. The team learns why a bigger server did not solve it.
+One hour, forty per cent off. Nobody in the office is worried yet.
 
 > [!IMPORTANT]
 > Find what a slow query is waiting for before you change anything.
@@ -113,7 +111,7 @@ When that page is full, SQL Server splits it. It makes a new page, moves half th
 
 The inserts go everywhere, so every page of the table must be in memory at once. The buffer pool (the database's memory for pages) cannot hold that on an S3. So it removes pages to make room, and reads them again a second later."
 
-This is what one insert did that evening:
+Count what must happen before one shopper gets an answer. This is one insert that evening:
 
 ```mermaid
 sequenceDiagram
@@ -163,7 +161,7 @@ Vikram asks five questions. Nobody can answer any of them with confidence.
 
 Vikram ends the review with a sentence you will hear for ten months. "I want checkout under 300 milliseconds at p99, on the busiest day of the year, and I don't want any more 3 a.m. calls."
 
-This is how people will remember the week:
+Look at Tuesday and Thursday. Two warnings were already there, but nobody said them loudly:
 
 ```mermaid
 timeline
@@ -184,13 +182,17 @@ On Sunday you write the incident review (a report about the failure). It is shor
 > 2. **Measure waits, not guesses.** Every slow query is waiting for something: a page, a lock, a log write, a request unit. Find the wait before you change anything.
 > 3. **Every read speed-up makes writes pay.** Indexes, consistency, replication and denormalisation (storing copies of data) all make reads cheaper and writes more costly. Decide on purpose who pays.
 
-Kiran writes a fourth line under them: **No more 3 a.m. alerts for things a dashboard could have told us at 3 p.m.**
+Ashok reads the draft first. "Rule 3 is about money," he says. "Who pays?"
+
+"Not you, this time," you say. "The person who saves an order pays. For example, one more index makes a report faster. And each new order has one more thing to write."
+
+Kiran writes a fourth line under the rules: **No more 3 a.m. alerts for things a dashboard could have told us at 3 p.m.**
 
 > **Watch out!** The bigger size hardly helped the log, and that was the clue. A bigger machine does not change the kind of problem. Random inserts still split pages, only on a bigger machine. Scaling up (using a bigger machine) is a fair first response to an incident. It is a bad final answer.
 
 ## The premise
 
-This section describes the company, its parts and which database engine each one uses.
+One company, four databases. Nobody planned it that way.
 
 ### What ShopScale is
 
@@ -201,7 +203,11 @@ ShopScale runs a marketplace (a shop where many sellers sell):
 - ShopScale takes the payment, holds the money and pays the merchants.
 - It records every cent in a ledger.
 
-That last part makes it a fintech as well as a shop. The ledger is regulated (controlled by law), audited (checked by outsiders) and must never be wrong.
+"So we're a shop," you say to Ashok on Wednesday.
+
+"Until somebody pays," he says. "For example, a shopper pays 60 dollars for headphones. From that minute, we hold money that belongs to a merchant."
+
+That makes ShopScale a fintech as well as a shop. The ledger is regulated (controlled by law), audited (checked by outsiders) and must never be wrong.
 
 | Part of the estate | What it does | Engine | Why it matters to this track |
 |---|---|---|---|
@@ -226,7 +232,11 @@ ShopScale's numbers at the start of the story. All are illustrative:
 
 ### From 10,000 rows to 50 billion
 
-Nobody at ShopScale ever decided to run databases with 50 billion rows. It happened one sensible decision at a time. That is the most common way databases get into trouble. It is why this track is a story and not a reference manual.
+"Who decided that we run 50 billion rows?" Ashok asks much later.
+
+"Nobody," says Rahul. "Every step was sensible. For example, a large merchant joins and wants to bring the old orders too. Who says no to that?"
+
+That is the most common way databases get into trouble. It is why this track is a story and not a reference manual.
 
 ```mermaid
 timeline
@@ -248,9 +258,7 @@ timeline
 
 ## Meet the cast
 
-Each person has one role in the story. Come back here when you forget who is who.
-
-Each person has one fixed role on every page of this track.
+Each person has one fixed role on every page of this track. Come back here when you forget who is who.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
@@ -258,7 +266,7 @@ Each person has one fixed role on every page of this track.
 | **Rahul** | Senior DBA, SQL Server and Azure SQL | Finds the page splits (Ch 1). Reads the plans (Ch 3). Reads the deadlock graphs (Ch 4). Handles the warehouse switch (Ch 10). | Plans that stay stable, and statistics (data about the data) that are never old. He reads execution plans for fun. |
 | **Nisha** | PostgreSQL engineer. Owns the payments ledger and events. | Finds what blocks cleanup, the xmin horizon (Ch 5). Builds BRIN indexes and partitions (Ch 6). Runs the move between engines (Ch 10). | A ledger that is never wrong, and autovacuum (automatic cleanup) that never falls behind |
 | **Amit** | Checkout backend lead | In month 2 his checkout search gets a bad reused plan, called parameter sniffing (Ch 3). In month 8 he leads the step-by-step schema change (Ch 9). | Delivering features without his name on an incident again. The ORM and the defaults allowed it. |
-| **Vivek** | Catalogue and cart team lead | Designed Cosmos DB like 12 relational tables (Ch 7). Later redesigns it into three containers (Ch 8). | Carts that never lose an item, and a bill she can defend |
+| **Vivek** | Catalogue and cart team lead | Designed Cosmos DB like 12 relational tables (Ch 7). Later redesigns it into three containers (Ch 8). | Carts that never lose an item, and a bill he can defend |
 | **Ashok** | Head of finance | Brings the $25,000-a-month RU bill (Ch 7). Asks in every chapter, "what does it cost?" | Cost for each order, not total spend |
 | **Kiran** | On-call SRE lead | Gets every alert. Owns the dashboards and alerts that each chapter adds. | Fewer alerts, and a runbook (fix-it steps) for each one |
 | **You** | ShopScale's principal database architect | Every chapter | Decisions that prevent a whole type of incident, not one incident at a time |
@@ -275,9 +283,7 @@ These people are outside ShopScale. Each is named by role:
 
 ## The crisis map
 
-This table lists the production problem that opens each chapter.
-
-Every chapter opens with a production problem. This is the full list, in story order:
+Every chapter opens with a production problem. Read the third column first. Perhaps you've had one of these yourself:
 
 | Ch | Stage | The production crisis | What it forces you to learn |
 |---|---|---|---|
@@ -312,6 +318,10 @@ timeline
 
 In week 2, Kiran and Rahul put every known database risk on one chart. They estimate two things: how likely each risk is to cause an incident in the next three months, and how much it would hurt. The top-right corner decides the order of the first three chapters.
 
+"Why is the ledger so high up?" asks Kiran. "Nobody complains about it."
+
+"Perhaps nothing happens this quarter," says Rahul. "But if it stops, no merchant gets paid. That's why it's at the top, and not on the right."
+
 ```mermaid
 quadrantChart
   title ShopScale database risk map in week 2, illustrative
@@ -334,8 +344,6 @@ quadrantChart
 ```
 
 ## ShopScale's data estate, before and after
-
-Here you compare the data estate before and after. It shows where the track is heading.
 
 You draw this diagram on your second Monday, after you have followed every connection string (the text that tells an app where the database is).
 
@@ -407,6 +415,10 @@ flowchart LR
   mon -.->|"watches"| pg
 ```
 
+"Ten months of work," says Vikram, "and where is the new database?"
+
+"There isn't one," you say. "Read the column called After, row by row."
+
 What changed, in one table:
 
 | Concern | Before | After | Taught in |
@@ -470,6 +482,10 @@ erDiagram
   }
 ```
 
+"Why do we copy the orders into Cosmos DB?" asks Ashok. "We have them already."
+
+"For the shopper app," says Vivek. "For example, a thousand people look at their old orders during a sale. Checkout doesn't notice it at all."
+
 Where each type of data lives, and why:
 
 | Entity | Store | Table or container | Why this engine |
@@ -504,7 +520,7 @@ Incidents come from the small, busy tables that are written thousands of times a
 
 ### One checkout, end to end
 
-This is what a shopper feels during one checkout in week 1, and which chapter fixes each slow step. Scores go from 1 (painful) to 5 (smooth).
+Follow one shopper through that Friday evening. Scores go from 1 (painful) to 5 (smooth). Look for the only 1.
 
 ```mermaid
 journey
@@ -528,13 +544,11 @@ journey
 - Placing the order is Chapters 1 and 4.
 - The order history is Chapter 2.
 
-One shopper, five chapters. In every step, a database is waiting for something.
+One shopper, six chapters. In every step, a database is waiting for something.
 
 ## The 5-step loop
 
-Every chapter follows the same five steps, so you always know where you are.
-
-Every chapter teaches with the same five steps, in the same order:
+Every chapter follows the same five steps, so you always know where you are:
 
 ```mermaid
 flowchart LR
@@ -583,8 +597,6 @@ Several Azure migration tools were retired in 2026. Check the current docs befor
 
 ## The cross-link map
 
-This section shows which database topics other tracks already cover, so you can go deeper here.
-
 This track has one rule above all others: **explain the engine deeply, and link to the theory and patterns where they already are.** Sometimes a chapter touches something another track already teaches. Then it does three things:
 
 1. It gives a summary of one or two sentences.
@@ -618,9 +630,15 @@ flowchart LR
   sec -.->|"identity and injection"| c14
 ```
 
-The tables below list every topic this track links to, the exact sections, and what this track explains itself. If you have read the linked section, go straight to the right-hand column in the chapter.
+"Do I have to read all of this first?" asks Vivek.
+
+"No," you say. "Come back when you miss something. For example, open the first link only if B-trees are new to you."
+
+If you have read a linked section, go straight to the topic in the right-hand column.
 
 ### Storage engine and data-model foundations
+
+"If you only have time for one row, take the second," says Rahul. "That's where our Friday evening went."
 
 | Topic | Where the foundation lives | What this track centralises |
 |---|---|---|
@@ -632,6 +650,8 @@ The tables below list every topic this track links to, the exact sections, and w
 | **Latency numbers** | [System Design · Latency numbers every engineer should know](#sd-numbers/h-latency-numbers-every-engineer-should-know) | Database speeds, step by step: buffer pool hit, local SSD, remote storage, log write, synchronous replica, RU throttling ([cheat sheet](#db-cheatsheet)) |
 
 ### Consistency, replication and sharding
+
+Vivek has one question for this whole table: "Is my cart wrong, or is it only late?"
 
 | Topic | Where the foundation lives | What this track centralises |
 |---|---|---|
@@ -675,7 +695,7 @@ Some topics are in other tracks:
 
 ## Master table of contents
 
-This table lists every page in the track.
+You don't need all of them. Choose your path in the next section, and use this table to jump.
 
 | # | Page | One line |
 |---|---|---|
@@ -722,7 +742,7 @@ mindmap
       Cutover and rollback
 ```
 
-And the ten months as a project plan, the way Vikram shows it to the board:
+And the ten months as a project plan, the way Vikram shows it to the board. "It looks so tidy," says Kiran. "Where are the nights?"
 
 ```mermaid
 gantt
@@ -775,7 +795,7 @@ flowchart TB
 
 ## Vocabulary
 
-These are the main terms in plain words.
+Don't learn this table by heart. Come back when a word stops you. For example, a "key lookup" sounds harmless, until somebody does it 500,000 times.
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
@@ -820,8 +840,6 @@ These are the main terms in plain words.
 
 ## A promise before you begin
 
-This section says what you can expect from the track.
-
 This track will not say "add an index" and stop there. It shows what the index costs on every insert, what it does to the log, and how to prove it is worth the price.
 
 It also will not pretend that ShopScale gets everything right. Some first fixes in this story are wrong. Some work for a week and fail after the next release. The chapters keep them in. Real production tuning looks like this: measure, change one thing, measure again.
@@ -833,7 +851,7 @@ The goal is not to memorise DMV names or default settings. The goal is to look a
 3. What did the engine guess?
 4. Who else is using the same rows?
 
-Back to week 1. We have a random key, a full log and five questions on a video call. Let's start with where an order is really stored on disk.
+Back to week 1. We have a random key, a full log and five questions on a whiteboard. Let's start with where an order is really stored on disk.
 
 **Next:** [Chapter 1 · How databases store data on disk and in memory](#db-storage-internals)
 

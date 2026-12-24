@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why ShopScale's order history page did 500,000 key lookups to show 20 rows. How to choose a clustered key (GUID, NEWSEQUENTIALID, ULID or identity). Why composite column order and SARGable predicates decide whether an index can seek. When to cover with INCLUDE, and when filtered and columnstore indexes are better. How every extra index adds cost to writes and the log. How to read the missing-index DMVs without trusting them fully. And how PostgreSQL and Cosmos DB do the same things.
 ---
 
-An index is a sorted copy of some of your data that helps you find rows fast. It also costs something on every write. This chapter shows you how to choose indexes that pay their way.
+Look up one word in a thick book. You go to the list at the back, read "page 212" and turn to it. That's quick for one word. Now try it for every word that starts with S. After this page, you can build a list that already holds the answer. And you can say what it costs to keep it up to date.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Weigh read speed against write cost
 
 ## In short
-
-This section states the main trade-off and the index types you'll use.
 
 An index is a **second copy of some of your data, sorted in another way, and updated on every write**. That one sentence holds the whole trade-off. The copy makes some reads cheap.
 
@@ -61,7 +59,7 @@ The month-1 lesson at ShopScale: the "My orders" page used a non-clustered index
 
 ## The production database crisis
 
-A customer's order page keeps spinning, even though the query uses an index.
+Somebody only wants to know where a parcel is.
 
 ### Month 1, Tuesday 11:20: "My orders" is spinning
 
@@ -132,7 +130,11 @@ pie title Where the 1.6 million logical reads went, illustrative
 
 Rahul shows the estimated and actual row counts in the plan. The optimizer **guessed about 1,500 rows** would come out of the Status index seek, not 500,000. For 1,500 rows, 1,500 key lookups is a sensible plan. For 500,000 it is a disaster.
 
-The guess was wrong because of `YEAR(o.OrderDate) = YEAR(SYSUTCDATETIME())`. The database keeps statistics (a histogram, or summary of values) on the `OrderDate` column, not on `YEAR()` of it. So the optimizer cannot use them. It uses a **fixed guess** for how many rows match. The guess was much too low.
+"How can it be so wrong?" asks Amit. "It has statistics on `OrderDate`."
+
+"On the date, yes," says Rahul. "But the query asks for `YEAR()` of the date. Nobody has ever counted that."
+
+Statistics are a histogram, a summary of the values in the plain column. For `YEAR(o.OrderDate)` the optimizer cannot use them, so it takes a **fixed guess** for how many rows match. The guess was much too low.
 
 The other choices the optimizer had looked worse to it:
 
@@ -147,6 +149,10 @@ You write them on the board. You make it clear that the new design had reasonabl
 1. **Wrong composite column order.** The only index with `CustomerId` has it second, after `MerchantId`. An index on `(A, B)` can seek on `A`, or on `A` and `B`, but not on `B` alone. SQL Server has no skip scan (jumping past the first column).
 2. **A non-SARGable predicate.** `YEAR(OrderDate) = ...` hides the column inside a function. The engine cannot seek on it and cannot estimate it. It is also a bug: on 1 January, every order placed on 31 December and not yet delivered disappears from "In progress".
 3. **GUID fragmentation in the non-clustered indexes.** Fixing the clustered key in week 2 did not remove GUIDs from the database. The login system gives `CustomerId` values as random GUIDs. So `IX_Orders_MerchantId_CustomerId` and `UX_Orders_OrderId` still get random inserts, have pages only about 60% full and split all the time. Also, the 500,000 key lookups were random reads across the clustered index. So most of them were not in the Hyperscale compute's cache and went to page servers.
+
+"Three causes," says Vikram. "Which one do we fix first?"
+
+"The date," says Rahul. "That's one line. The index comes after lunch."
 
 ```mermaid
 timeline
@@ -197,8 +203,6 @@ From 1.6 million page reads to **5**. The seek goes straight to this shopper's r
 
 ## Storage engine and core mechanics
 
-This section explains how each kind of index works and what it costs you.
-
 > [!IMPORTANT]
 > A plan that uses an index can still be slow. Check how many key lookups it does.
 
@@ -224,7 +228,7 @@ So it can answer "average page count of books published in 2026" without opening
 
 Sometimes a query needs a column that is not in the leaf row. Then the plan adds a **Key Lookup** (or **RID Lookup** for a heap). For each matching row, it does a separate search of the clustered index from root to leaf, joined with **Nested Loops**.
 
-Each lookup costs as many page reads as the clustered index has levels, usually three or four. The pages are wherever those rows are stored. That is random IO, one row at a time.
+Each lookup costs as many page reads as the clustered index has levels, usually three or four. For example, three rows cost nine to twelve extra reads, and nobody notices. 500,000 rows cost at least 1.5 million. The pages are wherever those rows are stored. That is random IO, one row at a time.
 
 ```mermaid
 flowchart LR
@@ -332,7 +336,7 @@ So an index on `(A, B, C)` can **seek** on:
 - `A`, `B` and `C`;
 - `A` and a **range** on `B`, then check `C` inside that range (a residual filter).
 
-It cannot seek on `B` alone or `C` alone. SQL Server has no skip scan (PostgreSQL 18 added one, explained below).
+It cannot seek on `B` alone or `C` alone. For example, the merchant portal's index starts with `MerchantId`. A shopper has no merchant number, so the engine must read that index from the first page to the last. SQL Server has no skip scan (PostgreSQL 18 added one, explained below).
 
 The practical rule for column order:
 
@@ -457,7 +461,7 @@ CREATE NONCLUSTERED INDEX IX_Orders_AwaitingPacking
     WITH (ONLINE = ON);
 ```
 
-The index has a few thousand rows instead of 31 million. It is tiny and always in memory. An order only costs index updates while it is in the `Paid` state. It replaced the old `(Status, OrderDate)` index. That one held every order ever placed just to find the few that mattered.
+The index has a few thousand rows instead of 31 million. It is tiny and always in memory. An order only costs index updates while it is in the `Paid` state. For example, an order is paid at 10:00 and packed at 10:40. It is in this index for 40 minutes, and then it's gone. This index replaced the old `(Status, OrderDate)` index. That one held every order ever placed just to find the few that mattered.
 
 Filtered indexes have some traps:
 
@@ -476,7 +480,11 @@ CREATE UNIQUE NONCLUSTERED INDEX UX_Orders_ExternalRef
 
 ### Columnstore indexes for analytics
 
-Merchants want a dashboard: sales by day, category and payment method, for the last 13 months. In a row store (data kept row by row), this means reading tens of millions of order lines, with every column of every row, to use only three.
+Merchants want a dashboard: sales by day, category and payment method, for the last 13 months.
+
+"That's three columns," says Ashok. "Why does it take so long?"
+
+"Because a row store keeps whole rows together," says Rahul. "We read tens of millions of order lines, with every column, and use only three."
 
 A **columnstore index** stores each column separately:
 
@@ -500,6 +508,8 @@ flowchart LR
 ```
 
 *A query that needs three columns reads three compressed segments per rowgroup. It skips rowgroups whose date range cannot match.*
+
+For example, a merchant asks for March. One rowgroup has a min of 2 June and a max of 9 June. No row from March can be in there, so the engine doesn't open it.
 
 ```mermaid
 stateDiagram-v2
@@ -668,7 +678,7 @@ erDiagram
 
 ## Boundaries, trade-offs and anti-patterns
 
-More indexes are not always better. Here you learn when to add one and when not to.
+More indexes are not always better.
 
 ### When to use it
 
@@ -705,7 +715,9 @@ More indexes are not always better. Here you learn when to add one and when not 
 
 ## Cross-engine comparison
 
-Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+Vivek finds the row "Default indexing" and is pleased. "In Cosmos DB, every property has an index. I don't have to do anything!"
+
+"Now read the last row," says Nisha.
 
 | Concept | Azure SQL / SQL Server | PostgreSQL (flexible server) | Azure Cosmos DB for NoSQL |
 |---|---|---|---|
@@ -743,7 +755,7 @@ On a busy table where vacuum (cleanup) is behind, `EXPLAIN (ANALYZE)` shows "Hea
 
 A general plan cannot prove that a parameter matches the partial index's condition. For queue-style queries, write the condition as a fixed value.
 
-**Updates cost more index work.** Some updates are not **HOT** updates: they change an indexed column, or the new version does not fit on the same page. Such an update must add a new entry to **every** index on the table, because the new row version has a new address.
+**Updates cost more index work.** Some updates are not **HOT** updates: they change an indexed column, or the new version does not fit on the same page. Such an update must add a new entry to **every** index on the table, because the new row version has a new address. For example, take a table with four indexes. One payout changes an indexed column. That's one new row version and four new index entries.
 
 So each extra index on a busy PostgreSQL table costs more than in SQL Server. Watch `n_tup_hot_upd` compared with `n_tup_upd` in `pg_stat_user_tables`. Leave free space with a lower `fillfactor` on busy tables.
 
@@ -1066,6 +1078,10 @@ logger.LogInformation("Query cost {RU} RU. Index metrics: {Metrics}", page.Reque
 
 ### Production checklist
 
+"All twelve, for every index?" asks Amit.
+
+"Two of them always," says Rahul. "The first and the tenth. What does it bring, and what does it cost?"
+
 - [ ] Every frequent or speed-critical query has an index designed for it: equality, range, sort, then `INCLUDE`.
 - [ ] No production query puts an indexed column inside a function, or compares it with a different data type.
 - [ ] ORM queries on busy paths select named columns, never every column.
@@ -1081,8 +1097,6 @@ logger.LogInformation("Query cost {RU} RU. Index metrics: {Metrics}", page.Reque
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
-
 > **War story:** *The filtered index nobody used.* A team created a perfect filtered index for jobs not yet processed, `WHERE ProcessedAt IS NULL`. The plan never used it. The application sent `WHERE ProcessedAt IS NULL OR ProcessedAt = @retryMarker` through the ORM. The optimizer could not be sure that every row the query might want was in the index. A plain index scan ran every few seconds for months. **Lesson:** after you create a filtered index, check the actual plan of the real query, not of a version you typed by hand.
 
 > **War story:** *Forty suggested indexes.* A contractor (outside worker) was asked to "fix performance". He ran a well-known script that turns missing-index suggestions into `CREATE INDEX` statements. Forty indexes appeared overnight, several of them almost the same, on the busiest table. Reads got a little better. The nightly load ran three hours longer, the log filled twice, and the next failover took far longer than usual. Removing 31 of them brought the load back to normal. The other nine were redesigned by hand. **Lesson:** the DMVs see only the read side. Someone must be responsible for the write side.
@@ -1091,7 +1105,7 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 ## Interview corner
 
-Here you practise explaining this chapter's ideas, as you would in an interview.
+Answer aloud before you read on. If you only say "add an index", the next question will be "and what does it cost?"
 
 **Q1. What is a key lookup, and when is it a problem?**
 

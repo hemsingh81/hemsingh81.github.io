@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why one ALTER TABLE stopped ShopScale's checkout writes for 12 minutes. Which table changes are quick and which rewrite the whole table in SQL Server and PostgreSQL. How schema locks queue. How to rename a column and split a 2-billion-row table safely with expand, dual-write, backfill and contract. Also covers online and resumable index builds, CREATE INDEX CONCURRENTLY, shadow tables, Flyway, Liquibase, EF Core 10 migrations, versioned Cosmos DB documents and feature-flagged deploy order.
 ---
 
-A small change to a table can stop your whole application. The danger is the lock it needs and the rows it must touch. This chapter shows you how to change a schema with no downtime.
+"Migration 20260804_TidyCustomerEmail: running." It is one line in the deploy channel, and nobody looks up from lunch. After this chapter, you can say before a release which lock a change needs and how many rows it touches. And you can change a table of two billion rows while people keep shopping.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Build indexes online
 
 ## In short
-
-This section explains the two hidden dangers in a schema change.
 
 A schema change (a change to the shape of a table) is not dangerous because it is big. It is dangerous because of **two things you cannot see in the migration file** (the script that changes the database):
 
@@ -38,7 +36,7 @@ The fix is a way of working, not a tool. You never change a schema in one step. 
 3. **Backfill.** Copy old rows into the new shape in small batches (groups). Control the speed. Make the job able to stop and continue. Then **verify** (check) the data.
 4. **Contract.** Move reads to the new shape. Stop writing the old one. Wait. Only then delete the old one.
 
-You can release each step on its own, and undo each step on its own. **Every schema version works with both the current and the previous version of the application.** That is the main idea. The rest of this chapter explains the database details that make it safe.
+You can release each step on its own, and undo each step on its own. **Every schema version works with both the current and the previous version of the application.** For example, an old app instance that knows only `Price` still finds a column `Price` the day after the change. That is the main idea. The rest of this chapter explains the database details that make it safe.
 
 Key facts to remember:
 
@@ -81,7 +79,7 @@ Key facts to remember:
 
 ## The production database crisis
 
-A one-line migration blocks writes for minutes. The review explains why.
+Nothing special is planned for this Tuesday, and the graphs of the database look calm. That is the strange part.
 
 ### Month 8, Tuesday 14:05: a one-line migration
 
@@ -211,7 +209,7 @@ pie title Where the 12 minutes went
 
 ## Storage engine and core mechanics
 
-This section explains lock queues and lock levels. Then it walks through expand and contract step by step.
+The lock comes first, because it did the first damage at 14:05. The safe way to change a big table, expand and contract, comes after it.
 
 > [!IMPORTANT]
 > Give every schema change a lock timeout. A short change that waits can block everyone behind it.
@@ -327,6 +325,10 @@ With `SET LOCK_TIMEOUT 3000`, only the first row happens. 18 queries wait for th
 
 **The everyday analogy:** a museum. Visitors wear day badges (Sch-S, ACCESS SHARE) and can all be inside together. The removal team needs the building empty (Sch-M, ACCESS EXCLUSIVE). A cleaner with a floor polisher (SHARE in PostgreSQL) lets visitors look, but not touch anything.
 
+"But our readers take no locks," says Amit. "We have RCSI."
+
+"They take no row locks," says Rahul. "They still wear a day badge. And one visitor with a badge keeps the removal team outside."
+
 **SQL Server and Azure SQL.** For DDL, three table lock types matter:
 
 | Lock | Taken by | Conflicts with |
@@ -350,7 +352,7 @@ With `SET LOCK_TIMEOUT 3000`, only the first row happens. 18 queries wait for th
 
 ### SQL Server and Azure SQL: metadata-only or size-of-data?
 
-**In plain English:** some SQL Server changes only edit the table's description. Others must visit every row. The table below shows which is which, so you can find dangerous ones in review.
+**In plain English:** some SQL Server changes only edit the table's description. Others must visit every row. In a review, you want to see the difference before the shoppers do.
 
 Microsoft's docs call an operation **size-of-data** if its cost grows with the number of rows. ShopScale now keeps the table below in its pull-request (code review) template. For special cases (LOB or large object types, sparse columns, compressed tables, columnstore), "check the current docs".
 
@@ -497,6 +499,8 @@ stateDiagram-v2
 
 At worst, there are fifteen seconds of short pauses, spread over about a minute. Compare that with twelve minutes.
 
+"With fifteen seconds," says Kiran, "I would have finished my sandwich."
+
 > **Boundary check:** the timeout limits how long *each try* blocks others, not the total. A runner that retries forever can still slow checkout all afternoon. Limit the tries, then ask a person.
 
 **Edge cases and exceptions:**
@@ -519,6 +523,10 @@ Inside the engine, `CREATE INDEX ... WITH (ONLINE = ON)` does this:
 1. Takes a **short S lock** at the start (preparation), then lets it go.
 2. Builds the new B+ tree (the index structure) from a consistent snapshot while data changes continue. New writes are also added to the index being built. Some operations use a temporary mapping structure for this.
 3. Takes a **short Sch-M lock** at the end to switch to the new index.
+
+"Online," says Amit. "So it takes no locks?"
+
+"It takes two short ones," says Rahul. "One at the start and one at the end. If a long report runs at that moment, you wait like everybody else."
 
 Costs:
 - Extra space: about the size of the new index, plus sorting space. Sorting uses tempdb (the temporary database) with `SORT_IN_TEMPDB`, or else the user database.
@@ -640,7 +648,7 @@ stateDiagram-v2
 
 *Every step before Contract can be undone with a flag or a new release. Contract cannot be undone. So it comes last, after a soak (a waiting period to watch for problems).*
 
-The analogy is not perfect. Your two schema shapes are written *at the same time* by different app versions. So they can become different from each other. This is the backfill race, explained below.
+But traffic does not change a bridge. Your two schema shapes are written *at the same time* by different app versions. So they can become different from each other. This is the backfill race, explained below.
 
 The rules that make it work:
 
@@ -659,7 +667,7 @@ This is ShopScale's compatibility table (which versions work together) for the `
 | S3: both, `Price` made nullable | Works | Works | Works |
 | S4: `UnitPriceUsd` only | **Breaks** | Breaks | Works |
 
-The table gives the release order clearly:
+Avoid every cell that says "Breaks", and the release order follows:
 - Schema S2 before app N.
 - App N everywhere before the backfill.
 - S3 before app N+1.
@@ -669,7 +677,7 @@ The table gives the release order clearly:
 
 **Edge cases and exceptions:**
 
-- **N-1 data stays in queues and caches.** Messages from app N-1 can wait in a queue for hours after the last N-1 pod has stopped. A consumer on N must still handle the old shape. "Zero N-1 instances" does not mean "zero N-1 data".
+- **N-1 data stays in queues and caches.** Messages from app N-1 can wait in a queue for hours after the last N-1 pod has stopped. For example, an old pod sends an order message at 10:00, and a new pod reads it at 13:00. A consumer on N must still handle the old shape. "Zero N-1 instances" does not mean "zero N-1 data".
 - **Scheduled jobs and other services count as app versions too.** A nightly job that writes `Price` is an N-1 writer until it is updated. Put it in the table.
 - **Rollback can go further back.** If your release process can go back two versions, the schema must also support N-2 until that period ends.
 
@@ -764,7 +772,7 @@ ALTER INDEX PK_OrderLines ON dbo.OrderLines
 
 **In plain English:** the columns only the warehouse needs move to their own table. Then the rows everyone else reads are smaller.
 
-**The everyday analogy:** moving winter coats from the hall cupboard to the loft. You still have them, but they are not in your way every morning. The limit of the analogy: every time you need a coat from the loft, it is a trip (a join, reading two tables together).
+**The everyday analogy:** moving winter coats from the hall cupboard to the loft. You still have them, but they are not in your way every morning. But every time you need a coat from the loft, it is a trip (a join, reading two tables together).
 
 The second change was a **vertical split**: move the fulfilment columns out of `dbo.OrderLines` into their own table. The reason is about disk and memory.
 - Every order line row had a warehouse id, two times and a gift message of up to 500 characters.
@@ -810,7 +818,9 @@ erDiagram
 | Pages for 2 billion rows | about 83 million (about 670 GB) | about 29 million (about 230 GB) |
 | Pages read by a 40-line order-history query, cold | up to 2 | usually 1 |
 
-Checkout's often-used data shrinks by about two thirds, without changing any query plan.
+"What do we win?" asks Ashok. "The gift messages are still there. They only moved."
+
+"Checkout no longer carries them around," you say. "Its often-used data shrinks by about two thirds, without changing any query plan."
 
 The same four steps apply, with details for tables:
 
@@ -993,7 +1003,7 @@ Check the current docs for its options, and which extensions your Azure Database
 
 > **Watch out!** A shadow table doubles the table's storage until the old one is deleted. On Azure SQL, it doubles the log of every write during the sync. Before you start (not at 80% copied), check you have room for maximum size, log speed and tempdb.
 
-> **Boundary check:** the swap is instant, but things tied to the *old* table's internal id do not move. Foreign keys, permissions, triggers and Query Store history stay with the renamed old table. Plan each one, and practise the swap on a restored copy.
+> **Boundary check:** the swap is instant, but things tied to the *old* table's internal id do not move. Foreign keys, permissions, triggers and Query Store history stay with the renamed old table. For example, a report user who could read `dbo.Payouts` yesterday is refused today, because nobody gave the permission on the new table. Plan each one, and practise the swap on a restored copy.
 
 **Edge cases and exceptions:**
 
@@ -1102,20 +1112,28 @@ How ShopScale set it up:
 - **Each step has a check.** The expand step scans the migration for risky commands. The backfill step checks the app versions running. The contract step checks the waiting period and needs approval from Rahul or Nisha.
 - **Remove flags after contract.** A flag left behind becomes a second code path that nobody tests.
 
+"And if something breaks at night?" asks Kiran. "What do I do?"
+
+"If the last step was a flag, turn it off," says Rahul. "If it was a release, roll it back."
+
+"And if it was the `DROP`?"
+
+"Then call me. I'll bring a backup, and a lot of time."
+
 **The everyday analogy:** changing a stage set in a theatre. New scenery comes on behind the curtain first. Actors move to it on a signal (the flag). Old scenery leaves only after the scene is played. Remove the old set first, and the actors walk into an empty stage.
 
 > **Boundary check:** a flag can switch reads instantly. It cannot switch the data. If reads move to `UnitPriceUsd` before the backfill is verified, users see wrong prices. Flags let you undo a risky step. They do not make a wrongly timed step safe.
 
 **Edge cases and exceptions:**
 
-- **Flags are cached.** App Configuration clients refresh every so often. So pods switch over seconds or minutes, not all at once. For a while, some read old and some read new. Both must be correct.
+- **Flags are cached.** App Configuration clients refresh every so often. So pods switch over seconds or minutes, not all at once. For a while, some read old and some read new. For example, a shopper reloads the page and the price now comes from the other column. Both must be correct.
 - **Several services, one table.** If the fraud service also reads `Price`, it needs its own flag or release before the contract. The table has one schema, but its readers release at different times.
 
 > **Try this yourself:** take your team's last three schema changes. For each, draw the compatibility table (schema versions down the side, app versions across). Does any cell say "breaks" for an app version that could have run during the release or a rollback? Then you had a zero-downtime bug that just did not happen.
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when this extra care is worth it, when it is not and what it costs.
+This extra care takes weeks. So first find out where it is worth it.
 
 ### When to use it
 
@@ -1126,6 +1144,10 @@ Here you learn when this extra care is worth it, when it is not and what it cost
 - **Lock timeouts with retries** on every DDL session, in every engine, always.
 
 ### When NOT to use it
+
+"Four releases," says Amit, "to change a list with 20,000 rows?"
+
+"No," says Rahul. "One `ALTER` with a lock timeout, and then we have lunch."
 
 - **Small, rarely used tables.** A 20,000-row reference table can take a direct `ALTER` with a lock timeout. Four releases for a small lookup table is extra ritual, not safety.
 - **Test databases you can rebuild.** If the database is rebuilt from scripts on each test run, expand and contract only slows you down.
@@ -1138,7 +1160,7 @@ Here you learn when this extra care is worth it, when it is not and what it cost
 - **Log volume is the real limit in Azure SQL.** The log speed limit caps any backfill, online rebuild or online `ALTER COLUMN`. On Hyperscale, the log service also feeds page servers (storage servers) and replicas. Plan backfills in days, not hours.
 - **Replica and geo-secondary lag** grows with every batch. A backfill with no speed control silently breaks your RPO (the most data you accept losing). See [databases and messaging DR](#az-bcdr/h-databases-and-messaging-dr-is-a-data-problem-first).
 - **PostgreSQL bloat.** Every backfilled row leaves a dead tuple. Plan for autovacuum, and maybe a later `REPACK (CONCURRENTLY)` or `pg_repack` run.
-- **Dual-write code is temporary complexity.** Two write paths, a flag and a repair job. Remove them by a set date, or they stay for ever.
+- **Dual-write code is temporary complexity.** Two write paths, a flag and a repair job. Remove them by a set date, or they stay for ever. For example, a new developer finds two price columns a year later and must guess which one is right.
 - **Contract cannot be undone.** After the old column is deleted, going back means restoring a backup. Before every contract step, note the timestamp of a point-in-time restore point.
 - **`WITH NOCHECK` constraints are untrusted.** They check new writes, but the optimiser ignores them. So it may not skip unneeded joins and partitions. Make them trusted at a quiet time.
 - **Invalid indexes cost writes and help no reads.** Watch for them.
@@ -1180,7 +1202,7 @@ quadrantChart
 
 ## Cross-engine comparison
 
-Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+Start with the first row. In two of the three engines, one waiting change can hold up every query.
 
 | Concern | Azure SQL / SQL Server | PostgreSQL (flexible server) | Cosmos DB for NoSQL |
 |---|---|---|---|
@@ -1199,6 +1221,10 @@ The three engines fail in different places.
 - **Azure SQL** accepts most "add only" DDL, but waiting hurts. Its main dangers are the lock queue and the log speed limit.
 - **PostgreSQL** has the best online constraint tools of the three (`NOT VALID` and `VALIDATE`). But its `ALTER COLUMN TYPE` is the most dangerous common command in either relational database. Every backfill also creates MVCC bloat.
 - **Cosmos DB** has no locks to queue on. So the schema change moves fully into the app: versioned reads, safe-to-repeat upgrades and an RU budget.
+
+"So I have no `ALTER` and no problem," says Vivek.
+
+"You have the same problem in your code," says Nisha. "Somewhere an old cart still says `price`."
 
 In all three, the release order and compatibility table are the same.
 
@@ -1532,7 +1558,7 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 ## Interview corner
 
-Here you practise explaining this chapter's ideas, as you would in an interview.
+Say your own answer aloud first. Then compare it with the one below.
 
 **Q1. An `ALTER TABLE ADD COLUMN` that should take milliseconds froze a production table for five minutes. What happened?**
 

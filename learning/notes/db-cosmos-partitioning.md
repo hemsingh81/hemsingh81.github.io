@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: ShopScale modelled a Cosmos DB container set like twelve relational tables. It cost $25,000 a month and still returned 429s at 18% average usage. Learn what a Request Unit measures, how logical and physical partitions divide storage and throughput, how to choose, synthesise, nest and change a partition key, and how to find hot partitions with Normalized RU Consumption and KQL over diagnostic logs.
 ---
 
-In Cosmos DB, one choice decides both speed and cost: the partition key. It controls where your data lives. This chapter shows you how to choose it and how you pay for each operation.
+How can something that is almost empty be full? It sounds like a riddle for children. But one Friday evening, a database gave exactly this answer to ShopScale's shoppers.
+
+After this chapter, you can solve the riddle. You can choose where Cosmos DB puts your data, and you can say what a request costs before the bill arrives.
 
 ## Learning objectives
 
@@ -18,8 +20,6 @@ After reading this page, you'll be able to:
 - Choose a throughput mode
 
 ## In short
-
-This section gives you the two ideas the whole chapter rests on.
 
 Cosmos DB is not a relational database with JSON added to it. It is a **distributed hash table with a very good query engine on top**. A hash turns a value into a number, and that number decides where data lives.
 
@@ -63,7 +63,7 @@ By the end of this chapter, you will understand ShopScale's problem. It paid **$
 
 ## The production database crisis
 
-Requests are refused while average use looks low, and the bill is high.
+Until 19:39, it's a very good evening.
 
 ### Month 6, Friday 19:40: the flash sale that half-worked
 
@@ -83,9 +83,9 @@ The portal is not broken. The data model is.
 
 **Vivek**, lead of the catalogue and cart team, joins the call. Vivek built the catalogue and cart model eight months earlier. ShopScale's architecture review had said "use Cosmos DB for the catalogue and carts, it scales".
 
-She had used SQL Server for years. So she did what a good relational designer does. She normalised (split data into many tables with no copies).
+He had used SQL Server for years. So he did what a good relational designer does. He normalised (split data into many tables with no copies).
 
-Her team's model has **twelve containers**, one per entity (kind of thing), exactly like twelve tables:
+His team's model has **twelve containers**, one per entity (kind of thing), exactly like twelve tables:
 
 | Container | What it holds | Partition key |
 |---|---|---|
@@ -180,7 +180,7 @@ Vikram turns to you. You are ShopScale's new principal (most senior) database ar
 
 "Vivek's model is not wrong for SQL Server," he says. "Tell me why it is wrong for Cosmos DB, and what it should look like. I want the 429s gone before the next sale, and the bill cut in half. And please, no more calls at 3 a.m."
 
-> **Watch out!** Vivek did not make a careless mistake. She used good relational methods on a database where costs work the opposite way. The review said "use Cosmos DB", and nobody said "and design the data differently". The process allowed it. There was no design review for partition keys and no RU budget per page. The default indexing and throughput settings hid the cost until it was large.
+> **Watch out!** Vivek did not make a careless mistake. He used good relational methods on a database where costs work the opposite way. The review said "use Cosmos DB", and nobody said "and design the data differently". The process allowed it. There was no design review for partition keys and no RU budget per page. The default indexing and throughput settings hid the cost until it was large.
 
 ### The timeline of the crisis
 
@@ -207,11 +207,15 @@ You spend a week with Vivek's team, Rahul and Kiran. Your findings fit on one pa
 5. **Default indexing on large documents.** Every property of every item was indexed. This included long marketing text that nobody searched. (Chapter 8 covers this in detail.)
 6. **Nobody could see a hot partition.** Alerts watched total RU/s and the 429 count, not the usage of each partition.
 
-The rest of this chapter explains how each finding works. Then it rebuilds the model.
+Vivek reads the page twice. "So I can't just add a zero to the RU/s?"
+
+"You can," you say. "Ashok pays for the zero, and merchant 40017 gets nothing from it."
+
+The rest of this chapter explains why, finding by finding. Then it rebuilds the model.
 
 ## Storage engine and core mechanics
 
-This section explains Request Units and partitions, then key design and ways to handle peaks.
+"We paid for 60,000 RU/s and got 11,000," Vivek says. "Where was the rest?" To answer him, you need to know what an RU is and where it lives.
 
 > [!IMPORTANT]
 > Throughput is shared across physical partitions. One hot partition can be throttled while the average looks low.
@@ -234,7 +238,7 @@ Ask for "every red parcel", and the clerk must open every locker.
 
 Everything in this chapter follows from this picture.
 
-The picture is not perfect. Real clerks can help a busy clerk. Physical partitions cannot lend throughput to each other. When a row of lockers is full, Cosmos DB moves whole lockers to a new row, never half a locker.
+But real clerks can help a busy clerk. Physical partitions cannot lend throughput to each other. When a row of lockers is full, Cosmos DB moves whole lockers to a new row, never half a locker.
 
 ### What a Request Unit is
 
@@ -244,7 +248,7 @@ Microsoft's documented baseline is that a **point read of a 1 KB item costs abou
 
 Think of a taxi meter. You do not pay separately for the engine, the fuel and the driver. The meter combines distance and time into one price. A short ride on an empty road is cheap. A long ride in traffic costs more. RUs are the meter for database work.
 
-The picture is not perfect. A taxi meter keeps running, however long the trip is. The RU meter has a limit per second, per partition. When a partition has used its budget for this second, the next request is rejected with a 429. It is not simply charged more.
+But a taxi meter keeps running, however long the trip is. The RU meter has a limit per second, per partition. When a partition has used its budget for this second, the next request is rejected with a 429. It is not simply charged more.
 
 What changes the cost:
 
@@ -261,7 +265,7 @@ What changes the cost:
 
 RUs have two special features:
 
-- **They are deterministic (predictable).** The same operation on the same item, with the same indexing policy, costs the same RUs every time. So you can measure costs in a test and plan a budget. Every SDK response shows the charge in the `x-ms-request-charge` header. In the .NET SDK it is `response.RequestCharge`.
+- **They are deterministic (predictable).** The same operation on the same item, with the same indexing policy, costs the same RUs every time. So you can measure costs in a test and plan a budget. For example, a cart read that costs 3 RU in the test also costs 3 RU during the sale. Every SDK response shows the charge in the `x-ms-request-charge` header. In the .NET SDK it is `response.RequestCharge`.
 - **They are counted per second, per partition.** You do not buy "a million RUs a month". You buy **RU/s**, a rate. Cosmos DB applies it to each physical partition, every second. Sometimes the requests on one physical partition need more than its share in that second. Then the extra requests get **HTTP 429**, with a `x-ms-retry-after-ms` value that says how long to wait.
 
 ```mermaid
@@ -346,11 +350,17 @@ Logical partitions matter because Cosmos DB keeps their data together and runs t
 
 - **Storage limit: 20 GB per logical partition.** You cannot split one logical partition across physical partitions. When it reaches 20 GB, writes to that key value fail.
 - **Throughput limit: in practice 10,000 RU/s per logical partition.** A logical partition lives on exactly one physical partition, and that partition serves at most 10,000 RU/s.
-- **Transactions work only inside one logical partition.** Stored procedures, triggers and `TransactionalBatch` give ACID (safe, all-or-nothing) changes across items. But the items must have the same partition key value.
+- **Transactions work only inside one logical partition.** Stored procedures, triggers and `TransactionalBatch` give ACID (safe, all-or-nothing) changes across items. But the items must have the same partition key value. For example, with `/userId` as the key, one shopper's cart and saved items can change together. Two shoppers' carts cannot.
 - **Unique keys work only inside one logical partition.** A unique key rule on `/email` makes it unique *inside* one partition key value, not in the whole container.
 - **`id` is unique only inside a logical partition.** Two items in different logical partitions can have the same `id`. The real identity of an item is the pair `(partition key, id)`.
 
-> **Watch out!** The last point surprises relational developers. If you look for an item by `id` alone, Cosmos DB does not know which partition to visit. So it asks all of them. It may also find more than one item. The pair is the primary key.
+**Vivek:** "But our `id` is unique. Why must I give the key as well?"
+
+**You:** "Unique where? Only inside one logical partition. If you give only the `id`, Cosmos DB does not know which partition to visit. So it asks all of them."
+
+**Vivek:** "And it may come back with two items."
+
+**You:** "Yes. The pair is the primary key."
 
 #### Worked example: how long until merchant 40017's sessions are full?
 
@@ -377,7 +387,7 @@ A **physical partition** is the part that really runs. It is a replica set (a gr
 
 The documented design has four at the time of writing; check the current docs. You never create or name physical partitions. Cosmos DB manages them.
 
-**In plain English:** physical partitions are the real servers behind a container. Cosmos DB decides how many there are. It puts groups of key values on each one. It gives each one an equal part of the RU/s you bought.
+**In plain English:** physical partitions are the real servers behind a container. Cosmos DB decides how many there are. It puts groups of key values on each one. It gives each one an equal part of the RU/s you bought. For example, 60,000 RU/s on six partitions is 10,000 for each. The quiet ones get as much as the busy one.
 
 The fixed limits from Microsoft's partitioning page:
 
@@ -420,7 +430,7 @@ flowchart TB
 
 #### Worked example: the hangover from raising RU/s
 
-This example shows the bad effect that stays after raising RU/s. In an earlier incident, someone raised `carts` from 60,000 to 120,000 RU/s. Cosmos DB split the six physical partitions into twelve, so each could serve its new share. A week later, the RU/s went back to 60,000 to save money. The twelve partitions stayed.
+In an earlier incident, someone raised `carts` from 60,000 to 120,000 RU/s. Cosmos DB split the six physical partitions into twelve, so each could serve its new share. A week later, the RU/s went back to 60,000 to save money. The twelve partitions stayed.
 
 | | Before the incident | During | After lowering |
 |---|---|---|---|
@@ -449,7 +459,7 @@ Lowering the RU/s cut the limit for every busy key in half. So raising RU/s to f
 
 **In plain English:** Cosmos DB uses a hash to turn the partition key value into a number. Every physical partition owns a range of these numbers. The SDK keeps a map of the ranges, so it can go straight to the right server.
 
-**The everyday picture:** a post sorting office. The postcode (the key) decides the sorting shelf, and the shelf decides the van. Nobody reads the letter. The picture is not perfect. Postcodes follow geography, so neighbours stay together. A hash mixes keys on purpose: `40017` and `40018` can go anywhere.
+**The everyday picture:** a post sorting office. The postcode (the key) decides the sorting shelf, and the shelf decides the van. Nobody reads the letter. But postcodes follow geography, so neighbours stay together. A hash mixes keys on purpose: `40017` and `40018` can go anywhere.
 
 When you write an item, Cosmos DB:
 
@@ -497,7 +507,7 @@ A good partition key passes three tests. Write them on the whiteboard before eve
 
 **In plain English:** a good key has many different values. No single value gets a big share of the work or grows without limit. And your busiest requests already know the value.
 
-1. **High cardinality.** There must be many different values: at least thousands, ideally millions. Few values means few logical partitions. Then you have a fixed limit of `values × 10,000 RU/s` and `values × 20 GB`, and uneven packing onto physical partitions.
+1. **High cardinality.** There must be many different values: at least thousands, ideally millions. Few values means few logical partitions. Then you have a fixed limit of `values × 10,000 RU/s` and `values × 20 GB`, and uneven packing onto physical partitions. For example, `/country` with three countries stops at 30,000 RU/s, whatever you pay.
 2. **Even spread of writes and storage.** No single value should get a large share of the writes in any one second. No single value should keep growing towards 20 GB. Many values are not enough. With a million users, the key is still uneven if one "user" is a bot doing 40% of the writes.
 3. **The busiest queries include it.** Some requests run most often, or must be fast. They should include the partition key, so they become point reads or single-partition queries. Rare admin and report queries may go to all partitions. The checkout requests may not.
 
@@ -509,7 +519,7 @@ Think about filing post in a big office. If you file by **department** (few valu
 
 Filing by **person** is usually right. There are many people, nobody gets most of the post, and everyone asks for "my post".
 
-The picture is not perfect. In an office, a very busy person gets a shelf as big as they need. In Cosmos DB, the busiest value has the same 20 GB and 10,000 RU/s limit as every other value.
+But in an office, a very busy person gets a shelf as big as they need. In Cosmos DB, the busiest value has the same 20 GB and 10,000 RU/s limit as every other value.
 
 #### Worked example: scoring two keys with one day of writes
 
@@ -573,9 +583,9 @@ quadrantChart
 
 **In plain English:** some queries do not say which partition key value they want. Cosmos DB sends such a query to every physical partition. Each partition charges for looking, even if it has nothing to return.
 
-**The everyday picture:** looking for a lost child in a shopping centre by asking every shop. Most shops say "not here", but each one had to stop work to check. The picture is not perfect.
+**The everyday picture:** looking for a lost child in a shopping centre by asking every shop. Most shops say "not here", but each one had to stop work to check.
 
-A shopping centre does not grow every month. Your container does, so the same question costs more as your business grows.
+A shopping centre does not grow every month. But your container does, so the same question costs more as your business grows.
 
 ShopScale's busiest request was `SELECT * FROM c WHERE c.userId = @userId AND c.status = 'open'`. It failed test 3. With `/merchantId` as the key, it could not name a partition. **The cost of cross-partition queries grows with the container, not with the result.** As `carts` grows from 6 to 50 partitions, the same one-cart query gets slower and more expensive.
 
@@ -635,9 +645,9 @@ It is not fine for anything on a page view, any request at checkout, or anything
 
 ### Synthetic partition keys
 
-**The everyday picture:** a busy post office opens more counters and puts up signs: "Surnames A to F here, G to M there". The customers are the same, but the queue is split. The picture is not perfect.
+**The everyday picture:** a busy post office opens more counters and puts up signs: "Surnames A to F here, G to M there". The customers are the same, but the queue is split.
 
-If you want "everyone in the queue", you must now visit every counter. That is the read cost of a bucketed key.
+But if you want "everyone in the queue", you must now visit every counter. That is the read cost of a bucketed key.
 
 Sometimes no single property passes all three tests. Then you **build** a key: a property that exists only to be the partition key. Cosmos DB does not care what it means. It hashes any string you give it. People usually call it `/pk` (or `/partitionKey`), so nobody thinks it is business data.
 
@@ -712,7 +722,7 @@ It is like a library that organises books by **floor, then aisle, then shelf**. 
 
 And floor 3 can be as big as it needs to be, because the limit is on a shelf, not a floor.
 
-The picture is not perfect. In a library you can walk to "shelf 7 on every floor". A query with only the second level (`userId` without `tenantId`) cannot use the hierarchy. It goes to all partitions, like any query with no key.
+But in a library you can walk to "shelf 7 on every floor". A query with only the second level (`userId` without `tenantId`) cannot use the hierarchy. It goes to all partitions, like any query with no key.
 
 ShopScale's new `carts` container uses `/tenantId` then `/userId`. At ShopScale, a **tenant** is a shop front. The main ShopScale marketplace is one tenant.
 
@@ -765,7 +775,7 @@ A synthetic key cannot give you the middle row. The last row is why the support 
 
 **The everyday picture:** re-organising a whole paper archive from "by department" to "by client" while the office stays open. A moving company can carry the boxes. But only you can update every form that says "ask Sales for the file".
 
-The picture is not perfect. An archive gets no new letters during the move. A container does. That is why the copy needs a catch-up step.
+But an archive can stop the post during the move. A container gets new writes all the time. That is why the copy needs a catch-up step.
 
 For years, the only answer to "we chose the wrong partition key" was "create a new container and move the data yourself". **Changing partition keys is now GA** (announced 2026-06-02). This makes life much easier, but read what it really does.
 
@@ -809,9 +819,9 @@ You can buy throughput in three ways. They differ in how you pay and in what hap
 
 **The everyday picture:** office space and coffee. Manual is an office with fixed rent. Autoscale is a serviced office that bills for the most desks you used in each hour.
 
-Serverless is a café table where you pay for each coffee. The picture is not perfect. No mode changes how many people fit at one desk.
+Serverless is a café table where you pay for each coffee. But no mode changes how many people fit at one desk. That is the limit per partition, and it is the same in every mode.
 
-That is the limit per partition, and it is the same in every mode.
+Look at the hour, too. For example, an autoscale container reaches its maximum for one minute, at 19:31. Then the whole hour is billed at that maximum.
 
 | Mode | How it works | Good for | Watch out for |
 |---|---|---|---|
@@ -858,7 +868,7 @@ Autoscale costs more per RU/s than manual (check the current price list), so the
 
 **Burst capacity** (GA 2023-05-23) helps a physical partition that has used less than its share. It saves some of the unused capacity and uses it later, for a short time, above its share. It is like a phone plan that keeps unused minutes, but only for a few minutes.
 
-The picture is not perfect. A phone plan promises the saved minutes. Burst capacity depends on spare capacity on the servers, so it may not be there when you need it.
+But a phone plan promises the saved minutes. Burst capacity depends on spare capacity on the servers, so it may not be there when you need it.
 
 What the facts say:
 
@@ -866,9 +876,13 @@ What the facts say:
 - There's **no charge** for it.
 - It is **not guaranteed**. It depends on spare capacity, so you cannot plan around it.
 
-Microsoft's docs say how much a partition can save and how fast it can use it. Check the current docs for those numbers, and do not design around them. Burst capacity handles a five-second spike at the start of a flash sale.
+Microsoft's docs say how much a partition can save and how fast it can use it. Check the current docs for those numbers, and do not design around them.
 
-It does nothing for a two-hour sale on one logical partition. It can never push one logical partition above what its physical partition can serve.
+**Ashok:** "No charge? Then let's run the whole sale on it."
+
+**You:** "It handles a five-second spike at the start of a flash sale. Our sale took two hours, on one logical partition. For that, it does nothing."
+
+Burst capacity can never push one logical partition above what its physical partition can serve.
 
 > **Boundary check:** burst capacity is for spikes of a few seconds, on partitions that were quiet just before. A partition that is busy all evening has nothing saved, so it gets no burst at all.
 
@@ -878,7 +892,7 @@ It does nothing for a two-hour sale on one logical partition. It can never push 
 
 Think of a hospital emergency desk. When the waiting room is full, a person with a small wrist injury waits, so the ambulance patient does not.
 
-The picture is not perfect. The desk does not send the wrist patient home. Low-priority requests get 429s and must try again later. So a background job needs backoff (wait longer between retries) and a deadline. Without them, it may get nothing for the whole sale.
+But the desk does not send the wrist patient home. Low-priority requests get 429s and must try again later. So a background job needs backoff (wait longer between retries) and a deadline. Without them, it may get nothing for the whole sale.
 
 At ShopScale, the clear low-priority work is:
 
@@ -889,7 +903,11 @@ At ShopScale, the clear low-priority work is:
 
 High-priority work is anything a shopper is waiting for: cart reads and writes, the product page and checkout. With priorities set, a price-update job that runs during a flash sale gets 429s and waits. It does not take RUs from shoppers.
 
-Priority **decides who goes first when RUs are short. It does not add capacity.** If high-priority traffic alone is above a partition's share, it still gets 429s.
+**Vikram:** "Then mark everything as high. All our work is important."
+
+**You:** "Then nobody waits for anybody, and we're back at the start. Priority **decides who goes first when RUs are short. It does not add capacity.**"
+
+If high-priority traffic alone is above a partition's share, it still gets 429s.
 
 #### Worked example: the re-pricing job meets the sale
 
@@ -909,6 +927,8 @@ Without priority, both would have received 429s, and shoppers would have noticed
 - **Priority works only inside a partition.** A low-priority job on a quiet partition runs at full speed. Only requests competing for the **same** partition are ordered.
 
 ### Putting the burst levers in order
+
+Start with the first question, not with the RU/s. On ShopScale's Friday, the answer was no: one key was hot.
 
 ```mermaid
 flowchart TD
@@ -1027,9 +1047,13 @@ gantt
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when Cosmos DB and each technique fit, when they don't and the hard limits.
+Some of these limits cannot be moved with money. So read them before you promise anything.
 
 ### When to use it
+
+"So did we choose the wrong database?" Ashok asks.
+
+"Not for carts," you say. "We only filed them under the wrong name."
 
 Cosmos DB for NoSQL, with good partitioning, is an excellent choice when:
 
@@ -1046,7 +1070,7 @@ Use something else, or put Cosmos DB next to something else, when:
 
 - **You need free-form relational queries and joins across entities.** Reports, finance and "look at the data any way" belong in Azure SQL, PostgreSQL or an analytics store. For this reason, ShopScale keeps orders and checkout in Azure SQL Database, and the ledger (money records) in PostgreSQL.
 - **You need one ACID transaction across different partition keys.** Cosmos DB transactions stop at the logical partition. Moving money between two accounts with different keys needs a saga (a chain of steps with undo actions) or a different database.
-- **Your busiest requests cannot name a key.** If the main query is "find items matching these five optional filters", every request goes to all partitions. Use a search index, or change how you read the data.
+- **Your busiest requests cannot name a key.** If the main query is "find items matching these five optional filters", every request goes to all partitions. For example: headphones, blue, in stock, four stars, with fast delivery. Use a search index, or change how you read the data.
 - **One key value is naturally huge and naturally busy**, and you cannot split it into buckets or add a level. A single global counter is the classic example.
 - **Data is small and traffic is low.** A few GB with little traffic is often simpler and cheaper in Azure SQL or PostgreSQL. The exception is when you need copies around the world.
 
@@ -1107,7 +1131,9 @@ quadrantChart
 
 ## Cross-engine comparison
 
-Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+"Would SQL Server have had this problem too?" Vivek asks.
+
+"A hot spot, yes," Rahul says. "But not a fixed limit for each partition."
 
 Every database in ShopScale's systems splits data in some way. They differ in three things: who chooses the key, what a partition costs, and what happens when one gets busy.
 
@@ -1126,9 +1152,9 @@ Every database in ShopScale's systems splits data in some way. They differ in th
 | **Transactions** | Full ACID across any tables in the database | Full ACID. Transactions across servers in Citus have some limits. | ACID inside one logical partition only |
 | **Changing the key** | Rebuild the table on a new partition scheme. Online options differ. | Create the partitions again or move the data. Citus can rebalance shards while online. | Managed partition key change (GA), still a copy |
 
-The main difference is in the basic idea. In Azure SQL and PostgreSQL, partitioning is an **extra improvement** on a table that already works. A bad partition plan makes some queries slower.
+The main difference is in the basic idea. In Azure SQL and PostgreSQL, partitioning is an **extra improvement** on a table that already works. A bad partition plan makes some queries slower. For example, a report takes longer than it should.
 
-In Cosmos DB, partitioning **is the design of the system**. A bad partition key limits your throughput and storage and multiplies your bill. No index can fix it.
+In Cosmos DB, partitioning **is the design of the system**. A bad partition key limits your throughput and storage and multiplies your bill. For example, a third of one merchant's carts failed. No index can fix it.
 
 To compare, here is "split the cart table by user" in each database. In Azure SQL, you would normally not partition a cart table at all. An index on `UserId` is enough for one server. If you did partition it, you would use hash buckets with a range scheme:
 
@@ -1455,13 +1481,17 @@ The query text is hidden by default. Check the current docs to see if and how yo
 
 ### 9. Metrics: Normalized RU Consumption per partition
 
-The **Normalized RU Consumption** metric would have shown the month 6 problem an hour earlier. For each minute, it gives the highest percentage of provisioned RU/s used by any partition key range (or by the one you split on). 100% means at least one partition used its whole share in at least one second of that minute.
+The **Normalized RU Consumption** metric would have shown the month 6 problem half an hour earlier, at the first 429. For each minute, it gives the highest percentage of provisioned RU/s used by any partition key range (or by the one you split on). 100% means at least one partition used its whole share in at least one second of that minute.
 
 How to read it:
 
 - **The container chart is near 100%. Split by `PartitionKeyRangeId`, one line is at 100% and the rest are low:** a hot partition. Fix the key.
 - **All ranges are high together:** you really need more throughput. Autoscale or raise RU/s.
 - **Short jumps to 100% with few 429s:** normal for a busy autoscale container. The SDK handles the few rejections.
+
+**Kiran:** "So 100% isn't always bad?"
+
+**You:** "Not for a second or two. But one line at 100% for 40 minutes, and the others at 20%? Then don't wait for the next shift."
 
 An alert for ranges that stay hot. This only shows the shape; check the current docs for metric and dimension names:
 
@@ -1527,6 +1557,8 @@ Run it with items of real production size and the real indexing policy. Multiply
 
 ### Production checklist
 
+"Which line would have saved that Friday?" Kiran asks. The first one. Nobody had tested the key with real traffic.
+
 - [ ] Every container's partition key passes the three tests for its **busiest** requests, proven with real traffic.
 - [ ] The biggest value of every key is expected to stay well under **20 GB** for three years. If not, the key has a bucket or a second level.
 - [ ] No single key value is expected to need more than a small part of **10,000 RU/s** at peak.
@@ -1543,7 +1575,7 @@ Run it with items of real production size and the real indexing policy. Multiply
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+The first story is ShopScale's own. The other two happened elsewhere. Each one ends with a lesson you can reuse.
 
 > **War story:** *The 18% that was 100%.* This is ShopScale's month 6, and it is the most common Cosmos DB incident. The container average said 18%. One partition key range said 100%. The team's first idea was to double RU/s. That would have doubled the bill and fixed nothing, because merchant 40017's logical partition was already at its physical partition's limit. **Lesson:** before you raise RU/s for 429s, split Normalized RU Consumption by partition key range. If one line is stuck high and the others are quiet, the problem is the key.
 
@@ -1553,7 +1585,9 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 ## Interview corner
 
-Here you practise explaining this chapter's ideas, as you would in an interview.
+Cover each answer and say your own aloud first.
+
+"I'd like to hear one question back," Rahul says. "Somebody tells you 18% and 429s. If you ask 'which partition?', I'm already happy."
 
 **Q1. A Cosmos DB container is provisioned at 60,000 RU/s and shows 18% average use, but the app gets 429s. What's happening and what do you do?**
 

@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: One page to keep open in design reviews, incidents and interviews. It has database speed figures, page and partition sizes, help to choose indexes and joins, isolation levels on Azure SQL, PostgreSQL and Cosmos DB, vacuum settings, a partition key checklist, consistency levels, expand and contract, a diagnostics list and simple rules.
 ---
 
-This page is for quick database decisions. It puts latency numbers, size limits and choosers in one place. Each section links to the chapter that explains why.
+The checkout is slow, and somebody writes "just add an index" in the chat. It sounds good, and everybody is in a hurry. But nobody has looked yet.
+
+This page is for that minute. Here you can check an idea against numbers, limits and choosers before you touch production.
 
 ## Learning objectives
 
@@ -19,7 +21,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-ShopScale's engineers keep this page open. It does not teach. The chapters teach. This page helps you **decide**:
+ShopScale's engineers keep this page open. The chapters teach. This page helps you **decide**:
 
 - which index and which join;
 - which isolation level and which vacuum setting;
@@ -30,9 +32,9 @@ Every section links to the chapter that explains why.
 
 Three things on this page settle most arguments:
 
-1. **The latency (waiting time) ladder.** Memory is about a thousand times faster than local flash (SSD disk). A remote page or a second region is slower again. Most tuning means moving work to a faster step.
+1. **The latency (waiting time) ladder.** Memory is about a hundred times faster than local flash (SSD disk). A remote page or a second region is slower again. Most tuning means moving work to a faster step.
 2. **The size facts.** 8 KB pages, 64 KB extents, 20 GB logical partitions, 10,000 RU/s per physical partition. Almost every limit you will hit is one of these numbers multiplied.
-3. **The rules of thumb.** Forty simple sentences that ShopScale now repeats in design reviews.
+3. **The rules of thumb.** Forty-two simple sentences that ShopScale now repeats in design reviews.
 
 Numbers marked "illustrative" show only the rough size, to help you think. They are not measurements of your system. Engine defaults are the community or product defaults at the time of writing. Azure managed services can set different values, and limits change. Check the current docs before you size or tune anything.
 
@@ -56,7 +58,7 @@ Numbers marked "illustrative" show only the rough size, to help you think. They 
 
 ## Latency numbers, order of magnitude
 
-These rough numbers help you decide whether a wait is normal.
+Is this wait normal? For example, 100 milliseconds is normal for a trip to another region. For a page that is already in memory, something is wrong.
 
 > [!NOTE]
 > The values are illustrative. Your hardware, tier and region will change them.
@@ -94,9 +96,7 @@ flowchart TB
 
 ## Page, extent and partition size facts
 
-Most hard limits come from these sizes.
-
-Every limit is made from these numbers. Values with an asterisk (*) are not in this track's checked fact list. They are old engine defaults and documented limits, but check the current docs for your version.
+Almost every limit is made from these numbers. For example, eight pages of 8 KB make one extent of 64 KB. Values with an asterisk (*) are not in this track's checked fact list. They are old engine defaults and documented limits, but check the current docs for your version.
 
 ### SQL Server and Azure SQL
 
@@ -176,8 +176,6 @@ flowchart LR
 
 ## Choosing an Azure SQL deployment option
 
-This section helps you choose how to buy and host Azure SQL.
-
 Microsoft recommends the vCore way of buying over DTU. DTU mixes CPU, memory and IO into one number, so it is hard to see which one you are short of. With vCore you choose:
 
 - the number of cores;
@@ -226,8 +224,6 @@ Hyperscale in short:
 That is why changing compute size is fast, and why a named replica does not copy the data. More detail is in [Chapter 1](#db-storage-internals) and [Chapter 10](#db-cloud-migrations). The AZ-305 view is on the [AZ-305 cheat sheet](#az-cheatsheet/h-data).
 
 ## Index chooser
-
-Start with the query, then choose the smallest index that serves it.
 
 Start from the query, never from the table. First write down:
 
@@ -284,7 +280,9 @@ flowchart TB
 
 ## Join operator chooser
 
-This table explains which join suits which data, and what a surprise join means.
+"Nobody changed the code, and today the plan has a hash join," Amit says. "Can I force the old one?"
+
+"First compare the guessed rows with the real rows," Rahul says.
 
 The optimiser (the part that plans a query) chooses the join. You choose the indexes and statistics that help it choose well. When a plan surprises you, the join type is usually the first sign of a wrong guess about the number of rows. The full explanation is in [Chapter 3](#db-execution-plans).
 
@@ -322,9 +320,7 @@ flowchart TB
 
 ## Isolation level matrix across the three engines
 
-Compare what each engine lets one transaction see of another.
-
-Isolation decides what one transaction can see of another. It is not the same as replica consistency (how fresh copies are). The System Design track explains the difference in [Isolation levels are not consistency models](#sd-consistency/h-isolation-levels-are-not-consistency-models). The full explanation is in [Chapter 4](#db-concurrency) and [Chapter 5](#db-postgres-mvcc).
+Isolation decides what one transaction can see of another. For example, may a report count an order that is not saved yet? It is not the same as replica consistency (how fresh copies are). The System Design track explains the difference in [Isolation levels are not consistency models](#sd-consistency/h-isolation-levels-are-not-consistency-models). The full explanation is in [Chapter 4](#db-concurrency) and [Chapter 5](#db-postgres-mvcc).
 
 The errors (anomalies) in the table below mean:
 
@@ -385,7 +381,7 @@ sequenceDiagram
 
 ## PostgreSQL vacuum knobs
 
-These settings control how PostgreSQL cleans up old row versions.
+"Autovacuum was on the whole time," Nisha says. "The question is when it starts."
 
 In PostgreSQL, every `UPDATE` writes a new copy (version) of the row. The old one stays behind as a "dead tuple". `DELETE` also leaves dead tuples.
 
@@ -464,8 +460,6 @@ The "lock" column shows what gets blocked while the tool runs. `ACCESS EXCLUSIVE
 
 ## Cosmos DB partition key checklist and RU rules of thumb
 
-Use this list before you choose a partition key.
-
 > [!IMPORTANT]
 > Changing a partition key later moves your data. Treat it as a migration.
 
@@ -536,9 +530,7 @@ pie showData
 
 ## Consistency level table
 
-Cosmos DB offers five levels of freshness. Session is the default.
-
-Cosmos DB has five consistency levels (how fresh a read must be), from strongest to weakest. Session is the default. For the theory, CAP and PACELC, see [Cosmos DB's five consistency levels](#sd-consistency/h-cosmos-db-s-five-consistency-levels) and [PACELC: the trade-off you pay every single day](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day) on the System Design track.
+Cosmos DB has five consistency levels (how fresh a read must be), from strongest to weakest. Session is the default. For example, a shopper must see their own cart at once, but a review count may be a little old. For the theory, CAP and PACELC, see [Cosmos DB's five consistency levels](#sd-consistency/h-cosmos-db-s-five-consistency-levels) and [PACELC: the trade-off you pay every single day](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day) on the System Design track.
 
 ShopScale's argument about the missing cart update is in [Chapter 8](#db-cosmos-modeling).
 
@@ -575,11 +567,9 @@ flowchart TB
 
 ## Expand and contract, step by step
 
-These steps change a table without breaking running code.
-
 A schema is the shape of your tables. Never change it in a way that breaks the code that is running now. Instead:
 
-- make every change work with both old and new code;
+- make every change work with both old and new code (for example, `Price` and `UnitPriceUsd` live side by side for a while);
 - release the code change and the schema change separately;
 - remove the old shape only when nothing uses it.
 
@@ -641,8 +631,6 @@ gantt
 
 ## Migration tooling status
 
-Tools changed in 2026, so plan your steps without depending on one tool.
-
 The tools for database migration (moving) changed in 2026. Write your runbooks (step-by-step guides) without depending on one tool. The steps are: assess, convert the schema, first data load, CDC or replication, check, switch over, roll back. When you name a tool, say that it may have changed. Full detail is in [Chapter 10](#db-cloud-migrations).
 
 | Tool or path | Status | What to do instead |
@@ -653,8 +641,6 @@ The tools for database migration (moving) changed in 2026. Write your runbooks (
 | Change data capture | Built into the engines: SQL Server CDC and change tracking, PostgreSQL logical replication, the Cosmos DB change feed | The base for copying changes in any move with almost no downtime. See [Messaging · CDC options on Azure](#messaging-outbox/h-change-data-capture-options-on-azure). |
 
 ## Diagnostics quick reference
-
-Find out what the database is waiting for before you change anything.
 
 Find the wait (what the database is waiting for) before you change anything. ShopScale's runbooks use this order:
 
@@ -706,6 +692,10 @@ ORDER BY wait_time_ms DESC;
 ```
 
 ### Wait types and what they usually mean
+
+"It says `LCK`. Which index do I need?" Amit asks.
+
+"None," Rahul says. "Somebody is in front of you. Find the first session in the queue."
 
 | Wait | Usually means | First thing to check |
 |---|---|---|
@@ -780,7 +770,7 @@ These queries are the starting point. The [Observability and SRE track](#sre-sto
 
 ## Rules of thumb
 
-Short sentences to remember in a design review.
+Read one group before your next design review, not all of them.
 
 **Storage and memory**
 

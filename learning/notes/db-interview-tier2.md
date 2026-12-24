@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Twenty-two practical database questions. They cover parameter sniffing, PSP optimization, OPPO, Query Store hints, implicit conversions, the write cost of covering indexes, RCSI, optimized locking, lock escalation, PostgreSQL bloat, autovacuum, wraparound, HOT updates, GIN and BRIN, EXPLAIN (ANALYZE, BUFFERS), PgBouncer, partitioning, and Cosmos DB hot partitions, hierarchical keys, cross-partition queries, indexing policy, change feed, Session tokens and 429 handling. Each has a ShopScale answer and follow-up questions.
 ---
 
-These are the senior-level database interview questions, with model answers. They cover parameter sniffing, concurrency, PostgreSQL MVCC and Cosmos DB tuning.
+"I'd add an index," you say. It's the right answer. The interviewer nods, says nothing, and waits.
+
+After these 22 questions, you know what they're waiting for: how you found the cause, what your repair makes worse, and how you'd notice.
 
 ## Learning objectives
 
@@ -34,9 +36,19 @@ The questions cover:
 
 ## How to use this tier
 
-This section explains how answers are scored and how the questions are grouped.
+Here, a right answer is only the first half. The second half is the price: what gets slower or bigger, and who pays for it.
 
 ### How answers are scored
+
+"I'd add an index," says the candidate.
+
+"There is one," says Nisha.
+
+"Oh."
+
+"So what did you look at before you decided?"
+
+Read the first row twice:
 
 | What they score | What it sounds like when you get it right |
 |---|---|
@@ -68,6 +80,10 @@ flowchart TB
 | **Tier 2 (this page)** | Q17–Q38 | Parameter sniffing, MVCC, partition keys and RU tuning |
 | [Tier 3](#db-interview-tier3) | Q39–Q56 | Billion-row scale, deadlock forensics and zero-downtime migrations |
 
+"I write checkout code," says Amit. "Which of these are mine?"
+
+"Look to the right," says Rahul. "For example, an implicit conversion starts with the text type that your code sends. The query looks perfect."
+
 ```mermaid
 quadrantChart
   title ShopScale's Tier 2 incidents by blast radius and time to diagnose
@@ -89,13 +105,13 @@ quadrantChart
 
 For the story behind every answer, start with [the ShopScale story](#db-story). Keep the [cheat sheet](#db-cheatsheet) open.
 
-> **Try this yourself:** answer the interviewer's follow-ups first, before you read the full answer. If you can answer them, you know the topic well. If you cannot, the full answer shows which idea you were missing.
+> **Try this yourself:** answer the interviewer's follow-ups first, before you read the full answer. If you can't, the full answer shows which idea you were missing.
 
 ---
 
 ## Plans, parameters and index trade-offs
 
-These questions test how you diagnose slow queries and weigh index costs.
+The query is the same as yesterday, and today it's slow. For example, a florist with 14 open orders and the giant merchant `40017` send the same SQL. A plan that is perfect for one of them is terrible for the other.
 
 ### Q17. What is parameter sniffing, and how do PSP optimization and OPPO change the fixes?
 
@@ -526,7 +542,7 @@ Then find a design that satisfies both. It is almost always a narrower or filter
 ---
 ## SQL Server concurrency
 
-These questions cover row versions, locks and escalation.
+The processor has almost nothing to do, and the checkout stands still. Somebody is waiting for somebody else. For example, one clean-up job changes 6,200 rows, and shoppers wait 40 seconds.
 
 ### Q21. RCSI vs snapshot isolation: what's the difference, and which would you use where?
 
@@ -673,6 +689,14 @@ Each update locks only the rows it will really change. Fewer locks in fewer plac
 
 ---
 
+"Our database has optimized locking," says the candidate. "So this job can't block anybody."
+
+"At which isolation level does the job run?" asks Rahul.
+
+"The normal one. I think."
+
+"It ran at SERIALIZABLE. The code around it chose that, and nobody saw it."
+
 ### Q23. What is lock escalation, and how do you stop a 5,000-row update from locking the whole table?
 
 > **The idea:** Many small locks cost memory, so the engine may swap them for one big one. Smaller batches help avoid it.
@@ -774,7 +798,7 @@ Then the long work happens away from the busy table.
 
 ## PostgreSQL MVCC, indexes and operations
 
-These questions cover cleanup, index types, plan reading, pooling and partitioning.
+PostgreSQL keeps the old version of every row that you change. That's kind to readers, but somebody must clean up. For example, a payment that changes its status three times leaves three dead rows behind.
 
 > [!IMPORTANT]
 > When space keeps growing, find what holds back cleanup before you change settings.
@@ -872,6 +896,14 @@ The full detail is in [Chapter 5](#db-postgres-mvcc).
 To return space, you must rewrite the table without gaps. `VACUUM FULL`, `pg_repack` and `REPACK (CONCURRENTLY)` do this.
 
 ---
+"Can I just end that old session?" asks the candidate. "Then vacuum can clean again."
+
+"Whose session is it?" asks Nisha.
+
+"Finance, I believe."
+
+"Then you phone finance first. And you set a timeout, so that nobody has to phone next time."
+
 ### Q25. How do you tune autovacuum for a hot table like a payments ledger?
 
 > **The idea:** A percentage trigger works for small tables. On a huge, busy table it starts far too late.
@@ -1192,6 +1224,16 @@ The fix: load old data into its own **partition** ([Q31](#db-interview-tier2/h-q
 
 ---
 
+"Where do you start to read a plan?" asks Nisha.
+
+"At the top," says the candidate.
+
+"The top is the end of the story. Start with the line that stands furthest to the right."
+
+"There it reads 309 million rows and throws them away."
+
+"And you've read only one line."
+
 ### Q29. Walk me through reading `EXPLAIN (ANALYZE, BUFFERS)` output.
 
 > **The idea:** This command shows the plan and what really happened. Compare the guessed rows with the actual rows.
@@ -1460,7 +1502,7 @@ But then the real need is often splitting across servers (elastic clusters). You
 ---
 ## Cosmos DB partition keys and RU tuning
 
-These questions cover hot partitions, key design, RU cost and throttling.
+The average looks calm, and shoppers still get errors. For example, one partition is full, and five have almost nothing to do.
 
 ### Q32. Total RU usage is low, but you're getting 429s. How do you find and fix a hot partition?
 
@@ -1549,6 +1591,14 @@ But that one logical partition still stops at about 10,000 RU/s. You paid for ca
 Add this question to the design review of every new container. "What is the busiest single value of this key, and how many RU/s and GB will it need at peak?"
 
 ---
+
+"Can't we just buy more?" asks Ashok, head of finance.
+
+"We can," says Vivek. "But one merchant's carts all sit behind one key. That key stops at the same limit."
+
+"So I'd pay for more, and nothing changes?"
+
+"The bill changes."
 
 ### Q33. When do you use a synthetic partition key, and when a hierarchical one?
 
@@ -1911,7 +1961,7 @@ Check if the handler is slow (calls to other services) or limited (429s when rea
 
 ### Q37. A user doesn't see their own cart update. How do Session tokens work across stateless servers?
 
-> **The idea:** A 429 means you have used this second's budget. The service tells you how long to wait.
+> **The idea:** A session token tells a copy how up to date it must be. Without it, a user may not see their own write.
 
 **Short answer:**
 
@@ -1989,9 +2039,19 @@ Passing the token is clear and survives all of these. If you use stickiness, use
 
 ---
 
+"We got a 429, so we try again at once," says the candidate.
+
+"How often?" asks Kiran.
+
+"Five times."
+
+"And why is the partition so busy?"
+
+"Because we ask... ah. Five times."
+
 ### Q38. How should a client handle 429s, and what does retry-after tell it?
 
-> **The idea:** A session token tells a copy how up to date it must be. Without it, a user may not see their own write.
+> **The idea:** A 429 means you have used this second's budget. The service tells you how long to wait.
 
 **Short answer:**
 
@@ -2075,6 +2135,8 @@ Judge 429s by the workload's target (SLO), not by one limit for everything.
 ---
 
 ## Rapid-fire round
+
+Say the short answer, and add the price in your head. For example, a GIN index finds things fast, and every insert pays for it.
 
 | Question | One-line answer |
 |---|---|

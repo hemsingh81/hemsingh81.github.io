@@ -2,33 +2,34 @@ LabFilm.kit("db-cloud-migrations", `
 # db-cloud-migrations | 🐠 | Count the fish, / keep the old tank
 @title 🐠 🫧 🐠
 - Moving a chair is easy. Moving a tank full of living fish is not. {hop 1}
+@scene desk | Vikram, technology chief ; Rahul, senior DBA ; Nisha, PostgreSQL engineer
+- Monday morning. A letter has come. On page two, one row is bold. {table 📄} {sign One bold row}
+Vikram: It's a date. On that day, they turn off the power in our server room.
+Rahul: Every order that we've ever taken is in there. {look rahul}
+Nisha: That's in eight weeks. And our merchants get their money every hour. {sign 8 weeks}
 @stall
-r: ShopScale had to move a database that never sleeps. {sign The database must move}
-j: Copy everything, switch, finished!
-r: The copy is the easy part. New payouts arrive while you copy. {sign It changes while you copy}
+j: So copy everything, switch, finished!
 p: I moved my fish once. One was born on the way! {table 🐠🪣}
 @map a 🗄️ Old > b 🆕 New ; a > +c 📒 Log ; c > b
 - First, take a picture of all the data at one moment. {a>b copy}
-- The log is the database's diary. It knows every later change. {show c} {hot c}
-- So the new one replays the diary, from exactly that moment. {c>b changes} {ok b}
-@place | 🔢 Count | +🏷️ Compare rows | +🔎 Real questions
-- The tool says: completed. But is it correct? {sign Completed!}
-- Count the rows on both sides, then compare what's inside. {hot 1} {show 2}
-- Then ask both databases the same real questions. {show 3}
-- For one merchant, the old one said 212 rows, the new one 211. {num 211 | rows, not 212}
-- The reason was one email with a capital letter. {rule Completed is a word. | Correct is a check.}
-@decide Switch night. One check is red | 🚦
-- Now you. It's the night of the switch. One check is red, and everybody is tired. What do you do?
-A Switch, repair later = Then real orders may go wrong, and nobody knows how many. C is better: don't switch tonight.
-B Skip that check = The check found something before your customers did. C is better: don't switch tonight.
-C* Don't switch tonight = Good choice! The old database still works. Find the reason, practise, and try again.
-@compare 👍 You get | 🧾 You pay
-- After the switch, new changes also flow back to the old one. So you can return. {left A way back}
-- But two systems run together, and that costs extra. {right Two systems at once}
-- A small database that may stop for a while doesn't need all this. {left No long stop} {right Practice and checks}
+- But new payouts keep coming. The log, the database's diary, writes down each one. {show c} {hot c}
+- So the new database replays the diary, from exactly that moment. {c>b changes} {ok b}
+@scene office night | Nisha, PostgreSQL engineer ; Rahul, senior DBA
+- The night of the switch. It's 02:22. {sign 02:22}
+Nisha: Both sides are equal. Wait. No. One row is different. {num 1 | row is different}
+Rahul: One row, and we're all tired. Can't we look at it tomorrow? {look rahul}
+@decide One row is different | 🚦
+- Now you. It's your decision. What do you do?
+A Switch, look tomorrow = Then a real payout may be wrong, and perhaps it isn't the only one. B is better: don't switch tonight.
+B* Don't switch tonight = Good choice! The old database still works. Find that row, and try again another night.
+C Copy everything again = That takes hours, and you still don't know the reason. B is better: don't switch tonight.
+@map b 🆕 New > a 🗄️ Old
+- Another night, all is equal, and they switch. Now the changes flow back to the old one. {b>a changes}
+- For two weeks, they pay for both. And for two weeks, they can go back. {ok a} {sign 2 weeks with a way back}
+- Then the old one may rest. {rule First build the way back, | then go forward.}
 @lesson 🐠 | Copy, then follow the diary. | Compare before you switch. | Keep a way back
 r: Copy once, then follow the diary.
-j: Compare both sides, and keep a way back that loses no orders.
+j: Compare both sides, and keep a way back.
 p: So I count my fish, and I keep the old tank full! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, four bugs hide behind words that both databases use.
 `);

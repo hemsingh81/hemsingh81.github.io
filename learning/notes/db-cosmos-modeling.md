@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: How ShopScale replaced order-history joins across containers with materialised views built from the change feed. Why indexing everything doubled its write RUs. How to choose between embedding and referencing, and keep several item types in one container. How the two change feed modes differ. And how the five consistency levels, session tokens and multi-region writes decide whether a shopper in a second region sees their own cart.
 ---
 
-After you choose a partition key, you decide the shape of your items. You also decide how copies stay up to date and what a reader may see. This chapter shows you how.
+"I paid an hour ago. Your app says I have no orders." A shopper wrote this to ShopScale. The order was there, and so was the money. So who was right, the shopper or the app?
+
+After this chapter, you can shape your data around the questions that people ask. You can also decide how old an answer may be, and what a fresher one costs.
 
 ## Learning objectives
 
@@ -18,8 +20,6 @@ After reading this page, you'll be able to:
 - Compare the five consistency levels
 
 ## In short
-
-This section sums up the four ideas behind good Cosmos DB models.
 
 [Chapter 7](#db-cosmos-partitioning) decided **where** items live. This chapter decides three things: **what shape** they take, **how** they stay in sync, and **what a reader is allowed to see**.
 
@@ -55,7 +55,7 @@ By the end of this chapter, the results are much better. The "My orders" page go
 
 ## The production database crisis
 
-A slow order page, a rising write bill and a missing cart item all arrive in one week.
+The flash-sale trouble was over, and the team had three quiet weeks. Then came this one.
 
 ### Month 7, Monday 09:15: "My orders" is the slowest page in the app
 
@@ -67,7 +67,7 @@ The partition redesign from Chapter 7 is live. The flash-sale 429s are gone, and
 
 Then the mobile team's weekly speed report arrives. The slowest screen in the app is now **"My orders"**. Its p95 latency (95 of 100 requests are faster) is **2.4 seconds**. It costs about **600 RUs per view** (illustrative, measured from diagnostic logs).
 
-"My orders" was never part of the redesign. **Amit**'s checkout service writes orders to **Azure SQL Database** (`dbo.Orders` and `dbo.OrderLines`). That is still the source of truth.
+"My orders" was still waiting. The redesign had planned a container for it, but nothing filled that container yet. **Amit**'s checkout service writes orders to **Azure SQL Database** (`dbo.Orders` and `dbo.OrderLines`). That is still the source of truth.
 
 But a year ago, to keep read traffic away from the checkout database, the team added a job. Every night it copied orders into four Cosmos DB containers that looked like the SQL tables:
 
@@ -208,7 +208,9 @@ erDiagram
 
 ## Storage engine and core mechanics
 
-This section starts with the list of requests. Then it covers item shape, the change feed, indexing and consistency.
+"Where do we start?" Vivek asks. "With the data?"
+
+"With the questions," you say. "The data comes second."
 
 > [!NOTE]
 > Session is the default consistency level. Stronger levels can cost about double on reads.
@@ -217,13 +219,13 @@ This section starts with the list of requests. Then it covers item shape, the ch
 
 **In plain English:** before you design any item, write down every question the application will ask. Note how often, and how fast it must answer. Then shape the data so that the frequent questions are cheap.
 
-In a relational database, you model the **entities** (kinds of thing) and how they connect, and you normalise. Later, the database answers any question with joins and indexes. Cosmos DB cannot join across items, and every request has a price. So you model the **questions first**.
+In a relational database, you model the **entities** (kinds of thing) and how they connect, and you normalise. Later, the database answers any question with joins and indexes. Cosmos DB cannot join across items, and every request has a price. So you model the **questions first**. For example, "show me my orders, newest first" is a question. "Order" is only a thing.
 
 Think of a restaurant kitchen. A relational kitchen keeps each ingredient in its own box and builds each dish when ordered. It can make anything, but each plate needs many trips.
 
 A NoSQL kitchen reads the menu first and prepares in advance the dishes people really order. Popular dishes come out in one trip. A dish that is not on the menu is slow or impossible, so you must know the menu.
 
-The picture is not perfect. A restaurant changes its menu a few times a year. Product teams add new questions every sprint (short work period). So the table of requests must be kept up to date. Review it whenever a new screen or report is planned.
+But a restaurant changes its menu a few times a year. Product teams add new questions every sprint (short work period). So the table of requests must be kept up to date. Review it whenever a new screen or report is planned.
 
 This is ShopScale's list of requests for the three containers, most frequent first at peak (busiest time). Every design choice below is supported by a line in this table.
 
@@ -253,9 +255,9 @@ The first modelling choice for any relationship is where the child data lives. I
 
 **The everyday picture:** a passport and its visa stamps. The stamps are inside the passport, because you always show them together, and a passport has only so many pages. Your travel history for your whole life does not fit inside it.
 
-The border office keeps that in its own records, linked to your passport number. The picture is not perfect. Two people rarely change a passport at the same time.
+The border office keeps that in its own records, linked to your passport number. But two people rarely change a passport at the same time.
 
-A busy cart item with lines inside can be changed like that, and then all writers compete for the whole item.
+That can happen to a busy cart item with lines inside. Then all writers compete for the whole item.
 
 Embed when:
 
@@ -275,7 +277,7 @@ There is a middle way, and it is the most used in practice: **reference, but cop
 
 The cart page can be shown from the cart alone. Only fresh stock and current price need a lookup. Some call this the extended reference pattern.
 
-The cost is that copies become old. That is why the change feed exists.
+The cost is that copies become old. For example, the cart still says 119 dollars, but the product costs 99 since this morning. That is why the change feed exists.
 
 ```mermaid
 flowchart TD
@@ -341,7 +343,7 @@ It indexes any JSON that arrives. You tell the kinds apart with a **`type` discr
 
 Think of a shopper's folder in a filing cabinet. The folder (the logical partition) holds a cart form, a session paper and a list of saved items. They are different forms, but all about the same person. So they are in the same folder, and you take them out together.
 
-The picture is not perfect. A paper folder does not care how many forms it holds. A logical partition has the same limit of 20 GB and 10,000 RU/s, whatever types you put in it. So every type you add shares that budget.
+But a paper folder does not care how many forms it holds. A logical partition has the same limit of 20 GB and 10,000 RU/s, whatever types you put in it. So every type you add shares that budget. For example, a shopper's sessions and the shopper's cart use up the same 20 GB.
 
 The `carts` container after the redesign:
 
@@ -434,16 +436,20 @@ Every Cosmos DB container keeps a **change feed**: a lasting, ordered record of 
 
 Think of the paper roll in an old shop till. Every sale is printed in order as it happens. The shop assistant serves customers. Later, the accountant reads the roll at their own speed, and so does the stock clerk. Neither slows the till down, and each keeps their own mark on the roll.
 
-The picture is not perfect. A till roll prints every sale. The default change feed mode is more like a photo taken each time the accountant looks. An item that changed three times in between may show only its latest state. A cancelled sale (a delete) does not show at all.
+But a till roll prints every sale. The default change feed mode is more like a photo taken each time the accountant looks. An item that changed three times in between may show only its latest state. A cancelled sale (a delete) does not show at all.
 
 The promises that matter:
 
-- **Order is kept for each partition key value.** Changes to items with the same partition key value appear in the order they were made. There is **no single order** across different partition key values.
+- **Order is kept for each partition key value.** Changes to items with the same partition key value appear in the order they were made. There is **no single order** across different partition key values. For example, two shoppers pay one after the other. A reader may see the second payment first.
 - **At-least-once delivery** with the change feed processor. A reader may crash after handling a batch but before saving its position. Then it gets that batch again. **Every handler must be idempotent.**
 - **Reading costs RUs.** Reading the change feed uses the container's throughput, like any read. A heavy reader competes with shoppers. Mark it low priority where you can.
 - **It records changes to items, not reasons.** It shows that an order item now has `status: "shipped"`, not *why*. If you need business events, publish them on purpose (the outbox, below).
 
 #### Two modes
+
+**Rahul:** "So the feed tells me everything that happened?"
+
+**You:** "Only if you ask for that mode. Normally, it tells you how the item looks now. And a deleted item says nothing."
 
 | | **Latest version** (default) | **All versions and deletes** |
 |---|---|---|
@@ -539,9 +545,11 @@ A **materialised view** is a copy of data with a new shape and key, made for one
 
 **The everyday picture:** an airport departures board. Each airline has its own timetable and changes it in its own system. The board is a copy, shaped for one question: "what leaves from here in the next hour?" It updates a few seconds after each change.
 
-Nobody books a flight on the board. The picture is not perfect. If the board shows a wrong gate, a spoken message can fix it.
+Nobody books a flight on the board. If the board shows a wrong gate, a spoken message can fix it. But a wrong view is fixed by rebuilding it from the source, never by editing the copy by hand.
 
-A wrong view is fixed by rebuilding it from the source, never by editing the copy by hand.
+**Ashok:** "The order is already in Azure SQL. Now you want to store it two more times?"
+
+**You:** "Yes, once for the shopper and once for the merchant. In return, 'My orders' costs under 10 RUs. Today it's about 600."
 
 ShopScale's order history needs two views of the same orders:
 
@@ -631,7 +639,7 @@ The shopper saw the order at once anyway, from the checkout response. The mercha
 
 ### Indexing: how it works and what it costs
 
-**In plain English:** by default, Cosmos DB indexes every property of every item, so any filter works. You pay for this on every write. If you tell it to index only what you query, writes get cheaper, and the reads you care about do not get slower.
+**In plain English:** by default, Cosmos DB indexes every property of every item, so any filter works. You pay for this on every write. If you tell it to index only what you query, writes get cheaper, and the reads you care about do not get slower. For example, nobody looks for headphones with a sentence from the marketing text.
 
 Cosmos DB is **schema-agnostic** (it needs no fixed structure). You never declare columns, but you can query every property by default. To do this, it sees each item as a tree of JSON paths.
 
@@ -639,7 +647,7 @@ It keeps an **inverted index**: a list from paths and values to the items that h
 
 Think of the index at the back of a textbook. A book that indexes every word is easy to search but takes very long to update when a page changes. A book that indexes the 200 words readers really look up is almost as useful and much cheaper to keep up to date.
 
-The picture is not perfect. A textbook is printed once. A Cosmos DB item may be written again every night, and each time its index entries are updated again. So the cost of too much indexing repeats forever.
+But a textbook is printed once. A Cosmos DB item may be written again every night, and each time its index entries are updated again. So the cost of too much indexing repeats forever.
 
 The parts of an indexing policy:
 
@@ -723,7 +731,7 @@ This is a short form of ShopScale's tuned policies (full JSON is in the scripts 
 
 ### Consistency levels in depth
 
-**In plain English:** data is copied to several servers and regions. A read may reach a copy that is not up to date yet. The consistency level is the promise about how old that copy may be. Stronger promises cost more time and RUs.
+**In plain English:** data is copied to several servers and regions. A read may reach a copy that is not up to date yet. The consistency level is the promise about how old that copy may be. Stronger promises cost more time and RUs. For example, you add headphones, and the nearest copy is 200 milliseconds behind. If you ask that copy, your cart is still empty.
 
 Every Cosmos DB physical partition is a replica set (a group of copies). A multi-region account copies each partition to every region. The **consistency level** decides what a read may return while copying is still going on.
 
@@ -733,7 +741,7 @@ Think of a company noticeboard that is copied to several branch offices. **Stron
 
 The levels in between are promises about *which* older boards you may see.
 
-The picture is not perfect. On a real noticeboard, everyone in one branch sees the same board. Under Session consistency, two people in the same branch can correctly see different boards. The one who added the notice sees it. The other may not see it yet.
+But on a real noticeboard, everyone in one branch sees the same board. Under Session consistency, two people in the same branch can correctly see different boards. The one who added the notice sees it. The other may not see it yet.
 
 From strongest to weakest:
 
@@ -744,6 +752,10 @@ From strongest to weakest:
 | **Session** (default) | Within one session: you see your own writes, reads do not go back, your writes stay in order, consistent prefix | 1× | Saved locally | The promise applies to whoever holds the **session token** |
 | **Consistent prefix** | You never see writes in the wrong order, but may see an older state | 1× | Saved locally | Writes made together in a transaction appear together |
 | **Eventual** | All copies become the same in the end. Reads may go back to older data. | 1×, the cheapest | Saved locally | Fine for counts, likes, feeds that are not critical |
+
+**Vivek:** "Eventual is the cheapest. Why don't we take it for everything?"
+
+**You:** "Because a read may go back in time. For a review count, nobody notices. But a cart that is full, then empty, then full again?"
 
 Why do Strong and Bounded staleness reads cost about double? To promise fresh data, a read must ask more than one replica (a quorum, meaning enough copies to be sure). The weaker levels read from one replica. Check the current docs for the exact method and price in your setup.
 
@@ -853,7 +865,7 @@ So far, ShopScale has one **write region** and one **read region**. Every write 
 
 **The everyday picture:** two branch offices that can both change the same shared diary. Each branch is fast because it never waits for the other. But when they exchange pages, two people may have booked the same 3 p.m. time, and someone must decide who keeps it.
 
-The picture is not perfect. A person can phone the other branch. Cosmos DB settles the clash by a rule fixed when the container was created, without asking anyone.
+But a person can phone the other branch. Cosmos DB settles the clash by a rule fixed when the container was created, without asking anyone.
 
 What you get:
 
@@ -986,15 +998,21 @@ erDiagram
 
 *The three containers and how their items are linked. Links across containers are kept by copies and views, never by joins at read time.*
 
-> **Boundary check:** this design is right for ShopScale's table of requests in month 7. Check each new kind of request against it. If it fits one container's key, add a query. If not, add a view. Never add a client-side join (joining in application code) across containers. That is where month 6 started.
+**Amit:** "Next month, I need all orders with product X. Can I just join that in my code?"
+
+**You:** "No client-side joins across containers. That is where month 6 started. If a question fits one container's key, add a query. If not, add a view."
+
+**Amit:** "And how do I know if it fits?"
+
+**You:** "Look in the table of requests. This design is right for ShopScale's table in month 7, not for every question that comes later."
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when these patterns help, when they add too much work and what they cannot do.
+Every method in this chapter makes one thing cheaper and another thing harder.
 
 ### When to use it
 
-These modelling methods are worth the effort when:
+"So we do all of this everywhere now?" Vivek asks. No. Each method needs a reason, and these are the good ones:
 
 - **Embedding**: the children are limited, owned by the parent and read with it. Cart lines, product variants, an order's lines and status.
 - **Polymorphic containers**: several item types share a partition key, and one request reads or changes them together, maybe atomically with `TransactionalBatch`.
@@ -1048,7 +1066,9 @@ These bad practices cost ShopScale in month 7:
 
 ## Cross-engine comparison
 
-Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+"My indexed view is never old," Rahul says. "SQL Server updates it inside the same transaction."
+
+"And every insert pays for it," you say.
 
 Every database has the same modelling problems. The tools differ.
 
@@ -1587,6 +1607,8 @@ gantt
 
 ### Production checklist
 
+"I know where each line comes from," Kiran says. "The one about session tokens still has headphones on it."
+
 - [ ] A table of requests exists for every container, ranked by peak frequency. Every busy request is a point read or single-partition query.
 - [ ] Every list inside an item has a written maximum length, checked in code.
 - [ ] Every container that holds several types filters by `type` in every query, and code ignores unknown types.
@@ -1603,7 +1625,7 @@ gantt
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+All three stories happened in other teams. Each one ends with a lesson you can reuse.
 
 > **War story:** *The projector that ate its own tail.* The projector's own writes came back to it as new input. A team built a change feed projector that wrote summary items into the same container it was reading. They forgot to filter by type. Every summary write appeared in the feed and caused another summary write, again and again. RU use on the container reached its autoscale maximum within minutes, and shopper requests started to get 429s. **Lesson:** when a projector writes into the container it reads, filter its input by type (or write to another container). Set alerts on the projector's write rate as well as its lag.
 
@@ -1613,7 +1635,9 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 ## Interview corner
 
-Here you practise explaining this chapter's ideas, as you would in an interview.
+Cover each answer and say your own aloud first.
+
+"In question 4, listen for one small word," Kiran says. "The shopper wants to see their *own* cart."
 
 **Q1. When do you embed and when do you reference in Cosmos DB?**
 

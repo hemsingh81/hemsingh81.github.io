@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: What really happens when ShopScale saves an order. It covers 8 KB pages, extents and allocation maps, heaps and B+ trees, the buffer pool, dirty pages and checkpoints, the write-ahead log and its virtual log files, why a random GUID clustered key splits pages and floods the log, how to choose between DTU, vCore, serverless, Hyperscale, Managed Instance and SQL Server on Azure VMs, and how PostgreSQL and Cosmos DB store the same data.
 ---
 
-Every database moves pages of data between slow, safe storage and fast memory. When you understand this, many slow-query puzzles start to make sense. This chapter shows you how it works.
+The processor still has time. Nothing is broken, and no red light is on for the server itself. And still, every checkout hangs. What is everybody waiting for? After this page, you can follow one order from `INSERT` to the disk and point at the place where it gets stuck.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Compare storage in SQL Server, PostgreSQL and Cosmos DB
 
 ## In short
-
-This section gives you the whole chapter in one view: pages, tables and the journal.
 
 A database moves **fixed-size pages** between two places. One place is slow but keeps data safe (disk or remote storage). The other is fast but loses data when power fails (memory). The database first writes a **journal** (a list of changes) so nothing is lost. Once you understand this, most "strange" speed problems make sense.
 
@@ -85,7 +83,7 @@ A flash sale pushes the database to its limit. Nobody can yet say why.
 
 ### Week 1, Friday 19:55: the flash sale
 
-At 20:04 Kiran's phone buzzes on the desk next to her tea. Four minutes ago the checkout dashboard was green. Now a red bar is rising on its right side.
+At 20:09 Kiran's phone buzzes on the desk next to her tea. Ten minutes ago the checkout dashboard was green. Now a red bar is rising on its right side.
 
 Amit posts in the incident channel: "Checkout API is timing out at 30 seconds. Is the database OK?" Kiran looks at the database CPU graph. It shows 61%.
 
@@ -99,7 +97,7 @@ The size was chosen in the company's first week, when 100 DTUs looked like a lot
 
 **Vikram**, the CTO, has one rule for this sale: checkout under 300 ms at the 99th percentile (99 of 100 are faster), and no 3 a.m. calls. Marketing has promised 40% off electronics for one hour from 20:00.
 
-**Kiran**, the on-call SRE lead (she keeps the site running), is watching the dashboards with a cup of tea. At 19:55 everything is green: checkout p99 is 180 ms and CPU is at 35%.
+**Kiran**, the on-call SRE lead (she keeps the site running), is watching the dashboards with a cup of tea. At 19:55 everything is green: checkout p99 is 180 ms and the database uses 35% of its DTUs.
 
 At 20:00 the sale opens. Traffic goes from about 40 orders per second to 900.
 
@@ -205,8 +203,8 @@ He shows three numbers from `sys.dm_db_index_physical_stats`:
 
 | Index | Pages | Avg page density | Fragmentation |
 |---|---|---|---|
-| `PK_Orders` (clustered, `NEWID()`) | 2.9 million | 58% | 99% |
-| `PK_OrderLines` (clustered, `NEWID()`) | 6.1 million | 61% | 98% |
+| `PK_Orders` (clustered, `NEWID()`) | 775,000 | 58% | 99% |
+| `PK_OrderLines` (clustered, `NEWID()`) | 1.6 million | 61% | 98% |
 | `IX_Orders_CustomerId` (non-clustered) | 210,000 | 64% | 97% |
 
 *Illustrative figures, but this pattern is normal. A B+ tree with a random key ends up with pages about 60–70% full, and almost every page is out of order.*
@@ -215,7 +213,7 @@ He shows three numbers from `sys.dm_db_index_physical_stats`:
 
 ### The questions on the whiteboard
 
-Then **you**, ShopScale's new principal database architect (a very senior database designer), walk to the whiteboard. The room is full of good engineers. But they have always treated the database as a closed box that they only connect to. You write five questions:
+Then **you**, ShopScale's new principal database architect (a very senior database designer), walk to the whiteboard. The room is full of good engineers. But they have always treated the database as a closed box that they only connect to. Vikram has just asked how an order is stored and which size to buy. You turn that into five questions:
 
 1. Where is an order really stored, on disk and in memory?
 2. What happens, byte by byte, between `INSERT` and "commit succeeded"?
@@ -245,8 +243,6 @@ The rest of this chapter answers these questions in order. First, how it works. 
 
 ## Storage engine and core mechanics
 
-This section follows your data from pages to indexes, memory and the log. It ends with where all of it lives in Azure.
-
 > [!IMPORTANT]
 > A commit waits for the log to be saved, not for the data page. Slow log writes mean slow commits.
 
@@ -270,7 +266,7 @@ Remember three results of this picture, because they explain most of this chapte
 - **The desk is small.** If every order needs a different crate, the desk fills with crates that each hold only one useful item.
 - **The customer waits for the ledger, not the warehouse.** Commit time is log time.
 
-Where the picture is not exact: a real clerk fetches one crate at a time. The engine fetches dozens of crates in one trip when it expects to read many (read-ahead). Also, many clerks share one desk and one ledger at the same time.
+But a real clerk fetches one crate at a time. The engine fetches dozens of crates in one trip when it expects to read many (read-ahead). Also, many clerks share one desk and one ledger at the same time.
 
 The one-clerk picture is correct about *where* the time goes, not about how much work happens at once.
 
@@ -328,7 +324,9 @@ An idea of the size: ShopScale's `dbo.Orders` rows are about 180 bytes on averag
 | Same, plus a 200-character `nvarchar` gift note filled on every row | about 580 | about 13 | about 1.4 million |
 | Same as today, but `char(200)` for `Status` "to be safe" | about 360 | about 22 | about 820,000 |
 
-The third row is the easy one to miss. A fixed-length `char(200)` takes 200 bytes on every row, even when it holds only `PAID`. One careless column definition made the table twice as big and halved how many orders fit in memory.
+"Safe sounds good to me," says Amit. "And there's only `PAID` in that column."
+
+"Four letters," says Rahul. "But a fixed length takes 200 bytes on every row. The table is twice as big, and only half as many orders fit in memory."
 
 > **Boundary check:** the 8,060-byte limit is only for data inside the row. Variable-length columns can make a row longer than that. The engine then moves the extra data to separate pages without any warning. The insert still works, but every read of that row costs one more page. The page size itself is fixed. You cannot buy bigger pages in SQL Server or Azure SQL.
 
@@ -340,7 +338,7 @@ The third row is the easy one to miss. A fixed-length `char(200)` takes 200 byte
 
 ### Extents and allocation maps: how pages are handed out
 
-The engine gives out space in **extents**. An extent is eight pages that sit next to each other, **64 KB**. Giving out eight at a time keeps related pages close and means less record keeping.
+The engine gives out space in **extents**. An extent is eight pages that sit next to each other, **64 KB**. Giving out eight at a time keeps related pages close and means less record keeping. For example, a new table gets its first order of 180 bytes. The engine still sets aside a whole pack of eight pages for it.
 
 **In plain English:** the engine hands out disk space in packs of eight pages. It keeps a few small maps that show which packs and pages are used. Because of these maps, the engine never has to search the whole file for space.
 
@@ -409,6 +407,10 @@ Heaps have one good use: staging tables (temporary holding tables). You load the
 | 3. Result | About 650,000 rows move and leave forwarding pointers | Every lookup through a non-clustered index to those rows now costs two page reads, not one |
 | 4. Next morning | A merchant's tracking lookup does 650,000 extra reads during a scan | The heap is now slower than a clustered table would have been |
 
+"Why can't the row stay where it is?" asks Kiran.
+
+"It has grown," says Rahul. "From `NEW` to `OUT_FOR_DELIVERY`, plus a note. And its page was already full."
+
 There are two fixes. Keep the heap write-once (load, scan, empty). Or add a clustered index when you start updating it.
 
 > **Boundary check:** heaps are fast for only one pattern: bulk insert, full scan, throw away. Heaps get new costs when rows are updated to bigger values, searched by key, or deleted a few at a time. The costs are forwarded records, pages that are not freed, and a scan for every search. The query plan gives no warning.
@@ -455,6 +457,8 @@ flowchart TB
 
 *A seek goes down: root, intermediate, leaf. A range scan goes down once, then sideways along the leaf pages.*
 
+For example, number the orders in the order they arrive. Then all orders of one sale hour lie next to each other. The engine finds the first one and walks sideways to the last.
+
 The great strength of a B+ tree is **fan-out** (each page points to many pages). An intermediate page with a `bigint` key holds about 600 entries. Each entry is 8 bytes of key, 6 bytes of child page pointer and a few extra bytes. So:
 
 | Levels | Leaf pages reachable | Rows reachable at 40 per leaf page |
@@ -468,7 +472,7 @@ The great strength of a B+ tree is **fan-out** (each page points to many pages).
 
 So finding one row in a table with 50 billion rows costs about **four or five page reads**. It also explains why the root and middle pages of a busy index are almost always in memory. The disk reads happen at the leaf pages.
 
-**A worked example: one order search, page by page.** After the key change in week 2, checkout searches for `OrderSeq = 9,214,337` in the 18-million-row clustered index. About 44 rows fit on a leaf page, so there are about 410,000 leaf pages.
+**A worked example: one order search, page by page.** After the key change in week 2, checkout searches for `OrderSeq = 9,214,337` in the 18-million-row clustered index. The new key is shorter, so about 44 rows fit on a leaf page, and there are about 410,000 leaf pages.
 
 That is a little more than three levels can handle, so the tree has four:
 
@@ -479,7 +483,7 @@ That is a little more than three levels can handle, so the tree has four:
 
 `SET STATISTICS IO ON` reports "logical reads 4". At 50 billion rows the same search says 5. This is the fan-out table above in one query. The table grew almost 3,000 times and the search cost only one more page.
 
-Where the analogy is not exact: dictionary pages never split. When a B+ tree leaf page fills up, it must make room by splitting. That is where the expensive part of this chapter starts.
+But dictionary pages never split. When a B+ tree leaf page fills up, it must make room by splitting. That is where the expensive part of this chapter starts.
 
 > **Boundary check:** fan-out makes it cheap to *find* one row at any table size. It does not help queries that need many rows. Reading 50,000 order lines means reading all the leaf pages for those rows, however short the tree is. And every extra non-clustered index is another B+ tree that every insert must also update.
 
@@ -584,7 +588,7 @@ The main measures:
 
 It is the same query, plan and pages, but twenty times faster or slower. When someone says "the query is slow sometimes", first ask: "Is it slow only when the pages were cold, or slow every time?"
 
-Where the picture is not exact: a real desk is cleared by one tidy clerk. The buffer pool is cleared by a method that guesses which pages you will need again. One large scan can make it guess badly, and everyone else suffers for a while.
+But a real desk is cleared by one tidy clerk. The buffer pool is cleared by a method that guesses which pages you will need again. One large scan can make it guess badly, and everyone else suffers for a while.
 
 > **Boundary check:** the buffer pool only helps if the pages you use often fit in it. In Azure SQL Database, memory comes with the compute size you buy. So there are only two ways to get more out of it. Need fewer pages (fuller pages, shorter rows, fewer indexes), or buy more vCores. It also never makes a commit faster: commits wait for the log, not for memory.
 
@@ -609,6 +613,10 @@ With a **random key** (`NEWID()`), each new order goes to a *random* leaf page. 
 3. keeps a mostly unneeded page in memory, which pushes out pages that other queries need.
 
 On Friday, the S3 database had a buffer pool of a few gigabytes. To insert, it needed the whole clustered index in memory. Reads needed the whole index too. PLE fell from hours to seconds.
+
+"Then we buy more memory," says Vikram.
+
+"For how long?" you ask. "For example, 775,000 pages of 8 KB are about 6 GB. That's one table, in week 1. And the table grows every day."
 
 **A worked example: pages touched per second at 900 inserts a second** (illustrative, about 44 rows per page):
 
@@ -636,9 +644,12 @@ A record describes the change exactly. So the engine can **redo** it (apply it a
 
 Log records are collected into **log blocks** in memory and written in blocks of 512 bytes up to 60 KB. A commit writes the current block to disk immediately. So many tiny transactions are expensive: each commit is a small write, and the session waits for it.
 
+"My import saves after every row," says Amit. "That's the safe way, isn't it?"
+
+"It's the slow way," says Rahul. "You ask the diary for a signature a million times."
+
 Putting rows into fewer, larger transactions (not too large) uses the log much better.
 
-Crash recovery has three steps:
 **A worked example: the nightly tracking import, two ways** (illustrative, assuming about 2 ms per log flush on remote storage):
 
 | | One row per transaction | 1,000 rows per transaction |
@@ -657,6 +668,8 @@ The same data is written. But the job stops and waits for the disk a thousand ti
 - **Azure SQL Database always uses the full recovery model.** Bulk loads are fully logged there. The minimal logging tricks from SQL Server's simple or bulk-logged models do not work.
 - **Delayed durability gives up safety for speed.** A commit returns before the log is written, so a crash can lose the last few committed transactions. Never use it on the money ledger or checkout. Before you use it anywhere else, check the current docs for where it is supported.
 - **ADR moves the cost; it does not remove it.** Instant rollback depends on a saved store of old row versions, which grows while long transactions run. Watch its size as well as the log size.
+
+Crash recovery has three steps:
 
 1. **Analysis**: read the log from the last checkpoint to find open transactions and dirty pages.
 2. **Redo**: apply logged changes again to pages that are older on disk than the log record.
@@ -689,6 +702,8 @@ flowchart LR
 
 *If anything holds the oldest active VLF, the ring cannot go round, and the log file must grow. In Azure SQL Database the service manages the log, but the same problem appears as the log running short of space.*
 
+For example, somebody opens a transaction at 13:00 and goes to lunch. Hundreds of other sessions finish their work. But no section written after 13:00 can be cleared, because that one transaction is still open.
+
 Two VLF problems matter in real work:
 
 - **Too many VLFs.** A log that grew in thousands of tiny automatic steps has thousands of VLFs. Recovery, restore, log backups and replicas all become slow, because they process the log one VLF at a time. The fix on SQL Server is to shrink the log at a quiet time and grow it again in a few large, planned steps. Use `sys.dm_db_log_info` to count them.
@@ -710,7 +725,9 @@ A **page split** happens when the engine must insert a row into a leaf page that
 
 **In plain English:** a sorted page that is full cannot take one more row. So the engine cuts it in two and moves half of the rows to a new page. The new row fits, but many rows had to move to make space.
 
-**The everyday analogy:** a library shelf in strict alphabetical order. A new book by an author whose name starts with "M" must go between two books, but the shelf is full. The librarian brings an empty shelf and moves half the books onto it. Then they update the catalogue to show where "N to P" are now, and only then add the new book. Where the analogy is not exact: the new shelf is usually far from the old one. That is why the index ends up out of order on disk.
+**The everyday analogy:** a library shelf in strict alphabetical order. A new book by an author whose name starts with "M" must go between two books, but the shelf is full. The librarian brings an empty shelf and moves half the books onto it. Then they update the catalogue to show where "N to P" are now, and only then add the new book. But in a database, the new shelf is usually far from the old one. That is why the index ends up out of order on disk.
+
+The engine has five things to do for this one row:
 
 1. It creates a new page (maybe in a new extent).
 2. It moves about half of the rows from the full page to the new page.
@@ -809,7 +826,7 @@ Everything so far is true for every kind of SQL Server. What changes between Azu
 - **Business Critical** keeps the store room inside the kitchen, with three identical spare kitchens next door.
 - **Hyperscale** is a central supply centre. The kitchen only cooks. A separate team keeps, holds and delivers ingredients when asked.
 
-The analogy is not exact in one place. You can change between most of these kitchens in minutes. But you can never go back from the supply centre to the set menu.
+A real cook needs weeks to move. You can change between most of these kitchens in minutes. But you can never go back from the supply centre to the set menu.
 
 #### Purchasing models: DTU vs vCore
 
@@ -1011,8 +1028,6 @@ gantt
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when this knowledge helps, when not to use it and what it costs.
-
 ### When to use it
 
 Knowing the storage engine helps when a problem is about **IO, memory or the log**, not about the plan of one query:
@@ -1057,7 +1072,11 @@ Knowing the storage engine helps when a problem is about **IO, memory or the log
 
 ## Cross-engine comparison
 
-Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+"PostgreSQL has no clustered index," says Nisha. "So my tables can't have your problem."
+
+"Then random keys don't hurt you?" asks Kiran.
+
+Nisha thinks for a moment. "They do. My primary key is an index too, and that one splits."
 
 Here is the same order, stored in three ways.
 
@@ -1088,7 +1107,7 @@ The big difference from SQL Server: **every table is a heap**. There is no clust
 
 The `CLUSTER` command puts a table in order once, but it does not keep that order as rows change. PostgreSQL 19 adds `REPACK`, including a `CONCURRENTLY` option, to rewrite tables with less disruption.
 
-The second difference: an `UPDATE` does not change a row in place. It writes a **new tuple version** and marks the old one as dead for future transactions. Sometimes no indexed column changed and the same page has space.
+The second difference: an `UPDATE` does not change a row in place. It writes a **new tuple version** and marks the old one as dead for future transactions. For example, a payout becomes `SETTLED`. Now the table holds the row twice, until somebody cleans up. Sometimes no indexed column changed and the same page has space.
 
 Then PostgreSQL can do a **HOT** (heap-only tuple) update, which does not touch any index. So a lower `fillfactor` on PostgreSQL tables with many updates is a real design tool, not a temporary fix. **VACUUM** cleans up dead tuples. [Chapter 5](#db-postgres-mvcc) is all about that.
 
@@ -1426,6 +1445,10 @@ logger.LogInformation("Cart read cost {RequestCharge} RU, diagnostics {Diagnosti
 
 ### Production checklist
 
+"Twelve points," says Amit. "Where do I start?"
+
+"With the first," says Rahul. "The other eleven are easier when that one is right."
+
 - [ ] Every large table with many writes has a **short, always-increasing clustering key**, or a written reason for something else.
 - [ ] GUIDs used as public IDs are in a **non-clustered unique index**, not in the clustered key.
 - [ ] `OPTIMIZE_FOR_SEQUENTIAL_KEY` is on for indexes where many users insert at the end at once.
@@ -1441,15 +1464,13 @@ logger.LogInformation("Cart read cost {RequestCharge} RU, diagnostics {Diagnosti
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
-
 > **War story:** *The log that would not shrink.* A team's SQL Server log grew to 400 GB over a weekend and filled the disk. Shrinking did nothing. `log_reuse_wait_desc` said `ACTIVE_TRANSACTION`. A developer had opened a transaction in a query window on Friday afternoon to "test an update", and then went home. No VLF after that could be reused. **Lesson:** check `log_reuse_wait_desc` before you touch the log, and set an alert for transactions older than a few minutes. The person who left the window open did not cause the outage. The missing alert did.
 
 > **War story:** *Twelve thousand VLFs.* An on-premises order database had its log set to grow by 1 MB at a time, the default in an old template. After years of growth it had over 12,000 VLFs. A normal failover took 40 minutes, because recovery processed the log one VLF at a time. The team resized the log in a few large steps at a quiet time, and recovery went back to seconds. **Lesson:** size logs in advance and use large, fixed growth steps. This is one of the old warehouse checks on ShopScale's [Chapter 10](#db-cloud-migrations) migration list.
 
 ## Interview corner
 
-Here you practise explaining this chapter's ideas, as you would in an interview.
+Say your own answer aloud first. Then compare.
 
 **Q1. What happens, at the storage level, between `INSERT` and "commit succeeded" in SQL Server?**
 

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How ShopScale's Black Friday deadlocks happened and how they were removed. Covers what ACID means inside the engine, lock types and lock escalation, isolation levels and row versions, what optimized locking changes in Azure SQL Database, how to read a deadlock graph, a step-by-step way to remove deadlocks, and how PostgreSQL and Cosmos DB handle the same problems.
 ---
 
-Many people use a database at the same time, and each should get correct results. The database does this with locks or with saved row versions. This chapter shows you both, and how to deal with blocking and deadlocks.
+"After you," says one person at the door. "No, please, after you," says the other. Both are polite, both wait, and nobody ever goes in. After this chapter, you can find out who waits for whom in a busy database. You can choose an isolation level on purpose, and remove a whole type of deadlock instead of one.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Use optimistic concurrency in Cosmos DB
 
 ## In short
-
-This section explains isolation and the two ways to pay for it.
 
 A database serves thousands of people at the same time. Each person should feel as if they are the only user. This is called **isolation**. You pay for it in one of two ways:
 
@@ -69,7 +67,7 @@ The parts you should know well:
 
 ## The production database crisis
 
-On Black Friday, sessions queue up and deadlock. Watch how the team finds the causes.
+Twenty thousand games consoles, one very low price, and a clock that runs towards midnight.
 
 ### Month 3, Black Friday, 00:00: the doors open
 
@@ -104,7 +102,7 @@ timeline
     00.40 : Reservation expiry job updates 6,200 Inventory rows
     00.40 : Lock escalation to a table lock on dbo.Inventory
     00.41 : 900 sessions blocked behind one head blocker
-    00.44 : Checkout p95 at 12 seconds and Kiran is paged
+    00.44 : Checkout p95 at 12 seconds and the next alert arrives
   section Firefighting
     01.05 : Expiry job paused and the chain clears
     01.30 : Rahul pulls deadlock graphs from Extended Events
@@ -138,7 +136,15 @@ Nobody had set its isolation level, so it ran at **SERIALIZABLE** (the strictest
 - Under SERIALIZABLE, SQL Server holds row and key-range locks until the end of the transaction, even with optimized locking.
 - After about 5,000 of them, the engine **escalated** to one exclusive lock on the whole `dbo.Inventory` table.
 
-From then on, every checkout that needs to reserve stock waits for the job. Every new checkout waits behind the ones already waiting. Kiran's blocking query shows a chain 900 sessions long.
+From then on, every checkout that needs to reserve stock waits for the job. Every new checkout waits behind the ones already waiting.
+
+"How long is the queue?" asks Vikram.
+
+"900 sessions," says Kiran.
+
+"And what is the first one doing? Something important, I hope."
+
+"It's tidying up old reservations."
 
 The expiry job's session is at the front of it. The job itself is slow because it shares the CPU with the sale. So it holds the table lock for 40 seconds. Then it runs again a minute later.
 
@@ -148,7 +154,7 @@ At 01:05 Kiran pauses the job. The chain clears within seconds. But stock that s
 
 **Rahul** takes the deadlock reports from an Extended Events session (SQL Server's event recorder) on the database. It had been set up in month 1. That turns out to be the best decision anyone made that quarter.
 
-There are 1,140 reports by 01:30. He sorts them by the two statements involved. They fall into three groups:
+There are 1,140 reports by 01:30, nearly all from before 00:40. After that, the long chain let hardly any checkout get far enough for a deadlock. He sorts them by the two statements involved. They fall into three groups:
 
 ```mermaid
 pie title Deadlocks on Black Friday night by class, illustrative
@@ -162,7 +168,7 @@ pie title Deadlocks on Black Friday night by class, illustrative
 
 1. **Opposite access order.** Checkout reserves stock line by line **in cart order** (the order the shopper added items). The reservation service reserves **in SKU order, highest SKU first**. A shopper buys the console and then a controller. Another flow reserves the controller and then the console. Each holds one row and waits for the other.
 2. **Conversion deadlocks** (both try to upgrade their lock). The reservation service reads the stock row ("is there enough?"), then updates it. Under SERIALIZABLE the read takes a shared lock and keeps it. Two sessions both hold S on the console's row. Both try to change it to X. Each waits for the other's S lock to go away. This never ends by itself.
-3. **Key-range deadlocks.** SERIALIZABLE protects "the set of rows that match this `WHERE`" with **key-range locks**. Two sessions read first, and each locks a range. Then their inserts into `dbo.InventoryReservations` collide in those ranges.
+3. **Key-range deadlocks.** SERIALIZABLE protects "the set of rows that match this `WHERE`" with **key-range locks**. For example, one session looks for reservations of a console and finds none. Until it is finished, nobody else may insert one there. Two sessions read first, and each locks a range. Then their inserts into `dbo.InventoryReservations` collide in those ranges.
 
 Here is the schema (table design) they are all competing for:
 
@@ -204,7 +210,7 @@ erDiagram
 
 ### 08:30: the copy nobody was watching
 
-By morning the Azure side is stable. Then **Ashok**, head of finance, asks why the Black Friday revenue dashboard is three hours behind.
+By morning the Azure side is stable. Then **Ashok**, head of finance, asks why the Black Friday revenue dashboard is three hours behind. "It's half past eight," he says. "My screen still believes it's half past five."
 
 The dashboard reads the **old on-premises (company's own server) SQL Server order warehouse**. It receives a constant feed of new orders from Azure.
 
@@ -230,7 +236,7 @@ Vikram's design goal for the next sale:
 
 ## Storage engine and core mechanics
 
-This section explains transactions, locks and isolation levels. Then it shows how to read and fix deadlocks.
+First come transactions, locks and isolation levels. With these, Rahul's way of reading a deadlock takes only five steps.
 
 > [!IMPORTANT]
 > Reading row versions does not stop lost updates. Use atomic statements to change data safely.
@@ -246,7 +252,7 @@ This section explains transactions, locks and isolation levels. Then it shows ho
 - Nobody else can buy it while your sale is only half finished (isolation).
 - Once the sale is registered, a fire at the lawyer's office does not cancel it (durability).
 
-The comparison is not perfect. A house has one buyer at a time. A database runs thousands of these groups at once. The hard part is letting them overlap without anyone noticing.
+But a house has one buyer at a time. A database runs thousands of these groups at once. The hard part is letting them overlap without anyone noticing.
 
 ACID is usually taught as four words. Inside the engine, each word is a real method:
 
@@ -292,9 +298,9 @@ The rest of this section is about isolation. Think of a **library reading room**
 
 **The everyday comparison:** a hotel. "Do not disturb" hangs on room 412 (row lock). The board for that floor shows 412 is occupied (page intent lock).
 
-The front desk knows there are guests (table intent lock). A film crew that wants the whole hotel asks at the desk, not at 400 doors. The comparison is not perfect.
+The front desk knows there are guests (table intent lock). A film crew that wants the whole hotel asks at the desk, not at 400 doors.
 
-Hotel markers last for the whole stay. With optimized locking, row markers last only while the row is being changed.
+But hotel markers last for the whole stay. With optimized locking, row markers last only while the row is being changed.
 
 SQL Server locks **resources** (things) at several sizes. A transaction that locks a row also puts **intent locks** (markers) on the page and the table above it:
 
@@ -333,7 +339,7 @@ That is four locks for one row. At 00:40 the expiry job tried to escalate to a t
 
 It saw IX from checkouts, so the attempt failed without looking at a single key. The job kept collecting row locks until a gap appeared. With optimized locking on, the `PAGE` and `KEY` locks are released as soon as the row changes. Only the `OBJECT` IX and one `XACT` lock stay.
 
-> **Check the limits:** the hierarchy says *what* gets locked, not *for how long*. The isolation level decides that. Also, a busy table with a thousand writers has a thousand IX locks. So anything that needs the whole table (DDL, escalation) waits for a gap in all of them.
+> **Check the limits:** the hierarchy says *what* gets locked, not *for how long*. The isolation level decides that. For example, the expiry job kept its lock for 40 seconds, and a normal checkout keeps the same kind of lock for milliseconds. Also, a busy table with a thousand writers has a thousand IX locks. So anything that needs the whole table (DDL, escalation) waits for a gap in all of them.
 
 **Edge cases and exceptions:**
 
@@ -346,9 +352,9 @@ It saw IX from checkouts, so the attempt failed without looking at a single key.
 
 **The everyday comparison:** a patient's medical chart. Many nurses can read it at once (S). A doctor who reads it *in order to* change the dose attaches a "reviewing" tag (U).
 
-Nurses can still read, but a second doctor cannot attach a tag. To write the new dose, the doctor needs the chart alone (X). The comparison is not perfect.
+Nurses can still read, but a second doctor cannot attach a tag. To write the new dose, the doctor needs the chart alone (X).
 
-Under RCSI, readers take no S lock. They read a photocopy made before the doctor started.
+But under RCSI, readers take no S lock. They read a photocopy made before the doctor started.
 
 | Mode | Taken by | Notes |
 |---|---|---|
@@ -436,7 +442,7 @@ The deadlock goes away, and overselling takes its place. Both calls read "1 left
 
 A deadlock is two cars facing each other in the middle of the bridge. The lock monitor is a police officer who checks every few seconds and makes one car reverse to the start. He picks the car that is easiest to move.
 
-The comparison is not perfect. The reversing car keeps its passengers. A deadlock victim loses all of its transaction's work.
+But the reversing car keeps its passengers. A deadlock victim loses all of its transaction's work.
 
 **Blocking** is a queue. Session B waits for a lock that session A holds. When A commits, B continues. This is normal and usually short. It becomes a problem when the front of the queue is slow, because everything behind it waits too. For example:
 
@@ -506,9 +512,7 @@ The first one is doing real work. If you killed it, the job would build the chai
 
 **The everyday comparison:** a wedding planner books rooms one by one for 300 guests. Then the hotel says, "Just take the whole hotel." There is one contract instead of 300. But now a stranger is turned away, although 50 rooms are empty.
 
-The comparison is not perfect. The planner could say no. SQL Server escalates without asking.
-
-It fails only if someone else holds a conflicting table lock.
+But the planner could say no. SQL Server escalates without asking. It fails only if someone else holds a conflicting table lock.
 
 Every lock uses memory in the lock manager (about a hundred bytes; check the current docs for your version). A statement that updates 10 million rows would hold 10 million locks. To save memory, SQL Server **escalates**:
 
@@ -531,7 +535,7 @@ What to remember:
 - The limit is about **5,000 locks on a single object**, taken by **one statement**. Escalation may fail because someone else holds a conflicting lock. Then the engine tries again after it has taken more locks.
 - By default, escalation goes to the **table**. On a partitioned table with `LOCK_ESCALATION = AUTO`, it goes to the **partition**. `LOCK_ESCALATION = DISABLE` stops it in most cases, but uses more lock memory.
 - An escalated **X** lock blocks every other session that needs the table. That includes readers under locking READ COMMITTED. Under RCSI, readers still read versions, so only writers queue.
-- **Batching** is the reliable fix. Process 2,000 to 4,000 rows per statement in short transactions. Then you never reach the limit.
+- **Batching** is the reliable fix. Process 2,000 to 4,000 rows per statement in short transactions. Then you never reach the limit. For example, the 6,200 rows of Black Friday become 4 batches of at most 2,000.
 - With **optimized locking**, row and page locks are released as each row is changed (at READ COMMITTED and RCSI). So a 6,200-row update no longer holds 6,200 locks, and escalation is much rarer. Under REPEATABLE READ and SERIALIZABLE, locks are held as before. That is why ShopScale's job still escalated.
 
 **Worked example: the expiry job, three ways** (lock counts illustrative):
@@ -563,7 +567,7 @@ What to remember:
 - Lost update: two controllers change the platform of the 09:14, and the second one wins without any warning.
 - Write skew: there are two last trains. Two controllers each cancel one, because each thinks "the other one is still running".
 
-The comparison is not perfect. At a station you would see it happen. In a database both transactions commit and nobody gets an error.
+At a station you would at least see it happen. In a database both transactions commit and nobody gets an error.
 
 An isolation level is an agreement about which anomalies (wrong results) you accept:
 
@@ -572,6 +576,8 @@ An isolation level is an agreement about which anomalies (wrong results) you acc
 - **Phantom:** you run the same range query twice and get a new row the second time.
 - **Lost update:** two transactions read the same value and both write. One write silently replaces the other.
 - **Write skew:** two transactions read some of the same data. Each makes a decision that is fine alone, but together they break a rule. For example, two doctors both go off call because each saw the other was on call.
+
+Read the last two columns first. Most people expect a "No" there much earlier.
 
 | Level | How SQL Server does it | Dirty | Non-repeatable | Phantom | Lost update | Write skew |
 |---|---|---|---|---|---|---|
@@ -652,7 +658,7 @@ Yes. SNAPSHOT raises error 3960 only when two transactions **update the same row
 
 **The everyday comparison:** a newspaper. While the night team rewrites tomorrow's front page, you get today's printed paper. RCSI gives you a fresh paper for each question.
 
-SNAPSHOT gives you one paper for your whole visit. The comparison is not perfect. Old papers can only be thrown away when nobody is reading them. So one reader who never leaves keeps them all.
+SNAPSHOT gives you one paper for your whole visit. But old papers can only be thrown away when nobody is reading them. So one reader who never leaves keeps them all.
 
 When RCSI or SNAPSHOT is turned on, every update or delete does this first:
 
@@ -730,7 +736,7 @@ The feed never waits. But SNAPSHOT keeps the old copy of every changed row for 2
 
 The rule: **use SNAPSHOT for long reads, RCSI plus atomic statements for writes, and never one long transaction that does both.**
 
-> **Check the limits:** versioning removes blocking between readers and writers, not between two writers. Two checkouts on SKU 77120 still queue. Also, an RCSI read is the last *committed* value, which may be old a millisecond later. If you act on it, you get a lost update. The fix is an atomic statement.
+> **Check the limits:** versioning removes blocking between readers and writers, not between two writers. Two checkouts on SKU 77120 still queue. Also, an RCSI read is the last *committed* value, which may be old a millisecond later. For example, it says "1 console left" while another shopper is already paying for it. If you act on it, you get a lost update. The fix is an atomic statement.
 
 **Edge cases and exceptions:**
 
@@ -743,9 +749,7 @@ The rule: **use SNAPSHOT for long reads, RCSI plus atomic statements for writes,
 
 **The everyday comparison:** a restaurant. A party has twelve tables. Instead of a "Reserved" card on each table, the party wears one wristband, and each of its tables is marked with the number.
 
-Lock after qualification is the host who checks the booking list *before* walking around the room. The comparison is not perfect. Two parties that want the same table still queue.
-
-Two parties that each hold the other's table are still stuck.
+Lock after qualification is the host who checks the booking list *before* walking around the room. But two parties that want the same table still queue. And two parties that each hold the other's table are still stuck.
 
 **Optimized locking** is a newer way of locking in the database engine. It is **always on in Azure SQL Database**. It is also a SQL Server 2025 feature. There you turn it on for each database, and it needs ADR. Check the current docs for the exact steps and for Managed Instance. It has two parts.
 
@@ -818,7 +822,7 @@ What optimized locking does **not** do:
 
 **The everyday comparison:** a police officer's drawing after a crash at a road junction. One drawing explains one crash. A month of drawings that all show the same right turn tells you what to change.
 
-The comparison is not perfect. The graph shows each process's *last* statement, not the one that took its first lock. So you work out the earlier steps yourself.
+But the graph shows each process's *last* statement, not the one that took its first lock. So you work out the earlier steps yourself.
 
 A **deadlock graph** is an XML report. The engine writes it every time it stops a victim. Where to find it:
 
@@ -892,7 +896,11 @@ Read it in this order:
 | 4 | | Wants U on `9a4e…`: waits. **Circle** |
 | 5 | Victim (`logused` 1,840 against 5,320). Error 1205 | Continues |
 
-The victim is chosen by priority and rollback cost, never by who was at fault. The checkout was stopped, and the SERIALIZABLE transaction, which was the root cause, continued.
+Amit looks at step 5. "So it was our checkout's fault?"
+
+"No, your checkout was only cheaper," says Rahul. "The engine looks at priority and rollback cost. It never asks who started it."
+
+The checkout was stopped, and the SERIALIZABLE transaction, which was the root cause, continued.
 
 > **Check the limits:** one graph is one circle at one moment. It does not tell you how often it happens, which statement took the first lock, or who is at fault. And if the ring buffer has overwritten old entries, you are reading only a sample.
 
@@ -907,7 +915,7 @@ The victim is chosen by priority and rollback cost, never by who was at fault. T
 
 **The everyday comparison:** in 1854 a doctor in London marked cholera cases on a street map. He found them close around one water pump in Soho and had its handle removed. Grouping graphs by pairs of statements is like marking the cases on the map.
 
-The comparison is not perfect. Deadlocks usually have several causes. The small "Other" group can hide one that only appears under higher load.
+But deadlocks usually have several causes. The small "Other" group can hide one that only appears under higher load.
 
 Deadlocks feel random. They are not. Every deadlock belongs to a **type** (class), and every type has a known fix. Rahul's method:
 
@@ -1007,7 +1015,7 @@ The retry was released first because it was the only change that was safe at 02:
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when each approach fits, when it does not and what it costs.
+No approach is best for everything. Ask who has to wait, and what goes wrong if nobody waits.
 
 ### When to use it
 
@@ -1020,6 +1028,10 @@ Here you learn when each approach fits, when it does not and what it costs.
 
 ### When NOT to use it
 
+"The retry works, and no shopper sees an error," says Vikram on Saturday. "So we're done?"
+
+"The shoppers are happy," says Kiran. "The database still does the same work twice."
+
 - **Do not use `NOLOCK`** to fix blocking. It gives wrong answers (missing and repeated rows), not just uncommitted ones. Use RCSI.
 - **Do not accept `TransactionScope`'s default.** Always pass `TransactionOptions` with a clear `IsolationLevel`.
 - **Do not use SERIALIZABLE "to be safe".** It causes many more deadlocks and turns off optimized locking's benefits.
@@ -1029,14 +1041,18 @@ Here you learn when each approach fits, when it does not and what it costs.
 
 ### Hard boundaries and costs
 
+"14 bytes for each row," says Ashok. "That I can pay."
+
+"The bytes are cheap," says Rahul. "The expensive thing is one transaction that nobody closes. While it's open, the old copies must stay."
+
 - **Row versions cost space and IO** (disk reads and writes). Every versioned row carries 14 extra bytes, and updates write a copy to the version store (tempdb, or the PVS under ADR). Long transactions stop cleanup. So one forgotten open transaction can fill tempdb or grow the PVS.
 - **RCSI does not stop lost updates or write skew.** Only atomic statements, optimistic checks, SERIALIZABLE or application locks do.
 - **SNAPSHOT turns conflicts into error 3960.** The application must catch it and retry. Nothing waits, but work is thrown away.
 - **Escalation happens at about 5,000 locks per object per statement.** It goes to the table (or partition with `AUTO`), never to pages.
-- **The lock monitor checks about every 5 seconds** by default. So a deadlock can make a request wait several seconds before it fails.
+- **The lock monitor checks about every 5 seconds** by default. So a deadlock can make a request wait several seconds before it fails. For example, a shopper taps "Pay", watches the little wheel turn for 5 seconds, and only then gets the error.
 - **Optimized locking needs ADR, and LAQ needs RCSI.** Its benefits do not apply under REPEATABLE READ or SERIALIZABLE.
 - **Sch-M blocks everyone**, including RCSI readers. Changing table design while the system is running is the subject of [Chapter 9](#db-schema-migrations).
-- **Distributed transactions across databases or services** hold locks until the slowest one finishes. Prefer sagas (a chain of small transactions with undo steps). See [Transactions: from ACID to sagas](#services-resilience/h-transactions-from-acid-to-sagas).
+- **Distributed transactions across databases or services** hold locks until the slowest one finishes. For example, if a payment service needs 6 seconds, the stock row stays locked for 6 seconds. Prefer sagas (a chain of small transactions with undo steps). See [Transactions: from ACID to sagas](#services-resilience/h-transactions-from-acid-to-sagas).
 
 > **Mini-challenge:** pick the tool.
 > - (a) Finance's month-end export of 12 queries must add up exactly without blocking the feed.
@@ -1054,8 +1070,6 @@ Here you learn when each approach fits, when it does not and what it costs.
 </details>
 
 ## Cross-engine comparison
-
-Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
 
 **In plain English:** all three engines let many people change the same data at once, but you pay in different ways. SQL Server mostly makes you wait. PostgreSQL keeps old copies. Cosmos DB makes you notice the clash and try again.
 
@@ -1075,11 +1089,15 @@ One has no queue, and the counter rejects your ticket if the seat was sold after
 | **Deadlock detection** | Lock monitor, about every 5 seconds. Error 1205 | After `deadlock_timeout` (1 second by default). Error 40P01 | No deadlocks. Conflicts return **412 Precondition Failed** |
 | **Lost-update protection** | Atomic `UPDATE`, `UPDLOCK`, `rowversion` checks | Atomic `UPDATE`, `SELECT ... FOR UPDATE`, version columns | **ETag** with `If-Match`, or a conditional patch |
 
+Amit stops at the row about deadlocks. "Cosmos DB has none. So let's move the checkout there!"
+
+"The clash comes with you," says Vivek, who runs the carts on Cosmos DB. "It's just called 412, and your own code has to decide what happens next."
+
 ### PostgreSQL: versions in the table, locks in the row
 
 **In plain English:** PostgreSQL never writes over a row. An update writes a new copy. Row locks live in the row itself, so there is nothing to escalate.
 
-**The everyday comparison:** a whiteboard that nobody wipes. You write the new number underneath with the time, and a sticky note says "Nisha is changing this". The comparison is not perfect. Someone must wipe the board (VACUUM). One reader who stands there for eleven days stops all wiping: that is the crisis in [Chapter 5](#db-postgres-mvcc).
+**The everyday comparison:** a whiteboard that nobody wipes. You write the new number underneath with the time, and a sticky note says "Nisha is changing this". But someone must wipe the board (VACUUM). One reader who stands there for eleven days stops all wiping: that is the crisis in [Chapter 5](#db-postgres-mvcc).
 
 PostgreSQL's MVCC keeps every row version **in the table**. An update writes a new tuple (row version). It marks the old one with the updating transaction's ID in `xmax`.
 
@@ -1127,7 +1145,7 @@ Deadlocks still happen in PostgreSQL, for the same reasons (opposite order is th
 
 **In plain English:** nobody waits. Every item has a version tag. You save "only if the tag is still the one I read". If not, you read again and try again.
 
-**The everyday comparison:** a wiki that says "someone edited this page since you opened it". The comparison is not perfect. A wiki always checks. Cosmos DB checks only if you send `If-Match`. Without it, the last writer wins and nobody is told.
+**The everyday comparison:** a wiki that says "someone edited this page since you opened it". But a wiki always checks. Cosmos DB checks only if you send `If-Match`. Without it, the last writer wins and nobody is told.
 
 Cosmos DB never holds a lock across requests. Every item has a system property **`_etag`**, which changes on every write. To update safely:
 
@@ -1550,8 +1568,6 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 > **War story:** *Escalation on the archive job.* A nightly archive job deleted one day's rows from a table of 2 billion rows in one statement. It escalated to a table lock. It blocked the morning batch in another time zone for 25 minutes. The team turned escalation off. The next night, low lock memory slowed the whole server instead. **Lesson:** delete in batches (or switch out a partition). Turning off escalation only moves the cost to a place that is harder to see. Partition switching is one of the tools in [Chapter 6](#db-postgres-scale) and [Chapter 9](#db-schema-migrations).
 
 ## Interview corner
-
-Here you practise explaining this chapter's ideas, as you would in an interview.
 
 These are short versions. For the full answers with follow-up questions, see the interview bank. [Interview bank · Tier 1](#db-interview-tier1) has isolation basics. [Interview bank · Tier 2](#db-interview-tier2) covers MVCC and RCSI in depth. [Interview bank · Tier 3](#db-interview-tier3) covers finding the causes of deadlocks.
 

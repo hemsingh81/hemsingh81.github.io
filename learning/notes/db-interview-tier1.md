@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Sixteen basic database questions. Pages, heaps and B+ trees. Clustered, covering and filtered indexes, SARGability, seeks, scans, joins and statistics. ACID, isolation levels, locks vs MVCC and the write-ahead log. Normalisation and SQL vs NoSQL. Request units, partition keys, Cosmos DB's five consistency levels and DTU vs vCore. Each has a ShopScale answer and interviewer follow-up questions.
 ---
 
-These are the first-level database interview questions, with model answers. They check the basics: storage, indexes, plans, isolation and NoSQL.
+"Is it bad to read a whole table?" Say yes, and the next question hurts. Say no, and it hurts too.
+
+After these 16 questions, you don't need yes or no. You can say what the database really reads, what it costs, and how you'd prove it.
 
 ## Learning objectives
 
@@ -33,9 +35,19 @@ The questions cover:
 
 ## How to use this tier
 
-This section explains how answers are scored and gives a simple frame for your own.
+Don't learn the answers by heart. The interviewer changes one number, and the learned answer is wrong. Learn the five steps below.
 
 ### How answers are scored
+
+"What does an index do?" asks Rahul.
+
+"It makes queries faster," says the candidate.
+
+"How much faster?"
+
+"5 logical reads. Before, it was 1.6 million."
+
+Now Rahul writes something down.
 
 | What they score | What it sounds like when you get it right |
 |---|---|
@@ -59,6 +71,8 @@ flowchart TB
   S --> M --> E --> F --> G
 ```
 
+For example, the symptom is a slow "My orders" page. The mechanism is 500,000 key lookups, and the evidence is 1.6 million logical reads. The fix is a covering index, and every new order pays a little for it.
+
 ### The three parts of the bank
 
 | Part | Questions | Level |
@@ -66,6 +80,12 @@ flowchart TB
 | **Tier 1 (this page)** | Q1–Q16 | Storage, indexing, plans, isolation, WAL, modelling and NoSQL basics |
 | [Tier 2](#db-interview-tier2) | Q17–Q38 | Parameter sniffing, Query Store, RCSI, lock escalation, PostgreSQL MVCC and vacuum, pooling, partitioning, Cosmos DB partition keys and RU tuning |
 | [Tier 3](#db-interview-tier3) | Q39–Q56 | Billion-row scale, deadlock forensics and zero-downtime migrations |
+
+"Which topic do I learn first?" asks the candidate.
+
+"The top right corner," says Rahul. "Those problems are common, and they hurt."
+
+For example, key lookups are there. A hot partition key does more damage, but you meet it less often.
 
 ```mermaid
 quadrantChart
@@ -88,13 +108,13 @@ quadrantChart
 
 For the story behind each answer, start with [the ShopScale story](#db-story). Keep the [cheat sheet](#db-cheatsheet) open.
 
-> **Try this yourself:** answer the interviewer follow-ups first, before reading the full answer. If you can answer them, you know the topic. If not, the full answer shows which part you were missing.
+> **Try this yourself:** answer the interviewer follow-ups first, before reading the full answer. If you can't, the full answer shows which part you were missing.
 
 ---
 
 ## Storage and indexes
 
-These questions cover pages, trees, indexes and conditions that can use them.
+On your screen, a table is a neat list. On the disk, it's a lot of 8 KB pages. So these four questions ask one thing: how many pages must the database open? For example, to find one order among billions, it opens about four.
 
 ### Q1. How does SQL Server store a table on disk? Explain pages, heaps and B+ trees.
 
@@ -519,7 +539,7 @@ But the plan is made for the first value it saw. So a later `'%ABC'` value gets 
 ---
 ## Plans, joins and statistics
 
-These questions cover how the engine chooses the way to run a query.
+You say what you want, and the database decides how to get it. To decide, it guesses the number of rows. For example, it once guessed 9,000 rows, and there were more than 600,000. All three questions here come back to that guess.
 
 ### Q5. What's the difference between an index seek and an index scan? Is a scan always bad?
 
@@ -690,6 +710,14 @@ For small inputs that is fine. For large ones, provide an index with the right o
 
 ---
 
+"The database chose the wrong join," says the candidate. "Can I force the right one?"
+
+"You can," says Rahul. "Next month the data is different, and your order is still there."
+
+"Then I'd like to know why it guessed so badly."
+
+"That's my next question."
+
 ### Q7. What are statistics, and how do stale statistics cause bad plans?
 
 > **The idea:** The optimiser guesses row counts from summaries of your data. If those are old, the guesses and the plan go wrong.
@@ -789,7 +817,7 @@ On very large tables, use partitioning with **incremental statistics**, so only 
 
 ## Transactions and durability
 
-These questions cover what keeps data correct when many people use it.
+For example, two shoppers press "Buy" for the last lamp in the same second. These four questions ask what each of them may see, who must wait, and what's left after a power cut.
 
 ### Q8. What does ACID mean, concretely, inside a database engine?
 
@@ -958,6 +986,14 @@ So it raises an **update conflict** (error 3960) and rolls back. Read committed 
 That is why most teams use RCSI for readers and leave writers on read committed behaviour.
 
 ---
+
+"Which level do you take?" asks Rahul.
+
+"Serializable," says the candidate. "It's the safest."
+
+"Then the shop is closed while you count. For everybody?"
+
+"No. Only for the ledger, where every cent counts. The reports are fine with read committed."
 
 ### Q10. Locking vs MVCC: how do the two approaches to concurrency differ?
 
@@ -1130,7 +1166,7 @@ Fix the cause. Do not shrink the file.
 
 ## Modelling and NoSQL basics
 
-These questions cover design choices and Cosmos DB basics.
+A data model is a guess about tomorrow's questions. For example, the product page once needed a dozen queries to show one product. These five questions ask where a fact lives, what one read costs, and how fresh it must be.
 
 > [!TIP]
 > Say your answer aloud before you read the model answer. It shows you what you don't know yet.
@@ -1402,6 +1438,10 @@ Without the partition key, it goes to every physical partition. Same item, sever
 
 ---
 
+"We use 30% of what we pay for," says the candidate. "So nobody can be refused."
+
+"Our total looked fine too," says Vivek. "But one merchant sat in one partition. That one was full, and the others were bored."
+
 ### Q15. Name Cosmos DB's five consistency levels and what each one promises.
 
 > **The idea:** Consistency is about how fresh a read must be. Stronger promises cost more.
@@ -1554,6 +1594,8 @@ A bigger size buys time. Fixing the top three queries often gives more.
 ---
 
 ## Rapid-fire round
+
+Cover the right column with your hand. One breath for each answer, without the reason. But the interviewer may stop you anywhere and ask why.
 
 | Question | One-line answer |
 |---|---|

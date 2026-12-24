@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How to read an actual execution plan step by step, why nested loops, hash match and merge joins are best in different cases, how parameter sniffing took ShopScale's checkout to 100% CPU and which fixes help most (PSP optimization, OPPO, Query Store hints, OPTIMIZE FOR and RECOMPILE, plan guides last), how implicit conversions, non-SARGable predicates and old statistics hide in plain sight, how Query Store and automatic plan correction work, and how PostgreSQL's EXPLAIN compares.
 ---
 
-An execution plan shows how the database will answer your query. When a query is slow, the plan usually shows why. This chapter teaches you to read plans and fix the common problems.
+A train platform, a grey Tuesday, 07:12. A phone buzzes twice, and then it does not stop. A search that took 9 milliseconds yesterday now slows down the whole shop, and nobody has touched it. After this chapter, you can open the plan of a slow query, find the step where it goes wrong, and choose the right fix.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Avoid hidden type conversions and non-SARGable conditions
 
 ## In short
-
-This section explains what a plan is and lists the common performance killers.
 
 An **execution plan** is the recipe the database chose to answer your query. The SQL you write says *what* you want. The plan says *how* the engine will get it.
 
@@ -100,7 +98,7 @@ He is right. The text has not changed. The **plan** has.
 
 ### What happened at 02:00
 
-The investigation later works out what happened during the night:
+The investigation later puts the whole day on one line. Look first at 02:00, when no shopper was awake:
 
 ```mermaid
 timeline
@@ -138,6 +136,10 @@ The optimiser did exactly the right thing for merchant 40017. It estimated about
 So it chose a **parallel scan** (many CPU threads) of `dbo.Orders`, a **hash join** to `dbo.OrderLines` and a **hash aggregate**, with a large memory grant. For merchant 40017, that is a good plan.
 
 Then it saved the plan. At 07:00, a florist with 14 open orders asked the same question. It got the plan built for a giant. That plan is a parallel scan across hundreds of millions of rows to find 14. This happened four thousand times a minute.
+
+In the review, Kiran asks what everybody is thinking. "So the plan was broken?"
+
+"No," says Rahul. "It was a very good plan. It just belonged to somebody else."
 
 > **Aha!** Parameter sniffing is not a bug. It is what makes saving plans useful: build once with real values, reuse many times. It becomes a problem only when the data is **skewed** (very uneven), so different values need different plans. ShopScale's data is very skewed, because online marketplaces always are.
 
@@ -205,7 +207,7 @@ flowchart LR
 
 ## Storage engine and core mechanics
 
-This section follows a query from text to plan. Then it takes each performance killer in turn.
+First, follow one query from its text to its plan. Then the performance killers come one by one.
 
 > [!TIP]
 > Start with the step where estimated and actual rows differ the most. It is usually the main cause.
@@ -214,7 +216,7 @@ This section follows a query from text to plan. Then it takes each performance k
 
 **In plain English:** the database does not run your SQL directly. First it works out a step-by-step method to answer it (the plan). Then it keeps the plan, so it does not have to work it out again next time.
 
-**The everyday analogy:** a query optimiser is a **satnav** (GPS map). You give it a destination (the result you want). It knows the roads (tables, indexes, statistics) and guesses the traffic on each road (row counts). It picks the route with the lowest estimated cost and saves it, so the next driver going there does not wait. The satnav is only as good as its traffic data. It does not change route when a road it thought was empty is full. Where the analogy is not exact: a satnav plans a new route from each driver's own street. A saved plan is given to every later driver, wherever they start.
+**The everyday analogy:** a query optimiser is a **satnav** (GPS map). You give it a destination (the result you want). It knows the roads (tables, indexes, statistics) and guesses the traffic on each road (row counts). It picks the route with the lowest estimated cost and saves it, so the next driver going there does not wait. The satnav is only as good as its traffic data. It does not change route when a road it thought was empty is full. But a satnav plans a new route from each driver's own street. A saved plan is given to every later driver, wherever they start.
 
 In SQL Server and Azure SQL, a query goes through these steps:
 
@@ -237,7 +239,7 @@ flowchart LR
 A few facts matter for everything that follows:
 
 - **Cost-based.** The optimiser gives each possible plan a **cost**, built from estimated CPU and IO. That cost is a model, not a measurement.
-- **Estimates decide everything.** The estimated rows coming out of each step (its **cardinality**) decide the join type, join order, parallelism and the **memory grant**. One wrong estimate damages every decision above it.
+- **Estimates decide everything.** The estimated rows coming out of each step (its **cardinality**) decide the join type, join order, parallelism and the **memory grant**. One wrong estimate damages every decision above it. For example, a guess of 9 rows chooses nested loops and asks for almost no memory. Then 612,000 rows arrive.
 - **Plans are saved by query text and settings.** A query with parameters gets one plan, reused for every value. That is why 4,000 runs a minute are cheap.
 - **Saved plans are thrown away** in these cases. The table design changes, or statistics they used are updated. Memory runs short, or a failover or restart happens. Or someone runs `DBCC FREEPROCCACHE` or `sp_recompile`. Each time, a different parameter value gets a new chance to be sniffed.
 
@@ -269,7 +271,7 @@ Nothing in that table is a fault. In every row, the engine does what it was desi
 
 **In plain English:** an estimated plan is what the engine *plans* to do. An actual plan is the same plan with a record of what really happened. A live plan is that record while it is still being written.
 
-**The everyday analogy:** a builder's price estimate and the final bill. The estimate lists the jobs with guessed hours. The bill lists the same jobs with the real hours and any extra costs. Where the analogy is not exact: the totals on a bill are real. The cost percentages in an actual plan are still guesses.
+**The everyday analogy:** a builder's price estimate and the final bill. The estimate lists the jobs with guessed hours. The bill lists the same jobs with the real hours and any extra costs. But the totals on a bill are real. The cost percentages in an actual plan are still guesses.
 
 There are three kinds of plan:
 
@@ -299,7 +301,7 @@ At 11:30 that rule mattered. The saved (estimated) plan for merchant 40017 said 
 
 **In plain English:** a plan is a tree of small steps. Rows start at the leaves, which read tables and indexes. They flow towards the root, which hands them to you. To read a plan, follow the rows and check at each step whether the engine guessed their number well.
 
-**The everyday analogy:** a restaurant kitchen, drawn backwards from the serving counter. On the right are the store cupboards (index reads). In the middle are the stations that combine food (joins, totals). On the left is the counter where plates leave (`SELECT`). The arrow thickness shows how full the trolleys are. Where the analogy is not exact: under nested loops, the inner station runs again for every single plate, like a chef walking to the cupboard once per order.
+**The everyday analogy:** a restaurant kitchen, drawn backwards from the serving counter. On the right are the store cupboards (index reads). In the middle are the stations that combine food (joins, totals). On the left is the counter where plates leave (`SELECT`). The arrow thickness shows how full the trolleys are. But under nested loops, the inner station runs again for every single plate, like a chef walking to the cupboard once per order.
 
 Read a graphical plan **right to left, top to bottom**. Data starts at the steps on the far right (the ones that read tables and indexes). It flows left through joins, totals and sorts to the `SELECT` on the far left.
 
@@ -362,7 +364,7 @@ This pair is the most misunderstood in SQL Server.
 - An **index seek** walks the B+ tree from the root to the first matching leaf page. Then it reads forward along the leaf pages until the range ends. It is like the index at the back of a book: go straight to "Parameter sniffing, page 212".
 - An **index scan** reads the leaf level from one end to the other (maybe with a leftover filter). It is like reading the whole book.
 
-Neither one is good or bad by itself. What matters is **rows read compared with rows returned**. Compare **Actual Rows Read** with **Actual Number of Rows** in the actual plan. If a step read 180 million rows to return 1, you have found a performance killer.
+Neither one is good or bad by itself. What matters is **rows read compared with rows returned**. For example, reading a whole list of 20 currencies to find 3 is fine. Compare **Actual Rows Read** with **Actual Number of Rows** in the actual plan. If a step read 180 million rows to return 1, you have found a performance killer.
 
 > **Interview tip:** if someone asks "is a scan always bad?", answer with the ratio. "It depends on rows read compared with rows returned, and on the size of the table. A scan of a small table is fine. A seek that returns most of the table is worse than a scan. I look at Actual Rows Read." This answer shows that you have really read plans, not just blog titles.
 
@@ -387,7 +389,7 @@ Neither one is good or bad by itself. What matters is **rows read compared with 
 
 Hash joins, hash totals and sorts need working memory. The engine reserves a **memory grant** before the query starts, sized from the **estimated** rows and row width. It cannot make the grant bigger while running.
 
-If the estimate was too low, the step runs out of memory and **spills** the extra data to tempdb, which is many times slower than memory. If the estimate was too high, the query holds memory it never uses.
+If the estimate was too low, the step runs out of memory and **spills** the extra data to tempdb, which is many times slower than memory. If the estimate was too high, the query holds memory it never uses. For example, on Tuesday morning the florist's search held a giant's memory grant, for 14 rows.
 
 Other queries then wait for their grants (the `RESOURCE_SEMAPHORE` wait type).
 
@@ -407,7 +409,7 @@ Three join methods answer the same question ("match these rows to those rows"), 
 - **Hash match:** copy the guest list onto cards in boxes labelled by first letter (the **build** input). Then read the 10,000-name list once and check each name against its box (the **probe** input). It needs time to set up and table space, but the cost grows evenly with size.
 - **Merge:** if both lists are already in alphabetical order, go down both at the same time with one finger on each. This is the cheapest, if someone already sorted them.
 
-Where the analogy is not exact: you would count the guests before choosing a method. The optimiser chooses from a *guess* of the count, and never stops to check it.
+But you would count the guests before choosing a method. The optimiser chooses from a *guess* of the count, and never stops to check it.
 
 ```mermaid
 flowchart TD
@@ -433,7 +435,7 @@ flowchart TD
 | **Join types** | Any, including "greater or less than" joins | Equality joins only | Equality joins (at least one equality key) |
 | **Typical failure** | Outer side estimated 9, actually 612,000 | Tiny inputs but big grant; spill because the estimate was too low | An expensive Sort added just for it |
 
-The **Adaptive Join** step (batch mode only) decides while running. If the row count stays under a limit, it switches from hash to nested loops. So it partly fixes parameter sniffing on joins. Batch mode on normal row tables has rules about when it applies, so check the current docs.
+The **Adaptive Join** step (batch mode only) decides while running. If the row count stays under a limit, it switches from hash to nested loops. For example, the florist's 14 rows go through nested loops, and merchant 40017's 612,000 stay with the hash join. So it partly fixes parameter sniffing on joins. Batch mode on normal row tables has rules about when it applies, so check the current docs.
 
 #### Worked example: the crossover in page reads
 
@@ -467,7 +469,7 @@ The cost of nested loops grows with the outer rows. The cost of a hash join grow
 
 **In plain English:** the engine plans a query once, using the values in the call that started the build, and reuses that plan for everyone after. "Sniffing" is that first look at the values.
 
-**The everyday analogy:** a wedding food company that plans every booking's menu from the first reply that arrives. If it says "party of 400", every later booking for a table of two also gets food for 400, delivered by lorry. Where the analogy is not exact: a real cook would notice the mismatch. The engine never checks whether later callers are like the first, unless PSP is on.
+**The everyday analogy:** a wedding food company that plans every booking's menu from the first reply that arrives. If it says "party of 400", every later booking for a table of two also gets food for 400, delivered by lorry. But a real cook would notice the mismatch. The engine never checks whether later callers are like the first, unless PSP is on.
 
 Here is how it worked, in the order it happened at ShopScale:
 
@@ -530,7 +532,7 @@ Rahul's checklist:
 - A hint in code rewrites the booking form.
 - A plan guide is a sticky note that falls off as soon as the form's font changes.
 
-Where the analogy is not exact: extra set menus cost almost nothing, but every extra plan costs build time and cache memory.
+Extra set menus cost almost nothing, but every extra plan costs build time and cache memory.
 
 The ranking below puts first the fixes that help most with the least risk and work. It assumes you already checked that a better index cannot make one plan good for everyone.
 
@@ -676,7 +678,7 @@ Use a plan guide only on an old SQL Server without Query Store hints, with code 
 
 **In plain English:** if the value you search with has a different type from the column, the engine must convert one of them. If it converts the column, it must convert every row before comparing. Then the order of the index is no use.
 
-**The everyday analogy:** a phone book sorted by surname in English, and someone asks you to find a name written in another alphabet. You cannot open it at the right page. You must rewrite every entry and compare. Where the analogy is not exact: with a Windows collation (sorting rules), the engine can sometimes work out the range of possible matches. Then it is a slower seek, not a full read.
+**The everyday analogy:** a phone book sorted by surname in English, and someone asks you to find a name written in another alphabet. You cannot open it at the right page. You must rewrite every entry and compare. But with a Windows collation (sorting rules), the engine can sometimes work out the range of possible matches. Then it is a slower seek, not a full read.
 
 SQL Server can only compare two values of the same data type. When they differ, it converts one to the other, following **data type precedence** (a type priority list). The type with lower priority is converted to the higher one.
 
@@ -749,7 +751,7 @@ CPU for the payment callback fell from 22% of the server to under 1%, and its ti
 
 **In plain English:** if you change a column before comparing it, the index cannot help you find it, because the index is sorted by the unchanged value.
 
-**The everyday analogy:** a dictionary is sorted by word. To find "words beginning with RE", you open at R. To find "words whose third letter is R", you must read every page. Where the analogy is not exact: the engine has a few built-in exceptions. For example, it can still turn a cast of a `datetime` column to `date` into a range seek.
+**The everyday analogy:** a dictionary is sorted by word. To find "words beginning with RE", you open at R. To find "words whose third letter is R", you must read every page. But the engine has a few built-in exceptions. For example, it can still turn a cast of a `datetime` column to `date` into a range seek.
 
 A predicate (filter condition) is **SARGable** (from "Search ARGument-able") when the engine can use it to seek in an index. Putting the column inside a function, a calculation or a conversion usually makes it non-SARGable. That is because the index is sorted by the column's raw value, not by the function's result.
 
@@ -789,7 +791,7 @@ A function does not always cause a full scan. It stops the seek at the first col
 
 **In plain English:** the optimiser cannot count rows before every query. So it keeps a small summary of each column's values and guesses from that. Good summaries give good plans. Old or rough ones give confident guesses that are wrong.
 
-**The everyday analogy:** a summary of a town census (population count). It cannot list every home, so it names the biggest streets and gives averages for the rest. Where the analogy is not exact: a census follows a calendar. Statistics update when a change counter passes a limit *and* a query needs them.
+**The everyday analogy:** a summary of a town census (population count). It cannot list every home, so it names the biggest streets and gives averages for the rest. But a census follows a calendar. Statistics update when a change counter passes a limit *and* a query needs them.
 
 Every estimate comes from **statistics**. A statistics object is created automatically for every index and for columns used in conditions. It holds:
 
@@ -799,7 +801,7 @@ Every estimate comes from **statistics**. A statistics object is created automat
 
 200 steps cannot describe 40,000 merchants one by one. The histogram chooses limits that catch the biggest values. So merchant 40017 gets its own step with a correct `EQ_ROWS`.
 
-The florist falls inside a range and gets that range's **average** rows per value. That is fine until a mid-sized merchant grows fast. The histogram still thinks it is average.
+The florist falls inside a range and gets that range's **average** rows per value. That is fine until a mid-sized merchant grows fast. For example, a toy shop with 2,000 orders appears on television and soon has 60,000. Until the next update, the histogram still thinks it is average.
 
 #### When does auto-update fire?
 
@@ -861,7 +863,7 @@ So the memory grant was too small and the plan spilled. The fixes are:
 
 **In plain English:** Query Store is a history book inside the database. It records which queries ran, which plans they used, and how fast each plan was, hour by hour.
 
-**The everyday analogy:** an aircraft's flight recorder (black box). It records all the time, travels inside the aircraft and survives the crash that destroys everything else. Where the analogy is not exact: a flight recorder keeps every reading. Query Store groups results into time periods, and in `AUTO` capture mode it skips tiny and rarely run queries.
+**The everyday analogy:** an aircraft's flight recorder (black box). It records all the time, travels inside the aircraft and survives the crash that destroys everything else. But a flight recorder keeps every reading. Query Store groups results into time periods, and in `AUTO` capture mode it skips tiny and rarely run queries.
 
 **Query Store** records these, inside the user database itself:
 
@@ -939,7 +941,7 @@ You can read every row of the incident timeline from these views, days later, af
 
 **In plain English:** the database watches for a query that suddenly got slower after its plan changed. Then it switches back to the plan that was fast.
 
-**The everyday analogy:** a thermostat (heating control) with a memory. If the new heating setting leaves the house colder, it quietly goes back to yesterday's setting. Where the analogy is not exact: a house has one temperature. A parameter-sensitive query has two groups of residents who want opposite settings.
+**The everyday analogy:** a thermostat (heating control) with a memory. If the new heating setting leaves the house colder, it quietly goes back to yesterday's setting. But a house has one temperature. A parameter-sensitive query has two groups of residents who want opposite settings.
 
 **Automatic tuning** in Azure SQL Database has three options. The Azure defaults are `FORCE_LAST_GOOD_PLAN = ON`, `CREATE_INDEX = OFF` and `DROP_INDEX = OFF`. Automatic plan correction is the first one, and it uses Query Store data:
 
@@ -993,7 +995,7 @@ Automatic plan correction is very good at **plan regressions** (an upgrade, a st
 
 **In plain English:** PostgreSQL also plans queries from estimates, and has the same performance killers. The differences are where plans are saved (per connection, for prepared statements) and how you read them (a text tree with indents).
 
-**The everyday analogy:** in SQL Server, the whole office shares one satnav and its saved routes. In PostgreSQL, every desk has its own satnav that remembers only the routes that desk has driven. Where the analogy is not exact: behind a connection pooler (which shares connections), "your desk" is whichever server connection you were given.
+**The everyday analogy:** in SQL Server, the whole office shares one satnav and its saved routes. In PostgreSQL, every desk has its own satnav that remembers only the routes that desk has driven. But behind a connection pooler (which shares connections), "your desk" is whichever server connection you were given.
 
 PostgreSQL's optimiser is also cost-based, and it has the same performance killers with different names. Its plans are text trees that you read **from the inside out**: the most indented steps run first and feed the steps above them.
 
@@ -1049,6 +1051,10 @@ Nisha's ledger API (the money records service) prepares `WHERE merchant_id = $1 
 | 6 | Small merchant | The generic plan's cost for an average merchant is close to the custom average, so PostgreSQL switches | Fast |
 | 7 | Merchant 40017 | Generic plan, sized for an average merchant | Slow, with no plan change that you would notice anywhere |
 
+Kiran points at call 7. "So in PostgreSQL, the sixth caller decides for everybody?"
+
+"Nobody decides," says Nisha. "The generic plan does not look at any caller. It is made for an average merchant, and 40017 is not one."
+
 > **Boundary check:** `plan_cache_mode` only affects prepared statements, including those a driver prepares for you. Queries sent with fixed values through the simple protocol are planned again every time, with no sniffing and no reuse.
 
 **Edge cases and exceptions:**
@@ -1057,7 +1063,7 @@ Nisha's ledger API (the money records service) prepares `WHERE merchant_id = $1 
 - **`EXPLAIN ANALYZE` really runs the statement.** For an `UPDATE` or `DELETE`, put it between `BEGIN` and `ROLLBACK`.
 - **Generic plans and partitions.** A generic plan cannot skip (prune) partitions while planning. It skips them while running, shown as `Subplans Removed`. Skipping still happens, just later.
 
-Also, PostgreSQL's autovacuum runs `ANALYZE` on a table after about **50 rows + 10%** of changes by default. So huge tables need a lower setting for each table. **Extended statistics** (`CREATE STATISTICS`) fix estimates for related columns.
+Also, PostgreSQL's autovacuum runs `ANALYZE` on a table after about **50 rows + 10%** of changes by default. For example, a table with 100 million rows waits for about 10 million changes. So huge tables need a lower setting for each table. **Extended statistics** (`CREATE STATISTICS`) fix estimates for related columns.
 
 Community PostgreSQL has **no built-in hints** (teams use the `pg_hint_plan` extension). PostgreSQL 19 adds `pg_plan_advice` and `pg_stash_advice`, so check the current docs before you depend on them. PostgreSQL 18 added B-tree **skip scan**, and made `BUFFERS` part of `EXPLAIN ANALYZE` output by default.
 
@@ -1073,7 +1079,7 @@ Cosmos DB has no plans in this sense. Instead, you study a query from its **requ
 
 ## Boundaries, trade-offs and anti-patterns
 
-Plans and hints have limits. Here you learn when to use them and when to leave the optimiser alone.
+Plans and hints have limits, and sometimes the best thing is to leave the optimiser alone.
 
 ### When to use it
 
@@ -1085,6 +1091,14 @@ Plans and hints have limits. Here you learn when to use them and when to leave t
 - **Own the statistics** of your largest and fastest-changing tables: a schedule, a sample rate and a named owner.
 
 ### When NOT to use it
+
+Amit has a quick idea. "We clear the plan cache every morning at six. Then the giant's plan is gone before the shoppers come."
+
+"And who calls first at six?" asks Rahul.
+
+Amit thinks. "I have no idea."
+
+"Nor do I. But that caller chooses the plan for the day."
 
 - **Do not use `OPTION (RECOMPILE)` on every query** "to be safe". On a busy transaction query, it turns off plan reuse and spends CPU on compiling.
 - **Do not turn off parameter sniffing for the whole database.** It removes what makes most queries fast, to protect a few.
@@ -1098,12 +1112,20 @@ Plans and hints have limits. Here you learn when to use them and when to leave t
 
 - **One saved plan serves all values**, unless PSP or OPPO apply, and they apply only to certain condition types. Range conditions (`>=`, `BETWEEN`) still get one plan.
 - **The histogram has at most 200 steps.** It cannot show every value of a skewed column with very many different values. Filtered statistics can help for busy parts that you know about.
-- **Estimate errors multiply.** A 10-times error at a scan becomes a 100-times error after a join that assumes the columns are unrelated. Related columns (city and postcode, merchant and currency) are a common cause.
+- **Estimate errors multiply.** A 10-times error at a scan becomes a 100-times error after a join that assumes the columns are unrelated. Related columns (city and postcode, merchant and currency) are a common cause. For example, everybody in one postcode lives in the same city, but the engine counts them as two separate filters.
 - **Memory grants are fixed at the start.** Too low spills; too high leaves other queries waiting.
 - **Query Store has a size limit** and becomes read-only when full. In `AUTO` mode it does not record everything.
 - **Automatic plan correction picks one plan per query.** It cannot fix parameter sensitivity, and it does not create or delete indexes unless you turn those options on.
 - **A compatibility level change is an optimiser change.** It can improve most queries and make a few worse. Use Query Store to compare before and after, and be ready to go back to the old level.
 - **Core PostgreSQL has no plan forcing.** Stable plans there come from good statistics, good indexes and `plan_cache_mode`.
+
+"What does level 160 cost us?" asks Ashok.
+
+"No code change," you say. "But every query may get a new plan. Most get better and a few get worse. So the price is a careful test, before and after."
+
+"And if we don't like the result?"
+
+"Then we go back to 150 and look at those few."
 
 ```mermaid
 mindmap
@@ -1144,8 +1166,6 @@ mindmap
 
 ## Cross-engine comparison
 
-Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
-
 **In plain English:** all three engines decide *how* to answer your query from an estimate. They differ in how much of that decision you can see and control.
 
 **The everyday analogy:** three taxi firms. The first shows you the route, lets you fix a favourite one and switches back if a new route is slower (SQL Server). The second shows the route but takes no instructions, so you improve the map (PostgreSQL). The third has no route to show and charges by the mile. There, the cheap trip is the one that starts in the right area (Cosmos DB).
@@ -1163,7 +1183,9 @@ Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by si
 
 The lesson is the same for all three: **the engine's estimate drives its decision.** SQL Server gives you the best tools to see and control that decision. PostgreSQL gives you fewer controls, so you depend more on statistics and indexes.
 
-Cosmos DB removes the plan choice almost completely and charges request units instead. There, the "plan" you tune is the partition key and the index policy.
+"Then I'm lucky," says Vivek, who runs the carts on Cosmos DB. "No plans, no plan problems."
+
+"No plan to read," you say. "But a query that asks every partition still does too much work, and you pay for it in request units. The 'plan' that you tune is the partition key and the index policy."
 
 In every engine, **compare the estimate with the real result first**. In SQL Server, that is estimated and actual rows for each step. In PostgreSQL, it is the two `rows=` values.
 
@@ -1175,8 +1197,6 @@ These scripts find costly queries, compare plans and check statistics.
 
 > [!CAUTION]
 > The scripts are examples. Test them on a copy that is not production first.
-
-All scripts are examples for ShopScale's database design. Test them on a non-production copy first.
 
 ### 1. Top CPU queries from Query Store, last 24 hours
 
@@ -1470,6 +1490,10 @@ gantt
 
 ### Production checklist
 
+"Which of these would have saved my coffee on the platform?" asks Kiran.
+
+"Probably the second one," says Rahul. "With PSP, the florist and the giant each get their own plan."
+
 - [ ] Query Store is `READ_WRITE` on every production database, with a size limit, a cleanup policy and an alert for any other state.
 - [ ] The compatibility level is 160 or higher (after comparing Query Store before and after), so PSP optimization is available.
 - [ ] `FORCE_LAST_GOOD_PLAN` is set on purpose, and forced plans are reviewed every three months.
@@ -1494,8 +1518,6 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 > **War story:** *Automatic correction, wrong group.* After a cloud migration, a team was very happy that automatic plan correction undid several slow-downs in the first week. One of those queries was a parameter-sensitive search. It then timed out every afternoon for their three largest tenants (customers). Query Store showed a forced plan with a time chart that looked like two separate lines. **Lesson:** automatic plan correction is for cases where one plan is better for everyone. When run times form two groups, the fix is PSP, a better index or a targeted hint, and the forced plan must be removed.
 
 ## Interview corner
-
-Here you practise explaining this chapter's ideas, as you would in an interview.
 
 These are short versions. The tier pages have full answers with follow-up questions. Tier 1 covers the basics of reading plans ([Interview bank · Tier 1](#db-interview-tier1)). Tier 2 covers parameter sniffing and statistics in depth ([Interview bank · Tier 2](#db-interview-tier2)). Tier 3 covers studying plans at billion-row scale ([Interview bank · Tier 3](#db-interview-tier3)).
 

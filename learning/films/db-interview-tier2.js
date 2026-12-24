@@ -1,32 +1,35 @@
 LabFilm.kit("db-interview-tier2", `
 # db-interview-tier2 | 🎬 | Reserved! / The whole cinema
-@title 🎬 💺 💺
-- A big family puts a sign on every seat. Then they get tired of signs, and reserve the whole cinema. {hop 1}
-@stall
-r: The interviewer said: a small job stopped the whole shop. Why? {sign A job stops the shop}
-j: A small job? It only changed some rows!
-r: It changed 6,200 rows, all at once. {sign 6,200 rows at once}
-p: At the cinema, I found one free seat. But the door was closed! {table 🎬🎟️}
-@place | 💺 One row | 💺 One more | +🔒 Whole table
-- Before a job changes a row, it puts a lock on it. That says: please wait. {hot 1}
-- Each lock needs a bit of memory. Thousands need a lot. {hot 2}
-- At about 5,000, SQL Server takes one big lock on the whole table. {show 3} {num 5,000 | locks, more or less}
-@map j 🧹 Job > t 🔒 Stock ; c 🛒 Checkout > t
-- That's what happened at ShopScale, on a very busy night. {j>t 6,200 rows}
-- The customers wanted other rows. But the whole table was closed. {c>t one item} {no c}
-- The checkout waited for 40 seconds. {shake c} {num 40 | seconds of waiting}
-@decide The job must change 6,200 rows | 🧹
-- Now you. The job must run, and customers are shopping. What do you do?
-A Turn off the big lock = Then memory can fill with small locks, and the whole server suffers. C is better: use small groups.
-B Give it more power = It'd still take the big lock, and customers would still wait. C is better: use small groups.
-C* Do it in small groups = Good choice! At most 2,000 rows each time. Between the groups, customers can shop.
-@compare 👍 You get | 🧾 You pay
-- Each group is short, and nobody waits for long. {left Short waits}
-- But the job makes more trips, and it can stop halfway. {right More trips} {right Can stop halfway}
-- So it must know where to continue. {rule One big change blocks all. | Small groups let others in.}
-@lesson 🎬 | Many locks become one. | Work in small groups. | Leave some seats
+@title 🎬 🧥 💺
+- One jacket on one seat means: please, this one is taken. {hop 2}
+@place 2 | 🧥 One seat | 🧥 One more | +🔒 Whole cinema
+- But this family is very big. They need a jacket for every seat. {hot 1 2}
+- Soon they have no more jackets. So they lock the door. {show 3} {sign Door closed}
+@scene home night | Radha, shopper ; Raju, shopper
+- Black Friday, after midnight. Radha wants one lamp. {sign 00:40}
+Radha: I pressed Buy. It's still thinking.
+Raju: Press again! {hop raju}
+Radha: And then we have two lamps? {look radha}
+- They look at the little circle. It turns, and turns. {num 40 | seconds of waiting}
+@map j 🧹 Clean-up > t 📦 Stock ; c 💡 One lamp > t
+- In the same minute, a clean-up job changes the stock. {j>t 6,200 rows}
+- Each row gets a lock. That's the jacket on the seat. {hot t}
+- But thousands of locks need memory. At about 5,000, it takes one big lock. {sign 🔒 The whole table}
+- Radha only wants one lamp. The door is closed. {c>t one lamp} {no c}
+@decide The clean-up must run tonight | 🧹
+- Now you. The job must run, and people are shopping. What do you do?
+A* Do it in small groups = Good choice! At most 2,000 rows each time. Between two groups, Radha gets her lamp.
+B Turn off the big lock = Then small locks can fill the memory, and everything suffers. A is better: small groups.
+C Buy a stronger server = It'd still take the big lock, and Radha would still wait. A is better: small groups.
+@scene desk | Rahul, senior DBA ; Rohan, candidate
+Rohan: I'd do it in small groups. {sign ✅ Small groups}
+Rahul: Right. And? {look rahul}
+- It's very quiet. The answer is right, but it isn't finished.
+Rohan: It needs more trips. And if it stops halfway, it must know where to go on. {table 📋}
+- Now Rahul smiles. {rule Say what helps. | Then say what it costs.}
+@lesson 🎬 | Many locks become one. | Work in small groups. | Leave some seats free
 r: Too many small locks can become one big one.
-j: So I work in small groups, and I say what it costs.
-p: And I get my seat, before the film ends! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: So I work in small groups, and I say the price.
+p: And please, take your jacket off my seat! {hop thing}
+- On the page, 21 more right answers need a second half.
 `);

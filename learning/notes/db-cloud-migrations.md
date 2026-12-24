@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How ShopScale moved its on-premises SQL Server order warehouse to Azure SQL Hyperscale, and its payouts service from SQL Server to PostgreSQL. Writes stopped for only minutes, with instant rollback. Covers tool-neutral steps (assess, convert, initial load, change capture, dual-read validation, cutover, reverse replication), careful tool choices after classic DMS SQL scenarios and Azure Data Studio were retired, validation queries, go/no-go criteria and the T-SQL to PL/pgSQL traps that break migrations.
 ---
 
-Moving a database is more than copying it. The old database keeps changing, and you must be able to go back. This chapter shows you a seven-step way to move with no downtime.
+A letter arrives on a Monday morning. On page two, one row is bold: a date, eight weeks away. On that day the power goes off, and two databases are still running there. After this chapter, you can move a live database in seven steps, check that the copy is right and keep a way back.
 
 ## Learning objectives
 
@@ -18,8 +18,6 @@ After reading this page, you'll be able to:
 - Choose tools and check which ones are retired
 
 ## In short
-
-This section explains what makes a migration hard and lists the seven steps.
 
 A database migration (moving a database to a new place) is not just a copy. The copy is the easy 80%. The hard 20% has three parts:
 - The source (old database) keeps changing while you copy it.
@@ -75,7 +73,7 @@ Key facts to remember:
 
 ## The production database crisis
 
-A deadline arrives, the old runbook no longer works and the first rehearsal finds bugs.
+The letter is short. The list of things that depend on it is long.
 
 ### Month 9, Monday: the letter from the colocation provider
 
@@ -89,7 +87,7 @@ ShopScale's oldest database is still where the company started. It is a two-node
 
 It also holds a smaller database for the **payouts** service, which works out what ShopScale owes each merchant and pays them every hour.
 
-On Monday of month 9, the colocation provider confirms that the contract ends at the close of month 10. It will not be renewed in that hall. The hardware support for the servers has also ended.
+The contract will not be renewed in that hall. The hardware support for the servers has also ended.
 
 Vikram sets two goals in one sentence: "Both databases are in Azure by the end of month 10, and no merchant notices."
 
@@ -129,7 +127,11 @@ Both were retired earlier in the year. Rahul, reading it on his first day on the
 
 The team timed a practice run of that method. Copying a compressed 6 TB full backup over the existing 1 Gbps Site-to-Site VPN (a secure link over the internet) took 19 hours. Restoring it took another 7.
 
-That means 26 hours with no writes on the order warehouse. Merchant reports, refunds and fraud checks would stop for a full day. Not acceptable.
+"Nineteen and seven," says Rahul. "That's 26 hours with no writes on the order warehouse."
+
+"No merchant reports, no refunds, no fraud checks for a full day?" asks Vikram. "How would we tell the merchants?"
+
+"We wouldn't have to," says Kiran. "They'd tell us."
 
 ### Month 9, week 3: rehearsal 1 for payouts
 
@@ -159,7 +161,7 @@ pie title Rehearsal 1 and the assessment, 61 findings by kind
 
 You set three rules for both migrations, and Vikram approves them:
 
-1. **The write freeze at cutover is measured in minutes**, with a written target: under 5 minutes for payouts, under 15 for the warehouse.
+1. **The write freeze at cutover is measured in minutes**, with a written target: at most 5 minutes for payouts, at most 15 for the warehouse.
 2. **Rollback is a switch, not a restore.** Before any traffic moves, reverse replication (new target back to old source) must be running and checked. It stays on for two weeks.
 3. **Nothing cuts over without a go/no-go meeting** against written rules. If any one rule is red, it is no-go.
 
@@ -175,7 +177,7 @@ Kiran adds a fourth: every cutover is practised from start to end at least twice
 
 ## Storage engine and core mechanics
 
-This section takes the seven steps in order, then covers go or no-go rules and tools.
+The seven steps come in their order. At each one, ask yourself: and what if we had to go back now?
 
 > [!IMPORTANT]
 > Design and test the way back before you switch. It is not something to add later.
@@ -192,7 +194,7 @@ Think of moving a busy shop to a new building without closing.
 5. You put a "back in five minutes" sign on the old door, do the last changes, and move the sign to the new door.
 6. You keep the old shop's keys. Someone copies new changes back to it, in case the new roof leaks.
 
-The analogy is not perfect. People write a shop's change list, and sometimes forget a sale. The transaction log cannot forget. A change that is not in the log was never committed. So you replay the log, and do not trust the app to tell you what changed.
+But people write a shop's change list, and they sometimes forget a sale. The transaction log cannot forget. A change that is not in the log was never committed. So you replay the log, and do not trust the app to tell you what changed.
 
 In a database:
 - The "9 a.m. stock list" is a **snapshot at a known log position**.
@@ -325,7 +327,7 @@ Rahul's sizing note, with the maths:
 
 ### Choosing the target: Hyperscale or Managed Instance?
 
-**In plain English:** staying on SQL Server still leaves a choice. How much of the old server setup comes with you? The more alike the new place is, the less you rewrite now and the more you manage yourself later.
+**In plain English:** staying on SQL Server still leaves a choice. How much of the old server setup comes with you? The more alike the new place is, the less you rewrite now and the more you manage yourself later. For example, the 12 Agent jobs run on in a Managed Instance. Hyperscale has no Agent, so somebody must build them again.
 
 **The everyday analogy:** three places to live after selling the family house.
 - A serviced flat (Hyperscale) is easy and grows with you, but the garden shed, workbench and piano do not fit.
@@ -365,7 +367,7 @@ ShopScale chose **Hyperscale** and did the rewriting first:
 - The 12 Agent jobs moved to scheduled Azure Functions and elastic jobs (check the current docs for elastic job features).
 - The four CLR and linked-server dependencies were rewritten in the app or replaced with CDC feeds.
 
-Rahul's note in the decision record is worth copying. "If we had two months instead of eight weeks, or ten times as many Agent jobs, we would choose Managed Instance with the MI link and modernise later." The MI link's built-in failback is a real advantage for rollback. Also remember that leaving Hyperscale is limited.
+Rahul's note in the decision record is worth copying. "With four months, or with ten times as many Agent jobs, we would choose Managed Instance with the MI link and modernise later." The MI link's built-in failback is a real advantage for rollback. Also remember that leaving Hyperscale is limited.
 
 You can move back only to General Purpose, and only for a limited time after moving in (check the current docs for the time and conditions). After that, you must export or copy into a new database.
 
@@ -404,7 +406,7 @@ On Managed Instance, thirty of the 61 findings almost disappear. On Hyperscale, 
 - At first, deploy **without** non-clustered (extra) indexes, foreign keys and triggers. Indexes slow the bulk load. Foreign keys fail on half-loaded tables. Triggers would fire on copied changes.
 - Add all three after the initial load, online.
 
-**Different engine (payouts).** Translation is software development. The tables are the easy part. Types, identity, collations and procedures are where behaviour changes.
+**Different engine (payouts).** Translation is software development. The tables are the easy part. Types, identity, collations and procedures are where behaviour changes. For example, `PayoutId` is a number on both sides, and the new table looks right. The first new payout still fails.
 
 ShopScale treated it like a rewrite with tests. Each of the 42 procedures got characterisation tests: the same inputs went through the SQL Server original and the PostgreSQL version, and the outputs were compared. The problems they found have their own section below.
 
@@ -460,7 +462,7 @@ The random sample found nothing. Every difference came from unusual cases chosen
 
 **The everyday analogy:** moving a library. Sixteen vans carrying different shelves are better than one van making many trips. Put books on empty shelves first, and make the catalogue cards (indexes) later. The limit: this library keeps lending during the move. So you also need the log position that shows which loans the vans already know about.
 
-The load copies a consistent snapshot as fast as the target can take it:
+Five things decide how long this takes, and whether the next step can begin:
 
 - **Copy in parallel by key range.** Split large tables into ranges of the clustered key (main sort key) and copy ranges at the same time. One stream per table is the slowest plan for a 6 TB database with three very large tables.
 - **Load into bare tables.** Only the clustered index (or primary key). Build other indexes online after the load, at the same time.
@@ -474,7 +476,13 @@ ShopScale's load times (illustrative, from rehearsal 2): the warehouse snapshot 
 
 Three tables held most of the warehouse's 6 TB. The first rehearsal plan copied each table in one stream. The largest table alone set the finish time: about three days (illustrative).
 
-Splitting the three large tables into key ranges and running 16 streams cut the load to about 30 hours. 32 streams did not help, because the target's log write rate was already at its limit.
+Splitting the three large tables into key ranges and running 16 streams cut the load to about 30 hours.
+
+"So with 32 streams, we need 15 hours?" asks Vikram.
+
+"Still 30," says Rahul. "The door is full. More vans only make the queue longer."
+
+The door was the target's log write rate, and it was already at its limit.
 
 > **Boundary check:** more parallel streams help only until the network or the target's log rate is full. After that, they only wait. Also, streams that start at different times do not share one snapshot position. Hand over at the **earliest** stream's position, and let safe-to-repeat upserts handle the overlap.
 
@@ -496,7 +504,7 @@ Splitting the three large tables into key ranges and running 16 streams cut the 
 
 The limit: a lost letter is noticed sooner or later. A lost change is found only by validation.
 
-After the snapshot, something must carry every later change. The options depend on the target, and each has a different way back. Check the current docs for your exact versions for every row, because support changes.
+There are five ways to do it. In the table, read the fourth column first. It says how you come home again. Check the current docs for your exact versions for every row, because support changes.
 
 | Method | How it works | Targets | Reverse direction for rollback | Watch for |
 |---|---|---|---|---|
@@ -515,7 +523,11 @@ ShopScale's choices:
 
 In rehearsal 2, a monthly job deleted 12 million old rows from a warehouse report table in one `DELETE` (illustrative numbers). On the source it took four minutes. Transactional replication sends each row change as its own command.
 
-So the target got 12 million single-row deletes. Lag grew from 2 seconds to 40 minutes, and took two hours to clear.
+"Here, it was finished in four minutes," says Rahul. "Why is the other side still busy?"
+
+"You said one sentence," says Nisha. "The other side hears 12 million, one for each row."
+
+Lag grew from 2 seconds to 40 minutes, and took two hours to clear.
 
 The fix was simple: the delete now runs in 50,000-row batches with a short pause. The go/no-go lag rule was also measured over the month-end week, not a quiet Tuesday.
 
@@ -538,7 +550,7 @@ The fix was simple: the delete now runs in 50,000-row batches with a short pause
 
 ### T-SQL to PL/pgSQL: the four traps that break migrations
 
-These are the four bugs from rehearsal 1. Each looks small but can cause an outage.
+Here are the four bugs of rehearsal 1 again, each with its repair. In the code, none of them looks like a bug.
 
 **In plain English:** the two engines use the same words for things that behave differently. A translation that compiles can still give a duplicate id, miss a match, move a time or undo far too much.
 
@@ -715,6 +727,8 @@ Never trust a migration because the tool said "completed". Trust it because you 
 
 **Layer 3: dual reads of real queries.** For a sample of requests, the app runs the same read on both databases. It returns the old database's answer and logs any difference. Only this layer finds **behaviour** differences, such as ignoring capitals or sort order, because it runs real queries.
 
+Each layer sees what the one before it cannot. For example, both sides have 40,000 payouts for a day, so layer 1 is happy. Layer 2 finds one payout with another amount. And layer 3 finds a merchant who types an email address and gets no result.
+
 ```mermaid
 sequenceDiagram
   participant M as Merchant portal
@@ -845,7 +859,7 @@ No step got faster by working harder. The freeze got shorter because work moved 
 
 ### Step 7: instant rollback with reverse replication
 
-A rollback that needs a restore is not instant. A rollback that loses orders taken since cutover is not a real rollback. Reverse replication solves both.
+A rollback that needs a restore is not instant. A rollback that loses orders taken since cutover is not a real rollback. Reverse replication solves both. For example, you switch at 02:00 and the trouble starts at 09:00. With a backup from 02:00, seven hours of new payouts are gone. With the reverse path, you lose nothing.
 
 From the switch onwards, every change on the new database is sent back to the old one. So the old one is only seconds behind, and switching back loses nothing. Its lag behaves like any replica's lag ([replication lag anomalies](#sd-replication-sharding/h-replication-lag-three-anomalies-and-how-to-fix-them)).
 
@@ -930,7 +944,11 @@ Any one red rule means no-go. The payouts cutover was stopped once, in week 6, b
 
 ### The tools, with their hedges
 
-The steps above name no tools on purpose, because tools change faster than migrations finish. At this chapter's date:
+"Just tell me which tool we take," says Vikram.
+
+"The old plan had two names in it," says Rahul. "Both tools are retired now. So the steps come first, and the names come last."
+
+At this chapter's date, the names are:
 
 - **Retired:** the classic Azure Database Migration Service SQL Server scenarios (**2026-03-15**) and **Azure Data Studio** with its Azure SQL migration extension (**2026-02-28**). Do not build a new plan on either.
 - **The current Azure Database Migration Service** is Microsoft's managed service for moving SQL Server to Azure. Targets are Azure SQL Managed Instance, SQL Server on Azure VMs and Azure SQL Database. Whether it works online or offline depends on the target. Check the current docs before relying on it for a near-zero-downtime move.
@@ -946,7 +964,7 @@ Whatever tools you use, the plan should still make sense if you cross out every 
 
 ## Boundaries, trade-offs and anti-patterns
 
-Here you learn when this method fits, when a simpler move is enough and the hard limits.
+Seven steps are a lot of work. Some moves need all of them, and some need only a quiet Sunday.
 
 ### When to use it
 
@@ -956,12 +974,18 @@ Here you learn when this method fits, when a simpler move is enough and the hard
 - **Reverse replication** whenever a failed cutover costs more than running a second pipeline for two weeks. For anything holding money, that is always.
 - **Cross-engine moves** need a lasting reason. Examples are one engine for one business area (payouts next to the ledger), licence cost, or a feature only the target has. Do not move because an engine is fashionable.
 
+"We pay for a second pipeline for two weeks, and hope that we never use it?" asks Ashok.
+
+"Yes," says Nisha. "Without it, going back means losing payouts. Which merchants would you call first?"
+
 ### When NOT to use it
 
 - **Small databases where downtime is fine.** A 50 GB internal database can be off for an hour on a Sunday: backup, restore, test, switch. The seven steps would cost weeks.
 - **Archives that are read-only or only get new rows.** Copy, check and switch. There are no changes to capture.
 - **Engine changes without characterisation tests.** If you cannot compare old and new procedure results on real inputs, you are not ready, whatever the tools promise.
 - **App dual-writes to two databases as the main sync method.** Two writes do not succeed or fail together. Without an outbox, the data will drift apart (see [the dual-write trap](#messaging-outbox/h-two-systems-one-promise)). Use the log.
+
+For example, the app saves a payout in the old database, and in that moment its server restarts. The new database never hears of the payout, and nobody sees an error.
 
 ### Hard boundaries and costs
 
@@ -989,7 +1013,7 @@ Here you learn when this method fits, when a simpler move is enough and the hard
 
 ## Cross-engine comparison
 
-Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+Every engine can tell you what has changed, but not always everything. For example, somebody deletes a cart in Cosmos DB. The change feed reports deletes only in its mode for all versions. Without that, the copy keeps the cart for ever.
 
 | Concern | SQL Server / Azure SQL | PostgreSQL (flexible server) | Cosmos DB for NoSQL |
 |---|---|---|---|
@@ -1010,7 +1034,7 @@ ShopScale's month-6 catalogue redesign used exactly this: bulk load into new con
 
 ## Scripts and Azure tuning
 
-These scripts assess the source, copy changes, check the data and watch the switch.
+Run script 1 before you promise a date to anybody.
 
 > [!WARNING]
 > A forgotten PostgreSQL replication slot keeps log files and can fill the disk.
@@ -1285,7 +1309,7 @@ Both services connect to the new databases using managed identities and Entra-on
 
 ## War stories
 
-These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+Three other teams did nearly everything right. What hurt them was one small thing that was on nobody's list.
 
 > **War story:** *The rehearsal that filled the disk.* A team practised a PostgreSQL reverse pipeline, called it a success, and removed the connector. They did not delete its replication slot. Three weeks later, the production server's storage alarm fired. The forgotten slot had kept every WAL file since the rehearsal. **Lesson:** a replication slot is a promise to keep WAL until someone reads it. Every step that creates a slot needs a step that deletes it, and slot lag needs an alert.
 
@@ -1295,7 +1319,7 @@ These short stories show what went wrong elsewhere. Each one ends with a lesson 
 
 ## Interview corner
 
-Here you practise explaining this chapter's ideas, as you would in an interview.
+Answer aloud before you read on. If a product name comes first in your answer, begin again with the step.
 
 **Q1. Walk me through a near-zero-downtime migration from on-premises SQL Server to Azure, without naming a tool.**
 
