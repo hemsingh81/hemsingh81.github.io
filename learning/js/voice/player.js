@@ -191,7 +191,7 @@ const quiet = () => {
 const next = () => {
   if (items[i] && items[i].ask) { pause(); note = "Your turn: choose A, B or C"; draw(); return movie.ask(); }     // a film waits for your answer
   if (i + 1 < items.length) return go(i + 1);
-  if (after) return home();
+  if (after) { const f = after.end; home(!!f); if (f) f(); return; }
   const m = movie; stop(); note = m ? "The end" : items[i] && items[i].demo ? (items.length > 1 ? "Those were the voices" : "That was the voice") : solo ? (items[i] && items[i].part ? "That was the recap." : "That was the explanation.") : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter.";
   if (!m && !solo && pane && LabStudy.ended(pane)) note = "Your turn: answer aloud, then finish the lesson";
   draw(); if (m) m.end(); };
@@ -231,7 +231,7 @@ const go = (k) => {
     const { v, pitch, rate } = deviceFor(it);
     utter.pitch = pitch;
     if (v) { utter.voice = v; utter.lang = v.lang; }
-    utter.rate = cfg.speed * rate;
+    utter.rate = v && /^Google/.test(v.name) ? Math.min(2, cfg.speed * rate) : cfg.speed * rate;       // Google's voices say nothing above 2
     const t0 = spokenAt = performance.now();
     utter.onend = utter.onerror = (e) => {
       if (my !== token) return;
@@ -253,7 +253,7 @@ const go = (k) => {
   gapT = setTimeout(begin, ms);
 };
 const pause = () => { if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
-const stop = () => { quiet(); sleep(); state = "stop"; unlight(); shade(null); note = ""; draw(); };
+const stop = () => { cut(); quiet(); sleep(); state = "stop"; unlight(); shade(null); note = ""; draw(); };
 const onScreen = () => {
   if (detail.scrollTop < 150) return 0;
   const top = detail.getBoundingClientRect().top + 70;
@@ -285,7 +285,7 @@ const seek = (sel) => {
 export let solo = false, startEx = null, movie = null, startFilm = null, fresh = false, wanted = false;   // fresh: made when the page opened, not played yet
 const load = (p) => {
   if (movie) { const m = movie; movie = null; m.closed(); }
-  quiet(); forget(); shade(null); shared.moved = null; pane = p; solo = fresh = false; after = null; state = "stop"; i = 0;
+  cut(); quiet(); forget(); shade(null); shared.moved = null; pane = p; solo = fresh = false; after = null; state = "stop"; i = 0;
   items = build(p).filter((x) => (x.kw ? cfg.key !== false : x.st || (cfg.ex !== false ? !x.plain : !x.ex))); regroup();
 };
 // Explanations were switched on or off (or have just arrived): keep the place
@@ -378,12 +378,14 @@ const part = (d) => {
 };
 
 // For the voice control (listen.js). An answer in between: it is spoken, then the lesson goes on where it was.
-// make(p) gives what to say; on: the lesson was playing. False when it can't be spoken here
+// make(p) gives what to say; on: the lesson was playing; end: what to do after it (then the lesson waits). False when it can't be spoken here
 let after = null;
-export const aside = (make, on) => {
+// Closed, or another lesson, before the answer was spoken to its end: tell the one who waits for it
+const cut = () => { const f = after && after.end; if (f) { after.end = null; f(true); } };
+export const aside = (make, on, end) => {
   const p = detail.querySelector(".pane"); if (movie || unasked() || !p || !p.querySelector(".prose > :not(.note-loading)")) return false;
   const was = after || { p, i, say: items[i] && items[i].say, live: pane === p && !solo && !fresh && state !== "stop", on, left: left(), at: items.length ? sentence() : null }, list = make(p); if (!list.length) return false;
-  load(p); after = was; solo = true; items = list; setTones(p, items); regroup();
+  load(p); after = { ...was, end }; solo = true; items = list; setTones(p, items); regroup();
   if (mode === "natural" && !worker) startWorker();
   note = ""; go(0); return true;
 };

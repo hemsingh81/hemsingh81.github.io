@@ -64,6 +64,14 @@ const RULES = [
   [/^(?:i (?:knew|know) (?:it|that|this)|got it|i got it|i was right|yes i knew it)$/, () => ["knew", { yes: true }]],
   [/^(?:not yet|i (?:didn't|did not|don't) know(?: (?:it|that|this))?|i was wrong)$/, () => ["knew", { yes: false }]],
   [/^(?:ask me|quiz me|test me|give me a question|question|ask me (?:a|the) question)$/, () => ["quiz"]],
+  // Small conversations
+  [/^(?:interview me|(?:start|do|take|begin|give me|give|have|conduct)(?: me)?(?: an?| the| my)? (?:mock |voice |short |quick )*interview(?: with me| now| of me)?|(?:be|act as|act like)(?: my| an?) interviewer|ask me (?:some |an? |the )?interview questions?|practi[sc]e(?: an?| my| the)? interview(?: with me)?|(?:take|check) my interview(?: preparation)?)$/, () => ["interview"]],
+  [/^(?:(?:show(?: me)?|which|what are|tell me)(?: the| my| all)? )?(?:missed questions|questions? (?:that )?(?:you|which you|u) (?:could not|couldn't|can't|cannot|did not|didn't) (?:answer|know))$|^what (?:could you not|couldn't you) answer$/, () => ["missed"]],
+  [/^(?:ask me (?:about|again)? ?(?:yesterday|what i asked(?: .*)?|the old (?:topics?|questions?))|what did i ask(?: you)?(?: yesterday| before| last time)?|(?:let's )?(?:revise|review|revision)(?: (?:what i (?:asked|learned|learnt)|yesterday|my (?:topics|questions)|old topics|with me).*)?|do i (?:still )?remember)$/, () => ["review"]],
+  [/^(?:in )?(?:which|what) (?:chapter|page)(?: (?:should i (?:read|open)|do i (?:read|open|need)|is there))? ?(?:explains?|teach(?:es)?|is (?:about|for|on)|has|covers?|tells?(?: me)? about|talks? about|describes?|for|to learn|about)(?: the)? (?!this|it$|that$|me$)(.+)$/, (m) => ["chap", { q: nice(m[1]) }]],
+  [/^(?:where (?:can i|do i|will i) (?:learn|read|find)(?: more)?(?: about)?)(?: the)? (?!this$|it$|that$)(.+)$/, (m) => ["chap", { q: nice(m[1]) }]],
+  [/^(?:teach|train|coach)(?: me)?(?: (?:this|it|that|more|now|something|this one))?$|^(?:let's |i want to )?(?:talk|discuss)(?: with me)?(?: about (?:it|this|that))?$|^help me (?:to )?(?:understand|learn)(?: (?:this|it|that))?$/, () => ["teach", { q: "" }]],
+  [/^(?:teach(?: me)?(?: about| on)?|train me (?:on|in)|coach me (?:on|in)|help me (?:to )?(?:understand|learn)(?: about)?|make me understand|let's (?:learn|discuss|talk about|understand)(?: about)?|(?:talk|discuss)(?: with me| to me)? about|i want to (?:discuss|talk about|understand))(?: the| what is)? (?!this\b|it$|that$)(.+?)(?: with me| step by step| slowly| properly)?$/, (m) => ["teach", { q: nice(m[1]) }]],
   // Help with understanding
   [/^(?:give|tell|show)?(?: me)? ?(?:an?|one|another|one more|some)? ?(?:real |daily life |everyday |simple )*(?:life )?examples?$|^for example$/, () => ["example"]],
   [/^(?:recap|quick recap|(?:play|give me|read)(?: me)? (?:the |a )?(?:quick )?(?:recap|summary)|summari[sz]e(?: (?:this|it|the chapter))?|what did (?:we|i) learn)$/, () => ["recap"]],

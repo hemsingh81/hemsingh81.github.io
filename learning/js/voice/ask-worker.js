@@ -4,7 +4,7 @@
 import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
 env.allowLocalModels = false;
 let run = null, all = null;
-const work = async ({ id, load, stamp, file, text }) => {
+const work = async ({ id, load, stamp, file, text, pair }) => {
   try {
     if (load) {
       const get = {}; const e = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { dtype: "int8", device: "wasm", progress_callback: (p) => { if (p.status === "progress" && p.total) { get[p.file] = [p.loaded, p.total]; const v = Object.values(get); postMessage({ p: v.reduce((a, x) => a + x[0], 0) / Math.max(23e6, v.reduce((a, x) => a + x[1], 0)) }); } } });
@@ -15,6 +15,8 @@ const work = async ({ id, load, stamp, file, text }) => {
       else for (let k = 0; k < load.length; k += 24) all.push(...await run(load.slice(k, k + 24)));
       return postMessage({ ready: true });
     }
+    // How near is what you said (pair[0], in pieces) to each main point (pair[1])? The nearest piece counts
+    if (pair) { const v = await run(pair.flat()), a = v.slice(0, pair[0].length), b = v.slice(pair[0].length); return postMessage({ id, near: b.map((x) => Math.max(...a.map((y) => x.reduce((s, z, k) => s + z * y[k], 0)))) }); }
     const [v] = await run([text]); postMessage({ id, near: all.map((x) => { let s = 0; for (let k = 0; k < v.length; k++) s += x[k] * v[k]; return s; }) });
   } catch (e) { postMessage({ id, error: String((e && e.message) || e) }); }
 };

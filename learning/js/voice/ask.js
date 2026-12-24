@@ -1,17 +1,17 @@
 /* "Hey, why did the checkout crash?": answers questions about the chapter in natural words, and remembers what you talk about.
    The answers are written ahead (explain/ask/<chapter>.json, skill voice-commands), so nothing is invented. ask-find.js finds the right one,
    with the help of a small open model (ask-worker.js). Until that is loaded, or without a connection, the words alone decide */
-import { V } from "lab/core";
-import { makeBook, bare, pointsBack, stamp } from "lab/ask-find";
+import { V, store } from "lab/core";
+import { makeBook, bare, pointsBack, stamp, pieces, told, hits } from "lab/ask-find";
 
-let book = null, slug = "", worker = null, ready = false, n = 0; const waits = new Map();
+let book = null, quiz = [], slug = "", worker = null, ready = false, n = 0; const waits = new Map();
 export const status = { p: 0, ready: false, error: "" };
 const json = (f) => fetch(`explain/ask/${f}.json?v=${V}`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
 const drop = () => { if (worker) worker.terminate(); worker = null; ready = status.ready = false; waits.forEach((ok) => ok(null)); waits.clear(); };
 export const loadBook = async (page) => {
-  if (slug === page) return; slug = page; topic = null; drop(); book = null;
-  const [own, common] = await Promise.all([json(page), json("common")]); if (slug !== page) return; if (!own.length) { slug = ""; return; }
-  book = makeBook([...own, ...common]);
+  if (slug === page) return; slug = page; topic = null; drop(); book = null; quiz = [];
+  const [own, common, ask] = await Promise.all([json(page), json("common"), json("quiz/" + page)]); if (slug !== page) return; if (!own.length) { slug = ""; return; }
+  book = makeBook([...own, ...common]); quiz = ask;
   if (navigator.connection && navigator.connection.saveData) return;          // the words alone must do
   try {
     worker = new Worker(`js/voice/ask-worker.js?v=${V}`, { type: "module" });
@@ -20,7 +20,7 @@ export const loadBook = async (page) => {
     worker.postMessage({ load: book.sentences, stamp: stamp(book.sentences), file: new URL(`explain/ask/${page}.bin?v=${V}`, location.href.split("#")[0]).href });
   } catch (e) { status.error = String(e); }
 };
-const near = (text) => !ready ? null : new Promise((ok) => { const id = ++n; waits.set(id, ok); worker.postMessage({ id, text }); setTimeout(() => { if (waits.delete(id)) ok(null); }, 1500); });
+const near = (text, pair) => !ready ? null : new Promise((ok) => { const id = ++n; waits.set(id, ok); worker.postMessage({ id, text, pair }); setTimeout(() => { if (waits.delete(id)) ok(null); }, 1500); });
 
 // What we talk about: a question that points back ("why is that") belongs to it
 let topic = null; const FRESH = 4 * 60e3;
@@ -34,7 +34,7 @@ const names = (s) => s.toLowerCase().replace(/\b(?:can|could|you|please|give|me|
 // A follow-up to the last answer: { e, part } or null
 export const follow = (said) => {
   const t = fresh(), s = bare(said); if (!t || s.split(/\s+/).length > 9) return null; const e = t.e;
-  const plain = pointsBack(s) || s.split(/\s+/).length < 6, left = names(s);
+  const plain = pointsBack(s) || s.split(/\s+/).length < 8, left = names(s);
   if (!plain || left) return null;                     // it names something new: a question of its own
   if (EG.test(s)) return { e, part: "eg" };
   if (SIMPLE.test(s)) return { e, part: "s" };
@@ -58,12 +58,12 @@ const look = async (said) => {
   const part = EG.test(s) && best.e.eg ? "eg" : SIMPLE.test(s) && best.e.s ? "s" : again ? "more" : "a";
   return { e: best.e, part, s: best.s, other: next.s > best.s - 0.12 ? { e: next.e, part: "a" } : null };
 };
-export const tell = (hit) => { about(hit.e, hit.part); topic.other = hit.other || null; return hit.e[hit.part] || ""; };
+export const tell = (hit) => { about(hit.e, hit.part); if (!hit.e.c) remember(hit.e.q[0]); topic.other = hit.other || null; return hit.e[hit.part] || ""; };
 
 // A sentence for the page (c = the command that was understood, or null): is it a question about the chapter? Gives the command to do
 const ASKS = /^(?:what|why|who|whom|whose|when|where|which|how|is|are|was|were|do|does|did|can|could|should|will|would|has|have|had|am|describe|explain|difference|define|and|but|teach|give|tell)\b/i, GO = /\b(?:show|take|bring|go)(?: me)?(?: to)? (?:it|that|this|there|the place|that place|that part)(?: (?:on|in) the (?:page|chapter|screen))?$|\bwhere (?:is|does) (?:it|that|this) (?:stand|written|come|on the page|in the chapter)\b/i;
 export const route = async (said, c, others = []) => {
-  if (!book) return c;
+  if (!book || c && /^(?:teach|interview|review|missed|chap)$/.test(c.do)) return c;
   const s = bare(said), t = fresh(), soft = !c || c.do === "guess" || c.own || c.or, many = s.split(/\s+/).length;
   // Just now you heard an answer: "explain it", "an example" belong to it, not to the lesson
   const now = t && Date.now() - t.t < t.e[t.part].length * 70 + 25e3;
@@ -79,5 +79,34 @@ export const route = async (said, c, others = []) => {
   if (cmd === "what" && hit.maybe && !hit.e.c) return { ...c, hit: { ...hit, sure: hit.s > 0.6 } };       // no keyword with this name: then this answer
   if (c && c.do !== "guess") return c;
   if (hit.maybe && !hit.e.c) return { do: "tell", hit, ask: true };
+  if (!c && ASKS.test(s) && many > 2) missing(s);
   return c || (many > 2 && ASKS.test(said.trim()) || ASKS.test(s) && many > 2 ? { do: "unknown", q: s } : null);
 };
+
+/* ---------- For the small conversations (talks.js) ---------- */
+export const check = async (item, said) => hits(item.points, said, await near("", [pieces(said), told(item.points)]));
+export const answerTo = async (said) => { const hit = await find(said); return hit && hit.sure && !hit.e.c ? tell(hit) : ""; };
+export const quizOf = (topic) => quiz.find((x) => x.topic === topic);
+export const entry = (topic) => book && book.list.find((e) => e.q[0] === topic);
+// The entry for "teach me about ..."; without a name: what we just talked about
+export const entryFor = async (q) => { const t = fresh(); if (!q) return t && !t.e.c ? t.e : null; const hit = await find(`what is ${q}`, q); return hit && hit.maybe && !hit.e.c ? hit.e : null; };
+// A topic as it stands in "we talked about ..."; "" when it is a longer question
+export const known = (topic) => { const t = topic.replace(/^(?:what (?:is|are|does)|who (?:is|are)) /i, "").replace(/ (?:do|mean)$/, "").replace(/^difference/, "the difference"); return /^(?:how|when|which|why|if|what|who)\b/i.test(t) ? "" : t; };
+
+// What you asked and how it went. Only in this browser: { topic: { page, d: last day, n: how often, ok } }, and questions without an answer
+const KEY = "lab-talk", day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const memory = () => ({ asked: {}, missed: [], ...store.get(KEY, {}) }), keep = (m) => store.set(KEY, m);
+export const remember = (topic, ok) => {
+  const m = memory(), x = m.asked[topic] || { n: 0, ok: 0 }; m.asked[topic] = { page: slug, d: day(), n: x.n + 1, ok: ok == null ? x.ok : Math.max(-1, Math.min(3, x.ok + ok)) };
+  const all = Object.entries(m.asked); if (all.length > 80) m.asked = Object.fromEntries(all.slice(-80)); keep(m);
+};
+const missing = (q) => { const m = memory(); if (!m.missed.some((x) => x.q === q)) m.missed = [...m.missed, { q, page: slug, d: day() }].slice(-60); keep(m); };
+export const missed = () => memory().missed;
+export const clearMissed = () => { const m = memory(); m.missed = []; keep(m); };
+// Asked on another day and not yet known well: the weakest first
+const old = () => { const m = memory(), t = day(); return quiz.filter((x) => { const a = m.asked[x.topic]; return a && a.page === slug && a.d !== t && a.ok < 2; }).sort((a, b) => m.asked[a.topic].ok - m.asked[b.topic].ok); };
+export const due = () => { const m = memory(); return m.day === day() ? null : old()[0] || null; };
+export const offered = () => { const m = memory(); m.day = day(); keep(m); };
+export const again = () => { const m = memory(); return old()[0] || quiz.filter((x) => m.asked[x.topic]).sort((a, b) => m.asked[a.topic].ok - m.asked[b.topic].ok)[0] || null; };
+// Questions: about this heading first, the ones you know least first
+export const pickQuiz = (kind, h, n) => { const m = memory(), ok = (x) => (m.asked[x.topic] || { ok: 0 }).ok + ((m.asked[x.topic] || {}).d === day() ? 0.5 : 0); return quiz.filter((x) => x.kind === kind).map((x) => [ok(x) + (h && x.h === h ? 0 : 1) + Math.random() * 0.4, x]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]); };

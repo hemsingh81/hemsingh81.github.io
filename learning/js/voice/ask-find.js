@@ -13,6 +13,21 @@ export const bare = (s) => { const t = s.trim().replace(/[?!.]+$/, ""), b = t.re
 const BACK = /\b(?:it|its|that|this|he|she|they|them|him|her|his|their|those|these)\b/i;
 export const pointsBack = (s) => { const n = s.trim().split(/\s+/).length; return n < 10 && BACK.test(s) || n < 6 && /^(?:and|but|or|what about|how about)\b/i.test(s.trim()) || n < 5 && !words(s).length; };
 
+// Which main points were said? Each point has word beginnings (any), other ways to say it (ways) and what people say who got it wrong (no).
+// near(list) gives how near each sentence is to what you said (from the model); null: the words alone decide.
+// Measured with 224 answers of another writer: 89 of 100 points judged right; 9 of 100 points that weren't said count as said. So the page always says the full answer too
+export const pieces = (said) => [...new Set([said, ...said.split(/[.,;]|\b(?:and|so|because|but|then|which)\b/i)].map((x) => x.trim()).filter((x) => x.split(/\s+/).length > 2 || x === said))];
+const plain = (s) => s.toLowerCase().replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ");
+export const told = (points) => points.flatMap((p) => [p.p, ...p.ways, ...p.no]);
+export const hits = (points, said, near = null) => {
+  const t = ` ${plain(said)} `; let k = 0;
+  return points.map((p) => {
+    const w = p.any.filter((x) => t.includes(" " + plain(x))).length; if (!near) return w > 0;
+    const yes = Math.max(...near.slice(k, k += 1 + p.ways.length)), no = Math.max(...near.slice(k, k += p.no.length));
+    return (w > 1 || no - yes <= 0.08) && yes + 0.2 * Math.min(2, w) >= 0.6;
+  });
+};
+
 // A number that changes when the sentences change: are the stored meanings (explain/ask/<chapter>.bin) still right?
 export const stamp = (l) => { let h = 5381; for (const c of l.join("\n")) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h; };
 const far = (a, b) => { let row = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(n[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = n; } return row[b.length]; };

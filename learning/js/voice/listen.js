@@ -1,11 +1,12 @@
 /* Voice control: "Hey, skip this topic". This file has the microphone, the wake words and what you see while it listens and works.
    commands.js understands the words, voice-actions.js does the work. For now it starts only on the pages in PAGES */
-import { player, state, i, items, pause, play, unlock } from "lab/player";
+import { player, state, i, items, pause, home, play, unlock } from "lab/player";
 import { cfg, save } from "lab/voice-settings";
 import { wakeAt, weakAt, understand } from "lab/commands";
-import { act } from "lab/voice-actions";
+import { act, speakIt } from "lab/voice-actions";
 import { loadBrain, think } from "lab/brain";
-import { loadBook, route, status } from "lab/ask";
+import { loadBook, route, status, due, offered, missed, clearMissed } from "lab/ask";
+import { review } from "lab/talks";
 
 const PAGES = ["arch-story"];
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -47,8 +48,9 @@ const HELP = [
   ["Menus", ["go to the main menu", "show all topics", "hide the menu", "open architecture patterns", "go back"]],
   ["Press anything", ["show numbers", "click 5", "undo"]],
   ["Search", ["search for circuit breaker", "open the first one"]],
-  ["Ask about the chapter", ["why did the checkout crash", "who is Suresh", "why is that", "say it more simply"]],
-  ["Understand", ["explain this", "give me an example", "what is CQRS", "recap", "quiz me", "show the answer"]],
+  ["Ask about the chapter", ["why did the checkout crash", "who is Suresh", "why is that", "say it more simply", "which chapter explains caching"]],
+  ["Talk with me", ["teach me about saga", "quiz me", "interview me", "ask me about yesterday"]],
+  ["Understand", ["explain this", "give me an example", "what is CQRS", "recap"]],
   ["Remember", ["highlight this", "take a note: check the outbox"]],
   ["Picture and colours", ["enlarge the picture", "zoom in", "close", "dark mode", "focus mode"]],
   ["You", ["where am I", "how much time is left", "I'm sleepy", "student off", "stop listening"]],
@@ -60,7 +62,17 @@ const help = () => {
   ask.innerHTML = `<h3>What can I say?</h3><p>Say <b>“Hey”</b>, then what you want, <b>in your own words</b>. These are only examples. You can also press them.</p>
     <dl>${HELP.map(([n, l]) => `<div><dt>${n}</dt><dd>${l.map((c) => `<button type="button" data-say="${c}">${c}</button>`).join("")}</dd></div>`).join("")}</dl>
     <label><input type="checkbox" data-e="wake"${cfg.wake === false ? "" : " checked"}> Wait for “Hey” all the time. Off: it listens only after you press 🎤</label>
+    <label><input type="checkbox" data-e="follow"${cfg.follow === false ? "" : " checked"}> After an answer, listen a few seconds for the next question, without “Hey”</label>
     <p class="ear-where">${cfg.mic === "local" ? "Your voice stays on this computer." : `When somebody speaks near the computer, the sound goes to ${WHO}, which writes down the words.`} What you mean is worked out in this browser by two small open language models. Answers come from this chapter. <button type="button" data-e="where">Change</button></p>
+    ${missed().length ? `<p class="ear-where"><button type="button" data-e="missed">Questions I couldn't answer (${missed().length})</button></p>` : ""}
+    <button type="button" class="ear-x" data-e="shut" aria-label="Close">✕</button>`;
+  ask.hidden = false;
+};
+// Questions without an answer: only in this browser. You can copy them, so that answers can be added
+const showMissed = () => {
+  const l = missed(), esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`); ask.dataset.is = "missed";
+  ask.innerHTML = `<h3>Questions I couldn't answer</h3><p>${l.length ? "They are kept only in this browser." : "There is none."}</p><ul class="ear-list">${l.map((x) => `<li>${esc(x.q)}</li>`).join("")}</ul>
+    ${l.length ? `<p class="ear-where"><button type="button" data-e="copy">Copy the list</button> <button type="button" data-e="clear">Clear the list</button></p>` : ""}
     <button type="button" class="ear-x" data-e="shut" aria-label="Close">✕</button>`;
   ask.hidden = false;
 };
@@ -176,9 +188,11 @@ const start = async () => {
   try { await openMic(); } catch (e) { return trouble(denied(e)); }
   loadBrain(); talkBook(); on = true; still = 0; note("on", stream ? stream.getAudioTracks()[0].label : "no own track", cfg.mic, LANG, "sound", ctx ? ctx.state : "-"); cfg.ear = "on"; save(); fails = 0; lastUse = Date.now(); btn.setAttribute("aria-pressed", "true"); level();
   if (cfg.wake === false) { attend(false); } else { idle(); listen(); }
+  // Another day: once it asks about something you asked last time
+  setTimeout(async () => { if (!on || cfg.wake === false || mood !== "wait" || chat) return; const x = due(); if (!x) return; offered(); held = state === "play"; job++; converse(review(x)); }, 3500);
 };
 const off = (keep) => {
-  clearTimeout(wakeT); clearTimeout(quietT); job++;
+  clearTimeout(wakeT); clearTimeout(quietT); job++; waiter = chat = null; soft = false; if (speaking) hush();
   on = false; const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ }
   if (stream) stream.getTracks().forEach((t) => t.stop()); stream = meter = tape = null; till = 0; btn.setAttribute("aria-pressed", "false");
   if (!keep) { shut(); ear.hidden = true; show("off"); }
@@ -193,18 +207,23 @@ const local = async () => {
 
 /* ---------- Hearing: the wake words, then the command ---------- */
 const idle = () => {
-  dictate = offer = ""; clearTimeout(wakeT); clearTimeout(quietT); if (gate() && !till) nobody();
+  soft = false; dictate = offer = ""; clearTimeout(wakeT); clearTimeout(quietT); if (gate() && !till) nobody();
   if (cfg.wake === false) { const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* off */ } show("wait", "Press 🎤 and speak"); }
   else show("wait", "Say", "“Hey”");
 };
 const goOn = () => { const h = held; held = false; if (h && state === "pause") play(); };
+// You speak: the lesson waits (and goes on later), a reply of the page is over
+const hush = () => {
+  if (speaking) { speaking = false; if (window.speechSynthesis) speechSynthesis.cancel(); home(true); }
+  else if (state === "play") { held = true; pause(); }
+};
 // It listens to you. The lesson waits. word: woken by "Hey", so the command comes after it
-const attend = (word, label = "I'm listening…") => {
-  if (!on) return; job++; named = word; lastUse = Date.now(); unlock();
-  if (state === "play") { held = true; pause(); }
+const attend = (word, label = "I'm listening…", ms = LISTEN) => {
+  if (!on) return; job++; named = word; lastUse = Date.now(); unlock(); if (word) soft = false;
+  hush();
   if (mood !== "hear") beep([660, 880]);
   show("hear", dictate === "note" ? "Your note…" : dictate === "search" ? "Search for…" : label); listen();
-  clearTimeout(wakeT); wakeT = setTimeout(() => { if (mood === "hear") { idle(); goOn(); } }, LISTEN);
+  clearTimeout(wakeT); wakeT = setTimeout(() => { if (mood !== "hear") return; if (waiter) return answer(""); idle(); goOn(); }, ms);
 };
 // A command that can't get longer is done sooner; after "search for" more words may come
 const whole = (cmd) => { const c = !dictate && understand(cmd); return c && !(c.own && c.p < 0.9) && !/^(guess|search|what|open|note|speed|skip|lesson|result|scroll|press)$/.test(c.do); };
@@ -233,12 +252,30 @@ const hear = (results) => {
   $(".ear-text").textContent = cmd; clearTimeout(wakeT); clearTimeout(quietT);
   const others = final ? [...last].slice(1).map((a) => { const k = wakeAt(a.transcript); return k >= 0 ? a.transcript.slice(k) : a.transcript; }) : [];
   if (named) others.push(...[1, 2, 3].map((k) => cmd.split(" ").slice(k).join(" ")));       // a name or a wrong word after "Hey": "hey name where am I"
-  quietT = setTimeout(() => work(cmd, others), final ? (dictate === "note" ? 900 : 60) : dictate === "note" ? 2600 : whole(cmd) ? SOON : SILENCE);
+  quietT = setTimeout(() => work(cmd, others, at >= 0), waiter && at < 0 ? waiter.quiet : final ? (dictate === "note" ? 900 : 60) : dictate === "note" ? 2600 : whole(cmd) ? SOON : SILENCE);
 };
 
 /* ---------- Working on it ---------- */
 const LABEL = { search: "Searching…", open: "Looking for it…", what: "Looking it up…", explain: "Finding simple words…", example: "Finding an example…", result: "Opening it…", chapter: "Opening the chapter…", lesson: "Opening the lesson…", note: "Writing it down…", mark: "Marking it…" };
-const work = async (cmd, others = []) => {
+// A reply is spoken; the lesson waits. true when it was heard to the end, nothing at all when something else came in between
+let speaking = false, waiter = null, chat = null, soft = false;
+const say = (text, role = "E") => new Promise((ok) => { const my = job; speaking = true; speakIt(text, role, (cut) => { if (my !== job) return; speaking = false; if (cut === true) { chat = null; ear.classList.remove("more"); return on && idle(); } setTimeout(() => { if (my === job) ok(true); }, 350); }); });
+const answer = (text) => { const w = waiter; waiter = null; job++; clearTimeout(wakeT); deaf(); show("work", "Thinking…", text); w.ok(text); };
+// A small conversation (talks.js): it says something, listens, and so on. Any command with "Hey" ends it
+const converse = async (run) => {
+  const me = chat = {}, over = () => chat !== me || !on, stop = () => new Promise(() => {});
+  const io = {
+    say: async (text, role, title = "") => { if (over()) return stop(); show("done", title, text); ear.classList.add("more"); await say(text, role); return over() ? stop() : true; },
+    // ms: how long to wait for the first word, quiet: how long a pause inside the answer may be
+    hear: async (label, ms = 12000, quiet = 1000) => { if (over()) return stop(); ear.classList.remove("more"); const text = await new Promise((ok) => { waiter = { ok, quiet }; attend(false, label, ms); }); return over() ? stop() : text; },
+  };
+  try { await run(io); } catch (e) { console.error(e); }
+  if (chat === me) { chat = null; ear.classList.remove("more"); idle(); goOn(); }
+};
+const FINE = /^(?:no|nope|nahi|no thanks?|no thank you|nothing|thanks?|thank you|that's (?:all|it|enough|fine)|ok(?:ay)?|fine|i'm (?:fine|good)|all clear|clear|got it|i understand|understood|(?:please )?(?:go on|continue|carry on))[.! ]*$/i;
+const work = async (cmd, others = [], hey = true) => {
+  if (waiter && !hey) return answer(cmd);
+  waiter = null; chat = null; const quietly = soft; soft = false; if (quietly && FINE.test(cmd)) { idle(); return goOn(); }
   clearTimeout(wakeT); clearTimeout(quietT); const my = ++job, d = dictate; lastUse = Date.now();
   let c = understand(cmd, ...others); const answered = !!offer && /^(?:yes|yeah|yep|ya|ok|okay|sure|please|correct|right|haan?|no|nope|nahi)\b/i.test(cmd) && cmd.split(" ").length < 5;
   if (offer && /^(yes|yeah|yep|ya|ok|okay|sure|please|correct|right|haan?|do it|search|search for it)\b/i.test(cmd)) c = typeof offer === "string" ? { do: "search", q: offer } : offer;
@@ -248,25 +285,33 @@ const work = async (cmd, others = []) => {
   if (d && !(c && /^(nothing|micoff)$/.test(c.do))) c = d === "note" ? { do: "note", text: cmd } : { do: "search", q: cmd.toLowerCase() };
   dictate = ""; deaf();
   if (!d && !answered) { show("work", "Thinking…", cmd); c = await route(cmd, c, others.filter((x) => x.split(" ").length > 2).slice(0, 3)); if (my !== job) return; }
+  if (quietly && (!c || c.do === "guess")) { idle(); return goOn(); }       // perhaps it wasn't said to the page
   if (!c) return unknown(cmd);
   show("work", LABEL[c.do] || "Working on it…", cmd);
   const was = held, [r] = await Promise.all([act(c, was), new Promise((ok) => setTimeout(ok, 750))]);
   if (my !== job) return; if (r.off) { no = true; off(); return goOn(); }
-  if (r.stay && !r.offer) held = false;
+  // What you must know is spoken: answers, questions of the page, and what went wrong. A done command only gives a sound
+  if (!r.say && !r.help && (r.bad || r.long || typeof r.ask === "string")) r.say = r.t;
+  if (r.stay && !r.offer && !r.say && !r.talk) held = false;
   offer = r.offer || "";
-  if (r.help) help(); else if (!ask.hidden && c.do !== "nothing") shut();
+  if (r.talk) { shut(); return converse(r.talk); }
+  if (r.help) help(); else if (r.missed) showMissed(); else if (!ask.hidden && c.do !== "nothing") shut();
   show(r.bad ? "what" : "done", r.more ? r.t : cmd, r.more || r.t); ear.classList.toggle("cheer", !!r.cheer); ear.classList.toggle("more", !!r.more);
   if (!r.bad) beep([880, 1175]);
-  if (!r.offer) goOn(); after(r, my);
+  if (r.say) { if (!await say(r.say, r.role) || my !== job) return; } else if (!r.offer) goOn();
+  after(r, my);
 };
-const unknown = (cmd) => { show("what", `I heard: “${cmd}”`, "I don't know that one"); ear.classList.remove("cheer", "more"); after({ ask: true, t: "Say it in another way, or press ? for all commands", bad: true }, job); };
+const unknown = async (cmd) => { const my = job; show("what", `I heard: “${cmd}”`, "I don't know that one"); ear.classList.remove("cheer", "more"); if (!await say("Sorry, I didn't understand that. Please say it in another way.") || my !== job) return; after({ ask: true, t: "Say it in another way, or press ? for all commands", bad: true }, job); };
 const after = (r, my) => {
   // Something to choose or to write next: no need to say "Hey" again. Not while the lesson speaks
-  const ms = r.more ? Math.min(14000, 2500 + r.more.length * 55) : r.long || r.bad ? 4200 : 2300;
-  if (typeof r.ask === "string") { dictate = r.ask; setTimeout(() => { if (my === job && on) attend(false); }, 900); return; }
+  const wait = r.say ? 150 : 1700, ms = r.say ? 300 : r.more ? Math.min(14000, 2500 + r.more.length * 55) : r.long || r.bad ? 4200 : 2300;
+  if (typeof r.ask === "string") { dictate = r.ask; setTimeout(() => { if (my === job && on) attend(false); }, r.say ? 150 : 900); return; }
   const end = () => { if (my !== job) return; if (till && on) return setTimeout(end, 300);      // you speak already: first listen
-    ear.classList.remove("cheer", "more"); if (!on) return; if (r.ask && state !== "play") attend(false, r.t); else { idle(); goOn(); } };
-  setTimeout(end, r.ask ? 1700 : ms);
+    ear.classList.remove("cheer", "more"); if (!on) return; if (r.ask && state !== "play") attend(false, r.t);
+    // After an answer it listens a moment, for the next question without "Hey"
+    else if (r.chat && cfg.follow !== false && cfg.wake !== false) { attend(false, "Another question? Or I go on", 5500); soft = true; }
+    else { idle(); goOn(); } };
+  setTimeout(end, r.ask ? wait : ms);
 };
 
 /* ---------- Buttons, the key m, and when it goes off ---------- */
@@ -278,9 +323,12 @@ ear.addEventListener("click", (e) => {
   const b = e.target.closest("button, input"); if (!b) return; const a = b.dataset.e;
   if ("mic" in b.dataset) { cfg.micId = b.dataset.mic; save(); return reopen().then(() => { if (on) pickMic(); }); }
   if (a === "mics") return ask.dataset.is === "mics" ? shut() : pickMic();
-  if (b.dataset.say) { shut(); if (state === "play") { held = true; pause(); } return work(b.dataset.say); }
+  if (b.dataset.say) { shut(); hush(); return work(b.dataset.say); }
   if (a === "talk") talk(); else if (a === "help") { if (ask.hidden || ask.dataset.is === "mics") help(); else shut(); } else if (a === "shut") shut();
   else if (a === "on") start(); else if (a === "off") quit(); else if (a === "where") { const h = held; off(); held = h; choose(); }
+  else if (a === "missed") showMissed(); else if (a === "clear") { clearMissed(); showMissed(); }
+  else if (a === "copy") navigator.clipboard.writeText(missed().map((x) => "- " + x.q).join("\n")).then(() => { b.textContent = "Copied"; }, () => { b.textContent = "Copying isn't allowed here"; });
+  else if (a === "follow") { cfg.follow = b.checked; save(); }
   else if (a === "wake") { cfg.wake = b.checked; save(); idle(); if (cfg.wake) listen(); }
   else if (a === "cloud") { cfg.mic = "cloud"; save(); start(); } else if (a === "local") local();
 });
@@ -291,7 +339,7 @@ document.addEventListener("keydown", (e) => {
 }, true);
 // Another tab: the microphone is off there. Ten minutes with nothing said and nothing playing: off
 let slept = false;
-document.addEventListener("visibilitychange", () => { if (document.hidden) { if (on) { slept = true; off(); } } else if (slept) { slept = false; start(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (on) { slept = true; off(); goOn(); } } else if (slept) { slept = false; start(); } });
 setInterval(() => { if (on && state !== "play" && mood === "wait" && Date.now() - lastUse > REST) off(); else if (state === "play") lastUse = Date.now(); }, 20000);
 const here = () => { btn.hidden = !SR || !PAGES.includes(location.hash.slice(1).split("/")[0]) && !on; };
 addEventListener("hashchange", here); here();
