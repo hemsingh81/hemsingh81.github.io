@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: On the night of the cricket final, SwiftBite's traffic jumps fifteen times and then a whole region stops working. The team learns capacity maths, caching, queues, two-region design, SLOs, load and chaos testing, reduced modes and FinOps (managing cloud cost).
 ---
 
-Splitting a system does not make it scale by itself. You still have to plan for load, failure and cost. This chapter follows SwiftBite through a huge traffic spike and a lost region.
+The players leave the field for a break. Half a city stands up, takes out its phone and wants a pizza, all in the same minute. After this page, you can calculate such a minute on a napkin and find the part that breaks first. You can also decide what may switch off, so that dinner still arrives.
 
 ## Learning objectives
 
@@ -65,15 +65,13 @@ You will leave with:
 
 ## The crisis
 
-A big match brings a sudden flood of orders, and then more goes wrong.
-
 ### 18:30: "It's just a cricket match"
 
 It is the final of the Lakeview Premier League: the **Lakeview Lions** against the **Harbour City Hawks**. Half the city is watching. Marketing has a plan: "Order during the innings break and get free delivery." Nobody tells engineering until 17:45.
 
 At 17:45 the email arrives for Ritu with the subject line "Small promo tonight". She reads it twice. Then she opens the capacity dashboard.
 
-She finds what every SRE (site reliability engineer) fears before a big night: nothing. There is no forecast, no load test and no plan. There is only a calm green screen, and three hours until the first ball. She walks to the marketing desk.
+She finds what every SRE (site reliability engineer) fears before a big night: nothing. There is no forecast, no load test and no plan. There is only a calm green screen, and three hours until the innings break. She walks to the marketing desk.
 
 > **Ritu:** "How much extra traffic are we expecting?"
 >
@@ -115,8 +113,6 @@ This chapter answers all three.
 
 ## The concept in plain English
 
-These ideas help you talk about load and reliability without mixing them up.
-
 ### Four words everyone mixes up
 
 | Word | Plain English | Question it answers | SwiftBite example |
@@ -138,7 +134,7 @@ These ideas help you talk about load and reliability without mixing them up.
 - *Reliability* is every plate holding the right dish.
 - *Resilience* is serving cold starters when an oven breaks.
 
-The analogy is not perfect. A caterer knows the number of guests a week before. SwiftBite learned its number at 20:42.
+But a caterer knows the number of guests a week before. SwiftBite learned its number at 20:42.
 
 > **Boundary check:** one of these words does not give you the next one. A system can be available but not reliable (always up, but sometimes charging twice). It can be durable but not available (every order safe in SQL, but nobody can place a new one). Say which property you mean.
 
@@ -206,7 +202,7 @@ flowchart TB
   retry -->|"λ up, so L up"| inflight
 ```
 
-The coffee-shop analogy is not perfect. A full shop turns people away at the door. Software has no door you can see. So requests wait silently in thread pools and connection pools until they time out.
+A full coffee shop turns people away at the door. But software has no door you can see. So requests wait silently in thread pools and connection pools until they time out.
 
 > **Boundary check:** Little's Law is true for averages over a calm, stable period. It tells you how many requests are in progress on average, not in the worst second. It also does not tell you what they are waiting for. Use it to choose sizes, then prove it with a load test.
 
@@ -341,12 +337,16 @@ That is **queue-based load levelling** (using a queue to smooth sudden traffic).
 - A sudden rush becomes a **longer queue for a few minutes**, not a crashed service.
 
 There are two related ideas:
-- **Throttling and admission control** (limiting what you let in). Sometimes you really cannot keep up. Then say "not now" early with **429 Too Many Requests** and a `Retry-After` header. Do not accept work that will fail later.
+- **Throttling and admission control** (limiting what you let in). Sometimes you really cannot keep up. Then say "not now" early with **429 Too Many Requests** and a `Retry-After` header. Do not accept work that will fail later. For example, Raju reads "Busy, please try again in a moment", and does not wait at a dead screen.
 - **Prioritisation:** if you must drop some load, drop **browsing** before **checkout**. A slow menu costs a little. A failed payment costs a customer.
 
 **A worked example.** For one minute, orders arrive 150 per second faster than workers can process them. The queue grows by 9,000 messages. Then more workers start and process, say, 40 per second more than arrive.
 
-The 9,000 messages clear in 9,000 ÷ 40 = 225 seconds, just under four minutes. That is the queue curve when the final is played again, and nobody saw an error.
+"9,000 orders in a queue?" Amit asks. "That sounds like a disaster."
+
+"9,000 ÷ 40 = 225 seconds," Ritu says. "That's just under four minutes. And nobody sees an error."
+
+You will meet this queue again when the final is played a second time.
 
 > **Boundary check:** a queue smooths **short rushes**, not a lasting shortage. If work arrives faster than you can handle it for hours, the queue just grows until messages expire or customers give up. It also changes your promise. The customer hears "accepted", not "done". So the app must show progress and handle a failure that happens later.
 
@@ -418,7 +418,7 @@ SwiftBite's first tracking design used `/city` as the partition key. Lakeview ha
 | **Effort** | Often one setting ("zone redundant") | A whole design: routing, data, failover, testing |
 | **Cost** | Modest | About double the infrastructure, plus replication traffic |
 
-**Simple rule:** use availability zones for everything that supports them. That is cheap protection. Add a second region when a regional outage would cost the business more than running and testing two regions. SwiftBite was down for 47 minutes on its biggest night, so its answer is clear.
+**Simple rule:** use availability zones for everything that supports them. That is cheap protection. Add a second region when a regional outage would cost the business more than running and testing two regions. For example, 47 minutes on a quiet Tuesday morning would hurt SwiftBite a little. It lost 47 minutes on its biggest night, so its answer is clear.
 
 **The everyday analogy:** one hospital with three buildings on one site, each with its own generator. Compare that with a second hospital in another city. A fire in one building? Patients are moved across the car park. A flood across the whole city? You need ambulances, copied records and staff who have practised the drive.
 
@@ -489,7 +489,7 @@ After match night, Anita asks a simple question: "How reliable do we **need** to
 | **SLO** (objective) | Your own target for that measurement | 99.9% of checkouts succeed in under 2 s, over 30 days |
 | **SLA** (agreement) | A promise to customers or partners, usually with a penalty | Partner Portal: 99.5% monthly availability for restaurant partners |
 
-Your SLO should be **stricter** than any SLA you sign. Then you notice trouble before you owe anyone money.
+Your SLO should be **stricter** than any SLA you sign. Then you notice trouble before you owe anyone money. For example, SwiftBite promises its partners 99.5%, so its own target for the portal must be higher.
 
 **In plain English:** an SLI is what you measure. An SLO is the score you aim for. An SLA is the score you promised someone, with money at risk.
 
@@ -517,7 +517,7 @@ These numbers are illustrative, not Azure's (look up the current SLA for each se
 
 0.999 × 0.999 × 0.9995 ≈ **99.75%**.
 
-Every dependency you add in series (one after another) makes the whole thing *less* available.
+Every dependency you add in series (one after another) makes the whole thing *less* available. For example, if checkout also waited for a service that counts bonus points, then no points service would mean no dinner.
 
 Parallel paths (side by side) work the other way. If two independent regions can each serve checkout, the chance that both are down at the same time is small:
 
@@ -571,7 +571,7 @@ If the SLO is 99.9%, then 0.1% of checkouts are **allowed** to fail. That is the
 SwiftBite handles about 18 million checkouts a month (600,000 × 30). So the budget is **18,000 failed checkouts per month**.
 
 - **Budget left?** Release features, run experiments, do risky data moves.
-- **Budget used up?** Stop risky releases. Spend the next sprint (short work period) on reliability.
+- **Budget used up?** Stop risky releases. Spend the next sprint (short work period) on reliability. For example, a new payment screen waits.
 
 > **Aha!** Error budgets end the old fight between "move fast" and "do not break things". The data decides. Product and engineering teams agree on the SLO once. After that, the budget tells everyone which mode they are in.
 
@@ -630,8 +630,6 @@ Cricket night proved this. Ordering could scale out very well and still fail, be
 > **Boundary check:** "scale each service separately" only helps when services have **different** load patterns. Catalog jumps 15 times at the innings break, while Partner Portal hardly notices. If every service goes up and down together, you pay the extra work of microservices and get only the scaling of a monolith.
 
 ## The Azure solution
-
-This is what SwiftBite built after match night.
 
 > [!CAUTION]
 > More app copies can mean more database connections. Check the database limit before you add copies.
@@ -795,6 +793,10 @@ app.MapGet("/restaurants/{restaurantId}/menu",
 
 > **Try this yourself:** load test a cached endpoint, and remove the key while the test runs. Watch your database numbers with and without stampede protection. The difference is usually very large.
 
+"And if an old promo price stays in the cache for some minutes?" the marketing lead asks.
+
+"Then the menu shows it for some minutes," Ritu says. "But checkout calculates the price again. So nobody pays the wrong one, and nobody has to empty the cache."
+
 **Rules SwiftBite wrote on the wall:**
 1. Remove **specific keys or tags**, never "flush all" in production.
 2. Add **jitter** (a small random amount) to expiry times.
@@ -822,9 +824,15 @@ flowchart TB
 - When Ordering is near its limits, it returns **429 with `Retry-After`** for browsing requests first. It keeps some capacity for checkout.
 - The mobile app **waits longer between retries, with random delays** (backoff with jitter), instead of retrying every 10 seconds.
 
+"So we send hungry people away?" Meera asks.
+
+"Only those who are still looking around, and only for a moment," Amit says. "If you want to pay, you get through."
+
 > **Boundary check:** returning 202 only moves a failure to a later time. It does not remove it. If the worker cannot process an accepted order, someone must tell Geeta and refund her. So accepted orders need a way to undo (Chapter 5's sagas) and an alert on the dead-letter queue (where failed messages go).
 
 ### 4. A data tier built for peaks
+
+Read the last row first. It is the oldest problem: in Chapter 1, one report locked the Orders table.
 
 | Data | Store | Scaling decision |
 |---|---|---|
@@ -883,7 +891,13 @@ How each part behaves:
 
 SwiftBite uses writes in many regions only where last-writer-wins is acceptable. An example is tracking updates, where the newest position should win anyway.
 
-**Azure SQL failover policy.** Decide **who** starts the failover. A failover group can switch automatically or wait for a person. Many teams choose a **customer-managed** failover (a person or a runbook decides). An automatic switch during a short glitch can cause more trouble than the glitch.
+**Azure SQL failover policy.** Decide **who** starts the failover. A failover group can switch automatically or wait for a person.
+
+"Automatic, please," says Vivek. "At night, a machine is faster than me."
+
+"Too fast," says Ritu. "Say the network has a short glitch. The switch can then cause more trouble than the glitch."
+
+So many teams choose a **customer-managed** failover (a person or a runbook decides).
 
 SwiftBite's rule: if Region A's health checks fail for 5 minutes, the incident commander starts the failover. Target: **RTO 15 minutes, RPO under 1 minute** for orders.
 
@@ -987,6 +1001,10 @@ And in GitHub Actions, after deploying to the staging (test copy) environment:
 | **Soak** | Do we leak memory or connections over 8 hours? | Every month |
 | **Breakpoint** | Where exactly do we break, and what breaks first? | Every three months; this is how you find the database limit *before* match night |
 
+Meera stops at the last row. "You break it on purpose? Every three months?"
+
+"Somebody will find the limit," Ritu says. "I want it to be us, on a boring Wednesday."
+
 > **Watch out!** Load test an environment that is **like production**, with production-like amounts of data. A test against an empty database with a tiny cache tells you almost nothing about match night.
 
 > **Boundary check:** a load test proves only what it imitates. It cannot copy how PayFlow really behaves under load (use their test system or a fake). It also cannot copy the real mix of phones, or a cache filled by a whole city.
@@ -1061,13 +1079,13 @@ Start in staging. Move to production only when the team trusts the process and t
 
 > **Aha!** A failover you have never tested is a **hope**, not a plan. The first time SwiftBite ran a region failover game day, it found three services with the main SQL server name written into the code. It is better to find that on a Tuesday afternoon than on match night.
 
-**The everyday analogy:** a vaccine. A small, controlled amount of the problem trains the body, and here the team, to deal with the real thing. The analogy is not perfect. A vaccine has a tested amount. Your first experiment does not, so start with the smallest possible damage area.
+**The everyday analogy:** a vaccine. A small, controlled amount of the problem trains the body, and here the team, to deal with the real thing. But a vaccine has a tested amount. Your first experiment does not, so start with the smallest possible damage area.
 
 > **Boundary check:** chaos experiments test the failures you thought of. They will not show the one nobody imagined. A pass in staging says little about production's data and traffic. Also check how mature each tool is. The Chaos Studio extension for AKS is in preview at the time of writing. So check its current status before you depend on it for production game days.
 
 ### 9. Graceful degradation: bend, don't break
 
-When load is extreme, a **simpler** SwiftBite is better than **no** SwiftBite. "Graceful degradation" means switching off less important features to protect the important ones. The team defines a **degradation ladder** (a list of levels). Each level is controlled by a feature flag (an on/off switch) in Azure App Configuration (Chapter 9):
+When load is extreme, a **simpler** SwiftBite is better than **no** SwiftBite. "Graceful degradation" means switching off less important features to protect the important ones. For example, nobody misses "people also ordered" while their own dinner is on its way. The team defines a **degradation ladder** (a list of levels). Each level is controlled by a feature flag (an on/off switch) in Azure App Configuration (Chapter 9):
 
 | Level | Trigger | What switches off or changes | User impact |
 |---|---|---|---|
@@ -1135,7 +1153,13 @@ FinOps is a way of working that makes cloud cost **visible, owned and improved**
 
 > **Cost per order = total platform cost for the month ÷ orders delivered in the month**
 
-If the platform costs C per month and SwiftBite delivers 18 million orders, cost per order is C ÷ 18,000,000. The total bill will grow as SwiftBite grows, and that is fine. **Cost per order should go down** as the platform gets better. If it goes up, something is wasting money.
+If the platform costs C per month and SwiftBite delivers 18 million orders, cost per order is C ÷ 18,000,000.
+
+"The bill is higher than last month," Meera says. "Is that bad?"
+
+"How many orders did we deliver?" Anita asks.
+
+Meera looks it up. There were many more orders, too. A total bill that grows with SwiftBite is fine. **Cost per order should go down** as the platform gets better. If it goes up, something is wasting money.
 
 The tools to change it (levers):
 
@@ -1145,11 +1169,11 @@ The tools to change it (levers):
 | **Budgets and alerts** | Azure Cost Management budgets with alerts at 50%, 80%, 100%, and alerts for unusual spending | Teams hear about cost jumps the same week, not next quarter |
 | **Showback** | Each team sees its own cost dashboard | Ordering learns that its replicas use only 5% CPU at 4 a.m. |
 | **Right-sizing** | Make the size fit the real use (Azure Advisor gives advice) | Partner Portal's too-big App Service plan was made two sizes smaller |
-| **Scale to zero** | Container Apps and Functions can run zero replicas when idle | Amit and test environments, back-office jobs |
+| **Scale to zero** | Container Apps and Functions can run zero replicas when idle | Dev and test environments, back-office jobs |
 | **Autoscale schedules** | Fewer minimum replicas at night | Minimum 2 at night, 6 at dinner, 12 for big events |
 | **Reservations** | Promise to use one resource type in one region for 1 or 3 years, and get a discount | Base SQL vCores and Cosmos DB capacity that run all day, every day |
 | **Savings plan for compute** | Promise an hourly compute spend across services; more flexible than reservations | Base compute that may move between services |
-| **Amit/test pricing** | Lower prices for non-production through eligible subscriptions | Staging and test environments |
+| **Dev/test pricing** | Lower prices for non-production through eligible subscriptions | Staging and test environments |
 | **Turn off what is not used** | Delete disks with no owner, old snapshots, idle environments | A monthly clean-up job that uses tags |
 | **Watch egress** | Data leaving Azure, and copying between regions, cost bandwidth money (check the bandwidth pricing page) | Images come from the Front Door cache, not fetched again from the origin |
 | **Architecture choices** | The biggest savings come from design choices | Caching menus cut Cosmos DB RU/s more than any discount could |
@@ -1183,13 +1207,17 @@ SwiftBite now reviews every major service twice a year against the five pillars 
 | **Operational Excellence** | IaC (setup written as code) for everything? Safe releases with rollback (Chapter 9)? Runbooks? Dashboards and alerts? |
 | **Performance Efficiency** | Load tested to 2× peak? Caching in place? Is the slowest point and its limit known? Partition keys reviewed? |
 
-Azure's Well-Architected Review assessment and Azure Advisor give you a place to start. The real value is the conversation that the questions make you have.
+Azure's Well-Architected Review assessment and Azure Advisor give you a place to start. But the real value is the conversation.
+
+"And if every answer is yes?" Amit asks. "Are we finished?"
+
+"Then I ask who has tried it," Anita says.
 
 > **Boundary check:** a Well-Architected review is a conversation, not a certificate. A service that scores well can still fail on match night. A game day and a load test are the proof. Use the review to decide which tests to run next. The deeper AZ-305 view is in [Zones, BCDR and composite SLAs](#az-bcdr/h-dr-drills-and-runbooks).
 
 ## The cricket final, replayed
 
-The same night happens again. See what changes when the team prepares.
+This time, nobody says "maybe double".
 
 Six months later, the Lakeview Lions are in the final again. This time, Marketing plans the promo with engineering **three weeks** before.
 
@@ -1221,7 +1249,7 @@ timeline
 
 ## Production war stories
 
-These stories show how scaling can make things worse.
+Each of these three stories began with a good idea.
 
 > **Production war story: the autoscale that scaled the bottleneck.** That was match night at 20:45. More app replicas meant more database connections. That meant more fighting for the same resources, then slower queries, then even more replicas.
 >
@@ -1257,8 +1285,6 @@ Run a game day. Write down what you expect. Fail the region in a controlled way 
 More scale, reliability and cost questions, with follow-ups, are in the [Junior and mid-level](#services-interview-junior), [Senior](#services-interview-senior) and [Principal](#services-interview-principal) interview banks.
 
 ## Epilogue: SwiftBite at 10 million
-
-This closing scene looks back at how far the system has come.
 
 It is the night of SwiftBite's 10-millionth customer. Meera walks through the office, which is now three floors. She stops at a whiteboard that nobody has cleaned since launch day. On it is the very first design drawing: one box labelled **SwiftBite.Web** and one database symbol labelled **SQL**.
 

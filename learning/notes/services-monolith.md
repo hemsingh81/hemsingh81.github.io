@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Build SwiftBite's first version (MVP) as a clean ASP.NET Core monolith on App Service and Azure SQL. Learn why starting with a monolith is smart, fix its first big outage, and see the point where it becomes a big ball of mud.
 ---
 
-A **monolith** is one application that you deploy as a single piece. SwiftBite starts this way, and it is a smart choice. You'll build it, fix its first big outage and see where it starts to hurt.
+What do you do on a Friday evening when nobody wants to cook? In Lakeview, about 40 people a minute open the same app and order. That app is a **monolith**: one application that you deploy as a single piece. After this page, you can build a good one on Azure and find out why it suddenly stands still. You can also measure when one app isn't enough any more.
 
 ## Learning objectives
 
@@ -49,7 +49,7 @@ In this chapter you will:
 
 ## The crisis
 
-SwiftBite's first big failure happens at the busiest hour of the week. Read it and guess the cause before you go on.
+Try to guess the cause before the clock says 7:41 p.m.
 
 **Month 5. Friday. 7:31 p.m.**
 
@@ -103,8 +103,6 @@ That question is the subject of this chapter. To answer it, you need to know thr
 
 ## The concept in plain English
 
-Here is the idea behind the story: what a monolith is, and what keeps it healthy.
-
 > [!IMPORTANT]
 > A monolith describes how you deploy. It is not a reason to write tangled code.
 
@@ -118,7 +116,7 @@ A **monolith** is a system that is **built, deployed and run as one unit**. It h
 
 That is what happened on Friday. The "fryer" was one report query. The "drinks counter" was the login page.
 
-The example is not perfect. The food truck team can see the smoke. The features of a monolith cannot. The login code did not know that the report existed. It only found no free database connection, and waited until it timed out.
+In a food truck, everybody sees the smoke. The features of a monolith can't see each other. The login code did not know that the report existed. It only found no free database connection, and waited until it timed out.
 
 **What every feature shared on Friday:**
 
@@ -129,7 +127,7 @@ The example is not perfect. The food truck team can see the smoke. The features 
 | Azure SQL database | One | All features share locks, CPU and IO (disk reads and writes) |
 | Deployment | One | The report's fix is released together with everything else, and must wait for it |
 
-> **Boundary check:** "one deployable unit" does not mean "one machine". SwiftBite runs two identical instances. More copies share the load. But a bad query or a bad deploy hits all of them at the same time.
+> **Boundary check:** "one deployable unit" does not mean "one machine". SwiftBite runs two identical instances. More copies share the load. But a bad query or a bad deploy hits all of them at the same time. For example, on Friday it didn't matter which of the two answered Geeta. Both waited for the same table.
 
 **Edge cases and exceptions:**
 
@@ -144,7 +142,7 @@ Sam Newman says almost the same in *Monolith to Microservices*. You should have 
 
 Why? Because at launch you **do not know your boundaries yet** (where one part should end and another begin). You do not know if "delivery tracking" belongs with "orders" or with "riders".
 
-You do not know which feature will be very busy. You learn this by running the business. Splitting into services too early is like building walls in a house before you know where the rooms should be.
+You do not know which feature will be very busy. You learn this by running the business.
 
 Moving a wall inside one codebase is a refactor (a change to code structure). Moving a wall between two services is a migration (a large, risky move).
 
@@ -190,9 +188,7 @@ Three problems happened together.
 
 **The everyday example:** a supermarket with one car park. A driver stops at the entrance to check his receipt. The line of cars reaches the road.
 
-Even people who only want the pharmacy cannot get in. The car park is full of waiting, not shopping. The example is not perfect: a driver can turn around.
-
-A request that waits for a lock just waits until a timeout ends it.
+Even people who only want the pharmacy cannot get in. The car park is full of waiting, not shopping. A driver can at least turn around. A request that waits for a lock just waits until a timeout ends it.
 
 **1. A transaction held locks that it did not need.** The report code put its query inside a `TransactionScope`:
 
@@ -290,6 +286,14 @@ Further than most people think. Before anyone says "microservices", let us see w
 | **Bigger database tier** | More database power | Azure SQL **Hyperscale** for very large databases and fast scaling | Data size and amount of work | Cost; there is still only one database that accepts writes |
 
 > **Aha!** Many companies run very large businesses on a well-built monolith. They run many copies of it, with a database that has read replicas and a good cache in front. The question is rarely "can the monolith scale technically?" It is usually "can **40 people** change it safely and quickly?" Remember this question for [Chapter 2](#services-breaking-monolith).
+
+"Then buy the bigger one," says Meera. "I'll sign it today."
+
+"The bigger what?" asks Amit. "On Friday, our server was at 35%."
+
+"So what was full?"
+
+"The line for the database," you say. "A bigger server only waits faster."
 
 **In plain English:** each scaling method helps with a different limit, and none helps with all of them. First find out what is full.
 
@@ -413,11 +417,11 @@ At month 5, SwiftBite has **one** tipping point: blast radius. The build takes 9
 |---|---|---|
 | Build + test time | 9 min: healthy | 50 min: **tipping point** |
 | Teams in one codebase | 1: healthy | 6: **tipping point** |
-| Blast radius | A report stopped the site: **tipping point** | A Promotions banner stopped checkout: **tipping point** |
+| Blast radius | A report stopped the site: **tipping point** | A Promotions offer stopped checkout: **tipping point** |
 | Shared-table coupling | A few joins across modules: warning | `Orders` written by seven features: **tipping point** |
 | **Tipping points (all ten signals)** | **1** | **6** |
 
-The codebase and founders are the same. What changed was the team size and the coupling.
+The codebase and founders are the same. What changed was the team size and the coupling. For example, one team became six, and seven features now write to `Orders`.
 
 > **Boundary check:** the scorecard tells you **that** something hurts, and how much. It does not tell you **which** part to move out. Use it to choose between fix, make modules, and move out. Use your knowledge of the business to choose what.
 
@@ -436,8 +440,6 @@ The codebase and founders are the same. What changed was the team size and the c
 
 ## Monolith vs microservices
 
-Would microservices have prevented the outage? This section gives an honest answer.
-
 Friday's outage raises a fair question: would microservices have stopped it? Partly. But they would also bring problems that SwiftBite was not ready for. Here are this chapter's problems, side by side.
 
 | Problem | In SwiftBite's monolith | In a microservices design | Verdict at 50k users |
@@ -453,11 +455,11 @@ Friday's outage raises a fair question: would microservices have stopped it? Par
 
 > **Aha!** Microservices do not remove complexity (how hard a system is). They **move** it. A tangled monolith has complexity inside the code. Microservices have it between the parts: networks, API agreements, data that agrees late. Moving it is worth it only when the old kind hurts more than the new kind would. With 50,000 users and four engineers, it does not.
 
-**In plain English:** microservices solve the problems of sharing by not sharing. The price is that everything that was easy *because* you shared becomes harder: transactions, debugging, refactoring.
+**In plain English:** microservices solve the problems of sharing by not sharing. The price is that everything that was easy *because* you shared becomes harder: transactions, debugging, refactoring. For example, Meera's promo codes took one afternoon. With five services, they would take most of a week.
 
 **The everyday example:** one family house compared with a row of flats. A broken water pipe in one flat does not flood the others. But there is no shared fridge, and a family dinner needs everyone to agree on a date.
 
-The example is not perfect: in software you decide where the walls go, and a wall in the wrong place is worse than no wall.
+In software, you decide where the walls go, and a wall in the wrong place is worse than no wall.
 
 > **Boundary check:** microservices keep failures separate only if you **build** that protection: timeouts, circuit breakers, bulkheads (separate resource limits) and asynchronous messaging (send and do not wait). If checkout calls a slow Reporting service and waits, it fails just like the monolith did, only across a network.
 
@@ -473,7 +475,7 @@ So the decision is: **keep the monolith, fix the outage, and build habits that k
 
 ## The Azure solution
 
-Now you see how to build the first version on Azure and fix what broke.
+First comes the whole picture, then the folders and the checkout, and then the repair of Friday.
 
 ### SwiftBite's MVP architecture
 
@@ -496,7 +498,13 @@ flowchart TB
   APP -.-> AI
 ```
 
-Here are the parts, and why each one is there:
+Meera points at the two instances. "Why do we pay for two? On a Tuesday, one is enough."
+
+"And when Azure does maintenance on that one?" asks Amit.
+
+She thinks about it. "Then nobody gets dinner. All right, two."
+
+Each part has to answer that kind of question. The middle column does it:
 
 | Resource | Why SwiftBite uses it | Key settings |
 |---|---|---|
@@ -529,7 +537,7 @@ Application Insights records the request, the SQL call and the PayFlow call unde
 
 The most useful thing you can do on the first day is to sort code **by business feature, not by technical layer**. A "Controllers / Services / Repositories" layout puts Ordering's code in three different places and mixes it with everyone else's.
 
-A feature layout keeps each business area together. This makes the boundaries visible, and makes the split in Chapter 2 much cheaper.
+A feature layout keeps each business area together. For example, when Meera changes the promo codes, she opens one folder, not three. This makes the boundaries visible, and makes the split in Chapter 2 much cheaper.
 
 ```text
 SwiftBite/
@@ -622,7 +630,7 @@ One transaction covers the order, the promo code use and the payment record. If 
 
 **The everyday example:** a bank cashier takes your cheque. She stamps it, adds the money to your account and files the paper. If the printer breaks, she cancels all of it.
 
-The example is not perfect: she does not phone another bank in the middle. SwiftBite's checkout calls PayFlow inside the transaction, and PayFlow is not part of the "all or nothing". If the last save fails after PayFlow has answered:
+But she doesn't phone another bank in the middle. SwiftBite's checkout does: it calls PayFlow inside the transaction, and PayFlow is not part of the "all or nothing". If the last save fails after PayFlow has answered:
 
 | Effect | After the rollback |
 |---|---|
@@ -897,11 +905,17 @@ ALTER ROLE db_datareader ADD MEMBER [app-swiftbite-prod];
 ALTER ROLE db_datawriter ADD MEMBER [app-swiftbite-prod];
 ```
 
-**In plain English:** infrastructure written as code builds production, builds it again after a disaster, and shows reviewers exactly what changed.
+"I can click all that together before lunch," says Amit.
+
+"And the second time?" you ask. "When production is gone, and it's 2 a.m.?"
+
+Amit thinks of all the small switches. "Then I'd like to read it, not remember it."
+
+**In plain English:** infrastructure written as code builds production, and builds it again after a disaster. It also shows reviewers exactly what changed.
 
 **The everyday example:** a written recipe compared with the chef's memory. Memory works until she is on holiday and another cook guesses the amount of salt.
 
-> **Boundary check:** Bicep describes **Azure resources**, not what is **inside** them. Database users, migrations and the app's code need their own pipeline steps, as above.
+> **Boundary check:** Bicep describes **Azure resources**, not what is **inside** them. Database users, migrations and the app's code need their own pipeline steps, as above. For example, the file creates the database, but the `Orders` table comes from a migration.
 
 **Edge cases and exceptions:**
 
@@ -911,6 +925,8 @@ ALTER ROLE db_datawriter ADD MEMBER [app-swiftbite-prod];
 > **Try this yourself:** Deploy a "hello world" ASP.NET Core app to App Service with a system-assigned managed identity. Add an Azure SQL database with Entra-only authentication, and the connection string `Authentication=Active Directory Default`. Prove that it works with **no password anywhere**. Then delete the resource group. It takes about 30 minutes, and you will not want SQL passwords again.
 
 ### App Service settings that save you at 2 a.m.
+
+All of these are small switches. Read the last column first: each line there is a bad night that you don't have.
 
 | Setting | What it does | Why it matters |
 |---|---|---|
@@ -942,6 +958,14 @@ app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = c => c.Tags.
 
 ### Pros, cons and trade-offs of the monolith on Azure
 
+Meera reads the column with the pros and closes the laptop. "So we keep it forever."
+
+"Read the last column too," you say.
+
+She opens the laptop again. "Fine *until*. Ideal *until*. Who tells us when it's *until*?"
+
+"The scorecard. We measure it every month."
+
 | | Pros | Cons | Trade-off to watch |
 |---|---|---|---|
 | **App Service** | Azure runs it; slots, autoscale, easy TLS, very good .NET support | Less control than containers; you can only scale the whole app | Ideal until different parts need very different scaling |
@@ -952,7 +976,7 @@ app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = c => c.Tags.
 
 ## Production war stories
 
-These short stories show small settings that caused real trouble.
+After that Friday, Amit starts a list of small troubles. "The big ones get a meeting," he says. "The small ones come back." These are three of them.
 
 > **Production war story:** **The 7 a.m. slowness.** For weeks, the first customers each morning said the app took 20 seconds to load, and was fine after that. Nobody could repeat it during office hours. The cause: **Always On** was off on an app that started as a staging (test) app and became production. After quiet hours, App Service unloaded the app. The first request then paid for starting up, building the EF Core model and opening new database connections. **Lesson:** turn on Always On in production, add a warm-up path, and set and test your settings with infrastructure as code, not from memory.
 
@@ -962,7 +986,7 @@ These short stories show small settings that caused real trouble.
 
 ## Interview corner
 
-These questions help you explain the choices in this chapter out loud.
+Say your own answer aloud before you read ours. Then make it shorter.
 
 **Q: Why might you deliberately start a new product as a monolith?**
 Because you do not know the right service boundaries yet. A monolith lets you change fastest, gives real ACID transactions, is simple to debug and costs little. It is also much cheaper to move a boundary inside one codebase than between services. You split later, based on real proof. More in the [junior and mid-level interview bank](#services-interview-junior).
@@ -1043,7 +1067,7 @@ Make modules inside the monolith: one owner module for each table, calls between
 
 The fixes work. The earnings report is immediate, checkout never waits for it again, and the next three Fridays are quiet. SwiftBite grows faster than anyone planned.
 
-**Year 1.** Half a million users. Forty engineers in six teams. Anita has just joined as Head of Engineering. On her first Monday she asks to see the codebase. Amit shows her the `Orders` table.
+**Year 1.** Half a million users. Forty engineers in six teams. Anita joined last month as Head of Engineering. Today she asks to see the codebase. Amit shows her the `Orders` table.
 
 "Who owns this table?" Anita asks.
 
@@ -1055,7 +1079,7 @@ Amit counts on one hand. Then on the other hand. "Ordering. Delivery. Promotions
 
 Anita nods slowly. "And last Tuesday's outage?"
 
-"A bug in a new Promotions banner," Amit says quietly. "It took down checkout for 38 minutes."
+"A bug in a new Promotions offer," Amit says quietly. "It took down checkout for 38 minutes."
 
 You open the tipping-point scorecard. You count **six** tipping points.
 

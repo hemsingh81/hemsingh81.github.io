@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Networks fail, retries create duplicates, and one transaction cannot cover many services. This chapter shows how SwiftBite stopped charging customers twice. It uses idempotency keys, Polly, dead-letter queues, sagas and the transactional outbox on Azure.
 ---
 
-Network calls can fail, time out or succeed without telling you. A retry can then do the same action twice. This chapter shows how SwiftBite stops charging customers twice.
+A phone buzzes on a sofa. A few seconds later, it buzzes again. The two messages are exactly the same, and the person who reads them stops smiling. After this chapter, you can make a call safe to repeat, and you can undo a half-finished order across several services.
 
 ## Learning objectives
 
@@ -52,8 +52,6 @@ On Azure, we use Service Bus, Durable Functions, Azure SQL or Cosmos DB, and Pol
 
 ## The crisis
 
-Geeta places one order and is affected twice. The story shows how retries cause this.
-
 **Thursday, 19:12. SwiftBite has 3 million users.**
 
 Geeta is back. Last month her checkout failed. She is giving SwiftBite another chance. She orders dinner from **Spice Route Kitchen** again. The order is **ORD-7781**, her favourite basket, for 1,240 rupees.
@@ -67,7 +65,7 @@ This happens inside the system, in 3.2 seconds:
 5. Payments sees a timeout and does what the code says: **retry**. For PayFlow, this is a new request. So it charges Geeta's card **again**. This time the response arrives.
 6. Payments returns success. The order goes through. Geeta gets her biryani.
 
-But her banking app shows two charges of 1,240. She is on the sofa. Her phone buzzes twice, one second apart, with two identical messages from her bank. She looks at them. Then she opens the SwiftBite app to find the support button.
+But her banking app shows two charges of 1,240. She is on the sofa. Her phone buzzes twice, a few seconds apart, with two identical messages from her bank. She looks at them. Then she opens the SwiftBite app to find the support button.
 
 The same 3.2 seconds as a sequence diagram:
 
@@ -107,8 +105,6 @@ In the post-mortem (the review meeting after a failure), Amit is honest:
 
 ## The concept in plain English
 
-Here are the ideas that make calls across a network safe.
-
 > [!IMPORTANT]
 > When a call times out, you don't know the result. Design every retry with that in mind.
 
@@ -127,7 +123,7 @@ In the 1990s, engineers at Sun Microsystems (L. Peter Deutsch and colleagues) ma
 | 7 | Transport cost is zero | Converting data, sending it out of Azure and gateway fees all cost real money |
 | 8 | The network is all the same | Different protocols, SDKs, versions and clouds |
 
-Every pattern in this chapter exists because one of these beliefs caused a real problem.
+Every pattern in this chapter exists because one of these beliefs caused a real problem. For example, Geeta's evening went wrong because of number 1.
 
 **In plain English:** inside one process (one running program), a method call always arrives, at once and for free. Across a network, this is not true. Code that expects it to be true fails in ways that look random.
 
@@ -181,9 +177,7 @@ There are two kinds:
 
 HTTP gives a hint. `GET`, `PUT` and `DELETE` are *defined* as idempotent. `POST` and `PATCH` are not. But "defined" is not the same as "built that way". A `PUT` that adds 1 to a counter is not idempotent, whatever the standard says.
 
-**In plain English:** you can safely repeat an idempotent operation, because the second time changes nothing.
-
-The lift example has a limit. The button is safe to repeat only for a while. Press it after the lift has come and gone, and the lift comes again. Idempotency keys work the same way. They protect you for a period of time, not forever.
+Back to the lift: its button is safe to repeat only for a while. Press it after the lift has come and gone, and the lift comes again. Idempotency keys work the same way. They protect you for a period of time, not forever.
 
 **A worked example: tipping the rider.** Sonu delivers ORD-7781 and Geeta adds a tip. Here are two designs. A retry calls each one twice:
 
@@ -269,7 +263,13 @@ The broker sometimes delivers a message again. An **idempotent consumer** saves 
 
 If the message arrives again, the insert fails. The consumer then acknowledges (confirms) the message and does not repeat the work.
 
-**In plain English:** the consumer keeps a list of every message it has handled. It writes the list in the same transaction as the work. So it sees a repeat and skips it.
+"The broker gave me the same message twice," Amit says. "Is it broken?"
+
+"No," Ritu says. "The consumer crashed before it could confirm. So the broker plays safe and brings the message again."
+
+"So the consumer keeps a list of what it has done, and skips the repeat."
+
+"Yes. And it writes that list in the same transaction as the work."
 
 **The everyday example:** a guest list at a wedding party. A guest comes back in from the car park. The usher sees the name is already ticked and does not give them a second table.
 
@@ -278,7 +278,7 @@ Service Bus also has **duplicate detection**. A sender sets a `MessageId`, and t
 The default is 10 minutes (check the current maximum). This is useful, but it does **not** replace idempotent consumers:
 
 - It only catches duplicates **sent** to the broker within the window. It does not catch a second delivery **after** a consumer crashes.
-- It only works if the sender sets a **meaningful** `MessageId` (not a new GUID for each send).
+- It only works if the sender sets a **meaningful** `MessageId` (not a new GUID for each send). For example, the ID of the outbox row stays the same on every send.
 - Longer windows reduce throughput (messages per second).
 
 > **Boundary check:** the inbox protects only work done **in the same database transaction** as the inbox row. Your code may also send an email or make an HTTP call. A failed transaction does not undo these, so they can still happen twice. Give them their own idempotency key, or send them through an outbox.
@@ -388,7 +388,7 @@ While the breaker is **open**, you need a **fallback** (a backup answer). It can
 
 **In plain English:** after many failures, stop calling the broken service for a while. Fail at once instead. Then test carefully to see if it works again.
 
-The fuse example has one difference. A house fuse stays off until a person resets it. A circuit breaker resets itself. After the break time, it lets a few test calls through (half-open). If they succeed, it closes.
+A house fuse stays off until a person resets it. A circuit breaker resets itself. After the break time, it lets a few test calls through (half-open). If they succeed, it closes.
 
 **A worked example: Payments → Accounts with the settings in Step 5** (failure ratio 0.2, minimum throughput 50 calls, 30-second window, 15-second break):
 
@@ -469,7 +469,7 @@ Now Ordering, Payments, Catalog and Delivery each own their data ([Chapter 3](#s
 **Why not two-phase commit (2PC)?** In 2PC, a coordinator (a leader) asks everyone to "prepare", and then to "commit". It exists, but microservices in the cloud avoid it because:
 
 - Every member must support it. PayFlow, Service Bus and most cloud databases do not join such transactions with your services.
-- It **locks resources** while it waits. So one slow member blocks everyone.
+- It **locks resources** while it waits. So one slow member blocks everyone. For example, a slow Delivery database would keep rows in Payments locked.
 - If the coordinator crashes at the wrong moment, members can be stuck, not knowing what to do.
 - It ties services closely together while they run. We split them to avoid exactly this.
 
@@ -559,6 +559,10 @@ await sender.SendMessageAsync(evt);       // 2. publish to Service Bus
 
 What if the program crashes between 1 and 2? The order exists, but nobody hears about it: no payment, no restaurant, no rider. If you swap the lines, you get the opposite bug: an event for an order that was never saved.
 
+"How often does a program crash exactly between two lines?" Meera asks.
+
+"Not often," Ritu says. "But then one family waits for a dinner that no kitchen knows about."
+
 This is the **dual-write problem**. You cannot write to two different systems as one all-or-nothing step.
 
 **The everyday example:** you plan to post a letter after you write in your diary. If the phone rings in between, you forget the letter. With the outbox, you write the letter on the diary page itself. A postman reads the diary every few seconds and posts anything not yet posted.
@@ -573,7 +577,7 @@ The **inbox** is the same idea on the receiving side. Save the message ID in the
 
 > **Aha!** Use an outbox when sending, an inbox when receiving, and idempotency keys on every request. Together they give you **effectively-once** business results, even though delivery is **at-least-once**.
 
-> **Boundary check:** the outbox promises that the event is sent **at some point**, not **when**. If the publisher is stuck, orders save fine but nothing else happens. Set an alert on the age of the oldest unsent row, not only on errors. Message order is also kept only per publisher: see [Ordering through the outbox](#messaging-outbox/h-ordering-through-the-outbox).
+> **Boundary check:** the outbox promises that the event is sent **at some point**, not **when**. If the publisher is stuck, orders save fine but nothing else happens. For example, Geeta's order is safe in the database, and Spice Route Kitchen never hears of it. Set an alert on the age of the oldest unsent row, not only on errors. Message order is also kept only per publisher: see [Ordering through the outbox](#messaging-outbox/h-ordering-through-the-outbox).
 
 > **Watch out!** Events that nobody should see. If the transaction is rolled back, the outbox row is rolled back too. So there is no event for an order that never existed. That is the point. Do not "improve" speed by writing the outbox row in a separate transaction.
 
@@ -593,7 +597,9 @@ Show honest and exact states. This is better than a loading circle that pretends
 
 ## Monolith vs microservices
 
-One database transaction is simple. Across services you need other tools.
+"In my first app, an order was there or it wasn't," Meera says. "There was nothing in between."
+
+"Because everything was in one database," Ritu says. "Read the right column. That's all the work that one transaction did for you."
 
 | Concern | Monolith | Microservices |
 |---|---|---|
@@ -625,6 +631,8 @@ Now you add these protections to checkout, one step at a time.
 
 ### The target architecture
 
+Follow one tap from the top to PayFlow, and look for the places that remember what was already done:
+
 ```mermaid
 flowchart TB
   APP["Mobile app<br/>Idempotency-Key per tap"]
@@ -651,6 +659,8 @@ flowchart TB
 ```
 
 ### Step 1: an idempotency table in Azure SQL
+
+The most important line is the `PRIMARY KEY`. It lets only one of two equal requests win:
 
 ```sql
 CREATE TABLE dbo.IdempotencyKeys
@@ -804,7 +814,15 @@ Its default settings are sensible:
 - a circuit breaker that opens when too many calls fail, and
 - a timeout for each attempt around 10 s.
 
-Check the docs for the exact current values, and tune them for each service you call.
+Check the docs for the exact current values.
+
+"One line of code, and we're safe," Amit says. "I'll take the defaults everywhere."
+
+"For checkout too?" Ritu asks. "Would you look at a loading circle for 30 seconds?"
+
+"After five, I'd order pizza."
+
+So tune the values for each service you call.
 
 Think of these layers as boxes inside boxes. Your call goes in through the outer box:
 
@@ -869,7 +887,7 @@ builder.Services.AddHttpClient<PayFlowClient>(c => c.BaseAddress = new("https://
     });
 ```
 
-For some clients you *cannot* be sure a repeat is safe. Then turn off retries for unsafe methods, or add no retry strategy at all. The retry options include a helper to skip `POST`, `PATCH` and similar (check your package version).
+For some clients you *cannot* be sure a repeat is safe. For example, an old partner service may not know idempotency keys. Then turn off retries for unsafe methods, or add no retry strategy at all. The retry options include a helper to skip `POST`, `PATCH` and similar (check your package version).
 
 > **Watch out!** Do not stack retries. If APIM retries, the HttpClient retries and the SDK retries, you have built a retry storm. Choose **one** layer for each service you call, and turn the others off.
 
@@ -911,6 +929,10 @@ processor.ProcessMessageAsync += async args =>
 processor.ProcessErrorAsync += args => { _logger.LogError(args.Exception, "Processor error"); return Task.CompletedTask; };
 await processor.StartProcessingAsync();
 ```
+
+"An alert for one single message?" Meera asks. "Isn't that too much?"
+
+"One message can be one family's dinner," Ritu says.
 
 DLQ operations checklist:
 
@@ -984,6 +1006,14 @@ Orchestrator code has rules:
 
 - **Cancel timers you no longer need.** An orchestration is not complete while a durable timer is still waiting. So the code cancels the 5-minute timer as soon as the restaurant answers, also when it says no.
 - **Changing orchestrator code while sagas are running.** Replay runs the code again against the saved history. If a deploy changes the order of steps, running checkouts can fail to replay. Give orchestrations versions, or let the old ones finish before a breaking change.
+
+"So every flow gets an orchestrator now?" Amit asks.
+
+"How many steps has 'order placed, send a message'?" Ritu asks back.
+
+"Two."
+
+"Then let the services listen to each other. Checkout has five steps, and an undo for almost every one."
 
 Other options, and how to choose:
 
@@ -1108,7 +1138,7 @@ Even with all these patterns, real life still finds gaps:
 - a manual refund made outside the system,
 - a message lost by an operator's mistake.
 
-**Reconciliation** compares two sources of records and fixes the differences.
+**Reconciliation** compares two sources of records and fixes the differences. For example, PayFlow's report shows two charges for one order, and our ledger shows only one.
 
 SwiftBite runs a **Container Apps job** every hour:
 
@@ -1165,6 +1195,12 @@ Geeta sees one order, one charge and one message. She will never know how many t
 
 ### Pros, cons and trade-offs
 
+"That's ten patterns," Meera says. "Do we really need them all?"
+
+"For money, nearly all," Ritu says. "For the 'popular' labels on a menu, a simple fallback is enough."
+
+So start with the last column, and with the flow where a mistake hurts most.
+
 | Pattern | Pros | Cons | Choose it when |
 |---|---|---|---|
 | **Idempotency keys** | Safe retries for any operation | Storage, expiry, body hashing, extra code | Any unsafe operation that a client may retry, above all with money |
@@ -1180,7 +1216,7 @@ Geeta sees one order, one charge and one message. She will never know how many t
 
 ## Production war stories
 
-These stories show how retries and failures grow into outages.
+In each of these stories, everybody meant well. Look for the one check that was missing.
 
 > **Production war story: the 81-call storm.** *(Illustrative.)* PayFlow was partly failing. The mobile app, APIM, Ordering and Payments each retried 3 times. PayFlow got up to 81 calls for one checkout. Its rate limiter blocked SwiftBite completely for 20 minutes. A partial failure became a full outage.
 >
@@ -1196,7 +1232,11 @@ These stories show how retries and failures grow into outages.
 
 ## Interview corner
 
-Practise explaining idempotency, retries and sagas.
+Ritu plays the interviewer. "A call timed out. What do you know?"
+
+"That it failed," Amit says. "No, wait. That I don't know."
+
+"Good. Next time, start with the second answer."
 
 1. **What is idempotency, and how do you build it for a `POST /payments`?** An operation is idempotent when doing it many times has the same effect as doing it once.
    The client creates an `Idempotency-Key`. The server saves it with a unique constraint and the response. On a repeat, it returns the saved response. It rejects a reused key with different data. See the [junior and mid-level bank](#services-interview-junior).

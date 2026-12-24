@@ -1,36 +1,38 @@
 LabFilm.kit("services-deployments", `
 # services-deployments | 🌶️ | The new spice / on two plates
-@title 🌶️ 🍛
-- You have a new spice. Do you put it on every plate tonight? {hop 1}
+@title 🌶️ 🍽️ 🍽️
+- Friday evening. Somebody says: it's just one small release. {hop 1}
+@scene office | Amit, engineer ; Ritu, platform lead ; Meera, CTO
+- 18:40. Coats are on, and bags are packed. {table 🎒🧥}
+Amit: Six weeks of work, and every test is green. Go! {sign 🚀 New checkout for everybody}
+- Twelve minutes later, a phone buzzes. {alarm}
+Ritu: Amit, are you seeing this? Android customers can't pay. {sign 📱 Android can't pay}
+Meera: Then go back to the old version!
+Amit: The old version needs a column in the database. And it's gone. {clear} {dark}
+@time 18:40 🚀 Release | 18:52 📱 Trouble | 19:01 ⏪ Go back! | +19:31 ✅ It works
+- At 19:01, everybody wants to go back. {hot 3}
+- It takes 30 minutes, in the dinner rush. {show 4} {3>4 30 min}
 @stall
-r: Friday evening at SwiftBite. A new checkout went to all users at once. {sign 🚀 100% of the users}
-r: On Android phones, payments failed for 40 minutes. Going back took 30 of them. {sign ⏳ 30 minutes to go back}
-j: So next time, we test more!
-p: I test too. But a new spice goes on two plates first. Then I watch the faces. {table 🌶️🍛}
-@map u 👥 Users > g 🚦 Split > a 📦 Old version ; g > +b 🎁 New version
-- The old version is running, and everybody uses it.
-- Now the new version starts next to it. No user sees it yet. {show b} {sign Running, but not released}
-- Then a few users get the new one, and we watch. {g>b a few} {hot b}
-- Payments fail? Then everybody goes back to the old one, in seconds. {no b} {g>a all back} {ok a}
-- This small first step is called a canary release. {sign 🐤 Canary release}
-@compare 👥 Who feels it? | ⏪ How fast back?
-- Before every release, ask two questions.
-- Who feels a mistake? Everybody, or only a few? {left Everybody} {left Or only a few}
-- And how long does it take to go back? {right 30 minutes} {right Or some seconds}
-- Now you can choose. {rule Show it to a few, | and keep the way back.}
-@decide A database column needs a new name | 🗄️
-- Now you. The new code wants another column name. The old code still runs. What now?
-A* Add the new, keep the old = Good choice! Both versions work, and you can still go back.
-B Rename it tonight = Then the old code can't find it. A is better: keep both for a while.
-C Stop the app and change it = Then nobody can order, and going back is still hard. A is better: keep both for a while.
-@place | 🗄️ Old column | +🆕 New column | +🧹 Clean up
-- At SwiftBite, the old column was gone. So the old code couldn't come back.
-- Better do it in steps. First, add the new column. {show 2}
-- For a while, keep both. It's more work, but safe. {hot 1 2}
-- When nobody needs the old one, clean up. {cool 1 2} {show 3}
-@lesson 🌶️ | Start with a few users. | Always keep the way back open. | Two plates first
-r: Start with a few users, and watch.
-j: And always keep the way back open, in the database too.
-p: Two plates first. If they cry, I eat it myself! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: My new spice goes on two plates first. Then I watch the faces. {table 🌶️🍽️🍽️}
+j: And if they cry?
+p: Then only two people cry.
+@map u 👥 Customers > g 🚦 Switch > a 📦 Old checkout ; g > +b 🎁 New checkout
+- So the new checkout starts next to the old one. Nobody sees it yet. {show b}
+- Then a few customers get it, and we watch. {g>b a few} {hot b}
+- Trouble? The switch sends them back in seconds. {no b} {g>a back} {ok a}
+@decide A column gets a new name | 🗄️
+- Now you. The old code still needs the old name. What do you do?
+A Rename it tonight = Then the old code can't find it. C is better: keep both for a while.
+B Stop the app, rename it = Then nobody can order, and going back is still hard. C is better: keep both for a while.
+C* Keep both for a while = Good choice! Old and new code both work, so you can always go back.
+@scene home night | Meera, CTO
+- Two months later. Friday again, and Meera is at dinner. {table 🍛📱}
+- Her phone buzzes. A problem was found, and the switch went back by itself. {sign 🚦 Back by itself}
+Meera: One minute, not forty. {hop meera}
+- And she goes on eating. {rule First a few people, | and always a way back.}
+@lesson 🌶️ | Give it to a few people first. | Always keep the way back open. | Two plates first
+r: Give it to a few people first, and watch.
+j: And keep the way back open, in the database too.
+p: Two plates first. If they cry, I eat the rest myself! {hop thing}
+- On the page, you live through this Friday twice.
 `);

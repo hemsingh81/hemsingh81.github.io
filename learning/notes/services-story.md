@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The story setup, the people, the growth timeline and the map of every chapter. A course on service-based architecture on Microsoft Azure, told as a story.
 ---
 
-This section teaches service-based architecture on Azure through one story. You join a food delivery company as its architect. Each new problem teaches you one new idea.
+Three orders. That's the whole launch day of SwiftBite so far. It sounds like a failure, but nobody in the office looks sad. You start work there today as the architect. After this page, you know the people, the road from 3 orders to 10 million users, and the chapter that you should open first.
 
 ## Learning objectives
 
@@ -52,8 +52,6 @@ It does this through **one story**:
 
 ## Launch day
 
-The story starts on day one with a small team and a big question: what should we build?
-
 It is 6:42 p.m. on a Thursday in Lakeview. The office smells of cold pizza and fresh paint.
 
 Meera is the co-founder and CTO (head of technology) of SwiftBite. She stands behind Amit's chair. She is watching one number on a dashboard (a screen with live numbers). It says **3**.
@@ -84,8 +82,6 @@ Meera looks doubtful. "How will we know?"
 You do not know it yet. Over the next few years you will be right about this very often. This section is the story of those Friday nights, and of what you build after each one.
 
 ## Why a story?
-
-This section explains why the problem comes before the pattern.
 
 Most architecture lessons start with the answer: "Here are 14 microservices patterns. Memorise them." That is the wrong order. A pattern (a known way to solve a problem) makes sense only after you feel the problem it solves.
 
@@ -120,7 +116,13 @@ Some developers have only read about microservices. An architect can defend a de
 
 ## Meet the cast
 
-These are the people you'll work with. Each one cares about something different.
+On launch day, you ask the two others what they want from an architect.
+
+"Clean code," says Amit. "And no calls at 2 a.m."
+
+"Something that we can release this week," says Meera. "And please, a small bill."
+
+You write down all of it. For example, a second copy of the app helps Amit sleep, but it makes Meera's bill bigger. Read the last column of this table: that's what each person will argue about.
 
 | Who | Role | When they join | What they care about |
 |---|---|---|---|
@@ -145,8 +147,6 @@ And these are the people SwiftBite works for:
 
 ## The growth timeline
 
-The company grows quickly. This table shows the problem at each stage.
-
 SwiftBite grows fast. Each stage brings a new crisis, and each crisis teaches something new.
 
 | Stage | Users | Team | Architecture at the time | The crisis | Chapter |
@@ -162,6 +162,8 @@ SwiftBite grows fast. Each stage brings a new crisis, and each crisis teaches so
 | Year 4 | 7M | | Many teams deploy every week | A Friday deploy breaks Android payments for 40 minutes. Going back to the old version takes 30 more | [Chapter 9](#services-deployments) |
 | Year 4 | 8M | A security engineer joins | Dozens of resources, many secrets | A SQL connection string (the database address and password) appears in a public GitHub repo. A storage account with rider documents is open to the public | [Chapter 10](#services-security) |
 | Year 5 | 10M | | A platform that serves a whole region | Night of the cricket final: traffic is 15 times normal. Then an Azure region has an outage | [Chapter 11](#services-scale) |
+
+Compare two columns: users and team. For example, from launch to year 1 the users grow from 50,000 to 500,000. The team also becomes ten times bigger, from 4 engineers to 40. The second number causes most of the trouble in Chapter 2.
 
 Here is the same growth as a timeline, with each stage's crises under it:
 
@@ -179,8 +181,6 @@ timeline
 > **Watch out!** See what is **not** on this timeline: "Year 1: rewrite everything as microservices." SwiftBite splits something only when a clear, measured problem needs it. This self-control is the most important lesson in the whole section.
 
 ## How the architecture evolves
-
-These five pictures show how the system changes. Each change answers a real problem.
 
 Here is SwiftBite's architecture at five moments. Each step answers a crisis. No step happens because something is fashionable.
 
@@ -210,8 +210,6 @@ flowchart TB
 > **Aha!** Look at Stage 2. SwiftBite becomes a **modular monolith** before it moves out any service. Most teams skip this step, but it makes every later step cheap. You may fail to draw clean walls inside one codebase. Then you will draw bad walls across a network, and those cost much more to fix.
 
 ## A preview of the destination
-
-Here is where the story ends up. Don't worry if some boxes are new to you.
 
 Here is SwiftBite at 10 million users. Half of these boxes may be new to you. That is fine. A later chapter introduces each one through a crisis, and then you will know why it is there.
 
@@ -259,14 +257,22 @@ flowchart TB
   SVC -.-> AI
 ```
 
-Notice two things:
+Imagine that you show this picture to Meera on launch day.
+
+"Good. Let's build it now," she says. "Then it's done."
+
+"Which box helps our three customers tonight?" you ask.
+
+She looks at it for a long time. "I can't find the dinner," she says.
+
+She's right, and that's why the picture has to wait. When you look at it again in Chapter 11, notice two things:
 
 - **Not everything is a microservice.** Notifications runs on Azure Functions (code that runs only when something happens). Its work arrives as events, in sudden bursts. The Partner Portal stays on App Service for most of the story. The right hosting depends on the kind of work ([Chapter 8](#services-compute)).
 - **Not everything talks directly.** Ordering does not call Delivery and Notifications and then wait. It publishes an event and continues. This one change stops a Notifications outage from blocking checkout ([Chapter 6](#services-messaging)).
 
 ## The master table of contents
 
-Use this list to find any chapter.
+Read the column with the crisis first. If one of these evenings sounds like your own job, start there. For example, if your team is afraid of every Friday release, open Chapter 9.
 
 | # | Page | The crisis | What you'll own by the end |
 |---|---|---|---|
@@ -288,8 +294,6 @@ Use this list to find any chapter.
 
 ## How every chapter works
 
-All chapters share one shape, so you always know where you are.
-
 Every chapter page has the same shape, so you always know where you are:
 
 | Section | What it gives you | Why it's there |
@@ -302,6 +306,12 @@ Every chapter page has the same shape, so you always know where you are:
 | **Production war stories** | Two or three more problems and their lessons | Real systems fail in more than one way |
 | **Interview corner** | Short questions on this topic, with links to the interview bank | So you can explain it aloud, under pressure |
 | **Key takeaways** | Five to eight points to remember | Your revision notes |
+
+Why does the crisis come before the theory? Amit likes it that way. "When something breaks, I first want to know what happened," he says. "Then you can tell me the name for it."
+
+"And where's the price?" asks Meera.
+
+It's in the fourth and fifth rows: what each side costs, and what you give up.
 
 You will also see these boxes:
 
@@ -319,7 +329,7 @@ The war stories in this section are **illustrative**. These kinds of problems ha
 
 ## Choose your reading path
 
-Pick a path that matches your role.
+You don't have to read everything. Find your row and follow the numbers.
 
 | You are | Read in this order | Why |
 |---|---|---|
@@ -389,7 +399,7 @@ gantt
 
 ## What you need before you start
 
-Check these basics before you start.
+The list is short, and the last point is the best one.
 
 - **You are comfortable with C# and ASP.NET Core.** Code samples use modern .NET (8 or later). Python appears only where it fits better.
 - **You know the basics of HTTP APIs and SQL.** If you have built a simple web app that saves and reads data, you are ready.
@@ -398,7 +408,11 @@ Check these basics before you start.
 
 ## Glossary: thirty words you'll own
 
-These are the main words of the course, each in one line.
+"Dead-letter queue," Amit reads aloud. "That sounds like a crime film."
+
+"It's a shelf for messages that nobody could process," you say. "We don't throw them away. Somebody looks at them later."
+
+Don't learn this list by heart. Come back when a word stops you. For example, "bounded context" looks difficult. But for Geeta, an "order" is her dinner, and for Sonu it's a trip through the city. One word, two meanings: that's where the boundary is.
 
 | Term | One-line meaning | Taught in |
 |---|---|---|
@@ -437,9 +451,15 @@ These are the main words of the course, each in one line.
 
 ## A promise before you begin
 
-Architecture is about trade-offs. This section says how the course treats them.
-
 This section rarely says "always" or "never". Real architecture is a set of trade-offs. Real people make them, under pressure, without all the facts. SwiftBite makes mistakes. Some decisions are wrong, and the team changes them later. This is the most realistic part of the story.
+
+"So one app is right?" Meera asks at the end of launch day.
+
+"It's right for four engineers," you say. "Ask me again when we have forty."
+
+"That's not a real answer."
+
+"It's the honest one." For example, one shared release is no problem for four people at one table. For six teams, it's a queue.
 
 The goal is not to make you memorise the "right" architecture. The goal is to help you find the right architecture **for your situation**, and to explain why.
 

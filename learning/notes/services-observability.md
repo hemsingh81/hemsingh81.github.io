@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: When one checkout uses twelve services, you need one ID that connects every log, metric and trace. This chapter builds it with W3C Trace Context, OpenTelemetry, Application Insights and Log Analytics.
 ---
 
-When one order passes through many services, it leaves clues in many places. **Observability** means understanding a system from what it sends out. This chapter connects all those clues with one ID.
+"Why did my order fail?" It's a fair question, and the customer even knows the order number. A dozen services have something to say about that evening. Not one of them can answer. After this chapter, you can follow one request through all services, and find the step that failed first.
 
 ## Learning objectives
 
@@ -50,8 +50,6 @@ On Azure this means **OpenTelemetry** in your code, **Application Insights** for
 
 ## The crisis
 
-One customer's order fails, and the team cannot follow what happened to it.
-
 **Saturday, 20:47. SwiftBite has 2 million users.**
 
 It is the busiest half-hour of the week. In a flat across town, **Geeta** taps "Place order" on a family dinner from **Spice Route Kitchen**: two biryanis, a paneer tikka and three mango lassis. It is order **ORD-7781**.
@@ -91,8 +89,6 @@ On Monday morning, Meera brings in **Ritu**, SwiftBite's new SRE (site reliabili
 
 ## The concept in plain English
 
-These are the ideas you need: what to record and how to connect it.
-
 ### Monitoring vs observability
 
 **Monitoring** answers questions that you thought of before: "Is CPU above 80%?" "Is the error rate above 1%?" It is a dashboard for problems you already expect.
@@ -103,7 +99,7 @@ These are the ideas you need: what to record and how to connect it.
 
 **In plain English:** monitoring tells you **that** something is wrong. Observability lets you find out **why**, even when nobody expected the question.
 
-The example is not perfect. The car computer records everything. Software records only what you told it to record (instrumented), and you pay for every gigabyte. So observability is something you design. It is not a product that you just switch on.
+A car computer records everything. Software records only what you told it to record (instrumented), and you pay for every gigabyte. So observability is something you design. It is not a product that you just switch on.
 
 **A worked example: Saturday's question.** Monitoring could only say "checkout errors are up". The important questions came next, and each needs telemetry with the right extra fields:
 
@@ -119,7 +115,7 @@ That Saturday, SwiftBite's logs had none of these links. So monitoring saw the o
 
 **Edge cases and exceptions:**
 
-- **Fields with very many different values (high cardinality).** Grouping by `CustomerId` is easy in traces and logs. As a **metric** field, it creates millions of data series and a very large bill. Keep fields with many values on spans and logs. Put fields with few values (platform, region, version) on metrics.
+- **Fields with very many different values (high cardinality).** Grouping by `CustomerId` is easy in traces and logs. As a **metric** field, it creates millions of data series and a very large bill. For example, 2 million customers can become 2 million series for one single number. Keep fields with many values on spans and logs. Put fields with few values (platform, region, version) on metrics.
 - **Outside systems that you cannot see into.** You cannot see inside PayFlow. The best you can do is your own dependency span around the call, and log PayFlow's request ID on it for their support team.
 
 ### The pillars: logs, metrics, traces (and friends)
@@ -136,9 +132,9 @@ No single pillar is enough. The power is in **linking** them. See a jump on a me
 
 **In plain English:** each signal answers a different type of question, and a problem needs all of them together. Metrics help you notice, traces help you find the place, and logs explain.
 
-**A worked example: one failed checkout, seen three ways.** This is how Geeta's ORD-7781 at 20:47 appears:
+**A worked example: one failed checkout, seen three ways.** This is how Geeta's ORD-7781 at 20:47 would look if all three had been in place:
 
-- **Metric:** the line "failed checkouts per minute" jumps from 2 to 31. You know *something* is wrong.
+- **Metric:** the line "failed checkouts per minute" jumps from 2 to 40. You know *something* is wrong.
 - **Trace:** her trace shows that Payments waited 3 seconds for Accounts. You know *where*.
 - **Log:** the log lines of the Accounts span show a slow `PaymentProfiles` query. You know *why*.
 
@@ -181,7 +177,7 @@ Think that every request carries a **passport**. At the first service (the borde
 
 **In plain English:** W3C Trace Context is the agreed format for passing "which request is this, and which step called me?" from service to service. Then tools from different companies can join the same trace.
 
-The example is not perfect. A real passport is checked at every border. A `traceparent` header is only text, and anyone can send it, even a stranger on the internet. Who you allow to **start** a trace is a security decision (see Step 5).
+A real passport is checked at every border. A `traceparent` header is only text, and anyone can send it, even a stranger on the internet. Who you allow to **start** a trace is a security decision (see Step 5).
 
 The passport is a standard HTTP header (an extra field on the request) called **`traceparent`**. The W3C Trace Context specification defines it:
 
@@ -200,7 +196,7 @@ Two more headers go with it:
 
 > **Watch out!** Never put personal data or secrets in `baggage`. It goes to every later service, and often to outside companies. "channel=android" is fine. "email=geeta@…" is a privacy incident.
 
-> **Boundary check:** the format means services **can** read each other's context. It does not mean they **do**. A step that does not pass it on starts a new trace, and no error appears.
+> **Boundary check:** the format means services **can** read each other's context. It does not mean they **do**. A step that does not pass it on starts a new trace, and no error appears. For example, an old proxy removes the header, and the next service stands alone in its own trace.
 
 **Edge cases and exceptions:**
 
@@ -222,6 +218,10 @@ Here is the path of ORD-7781 after Ritu's fix. See how the trace ID stays the sa
 | 7 | Payments → PayFlow (outside system) | `00-4bf9…4736-f6…-01` | Dependency span `g7` |
 | 8 | Ordering → Service Bus `order-placed` | message property `Diagnostic-Id` / `traceparent` | Producer (sender) span `h8` |
 | 9 | Notifications reads the message | read from message properties | Consumer (reader) span `i9`, linked to `h8` |
+
+Amit reads down the third column. "Why does the middle part change all the time? Is that a mistake?"
+
+"No," Ritu says. "The trace ID says which trip it is. The span ID in the header says who sent you."
 
 Every log line written during any of these steps has trace ID `4bf92f3577b34da6a3ce929d0e0e4736`. One query gives one answer.
 
@@ -275,6 +275,12 @@ It is easy to create a trace ID. Systems break when they have to **pass it on ev
 | **Background job** | You must save it and restore it yourself | Your code |
 | **Database** | Usually not passed on; recorded as a *dependency span* | SQL client instrumentation |
 
+Amit is pleased. "Look at the first row. `HttpClient` does it for us. So we're finished?"
+
+"Look at the row with the background job," Ritu says. "Who does it there?"
+
+"We do. Oh."
+
 > **Boundary check:** automatic instrumentation covers the common paths (HTTP, gRPC, the Azure SDKs). Anything you build yourself is a step that the library cannot see, for example a table of work items, a custom network connection or a timed job. There you must carry the context yourself.
 
 ### What breaks propagation (the usual suspects)
@@ -302,7 +308,13 @@ With 2 million users, SwiftBite creates tens of millions of spans an hour. Keepi
 
 **In plain English:** keep enough traces to see patterns, and make sure that the rare, interesting ones are kept.
 
-**The everyday example:** a survey of voters after they vote. You do not ask every voter, only a careful sample, and you can predict the result. But the survey cannot help you find the one voter who had a problem. A production problem often needs exactly that one.
+**The everyday example:** a survey of voters after they vote. You do not ask every voter, only a careful sample, and you can predict the result. But the survey cannot help you find the one voter who had a problem.
+
+"So we keep 10% and save the rest of the money," Meera says. "Does it matter which 10%?"
+
+"Ask Geeta," Ritu says. "If her order is in the other 90%, support finds nothing."
+
+So the real question is **when** you decide what to keep:
 
 | Strategy | How it works | Pros | Cons |
 |---|---|---|---|
@@ -311,16 +323,16 @@ With 2 million users, SwiftBite creates tens of millions of spans an hour. Keepi
 | **Tail sampling** | Decide *after* the trace ends: keep all errors and slow traces, and a few % of the rest | Keeps what matters | Needs a collector (a server that receives telemetry) that holds whole traces; more infrastructure |
 | **No sampling for errors and logs, sampling for traces** | Keep all error logs; sample successful traces | A good middle way | All services must treat the flag in the same way |
 
-The `sampled` flag (`-01` at the end of `traceparent`) is the agreement. If the first service decides "keep this", every later service does the same. So you never get half a trace.
+The `sampled` flag (`-01` at the end of `traceparent`) is the agreement. If the first service decides "keep this", every later service does the same. So you never get half a trace. For example, if APIM keeps Geeta's checkout, Payments keeps its part too.
 
-**A worked example: what 10% head sampling keeps** (illustrative numbers). On Saturday evening SwiftBite has 600,000 checkouts an hour, and 4% fail:
+**A worked example: what 10% head sampling keeps** (illustrative numbers). On Saturday evening SwiftBite has 60,000 checkouts an hour, and 4% fail:
 
 | | All traffic | Kept at 10% head sampling | Kept by tail sampling (all errors, 2% of the rest) |
 |---|---|---|---|
-| Successful checkouts | 576,000 | About 57,600 | About 11,500 |
-| Failed checkouts | 24,000 | About 2,400 | 24,000 |
+| Successful checkouts | 57,600 | About 5,760 | About 1,150 |
+| Failed checkouts | 2,400 | About 240 | 2,400 |
 
-On a bad night, 2,400 failure traces are plenty. On a normal night, with 0.05% failures, head sampling keeps about 30 an hour. A failure that affects only one restaurant may keep none. This is why you use tail sampling ([Head sampling vs tail sampling](#sre-otel/h-head-sampling-vs-tail-sampling)).
+On a bad night, 240 failure traces are plenty. On a normal night, with 0.2% failures, head sampling keeps about 12 an hour. A failure that affects only one restaurant may keep none. This is why you use tail sampling ([Head sampling vs tail sampling](#sre-otel/h-head-sampling-vs-tail-sampling)).
 
 This is where each type of sampling makes its decision:
 
@@ -389,7 +401,7 @@ SwiftBite's rules:
 2. **Trace and span IDs on every line** (automatic with OpenTelemetry logging).
 3. **Business IDs as fields** (`OrderId`, `RestaurantId`), never raw personal data.
 4. **No personal data (PII) or secrets.** No names, emails, phone numbers, addresses, card numbers, tokens or connection strings. Log `CustomerId`, not `CustomerEmail`.
-5. **One log event for each meaningful thing**, not one line for each loop step.
+5. **One log event for each meaningful thing**, not one line for each loop step. For example, write one line for a basket with its item count, not one line for each biryani.
 
 > **Boundary check:** structure makes logs easy to query, not cheap. One structured log line per menu item per request is still millions of lines. You control the amount by what you choose to log, and at which level.
 
@@ -400,7 +412,11 @@ SwiftBite's rules:
 
 ## Monolith vs microservices
 
-One app has one log. Many services need a way to join many logs.
+"In the old app, I opened one file and read the answer," Meera says.
+
+"You had one process and one clock," Ritu says. "Now it's many processes, and their clocks don't agree."
+
+Read the table from the top. Each row is something that the old app did for free.
 
 | Concern | Monolith | Microservices |
 |---|---|---|
@@ -416,8 +432,6 @@ One app has one log. Many services need a way to join many logs.
 | **Skill needed** | Reading logs | Reading traces, writing queries, setting SLOs |
 
 > **Aha!** In the monolith, "Payments timed out calling Accounts" would be a line in the *same* stack trace as "Checkout failed". In microservices, it is a span in another process, two steps away. The trace tree is the new stack trace.
-
-**In plain English:** inside one process, the call stack already tells you who called whom. Across services this knowledge is lost. So you must build it again on purpose, with IDs that you pass on.
 
 **The everyday example:** finding an electrical fault in one house, or in a whole street. In the house, you follow one cable. In the street, every house has its own fuse box and its own clock. You need the power company's map to know which line feeds which house.
 
@@ -439,6 +453,12 @@ Now you build tracing step by step and use it to solve the failed order.
 > Queues and background jobs can lose the trace ID. Test every path that carries a message.
 
 ### The target architecture
+
+"Can't every team keep its own logs?" Amit asks. "Each team knows its own service best."
+
+"That's what we had on Saturday," Ritu says. "Twelve dashboards, and nobody could see one order."
+
+So in this picture, all the services send to one place:
 
 ```mermaid
 flowchart TB
@@ -487,7 +507,7 @@ The main decisions Ritu made:
 
 **The everyday example:** one control tower for the whole airport, not each airline watching only its own planes. Each plane still has its own call sign: the cloud role name.
 
-> **Boundary check:** one shared resource per environment works for up to dozens of services and a few teams. Sometimes a team must not see another team's logs, or the amount of data nears the shared limits. Then split by team and query across workspaces.
+> **Boundary check:** one shared resource per environment works for up to dozens of services and a few teams. Sometimes a team must not see another team's logs, or the amount of data nears the shared limits. For example, Payments may have to keep its logs to itself. Then split by team and query across workspaces.
 
 **Edge cases and exceptions:**
 
@@ -542,7 +562,7 @@ What `UseAzureMonitor()` gives you with no extra work:
 
 Automatic instrumentation sees HTTP and SQL. It does not know that "apply promotion" or "price basket" are important steps. Add them with `ActivitySource`, .NET's built-in tracing API that OpenTelemetry listens to.
 
-**In plain English:** add a named span around each business step. Then the trace reads like the business process, not only like a list of HTTP calls.
+**In plain English:** add a named span around each business step. Then the trace reads like the business process, not only like a list of HTTP calls. For example, you see that "apply promotion" was slow, and not only that some call was slow.
 
 ```csharp
 public static class OrderingTelemetry
@@ -664,11 +684,15 @@ activity?.SetTag("swiftbite.order_id", message.ApplicationProperties["OrderId"])
 
 For **start-and-forget** tasks, the honest fix is: do not use them. Put the work on a queue, where the context travels with the message.
 
+"The trace ends at the queue," Amit says. "We've lost it."
+
+"Or we haven't looked at the links yet," Ritu says.
+
 > **Boundary check:** a consumer span is **linked** to the producer. It is not always its child, because a message may be handled minutes later, or many times. Tools show linked spans differently from children. When a trace "stops" at the queue, check the links before you decide that propagation is broken.
 
 ### Step 5: correlation at the gateway
 
-The trace should start at the **first part that you control**, not deep inside Ordering.
+The trace should start at the **first part that you control**, not deep inside Ordering. For example, if Ordering starts it, you can't see the time that the request spent in APIM.
 
 - **Azure Front Door** adds an `X-Azure-Ref` header to every request. It is not a W3C trace ID, but log it. Microsoft support uses it to find a request inside Front Door, and it helps you match edge logs with your traces.
 - **API Management** can send logs to Application Insights and use the **W3C** format. So it either continues an incoming `traceparent` or starts a new one. Many teams also return a friendly ID to the client:
@@ -901,6 +925,10 @@ The idea stays the same: **observability starts on the first day, in development
 
 ### Step 11: keeping the telemetry bill boring
 
+"Why do we pay so much to watch ourselves?" Meera asks.
+
+"Because we also keep every health check," Ritu says. "Every few seconds, from every instance. Nobody will ever read them."
+
 Observability can slowly become one of the biggest costs on your Azure bill. Ritu's rules:
 
 | Lever | What it does | Trade-off |
@@ -983,6 +1011,12 @@ timeline
 
 ### Pros, cons and trade-offs
 
+"Head sampling is simple and cheap," Amit says. "Can't we take that everywhere?"
+
+"For the menu, yes," Ritu says. "For checkout, I want to see every failure."
+
+So one company can need two rows of this table at the same time:
+
 | Choice | Pros | Cons | Choose it when |
 |---|---|---|---|
 | **OpenTelemetry + Azure Monitor Distro** | Code does not depend on one vendor; one-line setup; works well with Azure | Some advanced features arrive later than in vendor SDKs; versions change fast | Normal choice for new .NET services on Azure |
@@ -996,7 +1030,7 @@ timeline
 
 ## Production war stories
 
-These stories show how a trace can break.
+In all three stories, there was plenty of data. Something else was wrong with it each time.
 
 > **Production war story: the trace that ended at a queue.** A bug in assigning deliveries only showed up in Notifications. Every trace stopped at Ordering's "publish order-placed" span. The cause: Notifications used its own message reading loop that ignored message properties, so every message started a new trace. The fix was three lines that restored the parent context. **Lesson:** test trace propagation on *every* way of sending, not only HTTP.
 
@@ -1006,7 +1040,11 @@ These stories show how a trace can break.
 
 ## Interview corner
 
-Practise explaining trace IDs and correlation.
+Ritu asks Amit the last question of this list. "Twelve services log errors. Where do you start?"
+
+"Not at the loudest one," Amit says. "We tried that once."
+
+A good answer does the same: it names the rule, and one evening when it helped.
 
 1. **What is the difference between a correlation ID and a trace ID?** A correlation ID is the general idea of one ID shared across services for one action. A W3C trace ID is the standard form of it. It travels in `traceparent`, and span IDs build the parent-child tree. More in the [junior and mid-level bank](#services-interview-junior).
 2. **How does trace context pass through a message queue?** In message properties (for Service Bus, `Diagnostic-Id` / W3C-style properties). The reader creates a span that continues or links to the sender's context. Batches use span links.

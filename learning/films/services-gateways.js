@@ -1,35 +1,38 @@
 LabFilm.kit("services-gateways", `
-# services-gateways | 🪧 | The street / with a new name
-@title 🪧 ✉️
-- Tonight your street gets a new name. Will your letters still find you? {hop 1}
+# services-gateways | 🥛 | Nine trips / for one breakfast
+@title 🥛 🍞 🥚
+- Nine things for breakfast, and nine trips to the shop. Who does that? {hop 1}
+@place 1 | 🚆 08:20, full | +📱 Anita's app | +👩 Next to her
+- Monday morning, on the train. Anita wants to order breakfast. {show 2}
+- The circle turns. And turns. {shake 2} {bubble 2 ⏳}
+- The woman next to her has the same app. She sighs, and opens another one. {show 3} {bubble 3 Bye!}
+- Anita sends the team a picture, with one word. {bubble 2 Why?}
+@scene office | Arjun, architect ; Meera, co-founder
+Arjun: This one screen asks nine questions. {sign ❓ 9 questions, 9 trips}
+Arjun: And each one travels alone, there and back.
+Meera: How long is that, on a phone outside the centre? {look arjun}
+- Wait with them. {dark}
+- That long. {dark off} {num 6.4 | seconds for one screen}
 @stall
-r: SwiftBite gave one field in its menu data a better name. {sign price is now priceMinor}
-r: But 12% of the customers had an old app. Their menu crashed. {sign 💥 12% see a crash}
-j: But the new name was really better!
-p: My street got a better name too. For weeks, no letter found me. {table 🪧✉️}
-@map a 📱 Old app > g 🛎️ Gateway > v 📋 Version 1 ; n 📲 New app > g ; g > +w 📋 Version 2
-- Now all apps go through one front door. It's called a gateway.
-- The old app asks for version 1. There, the old name still works. {a>g menu} {g>v menu} {ok v}
-- Version 2 starts next to it, with the new name. {show w}
-- The new app gets version 2, and nobody crashes. {n>g menu} {g>w menu} {ok w}
-- The way apps ask a service is called an API. {rule An API is a promise. | Don't change it overnight.}
-@decide Version 2 works. Version 1 is still there | 📋
-- Now you. You want to switch version 1 off. How do you do it?
-A Tonight, without a word = Then the old apps crash again. C is better: tell them, and check first.
-B Never, keep it forever = Then you look after old things forever. C is better: name a date.
-C* Name a date, then check = Good choice! Everybody has time to change, and you see who still uses it.
-@compare ✅ At the door | ⛔ Not at the door
-- What else belongs at the front door?
-- It checks who's asking, and how often. {left Who is asking?} {left How often?}
-- Prices and order rules stay inside, in the services. {right Prices} {right Order rules}
-- If the door does everything, everybody waits at the door. {shake right}
-@place | 🛎️ One door | +🧾 It costs | +👀 Watch it
-- One door has a price too. {hot 1}
-- It's one more thing to pay for. {cool 1} {show 2}
-- And if it's closed, nobody comes in. So watch it well. {show 3}
-@lesson 🪧 | Give all apps one front door. | An API is a promise. | Keep the old sign for a while
+p: My nephew gets the milk, and comes home. Gets the bread, and comes home. {table 🥛🍞}
+j: Nine times? Give the boy a list!
+@decide One screen needs nine answers | 📱
+- Now you. The network outside is slow. What do you do?
+A Take things off the screen = Then people miss what they came for. B is better: one trip, with a list.
+B* One trip, with a list = Good choice! A helper near the services collects all nine answers.
+C Buy faster servers = The servers aren't slow, the trips are. B is better: one trip, with a list.
+@map a 📱 Phone > g 🛎️ Front door > h 🧺 Helper > c 🍛 Menus ; h > d 🏷️ Offers ; h > e 🛵 Delivery
+- Now the phone asks once, at one front door. That's a gateway. {a>g one list}
+- Behind it, a small helper asks everybody at the same time. {h>c} {h>d} {h>e}
+- No answer from the offers? The screen opens without them. {no d} {ok c}
+- But if the front door is shut, nobody gets in. So guard it well. {hot g} {shake g}
+@bars One screen on a slow network | Before = 6.4 = 6.4 s | +Now = 1.1 = 1.1 s
+- Remember the circle on the train? {hot 1}
+- Now it's gone before you sigh. {show 2} {hot 2}
+- The services didn't get faster. {rule One screen, one trip, | one front door.}
+@lesson 🥛 | One front door for all apps. | One trip, with the whole list. | No jam? We eat anyway
 r: Give all your apps one front door.
-j: And an API is a promise. A big change gets a new version.
-p: Now both names hang in my street. And my letters are back! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: And ask once, with the whole list.
+p: Today the boy forgot the jam. We ate anyway! {hop thing}
+- On the page, you also find out what must never stand in that door.
 `);

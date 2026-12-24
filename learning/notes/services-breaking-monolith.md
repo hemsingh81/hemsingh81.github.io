@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How SwiftBite went from one tangled codebase to a modular monolith, and then to its first real services. It uses Domain-Driven Design, Conway's Law and the Strangler Fig pattern on Azure, and looks honestly at what microservices really cost.
 ---
 
-One large codebase can slow many teams down. This chapter shows how SwiftBite splits it safely, one step at a time. It also looks honestly at what microservices cost.
+"Let's just split it into microservices!" People say this to help, usually at the end of a very bad week. Often it makes the next week worse. After this page, you can find the right places to cut and tidy up one codebase along them. Then you can move one service out while the old system keeps running, and say what it costs.
 
 ## Learning objectives
 
@@ -49,13 +49,11 @@ Microservices let teams work alone and let you scale only the busy parts. You pa
 
 ## The crisis
 
-Six teams now share one codebase, and they keep getting in each other's way.
-
 It is the end of **year 1**. SwiftBite has **500,000 users**, three cities and **40 engineers** in six teams. Meera's monolith, `SwiftBite.Web`, saved the company in [Chapter 1](#services-monolith). Now everybody complains about it at lunch.
 
 **Monday, 09:12.** Amit now leads the Ordering team. He opens his pull request (his code changes for review). GitHub says: **"This branch has 47 conflicts."** Three teams changed `OrderService.cs` over the weekend. Promotions added discount code. Delivery added an ETA (arrival time) field. Payments added a refund flag.
 
-**Monday, 11:40.** The CI build (the automatic build and test) finishes. It took **52 minutes**. There are 9,000 tests, and 300 of them are flaky (they sometimes fail for no real reason). Somebody clicks "re-run" for the third time.
+**Monday, 11:40.** The CI build (the automatic build and test) finishes. It took **50 minutes**. There are 9,000 tests, and 300 of them are flaky (they sometimes fail for no real reason). Somebody clicks "re-run" for the third time.
 
 **Tuesday, 18:55.** The Promotions team releases a "Buy one, get one free" offer. It has a small bug. When the cart has a free item, a loop divides by the item price.
 
@@ -68,7 +66,7 @@ At 19:04 Amit is waiting in a food queue when his phone shows the third alert: "
 **Wednesday, 10:00.** The post-mortem (the review after a failure). Anita joined last month as Head of Engineering. She writes three sentences on the whiteboard:
 
 > 1. One team's bug broke everybody's feature.
-> 2. Six teams wait for one 52-minute build and one shared release.
+> 2. Six teams wait for one 50-minute build and one shared release.
 > 3. We cannot scale menu browsing (busy) without also scaling checkout (quiet) and the partner portal (very small).
 
 Then she asks you, the founding architect: "Everybody keeps saying 'microservices'. Is that the answer?"
@@ -78,8 +76,6 @@ You breathe in. "Maybe. But if we cut this codebase into services **today**, we 
 That is the subject of this chapter.
 
 ## The concept in plain English
-
-The choice is not only monolith or microservices. This section shows the steps in between and how to find boundaries.
 
 > [!TIP]
 > Draw clean boundaries inside one codebase first. A wrong boundary is much cheaper to fix there.
@@ -98,7 +94,7 @@ Many people think there are only two choices. In fact there is a **range**. Each
 > - **Microservices** are separate houses on one street, each with its own front door, bills and water pipes.
 > - **Serverless functions** are hotel rooms. You pay only when someone sleeps there, but you do not choose the furniture.
 
-The example is not perfect. You usually do not move back to your old house. In software you can. You can move one part of the code into its own "house" and move it back later. SwiftBite does exactly that later in this chapter.
+With a real house, you rarely move back. In software you can. You can move one part of the code into its own "house" and move it back later.
 
 ```mermaid
 flowchart TB
@@ -109,6 +105,14 @@ flowchart TB
   SL["Serverless and functions<br/>event-triggered units, pay per execution"]
   M --> MM --> SOA --> MS --> SL
 ```
+
+Anita looks at the line from left to right. "And at the end, we're all on the right side?"
+
+"No," you say. "Every part finds its own place. Payments may never leave the big house."
+
+"So 'we do microservices' is the wrong sentence."
+
+"It's a sentence about one part. You have to say which one."
 
 SwiftBite is never at only one point. At launch it is a monolith. By year 2, Notifications and Delivery tracking are services, but Payments is still a module. By year 5 it runs 8 services for about 120 engineers. You choose for each part, not for the whole company.
 
@@ -140,6 +144,8 @@ The way they built it often went wrong:
 > **Boundary check:** a rule in the pipe works only for traffic that goes through that pipe. If an office job calls Ordering directly, the gold-tier discount disappears without any message. It is fine to change data formats in the middle when you connect bought systems that you cannot change. It is not fine to put **your own** business rules there.
 
 ### Comparing every architecture style
+
+Start with the last column and look for your own team. For example, SwiftBite has 40 engineers now, so its row is the second one.
 
 | Style | Deploy unit | Data | Team independence | Operational cost | Best when |
 |---|---|---|---|---|---|
@@ -179,7 +185,7 @@ DDD says: **each part of the business gets its own model and its own words**. In
 
 #### 2. Subdomains: core, supporting and generic
 
-Not every part of the business needs the same care.
+Not every part of the business needs the same care. For example, nobody chooses SwiftBite because of its text messages. They choose it because the food comes quickly.
 
 | Subdomain type | Meaning | SwiftBite example | Strategy |
 |---|---|---|---|
@@ -284,7 +290,7 @@ This is **event storming**, a type of workshop created by Alberto Brandolini. Th
 
 **The everyday example:** it is like telling the story of a wedding day from everyone's photos. The cook's photos show only the kitchen, the music player's only the dance floor. Put them all in time order and the "departments" of the day become clear.
 
-The example is not perfect: photos are facts, but sticky notes are only opinions until someone who does the work corrects them.
+Photos are facts. A sticky note is only an opinion, until someone who does the work corrects it.
 
 
 1. **Orange notes: domain events** (things that happened), written in the past tense. "Order placed." "Payment captured." "Rider assigned." "Food picked up." "Order delivered." "Refund issued." Everybody writes and nobody removes anything, for 30 minutes.
@@ -343,7 +349,7 @@ In 1967, Melvin Conway observed:
 
 At SwiftBite, six teams changed one codebase, so the code of all six was mixed together everywhere. If you want six independent services, you need **six teams that can work alone**. The opposite is also true. If you create services but one team changes everything, you get a tangled distributed system.
 
-The **Inverse Conway Manoeuvre** means: create the team structure that you want, and the architecture will follow.
+The **Inverse Conway Manoeuvre** means: create the team structure that you want, and the architecture will follow. For example, if you want a separate Delivery service, first give Delivery its own team.
 
 The book *Team Topologies* (Matthew Skelton and Manuel Pais) gives useful names:
 
@@ -360,11 +366,9 @@ The book *Team Topologies* (Matthew Skelton and Manuel Pais) gives useful names:
 
 ## Monolith vs microservices
 
-This section compares how the same team problems look in each style.
-
 ### How the "one team breaks everybody" problem plays out
 
-**The everyday example:** a row of houses with one shared fuse box, compared with houses that each have their own. With one box, a neighbour's broken kettle turns off the lights in every house. The example is not perfect: your lights still go out if they get power from your neighbour through a long cable.
+**The everyday example:** a row of houses with one shared fuse box, compared with houses that each have their own. With one box, a neighbour's broken kettle turns off the lights in every house. But your lights still go out if you get your power from the neighbour, through a long cable.
 
 A checkout that **cannot continue without** Promotions, and waits for it, has that cable.
 
@@ -372,7 +376,7 @@ A checkout that **cannot continue without** Promotions, and waits for it, has th
 |---|---|---|
 | **A bug in Promotions** | Runs in the same process as checkout; an uncaught error or a memory leak (memory use that keeps growing) stops everything | Runs in its own process; checkout can call it with a timeout and **fall back** to "no discount" if it fails |
 | **Releasing a change** | One shared release; everyone waits for the slowest team | Each team releases its service when it is ready |
-| **Build time** | 52 minutes; every change builds everything | Each service builds in minutes |
+| **Build time** | 50 minutes; every change builds everything | Each service builds in minutes |
 | **Scaling** | Scale the whole app, even the quiet parts | Scale menu browsing 10x, keep the Partner Portal at 2 instances |
 | **Merge conflicts** | All the time, in shared classes | Rare; each team has its own repo or folder |
 | **A call between features** | A method call in memory: nanoseconds, never fails by itself | A network call: milliseconds, **can fail, time out, or arrive twice** |
@@ -404,7 +408,15 @@ A **modular monolith** is still one app that you deploy. But inside it, each bou
 - Modules talk through their **public interface** or **in-process events** (messages inside one program). They never reach into each other's classes.
 - **Architecture tests** stop the build if someone breaks a rule.
 
-The benefit: you get most of the **design** advantages of microservices (clear owners, clear seams, less coupling) with none of the **network** costs. When a module really needs to become a service, the seam is already there.
+"So we work for months, and at the end it's still one app?" asks Meera.
+
+"One app with walls," you say. "You get clear owners and clear seams, and no network between them. That's most of the **design** gain, with none of the **network** costs."
+
+"And when one part really has to leave?"
+
+"Then the place to cut is already there."
+
+Amit has 47 conflicts on his screen. "Can we start with my wall?" he asks. For example, when Promotions changes how it counts a coupon, Ordering shouldn't even notice.
 
 **The everyday example:** one office building where each team has its own floor and door card. Everyone shares the lifts and the fire alarm (one process, one deploy), but nobody opens another team's files.
 
@@ -426,8 +438,6 @@ These things help: memory limits and load tests in CI, and enough instances that
 </details>
 
 ## The Azure solution
-
-The split happens in three phases. The Azure services arrive step by step.
 
 SwiftBite's plan has three phases, and the Azure parts arrive step by step.
 
@@ -881,7 +891,7 @@ After the first two services moved out, Anita asked a fair question: "Should we 
 
 This sounds close, but in hours it is about 35 hours a year of failed checkouts, not about 9. [Chapter 6 · The availability maths of a call chain](#services-messaging/h-the-availability-maths-of-a-call-chain) shows how messaging stops this multiplying.
 
-> **Boundary check:** most of these costs are **for each service**, not for each line of code. So a few services of the right size are affordable, and fifty very small ones are not.
+> **Boundary check:** most of these costs are **for each service**, not for each line of code. So a few services of the right size are affordable, and fifty very small ones are not. For example, a service that only sends SMS messages still needs its own pipeline, alerts and on-call.
 
 ### Step 6: know when NOT to use microservices
 
@@ -902,6 +912,10 @@ Microservices are usually a mistake here:
 - A business that is **mostly simple create, read, update and delete** with closely linked data.
 - Using microservices to "fix" **bad code**. Bad code in one place becomes bad code in twenty places, plus a network.
 
+The Promotions engineer comes to Anita with a wish. "We release more often than most teams. Can we be a service of our own?"
+
+"Maybe," says Anita. "Let's ask the list, not me."
+
 **Use it on Promotions after phase 1:**
 
 - A different release speed? Yes.
@@ -910,7 +924,7 @@ Microservices are usually a mistake here:
 - Can discounts be late? No, they must be right at payment time.
 - A new technology? No.
 
-With five "no" answers, Promotions stays a module. The fallback had already fixed the outage.
+With four "no" answers, Promotions stays a module. The fallback had already fixed the outage.
 
 > **Boundary check:** the checklist says "not yet", never "never". Use it again when a fact changes, for example when a second team joins Promotions. Also, legal separation (card data, strict audit) can be a good reason for a separate deployable at any team size.
 
@@ -994,6 +1008,12 @@ In the end, SwiftBite has **8 services for about 120 engineers** (by [Chapter 11
 
 ### Pros, cons and trade-offs of this chapter's approach
 
+"Read the fourth row twice," says Meera. "I once worked at a company that did it."
+
+"And how was the new system?" asks Anita.
+
+"I can't tell you. Nobody ever saw it."
+
 | Approach | Pros | Cons | Choose when |
 |---|---|---|---|
 | **Stay a monolith** | Simplest, cheapest, fastest to change at the start | Coupling grows with team size | Small team, new product |
@@ -1004,7 +1024,7 @@ In the end, SwiftBite has **8 services for about 120 engineers** (by [Chapter 11
 
 ## Production war stories
 
-These stories show how services can stay tied together after a split.
+A split isn't finished when the first service runs. Two of these three stories begin after that day.
 
 > **Production war story: the shared DTO that stopped six teams.** During the change, SwiftBite created `SwiftBite.Contracts.Common`. It is a NuGet package (a shared .NET library) with DTOs that every service used.
 > The Ordering team added a required field to `OrderDto`. Five other services broke on their next build. For two weeks, all six teams had to deploy together.
@@ -1016,7 +1036,7 @@ These stories show how services can stay tied together after a split.
 
 ## Interview corner
 
-Use these questions to practise explaining boundaries and migration.
+When Anita looks for new engineers, she likes the second question best. "Everybody can tell me why they want microservices," she says. "I want to hear why you'd wait."
 
 1. **What is a bounded context and how is it related to a microservice?** It is a boundary where one business model and one set of words apply. It is the best starting choice for a service boundary. A service should rarely cover two contexts. More in [Interview bank · Junior and mid-level](#services-interview-junior).
 2. **Why would you choose a modular monolith over microservices?** You get clear boundaries and owners without the network, data and running costs. You can still move parts out later, because the seams are already there.

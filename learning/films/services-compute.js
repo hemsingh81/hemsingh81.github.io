@@ -2,34 +2,39 @@ LabFilm.kit("services-compute", `
 # services-compute | 🐄 | A whole cow / for one glass of milk
 @title 🥛 🐄
 - You'd like a glass of milk. Do you buy a cow? {hop 2}
+@scene home night | Ritu, SRE lead
+- Half past four. The phone rings, for the fourth time tonight. {table 📱} {shake ritu}
+Ritu: I'm awake. Which one is it now? {look ritu}
+@time 01:12 📩 Messages | +02:40 🍽️ Portal | +03:05 🏢 Cluster | +04:30 🛒 Ordering
+- First, the messages stopped. {hot 1}
+- Then the restaurants' portal. Then a machine that needed an update. {show 2} {show 3}
+- And now the orders. Four homes for code, four kinds of trouble, one Ritu. {show 4} {shake 4}
+@scene office | Meera, co-founder ; Vivek, Delivery team ; Ritu, SRE lead
+Meera: And this is the bill for it. Who can explain it? {table 🧾}
+- Everybody studies the table. {look meera}
+Vivek: Let's put everything on Kubernetes. The machines cost less.
+Ritu: The machines, yes. And who looks after them? {look vivek}
+- She has counted. {num 2 | engineers, all the time}
 @stall
-r: SwiftBite ran about twelve services, in four different ways. {sign 🧩 12 services, 4 ways}
-r: One Saturday night, Ritu got four alert calls. {sign 📟 4 calls in one night}
-j: Put everything on Kubernetes! The machines there cost less.
-p: My cousin bought a cow, because milk was expensive. Now he gets up at four. {table 🐄🥛}
-@place | 🏨 App Service | 🚕 Functions | 🛋️ Container Apps | 🏢 Kubernetes
-- Azure has four homes for your code. How much work do you want to do yourself?
-- App Service is a hotel room. It's good for a steady website. {hot 1}
-- Functions are a taxi. You pay only for the ride. {cool 1} {hot 2}
-- Container Apps is a flat with service. For many small services, it's the usual choice. {cool 2} {hot 3}
-- Kubernetes is your own building. You decide everything, and you repair everything. {cool 3} {hot 4}
-@compare 🧾 On the bill | 🌙 Not on the bill
-- Now count honestly. The bill shows machines and storage. {left Machines} {left Storage}
-- It doesn't show updates, or calls at night. {right Updates} {right Calls at night}
-- For SwiftBite, Kubernetes needs about two engineers, all the time. {right 2 engineers, always}
-- So count both sides. {rule Count the machines, | and the people's hours.}
-@decide A small service and a small team | 📦
-- Now you. A small team has a service that sends messages. Where should it live?
-A On Kubernetes = It would run, but the small team must look after a whole building. B is better: Container Apps.
-B* On Container Apps = Good choice! Azure does most of the work, and the team has time for the service.
-C On its own machine = Then you do all the updates, and it often waits. B is better: Container Apps.
-@map q 📨 Queue > a 📦 Copy 1 ; q > +b 📦 Copy 2 ; q > +c 📦 Copy 3
-- One more thing. Azure can look at the messages that wait.
-- Many are waiting? Then it starts more copies. {shake q} {show b} {show c}
-- It's quiet? Then the extra copies go away again. {hide b} {hide c} {ok a}
+p: My cousin bought a cow. The milk is cheap, but he gets up at four. {table 🐄🥛}
+r: For a whole village, a cow is a good idea.
+@decide Kubernetes, for twelve services? | 🏢
+- Now you. Today, no service needs its special powers. What do you tell Vivek?
+A Yes, the machines cost less = Then you save on machines, and pay with nights. C is better: not now.
+B No, and never = One day, you may really need it. C is better: say when.
+C* Not now, and say when = Good choice! He knows the reason, and what would change it.
+@place | 🏨 Hotel room | 🚕 Taxi | 🛋️ Serviced flat
+- The portal has steady work all day. It gets a hotel room. {hot 1}
+- Messages come in bursts. They take a taxi, and pay for the ride. {cool 1} {hot 2}
+- Most others get a flat with cleaning. {cool 2} {hot 3}
+- Each home has its price. {rule Count the machines, | and the people's hours.}
+@scene office | Vivek, Delivery team ; Meera, co-founder
+- On Friday, there's one page on the table. {table 📄}
+Vivek: Not now, and five reasons to ask again. Fair. {sign 📄 When we'd say yes}
+Vivek: One of them goes into my calendar. {hop vivek}
 @lesson 🐄 | Choose a home for each service. | People's hours cost money too. | Who milks the cow?
-r: Choose a home for each service, not one for all.
-j: And count the people's hours, not only the machines.
-p: My cousin sold the cow. Now he buys milk again, and sleeps! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: Choose a home for each service.
+r: And ask who gets up at four.
+p: My cousin sold the cow. Now he sleeps, and so does the cow! {hop thing}
+- On the page, every service gets its address, and a reason.
 `);

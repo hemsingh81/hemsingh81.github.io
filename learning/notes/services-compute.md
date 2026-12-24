@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A detailed comparison of Azure App Service, Azure Functions, Azure Container Apps and AKS. It is told through SwiftBite's mix of hosting choices at 6 million users, with costs, trade-offs, a decision tree and the final home of every service.
 ---
 
-Every service needs a place to run. Azure offers several, and each asks a different amount of work from you. This chapter helps you choose one for each service.
+On the table: a bill that nobody can explain, and a phone that rang four times in one night. They look like two problems for two people. After this chapter, you can choose a home on Azure for each service, and say what it costs in money and in sleep.
 
 ## Learning objectives
 
@@ -48,8 +48,6 @@ The answer is almost never "Kubernetes for everything". It is also almost never 
 | On-call | The person who answers alerts at night |
 
 ## The crisis
-
-The monthly bill and a messy mix of hosting force the team to rethink.
 
 **Month 30. 6 million users. The monthly review.**
 
@@ -101,9 +99,15 @@ Think of **places to stay in a new city**:
 | **App Service** | A hotel room | Your luggage (your code) | Nearly everything else |
 | **Functions** | A taxi | Where you want to go (one function) | The car, the driver, the fuel. You pay only while you ride. |
 
-Lower in the table, you get **less control** and also **less work**. Higher up, you get **more control** and **more work**. Neither is "better". The right answer depends on the job.
+Lower in the table, you get **less control** and also **less work**. Higher up, you get **more control** and **more work**.
 
-The example has limits. Hotel guests do not care which room they get, but your code does care who is next to it. On App Service, apps on one plan share the same machines, like guests who share one bathroom.
+"Then I take the taxi," says Anita. "It's the least work."
+
+"To the office and back, every day, all year?" asks Vivek. "Look at the bill first."
+
+He has a point. When the work is steady, paying for each ride can cost more. So the right answer depends on the job.
+
+Hotel guests don't care who sleeps next door, but your code does. On App Service, apps on one plan share the same machines, like guests who share one bathroom.
 
 **What you would check at 3 a.m. in each home (with Notifications as the example):**
 
@@ -191,7 +195,7 @@ Three things make this good:
 
 > **Try this yourself:** modern .NET can build a container **with no Dockerfile at all**: `dotnet publish --os linux --arch x64 /t:PublishContainer`. Try it on a sample API and compare the image size with the Dockerfile version. Then look at the "chiseled" .NET images. They are even smaller, because they remove the shell and package manager.
 
-> **Boundary check:** the same image does not promise the same behaviour. Settings, secrets, CPU and memory limits and the network all come from outside the box. "Works in my container" is the new "works on my machine" when the test environment has different settings.
+> **Boundary check:** the same image does not promise the same behaviour. Settings, secrets, CPU and memory limits and the network all come from outside the box. "Works in my container" is the new "works on my machine" when the test environment has different settings. For example, Ordering runs well on your laptop with 2 GB of memory (illustrative). In test it gets 512 MB, and it stops at once.
 
 **Special cases:**
 
@@ -238,8 +242,6 @@ Now, the four homes.
 
 Hosting one app is one decision. Hosting many services is many decisions.
 
-Hosting looks very different for different kinds of system.
-
 | Question | One monolith | Many microservices |
 |---|---|---|
 | How many things to host? | One app, maybe plus a background worker | Ten, twenty, a hundred, each with its own traffic shape |
@@ -257,11 +259,11 @@ For SwiftBite's monolith in Chapter 1, App Service was the clear and correct cho
 
 > **Aha!** A monolith makes hosting **simple but wasteful** (everything scales together). Microservices make hosting **efficient but complex** (each part scales exactly, but you must manage many parts). Your platform choice should give back as much of that simple life as possible.
 
-> **Boundary check:** "many services" does not mean "many platforms". The best point is usually two or three platforms used on purpose, so every on-call engineer understands them.
+> **Boundary check:** "many services" does not mean "many platforms". The best point is usually two or three platforms used on purpose, so every on-call engineer understands them. For example, with four ways of hosting, Ritu needs four dashboards in one night.
 
 ## The Azure solution
 
-This section looks at four platforms in the same order, so you can compare them.
+Four homes, about twelve services, and Meera wants one page by Friday.
 
 > [!TIP]
 > Start with what triggers the service and how its traffic looks. Then think about your team's skills.
@@ -381,7 +383,7 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
 
 ### 2. Azure Functions: the taxi
 
-**What it is.** **Serverless, event-driven code** (you manage no servers, and events start the code). The taxi example holds: you pay for the ride, not the car. It has one limit: a taxi never makes you wait while someone builds it, but a function scaled to zero sometimes does.
+**What it is.** **Serverless, event-driven code** (you manage no servers, and events start the code). As in a taxi, you pay for the ride, not the car. But no taxi makes you wait while someone builds it. A function scaled to zero sometimes does.
 
 You write small functions. Each one runs when a **trigger** fires. This can be an HTTP request, a Service Bus message, a new file (blob), an Event Grid event, a timer, or a Cosmos DB change. Azure runs the servers and scales them with the number of events.
 
@@ -440,7 +442,7 @@ The problem is the **cold start**. When an instance is created from nothing, the
 - With zero instances, the scale controller sees the backlog and adds instances. Each new one has a cold start before it handles its first message.
 - With a couple of always-ready instances, processing starts at once while more instances warm up.
 
-The code is the same, and the bill is the same most of the day. The first minute is very different.
+Same code, and the same bill for most of the day. But the first minute is very different.
 
 **Durable Functions: workflows in code.** Normal functions should be short and keep no state. But what about a process that waits? Durable Functions add **orchestrations**: code that can call activities, wait for events and sleep for days, with its state saved for you.
 
@@ -560,7 +562,7 @@ Inside, it *is* built on Kubernetes, **KEDA** (scaling from events) and **Envoy*
 - Every change to an app's template creates a new **revision**, a fixed copy that you can send traffic to.
 - Apps in one environment find each other by **name**.
 
-The serviced-flat example has a limit. The building's manager (Azure) decides how the water pipes work. If you need to change the pipes, such as with a custom operator or a certain service mesh, you have outgrown the flat.
+But in a serviced flat, the building's manager (Azure) decides how the water pipes work. If you need to change the pipes, such as with a custom operator or a certain service mesh, you have outgrown the flat.
 
 ```mermaid
 flowchart TB
@@ -687,7 +689,7 @@ az containerapp create \
 
 **In plain English:** Azure runs the brain. You run everything else, and you keep it all up to date. You get full control, and also the full list of work that comes with it.
 
-**The everyday example:** if you own the building, you choose the people and the layout. But when the water heater breaks at 3 a.m., you are the one who must fix it. The example has a limit: buildings do not need a big upgrade every few months, but Kubernetes versions do.
+**The everyday example:** if you own the building, you choose the people and the layout. But when the water heater breaks at 3 a.m., you are the one who must fix it. And no building needs a big upgrade every few months. Kubernetes does.
 
 **How it works inside.**
 
@@ -714,7 +716,7 @@ flowchart TB
 1. **Pods:** the Horizontal Pod Autoscaler (HPA) adds pods based on CPU, memory or your own measures. The **KEDA add-on** scales on events.
 2. **Nodes:** the **cluster autoscaler** (or node auto-provisioning) adds VMs when there is no room to place pods.
 
-New nodes take minutes to add, not seconds. So you keep some spare room.
+New nodes take minutes to add, not seconds. So you keep some spare room. For example, a node that you ask for at 18:55 comes too late for the orders of 18:55.
 
 **Networking.** The most flexible of the four:
 
@@ -746,6 +748,10 @@ AKS Automatic and auto-upgrade channels reduce this work, but do not remove it.
 3. They upgrade the test cluster and run quick tests for a week.
 4. Then they upgrade production, one node pool at a time, in a planned maintenance time.
 
+"I'd enjoy that week," says Vivek.
+
+"I believe you," says Ritu. "And who does it when you're on holiday?"
+
 This happens every few months, forever. This is the H in the total cost formula below ([Kubernetes · Ch 2 · The upgrade cadence](#k8s-control-plane/h-the-upgrade-cadence)).
 
 **Special cases:**
@@ -762,6 +768,12 @@ This happens every few months, forever. This is the H in the total cost formula 
 | Best for many services with its own platform team | Too much for a dozen simple APIs |
 
 **When to choose it.** You need something the simpler platforms do not offer. Examples: custom operators, certain mesh features, complex placement, GPUs at large scale, or Windows and Linux containers together. **Or** you run a very large number of services. **And** you have (or will pay for) a **platform team** to own it.
+
+"So it isn't a no for ever," says Vivek.
+
+"No," you say. "Bring me the feature that we can't get anywhere else."
+
+"GPUs at a large scale," says Vivek at once. He's right: that would be a good reason.
 
 **Minimal deploy (az CLI + manifest).**
 
@@ -905,7 +917,7 @@ So it goes to **Container Apps**, and scales on Event Hubs lag.
 **Special cases:**
 
 - **Old .NET Framework.** It needs Windows. App Service on Windows is usually the easiest home, even though the tree would send a service in a container somewhere else.
-- **"We need Kubernetes" with no "because".** The RETHINK box is real. Ask which exact feature they need. Most requests turn out to be revisions, KEDA or service discovery, and Container Apps already has these.
+- **"We need Kubernetes" with no "because".** The RETHINK box is real. Ask which exact feature they need. For example, "we want to scale on the queue" is KEDA. Most requests turn out to be revisions, KEDA or service discovery, and Container Apps already has these.
 
 ### Total cost of ownership: the bill you don't see
 
@@ -1048,11 +1060,17 @@ Three habits keep every move cheap:
 - Option one: host the same Functions app on Container Apps, keeping triggers and bindings. This takes a week.
 - Option two: rewrite it as a normal worker that reads `order-events`, with a KEDA rule on the waiting messages of the subscription. This takes a sprint, but removes the Functions model that the team would otherwise need to keep learning.
 
-> **Boundary check:** images can move; platform features cannot. Deployment slots, built-in sign-in, revisions, Dapr components and Durable Functions all need to be built again in the new home. List the ones you use before you estimate a move.
+"One week," says Anita. "That's easy."
+
+"And then every new colleague still has to learn Functions," says Vivek. "The sprint pays for that once."
+
+Both are right. So ask first how long the service will stay in its new home.
+
+> **Boundary check:** images can move; platform features cannot. Deployment slots, built-in sign-in, revisions, Dapr components and Durable Functions all need to be built again in the new home. For example, the Partner Portal's slots don't move with it to Container Apps. There, the team would use revisions. List the ones you use before you estimate a move.
 
 ## Production war stories
 
-These stories show surprises from hosting settings.
+The first story is SwiftBite's own month 22. The hurry after it is still a line on Meera's bill.
 
 > **Production war story: the cold start at the dinner rush.** In month 22, SwiftBite's Notifications function had zero instances overnight. At 18:55 on a Friday, 40,000 "your order is on its way" messages arrived in a minute. The first instances took seconds to start, and the backlog grew. Customers got "your food has arrived" before "your order is confirmed".
 >
@@ -1068,7 +1086,7 @@ These stories show surprises from hosting settings.
 
 ## Interview corner
 
-Practise explaining your hosting choice and its trade-offs.
+Whatever they ask, begin with the service: what starts it, and how busy is it? Then name a product.
 
 1. **"How would you choose between App Service, Functions, Container Apps and AKS for a new microservice?"** Start from what triggers the service, its traffic pattern, run time and special needs. Then look at the team's skills.
    The usual answer: Functions for short event work, Container Apps for services and workers in containers, App Service for steady web apps. Use AKS only with a real need and a platform team. See [Interview · Senior](#services-interview-senior).

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A failed push notification stopped SwiftBite from taking orders. This chapter compares synchronous and asynchronous calls, explains pub/sub, and shows how Azure Service Bus, Event Grid and Event Hubs turn a weak chain of calls into a calm event-driven system.
 ---
 
-If a service waits for every other service, one failure can stop them all. Messaging lets a service record what happened and carry on. This chapter shows how to do that on Azure.
+Sunday, 12:40. Amit has a biryani in front of him, and his phone lies still beside the plate. It's the last quiet minute of his day. After this chapter, you know why it ended. You can also decide what a customer must wait for, and send the rest as messages on Azure.
 
 ## Learning objectives
 
@@ -54,8 +54,6 @@ The skill is to know which talk needs an answer **now** and which can happen **l
 | Latency | How long something takes |
 
 ## The crisis
-
-A broken notification stops customers from ordering food. The story shows why.
 
 **Sunday, 12:40. SwiftBite has 4 million users, and it's the lunch rush.**
 
@@ -119,7 +117,7 @@ This chapter is about that line.
 
 ## The concept in plain English
 
-This section explains the two ways services talk, and the words that go with them.
+Services can talk in two ways, and you use both of them every week.
 
 ### Two ways to talk: the phone call and the letter
 
@@ -132,7 +130,7 @@ Neither is "better". You phone the chemist to ask if your medicine is in stock, 
 
 **In plain English:** synchronous means "I cannot carry on until you answer". Asynchronous means "I wrote it down somewhere safe, and you will get to it". The first is simpler. The second stops one service's bad day from becoming everyone's bad day.
 
-The letter example has limits. A posted letter is out of your hands. But a message is not "done" until a consumer processes it. It can arrive twice, late or in the wrong order. The post office never delivers your card twice. Service Bus sometimes will.
+But when you post a letter, your part is finished. A message is not "done" until a consumer processes it. It can arrive twice, late or in the wrong order. The post office never delivers your card twice. Service Bus sometimes will.
 
 **Worked example: Sunday, split by Meera's line.** Geeta places ORD-7781.
 
@@ -170,6 +168,10 @@ Think of five services in a synchronous chain. **Each one** is up 99.9% of the t
 | 3 services | 99.9% | 99.7% | about 2.2 hours |
 | 5 services | 99.9% | 99.5% | about 3.6 hours |
 | 10 services | 99.9% | 99.0% | about 7.2 hours |
+
+"But each one is at 99.9%," says Amit. "That's good!"
+
+"It's good five times in a row," says Ritu. "That's another number."
 
 > **Aha!** Every synchronous step that you add **multiplies** your chance of failure. Five "highly available" services in a chain give a system that is down five times as often as one of them. Messaging cuts the chain. If Notifications is down, checkout is not affected at all.
 
@@ -229,7 +231,7 @@ SwiftBite uses **REST at the edge** (mobile, web, partners). It uses **gRPC insi
 
 **Special cases:**
 
-- **HTTP/2 connections stay.** gRPC reuses one long connection. A Kubernetes Service shares out **connections**, not requests. So it sends all of Ordering's calls to one Catalog pod. Use client-side load balancing, a service mesh, or a proxy that shares out each request.
+- **HTTP/2 connections stay.** gRPC reuses one long connection. A Kubernetes Service shares out **connections**, not requests. So it sends all of Ordering's calls to one Catalog pod. For example, with five pods, four have nothing to do. Use client-side load balancing, a service mesh, or a proxy that shares out each request.
 - **Ingress (the entry point) must support HTTP/2.** On Container Apps, set the ingress transport for gRPC (check the current setting name). If not, calls fail and look like network errors.
 - **Use deadlines, not just timeouts.** Set a gRPC deadline from the time the caller has left. Then Catalog stops working on prices that nobody is waiting for.
 
@@ -351,7 +353,7 @@ Sometimes you need an answer, but not *right now*, or the work takes minutes. Th
 
 It is like **posting a form and getting a reply letter** with your reference number on it. On HTTP, the matching pattern is *Asynchronous Request-Reply*: return `202 Accepted` with a status URL that the client can check.
 
-The letter example has limits. If a reply letter never comes, you notice after two weeks. If a reply message never comes, nothing tells you. So set a timeout and decide what "no answer" means (retry, send it to a person, or fail the request).
+If a reply letter never comes, you notice after two weeks. If a reply message never comes, nothing tells you. So set a timeout and decide what "no answer" means (retry, send it to a person, or fail the request).
 
 #### Three flavours of event
 
@@ -399,7 +401,7 @@ sequenceDiagram
 - **Choreography:** each service reacts to events and publishes its own. Like **dancers who know the music**: no leader, everyone listens. Great for simple flows. With many steps it is hard to see the whole picture.
 - **Orchestration:** one coordinator sends commands and keeps the state. Like an **orchestra with a conductor**. Complex flows are easier to see, change and monitor. The cost is one central part.
 
-A simple rule: **use choreography for notifications and side effects. Use orchestration for business processes with steps that must be undone** (payment, refund, giving a job to another rider).
+A simple rule: **use choreography for notifications and side effects. Use orchestration for business processes with steps that must be undone** (payment, refund, giving a job to another rider). For example, "send the text message" can be a dance. "Give Geeta her money back and free the rider" needs a conductor.
 
 > **Boundary check:** in choreography, no single place knows that an order is stuck. If `RiderAssigned` never arrives, nobody notices unless someone watches for a **missing** event. When the flow matters, add a timeout (a scheduled message: "check this order in 10 minutes") or an orchestrator.
 
@@ -446,7 +448,7 @@ More retries do not fix it. Retries to a dead service only make the line of wait
 
 ## The Azure solution
 
-Azure has several messaging services. This section helps you choose one and redesign checkout.
+Meera's line is still only a line on a whiteboard. Now it needs a post office.
 
 > [!TIP]
 > Ask what the customer must wait for. Keep that synchronous, and send the rest as messages.
@@ -566,7 +568,7 @@ Within one namespace, you can receive, send and complete as one all-or-nothing s
 | **Message size** | Small messages | Much larger messages (check current limits) |
 | **Networking** | Public endpoint, IP filtering | Private endpoints, VNet integration |
 | **Resilience extras** | — | Availability zones, geo-replication and disaster-recovery options (check current features) |
-| **Best for** | Amit, test, low-volume production | Business-critical production traffic |
+| **Best for** | Dev, test, low-volume production | Business-critical production traffic |
 
 SwiftBite runs **Premium** in production (private endpoints are non-negotiable after [Chapter 10](#services-security)) and **Standard** in dev and test.
 
@@ -609,7 +611,7 @@ Event Grid is a **push** service for reacting to things that happened. You do no
 
 SwiftBite's first use of Event Grid fits it well. A restaurant uploads a menu photo to Blob Storage. A **system topic** sends an event, and a Function creates small preview images (thumbnails).
 
-The doorbell example has limits. A doorbell rings once and waits. Event Grid keeps ringing when delivery fails (with longer waits), and can ring twice for one visitor. So handlers must be idempotent and must confirm quickly.
+A real doorbell rings once and waits. Event Grid keeps ringing when delivery fails (with longer waits), and can ring twice for one visitor. So handlers must be idempotent and must confirm quickly.
 
 > **Boundary check:** Event Grid delivers events. It is not a place to store them for long. It retries for a limited time, then dead-letters or drops them. If the handler may be down for hours, push into a Service Bus queue and let the queue hold the waiting work.
 
@@ -645,7 +647,7 @@ Event Hubs is built for **volume**. Every active rider's phone sends a GPS signa
 - With `riderId` as the key and, say, 16 partitions, each partition gets about 75 events a second.
 - The live map can run up to 16 readers at once, one per partition.
 
-The number of partitions limits how many readers can work in parallel. So choose it for next year's riders, not for this month.
+The number of partitions limits how many readers can work in parallel. For example, a 17th reader of the live map would have nothing to read. So choose it for next year's riders, not for this month.
 
 > **Boundary check:** Event Hubs has no retry or dead-letter queue for single events. One event that crashes the reader blocks its partition until your code skips it. Your code must catch, log and set aside bad events. Do not let them stop the belt.
 
@@ -925,11 +927,15 @@ The plain Azure SDKs are fine for a few consumers. With dozens of consumers, lib
 | **Wolverine** | Modern .NET messaging and mediator, outbox, Service Bus transport | Smaller community: **check current licence and support** |
 | **Dapr pub/sub** | A helper process (sidecar) that works with any language. Change brokers by config. Built into Container Apps. | Only offers features that all brokers share. One more runtime to learn. |
 
-SwiftBite uses the plain SDKs and its own small outbox library for the first six services. When there are more than 15 services, it moves to one library. Whatever you choose, **choose one for the whole company**, not one for each team.
+"Can each team take the one it likes?" asks Amit.
+
+"Then I learn five ways to find a lost message," says Ritu. "And I learn them at night."
+
+"**Choose one for the whole company**, not one for each team," you say. "For our first six services, the plain SDKs and our own small outbox library are enough. When we have more than 15, we move to one library."
 
 ### Designing events that age well
 
-Events are **public contracts** (promises to other teams). Once three teams subscribe to `OrderPlaced`, changing it is like changing a public API. But you cannot see who is calling.
+Events are **public contracts** (promises to other teams). Once three teams subscribe to `OrderPlaced`, changing it is like changing a public API. But you cannot see who is calling. For example, Analytics may read a field that Ordering thinks nobody needs.
 
 **Naming**
 - Use past tense and business words: `OrderPlaced`, `RiderAssigned`, `PaymentCaptured`. Not `OrderTableUpdated`.
@@ -977,6 +983,10 @@ Every SwiftBite event has the same extra data (CloudEvents style):
 
 > **Watch out!** **"Exactly-once delivery" does not exist across a network.** Brokers deliver **at least once** (you may see duplicates) or **at most once** (you may lose messages). What you *can* build is **exactly-once processing**: at-least-once delivery plus an **idempotent consumer**.
 
+"Then let's buy the broker that delivers exactly once," says Meera.
+
+"Nobody can sell us that," says Ritu. "If the answer 'I've got it' is lost on the way, somebody has to send again."
+
 Duplicates happen in very ordinary ways:
 - the consumer did the work but crashed before `Complete`;
 - the lock expired during a long pause for memory clean-up (GC);
@@ -1005,7 +1015,7 @@ About message order:
 
 ### Poison messages, back-pressure and load levelling
 
-- **Poison message:** a message that crashes the consumer every time. Find it (delivery count), **dead-letter it**, send an alert, and give someone a tool to fix it and send it again.
+- **Poison message:** a message that crashes the consumer every time. Find it (delivery count), **dead-letter it**, send an alert, and give someone a tool to fix it and send it again. For example, an order with no `currency` fails on the tenth try exactly as it did on the first.
 - **Back-pressure:** consumers must take only what they can handle (`MaxConcurrentCalls`, prefetch limits). A consumer that takes 5,000 messages and then crashes only causes 5,000 repeat deliveries.
 - **Queue-based load levelling:** at 19:00 on Friday, orders jump to 6x. The queue **takes in the peak**. Consumers work at a steady speed and add instances with **KEDA** (a tool that scales on queue length) on Container Apps ([Chapter 8](#services-compute)). The database behind them never feels the peak.
 
@@ -1018,7 +1028,9 @@ About message order:
 - The backlog grows by 200 a minute for an hour, to 12,000.
 - Then it shrinks by 300 a minute and is clear about 40 minutes after the peak.
 
-Whether this is acceptable depends on the subscriber. It is fine for Analytics, not for Delivery.
+"12,000 messages are waiting," says Amit. "Is that bad?"
+
+"It depends on who reads them," says Ritu. "Analytics can read them at midnight. But if Delivery hears about a dinner half an hour late, the food is cold."
 
 > **Boundary check:** load levelling works only when consumers can keep up **on average**. If messages arrive faster than they are handled all evening, the queue does not level the load. It only stores a growing problem until messages expire or the namespace is full. Watch the age of the backlog, not only its length.
 
@@ -1035,7 +1047,7 @@ flowchart TB
 
 ### Testing asynchronous systems
 
-Async systems fail in the gaps between services, so test the gaps.
+Async systems fail in the gaps between services, so test the gaps. For example, all of Delivery's own tests can pass while it waits for a field that Ordering no longer sends.
 
 | Test type | What it proves | Tools |
 |---|---|---|
@@ -1072,6 +1084,14 @@ sequenceDiagram
 
 ### Pros, cons and trade-offs
 
+"So with messages, nobody waits any more," says Meera. "Why don't we send everything that way?"
+
+"Because a call is easy to follow," says Ritu. "With messages, I look for one order in four services. That's the price."
+
+"Then we pay it only where waiting hurts," says Meera.
+
+That's why the last column is the one to read first.
+
 | Choice | Pros | Cons | Use when |
 |---|---|---|---|
 | **Synchronous REST** | Simple, answer at once, easy to debug | Temporal coupling, failures spread, delay adds up | A user is waiting; questions; short internal calls with resilience |
@@ -1084,7 +1104,7 @@ sequenceDiagram
 
 ## Production war stories
 
-These stories show what goes wrong with messages.
+None of these three needed a big outage. Each one began with something small.
 
 > **Production war story: the poison message that froze one order.** *(Illustrative.)* A Promotions bug published an `OrderPlaced` with no `currency`. The Delivery consumer threw `NullReferenceException`, waited a few minutes, abandoned the message and got it back. Ten times. The subscription used **sessions**. So every later message for that order (`OrderPaid`, then `OrderCancelled`) waited behind it for nearly an hour, and the customer's refund was late.
 >
@@ -1100,7 +1120,7 @@ These stories show what goes wrong with messages.
 
 ## Interview corner
 
-Practise explaining when to use messaging and why.
+Answer aloud, and begin with the customer: what must they wait for? The product names come after that.
 
 1. **"Why not just make every call between services synchronous with retries?"**
    Availability multiplies along a chain, delay adds up, and retries to a dead service make things worse. Use sync for questions that the user waits on. Use messaging for side effects and fan-out. *(More in [Interview bank · Junior and mid-level](#services-interview-junior).)*

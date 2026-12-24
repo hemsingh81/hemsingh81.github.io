@@ -1,32 +1,37 @@
 LabFilm.kit("services-observability", `
 # services-observability | 🐜 | One ant / with a tall hat
 @title 🐜 🎩
-- Thousands of ants run around. You must follow only one. How? Give it a tall hat! {hop 2}
+- The app says one sentence. In the whole company, nobody can explain it. {shake 1}
+@scene home | Geeta, customer
+- Saturday evening. Geeta is hungry, and she has chosen everything. {table 🍽️📱}
+Geeta: Something went wrong? What went wrong? {sign ⚠️ Something went wrong}
+Geeta: Fine. Then it's pizza. {look geeta}
+@scene office | Ritu, new SRE ; Amit, Ordering team
+- On Monday, Ritu starts her new job. She has one question.
+Ritu: Order 7781. Can you show me every step it made? {sign 🧾 ORD-7781}
+Amit: Twelve services, and all twelve have errors. {num 12 | services with errors}
+Ritu: And which errors belong to Geeta? {look ritu}
+- It gets very quiet. {dark}
 @stall
-r: On a Saturday evening, one family's dinner order failed. {sign 🍛 The order failed}
-r: Five teams looked into their logs. Each one said: not us! {sign 🤷 Not us!}
-j: Then we need more logs.
-p: More ants? I'd rather give one of them a hat. {table 🐜🎩}
-@map a 🚪 Front door > b 🛒 Orders > c 💳 Payment > d 🏷️ Coupons
-- At the front door, each request gets a number. It's called a trace ID. {hot a} {sign 🎩 One number for the whole trip}
-- Every service passes it on, and writes it in its logs. {a>b 🎩} {b>c 🎩} {c>d 🎩}
-- Now one search shows the whole trip, from start to end. {hot b} {hot c} {hot d}
-@place 📞 Call | +📬 Queue | +🌙 Night job
-- A normal call passes the number on. That's the easy part. {ok 1}
-- But in a queue, it often gets lost. {show 2} {no 2} {bubble 2 Where's my hat?}
-- In a background job too. So test every way. {show 3} {shake 3}
-@decide Many red lines in the trip | 🔎
+j: Then let's write down more!
+p: More ants? I can't follow one ant now. I'd give her a hat. {table 🐜🎩}
+@map a 🚪 Front door > b 🛒 Ordering > c 💳 Payments > d 👤 Accounts
+- The hat is a number, the trace ID. Each request gets one at the door. {hot a} {sign 🎩 One trace ID}
+- Every service writes it down, and passes it on. {a>b 🎩} {b>c 🎩} {c>d 🎩}
+@decide Saturday again, and many errors | 🔎
 - Now you. You see the whole trip, and many services show errors. Where do you look first?
-A At the loudest service = It may only suffer from another one. B is better: find the first failure.
-B* At the first step that failed = Good choice! The other errors often only follow from it.
-C At all of them together = That takes long, and you lose the way. B is better: find the first failure.
-@compare 🎩 One number | 🧾 It costs
-- You find the place, and no team must defend itself. {left The whole trip} {left The first failure}
-- But all this data costs money. So keep only a part, and no personal details. {right Data costs money} {right No personal details}
-- Remember this. {rule One number, | from the door to the end.}
+A At the loudest service = It may only suffer from another one. C is better: the first step that failed.
+B Ask every team = Each one will say: not us. C is better: the first step that failed.
+C* The first step that failed = Good choice! The other errors often only follow from it.
+@bars Minutes to the repair | Before = 44 = 44 minutes | +Now = 12 = 12 minutes
+- The first time, it took 44 minutes. And nobody ever knew why. {hot 1}
+- Now it's 12, and they know the reason. {show 2} {hot 2}
+@scene office | Ritu, SRE ; Amit, Ordering team
+Amit: One number, and I see everything! Let's keep it all, for ever! {sign 🎩 Every step}
+Ritu: Then you explain the bill to Meera. {look ritu}
+Amit: So, the failures. And a few of the others. {rule One number, | from the door to the end.}
 @lesson 🐜 | One number for the whole trip. | Find the first failure. | Don't lose the hat
-r: Give each request one number, and pass it on everywhere.
-j: Then look for the first step that failed.
-p: And the ant? It's in my sugar. The hat looks good! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+r: One number for the whole trip. Then look for the first failure.
+p: I found my ant. She's in the sugar, with her hat! {hop thing}
+- In a queue, the hat gets lost. On the page, you find out where.
 `);

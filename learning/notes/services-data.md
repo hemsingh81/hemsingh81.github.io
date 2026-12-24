@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: If you split the code but not the data, you get a distributed monolith. This chapter shows how SwiftBite gave every service its own data on Azure, with a database per service, different database types, CQRS read models, caching and data sync through events.
 ---
 
-If services share one database, they are not really independent. This chapter shows how SwiftBite gives each service its own data. It also shows how to work with data that lives in several places.
+One column in a table has an ugly name. Somebody gives it a better one, runs the tests, and all of them pass. A few minutes later, a hungry stranger pays for it. After this chapter, you can give each service its own data, and still answer questions that need data from several services.
 
 ## Learning objectives
 
@@ -52,8 +52,6 @@ On Azure this means:
 
 ## The crisis
 
-The services look separate, but they still share one database. This story shows what that costs.
-
 It is **year 2**. SwiftBite has more than **1 million users**. Notifications and Delivery Tracking run as separate services ([Chapter 2](#services-breaking-monolith)). The team is moving Catalog and Promotions out. The dashboards look healthy. Everyone feels very modern.
 
 There is one small fact that nobody wants to talk about: **every service still connects to the same Azure SQL database**, `swiftbite-prod`.
@@ -83,7 +81,7 @@ You agree. "The database is the last shared thing. It is also the most dangerous
 
 ## The concept in plain English
 
-This section explains data ownership and the traps of sharing.
+The rule of this chapter fits in two short sentences:
 
 > [!IMPORTANT]
 > Each service owns its data. Others must use its API or its events, not its tables.
@@ -92,14 +90,14 @@ This section explains data ownership and the traps of sharing.
 
 > **Aha!** A database that services share is like a **shared fridge** in an office. Anyone can take anything. Nobody knows who owns the milk. Someone "cleans up" and throws away your lunch. And when the fridge breaks, nobody eats.
 
-The example is not perfect. At a fridge you can at least see who takes what. A database does not show this. Promotions could not see Ordering's hidden view until it broke.
+But at a fridge you can at least see who takes what. A database does not show this. Promotions could not see Ordering's hidden view until it broke.
 
 **In plain English:** if two services read the same tables, neither can change those tables alone. They are one system that looks like two.
 
 A shared database creates **hidden coupling**:
 - **Schema coupling:** any team can break another team by changing a table.
 - **Load coupling:** one service's heavy queries slow down everyone.
-- **Deployment coupling:** teams must plan database changes together.
+- **Deployment coupling:** teams must plan database changes together. For example, Promotions would need a meeting with Ordering before it renames one column.
 - **Technology coupling:** everyone must use one database engine, even when another would be better.
 - **Unclear ownership:** if three services write to `Orders`, who is responsible for its rules?
 
@@ -157,9 +155,17 @@ There is more than one way to give services their own data. The difference is ho
 | Database per service in an elastic pool | Yes | Partly: a limit for each database holds back a busy neighbour |
 | Catalog's menus in their own Cosmos DB | Yes | Yes: menu reads leave the SQL compute completely |
 
+Meera points at the last row. "Then let's do that for everybody. One database and one engine each."
+
+"And who learns, updates and watches all those engines?" Anita asks.
+
+"Hm. So which service really hurts today?"
+
+"Catalog. Its menu reads are most of the load."
+
 **The everyday example:** first, labelled shelves in one shared kitchen. Then separate kitchens in one building. Then a separate restaurant. Each step costs more rent and gives more independence.
 
-> **Boundary check:** stronger separation costs more to run. There are more databases to back up, update, protect and monitor, and you cannot join across databases. Choose the weakest option that stops the pain you really have.
+> **Boundary check:** stronger separation costs more to run. There are more databases to back up, update, protect and monitor, and you cannot join across databases. Choose the weakest option that stops the pain you really have. For example, Promotions has medium-sized data, so its own database in the elastic pool is enough.
 
 ### Data ownership: the API is the only door
 
@@ -199,7 +205,7 @@ When each service owns its data, it can also choose **the right type of database
 
 > **Aha!** A restaurant kitchen does not keep everything in one cupboard. Ice cream goes in the freezer, bread on a shelf, spices next to the stove. Different needs need different storage. Your services are the same.
 
-The example is not perfect. A kitchen does not need another engineer, backup plan and security review for the freezer. Every new database engine does.
+But a kitchen does not need another engineer, backup plan and security review for the freezer. Every new database engine does.
 
 SwiftBite's services have very different kinds of data:
 
@@ -215,7 +221,7 @@ SwiftBite's services have very different kinds of data:
 | **Everyone** | Login session data, request-limit counters, busy cache | Reads in microseconds, automatic expiry | **Azure Managed Redis** |
 | **Catalog** images | Food photos, restaurant logos | Cheap, safe file storage, sent through a CDN | **Azure Blob Storage** + Front Door |
 
-> **Boundary check:** "the right store for each job" has a cost for every engine: skills, backups, monitoring, security settings and on-call knowledge. SwiftBite uses two databases (Azure SQL and Cosmos DB), plus Redis and Blob. It does not use a different engine for each service. Add an engine only when the shape or size of the data clearly needs it.
+> **Boundary check:** "the right store for each job" has a cost for every engine: skills, backups, monitoring, security settings and on-call knowledge. SwiftBite uses two databases (Azure SQL and Cosmos DB), plus Redis and Blob. It does not use a different engine for each service. Add an engine only when the shape or size of the data clearly needs it. For example, Sonu's position arrives every few seconds and fits Cosmos DB better. The coupon rules are fine in SQL.
 
 **Edge case: the cache that became a database.** Redis is listed for everyone, but only for data that you can build again. If losing Redis would lose something the business needs (an unpaid basket, a coupon use), put that data in a real store first.
 
@@ -271,7 +277,7 @@ That is 81 calls for one screen, and the screen is as slow as the slowest call. 
 Why do this?
 - Reads and writes need **different shapes**. Writes care about rules ("an order cannot be cancelled after pickup"). Reads want easy views with copied data ("one document with everything the menu screen needs").
 - Reads and writes have **different amounts**. SwiftBite has \~200 menu reads for every order.
-- Reads and writes can use **different stores** and scale separately.
+- Reads and writes can use **different stores** and scale separately. For example, the menu store can grow for a busy Friday, and the order database stays as it is.
 
 ```mermaid
 flowchart TB
@@ -356,7 +362,7 @@ SwiftBite's decision: use **event sourcing only for the Payments ledger**. There
 > **Aha!** Phil Karlton said: "There are only two hard things in computer science: cache invalidation and naming things." (Cache invalidation means knowing when to remove old copies.)
 > A cache is like a **printed menu** at the door, so customers do not need to ask the chef. It is fast. But when the chef changes a price, someone must print the menu again.
 
-The example is not perfect. The menu at the door is one copy. A real cache has many copies, one on each server for in-memory caches, and each must be updated.
+But the menu at the door is one copy. In-memory caches have one copy on each server, and each copy must be updated.
 
 | Pattern | How it works | Pros | Cons | SwiftBite use |
 |---|---|---|---|---|
@@ -413,11 +419,11 @@ sequenceDiagram
 When data is in several places, you must choose **how fresh** each copy must be.
 
 - **Strong consistency:** every reader sees the newest write at once. It is easy to think about. It costs speed and availability, especially across regions.
-- **Eventual consistency:** copies become equal "soon" (usually in milliseconds to seconds). It is faster and more available. Readers may see old data for a short time.
+- **Eventual consistency:** copies become equal "soon" (usually in milliseconds to seconds). It is faster and more available. Readers may see old data for a short time. For example, Geeta sees Sonu on the map where he was a few seconds ago.
 
 > **Aha!** The **real world** often works with eventual consistency. When you pay at a restaurant, the restaurant's bank does not get the money at once. It arrives later. Nobody worries. You must know **which data can wait** and which cannot.
 
-The example is not perfect. The bank being late does no harm, because nobody acts on the missing money. In software, a service that reads old data may **act** on it. For example, it may send a rider to a cancelled order.
+The late bank does no harm, because nobody acts on the missing money. In software, a service that reads old data may **act** on it. For example, it may send a rider to a cancelled order.
 
 | Data | Can it be a few seconds stale? | Choice |
 |---|---|---|
@@ -442,11 +448,17 @@ SwiftBite uses **Session** consistency for almost everything in Cosmos DB. Each 
 
 **Edge case: whose session?** In Cosmos DB, the client holds a session token that identifies its session. Geeta's save may go through one Catalog replica. Her next read may go to another replica with a different client. Then the read may not see her write. Send the session token along (for example in a response header that the app sends back). Or send her reads to the owner's write side for a short time.
 
-> **Boundary check:** consistency levels work only inside one Cosmos DB account. They do not make **two services** agree with each other. Between services, data always agrees later. Sagas and reconciliation (checking that records match) cover the gap ([Chapter 5](#services-resilience)).
+> **Boundary check:** consistency levels work only inside one Cosmos DB account. They do not make **two services** agree with each other. Between services, data always agrees later. For example, Spice Route Kitchen's dashboard may still show an order as open just after it was delivered. Sagas and reconciliation (checking that records match) cover the gap ([Chapter 5](#services-resilience)).
 
 ## Monolith vs microservices
 
-Data is easy to join in one database and harder across many. This section compares the two.
+"I miss my `JOIN`," Amit says. "One query, and I had the order, the rider and the rating."
+
+"And who else was using those tables?" you ask.
+
+Amit thinks of Thursday. "No idea. And nobody could tell me."
+
+So read each row twice: what got harder, and what can you see now?
 
 | Concern | In the monolith | In microservices |
 |---|---|---|
@@ -474,9 +486,15 @@ The report is then a few minutes behind, not live. That is fine for a nightly re
 
 ## The Azure solution
 
-Here you split SwiftBite's data and choose Azure stores for each part.
+The rule is clear. Now each service needs a real place for its data.
 
 ### SwiftBite's data architecture after the split
+
+Follow the arrows: each database has exactly one, and only Redis has more.
+
+"Everyone uses the same Redis," Amit says. "Isn't that the shared fridge again?"
+
+"It would be, if somebody kept the only copy of something in it," you say. "Everything in there, we must be able to build again."
 
 ```mermaid
 flowchart TB
@@ -683,7 +701,7 @@ await processor.StartAsync();
 
 ### Code: caching with Azure Managed Redis
 
-Cache-aside for menus, with stampede protection and removal by event:
+Look for two moments in the code: a menu is missing and gets loaded, and an event removes a menu that has changed:
 
 ```csharp
 // Catalog API · cache-aside with request coalescing (shape only)
@@ -720,7 +738,13 @@ public sealed class MenuCacheInvalidator(HybridCache cache)
 
 > **Watch out!** With a first-level (L1) cache inside each of **many instances**, removing a key in Redis does not remove the memory copies on other instances. Keep the L1 time short (30 seconds here), or send the removal message to all instances. Check how your caching library does this.
 
-**Edge case: coalescing works per instance.** With `HybridCache`, requests that miss at the same moment share one database call **inside one process**. Ten replicas can still make ten calls for the same key. That is usually fine. If it is not, add refresh-ahead for the busiest keys.
+**Edge case: coalescing works per instance.** With `HybridCache`, requests that miss at the same moment share one database call **inside one process**.
+
+"So for one menu, the database gets one question," Amit says.
+
+"One from each replica," you say. "We have ten replicas, so it can be ten."
+
+That is usually fine. If it is not, add refresh-ahead for the busiest keys.
 
 The latest rider position uses Redis directly, with a short expiry time:
 
@@ -743,7 +767,11 @@ public async Task OnPingAsync(RiderPing ping, IDatabase redis, Container pings, 
 
 ### Reporting and analytics without hurting checkout
 
-Remember the quieter problem after the 16:05 incident: reports competing with checkout. When data is split across services, **reporting needs its own place**.
+"My report only reads," says the marketing lead. "It can't hurt anybody."
+
+"On that Thursday, the menus only read too," Meera says. "And checkout became slow."
+
+So **reporting needs its own place**. And once the data is split, one database no longer has all the numbers for a report.
 
 | Option | How it works | Freshness | Best for | Watch out |
 |---|---|---|---|---|
@@ -761,7 +789,7 @@ SwiftBite's way: **reports for one service** use readable replicas. **Analytics 
 Some data is needed everywhere: **cities, cuisines (food types), currencies, tax rates, opening-hour rules**. The rules for reference data:
 - **One owner** (often Catalog, or a small "Reference Data" service).
 - **Published as events** or as a full file with a version number; users keep a **local read-only copy**.
-- **Changes are rare and only add things**: never give an old ID a new meaning.
+- **Changes are rare and only add things**: never give an old ID a new meaning. For example, if an ID meant "noodles" last year, it must not mean "pizza" this year.
 - Users **cache it for a long time** (hours), because it rarely changes.
 
 **A worked example: a tax rate changes.** The tax rate for delivered food changes on the first of next month (illustrative). The owner publishes the new rate a week early, with an **effective date** (the day it starts).
@@ -856,6 +884,12 @@ sequenceDiagram
 
 ### Pros, cons and trade-offs
 
+"Which one is the best?" Meera asks.
+
+"For which service?" Anita asks back. "The payments ledger needs its whole history. The menu only needs to be fast."
+
+That's why the last column is the important one. Read it first.
+
 | Decision | Pros | Cons | Choose when |
 |---|---|---|---|
 | **Database per service** | Real independence; schema and load are separate; the right store for each service | More databases to run; no joins or transactions across services | Services are really independent and owned by different teams |
@@ -868,7 +902,7 @@ sequenceDiagram
 
 ## Production war stories
 
-These stories show how copies of data can go wrong.
+Look for one thing in each story: how did somebody notice, and how late?
 
 > **Production war story: the cache that showed yesterday's prices.** After menu caching started, a restaurant raised its prices at 18:00. The menu cache had a 24-hour TTL "for speed". Customers saw old prices, but checkout charged the new prices (correctly, from the main data). Support got 600 angry chats. **Lesson:** use short TTLs plus **removal by event** (`MenuUpdated` clears the key), and always get the checkout price from the owner service.
 
@@ -878,7 +912,13 @@ These stories show how copies of data can go wrong.
 
 ## Interview corner
 
-Practise explaining data ownership and how to query across services.
+Anita plays the interviewer, and Amit answers. "Why is a shared database a bad pattern?"
+
+"Because one new column name stopped our coupons for 25 minutes."
+
+"I'll remember that story. Now give me the rule behind it."
+
+Try each answer in this way: first the rule, then one case from this chapter.
 
 1. **Why is a shared database a bad pattern in microservices?** It creates hidden coupling in schema, load and deployment, so teams cannot change or scale alone. See [Interview bank · Junior and mid-level](#services-interview-junior).
 2. **How do you query data that is in three services?** API composition for small, live results. CQRS read models built from events for busy or complex views. Local copies for a few reference fields.

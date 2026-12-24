@@ -1,32 +1,38 @@
 LabFilm.kit("services-messaging", `
 # services-messaging | 📻 | The radio is broken, / so nobody eats
 @title 📻 🍽️
-- The food is ready. But the radio is broken. So nobody may eat! That's silly, isn't it? {hop 1}
+- The food is ready, but the radio is broken. So nobody may eat! That's silly, isn't it? {hop 1}
+@scene home | Amit, Ordering lead
+- Sunday, 12:40. No meeting, no keyboard. Only a biryani. {table 🍛📱}
+Amit: Finally, lunch.
+- The phone buzzes. Then again. And then it doesn't stop. {shake amit}
+- Of 100 orders, only 41 go through. {num 41% | of the orders go through}
+@scene control | Ritu, SRE lead ; Meera, co-founder
+Ritu: Prices work. Payment works. One helper doesn't answer. {sign ⏳ One helper is slow}
+Meera: What does it do?
+Ritu: It writes: your food is being prepared.
+Meera: And that's why nobody can buy food? {look ritu}
+- Nobody has a good answer. {dark}
 @stall
-r: One Sunday at lunch, a food app had this problem. The message service was slow. {sign 🐌 Slow messages}
-r: And so nobody could order. Only 41 of 100 orders went through. {sign Only 41 percent went through}
-j: Make the message service stronger!
-p: Or eat first, and repair the radio later? {table 🍛📻}
-@map a 🛒 Order > b 💳 Payment > c 📱 Message
-- The order called each service, and waited for each answer. {a>b pay} {b>c tell}
-- So the weakest one stopped them all. {no c} {no a}
-- Five services, each 99.9 percent good, are only 99.5 percent good together. {num 99.5% | for five in a row}
+r: The shop called each helper, and waited for every one.
+p: When my radio breaks, I still eat! {table 🍛📻}
 @map a 🛒 Order > b 💳 Payment ; a > +c 📬 Queue > +d 📱 Message
 - What must the customer wait for? The payment. That stays a direct call. {a>b pay} {ok b}
-- All the rest goes into a queue, like letters in a box. {show c} {a>c order placed} {hot c}
-- The message service takes it when it's ready. {show d} {c>d later}
-@decide The same letter can come two times | 📬
-- Now you. A queue may bring the same message twice. What does the receiver do?
-A* Notice it, and do it once = Good choice! It remembers the number of each message, and a repeat does nothing.
-B Do it twice = Then somebody may pay twice. A is better: notice the repeat, and do it once.
-C Hope that it's rare = One busy day, and it happens a lot. A is better: do it only once.
-@compare 📬 With a queue | 🧾 It costs
-- Dinner goes on, and a rush is only a longer line. {left Orders go on} {left A rush can wait}
-- But messages can fail quietly. Put them aside, and set an alarm. {right Repeats can come} {right Failed ones need an alarm}
-- Remember this. {rule Wait only for what | the customer needs now.}
-@lesson 📻 | Wait only for what matters now. | The rest goes into the queue. | First eat, then radio
-r: Wait only for the things that matter now.
-j: The rest is a letter, and it may come twice.
-p: And without the radio, we finally talk at dinner! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- The rest becomes a letter in a box. That's a queue. {show c} {a>c order placed}
+- The helper reads it when it can. {show d} {c>d later}
+@decide Every order also gives points | ⭐
+- Now you. Another service must count the points. How does the shop tell it?
+A* Send a letter, go on = Good choice! Nobody at lunch waits for points.
+B Call, and wait = Then broken points stop lunch again. A is better: send a letter.
+C Call again and again = Then the line only gets longer. A is better: send a letter, and go on.
+@scene home | Amit, Ordering lead
+- Three months later, at lunch. The same helper fails again. {table 🍛📱}
+- The letters wait in the box. The orders go through. {sign 📬 The letters wait}
+Amit: It's still warm! {hop amit}
+- So draw a line. {rule Wait only for what | the customer needs now.}
+@lesson 📻 | Wait only for what matters now. | The rest is a letter in a box. | First eat, then radio
+r: Wait only for what matters now.
+j: And a letter can come twice, so look at its number.
+p: My radio works again. Now nobody hears me at dinner! {hop thing}
+- On the page, you draw that line through a whole order.
 `);

@@ -1,32 +1,39 @@
 LabFilm.kit("services-data", `
 # services-data | 👗 | My sister sorted / our wardrobe
-@title 👗 🤯
-- Two sisters share one wardrobe. One of them sorts it by colour. The other one finds nothing. {shake 1}
+@title 👗 ✨
+- One small, tidy change. Anybody would make it. {hop 1}
+@scene office | Anita, Head of Engineering ; Amit, Ordering team
+- A calm Thursday afternoon. The coupon team has cleaned up its table.
+Anita: DiscountPercent. Now I can read it! {sign ✏️ DiscountPercent}
+- All their tests are green. {sign 🟢🟢🟢 All green}
+- Amit sits two desks away. Nobody asks him. Why should they? {look amit}
+@scene home | Raju, customer
+- One minute later, somewhere in the city.
+Raju: SPICE30, not valid? But the offer is today! {sign ❌ SPICE30 not valid}
+Raju: Is this sale fake? {look raju}
+- Every order with a coupon fails. For almost half an hour. {num 25 | minutes without coupons}
+@map a 🏷️ Promotions > c 🗄️ Database ; b 🛒 Ordering > c
+- Then Amit finds it. Ordering reads the coupon table directly. {b>c DiscountPct?} {hot b}
+- But that name is gone. And nobody knew that Ordering was a reader. {no b} {sign Two services, one table}
 @stall
-r: At a food app, one team gave a column a nicer name. All its tests were fine. {sign ✏️ One nicer name}
-r: One minute later, orders with a coupon failed. For 25 minutes. {sign ❌ 25 minutes without coupons}
-j: But why? That was another service!
-p: Two sisters, one wardrobe. Do I have to say more? {table 👗👭}
-@map a 🏷️ Coupons > c 🗄️ Database ; b 🛒 Orders > c
-- Both services read the same tables. Nobody had written that down. {b>c read}
-- So the coupon team changed its table, and the orders broke. {a>c new name} {hot c} {no b}
-- That's the trap. Two services, but really still one. {sign Two services, one knot}
-@map a 🛒 Orders > b 🏷️ Coupons > c 🗄️ Own data
-- Now give each service its own data. Only its owner may touch it. {hot c} {b>c read}
-- The others ask at the door. That door is called an API. {a>b is it valid?} {ok b}
-- Or they listen to messages, and keep a small copy. {b>a coupon changed} {sign A copy can be a little late}
-@decide Another team needs your table, only once | 🗄️
-- Now you. A team wants to read your table directly. Just this one time. What do you say?
-A Yes, it's only reading = Then you can't change the table without breaking them. C is better: let them ask.
-B Yes, but tell nobody = Then nobody knows why it breaks one day. C is better: let them ask.
-C* No, please ask my service = Good choice! You can change your table, and the door stays the same.
-@compare 👗 Own wardrobe | 🧾 It costs
-- Each team can change its data without fear. {left Change without fear} {left One clear owner}
-- But copies come late. So never charge money from a copy. {right Copies come late} {right Money needs fresh data}
-- Remember this. {rule Each service owns its data. | The others ask.}
-@lesson 👗 | One owner for each piece of data. | The others ask at the door. | Buy a second wardrobe
-r: Each piece of data has one owner.
-j: The others ask, and nobody opens my drawers.
-p: And the sisters are friends again. Until one wants to borrow the red dress! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: My sister sorted our wardrobe by colour. Very pretty. I never found my shirt. {table 👗👔}
+j: So nobody may tidy up any more?
+@decide Ordering still needs the coupons | 🏷️
+- Now you. Ordering must check coupons, and Promotions wants to tidy up. What do you do?
+A Never rename anything = Then a team can't improve its own work. B is better: one owner, and the others ask.
+B* One owner, the others ask = Good choice! Behind its own door, the team can tidy up as it likes.
+C Read it, but tell them = Then every small change needs a meeting. B is better: one owner, and the others ask.
+@map a 🛒 Ordering > b 🚪 API > c 🏷️ Coupons
+- Now Ordering asks at the door. That door is called an API. {a>b valid?} {ok b}
+- But if nobody opens, checkout gets no answer. That's the price. {no b} {sign 🧾 Now you need each other}
+@scene office | Anita, Head of Engineering ; Amit, Ordering team
+Anita: Amit? The coupon team wants to rename something. {sign ✏️ One more new name}
+- Amit stops typing. {look amit}
+Amit: In their own tables?
+Anita: Only in theirs.
+Amit: Then why do you ask me? {rule Each service owns its data. | The others ask.}
+@lesson 👗 | One owner for each table. | The others ask at the door. | Buy a second wardrobe
+r: One owner for each table. The others ask.
+p: My sister has her own wardrobe now. Mine is a mess, but it's my mess! {hop thing}
+- And if nobody opens the door? On the page, you compare three answers.
 `);

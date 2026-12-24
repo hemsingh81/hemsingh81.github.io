@@ -1,35 +1,37 @@
 LabFilm.kit("services-story", `
-# services-story | 👶 | Big shoes / for a small child
-@title 👶 👞
-- Your child will grow. Do you buy the shoes of a grown man today? {hop 2}
+# services-story | 🦆 | A traffic light / for three ducks
+@title 🦆 🦆 🦆 🚦
+- Three ducks cross a quiet village street. Do they need a traffic light? {hop 1 2 3}
+@scene home night | Geeta, customer
+- Lakeview, on a Thursday evening. Geeta is hungry, and she finds a new app. {sign 6:42 p.m.}
+Geeta: Is this butter chicken? The photo isn't clear. {table 📱}
+- She's brave, and she taps. {look geeta}
+@scene office night | Meera, co-founder ; Amit, engineer ; Arjun, architect
+- On the other side of the city, a number changes. {num 3 | orders on launch day}
+Meera: Three! Three real people want dinner from us! {clear} {hop meera}
+Amit: One of them is my mum. {look amit}
+Meera: Then two are real customers. Arjun, what do we build next? Many small services? {table 💻🍕}
+@bars Engineers | SwiftBite = 4 = 4 | +In her blog post = 2000 = 2,000
+- She has read a blog post. SwiftBite has four engineers. {hot 1}
+- The company in the post has 2,000. {show 2} {hot 2}
 @stall
-r: Launch day at SwiftBite, a food delivery company. There are 100 users, and 4 engineers. {sign 👥 100 users, 4 engineers}
-j: Let's build many small services! One day we'll have 10 million users. {sign 🚀 One day: 10 million}
-r: One day, yes. But who looks after all of them today?
-p: My son tried my shoes. After two steps, he fell. {table 👶👞}
-@place | 📦 One app | +🗂️ Clear parts | +🧩 Some services
-- So SwiftBite starts with one app. That's quick and cheap. {hot 1}
-- Later, six teams stand in each other's way. So the app gets clear parts inside. {cool 1} {show 2}
-- Only then do some parts move out, and become services. {show 3}
-- But not all of them. Some stay where they are. {hot 2}
-@compare ⏩ All on day one | 👣 Step by step
-- What's wrong with many services on day one?
-- You don't know the borders yet. So you cut in the wrong place. {left Wrong borders} {left Much work too early}
-- Step by step, you first feel the problem, and then you change. {right You know the reason} {right You learn the borders}
-- A pattern is a known answer to a problem. {rule First the problem, | then the pattern.}
-@decide 3 friends start a small shop app | 🛍️
-- Now you. Three friends start a small shop app. What do you tell them?
-A Build many small services = Then they look after services, not customers. B is better: one tidy app.
-B* Start with one tidy app = Good choice! They learn what customers want, and can still change it later.
-C Copy a very big company = That company has other problems. B is better: one tidy app.
-@map p 🔥 Problem > i 💡 Idea > c ⚖️ Compare > a ☁️ Azure
-- Every chapter here goes the same way. First, something goes wrong. {hot p}
-- Then comes the idea, in plain words. {cool p} {hot i}
-- Then we compare one big app with small services. Both have a price. {cool i} {hot c}
-- And at the end, you see it on Azure. {cool c} {hot a}
-@lesson 👶 | Let the problem choose. | Grow in steps. Each has a price. | Shoes that fit today
-r: Let the problem choose the pattern.
-j: And grow in steps, because every choice has a price.
-p: Buy shoes that fit today. My son can walk now! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: But one day, they'll be big too!
+p: In my village, three ducks cross the street. Shall we buy a traffic light? {table 🦆🚦}
+@decide 3 orders, 4 engineers, one question | 🚦
+- Now you. Meera waits for an answer. What do you build?
+A Many small services, today = Then four people look after machines, and not after dinner. B is better: one clean app.
+B* One clean app, and watch it = Good choice! It's quick and cheap, and you see when it isn't enough any more.
+C One app, and never look back = It works today. But the city grows. B is better: one clean app, and watch it.
+@scene office night | Meera, co-founder ; Arjun, architect
+Meera: And how will we know when it's not enough?
+Arjun: The system will tell us. Very loudly. {look arjun}
+Arjun: Probably on a Friday night. {dark}
+- First you feel the problem. Then you choose the answer. {rule First the problem, | then the answer.}
+@scene home night | Geeta, customer
+- Then a bell rings in Lakeview. {sign 🔔}
+Geeta: It is butter chicken! {table 🍛} {hop geeta}
+@lesson 🦆 | Build for today, and watch. | Let the problem choose the answer. | No traffic light for ducks
+r: Build for today. And keep your eyes open.
+p: When the ducks buy cars, call me again! {hop thing}
+- On the page, you see every bad evening from 3 orders to 10 million users.
 `);

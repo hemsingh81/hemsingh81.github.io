@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How SwiftBite stopped being afraid of Friday releases. It covers recreate, rolling, blue-green, canary, feature flags, database changes with no downtime, infrastructure as code and CI/CD on Azure, each with real rollback examples.
 ---
 
-A release should be boring. This chapter shows the ways to release new code without stopping the service. It also shows how to go back quickly when something is wrong.
+Friday, 18:40. Coats are on, bags are packed, and somebody says in a friendly voice: "It's just one small release." You know this moment, and you know the feeling in your stomach. After this page, you can give new code to a few people first, watch it, and take it back before most customers notice.
 
 ## Learning objectives
 
@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 Releasing code should be **boring**. In this chapter, a Friday release breaks payments for 40 minutes. The rollback (going back to the old version) takes 30 of those minutes.
 
-Then a rollback takes seconds, not half an hour.
+With the methods on this page, a rollback takes seconds, not half an hour.
 
 > **Related tracks:** [Kubernetes and AKS: Ch 3 · Pods, deployments and pod lifecycle mastery](#k8s-pod-lifecycle);
 > [Kubernetes and AKS: Ch 10 · GitOps continuous delivery with Flux and Argo CD](#k8s-gitops);
@@ -46,8 +46,6 @@ Then a rollback takes seconds, not half an hour.
 | CI/CD | Automatic build, test and release |
 
 ## The crisis
-
-A Friday release breaks payments, and going back takes a long time.
 
 **Month 34. 7 million users. Friday, 18:40.**
 
@@ -77,13 +75,11 @@ On Monday, Anita books a room for the review meeting. She writes three questions
 2. Why did rollback take **30 minutes** instead of 30 seconds?
 3. Why couldn't the old code run against the new database?
 
-By the end of this chapter, you will answer all three. You will also play this same Friday again with a happy ending.
+By the end of this chapter, you will answer all three. Then the same Friday comes back.
 
 > **Aha!** Most release disasters are not caused by bad code alone. They are caused by **giving bad code to everyone at once** and **not being able to undo it quickly**. Fix these two things, and bugs become small, short events, not big news.
 
 ## The concept in plain English
-
-These ideas help you compare any release method.
 
 > [!IMPORTANT]
 > Deploy puts code on servers. Release lets users see it. Keep the two apart.
@@ -95,9 +91,15 @@ This is the most useful idea in the chapter:
 - **Deploy** = putting new code onto servers.
 - **Release** = letting users experience it.
 
-In SwiftBite's Friday disaster, both happened at the same moment. Good teams keep them apart. You can deploy new code on Tuesday and release it slowly on Thursday. Or never, if it looks wrong.
+In SwiftBite's Friday disaster, both happened at the same moment. If you join the two, every deploy puts every customer's evening at risk. Good teams keep them apart.
 
-**In plain English:** putting code on machines and letting people use it are two separate switches. If you join them, every deploy puts every customer's evening at risk.
+"So the code is live on Tuesday?" Meera asks.
+
+"It's **deployed** on Tuesday," Amit says. "It's live when a customer can touch it. Maybe on Thursday."
+
+"And if it looks wrong on Wednesday?"
+
+"Then never. And no customer will know that it was there."
 
 **The everyday example:** think of a **restaurant adding a new dish**.
 
@@ -105,11 +107,11 @@ In SwiftBite's Friday disaster, both happened at the same moment. Good teams kee
 - A good restaurant cooks the dish in the kitchen first (deploy). The staff taste it. It offers the dish to a few tables (canary) and watches their faces. Only then does it go on the menu (full release).
 - If table 4 does not like it, the waiter just stops offering it (rollback).
 
-The example has a limit. A waiter cannot take back a plate that was served, and your code cannot un-send an email or remove a card charge. Separating the switches limits **who** gets the bad plate, not what it already did.
+But a waiter cannot take back a plate that was served, and your code cannot un-send an email or remove a card charge. Separating the switches limits **who** gets the bad plate, not what it already did.
 
 **Worked example:** the replay at the end of this chapter. The code stays at 0% for two days while a flag (a switch) lets in more users, one step at a time. Each step can be undone.
 
-> **Boundary check:** this split helps only if the new code does **nothing** while the switch is off. A deploy that also runs a destructive migration (deletes data) or starts a new background job has already released something, with or without a flag.
+> **Boundary check:** this split helps only if the new code does **nothing** while the switch is off. A deploy that also runs a destructive migration (deletes data) or starts a new background job has already released something, with or without a flag. On that Friday, for example, the old column was gone before the first customer saw the new checkout.
 
 **Special cases:**
 
@@ -122,7 +124,7 @@ For every release method, ask two questions:
 1. **Blast radius:** how many users see a bad change before you notice it?
 2. **Time to undo:** how long from "this is broken" to "everyone is back on good code"?
 
-Each method below trades these against **cost** (extra servers) and **difficulty** (more parts).
+Each method below trades these against **cost** (extra servers) and **difficulty** (more parts). For example, a second full copy of the system lets you go back in seconds, but for some time you pay for two.
 
 **The everyday example:** we judge a fire by how many rooms it reaches before the alarm, and how long the water sprinklers take. Here are Friday's numbers, with illustrative user counts:
 
@@ -131,7 +133,7 @@ Each method below trades these against **cost** (extra servers) and **difficulty
 | **The real Friday** | Every Android checkout, say 6,000 people | 40 minutes |
 | **5% Android canary, automatic rollback** | About 300 people | About 4 minutes |
 
-The same bug, with about a hundred times less damage. Only the release process changed.
+The same bug, with about two hundred times less damage. Only the release process changed.
 
 > **Boundary check:** both numbers measure **visible** failures. A bug that quietly writes wrong data (a delivery fee rounded wrongly) looks tiny on the dashboard but is huge in the database. Only checks on business numbers catch it.
 
@@ -150,7 +152,7 @@ flowchart TB
 
 | | |
 |---|---|
-| **Why / when** | Amit and test environments. Single workers that must never run twice. A planned maintenance time for a big change that does not work with the old one. |
+| **Why / when** | Dev and test environments. Single workers that must never run twice. A planned maintenance time for a big change that does not work with the old one. |
 | **Pros** | The simplest method. Never two versions at once. No extra capacity. |
 | **Cons** | Downtime on every deploy. A rollback is another full recreate. |
 | **Cost** | Lowest |
@@ -237,7 +239,7 @@ spec:
 
 For these few minutes, any menu request can go to either version. The maths is in [The rolling update maths: maxSurge and maxUnavailable](#k8s-pod-lifecycle/h-the-rolling-update-maths-maxsurge-and-maxunavailable).
 
-> **Boundary check:** a rolling update proves that new pods are **ready**, not that they are **right**. A v2 that starts fine and returns wrong prices passes every check and reaches 100%.
+> **Boundary check:** a rolling update proves that new pods are **ready**, not that they are **right**. For example, a Catalog v2 that shows every burger at the price of a cola starts fine. It passes every check and reaches 100%.
 
 **Special cases:**
 
@@ -310,7 +312,7 @@ Switch by changing the weights from 100/0 to 0/100. DNS does not change, and Fro
 
 > **Watch out!** Blue-green makes **code** rollback instant. It does **nothing** for the **database**. If green runs a migration that blue cannot work with, swapping back puts blue on a broken database structure. This is exactly what happened to SwiftBite on Friday. See the database section below.
 
-The example has a limit. Real kitchens have separate fridges. Blue and green almost always share one database, cache and broker. So going back to the first kitchen works only if green has not changed the shared fridge.
+Real kitchens have separate fridges, but blue and green almost always share one database, cache and broker. So going back to the first kitchen works only if green has not changed the shared fridge.
 
 **Worked example.** Amit deploys partner portal v5 to `staging` at 14:00. He runs swap with preview (production's settings are applied, with no partners yet), tests it quickly, and finishes the swap at 14:08. At 14:31 Spice Route Kitchen reports that the photo upload button is gone.
 
@@ -422,7 +424,7 @@ A routing cookie keeps each user on the same slot, so they do not jump between v
 
 > **Aha!** A canary is only as good as the **measures you watch for each version**. If your dashboards mix v41 and v42, a 10% canary that fails 100% of the time looks like "a small 10% problem" and people ignore it. Tag your telemetry with the version or revision. (Container Apps puts the revision name in the environment. Add it to OpenTelemetry resource attributes, see Ch 4.)
 
-The example has a limit. The miners' bird warned about the air. Your canary only warns about what your measures watch, in the traffic it really got.
+But the bird felt all of the air. Your canary warns only about what your measures watch, in the traffic it really got.
 
 **Worked example: is 10% for 10 minutes enough?** Say Ordering handles 600 checkouts a minute at Friday peak, with 0.3% normal failures (illustrative):
 
@@ -475,7 +477,7 @@ On Azure, the Istio add-on on AKS supports traffic mirroring. In API Management,
 
 > **Watch out!** Shadow only requests that **just read** and are **safe to repeat**. A copy of "charge Geeta's card" sent to a shadow Payments service would really charge her twice. Shadow searches, menu reads and price calculations. Never payments, orders or notifications.
 
-**The everyday example:** a trainee pilot in a simulator flies the captain's exact route at the same time. Everything is compared, and nothing moves the real plane. The example has a limit. The simulator has its own engines, but your shadow usually shares the real database. So its practice load is real load.
+**The everyday example:** a trainee pilot in a simulator flies the captain's exact route at the same time. Everything is compared, and nothing moves the real plane. But the simulator has its own engines, and your shadow usually shares the real database. So its practice load is real load.
 
 **Worked example.** For a week, APIM copies every `GET /menus/search` to the new search service. On Monday, 6% of results are different (a missing filter). By Friday only 0.5% are, mostly spelling fixes (illustrative). Only then does it get a canary.
 
@@ -538,7 +540,7 @@ There are several kinds of flags, and each should live for a different time:
 | **Ops flag / kill switch** | Turns off a costly or failing feature under load | Long-lived, on purpose |
 | **Permission flag** | Features for certain customers or plans | Long-lived. Real authorisation is often better. |
 
-> **Watch out!** **Flag debt** (too many old flags) is real. Every flag doubles the number of paths through your code. SwiftBite's rule: every release flag has an **owner** and an **end date** in its description. A weekly report lists flags older than 30 days. A feature is not "done" until its flag is removed.
+> **Watch out!** **Flag debt** (too many old flags) is real. Every flag doubles the number of paths through your code. For example, three flags already make eight paths. SwiftBite's rule: every release flag has an **owner** and an **end date** in its description. A weekly report lists flags older than 30 days. A feature is not "done" until its flag is removed.
 
 | | |
 |---|---|
@@ -548,7 +550,7 @@ There are several kinds of flags, and each should live for a different time:
 | **Cost** | Low |
 | **Rollback time** | Seconds (flag refresh interval) |
 
-The example has a limit. A dimmer works at once. A flag changes only when each instance next **refreshes** it. So for up to one period, your instances disagree.
+A dimmer works at once. But a flag changes only when each instance next **refreshes** it. So for up to one period, your instances disagree.
 
 **Worked example.** `CheckoutV2` is set to: `staff` on, `ios` 50%, `android` 5%.
 
@@ -592,7 +594,11 @@ This is how the Friday change *should* have been done:
 | **R3** | Fill `PaymentDetails` for old rows (backfill), in small batches | Reads `PaymentDetails` first, then `PaymentType` if empty | Yes |
 | **R4** (weeks later, when no old clients are left) | Delete `PaymentType` | Support for the old field removed | Only forward from here, but nobody needs the old version |
 
-The rules that SwiftBite now follows:
+Meera counts the rows. "Four releases, for one column?"
+
+"On that Friday, we did it in one," Anita says.
+
+Nobody asks for the shorter way again. These are the rules that SwiftBite now follows:
 - **Never** rename or delete a column in the same release that stops using it.
 - **Only adding** (new nullable columns, new tables, new indexes built online) is always safe.
 - **Breaking changes** happen only in the **contract** (remove) step, at least one release later.
@@ -613,9 +619,9 @@ In production, the bundle connects with a managed identity (Ch 10), not with a p
 
 > **Aha!** The old trick "just roll back the code" works only if the database is **backward-compatible** (old code still works with it). Expand-and-contract is what makes every other method in this chapter truly safe.
 
-**The everyday example:** replacing a busy road bridge. You build the new bridge next to the old one, move the traffic across, wait, and only then remove the old one. The example has a limit.
+**The everyday example:** replacing a busy road bridge. You build the new bridge next to the old one, move the traffic across, wait, and only then remove the old one.
 
-Cars use one bridge at a time, but your code often writes to **both** columns at once. Keeping two copies of the data the same is the hard part.
+But cars use one bridge at a time, and your code often writes to **both** columns at once. Keeping two copies of the data the same is the hard part.
 
 > **Boundary check:** expand-and-contract takes **several releases and weeks**, not minutes. Some changes (the type of a primary key, splitting a huge table) are projects of their own. The deeper guide is in [Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases).
 
@@ -640,6 +646,8 @@ Cars use one bridge at a time, but your code often writes to **both** columns at
 
 ### The master comparison table
 
+Read the rollback column first, then the price next to it.
+
 | Strategy | Downtime | Blast radius | Rollback time | Extra cost | Complexity | Two versions live? | Best Azure tools |
 |---|---|---|---|---|---|---|---|
 | **Recreate** | Yes | Everyone | Minutes | None | Lowest | No | App Service in-place, AKS `Recreate`, Container Apps jobs |
@@ -648,6 +656,12 @@ Cars use one bridge at a time, but your code often writes to **both** columns at
 | **Canary** | No | Small, controlled | Seconds | Low to medium | Medium to high | Yes, for longer | Container Apps traffic weights, Argo Rollouts, Flagger, Istio, APIM weighted backends, App Service routing % |
 | **Feature flags** | No | Exactly chosen users | Seconds, no deploy | Low | Medium (code paths) | Same deploy, both paths | Azure App Configuration + Microsoft.FeatureManagement |
 | **Dark launch / shadow** | No | None (users do not see it) | N/A | Medium (extra load) | Medium to high | Yes | Feature flags, Istio mirroring, APIM one-way requests |
+
+Meera puts her finger on one row. "Feature flags: seconds, no deploy, low cost. So why do we need the other five?"
+
+"Because the code must get onto the servers first," Amit says. "A flag can't do that."
+
+"And a flag can't bring back a column that you deleted," Ritu says.
 
 **How to choose:** use several together. A typical SwiftBite release is:
 
@@ -673,7 +687,7 @@ One large app and many small services are released in different ways.
 
 The Friday incident was really a **microservices problem**. The Android app and the Ordering service were **deployed separately**. So Ordering had to keep working with an older client.
 
-In a monolith whose pages are built on the server, both would have shipped together. With separate mobile apps, **old clients live for months**. Your APIs must accept them (Ch 7 covers API versions).
+In a monolith whose pages are built on the server, both would have shipped together. With separate mobile apps, **old clients live for months**. For example, a customer who never updates the app still sends `"paymentType": "CARD"` long after Checkout v2. Your APIs must accept that (Ch 7 covers API versions).
 
 > **Aha!** In a distributed system, **"what version is running?" has many answers at the same time**. Design every change so that old and new can live side by side. That is the real meaning of "independently deployable".
 
@@ -691,11 +705,11 @@ In a monolith whose pages are built on the server, both would have shipped toget
 
 ## The Azure solution
 
-Here you apply each method with Azure services.
+The ideas are clear. Now SwiftBite builds them, so that nobody has to remember them at 18:40 on a Friday.
 
 ### Azure architecture at a glance
 
-This picture shows SwiftBite's release pipeline from this chapter. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+Look for the way back. At the bottom, Application Insights sends an alert to GitHub Actions, and this alert starts the rollback. No person stands on that line. Click **Enlarge** to see it full screen.
 
 ```mermaid
 flowchart TB
@@ -822,7 +836,7 @@ flowchart LR
 
 **Azure Developer CLI (azd)** connects infrastructure and code for a whole app. `azd up` creates the resources from Bicep and deploys the services. It is very good for new projects, demos and one environment per developer. Many teams later move the same Bicep into their main pipelines.
 
-The example has a limit. A recipe cannot stop someone adding salt at the table. People can still change resources outside the code. That is why drift detection exists.
+But a recipe cannot stop someone adding salt at the table. In the same way, people can still change resources outside the code. That is why drift detection exists.
 
 **Worked example.** Amit's pull request raises Ordering's `maxReplicas` from 30 to 40. The what-if posted on the pull request (shortened, illustrative) shows one change that he did not make:
 
@@ -832,7 +846,11 @@ The example has a limit. A recipe cannot stop someone adding salt at the table. 
   ~ properties.configuration.ingress.external: true => false
 ```
 
-During an incident, someone had made ingress external in the portal. The review catches it before the deploy silently changes it back.
+"The second line isn't mine," Amit says. "I changed one number."
+
+"Then somebody changed it by hand," Ritu says. "The preview compares your file with what really runs."
+
+They look it up. During an incident, someone had made ingress external in the portal. Without the review, the deploy would silently change it back.
 
 > **Boundary check:** IaC rebuilds **resources**, not the **data** or **secret values** inside them. Running Bicep again gives you an empty database, not SwiftBite's orders.
 
@@ -844,7 +862,7 @@ More about drift, and when to fix the code and not the resource: [Drift: detect,
 
 ### CI/CD: the conveyor belt
 
-**Continuous integration (CI)** joins and tests every change, many times a day. **Continuous delivery (CD)** keeps every passing build ready to release. **Continuous deployment** releases it by itself.
+**Continuous integration (CI)** joins and tests every change, many times a day. **Continuous delivery (CD)** keeps every passing build ready to release. **Continuous deployment** releases it by itself. For example, with delivery Amit still presses a button. With deployment, nobody does.
 
 SwiftBite uses **trunk-based development**: branches that live a short time (hours to a couple of days), merged into `main` behind feature flags. There are no long-lived "release branches" that drift apart for weeks.
 
@@ -852,7 +870,7 @@ SwiftBite uses **trunk-based development**: branches that live a short time (hou
 
 | Environment | Purpose | How it's deployed |
 |---|---|---|
-| **Amit / PR environments** | One per pull request, short-lived | Automatically when the PR opens; deleted on merge (Container Apps make this cheap) |
+| **Dev / PR environments** | One per pull request, short-lived | Automatically when the PR opens; deleted on merge (Container Apps make this cheap) |
 | **Test** | Integration and contract tests against other services | Every merge to `main` |
 | **Staging** | Close to production; speed and quick tests; same Bicep, smaller sizes | Every merge, after the tests pass |
 | **Production** | Customers | Controlled: canary + automatic checks, approvals for high-risk services |
@@ -1043,11 +1061,15 @@ The DORA research programme (a long study of software delivery) found four measu
 | **Change failure rate** | What share of deploys cause a failure? | High and not measured | Measured and going down |
 | **Time to restore service** (newer reports call it failed deployment recovery time) | How long does it take to recover from a bad deploy? | 30+ minutes | Minutes, often seconds |
 
-> **Aha!** You do **not** have to give up stability to get speed. DORA research keeps showing that teams who deploy more often also have **fewer** and **shorter** failures, because small changes are easier to understand and undo.
+> **Aha!** You do **not** have to give up stability to get speed. DORA research keeps showing that teams who deploy more often also have **fewer** and **shorter** failures, because small changes are easier to understand and undo. If ten lines changed, for example, you know where to look.
 
 **In plain English:** two numbers measure speed. Two measure how often releasing hurts and how fast you recover. If you watch all four, nobody can improve one by cheating on another.
 
-**Worked example.** Ordering in month 33 had 2 deploys, 1 failure and 40 minutes to recover. In month 37 it had 64 deploys and 4 failures, each undone in under 2 minutes (illustrative). There were more failures, but the change failure rate fell from 50% to about 6%.
+**Worked example.** Ordering in month 33 had 2 deploys, 1 failure and 40 minutes to recover. In month 37 it had 64 deploys and 4 failures, each undone in under 2 minutes (illustrative).
+
+"Four failures, and before it was one," Meera says. "And you call that better?"
+
+"Four of 64, not one of two," Anita says. "The failure rate fell from 50% to about 6%. And each time we were back in under 2 minutes, not in 40."
 
 > **Boundary check:** DORA describes a **team's way of delivering**, not one person. If you make the numbers personal targets, people will cheat with empty deploys and clever meanings of "failure". Count canary rollbacks as failures. This is the system working, and you want to see how often you need it.
 
@@ -1063,6 +1085,10 @@ The DORA research programme (a long study of software delivery) found four measu
 **18:43.** The payment success rate of this Android group falls below its normal range. The alert fires. The action group turns `CheckoutV2` **off for Android**. Flags refresh within 30 seconds.
 
 **18:44.** Android payments are normal again. **About fifty** customers saw an error, tried again and succeeded. Nobody had to rebuild anything. Nobody had to write a reverse migration.
+
+"That was fast," Ritu says. "Did you turn it off?"
+
+"No," says Amit. "I was still reading the alert."
 
 **18:50.** Amit finds the bug (a currency rounding problem in the Android app's request) and opens a fix for Monday. Meera is at dinner. She learns about it from the automatic message, smiles, and goes back to her food.
 
@@ -1092,13 +1118,19 @@ Anita's three questions, answered:
 
 ## Production war stories
 
-These stories show release mistakes that are easy to make.
+Each of these four mistakes looked harmless on the day when somebody made it.
 
 > **Production war story: the sticky setting that was not sticky.** (Illustrative, and sadly very common.) A team deployed to a staging slot that used the **staging** database. The connection string was **not** marked as a slot setting. After the swap, production used the staging database for 20 minutes and wrote real orders into a test system.
 >
 > **Lesson:** mark every setting that differs by environment as a **slot setting**. Use **swap with preview**, so that production settings are applied and checked before the swap finishes.
 
-> **Production war story: the canary that only saw robots.** SwiftBite's first automatic canary looked perfect. At 1% traffic on a quiet afternoon, it got mostly health checks and only a few real requests. It went to 100% and within an hour broke a rare promo code path.
+> **Production war story: the canary that only saw robots.** SwiftBite's first automatic canary looked perfect, at 1% traffic on a quiet afternoon.
+>
+> "Green for hours," said Amit.
+>
+> "And who used it?" asked Ritu.
+>
+> It was mostly health checks, and only a few real requests. It went to 100% and within an hour broke a rare promo code path.
 >
 > **Lesson:** a canary needs **enough real traffic** to mean anything. Keep each step long enough, run canaries at busy times or choose user groups that use the risky path. Watch **business** measures, not only HTTP 500s.
 

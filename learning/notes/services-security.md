@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A leaked database password and a storage account open to the public force SwiftBite to change. It builds a platform with no passwords and zero trust (check every request), using managed identities, Key Vault, private networking and Azure Policy.
 ---
 
-A leaked password can open your whole system. This chapter shows how SwiftBite removes passwords and checks every request. It also adds rules that stop risky settings.
+A door stands open in a busy street. Thousands of people walk past it, week after week, and nobody says a word. Is your own system such a door? After this page, you can build a system where no service holds a password and no database stands in the street. And a rule says no before a risky setting goes live.
 
 ## Learning objectives
 
@@ -59,8 +59,6 @@ You will build it with managed identities, Key Vault, private endpoints, Entra I
 
 ## The crisis
 
-Two serious security mistakes appear in one week.
-
 ### Tuesday, 09:14: "Is this our password?"
 
 It is a quiet Tuesday. SwiftBite has just passed 8 million users. Rohan, a summer intern (a student doing short-term work) on the Delivery team, wants to share a load-testing script with a friend at university.
@@ -93,7 +91,7 @@ Rohan types `git push` and watches the progress bar reach 100%. He goes to make 
 
 **10:58.** The password is rotated (changed). Ordering, the Payments reporting job and Partner Portal start to fail. Checkout is down for 22 minutes while three teams quickly send out new settings.
 
-Here is Tuesday morning in order. Notice that deleting the repo changed nothing:
+Look at 09:31. The repository is deleted, and it changes nothing:
 
 ```mermaid
 sequenceDiagram
@@ -171,13 +169,17 @@ Before we build anything new, here is what SwiftBite should have done in the fir
 
 ## The concept in plain English
 
-**Zero trust** means you check every request, even one from inside your network.
+**Zero trust** means you check every request, even one from inside your network. For example, when Ordering wants to charge a card, Payments still asks: "Who are you, and may you do this?"
 
 ### Castle-and-moat vs the modern hotel
 
 For years, network security worked like a **castle**. It had thick outer walls, a moat (a ditch of water) and one bridge. Once you were inside, you could walk into any room. Old company networks were built this way. A firewall (a network filter) stood at the edge, and everything inside trusted everything else.
 
 SwiftBite's monolith (one big app) on launch day was a small castle. One app, one database, one connection string. The walls were the App Service and SQL firewall rules.
+
+"But inside, everybody is one of us," Meera says.
+
+"On Tuesday, a stranger had the right password," Sanjay says. "For the castle, that stranger was one of us too."
 
 Now picture a **modern hotel**. Anyone can walk into the lobby (the entrance hall). But your keycard opens only **your** room, only for **your** stay.
 
@@ -187,7 +189,7 @@ And the front desk can cancel it in one second, without changing the locks on ev
 
 That hotel is **zero trust**.
 
-The analogy is not perfect. A hotel lock checks every card automatically. In software, the "lock" is code that each team writes. One service that forgets to check is like a door left open.
+But a hotel lock checks every card automatically. In software, the "lock" is code that each team writes. One service that forgets to check is like a door left open.
 
 ### Zero trust in three principles
 
@@ -278,7 +280,7 @@ sequenceDiagram
 
 > **Aha!** With managed identities, there is **no secret anywhere in your code, settings, pipeline or laptop**. Rohan could not have leaked the production database password, because there would be no password.
 
-The badge analogy is not perfect. A badge is checked once at the door. A token is checked by every service that receives it. And a stolen token works until it expires, usually after about an hour.
+A staff badge is checked once, at the door. But a token is checked by every service that receives it. And a stolen token works until it expires, usually after about an hour.
 
 > **Boundary check:** managed identities only work where the platform can confirm which server is asking. That means Azure services, plus pods, pipelines and other clouds through federation (a trust link between two identity systems, Step 2). An identity is also only as safe as the code allowed to run there. Any code running on Ordering's server can ask for Ordering's token.
 
@@ -316,7 +318,7 @@ Least privilege has three settings:
 - Before: `sbadmin` gives them every Ordering table, including addresses.
 - After: `id-notifications-prod` can receive from one Service Bus subscription. In the worst case, they read order events that Notifications already sees.
 
-> **Boundary check:** least privilege has a cost: more roles, more assignments, more "access denied" messages on Friday afternoons. If it is too painful, teams ask for Contributor (a very wide role) "just to unblock". Aim for the smallest scope that lets a service work without special cases. Review it regularly.
+> **Boundary check:** least privilege has a cost: more roles, more assignments, more "access denied" messages on Friday afternoons. If it is too painful, teams ask for Contributor (a very wide role) "just to unblock". Aim for the smallest scope that lets a service work without special cases. For example, Catalog may read one container with menu pictures, not the whole storage account. Review it regularly.
 
 **Edge cases and exceptions:**
 
@@ -336,7 +338,13 @@ Zero trust does not remove the network protection. It adds **layers**, so one fa
 | Governance | Can a mistake even be deployed? | Azure Policy, landing zones, secret scanning |
 | Detection | Will we notice? | Defender for Cloud, Sentinel, alerts |
 
-The storage account incident failed at **four** layers at the same time. No identity was needed (anonymous access). It was on the public internet. No governance rule blocked it. And nobody received an alert. Any one of these layers would have stopped it.
+Rohan counts the rows. "Six layers. Which one failed with the rider documents?"
+
+"**Four**, at the same time," Sanjay says. "No identity was needed, because the access was anonymous. It was on the public internet. No governance rule blocked it. And nobody received an alert."
+
+"So we needed all four?"
+
+"No. Any one of them would have stopped it."
 
 **The everyday analogy:** a bank has a locked door, a guard, a timed vault, numbered boxes and CCTV cameras. Any one can fail. A robber has to beat all five, and the cameras record the attempt.
 
@@ -366,6 +374,10 @@ More services mean more places to attack and more secrets to protect.
 | **Audit** | One log | Logs must be linked across services (Chapter 4) |
 | **Governance** | One team can review everything | Needs automatic guardrails; people cannot review 40 deploys a day |
 
+"So the old monolith was safer?" Meera asks.
+
+"It had fewer doors," Sanjay says. "But behind every door was the whole house."
+
 **The honest summary:**
 
 - A monolith has a *smaller* attack surface but a *bigger* blast radius. If an attacker gets into the monolith, they get everything.
@@ -384,7 +396,7 @@ The plan has nine steps. Each one closes a door that was left open.
 > [!WARNING]
 > If a secret reaches a public place, rotate or cancel it at once. Deleting the file is not enough.
 
-Sanjay's plan has nine steps. Each step closes a door that was open during the bad week.
+Start at the top. The internet reaches only one box, Front Door. Then look at the data stores at the bottom, and try to find a way from the street to them.
 
 ```mermaid
 flowchart TB
@@ -754,7 +766,7 @@ These go into **Azure Key Vault**. And Key Vault is opened with... a managed ide
 | **Key** | A cryptographic key; the private part never leaves the vault | Key for encrypting rider documents (customer-managed key) |
 | **Certificate** | A certificate plus its key, with auto-renewal from supported issuers | `api.swiftbite.example` TLS certificate |
 
-**One vault per service per environment** (`kv-payments-prod`, `kv-notifications-prod`). Small vaults mean a small blast radius and simple access rules.
+**One vault per service per environment** (`kv-payments-prod`, `kv-notifications-prod`). Small vaults mean a small blast radius and simple access rules. For example, somebody who takes over Notifications finds the SMS token, but not the PayFlow key.
 
 #### Soft delete and purge protection
 
@@ -824,7 +836,7 @@ sequenceDiagram
   Fn->>PF: Revoke key A
 ```
 
-**The everyday analogy:** a safe box at a hotel front desk. You show your room key and take out what you need, and every opening is written down. The analogy is not perfect. You do not visit the safe before every purchase, and your app should not call Key Vault on every request.
+**The everyday analogy:** a safe box at a hotel front desk. You show your room key and take out what you need, and every opening is written down. But you do not visit the safe before every purchase, and your app should not call Key Vault on every request.
 
 > **Boundary check:** rotation without downtime needs the **outside company** to allow two working keys. If PayFlow allowed only one key, every rotation would be a short outage planned for 04:00. Ask about two keys before you sign with a provider.
 
@@ -897,7 +909,7 @@ Each service type has its own zone, for example `privatelink.servicebus.windows.
 | **Azure Firewall** | Checks traffic in one place and controls **egress** (traffic going out) | Traffic out is allowed only to `api.payflow.example`, the SMS provider and Microsoft services |
 | **Route tables (UDRs)** | Force outgoing traffic through the firewall | `0.0.0.0/0` → firewall |
 
-> **Aha!** Controlling outgoing traffic is the forgotten half of network security. If an attacker gets code running inside Promotions, the first thing they want is to **send data out**. A firewall that allows only known destinations changes a "data breach" into a "blocked connection and an alert".
+> **Aha!** Controlling outgoing traffic is the forgotten half of network security. If an attacker gets code running inside Promotions, the first thing they want is to **send data out**. For example, a customer list cannot travel to an unknown server, because only known destinations are allowed. The "data breach" becomes a "blocked connection and an alert".
 
 #### Containers in a private network
 
@@ -1037,7 +1049,7 @@ The **user's** identity matters too: Geeta should only see Geeta's orders. There
 
 **The everyday analogy:** a hospital pharmacy. Anyone can walk up to the counter (the network lets them). But the pharmacist gives medicine only against a signed prescription that names the medicine. A porter with no prescription gets nothing, however friendly.
 
-> **Boundary check:** app roles answer "may Ordering charge?". They do not answer "may Ordering charge **this** customer **this** amount?". Amount limits, ownership checks and idempotency (safe to repeat) still belong in Payments' code. More detail: [service-to-service authentication](#sec-zero-trust/h-service-to-service-authentication).
+> **Boundary check:** app roles answer "may Ordering charge?". They do not answer "may Ordering charge **this** customer **this** amount?". For example, a charge for 400 pizzas by mistake has a valid token too. Amount limits, ownership checks and idempotency (safe to repeat) still belong in Payments' code. More detail: [service-to-service authentication](#sec-zero-trust/h-service-to-service-authentication).
 
 **Edge cases and exceptions:**
 
@@ -1055,6 +1067,10 @@ The **user's** identity matters too: Geeta should only see Geeta's orders. There
 ### Step 6: protect the data itself
 
 Identity and network decide **who can reach** data. Data protection decides **what they get** if something goes wrong anyway.
+
+"But our disks were encrypted the whole time," Rohan says. "Why didn't that help on Tuesday?"
+
+"Because nobody carried a disk away," Sanjay says. "The stranger signed in, and the database opened the data for them."
 
 | Control | What it does | Azure | SwiftBite use |
 |---|---|---|---|
@@ -1075,10 +1091,10 @@ SwiftBite never stores card numbers. The mobile app sends card details directly 
 #### PII across services
 
 Personal data (PII) spreads across microservices very easily. Geeta's phone number might be in Customer Accounts, Ordering, Delivery and Notifications. Two rules:
-1. **Each service keeps only the personal data it needs**, and only for as long as it needs it. Delivery needs a drop-off address for a current order, not Geeta's history.
+1. **Each service keeps only the personal data it needs**, and only for as long as it needs it. Delivery needs a drop-off address for a current order, not Geeta's history. For example, Sonu must know where tonight's dinner goes, not what she ate last year.
 2. **Erasure (deleting a person's data) is an event.** Geeta asks to delete her account. Customer Accounts publishes a `CustomerErasureRequested` event. Every service that holds her data receives it, then deletes the data or removes her name from it. Track that each service finished.
 
-Here is that erasure sent out to many services at once:
+Geeta presses one button, and three services have work to do. The last box checks that nobody forgot:
 
 ```mermaid
 flowchart LR
@@ -1098,7 +1114,7 @@ And never log personal data (Chapter 4). Logs are copied to more places than dat
 
 **The everyday analogy:** a jeweller puts copies in the window, keeps the real stones in the safe, and leaves only a little cash in the till. Break the window and you get only glass.
 
-> **Boundary check:** encryption at rest protects stolen disks and backups. It does not protect data read through your app's own identity, because that reading decrypts automatically. Always Encrypted protects against the database and its admins, but limits what queries can do on those columns. Each control stops a certain kind of attacker. Write down which one.
+> **Boundary check:** encryption at rest protects stolen disks and backups, not data that is read after a valid sign-in. Always Encrypted protects against the database and its admins, but limits what queries can do on those columns. Each control stops a certain kind of attacker. Write down which one.
 
 **Edge cases and exceptions:**
 
@@ -1184,7 +1200,13 @@ return Results.Ok(order);
 
 ### Step 8: secure the humans
 
-The bad week involved people, not just code. A developer kept production credentials on a laptop. An engineer left a container public. People's identities need the same zero-trust thinking.
+The bad week involved people, not just code.
+
+"What do we write in the report?" Meera asks. "Who was it?"
+
+"A laptop could reach production, and nothing checked the push," Sanjay says. "Write that. A name repairs nothing."
+
+So people's identities need the same zero-trust thinking.
 
 | Control | What it does | SwiftBite rule |
 |---|---|---|
@@ -1335,6 +1357,12 @@ But remember the lesson of this chapter: scanning is the safety net. **Having no
 
 Every new SwiftBite service must pass all of these before its first production deploy. Anita made it part of the "production readiness review".
 
+"22 boxes?" Amit asks. "For a service that only sends text messages?"
+
+"Which one do you want to cross out?" Anita asks.
+
+Amit reads the list once more and gives it back.
+
 **Identity**
 - [ ] Has its own user-assigned managed identity per environment
 - [ ] Uses data-plane roles at the narrowest scope (topic, container, database role)
@@ -1385,7 +1413,7 @@ Every new SwiftBite service must pass all of these before its first production d
 
 ## Production war stories
 
-These stories show how security changes can break things too.
+Security work can break things too. Ritu still remembers the exact minute: 14:02.
 
 > **Production war story: the DNS that lied.** This was three weeks after private endpoints started to roll out. At 14:00 Ritu's team moved the Catalog Cosmos DB account to a private endpoint and turned off public access. At 14:02 every menu page failed. The private endpoint existed. But the `privatelink.documents.azure.com` zone had been created in the staging subscription and linked only to the staging VNet. Production's DNS still returned the public IP, which now refused connections.
 >
@@ -1411,7 +1439,9 @@ flowchart TB
 
 ## Interview corner
 
-Practise explaining identities, secrets and access.
+"Question 4 is our Tuesday," Rohan says.
+
+"Yes," says Sanjay. "So you can answer it better than most people who ask it."
 
 **1. What's the difference between a system-assigned and a user-assigned managed identity, and which would you use for a microservice?**
 System-assigned is born and deleted with one resource. User-assigned is a separate resource. You can create it first, give it roles in IaC (infrastructure as code), and share it across a service's slots and revisions. For microservices, one user-assigned identity per service per environment is usually the cleaner choice.
@@ -1491,7 +1521,7 @@ The deny policy, ideally after running it in audit mode first. A checklist depen
 - **Guardrails are better than reviews.** Azure Policy at the management group level, landing zones, secret scanning and push protection stop mistakes before release.
 - **People get access only when needed**, with MFA, Conditional Access and PIM. Nobody has permanent production admin rights.
 
-Next: SwiftBite is now secure. Next, it has to survive the biggest night in its history. Go to [Chapter 11 · Scale, reliability and cost](#services-scale).
+SwiftBite is now secure. Next, it has to survive the biggest night in its history. Go to [Chapter 11 · Scale, reliability and cost](#services-scale).
 
 ## Next steps
 

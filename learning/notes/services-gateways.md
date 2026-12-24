@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How SwiftBite went from nine front doors to one. It uses the API Gateway and Backend-for-Frontend patterns, Azure Front Door, API Management, rate limiting, token security, API versioning and service discovery.
 ---
 
-Client apps should not need to know about every service behind them. An **API gateway** gives them one front door. This chapter shows how SwiftBite builds that door on Azure.
+Count the questions that one screen asks before it opens. Which restaurants are near? Which dishes are special today? Is there an offer? Is my order on its way, and when does it arrive? At SwiftBite you get to nine, and somebody on a train waits for all of them. After this chapter, you can build one front door for these questions on Azure, and change what's behind it without breaking anybody's app.
 
 ## Learning objectives
 
@@ -50,8 +50,6 @@ When you have many services, **client apps should not need to know about all of 
 
 ## The crisis
 
-Too many public doors cause several problems in a short time.
-
 **SwiftBite now has 5 million users. On paper, the move to microservices is a success. Then four bad things happen in two weeks.**
 
 It starts small. At 08:20 on a Monday, Anita is on a full train leaving Lakeview. She opens the SwiftBite app to order breakfast for a team meeting.
@@ -89,7 +87,7 @@ In Friday's architecture review, Anita (Head of Engineering) shows a slide with 
 
 Meera looks at it for a long time. Then she says: "Then we need **one front door**, and we need it before the partner launch."
 
-This picture shows the two weeks. Every client talks directly to the services, and each service guards its own door:
+Count the arrows that come from outside. Every client talks directly to the services, and each service guards its own door:
 
 ```mermaid
 flowchart LR
@@ -114,7 +112,7 @@ flowchart LR
 
 ## The concept in plain English
 
-These ideas explain what belongs at the front door and what does not.
+Some work belongs at the front door, and some work must never stand there.
 
 ### The hotel reception
 
@@ -134,7 +132,11 @@ Very important guests also get a **personal concierge** (helper) who collects ev
 
 **In plain English:** a gateway is one shared entrance. It does the same routine checks for every service, so each service only does its own job.
 
-The hotel example has limits. A hotel has one reception because it has one building. SwiftBite's reception is software that every request passes through. So each check adds delay. If reception stops, no guest can reach any department. The gateway needs to be as reliable as the most important service behind it.
+"And if reception falls asleep?" asks Meera.
+
+"Then no guest can reach any department," you say. "Every request passes through it. So each check adds a little delay, and a stop is a stop for everybody."
+
+"So it must be as reliable as the most important service behind it," says Anita.
 
 > **Boundary check:** a gateway hides how many services you have. It does not make them fewer or simpler. Nine services behind one door are still nine things to deploy, watch and keep compatible.
 
@@ -162,7 +164,7 @@ The Azure Architecture Center describes three classic gateway patterns, plus a f
 
 **Special cases:**
 
-- **Every step has a cost.** Front Door, APIM and a BFF can each add a few milliseconds (illustrative). This is fine for a home screen. It is noticeable for an internal call that happens very often. Calls between your own services should not go out through the public gateway.
+- **Every step has a cost.** Front Door, APIM and a BFF can each add a few milliseconds (illustrative). This is fine for a home screen. It is noticeable for an internal call that happens very often. Calls between your own services should not go out through the public gateway. For example, Ordering asks Catalog for a price directly, and not by way of Front Door.
 - **Combining calls multiplies failure.** One response built from five calls fails if any important call fails. Decide which parts are optional, as the Mobile BFF does below.
 
 ### What a gateway must *not* do
@@ -228,7 +230,7 @@ Rules that keep BFFs healthy:
 
 **In plain English:** a BFF is a small backend that speaks one client's language. So the client makes one call made exactly for its screen. It does not have to build the screen data itself.
 
-The concierge example has limits. A concierge works for the guest. A BFF works for the **frontend team**, so it changes at their speed. If it starts to make decisions about orders or money, it has become a second Ordering service without anyone deciding this.
+But a concierge works for the guest. A BFF works for the **frontend team**, so it changes at their speed. If it starts to make decisions about orders or money, it has become a second Ordering service without anyone deciding this.
 
 **Worked example: why 9 calls hurt and 1 does not.** On 4G, one trip from a phone and back might take 150 ms. A new TLS connection takes several more trips (illustrative). Some of the nine calls must happen one after another, because the app needs the city before it can ask for restaurants.
 
@@ -283,9 +285,9 @@ flowchart LR
 
 > **Watch out!** **Limiting only by IP address punishes innocent people.** Mobile networks put thousands of phones behind one shared public IP (carrier-grade NAT). Offices do the same. Limit by **user or subscription** where you know who the caller is. Keep IP limits generous, and only at the edge.
 
-**In plain English:** rate limiting decides, for each caller, how much of your capacity they may use. So one greedy or broken caller cannot spoil it for everyone else.
+**In plain English:** rate limiting decides, for each caller, how much of your capacity they may use. So one greedy or broken caller cannot spoil it for everyone else. For example, 3,000 calls a second from a scraper must not make Geeta wait for her menu.
 
-The door guard example has limits. A guard sees each face. Your limiter only sees a **key** (an IP, a user ID in a token, a subscription). Thousands of people may share one key, or an attacker may change keys every second.
+A guard sees each face. Your limiter only sees a **key** (an IP, a user ID in a token, a subscription). Thousands of people may share one key, or an attacker may change keys every second.
 
 **Worked example: the edge of a fixed window.** A partner may make "100 calls per minute" on a fixed window. Their sync job sends 100 calls at 12:00:59 and 100 more at 12:01:00. Both groups are allowed.
 
@@ -318,7 +320,7 @@ The key ideas in plain English:
 | **Expiry (`exp`)** | When the wristband stops working | Usually minutes to an hour |
 | **Managed identity** | An identity that Azure manages for a service. No passwords to store. | The Mobile BFF calls Ordering as itself |
 
-The wristband example has limits. Staff can cut off a festival wristband at the gate. You usually cannot cancel a JWT before it expires, because services check it on their own using the issuer's public keys. That is why access tokens live for a short time.
+Staff can cut off a festival wristband at the gate. But you usually cannot cancel a JWT before it expires, because services check it on their own using the issuer's public keys. That is why access tokens live for a short time.
 
 **Worked example: what Ordering learns from Geeta's token.** The customer token that reaches the Mobile BFF holds, in simple form:
 
@@ -495,6 +497,10 @@ In the monolith, Ordering found Catalog by calling a method. Now Catalog runs as
 | **DNS** | A name turns into a fixed virtual address | `catalog.internal` | Works everywhere | DNS caching and TTLs (keeping times) can delay changes |
 | **Sidecar / mesh** | A local proxy next to each service handles discovery, retries and mTLS | Dapr, Istio | Works with any language, adds security | More parts |
 
+"I could keep Catalog's five addresses in my settings," says Amit.
+
+"That list is wrong by dinner," says Ritu. "Then there are more of them, at other addresses. You keep the name, and the platform keeps the list."
+
 > **Aha!** On a modern Azure platform you almost never build discovery yourself. **The platform *is* the registry.** Your job is to use fixed names and let Container Apps or Kubernetes do the rest.
 
 **The everyday example:** with client-side discovery, everyone keeps their own phone book and chooses which office to call. With server-side discovery, you call one reception number and are connected to whoever is free. One number is simpler for callers, so platforms provide it.
@@ -505,7 +511,7 @@ In the monolith, Ordering found Catalog by calling a method. Now Catalog runs as
 - The ingress chooses a healthy replica (copy) of the active revision (version).
 - Catalog scales from 4 to 9 replicas during the dinner rush, and Ordering never notices.
 
-> **Boundary check:** platform discovery finds a **running** instance, not a **correct** one. If a broken revision gets traffic, discovery will send you to it. Health checks and a good deployment method ([Chapter 9](#services-deployments)) still matter.
+> **Boundary check:** platform discovery finds a **running** instance, not a **correct** one. If a broken revision gets traffic, discovery will send you to it. For example, a Catalog copy that answers every question with an empty menu is still running. Health checks and a good deployment method ([Chapter 9](#services-deployments)) still matter.
 
 **Special cases:**
 
@@ -571,6 +577,10 @@ What each layer does:
 2. **API Management** runs in internal mode. It checks tokens, applies limits per user and per partner, manages versions and products, and adds correlation headers.
 3. **BFFs** shape and combine data. They are small, and frontend teams own them.
 4. **Services** are behind internal-only ingress. Each one still checks tokens.
+
+"Four layers for one plate of rice?" asks Meera. "Isn't one good lock enough?"
+
+"Delivery's `/admin/riders` had one lock," says Anita. "It was a header that every phone sends."
 
 > **Aha!** After the change, bot protection and rate rules block the `GET /menus` scraping at the Front Door edge. **Catalog never sees it.** During the next scraping attempt, Catalog stays at its normal 4 instances.
 
@@ -699,12 +709,12 @@ APIM tiers (price levels) differ a lot in networking, size and price. The featur
 | Tier family | Typical shape | Good for | Watch out |
 |---|---|---|---|
 | **Consumption** | Serverless, pay for each call, scales by itself | Low or uneven traffic, simple public APIs | Fewer features, limited networking, slow first call (cold start) |
-| **Developer** | One unit, no SLA (no uptime promise) | Amit and test, trying features | **Never for production** |
+| **Developer** | One unit, no SLA (no uptime promise) | Dev and test, trying features | **Never for production** |
 | **Basic / Standard (classic)** | A fixed number of units | Small production systems | Limited networking options; slower to set up and scale |
 | **Premium (classic)** | Many units, several regions, placed inside a VNet, availability zones, self-hosted gateway | Large, private, worldwide production | Highest cost |
 | **v2 tiers (Basic v2, Standard v2, Premium v2)** | Newer platform, faster to set up and scale. Network features differ by tier. | Most new production systems | Check for each tier: VNet integration or injection, several regions, and self-hosted gateway support |
 
-In production, SwiftBite uses a **zone-redundant tier with private networking**. It checked the feature list for private inbound access, VNet access to backends and zone redundancy before choosing. Amit uses the Developer tier.
+In production, SwiftBite uses a **zone-redundant tier with private networking**. It checked the feature list for private inbound access, VNet access to backends and zone redundancy before choosing. The dev environment uses the Developer tier.
 
 #### Policies: the rules at the desk
 
@@ -800,7 +810,7 @@ APIM also has a **`validate-azure-ad-token`** policy. It is simpler when the tok
 **Special cases:**
 
 - **Forgetting `<base />`.** Policies at API level get the rules from product and global level only through `<base />`. Delete it, and the global JWT check or correlation header stops running for that API, with no error.
-- **`rate-limit-by-key` and `quota-by-key` differ.** Rate limits control short peaks. Quotas limit the total over long periods (a day, a month). A partner can stay under the rate limit all day and still use up the quota.
+- **`rate-limit-by-key` and `quota-by-key` differ.** Rate limits control short peaks. Quotas limit the total over long periods (a day, a month). A partner can stay under the rate limit all day and still use up the quota. For example, two calls a second sound harmless, but in a day they are 172,800 calls.
 - **Policy expressions can fail while running.** `.AsJwt()` on a badly formed header returns null, and careless code then throws a `500`. Write safely, as the `?? context.Request.IpAddress` backup above does.
 
 > **Mini-challenge:** someone tidies the Orders API policy and removes `<base />` from `<inbound>`, because "the API-level policy already checks the JWT". What else stops running?
@@ -913,6 +923,10 @@ static async Task<T> OrDefault<T>(Task<T> task, T fallback, ILogger log, string 
 
 > **Aha!** Look at the **graceful degradation** (the screen still works, with less on it). If Promotions is down, the home screen shows no banners, and nobody notices. If Catalog is down, the screen really cannot work, so that call may fail the request. **Decide for each part whether it is critical.** The new home screen loads in **1.1 seconds on 4G**.
 
+"So we show our customers a screen with a hole in it?" asks Meera.
+
+"A screen without banners," you say. "When did you last open the app for the banners?"
+
 > **Mini-challenge:** Promotions is not down, it is **slow**. Every banner call takes 8 seconds and then succeeds. What does the home screen do, and how would you fix it?
 >
 > <details><summary>Answer</summary>
@@ -991,7 +1005,11 @@ app.MapPost("/orders", PlaceOrder).RequireRateLimiting("checkout");
 
 ### Tokens in every service
 
-Every SwiftBite service uses the same standard setup with **Microsoft.Identity.Web**. So nobody writes JWT checks by hand again (no more `ValidateLifetime = false`):
+"Eight services, and three ways to check a token," says Anita. "Which one do we keep?"
+
+"None of the three," you say. "We take the standard library."
+
+Now every SwiftBite service uses the same setup with **Microsoft.Identity.Web**. So nobody writes JWT checks by hand again (no more `ValidateLifetime = false`):
 
 ```csharp
 // Ordering service — shape only
@@ -1064,7 +1082,7 @@ The service supports both versions in code. APIM shows them as **Menus v1** and 
 | Platform | How a caller finds a service | SwiftBite note |
 |---|---|---|
 | **Azure Container Apps** | Apps in one environment call each other by **app name** (for example `http://catalog`) or internal FQDN (full name). The built-in ingress shares the load across replicas and revisions. | SwiftBite's default: nothing to build |
-| **AKS** | A Kubernetes **Service** gives a fixed virtual IP and DNS name through CoreDNS: `catalog.catalog.svc.cluster.local` | Used by Delivery's dispatch engine on AKS ([Chapter 8](#services-compute)) |
+| **AKS** | A Kubernetes **Service** gives a fixed virtual IP and DNS name through CoreDNS: `catalog.catalog.svc.cluster.local` | Used today by Delivery's dispatcher on Vivek's cluster ([Chapter 8](#services-compute) looks at it again) |
 | **Dapr** (on Container Apps or AKS) | Call by **app ID** through the sidecar: `http://localhost:3500/v1.0/invoke/catalog/method/menus/42`, with built-in retries and mTLS | Optional. Useful for teams with many languages. |
 | **App Service / Functions** | No built-in registry. Use fixed host names or custom domains, **private endpoints with private DNS**, and keep URLs in **App Configuration** | Partner Portal on App Service calls APIM's internal host name |
 | **Aspire (development)** | The AppHost connects the services. Clients use names such as `https+http://catalog`, which are read from configuration. | Every developer runs the whole system on their own machine with one command |
@@ -1093,11 +1111,19 @@ A **service mesh** (on AKS, the **Istio-based service mesh add-on**) puts a prox
 | You need canary traffic shifting (move a small share of traffic first) inside the cluster without changing apps | Your team cannot manage one more part to upgrade and debug |
 | You have a platform team to own it | Nobody wants to be on call for the mesh |
 
-SwiftBite runs a mesh **only on the AKS cluster** for Delivery's dispatch engine. mTLS between its many small pods is required there. Everything on Container Apps works without it.
+"No code changes?" says Meera. "Then why not everywhere?"
 
-> **Boundary check:** a mesh moves retries, timeouts and mTLS out of your code. You still need to **choose** them well. A mesh that retries non-idempotent `POST`s is just as dangerous as code that does it. And now the setting is in YAML that nobody on the service team reads.
+"Who gets up at night when the mesh has a problem?" asks Ritu. "If nobody says 'me', we don't take it."
+
+At this stage, SwiftBite runs a mesh **only on Vivek's AKS cluster**, for Delivery's dispatcher and its many small pods. Everything on Container Apps works without it. In [Chapter 8](#services-compute), the team asks if it still needs this cluster at all.
+
+> **Boundary check:** a mesh moves retries, timeouts and mTLS out of your code. You still need to **choose** them well. A mesh that retries non-idempotent `POST`s is just as dangerous as code that does it. For example, it can order Geeta's dinner twice. And now the setting is in YAML that nobody on the service team reads.
 
 ### Pros, cons and trade-offs
+
+Meera reads the "Cons" column twice. "Every row costs us something. Which one has the fewest parts?"
+
+"The first," says Anita. "No gateway at all. We tried it for two weeks."
 
 | Choice | Pros | Cons | Use when |
 |---|---|---|---|
@@ -1111,7 +1137,7 @@ SwiftBite runs a mesh **only on the AKS cluster** for Delivery's dispatch engine
 
 ## Production war stories
 
-These stories show how gateway settings can hurt users.
+All three began with a change that was meant to help.
 
 > **Production war story: the cached order history.** *(Illustrative.)* An engineer added `cache-lookup` to the whole Orders API, to lower the load before a marketing campaign. For eleven minutes, some customers who opened "My orders" saw **another customer's order history**.
 >
@@ -1127,7 +1153,7 @@ These stories show how gateway settings can hurt users.
 
 ## Interview corner
 
-Practise explaining gateways and BFFs.
+Keep the hotel in mind while you answer: the reception, the concierge and the guard at the door.
 
 1. **"What's the difference between an API gateway and a BFF?"**
    A gateway is shared infrastructure for shared concerns (routing, sign-in checks, limits, caching). A BFF is a small backend for one kind of client, owned by a frontend team, that combines and shapes data. Many systems use both: the gateway in front and BFFs behind. *(More in [Interview bank · Junior and mid-level](#services-interview-junior).)*

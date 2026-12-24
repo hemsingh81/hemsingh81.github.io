@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Questions 41 to 60 of the architect's interview bank. They cover strategy, data at scale, reliability across regions, platforms, governance, FinOps (cloud cost) and leadership, plus three full system-design rounds. Each has hard follow-ups and model answers.
 ---
 
-This page has the hardest questions in the bank, for principal and architect roles. They test judgement about money, risk, teams and decisions. It ends with three full system-design rounds.
+"Should we build our own workflow engine, yes or no?" You could defend both answers, and the interviewer knows it. They put down the pen and wait. But not for a yes or a no.
+
+After this page, you can answer such questions about money, risk and teams with a recommendation, its price and a way back. And you can lead a full system-design round.
 
 ## Learning objectives
 
@@ -28,8 +30,6 @@ This is the top level of the interview bank.
 Every question has a short answer, a full answer, what great candidates add, red flags (warning signs), and the hard follow-ups that a real principal interviewer will ask. The last three are full system-design rounds, based on SwiftBite at 10 million users.
 
 ## What changes at principal level
-
-This section shows how a principal answer differs from a senior one.
 
 Picture two candidates answering "Should SwiftBite move to microservices?"
 
@@ -62,6 +62,18 @@ The **principal** candidate asks three questions first: "How many teams do we ha
 ---
 
 ## Strategy and decomposition
+
+"I'd put these two services back together," says a candidate.
+
+"Why?" asks Anita.
+
+"They feel like one."
+
+"I can't take a feeling to two teams."
+
+"Then I'd look at the last six months: how often did both change in the same pull request?"
+
+"Now I have something to show them." A thin answer has an opinion. A strong one brings the evidence.
 
 ### Q41. How do you diagnose a distributed monolith, and when would you merge microservices back together?
 
@@ -184,7 +196,7 @@ I keep a fixed part of team time for it. I run modernisation as a plan of small 
 
 **Full answer:**
 
-Not all debt is bad. Meera's shortcuts in year 1 helped SwiftBite reach the market. The problem is debt with **no known price**: debt that nobody sees until it breaks.
+Not all debt is bad. Meera's shortcuts in year 1 helped SwiftBite reach the market. The problem is debt with **no known price**: debt that nobody sees until it breaks. For example, a report reads the Orders table for months, and then comes a busy Friday.
 
 **Step 1: make it visible.** A debt list, one row for each item:
 
@@ -230,6 +242,14 @@ Suggest a small test that everyone can see: "Give us four weeks on the Promotion
 ---
 
 ## Data and consistency at scale
+
+"Do you prefer correct data or an app that always answers?" asks Anita.
+
+"For which data?" asks the candidate. Anita smiles, because that was the point.
+
+"For payments."
+
+"Then I'd rather say 'please wait' than charge a wrong amount. For the menu, I'd rather show an old price than an empty screen."
 
 ### Q44. Explain CAP and PACELC in plain words, and apply them to SwiftBite.
 
@@ -398,6 +418,14 @@ Then every service's internal table design leaks into dozens of reports. The day
 
 ## Reliability and multi-region
 
+"After a disaster we're back in 15 minutes," says the candidate.
+
+"Who measured that?" asks Anita.
+
+"Nobody yet. It's in the plan."
+
+"Then it's a wish." A strong answer names the last drill, and how long it really took.
+
 ### Q47. How do you design for RTO and RPO, and how do you prove disaster recovery actually works?
 
 > **The idea:** RTO is how long you can be down, and RPO is how much data you can lose. The business chooses them, and only a real drill proves them.
@@ -457,7 +485,7 @@ Show the price of each option. "Zero and zero" for checkout means active-active 
 
 > **The idea:** No system needs to be perfect. An error budget says how much failure is allowed, and that guides how fast teams release.
 
-**Short answer:** An SLO is the reliability target that users really need (for example, "99.9% of checkouts succeed within 2 seconds over 28 days"). The error budget is the failure that is allowed (100% minus the SLO).
+**Short answer:** An SLO is the reliability target that users really need (for example, "99.9% of checkouts succeed within 2 seconds over 28 days"). The error budget is the failure that is allowed (100% minus the SLO). For example, of 100,000 checkouts, 100 may fail.
 
 While budget is left, teams release quickly. When it is used up, reliability work comes first. So "release faster" against "be careful" stops being an argument. It becomes a shared rule agreed before.
 
@@ -553,6 +581,16 @@ Each one gets an owner, a due date and a ticket. They are reviewed every week in
 
 ## Platform and developer experience
 
+"Every team must use our template," says the candidate.
+
+"I lead one of these teams, and I don't want it," says Anita. "What now?"
+
+"Then I'd ask what's missing."
+
+"It can't do what my riders need."
+
+"Then I found a hole in my own road. Thank you. I'd repair the road before I talk about rules."
+
 ### Q50. How would you set up a platform team and "golden paths" for 40+ engineers?
 
 > **The idea:** When every team builds its own setup, everyone is slow. A golden path is an easy, supported way to do the common things.
@@ -603,7 +641,7 @@ On Azure, the parts are:
 - Azure Deployment Environments, for environments teams create themselves;
 - an internal developer portal (for example Backstage) as the front door.
 
-**What great candidates add:** they say the platform should reduce **cognitive load**, not add another thing to learn. They warn that the platform team can become a slow point, or lose contact with real developers.
+**What great candidates add:** they say the platform should reduce **cognitive load**, not add another thing to learn. For example, a new engineer releases a small change in the first week and hasn't read a line about pipelines. They warn that the platform team can become a slow point, or lose contact with real developers.
 
 **Red flags:** "The platform team will force Kubernetes on everyone and review every release."
 
@@ -767,7 +805,7 @@ Checking a JWT is a local signature check with cached keys, so it is cheap. Azur
 
 > **The idea:** Manual approval for every team does not scale. Set the rules into the platform once, so teams can move freely inside them.
 
-**Short answer:** Use **landing zones**. A structure of management groups with policies, network, identity and logging is set up in one place (the platform landing zone). Automation creates ready-configured subscriptions for app teams (application landing zones). Azure Policy enforces guardrails, so teams move quickly inside safe limits instead of waiting for manual reviews.
+**Short answer:** Use **landing zones**. A structure of management groups with policies, network, identity and logging is set up in one place (the platform landing zone). Automation creates ready-configured subscriptions for app teams (application landing zones). Azure Policy enforces guardrails, so teams move quickly inside safe limits instead of waiting for manual reviews. For example, somebody tries to open a database to the internet. The platform says no, and nobody has to write a ticket.
 
 **Full answer:**
 
@@ -816,7 +854,7 @@ Move them into the management group tree with policies in audit mode. Measure co
 - automatic checks in CI (checking OpenAPI and event schemas, finding breaking changes, contract tests);
 - clear owners.
 
-Governance should be mostly automatic. People review only new business areas and breaking changes.
+Governance should be mostly automatic. People review only new business areas and breaking changes. For example, Ordering renames a field by mistake, and the build turns red before a partner notices.
 
 **Full answer:**
 
@@ -928,6 +966,12 @@ For design decisions, often yes: a "cheaper" part that you run yourself and that
 
 ## Leadership and architecture governance
 
+"I'm the architect, so I decide," says a candidate.
+
+"Good. It's Friday, and 40 engineers hear your decision," says Anita. "What do they do on Monday?"
+
+"Probably the same as on Friday." Both laugh. "So I'd write down my reasons, and talk first to the two people who doubt it."
+
 ### Q57. How do you run architecture decisions across many teams? Do you believe in architecture review boards?
 
 > **The idea:** A central board that approves everything slows everyone. Record decisions near the work and widen the review only when the impact is wide.
@@ -985,7 +1029,7 @@ Medium: consumers would need reordering logic to move away.
 
 > **Aha!** As a principal, **your influence grows through writing**. A clear ADR that 40 engineers read does more than 40 meetings. A principal who records their own wrong decisions ("ADR-0017 superseded by ADR-0042") teaches everyone that changing your mind is professional.
 
-**What great candidates add:** they think about whether a decision can be **undone** ("one-way or two-way doors") to decide how much process it needs. They use **fitness functions** (automatic checks such as "no service calls another's database" or "p95 latency under X"), so tests enforce standards, not meetings.
+**What great candidates add:** they think about whether a decision can be **undone** ("one-way or two-way doors") to decide how much process it needs. For example, you can turn off a feature flag in a minute, but you can't take back an API that partners already use. They use **fitness functions** (automatic checks such as "no service calls another's database" or "p95 latency under X"), so tests enforce standards, not meetings.
 
 **Red flags:** "I must approve every design." Or no record of decisions at all, so the same argument comes back every six months.
 
@@ -1004,8 +1048,6 @@ Using authority is the last choice, and usually a sign that the other tools fail
 ---
 
 ## System design rounds
-
-These rounds judge how you think, not only the final drawing.
 
 The last three questions are the real thing: 45-minute design rounds. The interviewer cares less about your final diagram than about **how you reach it**: asking, estimating, choosing and defending your trade-offs. Each walkthrough has the same shape:
 
@@ -1382,8 +1424,6 @@ When the old app gets no traffic (telemetry shows zero for an agreed time), the 
 
 ## Final round: questions to ask your interviewer
 
-Good questions show how you think about the job.
-
 At principal level, **your questions are part of the interview**. They show how you think about the job. Choose three or four:
 
 1. "What's the biggest architectural decision you expect this role to make in the first year, and what's making it hard?"
@@ -1398,8 +1438,6 @@ At principal level, **your questions are part of the interview**. They show how 
 ---
 
 ## Your 14-day interview prep plan
-
-This plan spreads your practice over two weeks.
 
 Two weeks, about 90 minutes a day. Read the chapter, then **say your answers aloud**. Explaining under pressure is a different skill from knowing.
 

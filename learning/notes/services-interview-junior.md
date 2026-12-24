@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Twenty basic questions on service-based architecture and Azure. Each has a short answer, a full answer based on SwiftBite, real follow-up questions, what great candidates add, and warning signs.
 ---
 
-This page helps you prepare for junior and mid-level interviews on service-based architecture. It has twenty questions, each with a short answer and a full one. Practise saying them in your own words.
+"What is a monolith, and when would you choose one?" asks the interviewer. Then it's quiet. One second. Two seconds. You know the definition, but is that what they want to hear?
+
+After these twenty questions, you know how to begin: a short answer, then an example, then what can go wrong.
 
 ## Learning objectives
 
@@ -29,8 +31,6 @@ Part 2 covers [Senior (Q21–Q40)](#services-interview-senior). Part 3 covers [P
 
 ## How to use this bank
 
-This section explains what interviewers look for and how to shape an answer.
-
 Here is something most candidates never hear: **interviewers do not score definitions.** Anyone can learn "a circuit breaker stops calling a failing service" by heart. You get the job when you show that you understand *why it exists, what it costs, and what breaks when it goes wrong*.
 
 When I am the interviewer, I listen for five things:
@@ -46,6 +46,8 @@ When I am the interviewer, I listen for five things:
 ### The four-step answer framework
 
 Use this for any question that needs more than a definition. It works for juniors and principals. Only the depth is different.
+
+For example, "Should we cache the menus?" First ask how often they change. Then say: a cache with an expiry time. The trade-off: a menu can be old for a moment. And last: what if the cache is down?
 
 ```mermaid
 flowchart TB
@@ -145,6 +147,14 @@ No. It is about **independent deployability** (you can release it on its own) an
 ---
 
 ## Data
+
+"May data be old?" asks Anita. The candidate shakes their head. "Never. Data must always be right."
+
+"Always? Even the number of stars that a restaurant has?"
+
+"No. The stars may be a minute old. But the price must be right when I pay."
+
+The first answer was one rule for everything. The second asks what a delay would harm.
 
 ### Q2. What does "eventual consistency" mean, and where would you accept it?
 
@@ -270,7 +280,7 @@ Request coalescing: only one caller rebuilds, and the others wait for that resul
 Anything where old data is dangerous at the moment of a decision (payment status, stock at checkout). Also personal or sensitive data under a key that is not limited to that user.
 
 **What great candidates add:**
-- Measure the **hit ratio** (share of requests answered by the cache). A cache with 20% hits is mostly extra work.
+- Measure the **hit ratio** (share of requests answered by the cache). A cache with 20% hits is mostly extra work: for example, 80 of 100 reads still go to the database.
 - Put versions in your keys (`menu:v2:{id}`). Then, when the data shape changes, new code does not read old entries.
 
 **Red flags:**
@@ -280,6 +290,14 @@ Anything where old data is dangerous at the moment of a decision (payment status
 ---
 
 ## Observability
+
+"Geeta's checkout failed. How do you find out why?" asks Anita.
+
+"I'd look in the log," says the candidate.
+
+"In which one? Twelve services wrote errors in that minute."
+
+A thin answer names a tool. A good one says how you find **one** customer in all those lines.
 
 ### Q4. What is a correlation ID, and why do distributed systems need one?
 
@@ -408,7 +426,7 @@ Azure Monitor is the overall service. A Log Analytics workspace is the data stor
 
 **Short answer:** Health checks are addresses the platform calls to decide whether a copy of the app should receive traffic or be restarted. **Liveness** asks "is this process alive, or stuck?", and a failure causes a restart.
 
-**Readiness** asks "can it serve traffic right now?", and a failure removes it from the traffic list. Keep liveness simple. Check other systems in readiness only with great care.
+**Readiness** asks "can it serve traffic right now?", and a failure removes it from the traffic list. Keep liveness simple. Check other systems in readiness only with great care. For example, a copy that is still filling its cache is alive, but not ready.
 
 **Full answer:**
 
@@ -454,6 +472,14 @@ Apps that start slowly (filling caches, loading models) would fail liveness whil
 ---
 
 ## Resilience
+
+"The payment call gets no answer. What do you do?" asks Anita.
+
+"I'd try again," says the candidate. That isn't wrong, and Anita waits.
+
+"Hmm. If PayFlow already took the money, Geeta pays twice. So first I need to know that a repeat is safe."
+
+Nobody asked for that. It makes the answer strong.
 
 ### Q7. Which HTTP methods are idempotent, and why does it matter?
 
@@ -671,6 +697,14 @@ Transient (the database is away for a short time): let the message be tried agai
 ---
 
 ## Messaging
+
+"I'd send messages everywhere," says a candidate. "Then no service ever waits."
+
+"Geeta wants to know if her promo code works," says Anita. "Is that a message too?"
+
+"No, she's looking at the screen. There I'd ask directly. But nobody has to wait for an SMS before the kitchen may cook."
+
+So ask who is waiting for the answer. Then the choice is easy.
 
 ### Q10. Synchronous vs asynchronous communication: what's the difference, and when do you use each?
 
@@ -909,7 +943,7 @@ The gateway is general: it handles shared concerns for all clients. A BFF (Backe
 
 **Short answer:** App Service runs web apps and APIs that are always on, on a plan that you pay for per server. It has deployment slots, autoscale and long requests. Functions run code when an event happens (HTTP, queue, timer, Event Grid, Cosmos DB change feed).
 
-On consumption-style plans they can scale to zero and you pay for each run. APIs with steady traffic fit App Service (or Container Apps). Code that reacts to events with uneven traffic fits Functions.
+On consumption-style plans they can scale to zero and you pay for each run. APIs with steady traffic fit App Service (or Container Apps). Code that reacts to events with uneven traffic fits Functions. For example, the menu image resizer starts when a restaurant uploads a photo.
 
 **Full answer:**
 
@@ -1034,6 +1068,12 @@ Each service is shipped as a package that never changes (an **immutable artefact
 ---
 
 ## Deployments
+
+"Something is wrong with the new version. I swap back, and all is good," says the candidate.
+
+"And the database?" asks Anita. "Does it swap back too?"
+
+It doesn't. A thin answer never gets to the database. In the next two answers, watch when it comes in.
 
 ### Q16. What are App Service deployment slots, and how do they enable zero-downtime deploys?
 
@@ -1224,7 +1264,7 @@ builder.Configuration.AddAzureKeyVault(
     new DefaultAzureCredential());
 ```
 
-A common pattern is one vault for each application in each environment. Then permissions and blast radius (possible damage) stay small.
+A common pattern is one vault for each application in each environment. Then permissions and blast radius (possible damage) stay small. For example, somebody who gets into the Catalog vault doesn't find the PayFlow key there.
 
 **Follow-up:** *"Key Vault is throttling your service. Why?"*
 
@@ -1274,7 +1314,7 @@ On cricket-final night ([Chapter 11](#services-scale)), SwiftBite's Catalog serv
 | **Code requirements** | None | Stateless: sessions, files and locks kept outside the copy |
 | **Azure examples** | App Service tier, Azure SQL vCores | App Service instance count, Container Apps replicas, AKS pods and nodes |
 
-To scale out, an app must be **stateless**. Keep no sessions in memory (use tokens or Redis) and no local files (use Blob Storage). Keep no locks in memory (use the database or a distributed lock).
+To scale out, an app must be **stateless**. For example, copy 1 keeps Geeta's basket in its memory. Her next tap goes to copy 2, and the basket is empty. So keep no sessions in memory (use tokens or Redis) and no local files (use Blob Storage). Keep no locks in memory (use the database or a distributed lock).
 
 Here is a Container Apps scale rule that adds copies based on the number of HTTP requests at the same time:
 
@@ -1324,7 +1364,7 @@ Many teams scale the database up while they scale the apps out.
 
 ## Rapid-fire round
 
-These are quick questions with one-line answers. Use them to warm up.
+Cover the answers with your hand. One line is enough, but say it aloud.
 
 1. **What does `202 Accepted` mean?** The request was accepted, but the work is not finished yet.
 2. **Which status code means "rate limited"?** 429 Too Many Requests, ideally with a `Retry-After` header.

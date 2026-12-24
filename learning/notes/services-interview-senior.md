@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Twenty senior questions on design and trade-offs for microservices and Azure, from bounded contexts and sagas to canary releases, expand-and-contract data changes and multi-region consistency. Each has follow-ups, what great candidates add, and warning signs.
 ---
 
-This page has twenty senior interview questions about design and trade-offs. At this level, you must say what you would give up and what happens when things fail. Each question gives you a model answer.
+Somebody writes an important letter, closes it and puts it in a coat pocket. A week later, it's still there. The writer has done everything right, and nobody has read a word.
+
+Senior questions ask about such gaps. After these twenty, you can compare two or three designs, choose one, and say what it costs and what happens when it fails.
 
 ## Learning objectives
 
@@ -30,8 +32,6 @@ This is part 2 of the Architect's Interview Bank: **20 senior questions (Q21–Q
 Part 1 is [Junior and mid-level (Q1–Q20)](#services-interview-junior). Part 3 is [Principal and architect (Q41–Q60)](#services-interview-principal).
 
 ## How to use this bank
-
-This section shows what changes at senior level and how to shape your answer.
 
 At senior level, the standard is higher. Knowing the pattern is no longer enough. You must know **when not to use it** and **what it costs**.
 
@@ -60,6 +60,16 @@ flowchart TB
 ---
 
 ## Monolith and decomposition
+
+The candidate draws three boxes in ten seconds: customers, restaurants, orders.
+
+"Now a customer wants to order the same meal again with one tap," says Anita. "Which box changes?"
+
+"All three," says the candidate.
+
+"So who can release without asking the others?"
+
+Nobody can. A thin answer draws the nouns. A strong one asks first what changes together.
 
 ### Q21. How do you decide where to draw service boundaries?
 
@@ -131,7 +141,7 @@ Too many. Every service has a fixed cost (pipeline, dashboards, alerts, identity
 
 **What great candidates add:**
 - Borders follow **business capability**, which changes less often than organisation charts or features.
-- Say that the goal is **autonomy** (freedom to act): a border is good if a team can release without asking another team.
+- Say that the goal is **autonomy** (freedom to act): a border is good if a team can release without asking another team. For example, Delivery changes how it finds a rider, and Ordering doesn't notice.
 
 **Red flags:**
 - One service per entity or table.
@@ -218,6 +228,16 @@ Move them out using events. The monolith publishes events (through an outbox). T
 ---
 
 ## Data
+
+"I'd use CQRS," says the candidate. "It scales."
+
+"And what do you pay for it?" asks Anita.
+
+"A second store that somebody must look after. And for a moment, the reader sees the old menu."
+
+"Is that all right?"
+
+"For the menu, yes. For the checkout, no." Anita writes down only the last sentence.
 
 ### Q23. With a database per service, how do you query across services?
 
@@ -386,7 +406,7 @@ sequenceDiagram
   Note over C: Stale until the TTL expires
 ```
 
-Now the cache holds old data until the TTL ends. There are ways to reduce this. Keep a TTL as a safety net (never infinite). Store a version with the value and only overwrite it with a newer one. Or use a short lease or lock when filling the cache after a write.
+Now the cache holds old data until the TTL ends. There are ways to reduce this. Keep a TTL as a safety net (never infinite). For example, with a TTL of 60 seconds, the wrong price is gone after a minute at most. Store a version with the value and only overwrite it with a newer one. Or use a short lease or lock when filling the cache after a write.
 
 **Follow-up:** *"How do you invalidate in-memory (L1) caches across 30 instances?"*
 
@@ -470,6 +490,16 @@ Connect logs to traces with the trace ID. Then either sample logs with the same 
 ---
 
 ## Resilience
+
+"The restaurant says no after the payment. What then?" asks Anita.
+
+"We roll everything back," says the candidate.
+
+"The SMS too? Geeta has already read it."
+
+"No. I can only send a second one: sorry, your order was cancelled."
+
+You can't undo everything. A senior answer plans what comes next.
 
 ### Q27. Saga: choreography vs orchestration, and how does compensation work?
 
@@ -736,7 +766,7 @@ Longer than any client keeps retrying, plus some extra: often 24 hours to a few 
 - **what counts as a failure** (5xx and timeouts, not 4xx);
 - the **scope** (one for each dependency, ideally for each endpoint or host).
 
-Set the values from real traffic, test with added faults, and always have a fallback (a backup plan).
+Set the values from real traffic, test with added faults, and always have a fallback (a backup plan). For example, the breaker for PayFlow is open, and Geeta can still read the menu.
 
 **Full answer:**
 
@@ -814,6 +844,12 @@ Never drop the action silently. Send the breaker state as a metric, so the on-ca
 
 ## Messaging
 
+"I'd take Event Hubs for everything," says a candidate. "It can carry the most."
+
+"Then comes one order that nobody can read," says Anita. "Who moves it out of the way?"
+
+"With Event Hubs, I'd have to build that. Service Bus has a dead-letter queue. So orders go there, and the riders' GPS signals to Event Hubs."
+
 ### Q31. Service Bus vs Event Grid vs Event Hubs: how do you choose?
 
 > **The idea:** The three carry different things. Ask whether you are sending business work, a notice that something changed or a large stream of data.
@@ -888,7 +924,7 @@ The tracking service keeps only the newest location of each rider in Redis or Co
 
 **Short answer:** Prefer changes that **only add** and still work with old code. Add optional fields. Never remove, rename or change the meaning of existing fields.
 
-Make consumers **tolerant readers** that ignore what they do not know. Put a version in the event type or schema (data shape). For a change that really breaks things, publish **v2 next to v1** until every consumer has moved, then remove v1.
+Make consumers **tolerant readers** that ignore what they do not know. For example, Ordering adds a field for the tip. Notifications doesn't know it, skips it and sends the SMS as before. Put a version in the event type or schema (data shape). For a change that really breaks things, publish **v2 next to v1** until every consumer has moved, then remove v1.
 
 **Full answer:**
 
@@ -1083,7 +1119,7 @@ Exact counts for the whole world need a shared store (Redis) and add delay to ev
 
 **Follow-up:** *"Rate limiting vs load shedding?"*
 
-Rate limiting is **fairness for each client**: you have used your share. Load shedding is **self-protection**: the service is overloaded, so it refuses the least important work first (analytics messages before checkout), whoever sent it. You need both.
+Rate limiting is **fairness for each client**: you have used your share. For example, one scraper uses up its calls, and Geeta's app works as before. Load shedding is **self-protection**: the service is overloaded, so it refuses the least important work first (analytics messages before checkout), whoever sent it. You need both.
 
 **What great candidates add:**
 - Return headers that show the limit, calls left and reset time, so good clients can behave well.
@@ -1262,6 +1298,12 @@ Measure the cost of each service per month ([Chapter 11](#services-scale)) inste
 
 ## Deployments
 
+"I send 5% to the new version and look at the errors," says the candidate. "No errors, so I go on."
+
+"No errors," says Anita, "and Geeta still can't pay."
+
+"Then I looked at the wrong number. I'd count the payments that succeed."
+
 ### Q37. How do you run a canary release with automatic rollback?
 
 > **The idea:** A canary is a small share of users who try the new version first. Automatic checks decide whether to widen the release or go back.
@@ -1361,7 +1403,7 @@ Long enough to see a useful amount of traffic. Add a **bake time** (waiting time
 5. Stop writing the old one.
 6. Remove it only in a later release.
 
-Every step must work with both the previous and the next app version.
+Every step must work with both the previous and the next app version. It's like a new phone number: you keep the old one until nobody calls it any more.
 
 **Full answer:**
 
@@ -1556,7 +1598,13 @@ Geeta always sees her own new address, while others may see it a moment later.
 
 ## Rapid-fire round
 
-These quick questions test key terms. Answer each in one or two sentences.
+"What is RPO?" asks Anita. "Recovery point objective," says the candidate.
+
+"And for the owner of Spice Route Kitchen?"
+
+"How many of the last orders may be lost when something breaks."
+
+Answer all ten in words that the owner would understand.
 
 1. **What is a pivot transaction in a saga?** The point of no return: after it, you move forward with retries instead of undoing.
 2. **What is an anti-corruption layer?** A translation layer that keeps ideas from an old system out of a new model.
