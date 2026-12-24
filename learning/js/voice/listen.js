@@ -2,7 +2,7 @@
    commands.js understands the words, voice-actions.js does the work. For now it starts only on the pages in PAGES */
 import { player, state, i, items, pause, play, unlock, duck } from "lab/player";
 import { cfg, save } from "lab/voice-settings";
-import { wakeAt, weakAt, understand } from "lab/commands";
+import { wakeAt, weakAt, plain, understand } from "lab/commands";
 import { act } from "lab/voice-actions";
 
 const PAGES = ["arch-story"];
@@ -26,7 +26,7 @@ ear.innerHTML = `<div class="ear-ask" hidden></div>
       <span class="ear-wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span>
       <svg class="ear-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" pathLength="1"/></svg><em class="ear-what" aria-hidden="true">?</em></button>
     <p><small class="ear-top"></small><span class="ear-text"></span></p><span class="ear-say" role="status"></span>
-    <button type="button" class="ear-on-btn" data-e="on">Turn on</button><button type="button" data-e="help" title="What can I say?" aria-label="What can I say?">?</button><button type="button" data-e="off" title="Close, microphone off" aria-label="Close, microphone off">✕</button></div>`;
+    <button type="button" class="ear-on-btn" data-e="on">Turn on</button><button type="button" data-e="mics" title="Choose the microphone" aria-label="Choose the microphone">🎙️</button><button type="button" data-e="help" title="What can I say?" aria-label="What can I say?">?</button><button type="button" data-e="off" title="Close, microphone off" aria-label="Close, microphone off">✕</button></div>`;
 const glow = document.createElement("div"); glow.className = "ear-glow"; glow.setAttribute("aria-hidden", "true");
 document.body.append(glow, ear);
 const $ = (s) => ear.querySelector(s), bars = [...ear.querySelectorAll(".ear-wave b")];
@@ -48,8 +48,9 @@ const HELP = [
   ["You", ["where am I", "how much time is left", "I'm sleepy", "student off", "stop listening"]],
 ];
 const ask = $(".ear-ask");
-const shut = () => { ask.hidden = true; ask.innerHTML = ""; };
+const shut = () => { ask.hidden = true; ask.dataset.is = ""; ask.innerHTML = ""; };
 const help = () => {
+  ask.dataset.is = "help";
   ask.innerHTML = `<h3>What can I say?</h3><p>First <b>“Hey Hem”</b>, then for example one of these. You can also press them.</p>
     <dl>${HELP.map(([n, l]) => `<div><dt>${n}</dt><dd>${l.map((c) => `<button type="button" data-say="${c}">${c}</button>`).join("")}</dd></div>`).join("")}</dl>
     <label><input type="checkbox" data-e="wake"${cfg.wake === false ? "" : " checked"}> Wait for “Hey Hem” all the time. Off: it listens only after you press 🎤</label>
@@ -84,6 +85,9 @@ const level = () => {
 // The page itself notices that somebody speaks: clearly louder than the sound of the last seconds (the lesson, a fan). Only then the
 // sound goes to the speech service, half a second late (tape), so the first word isn't lost. A lesson that plays gets quiet too (duck)
 let past = [], loud = [], heard = [], duckT, till = 0, began = 0, over = false, was = "", still = 0;
+// What happened in the last minutes, only in the memory of this tab: LabEar.log() helps to find out why it didn't work
+const log = [], note = (...x) => { log.push(`${new Date().toTimeString().slice(0, 8)} ${x.join(" ")}`); if (log.length > 150) log.shift(); };
+let top = 0; setInterval(() => { if (on && meter) { note(`loudest ${top.toFixed(4)}, usual ${([...past].sort((a, b) => a - b)[Math.floor(past.length * 0.9)] || 0).toFixed(4)}, ${state}, ${mood}, sound ${ctx.state}`); top = 0; } }, 5000);
 const wave = new Float32Array(1024), DELAY = 0.5, LONG = 7000;
 const gate = () => !!meter && cfg.wake !== false, near = (yes) => ear.classList.toggle("near", yes);
 const nobody = () => { if (till && Date.now() - began >= LONG) { past = past.concat(heard).slice(-90); } till = 0; near(false); if (mood === "hear" || mood === "work") return; const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ } };
@@ -91,23 +95,51 @@ setInterval(() => {
   if (!on || !meter) return;
   meter.getFloatTimeDomainData(wave); const v = Math.sqrt(wave.reduce((a, x) => a + x * x, 0) / wave.length), now = Date.now();
   ear.style.setProperty("--lv", Math.min(1, Math.sqrt(v * 6)).toFixed(2));          // the ring round the microphone moves with every sound
-  still = v < 1e-6 ? still + 1 : 0;
-  if (still === 90 && mood === "wait") show("wait", "I get no sound from your microphone. Is it switched on?");
+  still = v < 1e-6 ? still + 1 : 0; top = Math.max(top, v);
+  if (still === 90 && mood === "wait") { show("wait", "No sound from this microphone. Choose another one with 🎙️"); note("silent microphone"); }
   if (!gate()) return;
   if (state !== was) { was = state; past = []; loud = []; }                        // the lesson started or stopped: other sounds now
   if (mood === "hear" || mood === "work") { loud = []; till = 0; return; }
-  const usual = [...past].sort((a, b) => a - b)[Math.floor(past.length * 0.9)] || 0, more = v > Math.max(0.006, usual * 1.5);
+  const usual = [...past].sort((a, b) => a - b)[Math.floor(past.length * 0.9)] || 0, more = v > Math.max(0.0025, usual * 1.5);
   if (till) { heard.push(v); if (more) till = Math.min(began + LONG, Math.max(till, now + 1800)); if (now >= till) nobody(); return; }
   loud.push(more); loud = loud.slice(-5); past.push(v); past = past.slice(-90);
   if (past.length > 14 && loud.filter(Boolean).length > 2) {
-    loud = []; heard = []; began = now; till = now + 3200; over = state === "play"; near(true); listen();
+    loud = []; heard = []; began = now; till = now + 3200; note("somebody speaks", v.toFixed(4)); over = state === "play"; near(true); listen();
     if (over) { duck(true); clearTimeout(duckT); duckT = setTimeout(() => duck(false), 2800); }
   }
 }, 45);
+// Microphones: the computer's own, a headset, a monitor. "Automatic" is the one the computer uses
+const mics = async () => { try { return (await navigator.mediaDevices.enumerateDevices()).filter((m) => m.kind === "audioinput" && m.label && !/^(default|communications)$/.test(m.deviceId) && !/virtual|zoomaudio|blackhole/i.test(m.label)); } catch (e) { return []; } };
+const first = async () => { try { return ((await navigator.mediaDevices.enumerateDevices()).find((m) => m.kind === "audioinput" && m.deviceId === "default") || {}).label || ""; } catch (e) { return ""; } };
+const short = (s) => s.replace(/^Default - /, "").replace(/ \((?:[0-9a-f]{4}:[0-9a-f]{4}|Built-in)\)/gi, "").replace(/ \(Bluetooth\)/i, "");
+let usual = "";
+const reopen = async () => {
+  if (!on || !CHROME) return; const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ }
+  if (stream) stream.getTracks().forEach((t) => t.stop()); meter = tape = null; till = 0; still = 0; near(false); duck(false);
+  try { await openMic(); } catch (e) { return trouble(denied(e)); }
+  note("microphone", stream.getAudioTracks()[0].label);
+};
+// A headset came or went: take the chosen microphone when it is there, else the computer's choice
+const changed = async () => {
+  if (!on || !stream) return; const t = stream.getAudioTracks()[0], list = await mics(), chosen = list.find((m) => m.deviceId === cfg.micId);
+  if (t.readyState === "ended" || (chosen ? t.label !== chosen.label : await first() !== usual)) { await reopen(); if (on && mood === "wait") { show("wait", "Microphone:", short(stream.getAudioTracks()[0].label)); clearTimeout(hintT); hintT = setTimeout(() => { if (on && mood === "wait") idle(); }, 3500); } }
+};
+let changeT; if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", () => { clearTimeout(changeT); changeT = setTimeout(changed, 900); });
+const pickMic = async () => {
+  if (!on) return; const list = await mics(), sel = list.some((m) => m.deviceId === cfg.micId) ? cfg.micId : "", esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const row = (id, name, more) => `<button type="button" data-mic="${id}" aria-pressed="${id === sel}"><b>${id === sel ? "✓ " : ""}${esc(name)}</b><span>${more}</span></button>`;
+  ask.innerHTML = `<h3>Which microphone?</h3><p>Choose one and speak. The ring round the microphone below must move.</p>
+    <div class="ear-ways">${row("", "Automatic", `The one your computer uses${await first() ? `: ${esc(short(await first()))}` : ""}`)}${list.map((m) => row(m.deviceId, short(m.label), /bluetooth|airpods|wh-|wf-|buds|headset/i.test(m.label) ? "Near your mouth. With Bluetooth, the lesson can sound less clear while the microphone is on" : /built-in|macbook/i.test(m.label) ? "In the computer" : "Connected")).join("")}</div>
+    <button type="button" class="ear-x" data-e="shut" aria-label="Close">✕</button>`;
+  ask.hidden = false; ask.dataset.is = "mics";
+};
 const openMic = async () => {
   // Chrome can listen to our own sound track: with it, the browser takes the voice of the lesson out of the sound
   if (CHROME && navigator.mediaDevices) {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const want = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, d = navigator.mediaDevices, id = cfg.micId;
+    const there = id && (await mics()).some((m) => m.deviceId === id);                  // the chosen one isn't connected: the computer's own choice
+    try { stream = await d.getUserMedia({ audio: there ? { ...want, deviceId: { exact: id } } : want }); } catch (e) { if (!there || e.name === "NotAllowedError") throw e; stream = await d.getUserMedia({ audio: want }); }
+    stream.getAudioTracks()[0].addEventListener("ended", () => setTimeout(changed, 300)); usual = await first();
     ctx = ctx || new AudioContext(); if (ctx.state === "suspended") ctx.resume().catch(() => {});
     meter = ctx.createAnalyser(); meter.fftSize = 1024; meter.smoothingTimeConstant = 0.6; const src = ctx.createMediaStreamSource(stream), late = ctx.createDelay(1), out = ctx.createMediaStreamDestination(); late.delayTime.value = DELAY; src.connect(meter); src.connect(late).connect(out); tape = out.stream; past = [];
   }
@@ -117,8 +149,9 @@ const listen = () => {
   const r = rec = new SR(); from = 0;
   r.lang = LANG; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
   if (cfg.mic === "local") { r.processLocally = true; try { r.phrases = [new SpeechRecognitionPhrase("Hey Hem", 6)]; } catch (e) { /* no hints here */ } }
-  r.onresult = (e) => { if (r === rec) { fails = 0; hear(e.results); } };
+  r.onresult = (e) => { if (r === rec) { note("heard", [...e.results].slice(from).map((q) => q[0].transcript + (q.isFinal ? " ." : "")).join(" / ")); fails = 0; hear(e.results); } };
   r.onerror = (e) => {
+    if (r === rec) note("error", e.error, e.message || "");
     if (r !== rec || e.error === "no-speech" || e.error === "aborted") return;
     if (/not-allowed|audio-capture/.test(e.error)) return trouble("The microphone isn't allowed. Click the icon beside the web address and allow it, then try again.");
     if (e.error === "language-not-supported" && cfg.mic === "local") { off(); return choose("The language pack isn't on this computer yet. You can try again, or choose the other way:"); }
@@ -134,7 +167,7 @@ const start = async () => {
   if (cfg.mic !== "local" && cfg.mic !== "cloud") return choose();
   shut(); ear.hidden = false; show("work", "Starting the microphone…");
   try { await openMic(); } catch (e) { return trouble(denied(e)); }
-  on = true; still = 0; cfg.ear = "on"; save(); fails = 0; lastUse = Date.now(); btn.setAttribute("aria-pressed", "true"); level();
+  on = true; still = 0; note("on", stream ? stream.getAudioTracks()[0].label : "no own track", cfg.mic, LANG, "sound", ctx ? ctx.state : "-"); cfg.ear = "on"; save(); fails = 0; lastUse = Date.now(); btn.setAttribute("aria-pressed", "true"); level();
   if (cfg.wake === false) { attend(false); } else { idle(); listen(); }
 };
 const off = (keep) => {
@@ -178,7 +211,11 @@ const hear = (results) => {
     else if (mood !== "hear") for (const a of last) { const k = weakAt(a.transcript, over && till > 0); if (k >= 0) { said = a.transcript; at = k; break; } } }
   if (mood !== "hear") {
     if (final) from = results.length;
-    if (at < 0 && final && !over && mood === "wait" && cfg.wake !== false && text) { show("wait", `I heard “${text.slice(-60)}”. Start with`, "“Hey Hem”"); clearTimeout(hintT); hintT = setTimeout(() => { if (on && mood === "wait") idle(); }, 4000); }
+    // Without "Hey Hem": a whole command counts too, two words or more while the lesson plays. Not if the lesson itself says it
+    if (at < 0 && final && cfg.wake !== false && text && mood !== "work") {
+      const one = list[list.length - 1][0].transcript.trim(), lesson = state === "play" && items.slice(Math.max(0, i - 2), i + 2).some((x) => x.say && x.say.toLowerCase().includes(one.toLowerCase()));
+      if (plain(one) && !lesson && (state !== "play" || / /.test(one))) { attend(false); return work(one, [...last].slice(1).map((a) => a.transcript)); }
+      note("no wake words"); if (!ear.classList.contains("more")) show("wait", `I heard “${text.slice(-60)}”. Start with`, "“Hey Hem”"); clearTimeout(hintT); hintT = setTimeout(() => { if (on && mood === "wait") idle(); }, 4000); }
     if (at < 0 || cfg.wake === false || state === "play" && items[i] && wakeAt(items[i].say) >= 0) return;
     if (final) from = results.length - 1;
     attend(true);
@@ -229,8 +266,10 @@ const talk = () => { if (!on) return start(); if (mood === "hear") { idle(); ret
 btn.addEventListener("click", () => { if (on && cfg.wake === false) talk(); else if (on) quit(); else if (!ask.hidden) off(); else start(); });
 ear.addEventListener("click", (e) => {
   const b = e.target.closest("button, input"); if (!b) return; const a = b.dataset.e;
+  if ("mic" in b.dataset) { cfg.micId = b.dataset.mic; save(); return reopen().then(() => { if (on) pickMic(); }); }
+  if (a === "mics") return ask.dataset.is === "mics" ? shut() : pickMic();
   if (b.dataset.say) { shut(); if (state === "play") { held = true; pause(); } return work(b.dataset.say); }
-  if (a === "talk") talk(); else if (a === "help") { if (ask.hidden) help(); else shut(); } else if (a === "shut") shut();
+  if (a === "talk") talk(); else if (a === "help") { if (ask.hidden || ask.dataset.is === "mics") help(); else shut(); } else if (a === "shut") shut();
   else if (a === "on") start(); else if (a === "off") quit(); else if (a === "where") { const h = held; off(); held = h; choose(); }
   else if (a === "wake") { cfg.wake = b.checked; save(); idle(); if (cfg.wake) listen(); }
   else if (a === "cloud") { cfg.mic = "cloud"; save(); start(); } else if (a === "local") local();
@@ -256,4 +295,4 @@ const invite = async () => {
   if (mood === "invite") return; show("invite", "The microphone is off", "Talk to this lesson: “Hey Hem”"); ear.hidden = false;
 };
 setInterval(invite, 700);
-window.LabEar = { hear, work, help, state: () => ({ on, mood, held }) };      // for checks from the console
+window.LabEar = { hear, work, help, log: () => log.join("\n"), state: () => ({ on, mood, held }) };      // for checks from the console

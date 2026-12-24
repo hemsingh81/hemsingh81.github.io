@@ -13,7 +13,15 @@ const WEAK = /(?:^|\s)(?:(?:hey|he|hay|hi|who)[ ,.!-]+(?:have|i'm|i am|am|hand|a
 const LOOSE = /(?:^|\s)(?:hem|ham|him|hum|hymn|hen|them|'em|em|am|have|hey|m)[ ,.!-]+/gi;
 export const weakAt = (text, loose = false) => {
   for (const re of loose ? [WEAK, LOOSE] : [WEAK]) for (const m of text.matchAll(re)) { const at = m.index + m[0].length, rest = text.slice(at); if (!/^(?:read|done|said)\b/i.test(rest) && understand(rest)) return at; }
-  return -1;
+  // "Hey" and any one word in place of "Hem": "hey name where am I"
+  const any = /(?:^|\s)(?:hey|hay|hi|hello|okay|ok)[ ,.!-]+[a-z']{1,8}[ ,.!-]+(?=\S)/i.exec(text), rest = any && text.slice(any.index + any[0].length);
+  return any && plain(rest) ? any.index + any[0].length : -1;
+};
+// A whole command and nothing else, so it can also be meant without "Hey Hem": "where am I", "skip this topic"
+export const plain = (text) => {
+  const n = text.trim().split(/\s+/).length, c = n < 7 && understand(text);
+  if (!c || /^(nothing|note|what|open|knew|sleepy)$/.test(c.do) || /^\W*(?:yes|yeah|no|ok|okay|enough|that's enough|find|look)\b/i.test(text) || /^\W*(?:\w+ )?minutes?\W*$/i.test(text)) return null;
+  return c.do !== "search" || /^\W*search for /i.test(text) ? c : null;
 };
 
 const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6 };

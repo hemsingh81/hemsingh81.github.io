@@ -1,13 +1,16 @@
 // Checks that spoken commands are understood (learning/js/voice/commands.js):   node learning/tools/check-commands.mjs
 import { readFileSync } from "fs";
 const src = readFileSync(new URL("../js/voice/commands.js", import.meta.url), "utf8");
-const { wakeAt, weakAt, understand, bestOf } = await import("data:text/javascript;base64," + Buffer.from(src).toString("base64"));
+const { wakeAt, weakAt, plain, understand, bestOf } = await import("data:text/javascript;base64," + Buffer.from(src).toString("base64"));
 let bad = 0; const is = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.log("✗", name, "\n   got ", JSON.stringify(got), "\n   want", JSON.stringify(want)); } };
 // Said with "Hey Hem", as the recogniser writes it
 for (const s of ["hey Ham skip this topic", "he Ham skip this topic", "he Hem skip this topic", " hey him skip this topic", "hey Hum skip this topic", "Hey, Hem. Skip this topic", "hi Hem skip this topic", "so the fans wait hey Hem skip this topic", "ok Hem skip this topic", "mayhem skip this topic", "hey M skip this topic", "hey hey hem skip this topic"]) { const k = wakeAt(s); is(s, k < 0 ? null : s.slice(k).toLowerCase(), "skip this topic"); }
 // Normal sentences of a lesson don't wake it
 for (const s of ["he hummed a song", "they told him to wait", "he him", "the theme of the day", "hey, wait for me", "a home for data", "the home page", "he ate ham", "say hi to him", "they say hey to everyone", "a man in a hat", "an empty queue", "a hemisphere", "okay, homework", "the ham radio", "a him or her", "a hen and a fox"]) is("not awake: " + s, wakeAt(s), -1);
 for (const s of ["he have go to the pattern map", "hey I'm open lesson 2", "hey hey pause", "he hemopen lesson 3", "who Hem skip this topic", "Jai Hind normal speed", "Jaihind normal speed", "Jay Bheem continue", "him him pause"]) is("weak: " + s, weakAt(s) >= 0 || /^who/.test(s), true);
+for (const s of ["hey name where am I", "hey Emma skip this topic", "hi him go back"]) is("any word: " + s, weakAt(s) >= 0 || wakeAt(s) >= 0, true);
+for (const s of ["where am I", "skip this topic", "Slower.", "next lesson", "go back", "how much time is left"]) is("without wake words: " + s, !!plain(s), true);
+for (const s of ["we need to go back to the old design today", "yes", "what is for lunch", "I will open the door", "the next lesson is hard for me I think"]) is("not a command: " + s, plain(s), null);
 for (const s of ["hey I'm Amit from the team", "he had a queue", "hey hey what happened here", "he and the fans wait", "he has the ticket", "hi there I'm new", "Jai Hind to all of you"]) is("not awake (weak): " + s, weakAt(s), -1);
 const T = {
   "part 1": ["skip this topic", "Skip.", "next topic", "next", "skip the topic please", "change the topic", "please skip this", "skip to the next topic", "go to the next part", "move on"],
