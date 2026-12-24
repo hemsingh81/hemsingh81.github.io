@@ -15,6 +15,7 @@ import { enc } from "lab/search";
 import * as P from "lab/player";
 import { shared } from "lab/voice-state";
 import { reveal } from "lab/follow";
+import { tell } from "lab/ask";
 
 const $ = (s) => document.querySelector(s), press = (s) => { const b = $(s); if (!b || b.disabled) return false; b.click(); return true; };
 const until = async (ok, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = ok(); if (v) return v; await new Promise((r) => setTimeout(r, 60)); } return null; };
@@ -83,7 +84,7 @@ let old = null, last = null;
 useNames(() => { const p = prose(), m = openLesson(); return [...(p ? [...p.querySelectorAll("h2, h3")].map(name) : []), ...(m ? m.parts.map((x) => x.name) : [])]; });
 
 // Never leave the lesson only because a word was heard wrongly: ask first
-const offer = (q) => no(`I don't know ${quote(q)}. Say “yes” to search for it`, { ask: true, offer: q, stay: true });
+const offer = (q) => no(`I find nothing about ${quote(q)} here. Say “yes” to search the whole Lab`, { ask: true, offer: q, stay: true });
 
 const DO = {
   nothing: () => ({ t: "Okay" }),
@@ -161,9 +162,19 @@ const DO = {
     return { t: `Opening ${t}`, stay: true };
   },
   // Understanding
+  // An answer about the chapter (ask.js). Not quite sure: ask first
+  tell: ({ hit, ask }, on) => {
+    const q = hit.e.q[0], ask_ = q[0].toUpperCase() + q.slice(1);
+    if (ask) return no(`Do you mean: “${ask_}?” Say “yes” or “no”`, { ask: true, stay: true, offer: { do: "tell", hit } });
+    const text = tell(hit); if (!text) return no(hit.part === "eg" ? "The chapter has no example for that. Ask me something else" : "That's all the chapter says about it. Ask me something else");
+    const h = headNow(() => true), said = h && P.aside(() => talk(h, text, { gap: 0.8, role: "E" }), on);
+    return { t: ask_, more: text, stay: !!said, other: hit.other && hit.other.e.q[0] };
+  },
+  unknown: ({ q }) => no("I don't find that in this chapter. Say “yes” to search the whole Lab", { ask: true, offer: { do: "search", q: (q.toLowerCase().match(/[a-z0-9.#+-]+/g) || []).filter((w) => !/^(?:what|why|who|when|where|which|how|is|are|was|were|do|does|did|can|could|should|will|would|the|a|an|i|you|me|we|to|of|in|for|and|about|tell|explain|it|that|this)$/.test(w)).slice(-4).join(" ") || q }, stay: true }),
   what: async (c, on) => {
     const { q, also = [] } = c;
     const list = Object.entries(await keywords()).flatMap(([k, text]) => k.split("|").map((t) => ({ t, text }))), qs = [q, ...also], hit = qs.map((x) => bestOf(x, list, 1)).find(Boolean) || qs.map((x) => nearest(x, list)).find(Boolean);
+    if (!hit && c.hit) return DO.tell({ hit: c.hit, ask: !c.hit.sure }, on);
     if (!hit) return c && c.or ? DO.guess({ c: c.or }) : offer(q);
     const h = headNow(() => true); const said = h && P.aside(() => talk(h, hit.text, { gap: 0.8, role: "K" }), on);
     return { t: hit.t, more: hit.text, stay: !!said };

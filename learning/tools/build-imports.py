@@ -11,7 +11,7 @@ names = {}
 for d in ("data", "app", "lessons", "voice"):
     for f in sorted(glob.glob(f"js/{d}/*.js")):
         n = os.path.basename(f)[:-3]
-        if n == "voice-worker": continue                     # it runs on its own, nobody imports it
+        if n.endswith("-worker"): continue                   # it runs on its own, nobody imports it
         if n in names: sys.exit(f"two files with the name {n}: {names[n]} and {f}")
         names[n] = f
 used = {m for f in names.values() for m in re.findall(r'(?:from|import) "lab/([\w-]+)"', open(f).read())}

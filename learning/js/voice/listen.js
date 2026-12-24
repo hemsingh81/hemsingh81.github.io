@@ -5,6 +5,7 @@ import { cfg, save } from "lab/voice-settings";
 import { wakeAt, weakAt, understand } from "lab/commands";
 import { act } from "lab/voice-actions";
 import { loadBrain, think } from "lab/brain";
+import { loadBook, route, status } from "lab/ask";
 
 const PAGES = ["arch-story"];
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -46,6 +47,7 @@ const HELP = [
   ["Menus", ["go to the main menu", "show all topics", "hide the menu", "open architecture patterns", "go back"]],
   ["Press anything", ["show numbers", "click 5", "undo"]],
   ["Search", ["search for circuit breaker", "open the first one"]],
+  ["Ask about the chapter", ["why did the checkout crash", "who is Suresh", "why is that", "say it more simply"]],
   ["Understand", ["explain this", "give me an example", "what is CQRS", "recap", "quiz me", "show the answer"]],
   ["Remember", ["highlight this", "take a note: check the outbox"]],
   ["Picture and colours", ["enlarge the picture", "zoom in", "close", "dark mode", "focus mode"]],
@@ -58,7 +60,7 @@ const help = () => {
   ask.innerHTML = `<h3>What can I say?</h3><p>Say <b>“Hey”</b>, then what you want, <b>in your own words</b>. These are only examples. You can also press them.</p>
     <dl>${HELP.map(([n, l]) => `<div><dt>${n}</dt><dd>${l.map((c) => `<button type="button" data-say="${c}">${c}</button>`).join("")}</dd></div>`).join("")}</dl>
     <label><input type="checkbox" data-e="wake"${cfg.wake === false ? "" : " checked"}> Wait for “Hey” all the time. Off: it listens only after you press 🎤</label>
-    <p class="ear-where">${cfg.mic === "local" ? "Your voice stays on this computer." : `When somebody speaks near the computer, the sound goes to ${WHO}, which writes down the words.`} What you mean is worked out in this browser by a small open language model. <button type="button" data-e="where">Change</button></p>
+    <p class="ear-where">${cfg.mic === "local" ? "Your voice stays on this computer." : `When somebody speaks near the computer, the sound goes to ${WHO}, which writes down the words.`} What you mean is worked out in this browser by two small open language models. Answers come from this chapter. <button type="button" data-e="where">Change</button></p>
     <button type="button" class="ear-x" data-e="shut" aria-label="Close">✕</button>`;
   ask.hidden = false;
 };
@@ -70,7 +72,7 @@ const choose = async (problem = "") => {
   ask.innerHTML = `<h3>Say “Hey”, then what you want</h3><p>For example: “Hey, skip this topic”. ${problem || "First, choose how your voice is understood:"}</p>
     <div class="ear-ways">${local ? `<button type="button" data-e="local"><b>🔒 On this computer</b><span>Your voice stays here. ${can === "available" ? "It is ready to use." : "Chrome downloads a language pack once, about 60 MB."}</span></button>` : ""}
       <button type="button" data-e="cloud"><b>☁️ With ${WHO}'s service</b><span>It works at once. ${CHROME ? `When somebody speaks near the computer, that sound goes to ${WHO}` : `While the microphone is on, everything it hears goes to ${WHO}`}, also from other people in the room.</span></button></div>
-    <p class="ear-where">This page records nothing. The microphone is off while you are in another tab.</p>
+    <p class="ear-where">This page records nothing. The microphone is off while you are in another tab. A small open language model (about 30 MB, once) helps to answer your questions about the chapter.</p>
     <button type="button" class="ear-x" data-e="off" aria-label="Close">✕</button>`;
   ask.hidden = false;
 };
@@ -166,11 +168,13 @@ const listen = () => {
 const deaf = () => { const r = rec; rec = null; if (r) try { r.abort(); } catch (e) { /* already off */ } if (cfg.wake !== false) setTimeout(listen, 120); };     // forget what was said so far
 const trouble = (t) => { no = true; off(true); show("what", "Voice control", t); ear.hidden = false; setTimeout(() => { if (!on && ask.hidden) { ear.hidden = true; show("off"); } }, 12000); };
 const denied = (e) => e.name === "NotFoundError" ? "I found no microphone." : /system/i.test(e.message) ? "Your computer doesn't let the browser use the microphone. On a Mac: System Settings, Privacy & Security, Microphone, switch your browser on." : "The microphone isn't allowed. Click the icon beside the web address and allow it, then try again.";
+// The answers to questions about this chapter, and the small model for them
+const talkBook = () => { const p = location.hash.slice(1).split("/")[0]; if (PAGES.includes(p)) loadBook(p); };
 const start = async () => {
   if (cfg.mic !== "local" && cfg.mic !== "cloud") return choose();
   shut(); ear.hidden = false; show("work", "Starting the microphone…");
   try { await openMic(); } catch (e) { return trouble(denied(e)); }
-  loadBrain(); on = true; still = 0; note("on", stream ? stream.getAudioTracks()[0].label : "no own track", cfg.mic, LANG, "sound", ctx ? ctx.state : "-"); cfg.ear = "on"; save(); fails = 0; lastUse = Date.now(); btn.setAttribute("aria-pressed", "true"); level();
+  loadBrain(); talkBook(); on = true; still = 0; note("on", stream ? stream.getAudioTracks()[0].label : "no own track", cfg.mic, LANG, "sound", ctx ? ctx.state : "-"); cfg.ear = "on"; save(); fails = 0; lastUse = Date.now(); btn.setAttribute("aria-pressed", "true"); level();
   if (cfg.wake === false) { attend(false); } else { idle(); listen(); }
 };
 const off = (keep) => {
@@ -236,13 +240,14 @@ const hear = (results) => {
 const LABEL = { search: "Searching…", open: "Looking for it…", what: "Looking it up…", explain: "Finding simple words…", example: "Finding an example…", result: "Opening it…", chapter: "Opening the chapter…", lesson: "Opening the lesson…", note: "Writing it down…", mark: "Marking it…" };
 const work = async (cmd, others = []) => {
   clearTimeout(wakeT); clearTimeout(quietT); const my = ++job, d = dictate; lastUse = Date.now();
-  let c = understand(cmd, ...others);
+  let c = understand(cmd, ...others); const answered = !!offer && /^(?:yes|yeah|yep|ya|ok|okay|sure|please|correct|right|haan?|no|nope|nahi)\b/i.test(cmd) && cmd.split(" ").length < 5;
   if (offer && /^(yes|yeah|yep|ya|ok|okay|sure|please|correct|right|haan?|do it|search|search for it)\b/i.test(cmd)) c = typeof offer === "string" ? { do: "search", q: offer } : offer;
   else if (offer && /^(no|nope|nahi)\b/i.test(cmd) && cmd.split(" ").length < 4) c = { do: "nothing" };
   offer = "";
   if (c && c.q) c.also = others.map((o) => understand(o)).filter((o) => o && o.do === c.do && o.q !== c.q).map((o) => o.q);
   if (d && !(c && /^(nothing|micoff)$/.test(c.do))) c = d === "note" ? { do: "note", text: cmd } : { do: "search", q: cmd.toLowerCase() };
   dictate = ""; deaf();
+  if (!d && !answered) { show("work", "Thinking…", cmd); c = await route(cmd, c, others.filter((x) => x.split(" ").length > 2).slice(0, 3)); if (my !== job) return; }
   if (!c) return unknown(cmd);
   show("work", LABEL[c.do] || "Working on it…", cmd);
   const was = held, [r] = await Promise.all([act(c, was), new Promise((ok) => setTimeout(ok, 750))]);
@@ -300,4 +305,5 @@ const invite = async () => {
   if (mood === "invite") return; show("invite", "The microphone is off", "Say “Hey, start”"); ear.hidden = false;
 };
 setInterval(invite, 700);
-window.LabEar = { think, understand, hear, work, help, log: () => log.join("\n"), state: () => ({ on, mood, held }) };      // for checks from the console
+addEventListener("hashchange", () => { if (on) talkBook(); });
+window.LabEar = { status, think, understand, hear, work, help, log: () => log.join("\n"), state: () => ({ on, mood, held }) };      // for checks from the console
