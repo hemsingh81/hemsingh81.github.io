@@ -4,6 +4,7 @@ import { cfg } from "lab/voice-settings";
 import { tidy, join, run, speak, teacher, LABELS, heading } from "lab/speech-text";
 import { cue, setTones } from "lab/tones";
 import { student, opening } from "lab/conversation";
+import { keywords } from "lab/keywords";
 import { LabStudy } from "lab/lesson-page";
 
 /* ---------- 2. The page → a list of things to say ----------
@@ -17,6 +18,8 @@ const MAX = 220;                                 // characters in one breath; th
 const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter("en", { granularity: "sentence" }) : null;
 const cut = (text) => {
   let parts = seg ? [...seg.segment(text)].map((x) => [x.index, x.index + x.segment.length]) : [[0, text.length]];
+  // "the .NET handler" is not two sentences: a new one starts after a space
+  parts = parts.reduce((a, p) => { const l = a[a.length - 1]; if (l && !/\s/.test(text[p[0] - 1]) && !/["”']/.test(text[p[0] - 1])) l[1] = p[1]; else a.push(p); return a; }, []);
   // Very short pieces sound odd alone, so they join the one before
   parts = parts.reduce((a, p) => { const l = a[a.length - 1]; if (l && (p[1] - p[0] < 25 || l[1] - l[0] < 25) && p[1] - l[0] <= MAX) l[1] = p[1]; else a.push(p); return a; }, []);
   return parts.flatMap(([s, e]) => {
@@ -33,6 +36,8 @@ const cut = (text) => {
 };
 // Heading → its explanation. js/app/highlights.js loads the texts and leaves them on .prose as { key: text }.
 // "pre:key" is the spoken intro: what you are going to learn. It is only heard, never shown
+// A drawing made of text: boxes, lines and arrows, not code
+export const isDrawing = (pre) => { const c = pre.querySelector("code"), l = ((c && c.className.match(/language-(\S+)/)) || [])[1] || "", t = pre.textContent; return /^(text|txt|plaintext|)$/.test(l) && /\+--|[┌┐│]|--+>|={3,}>/.test(t) && !/[;{]\s*$|├──/m.test(t); };
 export const explains = (pane, pre = "") => {
   const map = new Map(), prose = pane.querySelector(".prose"), seen = {};
   if (prose && prose.why) prose.querySelectorAll("h2, h3").forEach((h) => {
@@ -46,14 +51,14 @@ export const explains = (pane, pre = "") => {
 const letters = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 14);
 export const talks = (pane) => {
   const map = new Map(), prose = pane.querySelector(".prose"), seen = {}; let key = "top", n = {};
-  if (prose && prose.talk) prose.querySelectorAll("h2, h3, .figure, table, ul, ol").forEach((el) => {
+  if (prose && prose.talk) prose.querySelectorAll("h2, h3, .figure, table, ul, ol, pre").forEach((el) => {
     if (/^H/.test(el.tagName)) { const k = el.id.replace(/^h-/, ""); seen[k] = (seen[k] || 0) + 1; key = k + (seen[k] > 1 ? "~" + seen[k] : ""); n = {}; return; }
-    if (el.parentElement.closest("li, table, .toc") || (el.matches(".figure") && !el.querySelector(".mermaid"))) return;
-    const type = el.tagName === "TABLE" ? "tab" : el.tagName === "DIV" ? "fig" : "list";
+    if (el.parentElement.closest("li, table, .toc") || (el.matches(".figure") && !el.querySelector(".mermaid")) || (el.matches("pre") && !isDrawing(el))) return;
+    const type = el.tagName === "TABLE" ? "tab" : el.tagName === "DIV" ? "fig" : el.tagName === "PRE" ? "draw" : "list";
     n[type] = (n[type] || 0) + 1;
     const t = prose.talk[`${type}:${key}:${n[type]}`], one = type === "list" ? el.querySelector("li") : type === "tab" ? el.querySelector("tbody td") : null;
     // The page was changed after the text was written: better no explanation than a wrong one
-    if (t && (!one || letters(one.textContent) === t.t)) map.set(el, { ...t, type });
+    if (t && (!one || letters(one.textContent) === t.t)) map.set(el, { ...t, type: type === "draw" ? "fig" : type });
   });
   return map;
 };
@@ -125,7 +130,7 @@ const chat = (el, nth) => {
   return out;
 };
 export const build = (pane) => {
-  const items = [], T = teacher(); let section = "", nList = 0, nChat = 0; lastOf.w = lastOf.m = null;
+  const items = [], T = teacher(), W = keywords(pane, talk); let section = "", nList = 0, nChat = 0; lastOf.w = lastOf.m = null;
   const add = (el, gap, { before = "", from = null, as = null, brk = false } = {}) => {
     const text = (from || nodesOf(el)).map((n) => n.data).join("");
     const off = from && from.length ? nodesOf(el).slice(0, nodesOf(el).indexOf(from[0])).reduce((a, n) => a + n.data.length, 0) : 0;
@@ -137,7 +142,11 @@ export const build = (pane) => {
       if (!i && before) x.say = join(before, x.say);
       if (i === parts.length - 1 && !/[.!?:]["”')]*$/.test(x.say)) x.say = x.say.replace(/[,;]$/, "") + ".";
       items.push({ ...x, el, gap: i === parts.length - 1 ? gap : 0.18 });
+      if (x.who) return;
+      W.seek(text.slice(x.s - off, x.e - off), el, x.s);
+      if (/[.!?:]["”')]*$/.test(x.say) || i === parts.length - 1) W.tell(items);
     });
+    W.drop();
   };
   // What a person says before each point of a list. Every second short list, or it gets tiring
   const lead = (li) => {
@@ -186,6 +195,11 @@ export const build = (pane) => {
     if (t === "PRE") {
       const c = chat(el, nChat); if (c) { nChat++; return void items.push(...c); }
     }
+    if (t === "PRE" && isDrawing(el)) {
+      const b = blk.get(el); before(el, b);
+      items.push({ el, say: T.picture(), gap: 1.6, solo: true, plain: !!b });
+      return after(el, b);
+    }
     if (t === "PRE") return void items.push({ el, say: T.code(), gap: 1.2, solo: true });
     if (t === "FIGURE" || el.matches(".figure")) {
       const b = blk.get(el);
@@ -225,7 +239,8 @@ export const build = (pane) => {
         // "Producer. That's the app that sends the message."
         const def = words && line.length === 2 ? line[1][1] : "", whole = /^(an?|the) [\w-]+ (is|are|was|depends?|happens?|means?|does|doesn't|do|don't|can|can't|has|have|must|keeps?)(?=\s)/i.test(def);
         const say = def ? `${line[0][1]}. ${whole ? def : `${/^(an?|the)\b/i.test(def) ? "That's" : "That means"} ${join(" ", def).trim()}`}${/[.!?]$/.test(def) ? "" : "."}` : line.map(([a, t]) => a + t.replace(/\.$/, "")).join(cells.length > 2 ? ". " : ": ") + ".";
-        if (say.length <= MAX) return void (line.length && items.push({ el: tr, say, gap: 0.5, top: true }));
+        if (cells[0] && /^(word|term|name|keyword)s?$/i.test(heads[0])) W.know(cells[0].textContent);       // this table explains the word itself
+        if (say.length <= MAX) { if (line.length) items.push({ el: tr, say, gap: 0.5, top: true }); if (!words) { W.seek(tr.textContent, tr); W.tell(items); W.drop(); } return; }
         cells.forEach((c, i) => add(c, i === cells.length - 1 ? 0.5 : 0.15, { before: label(i) }));
       }
     }
@@ -250,7 +265,7 @@ export const build = (pane) => {
   else if (teach && parts.length > 2 && items.length) items.push({ el: ld || h1, say: `There are ${parts.length} parts today, so we'll go slowly, one part at a time. If you want to think about something, just pause me.`, gap: 0.8, ex: true, top: true });
   let skip = false;
   [...pane.querySelector(".prose").children].forEach((e) => {
-    if (e.tagName === "H2") { section = e.textContent.trim().toLowerCase(); skip = /^(sources|references)$/.test(section); if (skip) flush(); }
+    if (e.tagName === "H2") { section = e.textContent.trim().toLowerCase(); W.rest(section); skip = /^(sources|references)$/.test(section); if (skip) flush(); }
     if (e === half) { flush(e); items.push({ el: e, say: "We're about halfway through now. If you're tired, take a short break here. Ready? Then let's go on.", gap: 0.8, ex: true, brk: true }); }
     if (!skip) walk(e);
   });

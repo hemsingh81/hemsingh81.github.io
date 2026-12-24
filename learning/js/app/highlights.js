@@ -129,10 +129,11 @@ const explainLayer = async (x, prose) => {
   if (window.LabReader) LabReader.greet();
   if (!window.LabReader || x.slug.startsWith("cv-")) return;
   const get = (f) => fetch(`explain/${f}.json?v=${V}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [why, talk, who] = await Promise.all([get(x.slug), get(x.slug + ".blocks"), castMap = castMap || get("cast")]);
+  const [why, talk, who, common, own] = await Promise.all([get(x.slug), get(x.slug + ".blocks"), castMap = castMap || get("cast"), get("keywords/common"), get("keywords/" + x.slug.split("-")[0])]);
   LabReader.setCast(who);
   if (!(why || talk) || !prose.isConnected) return;
   prose.why = why; prose.talk = talk;
+  const all_ = { ...common, ...own }; prose.words = Object.keys(all_).length ? all_ : null;
   // The recap of the whole chapter is only spoken: the page shows a button for it, not the text
   const recap = why && why["recap:page"], done = prose.parentElement.querySelector(".done-box");
   if (recap && done) {

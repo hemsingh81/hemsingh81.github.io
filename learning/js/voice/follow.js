@@ -1,32 +1,115 @@
 /* The sentence being read is highlighted and kept in view */
 import { shared } from "lab/voice-state";
 import { detail } from "lab/voice-settings";
-import { explains, rangeOf } from "lab/page-script";
+import { explains, rangeOf, isDrawing } from "lab/page-script";
 import { player, pane, movie } from "lab/player";
 
 /* ---------- 3. Highlight and keep it in view ---------- */
 let lit = null; shared.hold = 0;                         // hold: you scrolled, so leave the page alone until then
 ["wheel", "touchmove"].forEach((ev) => detail.addEventListener(ev, () => { shared.hold = Date.now() + 5000; }, { passive: true }));
-export const unlight = () => { if (window.CSS && CSS.highlights) CSS.highlights.delete("reading"); if (lit) lit.classList.remove("reading-now", "explaining"); lit = null; detail.querySelectorAll(".pointed").forEach((x) => x.classList.remove("pointed")); };
-// Point at the parts of a diagram that the sentence names, like a teacher at the board
-const words = (t) => t.toLowerCase().match(/[a-z0-9]{3,}/g) || [];
-const point = (el, raw) => {
-  const said = words(raw), has = (w) => said.some((x) => x === w || (w.length > 4 && x.slice(0, 5) === w.slice(0, 5)));
-  el.querySelectorAll("svg .node, svg text.actor, svg .entityBox, svg .messageText, svg .edgeLabel, svg .mindmap-node, svg .taskText, svg .taskTextOutsideRight, svg .data-point").forEach((n) => {
-    const own = n.querySelector(".nodeLabel") || n.querySelector(".label") || n, w = words((own.innerText || own.textContent).split("\n").filter((x) => x.trim())[0] || "").slice(0, 4);
-    if (w.length && w.every(has)) n.classList.add("pointed");
+export const unlight = () => {
+  if (window.CSS && CSS.highlights) ["reading", "part", "part-now"].forEach((n) => CSS.highlights.delete(n));
+  if (lit) lit.classList.remove("reading-now", "explaining"); lit = null; clearTimeout(tour); clearTimeout(later); clearTimeout(again);
+  detail.querySelectorAll(".pointed").forEach((x) => x.classList.remove("pointed", "now"));
+};
+/* Point at the parts that the sentence names, like a teacher at the board. A part is a box of a diagram, a label in a
+   drawing made of text, or a bold word, a code word or a first cell in the topic that is explained */
+let tour = 0, later = 0, again = 0, host = null, opened = null;             // tour: the walk from part to part. host: the block where the last part was
+const DULL = /^(yes|no|example|examples|step|own|same|of|to|in|on|at|is|it|by|or|an|as|be|if|no|we|up|do|go|me|my|us|so|a|the|and|for|with|from|one|two|all|any|its|not|are|has|into|each|every|azure|service|services)$/;
+const WORD = /[a-z0-9]+(?:-[a-z0-9]+)*/g;               // web-bff is one word
+const words = (t) => (t.toLowerCase().match(WORD) || []).filter((x) => x.length > 1);
+const stem = (x) => (/-|\d/.test(x) || x.length < 5 ? x : x.replace(/ies$/, "y").replace(/(ing|ed|es|s|e)$/, "")), alike = (x, w) => stem(x) === stem(w);       // message, messages
+// Where in the sentence is this label said? -1: it is not
+const saidAt = (label, raw, said) => {
+  const low = raw.toLowerCase(); let best = -1;
+  const hit = (k) => { if (k >= 0 && (best < 0 || k < best)) best = k; };
+  label.split("\n").map((l) => l.trim()).filter(Boolean).forEach((line, n) => {
+    (line.toLowerCase().match(/[a-z0-9]+(?:[-.][a-z0-9]+)+/g) || []).forEach((id) => hit(low.indexOf(id)));   // names like web-bff
+    if (n > 1) return;
+    const w = words(line).filter((x) => !DULL.test(x)).slice(0, 4);
+    if (!w.length || (n && w.length < 2)) return;
+    const at = w.map((x) => said.find((y) => alike(y.w, x)));
+    if (at.every(Boolean)) hit(Math.min(...at.map((y) => y.at)));
   });
-  const box = el.querySelector(".mermaid.wide"), first = box && box.querySelector(".pointed");   // a wide drawing: bring that part into view
-  if (first) { const r = first.getBoundingClientRect(), b = box.getBoundingClientRect(); if (r.left < b.left || r.right > b.right) box.scrollBy({ left: r.left + r.width / 2 - b.left - b.width / 2, behavior: "smooth" }); }
+  return best;
+};
+const NODES = "svg .node, svg text.actor, svg .entityBox, svg .messageText, svg .edgeLabel, svg .mindmap-node, svg .taskText, svg .taskTextOutsideRight, svg .data-point, svg .cluster-label";
+const rangeIn = (nodes, a, b) => {
+  const r = document.createRange(); let at = 0, open = false;
+  for (const n of nodes) { const len = n.data.length; if (!open && a < at + len) { r.setStart(n, a - at); open = true; } if (open && b <= at + len) { r.setEnd(n, b - at); return r; } at += len; }
+  return null;
+};
+// The labels in a drawing made of text: pieces between lines, arrows and wide gaps
+const drawn = (pre) => {
+  const w = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT), nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  const text = nodes.map((n) => n.data).join(""), out = [];
+  for (const m of text.matchAll(/[A-Za-z][\w.'&/-]*(?: [\w.'&+/-]*[\w])*/g)) if (m[0].length > 3 || /[A-Z]{2}/.test(m[0])) out.push({ label: m[0], range: rangeIn(nodes, m.index, m.index + m[0].length) });
+  return out.filter((x) => x.range);
+};
+const scope = (it) => {
+  if (it.area !== "topic") return [it.el];
+  const out = [], to = topicEnd(it.el); for (let e = it.el.nextElementSibling; e && e !== to; e = e.nextElementSibling) if (e.getClientRects().length) out.push(e);
+  return out;
+};
+const find = (it) => {
+  const raw = it.raw || it.say, said = [...raw.toLowerCase().matchAll(WORD)].map((m) => ({ w: m[0], at: m.index })), hosts = [];
+  const add = (el, list, more) => { const hits = list.map((x) => ({ ...x, at: saidAt(x.label, raw, said) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at); if (hits.length) hosts.push({ el, hits, w: hits.length + more + (el === host ? 1.5 : 0) }); };
+  scope(it).forEach((e) => {
+    [...(e.matches(".figure") ? [e] : []), ...e.querySelectorAll(".figure")].forEach((f) => add(f, [...f.querySelectorAll(NODES)].map((n) => ({ el: n, label: ((n.querySelector(".nodeLabel") || n.querySelector(".label") || n).innerText || n.textContent) })), 1));
+    [...(e.matches("pre") ? [e] : []), ...e.querySelectorAll("pre")].filter(isDrawing).forEach((p) => add(p, drawn(p), 1));
+    [...(e.matches("p") ? [e] : []), ...e.querySelectorAll("p, li, tr")].forEach((p) => {
+      if (p.matches("li, tr") && p.querySelector("li, tr")) return;
+      add(p, [...p.querySelectorAll("strong, code, td:first-child")].filter((x) => { const s = x.textContent.trim(); return s.length < 60 && !/[:.]$/.test(s) && (/\s|-|[a-z][A-Z]|[A-Z]{2}/.test(s) || s.length > 7); }).map((x) => { const range = document.createRange(); range.selectNodeContents(x); return { range, label: x.textContent.replace(/\n/g, " ") }; }), 0);
+    });
+  });
+  return hosts.sort((a, b) => b.w - a.w)[0] || null;
+};
+// The part of the window where the page can be read: under the bar of the topics, above the player
+const zone = () => {
+  const box = detail.getBoundingClientRect(), pl = player.getBoundingClientRect(), mid = box.top + box.height * 0.45;
+  return { top: box.top + (pane.classList.contains("has-sbar") ? 104 : 34), bottom: Math.min(box.bottom, pl.height && pl.top > mid && pl.left < box.right ? pl.top : Infinity) - 14 };
+};
+// Bring it into view, and only when it's not there already. Something taller than the window: from its top, or stay when it fills the window
+// box: tells where it is now. A drawing that appears on the way can stop the scrolling, so look again a second later
+const bring = (box, always, tries = 2) => {
+  clearTimeout(again); const r = box();
+  if (Date.now() < shared.hold || !r.height) return;
+  const z = zone(), h = z.bottom - z.top, seen = Math.min(r.bottom, z.bottom) - Math.max(r.top, z.top);
+  if (r.top >= z.top && r.bottom <= z.bottom) return;
+  if (r.height > h && !always && seen > h * 0.5) return;
+  detail.scrollBy({ top: r.height > h ? r.top - z.top : r.top - z.top - (h - r.height) * 0.4, behavior: calm() });
+  if (tries) again = setTimeout(() => bring(box, always, tries - 1), 1000);
+};
+const show = (hit) => {
+  const r = (hit.el || hit.range).getBoundingClientRect(), wide = hit.el && hit.el.closest(".mermaid.wide");
+  detail.querySelectorAll(".pointed.now").forEach((x) => x.classList.remove("now"));
+  if (hit.el) hit.el.classList.add("now"); else if (window.CSS && CSS.highlights) CSS.highlights.set("part-now", new Highlight(hit.range));
+  if (wide) { const b = wide.getBoundingClientRect(); if (r.left < b.left || r.right > b.right) wide.scrollBy({ left: r.left + r.width / 2 - b.left - b.width / 2, behavior: calm() }); }     // a wide drawing: bring that part into view
+  const z = zone(), h = host;
+  bring(() => (h.getBoundingClientRect().height <= z.bottom - z.top ? h : hit.el || hit.range).getBoundingClientRect());       // the whole picture when it fits, or else the part
+};
+// True when something was found to point at. The pointer goes from part to part while the sentence is spoken
+const point = (it) => {
+  const h = find(it); if (!h) return false;
+  host = h.el; const hits = h.hits.some((x) => x.el && x.el.matches(".messageText, .edgeLabel")) ? h.hits.filter((x) => !x.el.matches("text.actor")) : h.hits;
+  hits.forEach((x) => x.el && x.el.classList.add("pointed"));
+  const ranges = hits.filter((x) => x.range).map((x) => x.range); if (ranges.length && window.CSS && CSS.highlights) CSS.highlights.set("part", new Highlight(...ranges));
+  const len = (it.raw || it.say).length, secs = shared.secs ? shared.secs(it) : 0, t0 = performance.now(); let k = 0;
+  const step = () => { show(hits[k]); if (++k < hits.length) tour = setTimeout(wait, Math.max(350, hits[k].at / len * secs * 1000 - (performance.now() - t0))); };
+  const wait = () => { if (shared.playing && !shared.playing()) return; step(); };
+  step(); return true;
 };
 // While something is explained, its whole background has a soft colour: a topic from its heading to the next topic
 const tint = document.createElement("div"); tint.className = "why-area"; tint.setAttribute("aria-hidden", "true");
 let area = null; shared.moved = null;                    // moved: the explanation that the page has gone to already
+const topicEnd = (el) => {
+  const prose = el.closest(".prose"), why = explains(pane), hs = [...prose.querySelectorAll("h2, h3")], n = +el.tagName[1];
+  return hs.slice(hs.indexOf(el) + 1).find((h) => +h.tagName[1] <= n || why.has(h)) || prose.querySelector(":scope > .done-box");
+};
 const areaRect = (it) => {
   const r = document.createRange(), prose = it.el.closest(".prose"); r.selectNode(it.el);
   if (it.area === "topic" && prose) {
-    const why = explains(pane), hs = [...prose.querySelectorAll("h2, h3")], n = +it.el.tagName[1];
-    const to = hs.slice(hs.indexOf(it.el) + 1).find((h) => +h.tagName[1] <= n || why.has(h)) || prose.querySelector(":scope > .done-box");
+    const to = topicEnd(it.el);
     if (to) r.setEndBefore(to); else r.setEndAfter(prose.lastElementChild);
   }
   return r.getBoundingClientRect();
@@ -54,9 +137,17 @@ export const light = (it) => {
   if (!it.ex && (it.s != null || it.el.tagName === "TR") && window.CSS && CSS.highlights) CSS.highlights.set("reading", new Highlight(r));
   else { lit = it.el; if (!it.area) lit.classList.add("reading-now"); }
   if (it.ex) lit.classList.add("explaining");
-  if (it.fig) point(it.el, it.raw || "");
   shade(it.area ? it : null);
+  if (it.kw) { if (it.s != null && window.CSS && CSS.highlights) CSS.highlights.set("part-now", new Highlight(r)); lit.classList.remove("explaining"); return bring(() => r.getBoundingClientRect()); }
   if (!it.move) shared.moved = null;
+  if (it.ex && it.area && !it.pre) {
+    if (point(it)) { shared.moved = it.move ? it.el : null; return; }
+    if (it.fig || it.el.matches("pre")) {                 // nothing to point at: the picture stays on the screen
+      bring(() => it.el.getBoundingClientRect(), opened !== it.el); opened = it.el;
+      later = setTimeout(() => { if (!point(it)) bring(() => it.el.getBoundingClientRect()); }, 1100); return;      // it may have been drawn only now
+    }
+  }
+  if (it.solo && it.el.matches(".figure, pre")) return bring(() => r.getBoundingClientRect());
   if ((it.ex && !it.see && !it.move) || Date.now() < shared.hold) return;
   const b = r.getBoundingClientRect(), box = detail.getBoundingClientRect();
   if (it.move) {

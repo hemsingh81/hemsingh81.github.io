@@ -1,0 +1,14 @@
+{
+"booking-api": "Booking-api is the service that holds seats and saves orders. It is the careful one, because two fans must never get the same seat.",
+"catalogue-api": "Catalogue-api is the service that shows the events: names, dates, places and prices. Very many people read it, and only a few change it.",
+"MelaPass": "MelaPass is the invented ticket shop of this track. It sells tickets for concerts and festivals. Its hard moment is a drop, when thousands of fans want the same seats in the same minute.",
+"mobile-bff": "Mobile-bff does the same job for the phone app. A phone has a small screen and often a weak network. So this server sends less data in one answer.",
+"notify-worker": "Notify-worker sends the emails and other notes to the fans. It works in the background, so a slow email never stops a booking.",
+"OrderPlaced": "OrderPlaced is the name of an event. It tells the other services that a fan has a new order. Each of them then does its own job, like the ticket or the email.",
+"payments-api": "Payments-api is the service that talks to the card payment partner. It stands alone, so a slow partner can't slow down the rest.",
+"seat-events": "Seat-events is the list of everything that happened to the seats: held, released or sold. Nothing in it is changed later. So the team can always see what happened to a seat.",
+"SeatHeld": "SeatHeld is an event that says this seat is kept for one fan for a short time. Nobody else can take it while the fan pays.",
+"tickets-worker": "Tickets-worker is a program in the background. It takes a message about a new order and gets the ticket ready. The fan doesn't have to wait for it.",
+"waiting-room": "The waiting-room is a queue for the fans during a drop. Everybody gets a place in the line, and a few people at a time may go on to book.",
+"web-bff": "Web-bff is the small server that works only for the MelaPass website. BFF stands for backend for frontend. It asks the other services, and sends the website one answer that fits its pages."
+}

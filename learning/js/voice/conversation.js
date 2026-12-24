@@ -5,7 +5,7 @@ import { cfg } from "lab/voice-settings";
 
 export const ROLES = { T: "Teacher", E: "Explainer", S: "Student" };
 export const roleOf = (it) => (it.who ? "" : it.role || (it.ex ? "E" : "T"));
-export const withStudent = () => cfg.talk !== false && cfg.ex !== false;
+export const withStudent = () => cfg.talk !== false;
 
 const turns = (list) => { let k = 0; return () => list[k++ % list.length]; };
 const ASK = {
@@ -47,7 +47,7 @@ export const student = () => {
       const hit = withStudent() && own.find(([re]) => re.test(el.textContent.trim())); if (!hit) return;
       let far = 0; for (let k = items.length - 1; k >= 0 && far < 7 && items[k].role !== "S"; k--) far++;
       if (far < 7 || last === hit) return; last = hit;
-      items.push({ el, say: hit[1](), gap: 0.3, ex: true, top: true, brk: true, role: "S" });
+      items.push({ el, say: hit[1](), gap: 0.3, ex: true, top: true, brk: true, role: "S", st: true });
     },
     // Before a diagram, and before every second table
     block(el, type, more) { return withStudent() && (type === "fig" || (type === "tab" && block++ % 2 === 0)) ? [line(el, type, more)] : []; },
@@ -55,7 +55,7 @@ export const student = () => {
     chat(el, text, talk, more) {
       if (!withStudent()) return [];
       return text.split("\n").flatMap((l, k, all) => {
-        const role = l[0], list = talk(el, l.slice(3), { gap: k === all.length - 1 ? 0.9 : 0.35, think: 0.5, ...more, move: false, role });
+        const role = l[0], list = talk(el, l.slice(3), { gap: k === all.length - 1 ? 0.9 : 0.35, think: 0.5, ...more, move: false, role, st: true });
         if (list.length) list[0].brk = true;
         return list;
       });
@@ -68,5 +68,5 @@ export const opening = (el, st) => {
   const t = { el, gap: 0.5, top: true, brk: true }, here = `This is lesson ${st.k + 1} of ${st.n}${st.k === st.n - 1 ? ", the last one" : ""}. `;
   if (!st.k) return [];
   if (!withStudent()) return [{ ...t, say: here + `Today: ${spoken(st.name)}.` }];
-  return [{ ...t, say: here }, { ...t, say: `Last time we had: ${spoken(st.before)}. What comes now?`, ex: true, role: "S" }];          // the first heading of the lesson is the answer
+  return [{ ...t, say: here }, { ...t, say: `Last time we had: ${spoken(st.before)}. What comes now?`, ex: true, role: "S", st: true }];          // the first heading of the lesson is the answer
 };

@@ -18,6 +18,7 @@ export let items = [], pane = null, i = 0, state = "stop";   // stop | play | pa
 let mode = "device", token = 0, gapT = 0;
 let worker = null, ready = false, loading = false, gen = 0, busy = false;
 const made = new Map();                          // group number -> { url, t: when each of its sentences starts }
+shared.playing = () => state === "play"; shared.secs = (it) => size(it.say) / pace / cfg.speed;
 const forget = () => { made.forEach((m) => URL.revokeObjectURL(m.url)); made.clear(); gen++; busy = false; };
 // Sentences are spoken in groups of about a paragraph, so the voice flows from one to the next
 // instead of starting again each time. The model sounds best at this length
@@ -281,7 +282,7 @@ export let solo = false, startEx = null, movie = null, startFilm = null, fresh =
 const load = (p) => {
   if (movie) { const m = movie; movie = null; m.closed(); }
   quiet(); forget(); shade(null); shared.moved = null; pane = p; solo = fresh = false; state = "stop"; i = 0;
-  items = build(p).filter((x) => (cfg.ex !== false ? !x.plain : !x.ex)); regroup();
+  items = build(p).filter((x) => (x.kw ? cfg.key !== false : x.st || (cfg.ex !== false ? !x.plain : !x.ex))); regroup();
 };
 // Explanations were switched on or off (or have just arrived): keep the place
 const sync = () => {
@@ -377,7 +378,7 @@ const ICO = { play: S('<path d="M7 4.5v15l13-7.5z"/>'), pause: S('<path d="M6 4.
 const box = player;
 box.className = "player"; box.hidden = true; box.setAttribute("aria-label", "Listen to this chapter");
 box.innerHTML = `
-  <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-who" hidden>${Object.entries(ROLES).map(([k, n]) => `<b data-r="${k}">${n}</b>`).join("")}</span><span class="pl-msg" role="status"></span><span class="pl-seg" role="group" aria-label="Where the player sits"><button type="button" data-p="float" title="Float: drag it anywhere">Float</button><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">📌 Pin</button></span><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
+  <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-who" hidden>${Object.entries(ROLES).map(([k, n]) => `<b data-r="${k}">${n}</b>`).join("")}</span><span class="pl-msg" role="status"></span><span class="pl-awake" hidden></span><span class="pl-seg" role="group" aria-label="Where the player sits"><button type="button" data-p="float" title="Float: drag it anywhere">Float</button><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">📌 Pin</button></span><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
   <div class="pl-seek"><span class="pl-now" title="Time done">0:00</span><span class="pl-line"><i class="pl-marks" aria-hidden="true"></i><input type="range" min="0" max="1" value="0" step="1" aria-label="Place in this chapter"></span><button type="button" data-p="left" class="pl-left"></button></div>
   <div class="pl-get" hidden><p><b>The voices sound like real people.</b> They are a free, one-time download of 326 MB and stay on this computer.</p>
     <div><button type="button" data-p="get" class="pl-pri">Get the voices</button><button type="button" data-p="later">Not now</button></div></div>
@@ -388,7 +389,7 @@ box.innerHTML = `
     <button type="button" data-p="fwd" aria-label="Forward 10 seconds" title="Forward 10 seconds">${ICO.fwd}</button>
     <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button>
     <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button></div>
-    <div class="pl-opts"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><select data-s="voice" aria-label="Voice"></select><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices and tone">🎭<span> Voices</span></button></div></div>`;
+    <div class="pl-opts"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><select data-s="voice" aria-label="Voice"></select><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="key" aria-label="Explain the keywords">🔑<span> Keywords</span></button><button type="button" data-p="talk" aria-label="A student asks questions">🙋<span> Student</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices and tone">🎭<span> Voices</span></button></div></div>`;
 document.body.append(box);
 const panel = document.createElement("div");
 panel.className = "pl-cast"; panel.id = "pl-cast"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Voices and tone");
@@ -396,7 +397,6 @@ panel.innerHTML = `<p><b>Voices and tone</b><button type="button" data-c="close"
   <label>Teacher, reads <select data-c="read"></select></label>
   <label>Explainer <select data-c="teach"></select></label>
   <label>Student, asks <select data-c="student"></select></label>
-  <label class="on"><input type="checkbox" data-c="talk"> A student asks questions while we learn</label>
   <label class="on"><input type="checkbox" data-c="people"> People in the stories have their own voices</label>
   <label class="on"><input type="checkbox" data-c="tone"> The tone changes with the topic</label>
   <label class="on"><input type="checkbox" data-c="live"> Livelier and a little faster, to keep you awake</label>
@@ -425,7 +425,19 @@ const times = () => {
 };
 const marks = () => { $(".pl-marks").innerHTML = parts.map((q) => `<b style="left:${(at[q.k] / total()) * 100}%"></b>`).join(""); times(); };
 const partName = (k) => { const n = partAt(k); return n < 0 ? "" : " · " + parts[n].name; };
-setInterval(() => { if (state === "play" && !box.hidden) times(); }, 500);
+setInterval(() => { if (state === "play" && !box.hidden) { times(); stayAwake(); } }, 500);
+// While something plays, the screen stays on, so the laptop doesn't go to sleep. The browser lets go of it when the tab is hidden
+let lock = null, asking = false, refused = false;
+const stayAwake = () => {
+  const on = state === "play" && !document.hidden, sign = $(".pl-awake");
+  if (!on) { refused = false; if (lock) { const l = lock; lock = null; l.release().catch(() => {}); } }
+  else if (!navigator.wakeLock) refused = true;
+  else if (!lock && !asking && !refused) {
+    asking = true;
+    navigator.wakeLock.request("screen").then((l) => { asking = false; if (state !== "play") return l.release(); lock = l; l.addEventListener("release", () => { if (lock === l) lock = null; }); stayAwake(); }).catch(() => { asking = false; refused = true; stayAwake(); });
+  }
+  sign.hidden = !on || !(lock || refused); sign.textContent = refused ? "🌙 Screen may sleep" : "☀️"; sign.title = refused ? "This browser can't keep the screen on. Is the battery low? You can also raise the sleep time of your computer" : "The screen stays on while this plays";
+};
 const draw = () => {
   const on = state === "play", waiting = on && mode === "natural" && !here();
   const b = $('[data-p="play"]'), want = on ? "pause" : "play";
@@ -433,6 +445,9 @@ const draw = () => {
   const asking = unasked() && wanted;
   const ex = $('[data-p="ex"]'), pr = detail.querySelector(".prose"), some = !!(pr && (pr.why || pr.talk));
   ex.disabled = !some || !!movie; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
+  const key = $('[data-p="key"]'), stud = $('[data-p="talk"]'), known = !!(pr && pr.words), chats = !!(pr && pr.why);
+  key.disabled = !known || !!movie; key.setAttribute("aria-pressed", known && cfg.key !== false); key.title = known ? "Explain names like Azure Front Door, where they come up first" : "This page has no keywords yet";
+  stud.disabled = !chats || !!movie; stud.setAttribute("aria-pressed", chats && cfg.talk !== false); stud.title = chats ? "A student asks questions while we learn" : "The student is not on this page";
   ex.title = some ? "Explain each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
   $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
   ["stop", "back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
@@ -442,6 +457,7 @@ const draw = () => {
   // Who is speaking: the three people of the lesson, the one who speaks is lit
   const it = items[i], cast = $(".pl-who"), role = it && state !== "stop" && !movie && !note ? roleOf(it) : "";
   cast.hidden = !role; cast.querySelectorAll("b").forEach((b) => { b.classList.toggle("on", b.dataset.r === role); b.hidden = b.dataset.r === "S" && cfg.talk === false; });
+  stayAwake();
   if (marksOf !== at) { marksOf = at; marks(); } else times();
   document.querySelectorAll(".listen-btn").forEach((l) => l.classList.toggle("on", on && !movie));
   if (movie) movie.state(on && !waiting ? "play" : state);
@@ -453,7 +469,7 @@ const fillVoices = () => {
   sel.hidden = read.parentElement.hidden = teach.parentElement.hidden = stud.parentElement.hidden = !canNatural; box.classList.toggle("one-voice", !canNatural);
   sel.innerHTML = read.innerHTML = opts; sel.value = read.value = cfg.voice;
   teach.innerHTML = `<option value="">Chosen for you</option><option value="same">The same voice</option>${opts}`; teach.value = cfg.teach || "";
-  stud.innerHTML = `<option value="">Chosen for you</option>${opts}<option value="am_puck">Puck · young man, US</option>`; stud.value = cfg.student || ""; panel.querySelector('[data-c="talk"]').checked = cfg.talk !== false;
+  stud.innerHTML = `<option value="">Chosen for you</option>${opts}<option value="am_puck">Puck · young man, US</option>`; stud.value = cfg.student || "";
   panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false; panel.querySelector('[data-c="live"]').checked = cfg.live !== false;
 };
 // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
@@ -549,7 +565,7 @@ panel.addEventListener("change", (e) => {
   const c = e.target.dataset.c, v = e.target.value;
   if (c === "read") return pick(v), fillVoices();
   if (c === "teach" || c === "student") cfg[c] = v; else cfg[c] = e.target.checked;
-  if ((c === "people" || c === "talk") && pane && !solo) { save(); return sync(); }
+  if (c === "people" && pane && !solo) { save(); return sync(); }
   again();
 });
 document.addEventListener("pointerdown", (e) => { if (!panel.hidden && !e.target.closest(".pl-cast, .player")) showCast(false); });
@@ -568,6 +584,7 @@ box.addEventListener("click", (e) => {
   else if (p === "left") { cfg.total = !cfg.total; save(); times(); }
   else if (p === "close") { cfg.shut = true; save(); close(); }
   else if (p === "ex") { cfg.ex = cfg.ex === false; save(); sync(); }
+  else if (p === "key" || p === "talk") { cfg[p] = cfg[p] === false; save(); sync(); }
   else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); }
   else if (p === "speed") showSpeed(gauge.hidden);
   else if (p === "later") { wanted = false; close(); }
