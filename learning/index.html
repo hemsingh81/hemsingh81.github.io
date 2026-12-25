@@ -6,144 +6,34 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Learning Lab | Hem Singh</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b1020'/><text x='32' y='43' font-family='Arial' font-weight='700' font-size='30' text-anchor='middle' fill='%23a78bfa'>HS</text></svg>" />
+  <!-- The text of the chapter in the address and the scripts are asked for first, before the styles -->
+  <script>(function (s) { if (/^[a-z0-9]+-[a-z0-9-]+$/.test(s) && !/^(cv|h)-/.test(s)) { var r = fetch("notes/" + s + ".md", { cache: "no-cache" }); r.catch(function () {}); window.firstNote = { md: s, res: r }; } })(location.hash.slice(1).split("/")[0]);</script>
+  <link rel="preload" as="script" href="js/first.js?v=20261402a" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css" integrity="sha384-wH75j6z1lH97ZOpMOInqhgKzFkAInZPPSPlZpYKYTOqsaizPvhQZmAtLcPKXpLyH" crossorigin="anonymous" />
   <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t||"light";}catch(e){}</script>
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261401a" />
-  <link rel="stylesheet" href="css/theme.css?v=20261401a" />
-  <link rel="stylesheet" href="css/layout.css?v=20261401a" />
-  <link rel="stylesheet" href="css/reading.css?v=20261401a" />
-  <link rel="stylesheet" href="css/layout-narrow.css?v=20261401a" />
-  <link rel="stylesheet" href="css/diagrams.css?v=20261401a" />
-  <link rel="stylesheet" href="css/search.css?v=20261401a" />
-  <link rel="stylesheet" href="css/home.css?v=20261401a" />
-  <link rel="stylesheet" href="css/highlights.css?v=20261401a" />
-  <link rel="stylesheet" href="css/boxes.css?v=20261401a" />
-  <link rel="stylesheet" href="css/progress.css?v=20261401a" />
-  <link rel="stylesheet" href="css/player.css?v=20261401a" />
-  <link rel="stylesheet" href="css/story.css?v=20261401a" />
-  <link rel="stylesheet" href="css/practise-today.css?v=20261401a" />
-  <link rel="stylesheet" href="css/film.css?v=20261401a" />
-  <link rel="stylesheet" href="css/interviews-labs.css?v=20261401a" />
-  <link rel="stylesheet" href="css/lessons.css?v=20261401a" />
-  <link rel="stylesheet" href="css/wide.css?v=20261401a" />
-  <link rel="stylesheet" href="css/colours.css?v=20261401a" />
-  <!-- Names of the script files ("lab/<name>"). tools/build-imports.py writes this list -->
-  <script type="importmap">
-  { "imports": {
-    "lab/courses": "./js/data/courses.js?v=20261401a",
-    "lab/films-list": "./js/data/films-list.js?v=20261401a",
-    "lab/shot-names": "./js/data/shot-names.js?v=20261401a",
-    "lab/azure-icons": "./js/app/azure-icons.js?v=20261401a",
-    "lab/callouts": "./js/app/callouts.js?v=20261401a",
-    "lab/chapter": "./js/app/chapter.js?v=20261401a",
-    "lab/code-walk": "./js/app/code-walk.js?v=20261401a",
-    "lab/core": "./js/app/core.js?v=20261401a",
-    "lab/drawing-move": "./js/app/drawing-move.js?v=20261401a",
-    "lab/drawing-parse": "./js/app/drawing-parse.js?v=20261401a",
-    "lab/extras": "./js/app/extras.js?v=20261401a",
-    "lab/highlights": "./js/app/highlights.js?v=20261401a",
-    "lab/home": "./js/app/home.js?v=20261401a",
-    "lab/main": "./js/app/main.js?v=20261401a",
-    "lab/my-learning": "./js/app/my-learning.js?v=20261401a",
-    "lab/page-nav": "./js/app/page-nav.js?v=20261401a",
-    "lab/position": "./js/app/position.js?v=20261401a",
-    "lab/practise-today": "./js/app/practise-today.js?v=20261401a",
-    "lab/progress": "./js/app/progress.js?v=20261401a",
-    "lab/real-screens": "./js/app/real-screens.js?v=20261401a",
-    "lab/search-marks": "./js/app/search-marks.js?v=20261401a",
-    "lab/search": "./js/app/search.js?v=20261401a",
-    "lab/see-it": "./js/app/see-it.js?v=20261401a",
-    "lab/shots": "./js/app/shots.js?v=20261401a",
-    "lab/sidebar": "./js/app/sidebar.js?v=20261401a",
-    "lab/stage-3d": "./js/app/stage-3d.js?v=20261401a",
-    "lab/stage": "./js/app/stage.js?v=20261401a",
-    "lab/state": "./js/app/state.js?v=20261401a",
-    "lab/story": "./js/app/story.js?v=20261401a",
-    "lab/tooltip": "./js/app/tooltip.js?v=20261401a",
-    "lab/viewer": "./js/app/viewer.js?v=20261401a",
-    "lab/wide": "./js/app/wide.js?v=20261401a",
-    "lab/breaks": "./js/lessons/breaks.js?v=20261401a",
-    "lab/lesson-cut": "./js/lessons/lesson-cut.js?v=20261401a",
-    "lab/lesson-page": "./js/lessons/lesson-page.js?v=20261401a",
-    "lab/lesson-question": "./js/lessons/lesson-question.js?v=20261401a",
-    "lab/ask-find": "./js/voice/ask-find.js?v=20261401a",
-    "lab/ask-make": "./js/voice/ask-make.js?v=20261401a",
-    "lab/ask-sound": "./js/voice/ask-sound.js?v=20261401a",
-    "lab/ask": "./js/voice/ask.js?v=20261401a",
-    "lab/awake": "./js/voice/awake.js?v=20261401a",
-    "lab/brain": "./js/voice/brain.js?v=20261401a",
-    "lab/commands": "./js/voice/commands.js?v=20261401a",
-    "lab/conversation": "./js/voice/conversation.js?v=20261401a",
-    "lab/follow": "./js/voice/follow.js?v=20261401a",
-    "lab/keywords": "./js/voice/keywords.js?v=20261401a",
-    "lab/listen": "./js/voice/listen.js?v=20261401a",
-    "lab/meaning": "./js/voice/meaning.js?v=20261401a",
-    "lab/mic": "./js/voice/mic.js?v=20261401a",
-    "lab/page-script": "./js/voice/page-script.js?v=20261401a",
-    "lab/player": "./js/voice/player.js?v=20261401a",
-    "lab/sound": "./js/voice/sound.js?v=20261401a",
-    "lab/speech-text": "./js/voice/speech-text.js?v=20261401a",
-    "lab/talks": "./js/voice/talks.js?v=20261401a",
-    "lab/tones": "./js/voice/tones.js?v=20261401a",
-    "lab/voice-actions": "./js/voice/voice-actions.js?v=20261401a",
-    "lab/voice-settings": "./js/voice/voice-settings.js?v=20261401a",
-    "lab/voice-state": "./js/voice/voice-state.js?v=20261401a",
-    "lab/voices": "./js/voice/voices.js?v=20261401a"
-  } }
-  </script>
-  <!-- The text of the chapter in the address comes together with the scripts, not after them -->
-  <script>(function (s) { if (/^[a-z0-9]+-[a-z0-9-]+$/.test(s) && !/^(cv|h)-/.test(s)) { var r = fetch("notes/" + s + ".md", { cache: "no-cache" }); r.catch(function () {}); window.firstNote = { md: s, res: r }; } })(location.hash.slice(1).split("/")[0]);</script>
-  <!-- first files -->
-  <link rel="modulepreload" href="js/app/main.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/state.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/core.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/progress.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/extras.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/sidebar.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/home.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/search.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/search-marks.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/story.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/chapter.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/highlights.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/my-learning.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/practise-today.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/tooltip.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/mic.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/awake.js?v=20261401a" />
-  <link rel="modulepreload" href="js/data/courses.js?v=20261401a" />
-  <link rel="modulepreload" href="js/data/films-list.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/see-it.js?v=20261401a" />
-  <link rel="modulepreload" href="js/lessons/lesson-cut.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/wide.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/code-walk.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/stage.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/viewer.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/shots.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/real-screens.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/azure-icons.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/page-nav.js?v=20261401a" />
-  <link rel="modulepreload" href="js/lessons/lesson-page.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/callouts.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/player.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/voice-settings.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/voice-state.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/page-script.js?v=20261401a" />
-  <link rel="modulepreload" href="js/app/drawing-move.js?v=20261401a" />
-  <link rel="modulepreload" href="js/data/shot-names.js?v=20261401a" />
-  <link rel="modulepreload" href="js/lessons/breaks.js?v=20261401a" />
-  <link rel="modulepreload" href="js/lessons/lesson-question.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/speech-text.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/tones.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/follow.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/voices.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/sound.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/conversation.js?v=20261401a" />
-  <link rel="modulepreload" href="js/voice/keywords.js?v=20261401a" />
-  <!-- /first files -->
+  <link rel="stylesheet" id="first-css" href="css/first.css?v=20261402a" />
+  <!-- One file with the first scripts (js/first.js) and one with the styles; separate files on localhost (?live=1 shows the live way) and if the one file fails. tools/build-imports.py writes both files and labFiles; a new style file goes into labStyles -->
+  <script>(function () {
+    var V = "20261402a", labStyles = ["../assets/css/style.css", "css/theme.css", "css/layout.css", "css/reading.css", "css/layout-narrow.css", "css/diagrams.css", "css/search.css", "css/home.css", "css/highlights.css", "css/boxes.css", "css/progress.css", "css/player.css", "css/story.css", "css/practise-today.css", "css/film.css", "css/interviews-labs.css", "css/lessons.css", "css/wide.css", "css/colours.css"];
+    var labFiles = {"courses":"js/data/courses.js","films-list":"js/data/films-list.js","shot-names":"js/data/shot-names.js","azure-icons":"js/app/azure-icons.js","callouts":"js/app/callouts.js","chapter":"js/app/chapter.js","code-walk":"js/app/code-walk.js","core":"js/app/core.js","drawing-move":"js/app/drawing-move.js","drawing-parse":"js/app/drawing-parse.js","extras":"js/app/extras.js","highlights":"js/app/highlights.js","home":"js/app/home.js","main":"js/app/main.js","my-learning":"js/app/my-learning.js","page-nav":"js/app/page-nav.js","position":"js/app/position.js","practise-today":"js/app/practise-today.js","progress":"js/app/progress.js","real-screens":"js/app/real-screens.js","search-marks":"js/app/search-marks.js","search":"js/app/search.js","see-it":"js/app/see-it.js","shots":"js/app/shots.js","sidebar":"js/app/sidebar.js","stage-3d":"js/app/stage-3d.js","stage":"js/app/stage.js","state":"js/app/state.js","story":"js/app/story.js","tooltip":"js/app/tooltip.js","viewer":"js/app/viewer.js","wide":"js/app/wide.js","breaks":"js/lessons/breaks.js","lesson-cut":"js/lessons/lesson-cut.js","lesson-page":"js/lessons/lesson-page.js","lesson-question":"js/lessons/lesson-question.js","ask-find":"js/voice/ask-find.js","ask-make":"js/voice/ask-make.js","ask-sound":"js/voice/ask-sound.js","ask":"js/voice/ask.js","awake":"js/voice/awake.js","brain":"js/voice/brain.js","commands":"js/voice/commands.js","conversation":"js/voice/conversation.js","follow":"js/voice/follow.js","keywords":"js/voice/keywords.js","listen":"js/voice/listen.js","meaning":"js/voice/meaning.js","mic":"js/voice/mic.js","page-script":"js/voice/page-script.js","player":"js/voice/player.js","sound":"js/voice/sound.js","speech-text":"js/voice/speech-text.js","talks":"js/voice/talks.js","tones":"js/voice/tones.js","voice-actions":"js/voice/voice-actions.js","voice-settings":"js/voice/voice-settings.js","voice-state":"js/voice/voice-state.js","voices":"js/voice/voices.js"};
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]live/.test(location.search), started;
+    if (local) { document.getElementById("first-css").remove(); labStyles.forEach(function (f) { document.write('<link rel="stylesheet" href="' + f + "?v=" + V + '" />'); }); }
+    var add = function (type, text) { var s = document.createElement("script"); s.type = type; s.textContent = text; document.head.append(s); };
+    var start = function (texts) {
+      if (started) return; started = true;
+      var go = function () {
+        var map = {}; for (var n in labFiles) map["lab/" + n] = texts[n] ? URL.createObjectURL(new Blob([texts[n], "\n//# sourceURL=" + labFiles[n]], { type: "text/javascript" })) : new URL(labFiles[n] + "?v=" + V, document.baseURI).href;
+        add("importmap", JSON.stringify({ imports: map })); add("module", 'import "lab/player"; import "lab/main";');
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+    };
+    window.labStart = start;
+    if (local) return start({});
+    var s = document.createElement("script"); s.src = "js/first.js?v=" + V; s.onerror = function () { start({}); }; document.head.append(s);
+  })();</script>
 </head>
 <body class="lab">
   <header class="lab-top">
@@ -155,8 +45,8 @@
       <kbd>/</kbd>
     </div>
     <div class="top-right">
-      <a href="../" class="back" aria-label="Main site"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261401a#arrow-left"/></svg><span>Main site</span></a>
-      <button class="theme-btn" type="button" aria-label="Switch colour theme"><svg width="18" height="18" class="ic ic-moon" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261401a#moon"/></svg><svg width="18" height="18" class="ic ic-sun" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261401a#sun"/></svg></button>
+      <a href="../" class="back" aria-label="Main site"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261402a#arrow-left"/></svg><span>Main site</span></a>
+      <button class="theme-btn" type="button" aria-label="Switch colour theme"><svg width="18" height="18" class="ic ic-moon" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261402a#moon"/></svg><svg width="18" height="18" class="ic ic-sun" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261402a#sun"/></svg></button>
     </div>
   </header>
 
@@ -185,7 +75,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js" integrity="sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp" crossorigin="anonymous"></script>
-  <script src="../assets/js/main.js?v=20261401a"></script>
-  <script type="module">import "lab/player"; import "lab/main";</script>
+  <script src="../assets/js/main.js?v=20261402a"></script>
 </body>
 </html>

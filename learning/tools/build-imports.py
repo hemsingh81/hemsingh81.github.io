@@ -22,16 +22,22 @@ for d in ("data", "app", "lessons", "voice"):
         names[n] = f
 used = {m for f in names.values() for m in re.findall(r'(?:from|import) "lab/([\w-]+)"', open(f).read())}
 if used - set(names): sys.exit(f"imported but missing: {used - set(names)}")
-rows = ",\n".join(f'    "lab/{n}": "./{f}?v={old}a"' for n, f in names.items())
-page = re.sub(r'(<script type="importmap">\n)[\s\S]*?(\n  </script>)', lambda m: m[1] + '  { "imports": {\n' + rows + "\n  } }" + m[2], page)
 # The files the first page needs, so that the browser asks for all of them at once instead of one after the other
 need, todo = [], ["main"]
 while todo:
     n = todo.pop(0)
     if n in need: continue
     need.append(n); todo += re.findall(r'^(?:import|export)[^;]*?"lab/([\w-]+)"', open(names[n]).read(), re.M)
-pre = "\n".join(f'  <link rel="modulepreload" href="{names[n]}?v={old}a" />' for n in need)
-page = re.sub(r"\n  <!-- first files -->[\s\S]*?<!-- /first files -->", "", page).replace("\n</head>", f"\n  <!-- first files -->\n{pre}\n  <!-- /first files -->\n</head>", 1)
+# The live site gets these as one script and one style file: many small files make a first visit slow, because the page waits
+# for the slowest of them. js/first.js holds the text of each script; the small script in index.html turns it into modules again.
+# On this computer (localhost) the page uses the separate files, so a change shows at once.
+alone = [n for n in need if "import.meta" in open(names[n]).read()]      # needs its own address
+first = {n: open(names[n]).read() for n in need if n not in alone}
+open("js/first.js", "w").write("/* Written by tools/build-imports.py, don't edit */\nlabStart(" + json.dumps(first, ensure_ascii=False, separators=(",", ":")).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + ");\n")
+sheets = json.loads(re.search(r"labStyles = (\[.*?\])", page)[1])
+if any(re.search(r"url\((?![\"']?(#|data:|https:))|@import", open(f).read()) for f in sheets): sys.exit("a style file with an own address can't go into css/first.css")
+open("css/first.css", "w").write("/* Written by tools/build-imports.py, don't edit */\n" + "\n".join(open(f).read() for f in sheets))
+page = re.sub(r"labFiles = \{.*?\}", lambda m: "labFiles = " + json.dumps(names, separators=(",", ":")), page)
 print(len(need), "files for the first page")
 open("index.html", "w").write(page.replace(old + "a", new + "a")); open("js/app/core.js", "w").write(core.replace(old + "a", new + "a"))
 print(f"{len(names)} script files, version {new}a")
