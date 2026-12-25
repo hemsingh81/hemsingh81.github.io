@@ -1,4 +1,5 @@
 {
+"Accessibility tree|accessibility tree": "The accessibility tree is a text list of the buttons, fields and labels on a page. Screen readers use it, and agents can read it too.",
 "Agentic AI Foundation": "Agentic AI Foundation is a group under the Linux Foundation that looks after open standards for AI agents, including MCP.",
 "Allowed tools|--allowedTools": "Allowed tools is an option that lists which tools may run without asking. A pipeline uses it to keep the agent narrow.",
 "allowedMcpServers": "AllowedMcpServers is a setting that lists which MCP servers people may use. It works like a guest list.",
@@ -40,6 +41,7 @@
 "Opus": "Opus is one of Claude's larger models. It's used for hard thinking such as planning and design.",
 "opusplan": "Opusplan is a model choice in Claude Code. A stronger model makes the plan, and a faster, cheaper one does the building.",
 "permission mode|Permission mode": "Permission mode is the setting that decides how often Claude Code asks you before it acts. Stricter modes ask more.",
+"Playwright MCP": "Playwright MCP is a tool that lets a coding agent use a real browser. It can open the app, click, and read what a user would see.",
 "pull_request_target": "Pull_request_target is a GitHub Actions trigger that runs with the main repository's rights. It's dangerous if it also runs code from a stranger's copy.",
 "ROI": "ROI means return on investment. It compares what you gain with what you spend.",
 "sandbox|sandboxing": "Sandbox is a closed space where the agent's commands run. It limits which files and network places they can reach.",

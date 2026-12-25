@@ -37,6 +37,7 @@
 "LUMORA": "LUMORA is an invented share in this track. Its price jumps suddenly, and a customer's order to buy at any price gets filled at just the wrong moment.",
 "Margin": "Margin means borrowing from the broker to invest, using what you already hold as security. Losses can grow faster too.",
 "market order|Market order": "Market order means trade now at whatever price is there. It usually happens quickly, but the price can surprise you.",
+"Market surveillance|market surveillance": "Market surveillance looks for cheating in orders and trades after they happened. It keeps every order, also the cancelled ones.",
 "matching engine|Matching engine": "Matching engine is the program that pairs buy orders with sell orders, following strict rules about price and who came first.",
 "MidpointRounding": "MidpointRounding is the .NET setting that says what to do with a number exactly halfway between two others. For money, choose it on purpose.",
 "minor units|Minor units": "Minor units are the smallest pieces of a currency, such as cents. Storing money as whole cents avoids small rounding mistakes.",
@@ -49,6 +50,7 @@
 "NPCI": "NPCI is the organisation in India that runs UPI and other payment networks.",
 "NSCC": "NSCC is the US clearing house for shares. It works out what each firm must pay and deliver after trades.",
 "OMS": "OMS, the order management system, looks after each order from start to finish: what was asked, its state, and who gets which part.",
+"Open banking|open banking": "Open banking lets a licensed company read an account or start a payment at the bank. The customer allows it, and never gives away the bank password.",
 "partner bank|Partner bank": "Partner bank is a licensed bank that lets a company without its own licence offer money services. The bank still answers for them, so it checks closely.",
 "payment rail|Payment rail|rails": "Payment rail is a network with its own rules for moving money, such as a card network or a bank transfer system. Each one is fast or slow in its own way.",
 "PCI DSS|PCI": "PCI DSS is the card industry's set of security rules for anyone who stores or handles card numbers. Keeping card data out of your systems makes it much easier.",
@@ -60,6 +62,7 @@
 "SEC": "The SEC is the US government body that watches over the markets for shares and other investments.",
 "security master|Security master": "Security master is the main list of every investment the company deals with, with its names, codes and details. Other systems trust it.",
 "Settlement|settlement": "Settlement is when the money or the shares really move and the deal is finished. It can happen some time after you press the button.",
+"Spoofing|spoofing": "Spoofing means placing large orders that nobody wants to trade, only to fool others, and cancelling them. It's forbidden, and systems look for the pattern.",
 "Stock split|stock split": "Stock split is when each share turns into several. You own more shares and each is worth less, so the total stays the same.",
 "SWIFT": "SWIFT is a secure messaging network that banks around the world use to send payment instructions to each other. It carries the message, not the money.",
 "T+1": "T+1 means a trade is finished one business day after it was made. The letter T stands for the day of the trade.",
@@ -71,5 +74,6 @@
 "Valuation point|valuation point": "Valuation point is the exact moment when prices and currency rates are taken to work out a fund's value. Everyone must use the same moment.",
 "VaR": "VaR, or value at risk, is an estimate of how much you could lose in a normal bad period. It says nothing about how bad the rare worst case is.",
 "VWAP": "VWAP is the average price of a share over a period, where big trades count for more. It's also a way of trading that tries to stay close to it.",
+"Wash trade|wash trade": "A wash trade has the same real owner on both sides. Nothing really changes hands, but it looks like busy trading. It's forbidden.",
 "WORM": "WORM means write once, read many. It's storage where a record can't be changed or deleted for a set time, so it can be trusted as evidence."
 }

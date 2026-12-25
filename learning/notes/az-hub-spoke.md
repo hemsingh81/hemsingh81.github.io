@@ -729,6 +729,38 @@ Flow logging (recording traffic) belongs here too. Microsoft is moving from NSG 
 
 > 🔗 **Workload deep dive:** network controls are only one layer among several, never the only one. The Services track explains this from the application side in [defence in depth](#services-security/h-defence-in-depth-layers-not-a-single-wall).
 
+### Security admin rules: what a spoke owner can't undo
+
+An NSG belongs to the team that owns the spoke, so that team can change it. A **security admin rule** belongs to the central team. It's a traffic rule in Azure Virtual Network Manager (AVNM), a service that manages many VNets together. Azure checks it before any NSG.
+
+**An everyday example:** a flat owner chooses who to let through their own door. The building manager keeps the fire exit open and the roof locked, whatever any owner prefers.
+
+It works in these steps:
+
+1. You create an AVNM instance over a management group or a set of subscriptions.
+2. You put VNets into a **network group** (a named list of VNets), by hand or with Azure Policy.
+3. You write rules with a priority, a direction, a protocol, addresses, ports and one action.
+4. You **deploy** the configuration to each region. Until you do, nothing changes.
+
+The action decides whether the NSG still gets a say, as this table shows.
+
+| Action | What happens next | Use it for |
+|---|---|---|
+| Allow | The NSG is checked, and may still block | A default that teams may tighten |
+| Always allow | The traffic goes through, and the NSG is skipped | Monitoring or domain traffic that must never break |
+| Deny | The traffic stops, and the NSG is skipped | RDP and SSH from the internet |
+
+**Worked example:** AetherCorp deploys one `Deny` rule for inbound TCP 22 and 3389 from the `Internet` tag to all production spokes. Later a developer adds an NSG rule that allows 3389. The connection still fails, because Azure never reaches that NSG rule. Bastion still works, because its traffic starts inside the virtual network.
+
+**When to use it, and when not.** Use it for a few rules that must be true everywhere. Keep the application's own rules in NSGs, which the team can read and change. A small estate with one team may not need AVNM at all.
+
+**Common mistakes:**
+
+- **Thinking it covers everything.** By default, rules skip a whole VNet that holds SQL Managed Instance or Azure Databricks. They also skip the subnets of some services, such as Azure Bastion, Azure Firewall and VPN Gateway. Check the current list.
+- **Forgetting the delay.** Rules reach new resources a little later, not at once.
+- **Using Always allow too widely.** It removes the team's own protection for that traffic.
+- **Trying to deploy two security admin configurations to one region.** Only one is allowed. Add rule collections inside it instead.
+
 ### Hybrid connectivity: Site-to-Site VPN vs ExpressRoute
 
 Auditors will ask Sandeep about this part, so you explain it to him with roads:
@@ -1699,3 +1731,4 @@ Check whether Leeds also prefers ExpressRoute and fails over the same way. If Le
 - Terraform AzureRM provider: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs
 - HashiCorp, Terraform AzureRM provider 5.0 now generally available: https://www.hashicorp.com/blog/terraform-azurerm-provider-50-now-generally-available
 - Microsoft, Azure bandwidth pricing: https://azure.microsoft.com/pricing/details/data-transfers/
+- Microsoft Learn, Security admin rules in Azure Virtual Network Manager: https://learn.microsoft.com/azure/virtual-network-manager/concept-security-admins

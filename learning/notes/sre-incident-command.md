@@ -861,6 +861,37 @@ And a dishwasher cannot burn down the restaurant. Automation with access to prod
 >
 > </details>
 
+### Production readiness review: before you carry the pager
+
+A **production readiness review** (PRR) is a check that a service can be run safely, done before it goes live or before the on-call team takes it over. Without it, the first incident is where you find the missing alert. The idea comes from Google's SRE practice.
+
+**An everyday example:** before you rent out a flat, someone checks the smoke alarm, the fuse box and the spare key. It's much cheaper than finding out during a fire.
+
+A small review works like this:
+
+1. The service team fills in a one-page checklist a few weeks before launch.
+2. A reviewer from another team reads the design and asks "what happens when this fails?"
+3. Each gap gets an owner and a date. A few gaps block the launch; most don't.
+4. The team proves the key answers, for example by rolling back once.
+5. The review is repeated after a big change.
+
+The table below is a starting checklist.
+
+| Area | Question | Proof to ask for |
+|---|---|---|
+| Objective | What's the SLO, and who owns it? | A written SLO |
+| Alerts | Who is paged, and for what symptom? | A test page that arrived |
+| Recovery | How do you undo a release? | A rollback that was timed |
+| Dependencies | What if each one is slow or down? | A timeout and fallback list |
+| Capacity | What's the expected peak, and what breaks first? | A load test result |
+| Operations | Can a stranger fix it at 03:00? | A runbook another person followed |
+
+**Worked example:** a team wants to launch a new refunds service in two weeks. The review finds no timeout on the bank call and no rollback plan for the database change. Those two block the launch. A missing dashboard doesn't, and gets a date.
+
+**When to use it, and when not.** Use it for services that customers or money depend on. An internal report can use a five-line version. Don't turn it into a long approval board, or teams will avoid it.
+
+**The mistake people make:** treating it as a form with ticks. "We have alerts" is not proof. Ask to see one fire. The second mistake is a review the day before launch, when nobody can change anything.
+
 ### Runbook automation on Azure
 
 A **runbook** is a written procedure for a known situation: symptoms, checks, actions, how to check it worked, and how to undo it. Automation turns the reliable parts into code. Then the person at 3 AM makes decisions instead of typing commands. For example, the first queries have already run when Anjali opens the channel.
@@ -1714,3 +1745,4 @@ Automation that the IC approves, for now. It changes customer traffic, could mov
 - Microsoft Learn: [Azure App Configuration](https://learn.microsoft.com/azure/azure-app-configuration/overview) and [dynamic configuration refresh](https://learn.microsoft.com/azure/azure-app-configuration/enable-dynamic-configuration-aspnet-core)
 - Microsoft Tech Community: [Announcing general availability for the Azure SRE Agent](https://techcommunity.microsoft.com/blog/appsonazureblog/announcing-general-availability-for-the-azure-sre-agent/4500682) (March 2026)
 - Visa Europe: letter to the House of Commons Treasury Committee on the 1 June 2018 card payments disruption (published by the Committee, June 2018)
+- Google SRE book: [The evolving SRE engagement model](https://sre.google/sre-book/evolving-sre-engagement-model/)

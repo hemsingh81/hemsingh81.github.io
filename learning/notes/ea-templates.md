@@ -533,6 +533,8 @@ Recommendation:              Decided in: ADR-NNNN
 | Differentiation (10%) | 1 | 1 | 1 |
 | **Weighted total** | **2.75** | **3.60** | **3.15** |
 
+> **Update, December 2026:** Microsoft is retiring Azure Communication Services. Email and SMS end on 30 September 2028. If you score this again today, the third option needs another sending service.
+
 "NotifyHub gets a 2 for lock-in, and it still wins?" asks Sanjay.
 
 "Lock-in is 15% of the weight," you say. "And because of that 2, we write an exit plan before we sign."
@@ -610,7 +612,7 @@ Sensitivity: if message volume grows three times, NotifyHub's tiered licence (pr
 - Abstraction: notify-adapter service; no team calls NotifyHub directly
 - Exit triggers: price rise >20% at renewal, 2 SLA breaches in a quarter,
   change of ownership, a security incident affecting customer data
-- Replacements: Azure Communication Services plus open-source templating;
+- Replacements: another email and SMS provider plus open-source templating;
   a second SaaS vendor
 - Effort: about 8 engineer-weeks, £60K illustrative
 - Owner: Customer Engagement tech lead · Last tested: month 9 (dry run of

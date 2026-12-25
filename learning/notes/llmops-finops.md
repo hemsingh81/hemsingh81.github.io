@@ -647,6 +647,36 @@ After a month with the new telemetry, FinPulse decides: keep Pulse Assist on Sta
 
 > **Boundary check:** the PTU size depends on the traffic pattern you measured last month. A new product, a new tenant or a model change (which changes tokens per request) can move usage up or down. The quarterly review is important: that is when you calculate the break-even again with real numbers.
 
+### Load testing before the launch
+
+A normal load test counts requests per second. For a language model, that hides the real load. One request with a long history can cost as much capacity as twenty short ones, so you test with **token shapes**.
+
+**The everyday analogy:** a lift is limited by weight, not by how many times you press the button. Ten children and ten pianos are not the same load.
+
+Run it like this:
+
+1. **Copy the real traffic shape.** From your logs, take prompt tokens, answer tokens and cached tokens for each route. Use the spread, not just the average.
+2. **Send requests at a set arrival rate.** Don't wait for one answer before the next request. Real users don't queue politely.
+3. **Use your own client**, with streaming, `max_tokens` and retry rules as in production.
+4. **Run long enough to settle**, at least 10 minutes per step. Then raise the rate and repeat.
+5. **Record** TTFT (time to first token), TPOT (time per output token), total time, 429 errors and utilisation.
+
+Microsoft's `azure-openai-benchmark` tool helps you test a provisioned deployment. Three details can make a test lie. On provisioned capacity, `max_tokens` is used to estimate each request's cost on arrival. A very high value therefore cuts how many requests fit. One repeated prompt is mostly cached, so it looks far cheaper than real traffic. And the client's automatic retries can hide 429s inside slow answers.
+
+This table shows an illustrative result for Pulse Assist, with a target of TTFT under 1.5 seconds at p95 (95 of 100 requests).
+
+| Arrival rate | TTFT p95 | 429 share | Verdict |
+|---|---|---|---|
+| 10 per second | 0.8 s | 0% | Pass |
+| 20 per second | 1.3 s | 0.2% | Pass, little room left |
+| 30 per second | 3.9 s | 9% | Fail |
+
+So the safe limit is about 20 per second. If the expected peak is 25, you need more capacity, shorter prompts or a smaller model for easy turns.
+
+**When to use it:** before a launch, a model change, a PTU purchase or a large new tenant. **When not to:** a small internal tool far below its limits. Test runs cost real tokens, so set a budget first. Use a separate deployment or a quiet hour, and use made-up customer data.
+
+**The mistake people make** is testing with "Hello" prompts, seeing great numbers, and sizing capacity from them.
+
 ### Budgets and alerts that fire in minutes
 
 **In plain English:** you need alerts at three speeds: minutes for runaway token use, hours for unit costs slowly rising, and days for the monthly budget. Only the fast one could have saved the weekend.
@@ -1777,3 +1807,4 @@ It would have limited the bill, but turned the abuse and retry storm into slowne
 - Nelson F. Liu et al.: "Lost in the Middle: How Language Models Use Long Contexts", arXiv [2307.03172](https://arxiv.org/abs/2307.03172)
 - Google: [Site Reliability Engineering, Handling Overload](https://sre.google/sre-book/handling-overload/)
 - FinOps Foundation: [FinOps Framework](https://www.finops.org/framework/)
+- Microsoft Learn: [Operate provisioned throughput deployments in production](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-get-started) and the [azure-openai-benchmark](https://github.com/Azure/azure-openai-benchmark) tool

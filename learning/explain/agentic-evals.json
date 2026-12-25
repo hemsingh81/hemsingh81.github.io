@@ -51,5 +51,9 @@
 "chat:what-to-evaluate": "S: If the tests pass, is the agent's work good enough?\nE: Not always. It can pass the tests and still change files it should not touch.\nS: Then I should count more than pass or fail.\nT: Yes, measure scope, safety and cost as well.",
 "chat:ci-for-your-agent-configuration": "S: Isn't last week's score a fair baseline for today's change?\nE: No. Conditions drift, so run the old and new settings in the same job.\nS: And a one-line wording change can still break a task.\nT: Yes, that's why even small edits are tested.",
 "chat:apexbank-the-model-risk-evidence-pack": "S: Why write a pack when the team already knows the agent works?\nE: A reviewer who never met the team needs to check it without asking you.\nS: So the pack should list the tests, the owners and the limits.\nT: Yes, each item with an owner and a refresh time.",
-"chat:small-team-vs-enterprise-the-trade-offs": "S: Does a six-person team need the same evidence as a bank?\nE: No. A small team needs something light, while a bank needs written proof.\nS: And the risk decides how much we build.\nT: Right, you build only as much as the people who must be convinced need."
+"chat:small-team-vs-enterprise-the-trade-offs": "S: Does a six-person team need the same evidence as a bank?\nE: No. A small team needs something light, while a bank needs written proof.\nS: And the risk decides how much we build.\nT: Right, you build only as much as the people who must be convinced need.",
+"tone:3-the-eval-harness": "s",
+"tone:5-the-calibration-procedure": "c",
+"tone:7-azure-pipelines-the-same-gate-at-apexbank": "n",
+"tone:guardrails-checklist": "k"
 }

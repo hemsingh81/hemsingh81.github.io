@@ -28,7 +28,7 @@ This page has the full answers to Module 18 of the [Solution Architect Interview
 - Federation (trusting another system's sign-in) and external identities.
 - Workload identities (identities for apps and jobs, not people).
 
-**All 50 answers are here: Q851–Q900.** The next module continues in [Module 19 answers](#sa-m19). The titles are also listed in [Index Part 4](#sa-index-4/h-module-18-authentication-authorization-identity-protocols-q851-q900).
+**All 50 answers are here: Q851–Q900.** One newer question, Q1001, stands at the end. The next module continues in [Module 19 answers](#sa-m19). The titles are also listed in [Index Part 4](#sa-index-4/h-module-18-authentication-authorization-identity-protocols-q851-q900).
 
 Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid).
 
@@ -4430,6 +4430,56 @@ Three risks were hidden under the outage:
 > 🔗 **Go deeper:** [Lock down device code and implicit with policy and scripts](#sec-oauth-flows/h-7-lock-down-device-code-and-implicit-with-policy-and-scripts) · [Q390. One identity per agent, not a shared principal](#sa-m08/h-q390-one-identity-per-agent-not-a-shared-principal)
 
 
+### Q1001. MFA stops the nightly script that signs in as a person
+
+> **Scenario.** A logistics firm has about 40 scripts that sign in to Azure with user names and passwords, and two emergency accounts with passwords only. After Azure began to require MFA, several jobs can no longer create or delete resources. How do you find every affected sign-in, and what do you change? The numbers are for illustration.
+
+> **The idea:** A script can't answer a second-factor prompt. So automation needs its own identity, and people need a strong second factor.
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+MFA (multifactor authentication) means a second proof of who you are, besides the password. Azure now requires it for **user accounts**. Since October 2024 this covers the Azure portal and Entra admin centre. From 1 October 2025 it has been rolling out to the Azure CLI, Azure PowerShell, infrastructure as code tools and REST calls that create, update or delete resources. Reading doesn't require it.
+
+So a job can look healthy while it only reads, then fail at its first change. A "user account used as a service account" is still a user. Managed identities and service principals (app identities) aren't affected.
+
+Some code also sends a user name and password directly. This is the ROPC flow, and it can't work with MFA.
+
+**How to prove it:**
+
+- Entra sign-in logs: user sign-ins to Azure tools that run at fixed times or from servers.
+- Code search for `az login -u`, `UsernamePasswordCredential`, `AZURE_USERNAME` and `AZURE_PASSWORD`.
+- The Azure Policy for MFA self-enforcement in audit mode, which reports requests that would be blocked.
+
+**2. Production architectural fix**
+
+1. **Today:** list the failed jobs with an owner for each. Let a person with MFA run the urgent change.
+2. **Jobs inside Azure:** use a managed identity (an identity Azure looks after, with no secret).
+3. **Pipelines:** use workload identity federation (sign-in with no stored secret).
+4. **Scripts outside Azure:** use a service principal with a certificate.
+5. **Give each identity only the roles it needs**, on the smallest scope. Don't copy the old user's roles.
+6. **Emergency accounts:** set up a passkey or certificate sign-in. Store them apart, and test them on a schedule.
+7. **Guardrail:** require MFA with Conditional Access, and alert on any password-only sign-in attempt.
+
+**3. Key trade-offs**
+
+| Option | Strong point | Weak point |
+|---|---|---|
+| Managed identity | No secret to renew | Only for work that runs on Azure resources that support it |
+| Workload identity federation | No stored secret outside Azure | The other system must issue suitable tokens |
+| Certificate service principal | Works almost anywhere | You must renew and protect the certificate |
+
+The wrong fix is to exclude the script's account from the policy. Azure's own requirement ignores that exclusion.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** How do you stop a new script from using a person's account next year?
+>
+> **Quick answer:** Make the right way easy: a template that creates a workload identity with an owner. Block password-based flows in code review, and review sign-in logs each month for user accounts that behave like jobs.
+
+> 🔗 **Go deeper:** [Q900. Build agents running as a departed engineer](#sa-m18/h-q900-build-agents-running-as-a-departed-engineer) · [Q879. Conditional Access lockout and break-glass design](#sa-m18/h-q879-conditional-access-lockout-and-break-glass-design)
+
 > **Module 18 is complete.** The answers continue in [Module 19 answers · Zero Trust and DevSecOps](#sa-m19).
 
 ## Summary
@@ -4639,3 +4689,4 @@ Three risks were hidden under the outage:
 - [Microsoft.Data.SqlClient Entra authentication (user-assigned client ID)](https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/azure-active-directory-authentication)
 - [Microsoft Entra error codes (AADSTS50057)](https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes)
 - [AADSTS700211 error lookup](https://login.microsoftonline.com/error?code=700211)
+- [Plan for mandatory Microsoft Entra multifactor authentication](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-mandatory-multifactor-authentication)

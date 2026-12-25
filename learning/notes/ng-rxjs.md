@@ -732,6 +732,54 @@ readonly refunds = rxResource({
 });
 ```
 
+### Streaming an answer word by word
+
+An AI helper can take several seconds to write a full answer. If the page waits for the whole text, it looks broken. So the server sends the answer in small pieces, and the page shows each piece as it arrives. This is **streaming**.
+
+**An everyday example:** a friend reading you a long letter on the phone reads it sentence by sentence. You don't wait in silence until they've finished reading it to themselves.
+
+This is how it works:
+
+1. The browser sends one request.
+2. The server keeps the response open and writes pieces of text into it.
+3. The page reads the pieces from `response.body`, which is a **stream** (data that arrives over time).
+4. A signal holds the text so far. Each new piece updates the signal, and only the text on screen changes.
+
+`resource()` has a `stream` option for this. It takes the place of `loader` when one request gives many values. Imagine QuickCart adds a helper that answers questions about a product.
+
+```ts
+// Shape only: check the current docs. The server sends plain text in pieces.
+readonly question = signal<string | undefined>(undefined);
+
+readonly answer = resource({
+  params: () => this.question(),
+  stream: async ({ params, abortSignal }) => {
+    const text = signal<{ value: string } | { error: Error }>({ value: '' });
+    const res = await fetch('/api/ask', {
+      method: 'POST', body: params, signal: abortSignal,
+    });
+    if (!res.ok || !res.body) throw new Error(`Ask failed: ${res.status}`);
+
+    (async () => {
+      let soFar = '';
+      for await (const piece of res.body!.pipeThrough(new TextDecoderStream())) {
+        text.set({ value: (soFar += piece) });
+      }
+    })().catch((error) => text.set({ error }));
+
+    return text;
+  },
+});
+```
+
+The loop runs on its own, so the function can return the signal at once. A new question cancels the old request through `abortSignal`. So a late answer can't overwrite a newer one. Check that your target browsers can loop over a stream with `for await`; if not, use `getReader()`.
+
+A raw `fetch` skips your `HttpClient` interceptors. So add the sign-in header and correlation id yourself, or send the request through a BFF with a cookie.
+
+**Use streaming** for long text that people read as it grows. For one product or one price, use `httpResource`. For many messages in both directions, use a WebSocket.
+
+**The mistakes people make** are three. They put the model's text into `innerHTML`, although it's untrusted input. They forget a "Stop" button. And they test only on localhost, so they miss a proxy that **buffers** (holds back) the pieces until the end. A screen reader also needs care: announce the finished answer, not every piece.
+
 ### The rule: signals for state, observables for events over time
 
 "Pankaj's filters change all the time," Rohan says. "So they're a stream?"
@@ -1472,3 +1520,4 @@ Next: the Admin and Storefront are still shipped as one bundle of 4.8 MB. A curi
 - AWS Architecture Blog: [Exponential Backoff And Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)
 - IETF HTTPAPI working group: [The Idempotency-Key HTTP Header Field](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) (an Internet-Draft)
 - TanStack Query docs: [tanstack.com/query](https://tanstack.com/query)
+- MDN: [Using readable streams](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams)

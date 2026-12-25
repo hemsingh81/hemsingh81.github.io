@@ -69,5 +69,9 @@
 "chat:3-what-setstate-does-trigger-render-commit": "S: If I call the setter and then read the variable, I'll see the new value, right?\nE: No. The handler keeps the old value until the next render, so the variable still shows the old number.\nS: Then I should work out the new value in a normal variable, and use it in both places.\nT: Yes, and both the screen and the server will then agree on the same number.",
 "chat:7-immutable-updates-for-objects-and-arrays": "S: If I change one field of the object in place, React will see it, surely.\nE: Not reliably. Memoised parts compare the old object, so they may miss the change.\nS: Then I copy every level I change, and leave the rest as it was.\nT: Yes, a copy of only the top level is the common mistake, so copy the whole path.",
 "chat:12-adjusting-state-when-a-prop-changes": "S: An effect that watches the prop and sets a message is simple and fine.\nE: It works, but the screen first shows the new value with the old message, and then corrects itself.\nS: Then I compare during render, and set the state there, so no wrong middle step appears.\nT: Yes, but use it rarely, and keep the check in an if, or it loops forever.",
-"chat:16-how-other-frameworks-think-about-state": "S: Three increases in a row should always add three, in any framework.\nE: In React they add one, because all three read the same snapshot. Other tools read the new value.\nS: Then I use the function form in React to get three, and read the snapshot in one place.\nT: Yes, neither design is wrong, but carry the right habit into each tool."
+"chat:16-how-other-frameworks-think-about-state": "S: Three increases in a row should always add three, in any framework.\nE: In React they add one, because all three read the same snapshot. Other tools read the new value.\nS: Then I use the function form in React to get three, and read the snapshot in one place.\nT: Yes, neither design is wrong, but carry the right habit into each tool.",
+"tone:the-quantity-stepper-fixed": "c",
+"tone:the-cart-updated-immutably": "c",
+"tone:the-checkout-state-machine": "c",
+"tone:production-guardrails": "k"
 }

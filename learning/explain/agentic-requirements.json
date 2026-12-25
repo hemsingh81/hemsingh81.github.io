@@ -67,5 +67,8 @@
 "chat:why-the-spec-becomes-the-agent-s-contract": "S: A human developer would know the refund rule without being told, surely.\nE: Maybe, but an agent only knows what is written. So unwritten rules become guesses.\nS: Then a missing rule should be a question, not something the agent invents.\nT: Yes, and the reviewer checks the change against those same written words.",
 "chat:traceability-from-clause-to-story-to-pr-to-test": "S: If a requirement's test is green, is that requirement fully covered?\nE: Not necessarily. A test can pass and check nothing useful.\nS: Then I should read the steps that check the result, not only the status.\nT: Yes, and a link that breaks should block the merge.",
 "chat:agent-sdk-script-approved-prd-to-draft-azure-boards-stories": "S: Why use a script when a developer could just type the right prompt?\nE: A script enforces the order every time. It refuses unapproved input and asks a person before each write.\nS: And it doesn't need access to files or the web.\nT: Right, so text hidden in a work item can't make it do more.",
-"chat:small-team-vs-enterprise-the-trade-offs": "S: Does a small team really need a spec for every change?\nE: No. The weight of the spec should follow the risk. A colour change needs one sentence.\nS: Then money, login and personal data get the full treatment.\nT: Yes, those are the changes where a guess costs the most."
+"chat:small-team-vs-enterprise-the-trade-offs": "S: Does a small team really need a spec for every change?\nE: No. The weight of the spec should follow the risk. A colour change needs one sentence.\nS: Then money, login and personal data get the full treatment.\nT: Yes, those are the changes where a guess costs the most.",
+"tone:swiftlaunch~2": "c",
+"tone:apexbank~2": "n",
+"tone:spec-weight-three-levels": "c"
 }

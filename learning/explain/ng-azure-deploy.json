@@ -66,5 +66,9 @@
 "chat:azure-static-web-apps-for-the-admin-spa": "S: Why does a bookmarked page show a not found error?\nE: Routes live in the browser, so no file exists for most addresses. The host needs a rule that sends the start page.\nS: But the rule must skip scripts and images, or a missing file looks like a page.\nT: Right. Exclude real files from the fallback, so a missing one fails honestly.",
 "chat:azure-front-door-one-front-door-for-everything": "S: If the edge keeps copies, won't a new release show old files?\nE: It can, for each location separately. A new file is fetched once per place, so the first visitor waits for the trip back.\nS: Fingerprinted names avoid that, because each new file gets a new name.\nT: Yes. Give only the unchanged names a short cache time.",
 "chat:blue-green-and-rollback-per-host": "S: Can I always roll back by just redeploying the old code?\nE: Code can go back fast, but data can't. New database changes must still work with the old app.\nS: New fields come first, and old ones are removed several releases later, then.\nT: Yes. Keep earlier packages, and practise going back before you need it.",
-"chat:quickcart-s-final-deployment-shape": "S: Two hours of manual release sounds slow, but was it really a problem?\nE: It made rollback slow, about forty minutes, and it hid errors from on-call people.\nS: The numbers show the gain, not only the feeling.\nT: Yes. Measure release time, rollback time and visible errors, not just effort."
+"chat:quickcart-s-final-deployment-shape": "S: Two hours of manual release sounds slow, but was it really a problem?\nE: It made rollback slow, about forty minutes, and it hid errors from on-call people.\nS: The numbers show the gain, not only the feeling.\nT: Yes. Measure release time, rollback time and visible errors, not just effort.",
+"tone:hosting-options": "n",
+"tone:build-time-environment-files-vs-runtime-config": "c",
+"tone:deploy-mechanics": "n",
+"tone:keeping-old-tabs-alive": "s"
 }

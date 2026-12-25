@@ -673,6 +673,56 @@ It also taints it with `node.kubernetes.io/unreachable:NoExecute`. By default, p
 
 Five minutes is a long time for a stateless API. For important Deployments you can lower `tolerationSeconds`.
 
+### Custom resources and operators: teaching Kubernetes new words
+
+Kubernetes knows Deployments and Services. It doesn't know "certificate" or "database". A **CustomResourceDefinition** (CRD) adds a new object type to the API. An **operator** is a controller (a loop like those above) that acts on objects of that type. Tools you use, such as cert-manager, KEDA and Flux, work this way.
+
+**An everyday example:** a restaurant adds "birthday table" to its order form. The new box does nothing until one waiter is told to watch for it and bring the cake.
+
+The two halves work in these steps:
+
+1. You install the CRD. The API server now accepts the new kind, checks its fields and stores it in etcd.
+2. You install the operator, usually as a Deployment with its own service account and RBAC rights.
+3. Someone creates an object of the new kind, which describes what they want.
+4. The operator sees it, creates or changes real things, and writes the result to the object's `status`.
+5. It keeps watching, and repairs any difference.
+
+The YAML below is a short CRD for a made-up `SearchIndex` type.
+
+```yaml
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: searchindexes.cloudcart.example
+spec:
+  group: cloudcart.example
+  scope: Namespaced
+  names: { kind: SearchIndex, plural: searchindexes }
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                shards: { type: integer, minimum: 1 }
+```
+
+**Worked example:** a squad asks for a `SearchIndex` with `shards: 3`. With only the CRD, `kubectl get searchindexes` shows the object and nothing else happens. With an operator, the index is created, and `status` says when it's ready.
+
+**When to use it, and when not.** Use a proven operator for hard day-2 work, such as certificate renewal. Write your own only when a team repeats the same careful steps often. A Helm chart is enough when you only need to install files once.
+
+**Common mistakes:**
+
+- **Deleting a CRD to "clean up".** That also deletes every object of that type.
+- **Forgetting that someone must own it.** Operators have versions, and need checking before each cluster upgrade.
+- **Giving it wide RBAC rights.** An operator that can read all Secrets is a valuable target.
+- **A stuck delete.** A **finalizer** (a "clean up first" mark) holds the object until the operator removes it. If the operator is gone, the delete never finishes.
+
 ### The worker node: kubelet, containerd and kube-proxy
 
 Every AKS node is a VM in a scale set (a group of identical VMs). CloudCart's nodes run Azure Linux 3.0 (`--os-sku AzureLinux`). Ubuntu is the other Linux choice, and Ubuntu 24.04 is the Linux default on 1.37. Three agents matter:
@@ -1733,3 +1783,4 @@ Premium with LTS, turned on, for that cluster only, with the LTS end date in the
 - Microsoft Learn: [Azure Linux support cycle](https://learn.microsoft.com/en-us/azure/azure-linux/support-cycle) and [Microsoft Entra integration with AKS](https://learn.microsoft.com/azure/aks/enable-authentication-microsoft-entra-id)
 - Microsoft Learn: [Azure Container Apps overview](https://learn.microsoft.com/azure/container-apps/overview), [Workload profiles](https://learn.microsoft.com/azure/container-apps/workload-profiles-overview) and [Jobs in Container Apps](https://learn.microsoft.com/azure/container-apps/jobs)
 - AKS engineering blog: [blog.aks.azure.com](https://blog.aks.azure.com/)
+- Kubernetes docs: [Custom resources](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) and [Operator pattern](https://kubernetes.io/docs/concepts/extend-kubernetes/operator/)

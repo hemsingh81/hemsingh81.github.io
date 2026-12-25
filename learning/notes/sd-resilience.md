@@ -1059,6 +1059,38 @@ So the key is a **size limit on every buffer** (waiting area).
 - **Prefetch hides the problem.** A consumer that has taken thousands of messages in advance looks busy while it is stuck. Keep prefetch small, so the message broker (the server that holds the queue) keeps the waiting messages.
 - **Choose what a full buffer does:** block, drop the newest or drop the oldest. Analytics can be dropped. Payments must block and push back.
 
+### Sending webhooks to other people's servers
+
+A webhook is an HTTP call you make to someone else's server when something happens. PulseStream might send `order.paid` to a creator's own shop system. You don't control that server: it can be slow, broken or gone.
+
+**The everyday example:** a courier tries to deliver a parcel and nobody answers. The courier comes back later, and after several days sends a note instead.
+
+Delivery works in these steps.
+
+1. **Save the event** with an outbox, in the same transaction as the change.
+2. **Queue one delivery per endpoint**, not one per event. A failing shop then retries alone.
+3. **Sign the message.** Send an ID, a timestamp and a signature made with a secret that only you two share.
+4. **Call with a time limit.** A success status (2xx) means delivered. The receiver should save the message and answer at once.
+5. **Retry** with longer and longer waits, plus jitter (a small random delay), over several days.
+6. **Disable** an endpoint that keeps failing, and tell its owner another way, such as email.
+7. **Offer a replay**, so the owner can ask for missed events after a fix.
+
+The open Standard Webhooks specification names three headers. This shows them with made-up values.
+
+```text
+webhook-id: msg_8f2a            (same on every retry)
+webhook-timestamp: 1798200000   (when this attempt was sent)
+webhook-signature: v1,base64-hmac-of "id.timestamp.body"
+```
+
+The receiver checks the signature on the exact bytes it got. It refuses an old timestamp, and ignores an ID it has already handled. You can't promise exactly one delivery, or the right order. So send the object's ID and version, and let the receiver fetch the latest state.
+
+**Protect yourself too.** A customer types the URL, so it could point at your own network. That attack is called SSRF (server-side request forgery). Send calls through a proxy that blocks internal addresses, from a network that can't reach your services. Also limit how many calls each endpoint has in progress.
+
+**Use webhooks when** outside systems need to know soon and can accept calls. **Offer a list API as well**, because a receiver that was down for a week needs a way to catch up.
+
+**The common mistake** is calling the customer's server inside your checkout request. Their slow server then makes your checkout slow. The second is one shared retry queue, where one dead shop delays everyone's messages.
+
 ### The Drop, replayed with the new design
 
 Here is the same night with everything in this chapter in place:
@@ -1577,3 +1609,4 @@ Its own container app. A bigger pool does not help if the shared resource is thr
 - Microsoft Learn: "Rate limiting middleware in ASP.NET Core", "Build resilient HTTP apps: key development patterns" (Microsoft.Extensions.Http.Resilience), Polly documentation (pollydocs.org).
 - Microsoft Learn: "Web Application Firewall rate limiting for Azure Front Door", "Bot protection rule set", API Management `rate-limit-by-key` and `quota-by-key` policy references.
 - Azure Architecture Center: "Rate Limiting pattern", "Circuit Breaker pattern", "Bulkhead pattern", "Retry pattern", "Throttling pattern", "Queue-Based Load Leveling pattern".
+- Standard Webhooks, [the specification](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md): headers, signatures, retries and protection against SSRF.

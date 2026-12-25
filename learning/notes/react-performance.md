@@ -869,6 +869,52 @@ sequenceDiagram
 - **Pre-rendered tabs do not run effects** until shown. So anything started in an effect waits, such as a "viewed" analytics event or a data fetch. If you want the data ready early, load it in a way that works with Suspense.
 - **Focus inside a tab that gets hidden is lost.** Move focus to the tab button the user just selected.
 
+### Animations with `<ViewTransition>`
+
+A small movement can show what changed: a card grows into its detail page, or a new item fades in. React 19.3 made `<ViewTransition>` a stable part of React for this. It uses the browser's **View Transition API**, which takes a picture of the old screen and blends it into the new one.
+
+**An everyday example:** when a shop assistant moves an item to another shelf in front of you, you know where it went. If it just vanishes and appears elsewhere, you have to search.
+
+This is how it works:
+
+1. You wrap the part that should move in `<ViewTransition>`.
+2. You make the change inside a **transition** (a non-urgent update), for example `startTransition`. Updates from `<Suspense>` and `useDeferredValue` count too. A plain `setState` doesn't animate.
+3. React asks the browser to start the view transition. Don't call the browser function yourself.
+4. CSS decides how it looks. Without any CSS, you get a soft cross-fade.
+
+This PulseStream list opens a drop, and the picture travels from the card to the detail view.
+
+```tsx
+import { useState, startTransition, ViewTransition } from "react";
+
+export function Drops({ drops }: { drops: Drop[] }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const show = (id: string | null) => startTransition(() => setOpenId(id));
+
+  const open = drops.find((d) => d.id === openId);
+  if (open) {
+    return (
+      <ViewTransition name={`drop-${open.id}`}>
+        <DropDetail drop={open} onClose={() => show(null)} />
+      </ViewTransition>
+    );
+  }
+  return drops.map((d) => (
+    <ViewTransition key={d.id} name={`drop-${d.id}`}>
+      <DropCard drop={d} onOpen={() => show(d.id)} />
+    </ViewTransition>
+  ));
+}
+```
+
+The same `name` on the old and new element links them. Each name must be unique on the screen at one time, so build it from the id.
+
+React doesn't switch animations off for people who asked for less movement. You do that in CSS with `@media (prefers-reduced-motion: reduce)`.
+
+**Use it** for moves between views and for list changes a person should follow. **Don't use it** for feedback that must feel instant, such as typing, or for a live chat that changes every second.
+
+**The mistake people make** is to put a `<div>` around `<ViewTransition>`. For enter and leave effects, it must come before any DOM element inside the changed part. It works only in the browser DOM, not in React Native.
+
 ### 10. Images, fonts, Web Workers, bundles and budgets
 
 **In plain English:** most page weight is images, fonts and JavaScript. Most speed comes from sending less, in the right order. Also keep heavy calculations off the thread that answers taps.
@@ -2188,3 +2234,5 @@ A worker. Transitions can only pause between components, not inside one long fun
 - MDN, `content-visibility`: https://developer.mozilla.org/en-US/docs/Web/CSS/content-visibility
 - MDN, the image element (`loading`, `fetchpriority`, `decoding`): https://developer.mozilla.org/en-US/docs/Web/HTML/Element/img
 - size-limit: https://github.com/ai/size-limit
+- react.dev, "`<ViewTransition>`": https://react.dev/reference/react/ViewTransition
+- react.dev blog, "React 19.3": https://react.dev/blog/2026/09/09/react-19-3

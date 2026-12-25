@@ -59,5 +59,10 @@
 "chat:the-legacy-loop-comprehend-pin-change-verify": "S: Why does the loop start slowly, when the agent can change things fast?\nE: Because a wrong map or a missed rule spreads into every later change.\nS: So people check the understanding first, and tests pin the behaviour before any edit.\nT: Yes, and the old and new results are then compared.",
 "chat:step-3-strangler-fig-modernisation-from-net-framework-4-8-to-modern-net": "S: Why not rewrite the whole old system in one go?\nE: Because one big switch can fail everywhere at once. Small pieces are safer.\nS: So the old system shrinks piece by piece until it can be turned off.\nT: Yes, and you keep a way back while both versions run.",
 "chat:step-6-migration-programmes-with-agents": "S: If a change repeats a hundred times, should the agent do each one?\nE: Better to write one program that makes the change by fixed rules, then check a small batch.\nS: The agent only handles the odd cases that the program skips.\nT: Right, and a script decides whether each batch passes.",
-"chat:small-team-vs-enterprise-the-trade-offs": "S: Does a six-person team need the same heavy method as a bank?\nE: No. The method should match the size of the risk, and a few services need a light touch.\nS: Then I'd map and test only the service I'm about to change.\nT: Yes, and keep the pull requests small."
+"chat:small-team-vs-enterprise-the-trade-offs": "S: Does a six-person team need the same heavy method as a bank?\nE: No. The method should match the size of the risk, and a few services need a light touch.\nS: Then I'd map and test only the service I'm about to change.\nT: Yes, and keep the pull requests small.",
+"tone:7-an-example-characterisation-test-in-c-xunit-for-a-net-framework-class": "l",
+"tone:legacy-risk-checklist": "s",
+"tone:3-settings-skip-the-noise-protect-the-golden-files": "s",
+"tone:8-the-batch-migration-script-with-the-agent-sdk": "c",
+"tone:guardrails-checklist": "s"
 }

@@ -62,5 +62,7 @@
 "chat:mcp-explained-one-plug-for-every-tool": "S: If MCP is a standard, a tool from the internet is safe to plug in?\nE: Not by default. A shared shape tells you it fits, not that it's safe.\nS: So a tool's description can still try to steer the agent.\nT: Yes. Check every tool you add, as you would check a cheap charger.",
 "chat:multi-agent-patterns": "S: Why not let one agent do the planning, the coding and the review?\nE: You can, when none of those splits helps. A split helps when it gives fewer permissions or a second opinion.\nS: So the reviewer should not be the same agent that wrote the code.\nT: Right, a fresh reader catches what the writer missed.",
 "chat:2-swiftlaunch-lanes-for-parallel-agents": "S: Can't the hook stop every bad edit then?\nE: No. It only watches the tools it names, so a shell command can slip past.\nS: So something else has to check the finished change.\nT: Yes, a build check that compares changed paths with the lane.",
-"chat:6-apexbank-the-apim-policy-in-front-of-each-mcp-server": "S: Why not pass the developer's token straight to the server?\nE: Because a faulty server could reuse that token somewhere else.\nS: So the gateway checks the token, then calls the server as itself.\nT: Yes, and it still sends the caller's ID for the logs."
+"chat:6-apexbank-the-apim-policy-in-front-of-each-mcp-server": "S: Why not pass the developer's token straight to the server?\nE: Because a faulty server could reuse that token somewhere else.\nS: So the gateway checks the token, then calls the server as itself.\nT: Yes, and it still sends the caller's ID for the logs.",
+"tone:swiftlaunch": "l",
+"tone:apexbank": "c"
 }

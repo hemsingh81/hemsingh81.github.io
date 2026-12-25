@@ -1020,6 +1020,35 @@ It was the order state machine that stops orphan fills from happening. Reconcili
 
 > 🔗 **Deep dive:** [Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net) is in the Services track. It explains reconciliation as the safety net behind idempotency and sagas (long processes made of several steps).
 
+### Market surveillance: spotting abuse after the trade
+
+Pre-trade checks ask whether one order is safe. **Market surveillance** asks a different question: does a pattern of orders and trades look like cheating? Brokers and venues (places where orders trade) are expected to watch for this. In the EU, Article 16 of the Market Abuse Regulation requires systems to detect and report it. This isn't legal advice.
+
+**The everyday example:** a shop's door alarm stops one stolen coat. The manager who reviews a month of refunds notices that one person returns items that were never sold.
+
+These are three patterns that systems commonly look for:
+
+| Pattern | What it looks like in the data |
+|---|---|
+| Wash trade | The same real owner is on both sides, so nothing really changes hands |
+| Spoofing or layering | Large orders that move the apparent demand, cancelled once a trade happens on the other side |
+| Marking the close | Trading bunched in the last moments, pushing the closing price |
+
+It works in steps:
+
+1. Keep **every** order event, not only fills: new, change, cancel and reject, with exact times.
+2. Join accounts that belong to the same person or group.
+3. Run rules over windows of time, such as cancels compared with fills per account.
+4. Open an alert with the order book as it looked then.
+5. A trained reviewer decides, and writes down why, even when closing it.
+6. Compliance sends a report to the regulator where the rules require one.
+
+For example, ApexWealth's crossing engine sees one customer's two accounts buy and sell the same share within seconds. The rule raises an alert, and a reviewer checks whether both accounts have the same owner. The case is for illustration.
+
+**Build it** as a separate consumer of the order event stream. It must never slow the order path. **Buy it** when you trade on many venues, because vendors already have many tested rules. **Don't** block customers automatically on one weak signal.
+
+The mistake people make is to store only trades. Spoofing lives in the orders that never traded, so you can't see it or prove it later. The second mistake is tuning rules until the alert queue is comfortable. Every change to a limit needs a reason, a test on past data and an approval.
+
 ## Boundaries, compliance and anti-patterns
 
 These are the rules that protect money and keep you legal.
@@ -1843,3 +1872,4 @@ The engine and ledger. Redis copies data with a delay and can lose confirmed wri
 - FIX Trading Community: [FIX Latest](https://fixtrading.org/packages/fix-latest-orchestra-repository/)
 - Microsoft Learn: [Service Bus sessions](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions), [duplicate detection](https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection), [Event Hubs](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-about), [Azure Cache for Redis retirement FAQ](https://learn.microsoft.com/azure/azure-cache-for-redis/retirement-faq), [ledger overview](https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-overview), [immutable Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/immutable-storage-overview) and [Azure confidential ledger](https://learn.microsoft.com/en-us/azure/confidential-ledger/overview)
 - Books, in general terms: Larry Harris, *Trading and Exchanges: Market Microstructure for Practitioners*, and standard texts on clearing, settlement and custody.
+- EU: [Regulation (EU) No 596/2014 on market abuse](https://eur-lex.europa.eu/eli/reg/2014/596/oj/eng), Articles 12 and 16; ESMA: [Report on suspicious transaction and order reports](https://www.esma.europa.eu/sites/default/files/2024-07/ESMA74-1103241886-992_Report_on_STORs_2024.pdf)

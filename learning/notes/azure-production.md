@@ -584,6 +584,42 @@ The account id comes from **the model**. So a message that says "my account is 1
 
 </details>
 
+### What happens to your prompts and answers
+
+Customers will ask who sees the text you send to the model. Know the answer before the security review.
+
+**The everyday analogy:** when you post a parcel, you want to know if it is opened, stored or copied. "It arrives" is not enough.
+
+For models sold directly by Azure, which include Azure OpenAI, Microsoft's documents say this about prompts and answers:
+
+- Other customers and the model's maker, such as OpenAI, can't see them.
+- They aren't used to train foundation models without your permission.
+- The model itself keeps nothing between calls.
+
+That does not mean nothing is ever stored. Check these four places.
+
+| Where | What can be kept | What you control |
+|---|---|---|
+| Features with memory, such as the Responses API or files | Messages and uploads, in your resource's region group (geography) | Turn storage off (`store=false`) or delete it |
+| Abuse monitoring | Flagged prompts and answers, which a person at Microsoft may review | Approval to switch storage off, for some customers and models |
+| Your own logs and traces | Whatever your code writes | All of it |
+| Fine-tuning files | Your training examples | Delete them |
+
+**Where** the text is processed depends on the deployment type. A regional deployment stays in your resource's geography. A Data Zone deployment may use any place in that zone, such as the EU. A Global deployment may process it anywhere the model is offered. Stored data stays in your geography in all three.
+
+The abuse monitoring rules are changing. Microsoft says its "modified abuse monitoring" exemption won't apply to models first released on or after 15 January 2027. So check the current page before you promise a customer anything, and again before you move to a new model.
+
+For AirPure, that gives a short answer for the review:
+
+1. Use a Data Zone or regional deployment, to match the customer promise.
+2. Set `store=False` for ticket calls, unless a feature needs history.
+3. Redact personal data before the call, and never log prompt text.
+4. Write down each of these choices, with the date you checked the documents.
+
+**When this matters most:** personal, health or money data, and any contract that names a region. **When it matters less:** public content, though your logs still need care.
+
+**The mistake people make** is to say "Azure keeps nothing". Preview features and models from other providers can have different terms. Read the terms for the exact model and feature you use.
+
 ## 5. Responsible AI: build it in, don't bolt it on
 
 **Responsible AI** means thinking early about who could be harmed. Build the protection in from the start.
@@ -1157,3 +1193,4 @@ Batch. It is cheaper, nobody is waiting, and it cannot take capacity from live t
 - Microsoft Learn, *AI gateway capabilities in Azure API Management*
 - Microsoft, *Responsible AI Standard*, *Responsible AI Impact Assessment template* and the transparency notes for Azure AI services: https://www.microsoft.com/ai/responsible-ai
 - Microsoft Learn, *Azure Developer CLI (azd)* and *Azure Container Apps revisions and traffic splitting*
+- Microsoft Learn, *Data, privacy, and security for Foundry Models sold by Azure*: https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy

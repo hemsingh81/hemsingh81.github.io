@@ -18,6 +18,7 @@
 "DBR|Databricks Runtime": "DBR is the Databricks Runtime, the bundle of Spark and other software on a Databricks cluster. Newer features need newer runtimes.",
 "dbt|dbt Core": "Dbt is a tool for reshaping data with SQL files. It runs them in the right order and can test the results.",
 "DECIMAL": "DECIMAL is a number type with a fixed number of digits, good for money. You choose how many digits there are, and how many come after the point.",
+"DEEP CLONE|deep clone": "DEEP CLONE makes a full copy of a Delta table, with its data and its description. It's one way to keep a copy in another region.",
 "deletion vectors|deletion vector": "Deletion vectors are small notes that mark rows as deleted without rewriting the whole file. Readers skip the marked rows.",
 "Delta Lake": "Delta Lake is a way to store tables as files with a transaction log. It adds safe writes, updates and history to a data lake.",
 "dim_store": "Dim_store is the table that describes each store, such as its region. Sales rows point to it, so you can group sales by those details.",

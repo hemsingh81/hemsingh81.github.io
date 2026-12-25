@@ -82,5 +82,8 @@
 "chat:distributed-tracing-across-chains-and-agents": "S: If the answer is slow, I can just look at the total time, right?\nE: A trace shows which step was slow, whether it was search, a model call or a tool call.\nS: So without the steps, you only know the answer was slow, not why.\nT: Yes. Each step has its own time, so you can find the cause.",
 "chat:latency-anatomy-ttft-tpot-and-token-burn": "S: A total response time is enough to see how fast the app is, right?\nE: Users judge mostly by the first wait. The pace after that has a different cause.\nS: So one combined number hides which part needs fixing.\nT: Yes. Measure both the first wait and the pace.",
 "chat:ttft-and-tpot-worked-through": "S: If the total time looks the same, the user experience is the same, right?\nE: Not always. A longer wait with shorter answers can hide real damage.\nS: So the total can hide a worse first wait.\nT: Yes. Track the first wait on its own, every time.",
-"chat:psi-worked-through": "S: If the shifts in the bins cancel out, the index is zero, right?\nE: No. A bin that grows and a bin that shrinks both add to the score.\nS: So hidden shifts can't balance out to zero.\nT: Yes. Compare each bin, not only the total."
+"chat:psi-worked-through": "S: If the shifts in the bins cancel out, the index is zero, right?\nE: No. A bin that grows and a bin that shrinks both add to the score.\nS: So hidden shifts can't balance out to zero.\nT: Yes. Compare each bin, not only the total.",
+"tone:when-not-to-use-it": "s",
+"tone:when-to-use-it": "n",
+"tone:hard-boundaries-and-limitations": "s"
 }

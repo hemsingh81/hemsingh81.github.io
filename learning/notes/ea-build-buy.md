@@ -321,7 +321,7 @@ Most build-vs-buy arguments offer two options, which is one too few. In practice
 |---|---|---|---|
 | **Build** | Your engineers write and run it | Risk pricing engine | Everything: code, running, security, roadmap |
 | **Buy** | License a product, configure it, run it or have it hosted | ClaimFlow claims platform | Configuration, integration, data and the contract |
-| **Rent** | Use a metered utility or managed service | Azure Communication Services for SMS | The usage, and your side of the API |
+| **Rent** | Use a metered utility or managed service | An SMS service that you pay per message | The usage, and your side of the API |
 | **Compose** | Build a thin layer that makes you different, on top of bought or rented parts | A NexaCorp adapter, consent store and delivery-evidence store in front of NotifyHub | The thin layer and the seams (joins) |
 
 **Compose** is where most mature companies end up for mission-critical context. You own the *thin* part that holds your rules, such as legal proof, consent and routing. You buy or rent the *thick* part, such as delivery, templates, links with phone companies and deliverability (getting messages to arrive).
@@ -339,6 +339,8 @@ The skill is keeping the thin part thin. For example, the consent records belong
 | Templates, campaign tools, deliverability | Buy (NotifyHub) | A mature product; years of knowledge about phone companies |
 | Email and SMS sending on the exit path | Rent (Azure Communication Services) | A metered utility |
 | The whole capability | Compose | Thin owned layer, thick bought and rented parts |
+
+> **Update, December 2026:** Microsoft is retiring Azure Communication Services. Email and SMS end on 30 September 2028. So NexaCorp now has to choose a new exit path. Only one small adapter changes, because the thin layer hides the provider. That's a good test of this design. Read [how to send email, SMS and push messages](#azs-integration/h-sending-email-sms-and-push-messages).
 
 > **Boundary check:** compose only works while the owned layer stays thin. The day it grows its own template language or retry engine, you have built NexaNotify by the back door. Set a size limit for the thin layer (for example, "one team, under a tenth of its time", illustrative) and check it every year.
 

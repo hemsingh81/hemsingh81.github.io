@@ -27,6 +27,7 @@
 "NexusCommerce": "NexusCommerce is the invented company of this track. It runs a wholesale platform where businesses buy from suppliers. It starts as one app and one database, and grows step by step.",
 "Onion architecture|onion architecture": "Onion architecture arranges code in rings, like an onion. The model of the business sits in the middle, and each outer ring may only depend on the rings inside it.",
 "PayRail": "PayRail is the outside payment provider that NexusCommerce uses. It approves and takes the buyer's money. Its code library changes, and its answers can be slow, so the team keeps it at a distance.",
+"Pipes and Filters": "Pipes and Filters cuts a long job into small steps with a queue between them. You can then run more copies of the slow step only.",
 "pivot transaction|Pivot transaction": "Pivot transaction is the step in a saga after which there is no going back. Before it, you can still undo things. After it, the work must be pushed forward until it's finished.",
 "Polly": "Polly is a .NET library for handling failed or slow calls. It can retry, give up after a time, or stop calling a service that keeps failing.",
 "projection|Projection": "Projection is code that reads events or changes and builds a read table from them. If it goes wrong, you can throw the table away and build it again.",

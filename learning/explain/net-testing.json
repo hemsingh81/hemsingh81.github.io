@@ -99,5 +99,12 @@
 "chat:what-you-agreed-on-friday": "S: Why agree on specific targets, rather than just test more?\nE: Because vague goals get ignored under pressure. A specific rule names a real database, a concurrency test and a date.\nS: Some items wait for January, so the busy week stays calm.\nT: Yes. Name what you do now, and what you leave for later.",
 "chat:testcontainers-real-dependencies-you-throw-away": "S: Why not share one test database and keep it simple?\nE: One shared database lets tests clash. One test deletes data while another reads it, so failures don't mean your code.\nS: A fresh container with a fixed version avoids that, then.\nT: Yes. Each test creates its own data, and upgrades happen on purpose.",
 "chat:flaky-tests-causes-quarantine-and-retries": "S: If a test passes on a retry, isn't the problem solved?\nE: No. A retry hides the flaky test, and people stop trusting red results.\nS: You move the test aside, give it an owner, and fix the cause.\nT: Right. Set a deadline, so quarantine doesn't become a dumping ground.",
-"chat:5-the-concurrency-test-that-would-have-caught-it": "S: How do you know a concurrency test is worth blocking changes with?\nE: Run it many times against the broken code, and it should fail. Then run it against the fix, and it should pass.\nS: If it only fails sometimes, the requests are not overlapping enough.\nT: Yes. Hold them at a starting line and release them together."
+"chat:5-the-concurrency-test-that-would-have-caught-it": "S: How do you know a concurrency test is worth blocking changes with?\nE: Run it many times against the broken code, and it should fail. Then run it against the fix, and it should pass.\nS: If it only fails sometimes, the requests are not overlapping enough.\nT: Yes. Hold them at a starting line and release them together.",
+"tone:when-not-to-use-it": "s",
+"tone:formulas": "c",
+"tone:when-to-use-it": "n",
+"tone:hard-boundaries-and-costs": "s",
+"tone:template-1-the-service-test-portfolio": "n",
+"tone:template-2-the-flaky-test-policy-one-page": "s",
+"tone:template-3-the-quality-gate-register": "n"
 }

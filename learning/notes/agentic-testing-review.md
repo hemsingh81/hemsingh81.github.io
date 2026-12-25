@@ -534,6 +534,40 @@ Instructions are part of the control. So they must come from a branch that the P
 
 </details>
 
+### Checking the screen in a real browser
+
+Unit tests can pass while the button on the screen does nothing. An agent that can only read code and test output can't see that. A browser tool lets it open the app, click, and check what a user would see.
+
+**The everyday analogy:** a cook can follow a recipe perfectly and still serve a salty soup. So a good cook tastes it before it leaves the kitchen.
+
+One common tool is the Playwright MCP server, which gives the agent browser actions through MCP (a standard way to plug in tools). It mostly reads the page's **accessibility tree**, a text list of buttons, fields and labels. That is often clearer for a model than a screenshot.
+
+This command adds it to Claude Code, with a browser profile that is thrown away afterwards.
+
+```bash
+claude mcp add playwright -- npx @playwright/mcp@latest --isolated
+```
+
+The loop for a change to SwiftLaunch's checkout looks like this:
+
+1. Start the app locally with test data.
+2. Ask the agent to change the code, then open the checkout page.
+3. It fills the form, clicks **Pay** with a test card, and reads the result.
+4. It checks the browser console for errors, fixes what it finds, and tries again.
+5. Once it works, it writes a normal Playwright test for the same steps.
+
+Step 5 matters most. The agent's clicks are a one-time check. The test runs in CI on every change, at no token cost and with the same steps each time.
+
+Treat the browser as a risk, too. Text on a web page reaches the model, so a page can try to give it orders. Keep these limits:
+
+- Point it at `localhost` or a test environment, never at production.
+- Use test accounts only. Never let it use your own signed-in browser.
+- Don't rely on `--allowed-origins` as a wall. Its own documentation says it is not a security boundary. Block traffic at the network if it matters.
+
+**When to use it:** changes you can see, such as forms, menus and page flows. **When not to:** pure API or library work, where a unit test is faster and exact. It is also no judge of whether a design looks good to people.
+
+**The mistake people make** is to accept "I checked it in the browser" with no evidence. Ask for the steps, the final page text and the new test. Rohan's rule is simple: no test in the pull request, no merge.
+
 ### Security and secret scanning in the loop
 
 **In plain English:** no single scanner catches every secret. So you put several imperfect checks one after another. They start at the agent's own permissions, then the push, then the pull request.
@@ -1743,3 +1777,4 @@ Next: [Chapter 7 · Deployment, SRE and incident response on Azure](#agentic-dep
 - DORA research and metrics: https://dora.dev/
 - OWASP Top 10 for LLM Applications: https://genai.owasp.org/llm-top-10/
 - Related pages on this site: [Agent security](#agentic-security), [Evaluating agents](#agentic-evals), [Change management and ROI](#agentic-change-roi), [Blue-green and canary deployments](#services-deployments), [Managed identity and Key Vault](#services-security)
+- Playwright MCP server: https://github.com/microsoft/playwright-mcp

@@ -1396,7 +1396,7 @@ Trust the physical count, overwrite the read model for those pairs, and record t
 - Workers apply a cap per user and a token bucket (rate limiter) per provider.
 - Retries follow `Retry-After` and wait longer each time. Permanent failures are recorded, not retried.
 - Every notification has an ID for removing duplicates.
-- Providers: Azure Communication Services for email and SMS, Azure Notification Hubs for push.
+- Providers: a third-party service for email and SMS, Azure Notification Hubs for push. (Azure Communication Services still sends both, but email and SMS end there on 30 September 2028.)
 
 **Full answer:**
 

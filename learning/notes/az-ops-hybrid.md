@@ -728,6 +728,52 @@ The decision: Plan 1 for the build pool and Plan 2 everywhere else. It is writte
 
 > 🔗 **Workload deep dive:** for the service half of the same story (managed identities, Key Vault and taking data stores off the internet), see one page. It is [Services Ch 10 · Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance).
 
+### Service Health and Resource Health: is it Azure or is it us?
+
+At 3 a.m. the first question is who broke it. Your own alerts show that something is wrong. They don't say whether Azure has a problem. Two free parts of **Azure Service Health** answer that.
+
+**An everyday example:** when the lights go out, you check whether the whole street is dark. If only your house is dark, you look at your own fuse box.
+
+The table shows how the three views differ.
+
+| View | What it covers | Alert? |
+|---|---|---|
+| Azure status page | Wide outages, for everyone in the world | No |
+| Service Health | Incidents, planned maintenance, health and security advisories for your subscriptions | Yes, as activity log alerts |
+| Resource Health | The state of one resource of yours, such as one VM or one database | Yes, as a separate kind of alert |
+
+To set it up:
+
+1. Create an **action group** (the list of who to tell) that pages the platform team.
+2. Create a Service Health alert for each subscription, ideally by policy at the management group.
+3. Select all services and all regions. You only hear about places where you run something.
+4. Add Resource Health alerts for the few resources whose failure hurts most.
+5. Send planned maintenance and advisories to a ticket queue, not to the pager.
+
+This Bicep shape shows one alert for every Service Health event in a subscription. Shape only: check the current docs.
+
+```bicep
+param actionGroupId string
+
+resource serviceHealth 'Microsoft.Insights/activityLogAlerts@2020-10-01' = {
+  name: 'ala-servicehealth-platform'
+  location: 'global'
+  properties: {
+    scopes: [ subscription().id ]
+    condition: {
+      allOf: [ { field: 'category', equals: 'ServiceHealth' } ]
+    }
+    actions: {
+      actionGroups: [ { actionGroupId: actionGroupId } ]
+    }
+  }
+}
+```
+
+**When to use it, and when not.** Every production subscription should have it. It doesn't replace monitoring of your own app: a bad release will never show up in Service Health. A quiet Service Health page also doesn't prove that Azure is fine for your one resource.
+
+**The mistake people make:** setting it up by hand in two subscriptions and forgetting the next ten. The second mistake is using only the public status page, which can stay green while your region has a smaller problem.
+
 ### Putting it together: the baseline as a concept map
 
 ```mermaid
@@ -1500,3 +1546,4 @@ Arc manages servers where they are; it moves nothing. Moving them is Azure Catal
 - Bicep documentation: https://learn.microsoft.com/azure/azure-resource-manager/bicep/
 - Terraform AzureRM provider: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs
 - HashiCorp, Terraform AzureRM provider 5.0 GA: https://www.hashicorp.com/blog/terraform-azurerm-provider-50-now-generally-available
+- Microsoft Learn, Create Service Health alerts: https://learn.microsoft.com/azure/service-health/alerts-activity-log-service-notifications-portal

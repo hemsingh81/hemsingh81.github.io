@@ -548,6 +548,46 @@ Changes to dbt in 2026 matter for planning:
 - **Warn-only expectations that nobody reads.** Without an alert on each rule's pass rate, `@dp.expect` is like a smoke alarm with no battery.
 - **Keys that only look enforced.** On a lakehouse, a dbt `primary_key` is often only information. Add a `unique` test as well.
 
+### Testing the pipeline code before real data reaches it
+
+Quality checks test the **data** while the pipeline runs. Tests of the **code** run before you release it. You need both. A wrong join can produce tidy, non-null, wrong numbers that pass every row rule.
+
+**The everyday example:** a baker tries a new recipe on one small cake before the wedding order. Checking each egg for cracks doesn't show whether the recipe works.
+
+Build it up in this order:
+
+1. **Put the logic in plain functions.** A function takes DataFrames (tables in Spark) and returns a DataFrame. It doesn't read or write files itself.
+2. **Unit test each function** with a few rows that you type by hand. Include the awkward ones: a null, a duplicate, a late row, a refund.
+3. **Run the whole pipeline** on a small fixed sample in a test catalogue.
+4. **Run it twice.** The second run must not change the totals.
+5. **Let CI (the automatic build) run the tests** on every pull request, and block the merge if one fails.
+
+This test checks that a sale sent twice is counted once. `assertDataFrameEqual` comes with PySpark 3.5 and later, and ignores row order by default.
+
+```python
+from pyspark.testing import assertDataFrameEqual
+
+def daily_totals(sales):
+    return (sales.dropDuplicates(["sale_id"])
+                 .groupBy("store_id")
+                 .sum("amount")
+                 .withColumnRenamed("sum(amount)", "total"))
+
+def test_duplicate_sale_counts_once(spark):  # spark: a pytest fixture you define
+    sales = spark.createDataFrame(
+        [("s1", 7, 20), ("s1", 7, 20), ("s2", 7, 5)],
+        "sale_id string, store_id int, amount int")
+    expected = spark.createDataFrame([(7, 25)], "store_id int, total long")
+
+    assertDataFrameEqual(daily_totals(sales), expected)
+```
+
+For deployment, describe jobs as code, for example with Declarative Automation Bundles. Then test and production get the same definition, with only the settings changed.
+
+**Test** joins, de-duplication, money sums, dates, time zones and every bug you have fixed. **Don't** spend time testing that Spark can filter or sum. A column that is only renamed needs no test of its own.
+
+The mistake people make is to copy production data as test data. It's slow, it may hold personal details, and it rarely contains the odd case you care about. Ten rows that you chose are worth more than a million that you didn't. The second mistake is testing only in a notebook by eye. Nobody repeats that check next month.
+
 ### Quarantine: let good data flow, hold bad data for a human
 
 **In plain English:** when a few rows fail, put them to one side with a note saying why. Let the rest continue. Make a named person deal with them before they get old.
@@ -1906,3 +1946,4 @@ The nightly batch: job compute, spot workers, on-demand driver. Spark recalculat
 - Snowflake documentation: [Warehouse considerations](https://docs.snowflake.com/en/user-guide/warehouses-considerations) and [Working with resource monitors](https://docs.snowflake.com/en/user-guide/resource-monitors)
 - FinOps Foundation: [FinOps Framework](https://www.finops.org/framework/)
 - Google SRE book: [Service Level Objectives](https://sre.google/sre-book/service-level-objectives/)
+- Apache Spark: [Testing PySpark](https://spark.apache.org/docs/latest/api/python/getting_started/testing_pyspark.html); Databricks documentation: [Declarative Automation Bundles](https://learn.microsoft.com/azure/databricks/dev-tools/bundles/)

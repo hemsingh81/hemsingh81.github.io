@@ -671,6 +671,42 @@ It has also had an automatic control since a stated date. A well-handled excepti
 
 </details>
 
+### EU rules on resilience: NIS2, DORA and the Cyber Resilience Act
+
+The four frameworks above are not the whole list. Newer EU laws ask how you survive an attack or outage, and how fast you report it. An architect has to know which ones apply, because they change the design.
+
+**The everyday example:** a theatre needs working fire exits, and also a plan for who calls the fire brigade. Inspectors ask to see both.
+
+This table gives the short version of each law. It isn't legal advice, so ask your legal team what applies to you.
+
+| Law | Who it is mainly for | What it asks, in short |
+|---|---|---|
+| NIS2 directive | Medium and large organisations in 18 critical sectors | Risk measures, incident reporting, accountable top management |
+| DORA regulation (applies since January 2025) | Financial firms in the EU | Manage IT risk, test resilience, control IT suppliers, report incidents |
+| Cyber Resilience Act | Makers of products with digital parts, including software sold as a product | Secure by design, handle vulnerabilities, report exploited ones |
+
+NIS2 is a directive, so each EU country writes it into its own law. Details can differ between countries.
+
+**Dates and clocks to remember:**
+
+- NIS2 expects an early warning within 24 hours and a fuller notification within 72 hours.
+- Cyber Resilience Act reporting started on 11 September 2026: a 24-hour early warning, then 72 hours.
+- Its main duties apply from 11 December 2027.
+
+**What this changes in your architecture:**
+
+1. Keep a list of important services, with an owner and the suppliers behind each.
+2. Keep a parts list (SBOM) for what you ship, so you can tell who is affected by a flaw.
+3. Make detection and logging good enough to know what happened within hours.
+4. Write the reporting path and practise it, including at a weekend.
+5. Put reporting and exit terms into supplier contracts.
+
+For illustration, NexaCorp sells a claims tool to EU brokers. Sanjay asks legal whether it counts as a product under the Act. Meanwhile Vikram's teams add an SBOM step to the build.
+
+**When to act:** check scope when you enter a new country or sector, or start to sell software. **Don't** build a separate project for each law. Map them to the controls you already have, then fill the gaps.
+
+**The common mistake** is to treat these as the security team's paperwork. A 24-hour warning is impossible if nobody can say which systems and customers are affected.
+
 ### PCI scope reduction: don't protect card numbers you never touch
 
 **The everyday example:** a jeweller who never brings diamonds into the shop needs no safe there. The courier takes them straight to the bank. The shop keeps only a ticket that is worth nothing to a thief.
@@ -1486,3 +1522,5 @@ If no NexaCorp server gets a card number, most of the platform leaves scope. The
 - Martin Fowler, *TechnicalDebtQuadrant* (martinfowler.com, 2009); Ward Cunningham, *The WyCash Portfolio Management System* (OOPSLA 1992), origin of the debt metaphor.
 - The Open Group, *The TOGAF Standard, 10th Edition* (2022), Phase G Implementation Governance and Phase H Architecture Change Management.
 - Tanya Reilly, *The Staff Engineer's Path* (O'Reilly, 2022), on making the case for technical investment.
+- European Commission, [NIS2 Directive](https://digital-strategy.ec.europa.eu/en/policies/nis2-directive) and [Cyber Resilience Act reporting](https://digital-strategy.ec.europa.eu/en/policies/cra-reporting).
+- EUR-Lex, Regulation (EU) 2022/2554 (DORA).

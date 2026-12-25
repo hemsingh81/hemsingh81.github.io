@@ -945,6 +945,37 @@ See [Q158](#perf-m04/h-q158-lock-waits-exhaust-authorisation-connection-pools) a
 
 ## Load testing at enterprise scale (Q166–Q174)
 
+### Six kinds of performance test, and the question each one answers
+
+"We load tested it" can mean many things. Each kind of test answers one question, and passing one says little about the others.
+
+**The everyday example:** before a lift opens, someone checks it with a normal load and with too much weight. Someone else checks that it still works after thousands of trips.
+
+This table shows the six kinds and what each one finds. The names vary a little between teams.
+
+| Test | Shape of the load | Question it answers | Typical finding |
+|---|---|---|---|
+| Smoke | A few users, a few minutes | Does the script and system work at all? | Broken test data or login |
+| Load | Expected normal and peak | Do we meet our targets? | Slow query at peak |
+| Stress | Rise past the peak | How does it fail, and does it recover? | Retries keep it down |
+| Spike | Sudden jump, then drop | Can it take a rush? | Scaling starts too late |
+| Soak (endurance) | Normal load for hours or days | Does it get worse over time? | Memory or connection leak |
+| Breakpoint | Small steps until it breaks | What is the real limit? | One shared part fills first |
+
+**How to run them in order:**
+
+1. Write the pass rule first, for example "p99 under 500 ms and under 0.1% errors".
+2. Run a smoke test on each change.
+3. Run a load test against a baseline (an earlier result you trust).
+4. Then add stress and spike tests before a big event.
+5. Run a soak test before a peak, and after changes to memory or connection handling.
+
+For illustration, a ticket shop expects 800 requests a second. Its load test passes. A spike test from 50 to 800 in ten seconds fails, because new replicas need 90 seconds to start. The fix is a higher minimum before the sale, which no load test would have shown.
+
+**When not to run one:** don't run stress or breakpoint tests against production without agreement, safety limits and a stop button. Warn the owners of shared services and outside suppliers first.
+
+**The common mistake** is to stop the test when the load stops. Keep measuring while the load falls. A system that stays slow after the rush has a second problem, such as a long backlog or a retry storm.
+
 ### Q166. Closed-model test hides on-sale queueing
 
 > **Scenario.** A ticketing marketplace's load test with 5,000 virtual users showed a p99 of 240 ms for its seat-booking API. But at the real ticket release, p99 reached 4 seconds and requests queued for minutes. Each virtual user waited for a reply before sending the next request. What did this closed workload model (new work only after a reply) hide? How do you redesign the test with an open arrival model, realistic pauses between actions and correctly recorded percentiles?
@@ -4900,3 +4931,4 @@ At a 70% target, provide 2,000 ÷ 0.7, about 2,900. Checking in tiers lowers thi
 - [Istio-based service mesh add-on for AKS: limitations (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/aks/istio-about)
 - [Azure Kubernetes Application Network overview, preview (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/application-network/overview)
 - [Azure Advisor VM and VMSS right-sizing recommendations (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/advisor/advisor-cost-recommendations)
+- [Azure Well-Architected: performance testing](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/performance-test)

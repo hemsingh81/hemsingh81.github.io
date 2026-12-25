@@ -421,6 +421,34 @@ First the four homes for SQL, as of December 2026. Limits change, so check them 
 
 **I'd change my mind when** each customer company needs its own database anyway, for legal reasons. Then one database for each customer in an **elastic pool** is a clean kind of sharding, because no query ever crosses the border.
 
+### Reports on the live database, a read copy, or a warehouse?
+
+**The choice:** small, fresh screens read the orders database. Heavier lists and exports go to a read copy. Finance's history questions go to an analytics store, such as Microsoft Fabric.
+
+**An everyday example:** you can count the coins in the till while you serve. You don't do the year's accounts at the till on a Saturday.
+
+The table puts the three homes side by side.
+
+| | Same database | Read copy | Warehouse or lake |
+|---|---|---|---|
+| Good for | One order, today's totals | Seller reports, exports | Years of history, many sources |
+| How fresh | Now | Usually a little behind | Behind, depends on the feed |
+| Load on orders | Full | Very little from the queries | Very little from the queries. The feed costs some |
+| You must build | Indexes | A second connection string | A feed, a model, access rules |
+
+**The facts that decide:**
+
+- **Does the report slow down checkout?** Look at the slow queries first. An index or a summary table may be enough.
+- **May the number be a little old?** A read copy can lag. So never check stock or a balance on it.
+- **Do you have a read copy at all?** In Azure SQL Database, read scale-out comes with Premium, Business Critical and Hyperscale. In Hyperscale you must add a replica. General Purpose has none, so you would need a geo-replica or another tier.
+- **Do reports join other sources**, such as payments and delivery data? A read copy holds only its own database. Then you need a warehouse.
+
+With a read copy, the report connects with `ApplicationIntent=ReadOnly`. For Fabric, **mirroring** copies changes from Azure SQL Database all the time, so you don't write the copy job yourself. Watch the source's transaction log, and check the supported tiers.
+
+**What you pay:** each extra copy is one more place to secure, watch and explain. Two screens can show different totals, so write the "as of" time on reports.
+
+**I'd change my mind when** there are only a few reports at night and the database is idle then. In that case I keep one database. I also change it when people want to see sales by the second: then events feed their own totals, as in [the money dashboard](#why-scenarios).
+
 ## The same job on AWS
 
 | Azure | AWS twin | Same | Different |
@@ -719,3 +747,5 @@ Checked in December 2026:
 - Microsoft Learn, PostgreSQL flexible server: [limits](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-limits), [PgBouncer](https://learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer), [extensions](https://learn.microsoft.com/en-us/azure/postgresql/extensions/concepts-extensions-versions), [stopping a server](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/how-to-stop-server), [storage](https://learn.microsoft.com/en-us/azure/postgresql/compute-storage/concepts-storage), [read replicas](https://learn.microsoft.com/en-us/azure/postgresql/read-replica/concepts-read-replicas) and [elastic clusters](https://learn.microsoft.com/en-us/azure/postgresql/elastic-clusters/concepts-elastic-clusters): connections, 64 TiB, five replicas, Citus
 - AWS, [Aurora replication](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html), [Aurora limits](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_Limits.html) and [Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/what-is-aurora-dsql.html): 15 replicas, 256 TiB
 - AWS, [RDS limits](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Limits.html) and [Multi-AZ with one standby](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html): replicas, no reads from the standby
+- Microsoft Learn, [Read queries on replicas](https://learn.microsoft.com/en-us/azure/azure-sql/database/read-scale-out?view=azuresql): tiers with a read copy, lag, `ApplicationIntent=ReadOnly`
+- Microsoft Learn, [Mirroring Azure SQL Database in Fabric](https://learn.microsoft.com/en-us/fabric/mirroring/azure-sql-database): how the feed works, its effect on the source

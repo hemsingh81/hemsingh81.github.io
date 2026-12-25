@@ -916,6 +916,36 @@ Make pools per location zone. For more spare capacity, raise quota or PTU in all
 
 </details>
 
+### Keeping search up when a region fails
+
+A pool of model deployments is no help if the search index is gone. Azure AI Search (Microsoft Learn also calls it Foundry IQ) runs in **one region**. It does not copy indexes to another region or fail over (switch) for you.
+
+**The everyday analogy:** a shop with one stockroom can have many tills. If the stockroom floods, extra tills don't help.
+
+Start by separating the two kinds of failure.
+
+| Failure | What protects you | Who does it |
+|---|---|---|
+| One machine or one zone (a separate data centre) | Two or more replicas (copies) in a region with zones | You set the replicas, Azure places them |
+| A whole region | A second search service in another region | You build it, fill it and switch to it |
+| A deleted or damaged index | Your source data and a tested rebuild | You |
+
+The service has no built-in backup. So the index must be something you can always rebuild from the source. For a second region, DocuMind would do this:
+
+1. Create the same index definition in both services, from code.
+2. Feed both from the same ingestion events, or run an indexer (a scheduled loader) in each.
+3. Compare document counts and a few test queries every day.
+4. Put the search address behind one setting, or a router such as Azure Front Door.
+5. Practise the switch, and time it.
+
+Embeddings need a plan too. If queries are turned into vectors by one model deployment, the second region needs the same model and version. A search that uses a built-in vectorizer fails completely when that model can't answer. It does not drop back to keyword search by itself.
+
+For illustration, suppose a full rebuild of 40 million chunks takes two days. A contract promise to be back in one hour then needs a warm second index. A promise of three days may not.
+
+**When to use it:** when the business has agreed a recovery time shorter than your rebuild time. **When not to:** an internal tool that can wait. A second service costs roughly as much again, and doubles the things to keep in step. Check data-location contracts before you choose the second region.
+
+**The mistake people make** is to add replicas and call it disaster recovery. Replicas share the region. They also copy your mistakes: delete an index, and every replica loses it.
+
 ### Token limits per tenant
 
 **In plain English:** at the gateway, give each tenant its own token limit per minute and per month. Then one tenant's burst can't use up everyone else's capacity.
@@ -1896,3 +1926,4 @@ So batch work can never compete with live traffic for the same tokens-per-minute
 - Microsoft Learn, spillover traffic management for provisioned deployments: https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/spillover-traffic-management
 - Microsoft Learn, Azure Managed Redis overview: https://learn.microsoft.com/en-us/azure/redis/overview
 - OWASP, Top 10 for LLM Applications 2025: https://genai.owasp.org/llm-top-10/
+- Microsoft Learn, reliability in Azure AI Search (Foundry IQ): https://learn.microsoft.com/en-us/azure/reliability/reliability-ai-search

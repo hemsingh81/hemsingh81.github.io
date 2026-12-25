@@ -799,7 +799,7 @@ The exit plan you would attach to the NotifyHub contract:
   to our Data Lake Storage. Tested every 6 months.
 - **Abstraction:** all services send through the internal Notifications API;
   only the NotifyHub adapter knows the vendor.
-- **Fallback:** Azure Communication Services adapter prototyped; switch-over
+- **Fallback:** adapter for a second email and SMS provider prototyped; switch-over
   estimate 6–8 weeks (illustrative).
 - **Owner:** Customer platform team lead · **Contract notice period:** 90 days.
 ```

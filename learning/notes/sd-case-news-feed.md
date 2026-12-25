@@ -1023,7 +1023,7 @@ Now the second system. Users clearly see when notifications fail: duplicates, sp
 7. **Scheduling.** Apply quiet hours and time zones (Deep dive 11). Delay the message, or show it in the app only.
 8. **Rendering.** Fill a message template in the user's language, with the names of the people.
 9. **Priority routing.** Put the message on the right queue: `critical`, `social` or `bulk` (Deep dive 9).
-10. **Channel senders.** Push through **Notification Hubs**. Email and SMS through **Azure Communication Services**. In-app through the bell inbox (Cosmos DB) plus a live **Web PubSub** pop-up.
+10. **Channel senders.** Push through **Notification Hubs**. Email and SMS through a provider behind your own small interface. In-app through the bell inbox (Cosmos DB) plus a live **Web PubSub** pop-up.
 11. **Tracking.** Every attempt sends `sent`, `delivered`, `opened` or `failed` to Event Hubs, for analytics and for adjusting budgets.
 
 ```mermaid
@@ -1339,7 +1339,7 @@ Redis memory. The others can be increased with settings and money. Tens of terab
 | Timelines, celebrity lists, dedup keys, budgets, features | **Azure Managed Redis** (clustered, zone-redundant) | Sorted sets, `SET NX EX`, sub-millisecond reads |
 | Posts, follows, timeline archive, bell inbox, preferences | **Azure Cosmos DB for NoSQL** | Partitioned scale, change feed to sync denormalised copies, TTL |
 | Mobile push | **Azure Notification Hubs** | One API over APNs and FCM; tags and templates |
-| Email and SMS | **Azure Communication Services** | Email and SMS APIs with delivery reports |
+| Email and SMS | **Third-party provider** | Email and SMS APIs with delivery reports. Azure Communication Services does this too, but Microsoft ends its email and SMS on 30 September 2028 |
 | In-app live hints and toasts | **Azure Web PubSub** | Managed WebSockets, groups, user channels |
 | Ranking models | **Azure Machine Learning** managed online endpoints (optional) | Hosted model serving; or put a light model inside the Feed service |
 | Delivery analytics | **Event Hubs → Microsoft Fabric / Azure Data Explorer** | Fast analytics over billions of events |

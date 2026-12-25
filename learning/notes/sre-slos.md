@@ -320,6 +320,34 @@ For a customer-facing SLO, measuring at the edge is the right default. SLIs on e
 - **Platform health probes.** Load balancers and the edge send their own test requests to origins. These are not shoppers. Leave them out by user agent or route. Otherwise a dead origin's probe failures count against the SLO twice.
 - **Two places, two numbers.** The edge says 99.82% and `checkout-api` says 99.95%. The gap is not a bug. It is the failures in front of the service. Track the gap as its own number. If it grows suddenly, something changed in the edge, routing or network.
 
+### Synthetic checks: testing the journey from outside
+
+A **synthetic check** is a scripted request that a machine sends on a timer, pretending to be a user. Your server metrics can't see a broken DNS name, an expired certificate or a dead edge route, because those requests never arrive. A check from outside can.
+
+**An everyday example:** some shop owners ring their own shop from the street each morning. If nobody answers, they know before the first customer does.
+
+On Azure, you set one up with an Application Insights **standard test** like this:
+
+1. Choose a URL that's reachable from the public internet, and the expected status code.
+2. Add a content match, so an error page with status 200 doesn't pass.
+3. Run it from at least five locations. Turn on retries, to remove one-off network failures.
+4. Alert when most locations fail, for example three of five.
+5. Turn on the certificate lifetime check, so you're warned before it expires.
+
+This table shows what each kind of signal can tell you.
+
+| Signal | Sees | Misses |
+|---|---|---|
+| Server request metrics | Every request that arrived | Requests that never arrived |
+| Synthetic check | The path from outside, even at 03:00 | Journeys it doesn't try |
+| Real user monitoring | What real browsers saw | Problems when nobody is using the site |
+
+**Worked example:** PulsePay checks `merchant-api` from five locations, each every five minutes. That's about one request a minute (illustrative numbers). One night the certificate on the custom domain has a fault. Server error rates stay at zero, but all five locations fail.
+
+**When to use it, and when not.** Use it for the few journeys that matter most, and for quiet services. Don't count synthetic requests in the user SLI, or easy probes hide real failures. A private endpoint can't be reached by these tests, so send a health signal from inside the network instead. Old **URL ping tests** retire on 30 September 2028, so build standard tests.
+
+**The mistake people make:** checking only `/health`. The page says "OK" while checkout is broken. Check a real journey, with test data that can't move money.
+
 ### The latency SLI is a threshold, not an average
 
 A latency SLI counts events that are **fast enough**: "successful checkout requests served in under 800 ms". The SLO then says what share must be fast: 99%.
@@ -1664,3 +1692,4 @@ A lost payout never completes, so there is no completion event to count. Countin
 - Microsoft Learn: Well-Architected Framework, [Reliability: metrics and targets](https://learn.microsoft.com/azure/well-architected/reliability/metrics)
 - Kusto documentation: [percentiles and percentilesw](https://learn.microsoft.com/kusto/query/percentiles-aggregation-function) and [make-series](https://learn.microsoft.com/kusto/query/make-series-operator)
 - Prometheus documentation: [Histograms and summaries](https://prometheus.io/docs/practices/histograms/) and [Recording rules](https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/)
+- Microsoft Learn: [Application Insights availability tests](https://learn.microsoft.com/azure/azure-monitor/app/availability)

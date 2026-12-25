@@ -558,6 +558,58 @@ With these four IDs, one query in Application Insights shows Geeta's whole check
 - **Batches.** A consumer that handles 50 messages at once has 50 parents. Choosing one parent would hide the other 49. OpenTelemetry's answer is one span with **links** to each message's context.
 - **Baggage leaks.** Trace baggage (extra data carried with a trace) goes to every service after yours, and often to other companies. Never put customer data in it. Use IDs only.
 
+### Who asked? Identity and trust in messages
+
+In a direct API call, the request carries the user's token, and the service checks it. A message may be handled hours later, by a worker that never saw the user. So who is allowed to do what?
+
+**The everyday example:** a kitchen gets an order slip with a table number. The cook trusts it because only waiters can put slips on the rail, not because the slip says "I'm a waiter".
+
+Don't put the user's access token in the message:
+
+- it expires, often before a delayed or replayed message is handled;
+- anyone who can read the queue or the dead-letter queue can copy it;
+- logs and support tools can copy it too.
+
+Use this chain of checks instead.
+
+1. **The API checks the user.** Geeta may cancel only her own order.
+2. **The API writes facts into the message**, such as the customer ID and order ID. Take them from the checked token and your database, not from the request body.
+3. **The broker limits who can send and receive.** Give each app a managed identity with a role on only its own queue or topic.
+4. **The consumer checks again.** Does this order belong to this customer? Is it still allowed to change?
+5. **The consumer acts as itself.** It uses its own identity to call the database and other services.
+
+The drawing shows where each check happens.
+
+```mermaid
+sequenceDiagram
+    participant U as Geeta's browser
+    participant A as Checkout API
+    participant Q as Service Bus queue
+    participant W as Cancel worker
+    participant D as Orders database
+    U->>A: Cancel order, with her token
+    A->>A: Check token and ownership
+    A->>Q: CancelOrder with customer ID, as the API identity
+    Q->>W: Deliver to the worker identity
+    W->>D: Check owner and status, then cancel
+```
+
+This message body shows the facts to send. It holds no token and no password.
+
+```json
+{
+  "orderId": "QC-20417",
+  "requestedBy": "customer-8812",
+  "requestedAt": "2026-11-27T18:42:00Z"
+}
+```
+
+`requestedBy` is a record for the audit trail. It proves nothing by itself. It's only as trustworthy as the list of apps that may send to that queue.
+
+**When this isn't enough:** a message may cross into another company, or pass through systems you don't control. Then the sender can **sign** it, and the receiver checks the signature. Inside your own broker, with tight roles, that's usually not needed.
+
+> **Watch out!** The common mistake is one shared connection string with full rights for every service. Then any compromised app can publish `RefundApproved`, and consumers believe it. Give send and receive rights separately, per queue.
+
 ## How Service Bus, Kafka and RabbitMQ handle it
 
 The same problem, three different sets of tools. In the first three tables, look for the row that says what can still go wrong.
@@ -1200,3 +1252,4 @@ Yes. The inbox stops the same message being handled twice. It does nothing about
 - Martin Kleppmann, *Designing Data-Intensive Applications*, chapters 9 and 11 (ordering, exactly-once and idempotence in stream processing).
 - Gregor Hohpe and Bobby Woolf, *Enterprise Integration Patterns*: Correlation Identifier, Idempotent Receiver, Message Sequence.
 - Chris Richardson, microservices.io: [Idempotent consumer](https://microservices.io/patterns/communication-style/idempotent-consumer.html).
+- Microsoft Learn: [Authenticate and authorise an application to access Service Bus entities](https://learn.microsoft.com/azure/service-bus-messaging/authenticate-application).

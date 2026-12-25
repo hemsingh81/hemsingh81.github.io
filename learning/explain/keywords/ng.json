@@ -57,6 +57,7 @@
 "toObservable": "ToObservable turns a signal into a stream. That lets you use stream tools, such as waiting for a pause in typing.",
 "toSignal": "ToSignal turns a stream of values into a signal, so a template can read the newest one. It stops listening when its owner is gone.",
 "Vitest": "Vitest is a tool that runs your JavaScript tests quickly. Newer Angular projects use it to run them.",
+"Web Worker|Web Workers": "A Web Worker is a second thread in the browser. It does heavy sums beside the page, so clicks and scrolling don't freeze.",
 "Zone.js": "Zone.js is a library that watches timers, clicks and requests, so Angular knows when to check the screen. Newer Angular apps can work without it.",
 "zoneless|Zoneless": "Zoneless means Angular runs without Zone.js. Your code tells Angular about changes, mostly through signals, and Angular checks only when needed."
 }

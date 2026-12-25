@@ -534,6 +534,37 @@ Scoring the mode separately turns "looks fine" into a visible failure.
 
 > 🔗 **Deep dive:** [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection) explains how direct and indirect prompt injection work. A short red-team plan template is in [Template 4: AI red-team test plan](#sec-owasp-llm/h-template-4-ai-red-team-test-plan-short-form). This chapter only covers how attack cases enter the golden set.
 
+### Test sets for images, scans and voice
+
+A text golden set can't test a system that reads a photo or hears a caller. The first mistake now happens before the language model: a digit is read wrong or a word is heard wrong. So score that step on its own.
+
+**The everyday analogy:** in a game of passing a message, you check what the second person heard. Judging only the last sentence won't show where it went wrong.
+
+Suppose Pulse Agent reads uploaded bank statements, and FinPulse is also planning a phone line. Build one set for each input, with the true answer written by a person.
+
+| Input | What one case holds | What you measure |
+|---|---|---|
+| Scanned statement or photo | The file and the true field values | Share of fields exactly right, per field |
+| Speech to text | Audio and a human transcript | Word error rate, plus numbers and names |
+| Spoken conversation | A recording and the expected outcome | Task done, turns taken, interruptions handled |
+
+**Word error rate** counts wrong words: inserted plus deleted plus swapped, divided by the words in the true transcript. It treats every word the same. "Send fifteen" heard as "send fifty" is one small error and one serious mistake. So score amounts, dates and card digits separately.
+
+To build the set:
+
+1. Collect the hard cases on purpose: blur, rotation, shadows, stamps, noise, accents and phone-quality sound.
+2. Remove or replace personal data. A face, a voice and a signature are personal data too.
+3. Tag each case with its condition, so you can report "blurred" and "clear" apart.
+4. Run the extraction or speech step alone, then the whole journey.
+
+For example (illustrative), 97% of all statement fields are right. But on phone photos, the balance is right only 82% of the time. The average hid the field that matters.
+
+Microsoft Foundry's evaluation runs can accept image and audio data. At the time of writing this is in preview, and audio must be WAV. Check the current docs.
+
+**When to use it:** as soon as a picture or a voice can change what the customer is told. **When not to:** if people only attach images that no model reads.
+
+**The mistake people make** is to test with clean sample files and studio audio. Customers send a creased page, photographed at night, and call from a bus.
+
 ### Synthetic Q&A generation from enterprise documents
 
 **In plain English:** synthetic generation asks a model to write test questions from your own documents. Then you can test situations that real customers have not asked about yet.
@@ -1851,3 +1882,4 @@ McNemar's. Both prompts ran on the same cases, so only the disagreeing pairs tel
 - McNemar, Q. (1947): "Note on the sampling error of the difference between correlated proportions or percentages", *Psychometrika* 12(2)
 - Cohen, J. (1960): "A coefficient of agreement for nominal scales", *Educational and Psychological Measurement* 20(1)
 - NIST: [AI 600-1, Generative AI Profile](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence), on test, evaluation, verification and validation
+- Microsoft Learn: [Test accuracy of a custom speech model](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-custom-speech-evaluate-data) and [Run evaluations from the Microsoft Foundry portal](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluate-generative-ai-app)

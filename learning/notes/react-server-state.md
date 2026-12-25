@@ -628,6 +628,58 @@ Show the correlation ID in error messages ("Reference 4bf92f35"), so support can
 
 **A real-life worked example: "Reference 4bf92f35".** Priya's revenue card shows the reference. Amit searches Application Insights for that trace ID and sees the whole path in one view. It shows the browser request, the API call and a 503 from Nisha's analytics database. Without the ID, all you know is "it broke this morning, on hotel Wi-Fi".
 
+### Showing a model's answer as it arrives
+
+An AI helper may need several seconds to finish an answer. Waiting for all of it feels broken. So the server **streams** it: it sends small pieces, and the page shows each piece as it comes. A normal query doesn't fit well here, because its function returns one finished result.
+
+**An everyday example:** a waiter brings each dish when it's ready. Your soup doesn't stay in the kitchen until the dessert is cooked.
+
+This is how it works:
+
+1. The browser sends one request.
+2. Your server calls the model, and passes each piece of text on.
+3. The page reads `response.body`, a **stream** (data that arrives over time).
+4. Each piece is added to state, and React draws the longer text.
+5. A "Stop" button, or leaving the page, cancels the request.
+
+Imagine PulseStream adds a helper that drafts a reply to a viewer's question. This small hook does the reading.
+
+```tsx
+export function useStreamedAnswer() {
+  const [text, setText] = useState("");
+  const [status, setStatus] = useState<"idle" | "busy" | "failed">("idle");
+  const current = useRef<AbortController | null>(null);
+
+  useEffect(() => () => current.current?.abort(), []);
+
+  async function ask(question: string) {
+    current.current?.abort();
+    const { signal } = (current.current = new AbortController());
+    setText("");
+    setStatus("busy");
+    try {
+      const res = await fetch("/api/ask", { method: "POST", body: question, signal });
+      if (!res.ok || !res.body) throw new Error(`Ask failed: ${res.status}`);
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      for (let r = await reader.read(); !r.done; r = await reader.read()) {
+        const piece = r.value;
+        setText((t) => t + piece);
+      }
+      setStatus("idle");
+    } catch {
+      if (!signal.aborted) setStatus("failed");
+    }
+  }
+  return { text, status, ask, stop: () => { current.current?.abort(); setStatus("idle"); } };
+}
+```
+
+The code expects plain text. If your server sends **server-sent events** (lines that start with `data:`), you must split them first, or use your SDK's helper.
+
+**Use streaming** for long text that people read while it grows. For short data, use a query. After the answer is complete, you can save it in the query cache.
+
+**The mistakes people make:** they put the model's text into `dangerouslySetInnerHTML`, although it's untrusted input. They let an old request keep writing after a new question. They announce every piece to screen readers, instead of the finished answer. And they forget that a proxy may **buffer** (hold back) the pieces, so test behind the real gateway, not only on your laptop.
+
 ### 18. DevTools
 
 `@tanstack/react-query-devtools` shows every key with its status, data and observers. You can fetch again or invalidate by hand. By default it is only in development builds. Karan's first check after the change: each key appears **once**.
@@ -1615,3 +1667,4 @@ The `isMutating` check in `onSuccess`: while another mutation for that post is r
 - Zod 4 documentation: https://zod.dev/
 - Microsoft Learn, Application Insights JavaScript SDK and distributed tracing (check the current package): https://learn.microsoft.com/azure/azure-monitor/app/javascript-sdk
 - Microsoft Learn, handling errors in ASP.NET Core web APIs (problem details): https://learn.microsoft.com/aspnet/core/web-api/handle-errors
+- MDN, "Using readable streams": https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams

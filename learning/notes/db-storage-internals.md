@@ -719,6 +719,37 @@ In **Azure SQL Database** you do not manage log files, VLF counts or log backups
 
 Each service tier and size has a log rate limit. If your workload creates log faster than the limit, sessions wait on `LOG_RATE_GOVERNOR`. That is exactly what happened on Friday.
 
+### Log backups and point-in-time restore: getting deleted rows back
+
+The log does a second job. With the other backups, it lets you rebuild the database as it was at a chosen minute. This is **point-in-time restore**. You need it when the database is healthy but the data is wrong. A replica (live copy) can't help, because it copies the bad change too.
+
+**The everyday example:** you have a photo of your desk from Sunday and a diary of every move since. To see the desk as it was on Tuesday at 10:00, you start from the photo and replay the diary up to that minute.
+
+SQL Server and Azure SQL use three kinds of backup:
+
+| Backup | What it holds | In Azure SQL Database (not Hyperscale) |
+|---|---|---|
+| Full | The whole database | Every week |
+| Differential | What changed since the last full backup | Every 12 or 24 hours |
+| Transaction log | Every change since the last log backup | About every 10 minutes |
+
+A restore loads the full backup, then the latest differential, then the log backups up to your chosen time. Hyperscale uses storage snapshots instead. By default you can go back 7 days, and you can raise this to as much as 35. Check the current limit.
+
+Here is the part that surprises people. Azure SQL does **not** rewind your database. It creates a **new** database beside the old one. So getting a few rows back has these steps:
+
+1. Stop the job or release that damages the data.
+2. Write down the last good time, in UTC.
+3. Restore to a new database with a clear name, such as `shop-restore-check`.
+4. Compare the two, and copy only the missing rows into the live database.
+5. Copy parent rows before child rows, so foreign keys still hold.
+6. Check the counts, then delete the restored database.
+
+Suppose a clean-up script removed order lines at 14:03. You restore to 14:02. The copy goes through a staging table (a temporary holding table), because one Azure SQL database can't simply query another.
+
+**Use it** for wrong deletes, bad updates and faulty releases. **Don't use it** as your plan for a dead server or region. Replicas and failover groups recover from those much faster.
+
+The mistake people make is to swap the whole restored database into place. Every order taken after 14:02 is then lost. The second mistake is never practising. Restore time grows with size and log volume, so measure it. Your recovery time is the restore **plus** the copying back.
+
 ### Page splits: what a random key really costs
 
 A **page split** happens when the engine must insert a row into a leaf page that has no space. In a clustered index, the key decides which page the row must go on. So the engine cannot just use another page.
@@ -1591,3 +1622,4 @@ Fewer pages: fuller pages, shorter rows, a better clustering key, or removing un
 - Alex Petrov, *Database Internals* (O'Reilly, 2019), chapters on B-trees, buffer management and recovery
 - Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly, 2017), chapter 3
 - Paul Randal's SQLskills posts on page splits, VLFs and log internals, and Brent Ozar's posts on wait statistics, in general terms
+- Microsoft Learn: [Automated backups in Azure SQL Database](https://learn.microsoft.com/azure/azure-sql/database/automated-backups-overview) and [Restore a database from backups](https://learn.microsoft.com/azure/azure-sql/database/recovery-using-backups)

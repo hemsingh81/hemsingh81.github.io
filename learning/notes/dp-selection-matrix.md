@@ -298,6 +298,48 @@ This track does not give these patterns their own chapters. They are either cove
 
 > **Watch out!** Microsoft's catalogue lists **Throttling** and **Rate Limiting** as two separate patterns, and people mix them up. Throttling is the *server* protecting itself from callers. Rate limiting is the *client* keeping its own calls under someone else's limit. NexusCommerce needs both: APIM throttles buyers, and the ShipWise client limits its own rate.
 
+### Pipes and Filters up close
+
+**Pipes and Filters** splits one long job into small steps. Each step is a **filter**. The **pipes**, often queues, carry work from one filter to the next.
+
+It matters when one block of code does everything. Then one slow step holds back the rest, and you must scale and release them all together.
+
+**The everyday example:** at a car wash, each station does one job: soap, brushes, then dryer. A second dryer shortens the line without buying a second car wash.
+
+At NexusCommerce, a supplier's catalogue file needs four steps, shown below.
+
+```mermaid
+flowchart LR
+    A["Validate file"] -->|"queue"| B["Read rows"]
+    B -->|"queue"| C["Add prices"]
+    C -->|"queue"| D["Publish to search"]
+```
+
+How to build it:
+
+1. Give each filter one job, with a clear input and output.
+2. Pass a small message with a job ID and a file address. Keep the big file in Blob Storage (the claim check pattern).
+3. Make each filter **idempotent**: running it twice has the same result as once.
+4. Run more copies of the slow filter only.
+5. Send a message that keeps failing to a dead-letter queue, and alert someone.
+
+The numbers below are for illustration. They show how to find the step to scale.
+
+| Filter | Time for each batch | Copies | Batches per minute |
+|---|---|---|---|
+| Validate file | 1 s | 1 | 60 |
+| Read rows | 2 s | 1 | 30 |
+| Add prices | 6 s | 1 | **10** |
+| Publish to search | 2 s | 1 | 30 |
+
+The whole pipeline does only 10 batches a minute, because of the slowest step. With three copies of "Add prices", it can do 30. A fourth copy would add nothing, because other steps also stop at 30.
+
+**When to use it:** steps need different scale, hardware or release times, or you'll reorder and reuse them. **When not to:** the caller needs the answer now, or all steps must succeed or fail in one transaction. A few quick steps belong in one process.
+
+**How it differs from a saga:** a pipeline transforms data as it moves forward. A saga runs a business action across services and can undo earlier steps.
+
+> **Watch out!** The common mistake is many tiny filters with a queue between each. Every queue adds delay, cost and one more place to look when something is stuck. Split only where the steps really differ, and give every item one ID that all filters log.
+
 ### Choosing in five questions
 
 The matrix is a lookup table. In a review, you usually take a shorter path. Start from the sign of the problem and ask these questions in order:

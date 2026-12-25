@@ -443,6 +443,60 @@ That is what happened in the Friday load test: 8 sessions and 60 pods, so 52 pod
 >
 > </details>
 
+### Request and reply over queues
+
+Sometimes the sender needs an answer. QuickCart's checkout API asks a fraud worker about an order, and waits a short time for the result. This is the **request-reply** pattern.
+
+**The everyday example:** you post a form with a return address and a reference number. The office posts the answer to that address, and you match it by the number.
+
+Three message properties do this work:
+
+| Property | What it says |
+|---|---|
+| `ReplyTo` | The queue for the answer |
+| `ReplyToSessionId` | Which session on that queue, so only your instance receives it |
+| `CorrelationId` | Which request this answer belongs to |
+
+The steps are:
+
+1. The API sends the request with a new `MessageId`, its reply queue and its own session ID.
+2. The worker does the check.
+3. It sends a reply with `SessionId` set to your `ReplyToSessionId`, and `CorrelationId` set to your `MessageId`.
+4. The API accepts that session on the reply queue and reads the answer.
+5. If no answer comes in time, the API follows a planned fallback.
+
+The reply queue must have sessions turned on, so it needs the Standard or Premium tier. This C# shows the caller's side.
+
+```csharp
+var sessionId = Guid.NewGuid().ToString();
+var request = new ServiceBusMessage(BinaryData.FromObjectAsJson(check))
+{
+    MessageId = Guid.NewGuid().ToString(),
+    ReplyTo = "fraud-replies",
+    ReplyToSessionId = sessionId,
+    TimeToLive = TimeSpan.FromSeconds(10)   // nobody wants a late check
+};
+
+await using var replies =
+    await client.AcceptSessionAsync("fraud-replies", sessionId, cancellationToken: ct);
+await requestSender.SendMessageAsync(request, ct);
+
+var reply = await replies.ReceiveMessageAsync(TimeSpan.FromSeconds(3), ct);
+if (reply is null || reply.CorrelationId != request.MessageId)
+    return FraudResult.Unknown;              // hold the order and check later
+
+await replies.CompleteMessageAsync(reply, ct);
+return reply.Body.ToObjectFromJson<FraudResult>();
+```
+
+The 10 and 3 seconds are for illustration.
+
+**When to use it:** the work must pass through a queue, for example to reach a system that only listens to queues. **When not to:** both services are online and a normal HTTP or gRPC call is allowed. A direct call is simpler and faster.
+
+If the work takes minutes, don't keep the caller waiting. Return "accepted" with a status address instead. That is the asynchronous request-reply pattern.
+
+> **Watch out!** The common mistake is to treat "no reply" as "it didn't happen". The worker may have done the work, and only the reply is late. Make the request safe to repeat, and decide in advance what "unknown" means.
+
 ### Time-based features: post-dated letters and expiry dates
 
 **In plain English:** You can tell Service Bus **when** a message should first appear, and **how long** it stays useful. The broker watches the clock. So you do not need your own scheduler or cleanup job.

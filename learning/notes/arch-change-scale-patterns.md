@@ -303,6 +303,38 @@ When the canary looks healthy, you replace the `choose` block with one `set-back
 
 > **Interview tip:** if someone asks "how would you migrate a monolith?", start with "I wouldn't rewrite it. I'd put a façade in front and strangle it route by route." Then say how you know you are done. Show traffic per route and a quiet period, and lock the old door before you switch it off.
 
+### Strangler fig: Moving the data
+
+Moving a route is the easy half. The data behind it has to move too, while fans keep buying. If you copy the tables once and switch, you lose every change made after the copy.
+
+**The everyday example:** a shop moves its order book to a new branch while customers still order. A clerk copies the old pages, then copies each new line all day, until both books match.
+
+MelaPass moves the payment tables from the monolith's database to the new payments database in these steps.
+
+1. **New code, old data.** The new service takes the requests, but still reads and writes the old database. Only one thing has changed, so it's easy to undo.
+2. **Copy the history.** An ETL job (extract, transform and load) copies the existing rows to the new database.
+3. **Keep up with changes.** Change data capture (CDC, reading new changes from the database log) copies every later insert, update and delete.
+4. **Compare.** Count rows and add up money on both sides, every day. Fix the copy job until the differences stay at zero.
+5. **Switch the owner.** Stop writes for a short moment, let CDC catch up, then point the new service at the new database. From now on, it is the source of truth.
+6. **Remove the old tables later.** Wait through at least one full business cycle, such as a month-end payout run.
+
+This drawing shows the middle stage, when the copy is still catching up.
+
+```mermaid
+flowchart LR
+  P[New payments service] -->|reads and writes| OLD[(Monolith database)]
+  M[Monolith] -->|reads and writes| OLD
+  OLD -->|first copy, then CDC| NEW[(Payments database)]
+  C[Daily compare job] --> OLD
+  C --> NEW
+```
+
+**Plan the way back before you switch.** After the switch, new payments exist only in the new database. Going back means copying them to the old one. Build that reverse copy first, or agree that you can only fix forward.
+
+**Use this when** the data has a clear owner and the old code can stop writing it on a known date. **Avoid it when** many parts of the monolith write the same tables. First put one module in charge of those tables, then move them.
+
+**The common mistake** is a dual write: the application writes to both databases itself. One write can succeed while the other fails, and nobody notices. Let CDC or an [outbox](#messaging-outbox) carry the change instead.
+
 ### Strangler fig: Real-World Use Case
 
 **The problem.** In month 14, Amit tried to plan a full rewrite of the pages still in the monolith. The estimate was five months with no releases. Mohan could not wait five months for new voucher features. The plan was dropped. Many months later, the monolith was still there, and still weak.

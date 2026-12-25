@@ -34,6 +34,7 @@
 "INCR": "INCR is a Redis command that adds one to a number safely, even when many callers do it at the same time.",
 "inverted index|Inverted indexes|inverted indexes": "An inverted index is a list that shows, for each word, which documents contain it. It's how search finds text fast.",
 "lastSeq": "LastSeq is the number of the newest message in a chat. A device compares it with its own to see what it missed.",
+"Lease|lease": "A lease is a claim that ends by itself after some time. If the worker that holds it crashes, another worker can take the job.",
 "LFU": "LFU means least frequently used. When the cache is full, it removes what people ask for least often.",
 "linearizability|Linearizability": "Linearizability means the system behaves as if there's only one copy of the data. Once a write is done, everyone sees it.",
 "LRU": "LRU means least recently used. When the cache is full, it removes what nobody has touched for the longest time.",

@@ -755,6 +755,49 @@ Friday's fix needed no special clocks:
 
 </details>
 
+### Putting it together: a job scheduler that survives crashes
+
+"Design a job scheduler" is a common interview question, because it uses almost everything in this chapter. A job scheduler runs work at a set time: a reminder at 18:00, or a payout report every night.
+
+**The everyday example:** a kitchen has one board of order tickets with a time on each. A cook takes a due ticket off the board, so no other cook starts the same dish.
+
+A simple design keeps jobs in a database table, and many workers ask it for work. It runs like this.
+
+1. **Store the job** with its next run time, status and attempt number.
+2. **Claim** due jobs in one statement, so two workers can't take the same row.
+3. **Set a lease**: the claim expires after a few minutes. If the worker dies, another one takes the job.
+4. **Renew the lease** while a long job runs.
+5. **Finish**: mark it done, or work out the next run time for a repeating job.
+6. **Give up** after a set number of attempts, and move the job to a failed list that a person checks.
+
+This query claims up to 20 due jobs in Azure SQL. `READPAST` skips rows that other workers have locked, so nobody waits.
+
+```sql
+WITH due AS (
+  SELECT TOP (20) *
+  FROM dbo.Jobs WITH (ROWLOCK, UPDLOCK, READPAST)
+  WHERE RunAt <= SYSUTCDATETIME()
+    AND Status <> 'Done'
+    AND (LeaseUntil IS NULL OR LeaseUntil < SYSUTCDATETIME())
+  ORDER BY RunAt
+)
+UPDATE due
+SET Status = 'Running',
+    LeaseUntil = DATEADD(MINUTE, 5, SYSUTCDATETIME()),
+    Attempt = Attempt + 1
+OUTPUT inserted.JobId, inserted.Attempt;
+```
+
+The `Attempt` number works as a fencing token. A worker may only mark a job done if the number still matches its own. So a slow worker that lost its lease can't overwrite the new one.
+
+A job can still run twice: a worker may finish and crash before it records that. So every job must be idempotent (safe to repeat).
+
+**Scale.** Index on `RunAt`. When one table gets too busy, split jobs into partitions, or push due jobs to a queue and let workers read the queue.
+
+**Use a ready service when you can.** A Functions timer, a Container Apps job, Service Bus scheduled messages or Durable Functions timers cover most needs. Build your own only when users create many jobs that they can list, change and cancel.
+
+**The common mistake** is one server with an in-memory timer. It loses its jobs on restart, and runs them twice when you add a second server. The next is to ignore missed runs. Decide for each job whether to run it late, or skip it.
+
 ## Trade-offs and alternatives
 
 Each tool here has a price. In most of these tables, it stands in the last column.
@@ -1502,3 +1545,4 @@ A unique constraint on `(CreatorId, PayoutWeek)` in the payout ledger. The secon
   "Optimistic concurrency control" in Azure Cosmos DB;
   "Durable entities" and orchestration instance management in Durable Functions;
   "Message sessions" in Azure Service Bus; Azure Managed Redis overview.
+- Microsoft Learn, [Table hints (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table): `READPAST` for work queues in a table.

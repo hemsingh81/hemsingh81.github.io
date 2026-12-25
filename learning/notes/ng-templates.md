@@ -884,6 +884,48 @@ The modern way uses built-in bindings. The compiler handles them directly, with 
 
 The Angular style guide recommends class and style bindings instead of `NgClass` and `NgStyle`. The `[class]` object form handles many classes at once. The `host` property does the same for a component's own element: `host: { '[class.is-in-cart]': 'inCart()' }`.
 
+### Animating what appears and disappears
+
+A drawer that slides in, or a toast that fades out, tells the shopper what just changed. Without it, things jump, and people lose their place. Angular used to do this with the `@angular/animations` package. That package is **deprecated** (still works, but on its way out) since v20.2. New code uses plain CSS with two helpers: `animate.enter` and `animate.leave`.
+
+**An everyday example:** a shop door with a soft closer doesn't vanish when you push it. It stays in the frame until it has finished closing, and only then is the doorway empty.
+
+This is how it works:
+
+1. You write `animate.enter="some-class"` on an element. Angular adds that class when the element enters the page.
+2. You write `animate.leave="other-class"`. When `@if` or `@for` wants to remove the element, Angular adds the class and **waits**.
+3. When the CSS animation or transition ends, Angular takes the element out of the page.
+
+This small toast for QuickCart uses both.
+
+```ts
+@Component({
+  selector: 'qc-toast',
+  template: `
+    @if (message()) {
+      <p class="toast" animate.enter="toast-in" animate.leave="toast-out">{{ message() }}</p>
+    }
+  `,
+  styles: `
+    .toast { transition: opacity 200ms, translate 200ms; }
+    .toast-in { @starting-style { opacity: 0; translate: 0 1rem; } }
+    .toast-out { opacity: 0; translate: 0 1rem; }
+    @media (prefers-reduced-motion: reduce) { .toast { transition-duration: 1ms; } }
+  `,
+})
+export class Toast {
+  readonly message = input<string>();
+}
+```
+
+`@starting-style` is the CSS way to say where an element starts before its first paint. The last rule respects people who asked their device for less movement.
+
+When you need JavaScript, for example an animation library, bind the event form: `(animate.leave)="collapse($event)"`. Call `$event.animationComplete()` when you finish, so Angular can remove the element. If you forget, Angular removes it anyway after a few seconds by default.
+
+**Use it** for enter and leave effects, and for small state changes use ordinary CSS classes. **For page changes**, use view transitions in the router ([Chapter 7](#ng-routing)). Don't animate large lists on every data update. It costs work, and it tires the eyes.
+
+**The mistake people make** is to expect a child component's leave animation to run when its parent removes it. Only animations in the same template run. Put `animate.leave` on the child's tag in the parent template instead. Also, you can't use the old package and the new helpers in the same component. So migrate one whole component at a time.
+
 ## Modern vs legacy, and the trade-offs
 
 In real apps, you'll meet both the old and the new way. The row **Cons** tells you what your team will complain about.
@@ -1699,3 +1741,5 @@ No. It removes the content from the DOM, and adds it when the condition is true.
 - Vue, Component v-model: https://vuejs.org/guide/components/v-model.html
 - Vue, Slots: https://vuejs.org/guide/components/slots.html
 - Svelte docs: https://svelte.dev/docs
+- angular.dev, Enter and leave animations: https://angular.dev/guide/animations
+- angular.dev, Migrating away from the Animations package: https://angular.dev/guide/animations/migration

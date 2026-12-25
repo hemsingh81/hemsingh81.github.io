@@ -404,6 +404,51 @@ synth.speak_ssml_async(ssml).get()
 
 > **Try this yourself:** Choose three voices from the Speech voice gallery in the Foundry portal. Play the same AirPure apology in each one. Which one sounds *sincere* (honest)? The choice of voice matters more for customer trust than most teams expect.
 
+### Live voice with the Realtime API
+
+The pipeline above turns speech into text, asks a model, then speaks the reply. Each step adds a wait. The **Realtime API** uses one model that hears audio and answers with audio, so a talk feels natural.
+
+**The everyday analogy:** sending voice notes back and forth is slow and polite. A phone call lets you interrupt and be understood at once.
+
+You pick the connection by where the sound comes from.
+
+| Connection | Use it for |
+|---|---|
+| WebRTC (live audio for browsers) | A web page or mobile app |
+| WebSocket | Your server already holds the audio |
+| SIP (the phone system standard) | A call centre or phone line |
+
+A browser session works like this:
+
+1. The user signs in to your app.
+2. Your server, using Entra ID, asks Azure for a short-lived **client secret**.
+3. The browser uses that secret to open the audio connection. Your real credentials stay on the server.
+4. **Voice activity detection** decides when the user has stopped speaking, and the model replies.
+5. If the user talks over the reply, playback stops and the model listens again.
+
+This message sets the rules for a session. Shape only: check the current docs.
+
+```json
+{
+  "type": "session.update",
+  "session": {
+    "type": "realtime",
+    "instructions": "You are AirPure support. Keep answers short.",
+    "audio": {
+      "input": { "turn_detection": { "type": "semantic_vad" } }
+    }
+  }
+}
+```
+
+`semantic_vad` judges from the words whether the person has finished. `server_vad` listens for silence instead, and is the default.
+
+Keep tools and secrets on your server. A second server connection to the same call, called a **sideband**, can watch events and change settings. The same safety rule as before applies: a replacement still needs confirmation. Ask the customer to confirm the order number, because one wrong digit matters. A session also has a maximum length, so check the current limit and plan to start a new one.
+
+**When to use it:** live help where waiting and interrupting matter. **When not to:** call summaries, voicemail or anything read later. Transcribe those and use a text model. You get an exact written record at each step, and it is easier to test.
+
+**The mistake people make** is to put an API key in the web page. Anyone can copy it from there.
+
 ## Part 5: Reading paper, Document Intelligence and Content Understanding
 
 Invoices and forms need more than plain text. These services return named fields that your code can check.
@@ -867,3 +912,4 @@ Next: [Chapter 6 · Production-ready and bulletproof](#azure-production), where 
 - Microsoft Learn, *Fine-tuning in Microsoft Foundry*: https://learn.microsoft.com/azure/foundry/
 - Microsoft Learn, *Use vision-enabled chat models* (images as input): https://learn.microsoft.com/azure/foundry/openai/
 - Microsoft, *Responsible AI transparency notes for Speech and custom neural voice* (consent requirements)
+- Microsoft Learn, *Use the GPT Realtime API for speech and audio* and *via WebRTC*: https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/realtime-audio

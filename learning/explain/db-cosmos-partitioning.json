@@ -85,5 +85,8 @@
 "chat:the-mental-model-a-warehouse-of-lockers": "S: If I choose the customer as the key, every screen is quick, right?\nE: Only the screens that name the customer. Anything else checks every place.\nS: Then a manager's report across all customers is slow?\nE: It can be. That's fine once a day, but not on a screen that refreshes all the time.\nT: Pick the key that matches your common questions.",
 "chat:how-an-item-finds-its-partition": "S: The sorting shelves go by postcode, so neighbours land together, right?\nE: Not here. A hash mixes the keys on purpose, so close values can go anywhere.\nS: Then the client keeps a map, and a split makes the map old?\nE: Yes. The software gets a redirect, refreshes the map and retries.\nT: Create one client and reuse it.",
 "chat:changing-a-partition-key": "S: Changing a key is just a setting, so I can switch quickly.\nE: No. Every item must be copied, and your code must use the new key everywhere.\nS: And a missed write during the copy could lose data without an error?\nE: Yes. Plan it like any migration, with a way back.\nT: Keep the old container until the counts match.",
-"chat:429s-are-a-signal-not-a-failure": "S: Any 429 means the database failed, so I should remove them all.\nE: Not at all. A small, steady number means you are using what you pay for.\nS: When is it a real problem?\nE: When retries run out, delays grow, or one place is always hit.\nT: Alert on the clear signs, not on every rejection."
+"chat:429s-are-a-signal-not-a-failure": "S: Any 429 means the database failed, so I should remove them all.\nE: Not at all. A small, steady number means you are using what you pay for.\nS: When is it a real problem?\nE: When retries run out, delays grow, or one place is always hit.\nT: Alert on the clear signs, not on every rejection.",
+"tone:when-not-to-use-it": "s",
+"tone:when-to-use-it": "c",
+"tone:hard-boundaries-and-costs": "s"
 }

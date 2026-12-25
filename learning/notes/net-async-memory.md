@@ -592,6 +592,65 @@ The limiter's 400 permits are much higher than both, on purpose. It does nothing
 - **In this order, waiting time is outside the timeout.** In implementation section 2, `UseRateLimiter` runs before `UseRequestTimeouts`. So time in the limiter's queue does not count in the 800 ms. Keep `QueueLimit` short, or swap the order if queue time must count.
 - **Limits are per replica.** 400 permits on 30 replicas means 12,000 requests in progress across all replicas. Limits further on often apply first, such as the SQL connection pool's default maximum of 100 per replica.
 
+### Shared data: locks and thread-safe types
+
+**In plain English:** many threads run your code at the same moment. If two of them change the same data, one change can be lost, or the data can break.
+
+This matters most for a **singleton** (one object that all requests share), and for `static` fields. A scoped service belongs to one request, so it's usually safe.
+
+**An everyday comparison:** two depot workers read "7 parcels" on a whiteboard, and each adds one. Both write "8", so one parcel is missing from the count.
+
+Code has the same trap. `_scans++` looks like one step, but it's three: read, add, write. This is a **race condition** (the result depends on who is faster).
+
+Choose your tool in this order:
+
+1. **Don't share.** Keep the data inside the request, or in the database.
+2. **Share data that never changes.** Build a new read-only copy, then replace the reference in one step.
+3. **Use a thread-safe type**, such as `ConcurrentDictionary` or a `Channel`.
+4. **Use a lock** when several fields must change together.
+
+The table shows which tool fits which job.
+
+| Job | Tool | Watch out for |
+|---|---|---|
+| Add to one number | `Interlocked.Increment` | It covers one value, not two values together |
+| Change several fields together | `lock` on a `System.Threading.Lock` field (.NET 9 and later) | You can't use `await` inside it |
+| Protect work that must `await` | `SemaphoreSlim` with 1 permit | It isn't re-entrant: the same caller can't take it twice |
+| Cache by key | `ConcurrentDictionary` | The value factory can run more than once |
+
+The code below shows a singleton in `tracking-api` that counts lookups and fetches each depot name only once.
+
+```csharp
+public sealed class DepotDirectory(IDepotClient client)
+{
+    private readonly ConcurrentDictionary<string, Lazy<Task<string>>> _names = new();
+    private long _lookups;
+
+    public async Task<string> GetNameAsync(string depotId)
+    {
+        Interlocked.Increment(ref _lookups);
+
+        // GetOrAdd may create two Lazy objects. Only the stored one is ever started.
+        var lazy = _names.GetOrAdd(depotId,
+            id => new Lazy<Task<string>>(() => client.FetchNameAsync(id)));
+
+        try { return await lazy.Value; }
+        catch
+        {
+            // Don't keep a failed task for ever.
+            _names.TryRemove(new KeyValuePair<string, Lazy<Task<string>>>(depotId, lazy));
+            throw;
+        }
+    }
+}
+```
+
+This works for a small, fixed set of keys, such as depots. For keys that come from users, use a cache with a size limit.
+
+**When not to use a lock:** a lock lives inside one process. With 30 replicas, there are 30 separate locks. To stop two replicas changing one parcel, use the database: a concurrency token, or a conditional update.
+
+> **Watch out!** The common mistake is to make each single call safe, but not the whole action. "Check if the key exists, then add it" is two calls. Another thread can act between them. Use one atomic call, such as `GetOrAdd` or `TryAdd`, or lock both steps.
+
 ### Channels and backpressure
 
 **In plain English:** a channel is a queue inside one process. One part of the code puts items in, another takes them out, and a bounded channel (one with a size limit) decides what happens when it is full.
@@ -1635,3 +1694,4 @@ Outside the GC heap: native memory (TLS, drivers, native libraries), thread stac
 - .NET Blog: Stephen Toub, [How async/await really works in C#](https://devblogs.microsoft.com/dotnet/how-async-await-really-works/), [ConfigureAwait FAQ](https://devblogs.microsoft.com/dotnet/configureawait-faq/) and [Understanding the whys, whats, and whens of ValueTask](https://devblogs.microsoft.com/dotnet/understanding-the-whys-whats-and-whens-of-valuetask/)
 - GitHub: [Microsoft.VisualStudio.Threading analyzers](https://github.com/microsoft/vs-threading/blob/main/doc/analyzers/index.md), for the VSTHRD rules
 - Solution Architect Interview Encyclopedia, Module 9: [.NET runtime and concurrency](#sa-m09), for the deep debugging answers linked throughout
+- Microsoft Learn: [The lock statement](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/lock) and [ConcurrentDictionary.GetOrAdd](https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2.getoradd).

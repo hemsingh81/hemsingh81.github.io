@@ -1014,6 +1014,52 @@ No. A customer is waiting on each `checkout-api` request. An eviction cuts live 
 
 </details>
 
+### GPU node pools and serving AI models
+
+A language model needs a **GPU** (a graphics chip that does many sums at once). GPU nodes are costly and often hard to get, so they need their own rules.
+
+**An everyday example:** a bakery has one large oven that's expensive to heat. Only bread goes in, and it's switched off when there's nothing to bake.
+
+To run a model on AKS, you do this:
+
+1. Check that your subscription has GPU quota in the region.
+2. Create a separate GPU node pool with a taint, so ordinary pods stay away.
+3. Make sure the NVIDIA driver and device plugin (the part that tells Kubernetes about the GPUs) are there. AKS-managed GPU node pools install them for you.
+4. In the pod, ask for the GPU and tolerate the taint.
+5. Scale on waiting requests, not on CPU.
+
+This command adds a managed GPU pool. Shape only: check the current docs.
+
+```bash
+az aks nodepool add --resource-group rg-cloudcart --cluster-name aks-cloudcart \
+  --name gpu --node-count 1 --node-vm-size Standard_NC4as_T4_v3 \
+  --node-taints sku=gpu:NoSchedule --enable-managed-gpu=true
+```
+
+The pod then asks for one GPU like this.
+
+```yaml
+tolerations:
+  - { key: sku, operator: Equal, value: gpu, effect: NoSchedule }
+containers:
+  - name: model
+    image: cloudcart.azurecr.io/review-model:1.4
+    resources:
+      limits:
+        nvidia.com/gpu: 1
+```
+
+Two newer tools are worth knowing:
+
+- **KAITO** (the AI toolchain operator add-on) takes a short description of a supported open model. It then creates GPU nodes and serves it with vLLM (a fast model server). It needs newer GPUs than the T4 above, so check its supported sizes.
+- **Dynamic Resource Allocation** (DRA) is the newer Kubernetes way to ask for devices, stable since version 1.35. A pod makes a **claim** that can describe which device it needs, not only how many.
+
+**Worked example:** CloudCart's review checker gets 2 requests a second at night and 60 at midday (illustrative numbers). It keeps one GPU node at night and adds nodes when requests queue. A new node plus a large model can take many minutes, so it scales up before midday.
+
+**When to use it, and when not.** Host your own model when you need control of the data, a custom model, or very steady high use. A managed model service, such as Microsoft Foundry, is usually simpler and cheaper for light or uneven traffic.
+
+**The mistake people make:** leaving idle GPU nodes running. Watch GPU use and the node count, not only pods. If you delete a KAITO workspace, delete its node pool too.
+
 ### A full spike, from metric to pod to node
 
 Here is the month 9 sale with everything in place, shown as the first two minutes.
@@ -1615,3 +1661,5 @@ Not only on autoscaling. Before 19:00, raise replicas and headroom on a schedule
 - Karpenter: [Documentation](https://karpenter.sh/docs/) and the [AKS Karpenter provider](https://github.com/Azure/karpenter-provider-azure)
 - Azure Container Apps: [Set scaling rules](https://learn.microsoft.com/azure/container-apps/scale-app)
 - AKS engineering blog: [blog.aks.azure.com](https://blog.aks.azure.com/)
+- Microsoft Learn: [AKS-managed GPU node pools](https://learn.microsoft.com/azure/aks/aks-managed-gpu-nodes) and [AI toolchain operator add-on](https://learn.microsoft.com/azure/aks/ai-toolchain-operator)
+- Kubernetes docs: [Dynamic Resource Allocation](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)

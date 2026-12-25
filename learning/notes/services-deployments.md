@@ -1010,6 +1010,49 @@ Production runs exactly the image that was tested at 10:01. **Build once, move t
 >
 > </details>
 
+### Testing many services before you release
+
+One service is easy to test. Twelve services that call each other aren't. The tempting answer is one big shared test environment where everything runs together.
+
+That answer fails as teams grow. Someone's half-finished change breaks the environment. Tests fail for reasons that aren't yours. Then every team waits, and you can't release alone.
+
+**The everyday example:** a car maker doesn't build a whole car to check one bolt. It checks that the bolt and the hole match an agreed drawing.
+
+For services, the drawing is a **contract**: the requests, replies and events that a consumer depends on. A **consumer-driven contract test** works like this:
+
+1. The consumer (Ordering) writes a test against a fake Catalog. The test records what Ordering needs.
+2. The test run saves that as a contract file.
+3. Catalog's pipeline replays the contract against the real Catalog code.
+4. If Catalog removes a field that Ordering reads, Catalog's build fails. Ordering doesn't have to run at all.
+
+The table shows what each level of test finds.
+
+| Level | What runs | What it finds | How many |
+|---|---|---|---|
+| Unit tests | One class | Wrong business rules | Very many |
+| Service tests | One service with a real database in a container; other services faked | Wrong queries, wiring and settings | Many |
+| Contract tests | One side of a boundary at a time | Breaking changes in APIs and events | One set per boundary |
+| End-to-end tests | All services | Broken journeys, such as checkout | Very few |
+| Checks in production | A canary with real traffic | What no test environment shows | Every release |
+
+The drawing shows how a contract moves between the two pipelines.
+
+```mermaid
+flowchart LR
+    A["Ordering pipeline"] -->|"publishes contract"| B["Contract store"]
+    B -->|"contract to check"| C["Catalog pipeline"]
+    C -->|"pass or fail"| B
+    B -->|"safe to release?"| A
+```
+
+For event messages, the idea is the same. The consumer lists the fields it reads, and the publisher's build checks its sample event against that list.
+
+**When to use contract tests:** where two teams release separately. **When not to:** inside one deployable unit, where a normal test is simpler. A public API with unknown callers needs versioning rules instead, because you can't collect their contracts.
+
+Keep end-to-end tests for the few journeys that earn money, such as sign in, order and pay. Run them often, and give each one an owner.
+
+> **Watch out!** The common mistake is a contract that copies the whole reply, with exact values. Then every harmless change breaks the build. Ask only for the fields you read, and check their type, not their value.
+
 ### Automated rollback: let the robots pull the brake
 
 People are slow at 18:52 on a Friday. Machines are not.
@@ -1235,3 +1278,4 @@ Nothing. Normal deployments leave it there, unmanaged. Delete it yourself or use
 - Martin Fowler: BlueGreenDeployment, CanaryRelease, ParallelChange and FeatureToggle (Pete Hodgson) articles — https://martinfowler.com/
 - Jez Humble and David Farley, *Continuous Delivery* (Addison-Wesley).
 - Nicole Forsgren, Jez Humble and Gene Kim, *Accelerate* (IT Revolution), and the DORA research programme — https://dora.dev/
+- Microsoft, Code-With Engineering Playbook: Consumer-driven contract testing — https://microsoft.github.io/code-with-engineering-playbook/automated-testing/cdc-testing/

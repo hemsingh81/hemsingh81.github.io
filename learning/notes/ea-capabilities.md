@@ -685,6 +685,38 @@ For payments:
 - `payment-notifications` goes straight to **Eliminate** (NotifyHub takes over).
 - LedgerOne stays at **Tolerate** until finance replaces it in year 2.
 
+### Funding teams, not projects
+
+A capability plan fails if money still arrives project by project. A project is paid for once, has an end date, and its team splits up. The software stays, and now nobody owns it.
+
+**The everyday example:** you can pay a builder once to plant a garden. It only stays a garden if somebody is paid to look after it every week.
+
+In **product funding**, you pay for a long-lived team that owns a capability. The team decides what to build next, within agreed goals. This table compares the two.
+
+| Question | Project funding | Product funding |
+|---|---|---|
+| What is approved? | A list of features | A team, for a period |
+| How is success judged? | On time and on budget | A business result moved |
+| Who runs it afterwards? | Another team | The same team |
+| Where does technical debt go? | To a later project, if any | Into the team's own backlog |
+| How do plans change? | A change request | At the next review |
+
+**How to move, step by step:**
+
+1. Pick one capability that changes often, such as payments.
+2. Add up what its projects and support cost in a normal year.
+3. Fund one team with that money, with two or three measures of success.
+4. Review every quarter: results, cost and what comes next.
+5. Increase, keep or reduce the funding. Then add the next capability.
+
+For illustration, say NexaCorp ran four payment projects and a support contract last year. It now funds one team of eight with the same money. The measures are failed payments, time to add a payment method and run cost per payment.
+
+Finance still has rules to follow. Some work may count as an asset and some as a running cost. Agree with Finance how the team will record time, before the change.
+
+**When to use it:** for capabilities that are core and never finished. **When not to:** a one-off job with a clear end, such as moving out of a data centre, is fine as a project.
+
+**The common mistake** is to rename projects "products" and change nothing else. If the team still breaks up at the end, or can't choose its own next step, it's still a project. The second mistake is funding with no review, so a team keeps its money after the value has gone.
+
 ### Conway's law: your systems copy your org chart
 
 **In plain English:** teams build systems that copy how the teams talk to each other. If two groups rarely talk, their systems will not talk either, and they will often build the same thing twice.

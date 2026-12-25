@@ -19,6 +19,7 @@
 "execution plan": "An execution plan is the database's step by step recipe for one query. It shows which indexes it uses, how it joins tables, and how many rows it expects.",
 "EXPLAIN": "EXPLAIN shows the plan PostgreSQL would use for a query. With ANALYZE added, it also runs the query and shows what really happened.",
 "fillfactor|fill factor": "Fillfactor is how full the database packs each page at first. A lower value leaves free room, so later updates fit on the same page.",
+"Foreign key|foreign key|foreign keys": "A foreign key is a rule that a value in one table must exist in another table. It gets no index by itself, so think about adding one.",
 "GIN": "GIN is a PostgreSQL index for values with many parts inside, like JSON or lists of words. It tells you which rows contain a given part.",
 "GUID|UUID": "A GUID, also called a UUID, is a long ID that any machine can make without asking a central counter. Random ones spread inserts all over an index.",
 "hash match|hash join": "A hash match, or hash join, builds a quick lookup table in memory from one side and checks the other side against it. It suits large, unsorted inputs.",

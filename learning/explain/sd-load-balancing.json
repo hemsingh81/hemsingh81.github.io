@@ -62,5 +62,10 @@
 "chat:trade-offs-and-alternatives": "S: Sticky sessions would let me keep the shopping cart in memory. No code changes, so isn't that the cheap choice?\nE: What happens to the cart when that server restarts?\nS: It's gone, and a new server gets little of the existing load.\nE: So the cost comes later. A shared session store is one more part, but then any server can serve anyone.",
 "chat:the-azure-blueprint-and-code": "S: I locked down the network rules tightly, and now the balancer says every server is down. Yet each one works.\nE: Can the balancer's health probes still get in?\nS: Maybe not. I only allowed user traffic.\nT: Probes come from a special Azure address. Block it, and every server looks unhealthy, so allow it in your rules.",
 "chat:back-of-the-envelope": "S: Forty thousand idle sockets need about two gigabytes. That's small, so one server can easily run our live chat.\nE: Those are idle. What does a comment cost when everyone in the stream must get it?\nS: Ten comments a second to five and a half thousand viewers is fifty five thousand messages a second.\nE: So count the fan-out, not only the connections.",
-"chat:production-war-stories": "S: The certificate problem hit only one call in three. Wouldn't a failure like that be found quickly?\nE: Two calls out of three still worked, so a quick manual test could easily pass. It ran for nine hours.\nS: And nobody owned the renewal, since it was installed by hand.\nE: Yes. Renew automatically, and alert well before the expiry date."
+"chat:production-war-stories": "S: The certificate problem hit only one call in three. Wouldn't a failure like that be found quickly?\nE: Two calls out of three still worked, so a quick manual test could easily pass. It ran for nine hours.\nS: And nobody owned the renewal, since it was installed by hand.\nE: Yes. Renew automatically, and alert well before the expiry date.",
+"tone:which-azure-load-balancer": "q",
+"tone:global-vs-regional-load-balancing": "c",
+"tone:azure-load-balancer-standard-l4": "n",
+"tone:application-gateway-v2-regional-l7": "c",
+"tone:production-guardrails": "s"
 }

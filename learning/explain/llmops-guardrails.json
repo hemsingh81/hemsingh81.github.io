@@ -70,5 +70,8 @@
 "chat:layered-guardrails-airport-security-for-text": "S: One good filter is enough to stop attacks, right?\nE: Not if they're all the same kind. One trick could fool them all.\nS: So I need several different checks, and the last one should be plain code.\nT: Yes. A plain rule can't be argued with, so it's the final stop.",
 "chat:layer-4-output": "S: If the model is careful, the output needs no check?\nE: The output check is the last chance to catch harm before the customer sees it.\nS: So polite text can still be wrong, like a promise nobody kept.\nT: Yes. Check for promises and contact details, not only for nasty words.",
 "chat:building-a-red-team-suite-in-ci": "S: A red team test once a quarter is enough, right?\nE: No. A new prompt or model can reopen an old hole, so test on every change.\nS: So speed and depth are split: a quick set each time, and a big set nightly.\nT: Yes. Search for new attacks before each release too.",
-"chat:guardrail-false-positive-rate": "S: If a guardrail blocks more, it's safer, right?\nE: Not if it blocks innocent customers too. They give up, or stop trusting you.\nS: So I measure how often harmless messages get blocked.\nT: Yes. Measure it on traffic you know is innocent."
+"chat:guardrail-false-positive-rate": "S: If a guardrail blocks more, it's safer, right?\nE: Not if it blocks innocent customers too. They give up, or stop trusting you.\nS: So I measure how often harmless messages get blocked.\nT: Yes. Measure it on traffic you know is innocent.",
+"tone:when-not-to-use-it": "s",
+"tone:when-to-use-it": "n",
+"tone:hard-boundaries-and-limitations": "s"
 }

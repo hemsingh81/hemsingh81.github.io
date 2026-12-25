@@ -699,6 +699,40 @@ Something like: "We would pay for 12 weeks of documents that are out of date whe
 
 </details>
 
+### ArchiMate and C4: drawing so others can read it
+
+A box-and-arrow drawing often means something only to its author. A modelling notation is an agreed set of shapes and words. Interviewers ask which one you use, and why.
+
+**The everyday example:** an electrician in any town can read a wiring plan, because the symbols are agreed. A sketch on a napkin needs its artist to explain it.
+
+Two are worth knowing.
+
+- **ArchiMate** is The Open Group's modelling language for enterprise architecture. It links business services and processes to applications and the technology under them. ArchiMate 4 came out in April 2026, so check which version your tool uses.
+- **C4** describes one software system at four zoom levels: context, containers, components and code. A container here means a separately running part, such as a web app or a database.
+
+This table shows which one fits which question.
+
+| Question | Use |
+|---|---|
+| Which business services stop if this platform fails? | ArchiMate |
+| How does the payments system work inside? | C4 |
+| What must we change to reach next year's target? | ArchiMate |
+| Where should a new developer start? | C4, levels 1 and 2 |
+
+**How to use ArchiMate without drowning in it:**
+
+1. Start from a question somebody has asked.
+2. Pick a few element types, for example business service, application component and technology node.
+3. Draw one view for one reader, with a title that states the question.
+4. Keep the model in one tool, so views share the same elements.
+5. Give every part of the model an owner and a review date.
+
+For illustration, NexaCorp's first view has three rows: "Take a premium payment", the two applications behind it, and the database they share. Seema can read it in a minute, and the shared database is now easy to see.
+
+**When to use it:** ArchiMate helps in large or regulated organisations that must trace a change across many teams. **When not to:** a small company usually needs only C4 pictures, a capability map and decision records. A full model that nobody updates is worse than no model.
+
+**The common mistake** is to model everything first and ask questions later. You get hundreds of boxes and no decision. The second is to show the raw model to executives. Turn it into one simple picture in their words.
+
 ### EA operating models: centralised, federated, embedded
 
 An **operating model** answers three questions: where do architects sit, who do they report to, and who has the final say? There are three common types.
@@ -1373,3 +1407,5 @@ They keep running, marked non-compliant, until someone repairs them.
 - Thoughtworks Technology Radar, thoughtworks.com/radar.
 - Microsoft Learn: Cloud Adoption Framework for Azure; Azure Well-Architected Framework; Azure Landing Zones. Also Azure Policy documentation and built-in definitions, and Microsoft Defender for Cloud regulatory compliance. Also Microsoft Purview, and Azure Cost Management and the FinOps toolkit.
 - SAP LeanIX and Ardoq product documentation (check current features).
+- The Open Group, [ArchiMate 4 Specification announcement](https://www.opengroup.org/The-Open-Group-Announces-ArchiMate%C2%AE-4-Specification) (2026).
+- Simon Brown, [the C4 model](https://c4model.com/).

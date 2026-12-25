@@ -61,6 +61,7 @@
 "useState": "useState is the React hook that lets a component remember a value. When you change that value, React draws the component again.",
 "useSyncExternalStore": "useSyncExternalStore is the safe way to read data that lives outside React. It makes sure every part of the screen shows the same value.",
 "useTransition|startTransition": "UseTransition is React's way to say that an update isn't urgent. Typing and clicks stay quick, while the slow part of the screen catches up.",
+"ViewTransition": "ViewTransition is the React part that moves the screen softly from the old view to the new one, so people see what changed.",
 "Vite": "Vite is a fast tool that runs your app while you write it and builds the files you publish. Many React apps use it.",
 "Vitest": "Vitest is a tool that runs your JavaScript tests quickly. It works well with projects built with Vite.",
 "Zod": "Zod is a library where you describe what valid data looks like. It then checks real data against that description, both in the browser and on the server.",

@@ -808,6 +808,41 @@ Text matching cannot check reworded text, and the rules ask for exact quotes, so
 
 </details>
 
+### When two current sources disagree
+
+Sometimes search returns two chunks that are both current and both real, and they say different things. A version filter can't help, because neither one is old. If you say nothing, the model picks one, or blends them into a rule that nobody wrote.
+
+**The everyday analogy:** your satnav says turn left, and a road sign says no left turn. You don't turn half left; you follow the rule for which one wins.
+
+In DocuMind, a supplier's master agreement says "30 days' notice". A signed order form under it says "60 days' notice". Which wins is usually written in the contract itself. So handle it in this order:
+
+1. **Store what decides.** At ingestion, save the document type, the effective date and any "this document prevails" clause as fields.
+2. **Apply known rules in code.** If your business has a fixed order, such as amendment before agreement, sort by it. Label each chunk with its rank.
+3. **Tell the model what to do.** It must report a conflict, name both values with citations, and never average them.
+4. **Give the conflict a place in the output.** A field is easy to check and to show on screen.
+5. **Send unclear cases to a person.** Without a written rule, the honest answer is "these two disagree".
+
+This shape shows an answer that reports the clash instead of hiding it.
+
+```json
+{
+  "answer": "The sources disagree on the notice period.",
+  "conflict": [
+    { "value": "30 days", "chunk_id": "C-1102", "source": "Master agreement" },
+    { "value": "60 days", "chunk_id": "C-4410", "source": "Order form" }
+  ],
+  "resolved_by": null
+}
+```
+
+Check it like any other citation. Each `chunk_id` must be one you sent, and each value must appear in that chunk. Then add a few golden-set cases with planted conflicts, so a prompt change can't quietly hide them.
+
+**When to use it:** contracts, policies and manuals, where several documents rule the same subject. **When not to:** a small FAQ with one owner. There, fix the content and remove the clash.
+
+One limit remains. The model only sees what search returned. If only one side of the conflict is retrieved, nothing warns you. For high-risk questions, search each document type separately so both sides have a chance.
+
+**The mistake people make** is to write "prefer the newest document" and stop there. A new marketing page is not stronger than a signed contract. Decide authority by type first, then by date.
+
 ### Prompt versioning: prompts are code with a strange runtime
 
 A prompt change changes how a production system behaves. So treat it like any such change: version control, review, testing, gradual release, monitoring and rollback (going back). In month 2, DocuMind's system prompt had been edited eleven times in the portal. No answer could be traced to the prompt that made it.

@@ -191,7 +191,7 @@ Not every part of the business needs the same care. For example, nobody chooses 
 |---|---|---|---|
 | **Core** | Where you win or lose against other companies | Dispatch (matching riders to orders quickly), the ordering experience | Build it yourself, with your best engineers and most care |
 | **Supporting** | Needed and special to you, but not what makes you better | Partner Portal, Promotions | Build it simply, or change something that already exists |
-| **Generic** | Every company needs it; already solved | Payment processing, email and SMS sending, identity (login) | Buy it or use a platform: PayFlow, Azure Communication Services, Entra External ID |
+| **Generic** | Every company needs it; already solved | Payment processing, email and SMS sending, identity (login) | Buy it or use a platform: PayFlow, an email and SMS provider, Entra External ID |
 
 **Edge cases and exceptions:**
 
@@ -363,6 +363,53 @@ The book *Team Topologies* (Matthew Skelton and Manuel Pais) gives useful names:
 > **Boundary check:** Conway's Law is a strong trend, not a law of physics. The Inverse Conway Manoeuvre is a reorganisation: you change people's jobs, not just boxes on a chart. One team that owns several services is fine. One service with three owner teams is a warning sign.
 
 > **Aha!** "Microservices" is a decision about **people and teams** as much as about technology. If you have one team of eight people, you almost certainly do not need 15 services.
+
+### Who owns each service: the service catalogue
+
+With one application, everyone knows whom to ask. With fifteen services, nobody does. At 2 a.m. an alert fires for a service, and the team loses twenty minutes finding its owner.
+
+A **service catalogue** is one list of every service and the team that answers for it. **Ownership** means that one team changes it, releases it, watches it and takes the alerts.
+
+**The everyday example:** a block of flats has a board in the hall with a name beside each meter. When water comes through the ceiling, you don't knock on every door.
+
+Set it up in this order:
+
+1. **Give each service exactly one owning team.** Not a person, because people move.
+2. **Keep a small record next to the code.** It changes in the same pull request as the code.
+3. **Collect the records into one searchable list.** Tools such as Backstage do this. Azure API Center can list your APIs.
+4. **Check it automatically.** A pipeline fails when a new service has no record.
+5. **Use it.** Alerts, cost reports and security findings go to the owner named there.
+
+The table shows what a useful record holds.
+
+| Field | Question it answers | SwiftBite example |
+|---|---|---|
+| Owner | Who decides and who fixes? | Delivery team |
+| On-call | Whom do you wake? | Delivery on-call rota |
+| Importance | How fast must you react? | Checkout stops without it |
+| Provides | Which APIs and events does it offer? | `RiderAssigned` event |
+| Depends on | What can take it down? | Ordering API, Service Bus |
+| Runbook | What do you try first? | Link to the steps |
+
+This short file shows one record in the style that Backstage reads. Shape only: check the current docs.
+
+```yaml
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: delivery
+  description: Assigns riders and tracks deliveries
+spec:
+  type: service
+  lifecycle: production
+  owner: team-delivery
+```
+
+**When to use it:** as soon as you have a few services and more than one team. **When not to:** one team with one monolith needs a README file, not a portal. Start with files in Git before you run a new tool.
+
+A catalogue also shows design problems. If one team owns eight services that always change together, you may want fewer services. If nobody will own a service, ask whether to merge or remove it.
+
+> **Watch out!** The common mistake is a spreadsheet that someone fills in once. After one reorganisation it's wrong, and people stop trusting it. Keep the record beside the code, and let a check find missing or old owners.
 
 ## Monolith vs microservices
 
@@ -784,7 +831,7 @@ app.Run();
 #### Extracting Notifications, step by step
 
 1. **Publish events from the monolith.** The monolith used to call `_sms.Send(...)`. In each of those places, it now also publishes an `OrderPlaced` event to a Service Bus topic. A topic is a channel that many services can listen to. For now, both ways run.
-2. **Build the Notifications service** on Container Apps. It listens to the topic and sends messages through Azure Communication Services. Run it in **shadow mode**: it logs "I would have sent X" but sends nothing.
+2. **Build the Notifications service** on Container Apps. It listens to the topic and sends messages through an email and SMS provider. Run it in **shadow mode**: it logs "I would have sent X" but sends nothing.
 3. **Compare.** For one week, compare "what the monolith sent" with "what the new service would have sent". Fix the differences. There were three: time zones, Hindi message texts, and a missing "order cancelled" case.
 4. **Switch.** Turn on real sending in the new service, and turn it off in the monolith with a **feature flag** (an on/off switch; more in [Chapter 9](#services-deployments)). To go back, change one switch.
 5. **Delete.** Two weeks later, delete the notification code from the monolith. Teams often forget this step. **The move is not finished until the old code is gone.**
@@ -1117,3 +1164,4 @@ A distributed monolith. Each service owns its contracts, changes only add things
 - Microsoft Learn, Azure Architecture Center: "Strangler Fig pattern", "Anti-corruption Layer pattern", "Using domain analysis to model microservices", "Identify microservice boundaries", "Microservices architecture style".
 - Microsoft Learn: "Routing architecture overview" for Azure Front Door; "YARP documentation" (Yet Another Reverse Proxy).
 - NetArchTest (GitHub: BenMorris/NetArchTest).
+- Backstage documentation: Software Catalog — https://backstage.io/docs/features/software-catalog/

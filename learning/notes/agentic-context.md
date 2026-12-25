@@ -780,6 +780,42 @@ And it still described the Pages Router. (It would not report `npm test`, becaus
 - **Commands that succeed without testing anything.** See the war story below. `--passWithNoTests` turned "no tests" into "all pass". Set the test tool so that zero tests is a failure.
 - **Owners who leave.** A `CODEOWNERS` entry for a person who left blocks every context change. Worse, people may go around it. Give ownership to a group.
 
+### Work that outlives one session
+
+Some tasks are too big for one context window (the agent's working memory). A new session starts with no memory of the last one. So the task's state has to live in files, not in the chat.
+
+**The everyday analogy:** nurses change shift on a ward. The night nurse wasn't there during the day, so the first job is to read the chart.
+
+Summarising a long chat (`/compact` in Claude Code) helps for a while. But a summary can drop a detail that matters. For work that takes many sessions, give the agent a small set of records it can trust:
+
+1. **A task list with a status for each item.** A JSON file works well. Each item names one result you can test, and starts as not passing.
+2. **A progress note.** After each item, the agent writes what it did, what failed and what to try next.
+3. **Small Git commits.** One finished item, one commit. A bad step is then easy to undo.
+4. **A start-of-session routine.** Read the note, the task list and the recent commits. Start the app and run a quick test. Only then pick the next item.
+5. **A rule for "done".** The agent marks an item as passing only after the test has run. It must never remove or weaken a test to get there.
+
+This example shows the task list for moving SwiftLaunch's old pages to the App Router (illustrative).
+
+```json
+[
+  { "id": 1, "page": "/pricing",  "check": "pnpm test:e2e pricing",  "passes": true },
+  { "id": 2, "page": "/account",  "check": "pnpm test:e2e account",  "passes": false },
+  { "id": 3, "page": "/checkout", "check": "pnpm test:e2e checkout", "passes": false }
+]
+```
+
+The matching progress note stays short.
+
+```text
+Done: /pricing (commit "move pricing page").
+Blocked: /account needs the session helper from the new router.
+Next: write that helper first, with its own test.
+```
+
+**When to use it:** migrations, large upgrades and any job that runs for hours or over several days. **When not to:** a fix that fits in one session. The files would cost more than they save.
+
+**The mistake people make** is asking for the whole job in one prompt: "move all the pages". The agent starts five at once, runs out of room, and leaves half-changed files. The next session then guesses what happened, and may say the work is finished.
+
 ### Monorepo vs 1,400 repos
 
 **In plain English:** how you share context depends on how many places need it. One repo needs one good file. 1,400 repos need a shared system. It delivers common knowledge once and lets each repo add only its own facts.
@@ -1828,3 +1864,4 @@ The startup: one project `CLAUDE.md` with path-scoped rules, a few skills, lint 
 - ESLint `no-restricted-imports` — https://eslint.org/docs/latest/rules/no-restricted-imports
 - OWASP Top 10 for LLM Applications — https://genai.owasp.org/llm-top-10/
 - DORA research — https://dora.dev/
+- Anthropic Engineering: Effective harnesses for long-running agents — https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents

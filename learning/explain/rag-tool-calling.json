@@ -76,5 +76,8 @@
 "chat:boundaries-trade-offs-and-anti-patterns": "S: Why not give the model every tool, so it can decide what to use?\nE: Each tool is a key to a door. More keys mean more ways to open the wrong one.\nS: Then I should only add a tool when a fixed step can't cover the job.\nT: Yes, and approve any action before it runs, especially if it can't be undone.",
 "chat:architecture-decision-matrix": "S: Turning our old web service into tools through a gateway is the quickest route, right?\nE: It's quick for a plain API. But it only offers tools, and sign-in choices change when a hosted agent calls it.\nS: Then I check who the caller is before I pick the route.\nT: Yes, and plan an approval step for every write, whichever option you choose.",
 "chat:python-c-and-azure-implementation": "S: Each team can write its own loop, since it's only a few lines.\nE: A few lines is how a guard gets forgotten. One shared loop keeps the limits on for everyone.\nS: Then the new team gets the limits from day one, without thinking about them.\nT: Yes, and fix a failing guard once, so every team gets the fix.",
-"chat:war-stories": "S: A friendly error message can't cause real harm, can it?\nE: It can. If it says try again for every call, the agent keeps retrying until the turn times out.\nS: Then the code should mark when a retry won't help, so the loop stops.\nT: Yes, and check what an empty allow list means before you rely on it."
+"chat:war-stories": "S: A friendly error message can't cause real harm, can it?\nE: It can. If it says try again for every call, the agent keeps retrying until the turn times out.\nS: Then the code should mark when a retry won't help, so the loop stops.\nT: Yes, and check what an empty allow list means before you rely on it.",
+"tone:when-not-to-use-it": "s",
+"tone:hard-boundaries-and-failure-modes": "t",
+"tone:when-to-use-it": "c"
 }

@@ -815,6 +815,32 @@ A few notes for particular services. Check all of them against current docs:
 
 > 🔗 **Workload deep dive:** DNS caching and TTLs (how long an answer is kept) in clients can delay a change like this. Some runtimes keep answers far longer than the record's TTL. The System Design track covers this in [DNS TTL choices](#sd-networking/h-dns-ttl-choices). How resolvers and records work is in [DNS: the internet's phone book](#sd-networking/h-dns-the-internet-s-phone-book).
 
+### Network security perimeter: a fence around your PaaS services
+
+A private endpoint controls traffic from your VNet **to** one service. It does not control what that service talks to next. A **network security perimeter** (NSP) does. It's a logical boundary around PaaS resources, the managed services that live outside your VNet, such as Storage and Key Vault.
+
+**An everyday example:** a business park has one fence around several buildings, so staff walk between them freely. Visitors and parcels pass the gate only when they're on the list.
+
+It works like this:
+
+1. You create a perimeter and one or more **profiles** (sets of access rules).
+2. You **associate** resources with a profile. Resources inside the same perimeter can reach each other.
+3. Public traffic from or to outside needs a rule. Inbound rules name IP ranges, subscriptions or service tags. Outbound rules name host names.
+4. Traffic through private endpoints is still allowed without extra rules.
+
+Each association runs in one of two access modes, shown in this table.
+
+| Mode | What it does | When to use it |
+|---|---|---|
+| Transition (the default, once called Learning) | Records what would happen, so you can see real traffic | First, for long enough to see monthly jobs |
+| Enforced | Denies public traffic unless it stays inside the perimeter or matches a rule | After you've read the logs and written the rules |
+
+**Worked example:** AetherCorp puts a Key Vault and a storage account in one perimeter in Transition mode. The access logs show an unknown outbound call from the storage side to a test account. The team removes that job, adds an inbound rule for the office IP range, and only then switches to Enforced.
+
+**When to use it, and when not.** Use it to stop data leaving through a managed service, which NSGs and firewalls never see. Use it with private endpoints, not instead of them. Don't use it for a service that isn't supported yet. Support is added service by service, and some are still in preview, so check the current list.
+
+**The mistake people make:** switching to Enforced on day one. Callers that sign in with a SAS token (a signed link) are rejected inside the perimeter and by subscription rules. Azure Backup also doesn't work with a storage account that is in a perimeter. Test both before you enforce.
+
 ### Limits that bite at scale
 
 Nobody meets these limits in the first month. For example, one resolver endpoint is plenty for 2,800 queries a second, and too small for 12,000. Check the current limits pages before you put a number in a design:
@@ -1574,3 +1600,4 @@ The public chain now points to the partner's `privatelink` name. Your linked zon
 - Azure Landing Zones documentation: https://azure.github.io/Azure-Landing-Zones/
 - Bicep documentation: https://learn.microsoft.com/azure/azure-resource-manager/bicep/
 - Terraform AzureRM provider: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs
+- Microsoft Learn, What is a network security perimeter?: https://learn.microsoft.com/azure/private-link/network-security-perimeter-concepts

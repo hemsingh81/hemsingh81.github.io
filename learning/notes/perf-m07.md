@@ -3208,6 +3208,47 @@ Choose B. Then look at the biggest part, the 120 ms payment wait (60% of the tim
 
 </details>
 
+### The Universal Scalability Law: finding the peak
+
+Amdahl's law says more workers give smaller and smaller gains. Real systems can do worse: after a peak, more workers give less throughput. The Universal Scalability Law (USL), by Neil Gunther, describes that curve.
+
+**The everyday example:** a few cooks in one kitchen share the stove and take turns. With many cooks, they also spend their time telling each other what they're doing.
+
+The formula has two costs, for N workers, threads or servers.
+
+```text
+speed-up(N) = N / (1 + a(N - 1) + b*N(N - 1))
+
+a = contention: time spent waiting for a turn (a lock, one log)
+b = coherency:  time spent keeping each other up to date
+```
+
+With `b = 0` you get Amdahl's law: the curve flattens but never falls. Any `b` above zero makes it fall in the end. The peak is near `N = square root of ((1 - a) / b)`.
+
+This table uses made-up values of `a = 0.05` and `b = 0.001`.
+
+| Workers | Speed-up |
+|---|---|
+| 8 | 5.7 |
+| 16 | 8.0 |
+| 32 | 9.0 |
+| 64 | 7.8 |
+
+The peak is near 31 workers. Above that, you pay for more machines and get less work.
+
+**How to use it:**
+
+1. Measure throughput at five or more sizes, for example 1, 2, 4, 8, 16 and 32.
+2. Change only the size. Keep the data and the work mix the same.
+3. Fit `a` and `b` to the results with a curve-fitting tool.
+4. If `a` is large, shorten or split the thing everyone waits for.
+5. If `b` is large, share less: partition the data, or stop workers needing to agree.
+6. Measure again, because the fix moves the peak.
+
+**When to use it:** to plan capacity, or to show why adding replicas will not help. **When not to:** it can't name the bottleneck for you, and it can't see a limit you never reached. A hard cap, such as a full connection pool or a log rate limit, can bend the curve sharply.
+
+**The common mistake** is to test two small sizes and draw a straight line to 64. The coherency cost is tiny at small sizes and large at big ones. So the line promises throughput that never arrives.
+
 ## Reading the signals: saturation, errors and the USE and RED methods (Q353–Q359)
 
 ### Q353. Orders fall 30 percent while every dashboard is green
@@ -3979,3 +4020,4 @@ At p99.9, 0.999 to the power 30 is about 0.970, so about **3%**. Making fewer ca
 - [Azure Monitor: alert processing rules](https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/alerts-processing-rules)
 - [Azure Load Balancer diagnostics: SNAT connection count and SNAT port metrics](https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-standard-diagnostics)
 - [Application Insights dependency tracking](https://learn.microsoft.com/en-us/azure/azure-monitor/app/dependencies)
+- [Neil J. Gunther, A general theory of computational scalability based on rational functions](https://arxiv.org/abs/0808.1431)

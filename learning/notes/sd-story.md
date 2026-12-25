@@ -487,7 +487,7 @@ Don't learn these names by heart. Read the left column, the job, and look up the
 | Event streams | Event Hubs | 10 |
 | Commands and workflows | Service Bus | 8, case 2 |
 | Stream and batch processing | Stream Analytics, Databricks, Microsoft Fabric | 10 |
-| Push, SMS, email | Notification Hubs, Azure Communication Services | case 3 |
+| Push, SMS, email | Notification Hubs, an email and SMS provider | case 3 |
 | Location | Azure Maps | case 6 |
 | Observability | Azure Monitor, Application Insights | throughout |
 

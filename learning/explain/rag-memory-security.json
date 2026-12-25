@@ -64,5 +64,8 @@
 "chat:how-the-leak-worked": "S: The tenant filter was there, so the search can't be the problem, can it?\nE: The tenant filter kept other customers out. Inside one tenant, access was checked only after the search.\nS: Then the restricted text was found and passed on, and removing it later was too late.\nT: Yes, and an empty permission list must mean no access, never free access.",
 "chat:forgetting-gdpr-by-design": "S: Deleting the chat from the main store is enough, isn't it?\nE: Not if copies sit in caches, summaries and logs. Each copy must be found and deleted.\nS: Then I need a full list of every place the data went.\nT: Yes, and keep a record of the deletion, plus expiry times as a safety net.",
 "chat:leak-tests-prove-it-continuously": "S: If nobody reports a leak, the system must be safe, right?\nE: Not necessarily. Nobody may have asked the right question yet, so the leak stays hidden.\nS: Then I plant harmless marker text in restricted files and try to fetch it as the wrong user.\nT: Yes, and run that test before each release and every night.",
-"chat:architecture-decision-matrix": "S: Letting the service keep the conversation saves code, so it's the simple choice, right?\nE: Simple, yes. But it may store the conversation for a set time, which affects deletion.\nS: Then for customer data I keep history myself, in a store with expiry.\nT: Yes, and check each option for whether a deletion request can reach every copy."
+"chat:architecture-decision-matrix": "S: Letting the service keep the conversation saves code, so it's the simple choice, right?\nE: Simple, yes. But it may store the conversation for a set time, which affects deletion.\nS: Then for customer data I keep history myself, in a store with expiry.\nT: Yes, and check each option for whether a deletion request can reach every copy.",
+"tone:when-not-to-use-it": "s",
+"tone:hard-boundaries-and-failure-modes": "t",
+"tone:when-to-use-it": "c"
 }

@@ -449,6 +449,42 @@ flowchart TB
 
 > **Watch out!** `SELECT *` makes covering impossible. Every new column added to the table causes a key lookup in every query that selects everything. ShopScale's code review rule is "name your columns". The ORM queries were changed to select only what each page shows.
 
+### Foreign keys are not indexed for you
+
+A **foreign key** is a rule that says a value in one table must exist in another. A primary key gets an index automatically. A foreign key does **not**, in SQL Server or in PostgreSQL. Many people find this out from a slow delete.
+
+**The everyday example:** a library has a rule that every loan slip names a real member. To close one member's account, someone must search every loan slip, unless the slips are also filed by member.
+
+The missing index hurts in two places:
+
+1. **Joins.** A query that fetches the child rows of one parent may have to read the whole child table.
+2. **Deleting a parent row, or changing its key.** The engine must check that no child row still points to it. Without an index it scans the child table, and it can lock many rows while it does.
+
+This query lists SQL Server foreign keys whose first column doesn't lead any index.
+
+```sql
+SELECT fk.name AS ForeignKey,
+       OBJECT_NAME(fk.parent_object_id) AS ChildTable,
+       COL_NAME(fkc.parent_object_id, fkc.parent_column_id) AS FirstColumn
+FROM   sys.foreign_keys AS fk
+JOIN   sys.foreign_key_columns AS fkc
+       ON  fkc.constraint_object_id = fk.object_id
+       AND fkc.constraint_column_id = 1
+WHERE  NOT EXISTS (
+         SELECT 1 FROM sys.index_columns AS ic
+         WHERE  ic.object_id   = fkc.parent_object_id
+           AND  ic.column_id   = fkc.parent_column_id
+           AND  ic.key_ordinal = 1);
+```
+
+Treat the result as a list of questions, not a list of orders. For a key of two or more columns, check the whole column order by hand.
+
+For example, say `dbo.OrderLines` has a foreign key to a products table, and no index that starts with `ProductId`. The numbers here are for illustration. Removing one old product makes the engine read 70 million lines to prove that none uses it. With an index on `ProductId`, it needs a few page reads.
+
+**Add the index** when you join on the column, filter by it, or delete parent rows. An index that already starts with that column is enough, so don't add a second one. **Skip it** when the parent is a tiny lookup table whose rows never change, and no query filters by that column. Every extra index makes writes slower.
+
+The mistake people make is `ON DELETE CASCADE` (delete the children automatically) with no index on the child. One small delete then scans and locks a huge table. For large removals, delete the children yourself in small batches.
+
 ### Filtered indexes
 
 A **filtered index** has a `WHERE` condition. It stores only the matching rows. ShopScale's fulfilment workers keep asking, per merchant, for orders that are paid and not yet packed. Out of 31 million orders, only a few thousand are in that state at any moment.
@@ -1206,3 +1242,4 @@ Every index must be updated on each write. That costs CPU, log and memory, so me
 - Alex Petrov, *Database Internals* (O'Reilly, 2019), and Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly, 2017), chapter 3
 - Kimberly Tripp's SQLskills posts on clustering keys and the tipping point, Brent Ozar's and Erik Darling's posts on key lookups and missing-index requests, in general terms
 - Uber Engineering's 2016 post on PostgreSQL write amplification and secondary indexes, in general terms
+- Microsoft Learn: [Primary and foreign key constraints](https://learn.microsoft.com/sql/relational-databases/tables/primary-and-foreign-key-constraints); PostgreSQL docs: [Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)

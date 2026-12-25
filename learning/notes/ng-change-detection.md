@@ -751,6 +751,50 @@ This is where the Doorbuster Wall ended up. The numbers are illustrative but rea
 | INP p75, mobile | 610 ms | 160 ms |
 | Stock traffic per open tab | 24 requests a second | 1 server-sent events connection |
 
+### Web Workers: moving heavy work off the main thread
+
+The browser has one **main thread** (one line of work) for your code, clicks and drawing. While a long calculation runs on it, nothing else can happen. Signals and zoneless change detection don't help here, because the time goes into your own code. A **Web Worker** is a second thread that runs JavaScript beside the page.
+
+**An everyday example:** a café has one person at the till. If that person also bakes the bread, the queue stops, so the baking moves to a back room.
+
+This is how it works:
+
+1. Run `ng generate web-worker` in your project. The CLI adds the settings and a `.worker.ts` file.
+2. The page creates the worker and sends it data with `postMessage`.
+3. The worker does the calculation and sends the result back with `postMessage`.
+4. The page puts the result into a signal, so the view updates.
+
+A worker can't touch the page. It has no DOM, and no Angular services are injected into it. Data is **copied** between the two threads, so very large objects have a cost of their own.
+
+Suppose QuickCart Admin sorts and totals 80,000 order rows, a number chosen for illustration.
+
+```ts
+// totals.worker.ts
+addEventListener('message', ({ data }) => {
+  postMessage(totalBySeller(data.orders)); // your own pure function
+});
+
+// in the component or a service
+readonly totals = signal<SellerTotal[]>([]);
+private worker?: Worker;
+
+recalculate(orders: Order[]) {
+  if (typeof Worker === 'undefined') {       // for example, during SSR
+    this.totals.set(totalBySeller(orders));
+    return;
+  }
+  this.worker ??= new Worker(new URL('./totals.worker', import.meta.url));
+  this.worker.onmessage = ({ data }) => this.totals.set(data);
+  this.worker.postMessage({ orders });
+}
+```
+
+The `typeof Worker` check matters, because server rendering has no workers. Call `this.worker?.terminate()` when the component is destroyed.
+
+**Use a worker** when a profile shows a long task made of pure calculation: parsing a big file, image work, heavy filtering. **Don't use one** for waiting on the network, which doesn't block anyway. If the server can send ready totals, or a page at a time, do that first.
+
+**The mistake people make** is to add a worker before measuring. Often the slow part is drawing thousands of rows, and a worker can't draw. Then you need virtual scrolling or paging ([Chapter 2](#ng-templates)).
+
 ## Modern vs legacy, and the trade-offs
 
 The old defaults forgive more, and the new ones cost less. So read the **Cons** rows first. They tell you what will hurt on the way.
@@ -1532,3 +1576,4 @@ No. Production skips the checking pass, so it silently shows an old value. Fix t
 - web.dev, "Optimize INP": https://web.dev/articles/optimize-inp
 - Chrome for Developers, Performance panel: https://developer.chrome.com/docs/devtools/performance
 - MDN, `EventSource` (server-sent events): https://developer.mozilla.org/en-US/docs/Web/API/EventSource
+- angular.dev, "Background processing using web workers": https://angular.dev/ecosystem/web-workers

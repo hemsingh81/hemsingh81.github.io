@@ -1,5 +1,6 @@
 {
 "Amdahl's law|Amdahl": "Amdahl's law says the part of the work that can't be split limits how much faster more machines can make you.",
+"Breakpoint test|breakpoint test": "A breakpoint test raises the load in small steps until something breaks. So you learn the real limit.",
 "buffer pool": "Buffer pool is the memory where a database keeps recently used data pages, so it doesn't have to read them from disk again.",
 "cache hit ratio|hit rate|hit ratio": "Hit rate is the share of requests that the cache can answer itself. The rest must go to the slower place behind it.",
 "cache key|Cache key": "Cache key is the label a cache uses to decide whether two requests want the same copy. Put too much in it, and nothing gets reused.",
@@ -52,6 +53,8 @@
 "round-trip time|round trip|RTT": "Round-trip time is how long a message takes to get there and the answer to come back. Distance sets a floor that no code can beat.",
 "RUM|real user monitoring": "RUM, real user monitoring, means measuring speed in real users' browsers and phones, not only in test labs.",
 "scatter-gather|Scatter-gather": "Scatter-gather means sending a question to many parts of a system at once and joining the answers. You must wait for the slowest one.",
+"Soak test|soak test": "A soak test runs a normal load for hours or days. It finds problems that grow slowly, such as a memory leak.",
+"Spike test|spike test": "A spike test jumps suddenly to a high load and drops again. It shows if the system can take a rush.",
 "SSR": "SSR, server-side rendering, means the server builds the page's HTML before sending it, so the user sees content sooner.",
 "sys.dm_db_resource_stats": "Sys.dm_db_resource_stats is an Azure SQL view that shows how much of its limits the database has used lately, such as processor and log writing.",
 "tail latency|Tail latency": "Tail latency is the time of the slowest few requests. When one page needs many calls, the slowest of them often decides how long the user waits.",
@@ -59,6 +62,7 @@
 "tempdb": "Tempdb is a scratch area in SQL Server for temporary results. Big sorts and joins can spill into it and slow things down.",
 "Throughput|throughput": "Throughput is how much work a system finishes in each second. It's different from how long one piece of work takes.",
 "TPS": "TPS means transactions per second: how many complete business actions a system handles each second.",
+"Universal Scalability Law|USL": "The Universal Scalability Law describes why more workers can make a system slower. They wait for shared things, and they spend time keeping each other up to date.",
 "volatile-lru": "Volatile-lru is a Redis setting. When memory is full, it removes the least recently used keys, but only those that have an expiry time.",
 "waiting room|Waiting room": "Waiting room is a place that holds extra visitors in a queue during a rush. It lets them in at a speed the system can handle.",
 "WebRTC": "WebRTC is a browser technology for live two-way audio and video with very little delay."

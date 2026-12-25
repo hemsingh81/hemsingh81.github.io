@@ -763,6 +763,36 @@ The activation is logged with his reason. At 18:40 the role ends by itself. Late
 
 > 🔗 **Deep dive:** the governance side of PIM (role settings, approval chains, access reviews) is in [PIM: Owner on request, not on payroll](#az-governance-policy/h-pim-owner-on-request-not-on-payroll). How Bastion is designed is in [Bastion: nobody needs a public IP to log in](#az-hub-spoke/h-bastion-nobody-needs-a-public-ip-to-log-in).
 
+### Protecting the data itself: three kinds of encryption
+
+Networks and identities can fail. So Zero Trust also asks what a person gets who reaches the data anyway. **Encryption** (scrambling data so that only a key holder can read it) helps in three places. Each one stops a different thief, and none stops them all.
+
+**An everyday example:** a locked van protects a parcel on the road, and a locked cupboard protects it in the store. Neither helps if the person with the keys opens the parcel.
+
+The table shows what each layer stops, and what it doesn't.
+
+| Layer | Stops | Doesn't stop |
+|---|---|---|
+| **In transit** (TLS) | Someone reading or changing traffic on the wire | A bad caller with a valid token |
+| **At rest** (TDE for Azure SQL, storage encryption) | Someone who gets the disks, files or backups without the key | Anyone who can run a query |
+| **In the application** (Always Encrypted, client-side encryption) | A database administrator or stolen query access reading the values | A break-in to the app that holds the key |
+
+A fourth idea, **confidential computing**, protects data while it is being processed, inside hardware that the host can't look into.
+
+This is how VaultPay can choose:
+
+1. Name the data: card data, bank account numbers, receipts, logs.
+2. Keep encryption in transit and at rest on everywhere. Azure does much of this by default, but check that clients can't fall back to plain or old protocols.
+3. Ask who must **not** read a field, even with database access. Bank account numbers are a good candidate for Always Encrypted.
+4. Decide who owns the keys. **Service-managed keys** are the simple default. **Customer-managed keys** in Key Vault give you control, and a new way to cause an outage.
+5. Keep less. Data that you delete can't leak.
+
+Always Encrypted has a price. The database can't search or sort those values freely, so check which queries you need first.
+
+**Use field-level encryption** for a few highly sensitive values. Don't encrypt every column: queries become hard, and the app still sees everything.
+
+**The mistake people make** is to answer "the database is encrypted" to "what if someone steals the data?". TDE doesn't help against SQL injection or a stolen admin sign-in. For those, you need least privilege, row checks, auditing and alerts.
+
 ### VaultPay after: the whole picture
 
 ```mermaid
@@ -1696,3 +1726,4 @@ Least privilege: the extra rights exist only when activated, for a short time. I
 - MITRE ATT&CK, T1190 Exploit Public-Facing Application, T1021 Remote Services, T1078 Valid Accounts: https://attack.mitre.org/
 - PCI Security Standards Council, PCI DSS v4.0.1: https://www.pcisecuritystandards.org/
 - Adam Shostack, *Threat Modeling: Designing for Security* (Wiley, 2014)
+- Microsoft Learn, Azure encryption overview: https://learn.microsoft.com/azure/security/fundamentals/encryption-overview

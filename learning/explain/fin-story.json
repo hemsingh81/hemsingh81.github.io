@@ -54,5 +54,9 @@
 "chat:the-crisis-map": "S: Should I read the whole book in order, or just jump in?\nE: You can jump in. Read the third column first, and find a problem you know from your own work.\nS: So I start with the pain I already have.\nT: Yes. Each chapter opens with money lost, copied or wrongly reported.",
 "chat:following-one-dollar-and-one-rupee": "S: Money moves instantly from one system to another, right?\nE: Rarely. It passes through systems and banks, sometimes over days, and someone owes someone at each step.\nS: So I should track who holds the money at each stop.\nT: Yes. Ask where it is, who holds it, and what was written down.",
 "chat:the-platform-before-and-after": "S: A design that works fine today is good enough, right?\nE: Not always. A weak design looks fine until a call times out or a file goes unread.\nS: So the after picture adds IDs, clear states and daily checks.\nT: Yes. Each fix answers one of the warning signs in the before picture.",
-"chat:the-5-step-loop": "S: I could skip the problem and go straight to the code, right?\nE: You could, but jumping to code first often builds the wrong thing well.\nS: So the order is problem, then money, then limits, then data, then code.\nT: Yes. That order keeps the code honest."
+"chat:the-5-step-loop": "S: I could skip the problem and go straight to the code, right?\nE: You could, but jumping to code first often builds the wrong thing well.\nS: So the order is problem, then money, then limits, then data, then code.\nT: Yes. That order keeps the code honest.",
+"tone:pillar-1-fintech-core": "k",
+"tone:pillar-2-asset-management": "n",
+"tone:pillar-3-trading-platforms": "c",
+"tone:the-data-model-that-ties-the-pillars-together": "c"
 }

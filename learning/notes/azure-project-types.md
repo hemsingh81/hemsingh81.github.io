@@ -803,6 +803,8 @@ flowchart TB
   SUM --> CRM["Ticket system"]
 ```
 
+> **Update, December 2026:** Microsoft is retiring Azure Communication Services as a separate service in September 2028. After that, call automation works only together with Microsoft Teams services. For a new phone bot, compare a SIP connection to the realtime API with a ready contact centre first.
+
 **Options to choose between:**
 
 | Option | How it works | Best for | Watch out | Azure service |

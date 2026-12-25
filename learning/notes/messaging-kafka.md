@@ -539,6 +539,51 @@ If the work really is long (minutes per item), it is probably a **job-queue** lo
 >
 > </details>
 
+### The new consumer group protocol
+
+Kafka 4.0 made a new way to rebalance generally available. It's often called **KIP-848**, after the change proposal that described it. Brokers support it by default, but a consumer uses it only when you ask.
+
+In the old protocol, one consumer works out who reads what, and the whole group has to agree in rounds. In the new one, the **broker** (the Kafka server) works it out. Each consumer then changes only its own partitions.
+
+**The everyday example:** before, the whole warehouse team stopped to agree on a new rota. Now the supervisor tells each worker only which aisles to drop and which to pick up.
+
+How it works:
+
+1. A consumer sends regular heartbeats (alive signals) to the group coordinator, a broker.
+2. The coordinator calculates the new target share.
+3. A consumer is told to give up some partitions. It commits its offsets and releases them.
+4. The new owner receives them. Partitions that don't move keep flowing.
+
+The table shows what changes for your settings.
+
+| Topic | Classic protocol | New protocol |
+|---|---|---|
+| Who assigns partitions | A consumer in the group | The broker |
+| Turn it on | The default in the client | `group.protocol=consumer` |
+| Choose the sharing method | `partition.assignment.strategy` | `group.remote.assignor` (`uniform` or `range`) |
+| Heartbeat and session timeout | Set in the client | Set on the broker |
+| `max.poll.interval.ms` | In the client | Still in the client |
+
+This C# shape shows the switch in the Confluent client. Shape only: check that your client version supports it.
+
+```csharp
+var config = new ConsumerConfig
+{
+    BootstrapServers = brokers,
+    GroupId = "recommendations",
+    GroupProtocol = GroupProtocol.Consumer,
+    // Don't set SessionTimeoutMs, HeartbeatIntervalMs
+    // or PartitionAssignmentStrategy with this protocol.
+    EnableAutoOffsetStore = false
+};
+```
+
+You can move a running group with a rolling deployment. The group converts when the first new consumer joins, and you can go back the same way. Test this first: it has conditions, and custom client-side assignors aren't supported.
+
+**When to use it:** large groups, or groups that restart or scale often. **When to wait:** your brokers or client library are too old, or your managed service doesn't say that it supports it. For Event Hubs, don't assume support. Check the current documentation and test.
+
+> **Watch out!** The common mistake is to expect it to fix slow processing. A consumer that doesn't poll within `max.poll.interval.ms` is still removed. Make your batches smaller first.
+
 ### Retention, compaction and tiered storage
 
 Reading deletes nothing, so **something else** must delete. That is the topic's cleanup policy:
@@ -1667,3 +1712,4 @@ Service Bus. It is job-queue work: lock renewal, settlement for each message and
 - Jay Kreps, "The Log: What every software engineer should know about real-time data's unifying abstraction".
 - Gregor Hohpe and Bobby Woolf, *Enterprise Integration Patterns*.
 - QuickCart's incident patterns K1–K10 are adapted from the "Production Incidents" and "Kafka Runbook" notes in the author's Messaging Systems study repository.
+- Apache Kafka documentation: [Consumer rebalance protocol](https://kafka.apache.org/40/operations/consumer-rebalance-protocol/).

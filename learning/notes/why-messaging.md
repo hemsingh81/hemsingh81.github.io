@@ -436,6 +436,33 @@ Kafka is learning the other style. "Queues for Kafka", also called share groups,
 
 **I'd change my mind when** the software must also run in a store without internet, or on another cloud. Then the same broker everywhere is worth the work. See [RabbitMQ](#messaging-rabbitmq).
 
+### SignalR, Web PubSub or asking again and again?
+
+A queue carries work between your services. It doesn't reach the customer's phone. For "your rider is near", the screen needs its own channel.
+
+**The choice:** for the order status page, ask again every few seconds. For live rider positions and the support chat, push with Azure SignalR Service, because the team writes .NET.
+
+There are three ways:
+
+- **Polling:** the screen asks "anything new?" on a timer. It's plain HTTP, and every answer can be cached or logged as usual.
+- **Azure SignalR Service:** a managed home for the open connections of ASP.NET Core SignalR. The SignalR client reconnects if you switch that on, and uses another transport when **WebSockets** (a two-way open line) don't work.
+- **Azure Web PubSub:** a managed service for plain WebSockets, where clients subscribe to groups or topics. It fits any language and your own message format.
+
+**The facts that decide:**
+
+- **How late may the news be?** If 10 seconds is fine, polling is enough.
+- **How many ask for nothing?** As an illustration, 30,000 open screens that ask every 5 seconds make 6,000 requests a second. Most answers say "no change".
+- **What does the code use today?** With SignalR hubs, stay with SignalR Service. For plain WebSockets or a mixed set of languages, take Web PubSub.
+- **May a message be lost?** A push to a closed phone is gone. So the screen reads the current state from the API after each reconnect.
+
+The path of one update is: service, queue, worker, real-time service, screen. The database stays the truth, and the push only says that something changed.
+
+**What you pay:** one more service, groups and permissions to manage, and code for reconnecting. When the app is closed, neither service helps. Then you need a phone notification or an SMS.
+
+**I'd change my mind when** the status must change within a second for many people at once. Then push replaces polling for the status page too. And for a one-way stream to a browser from one API, **server-sent events** (the server keeps one response open and writes to it) may be all I need.
+
+More in [real-time on Azure](#sd-networking/h-real-time-on-azure-web-pubsub-vs-signalr-service).
+
 ## The same job on AWS
 
 On AWS you need two services, because the queue and the fan-out are separate.
@@ -908,3 +935,5 @@ Send the picking command as a scheduled message, 5 minutes later, and save its s
 - AWS, [Exactly-once processing in FIFO queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html): window of 5 minutes
 - Apache Kafka, [Upgrading to 4.2](https://kafka.apache.org/42/getting-started/upgrade/): share groups ready for production
 - RabbitMQ, [Quorum queues](https://www.rabbitmq.com/docs/quorum-queues): copies on several servers, delivery limit 20
+- Microsoft Learn, [What is Azure SignalR Service?](https://learn.microsoft.com/en-us/azure/azure-signalr/signalr-overview): transports, groups, when to use it
+- Microsoft Learn, [Web PubSub FAQ](https://learn.microsoft.com/en-us/azure/azure-web-pubsub/resource-faq): how to choose between SignalR Service and Web PubSub

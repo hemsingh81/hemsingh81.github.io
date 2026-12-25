@@ -32,7 +32,7 @@ while todo:
 # for the slowest of them. js/first.js holds the text of each script; the small script in index.html turns it into modules again.
 # On this computer (localhost) the page uses the separate files, so a change shows at once.
 alone = [n for n in need if "import.meta" in open(names[n]).read()]      # needs its own address
-first = {n: open(names[n]).read() for n in need if n not in alone}
+first = {n: open(names[n]).read().replace(old + "a", new + "a") for n in need if n not in alone}
 open("js/first.js", "w").write("/* Written by tools/build-imports.py, don't edit */\nlabStart(" + json.dumps(first, ensure_ascii=False, separators=(",", ":")).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + ");\n")
 sheets = json.loads(re.search(r"labStyles = (\[.*?\])", page)[1])
 if any(re.search(r"url\((?![\"']?(#|data:|https:))|@import", open(f).read()) for f in sheets): sys.exit("a style file with an own address can't go into css/first.css")

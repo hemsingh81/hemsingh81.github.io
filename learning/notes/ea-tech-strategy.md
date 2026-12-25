@@ -1044,7 +1044,7 @@ Retired this quarter: (none yet; first retirements due next quarter)
 | Platforms and infrastructure | AuthPilot (identity SaaS) | Adopt | Every customer login, through OIDC only (Chapter 4, SRC-004) |
 | Platforms and infrastructure | NotifyHub (notifications SaaS) | Adopt | Every customer message, only through `notify-adapter` (Chapter 4, SRC-003) |
 | Platforms and infrastructure | Microsoft Entra External ID | Assess | Named fallback for customer identity at AuthPilot's renewal; staff stay on Entra ID |
-| Platforms and infrastructure | Azure Communication Services | Trial | Tested exit path behind `notify-adapter`, practised yearly (Chapter 4) |
+| Platforms and infrastructure | Azure Communication Services | Hold | Was the exit path behind `notify-adapter`. Microsoft ends its email and SMS in September 2028, so a new exit path is needed (Chapter 4) |
 | Platforms and infrastructure | Azure Deployment Environments | Assess | Test environments teams create themselves; platform spike next quarter |
 | Platforms and infrastructure | Self-managed VMs for app workloads | Hold | Only for rehosted old systems, with an exit wave |
 | Techniques and tools | Architecture decision records | Adopt | Every important decision ([Chapter 3](#ea-adr-rfc)) |

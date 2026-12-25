@@ -1221,6 +1221,37 @@ The facts:
 
 > **Limit check:** the reader's queries run on *their* machines, but the files are read from *your* storage. So heavy readers appear on your bill as data transfer out and storage operations. Share narrow views that are already filtered (as OmniRetail does, one per supplier), not whole fact tables.
 
+### When a whole region fails
+
+Availability zones (separate data centres in one region) protect you from losing one building. They don't help when the whole region is unavailable. For that you need **disaster recovery**: a second workspace in another region, with what it needs to take over.
+
+**The everyday example:** a theatre keeps a second stage in another town. A stage alone is useless unless the scripts, costumes and cast list are there too.
+
+First agree two numbers with the business. **RPO** is how much recent data you may lose. **RTO** is how long you may be down. Then list what must reach the second region:
+
+| What | How it usually gets there |
+|---|---|
+| Delta tables | Managed disaster recovery, or your own job with `DEEP CLONE` (a full copy of data and metadata) |
+| Jobs, permissions and catalogue objects | Deployed from code to both regions |
+| Secrets | Created in both regions |
+| Streaming checkpoints and source events | Your own plan, designed and tested per stream |
+
+Azure Databricks offers **managed disaster recovery**, which copies chosen catalogues and workspace items and handles the switch. You have to apply for access. In December 2026 it doesn't copy Structured Streaming, streaming tables, materialized views or Lakeflow pipelines. Check the current list.
+
+A switch usually goes like this:
+
+1. Decide to fail over (switch to the second region). Name the person who decides.
+2. Stop writers in the first region, so two regions never write at once.
+3. Check how old the copied data is.
+4. Start jobs in the second region, and point reports to it.
+5. Replay the events that are missing, using writes that are safe to repeat.
+
+For OmniRetail, say the finance tables may be one hour behind, and may be down for four hours. These numbers are for illustration. An hourly copy plus paused jobs may be enough. Running everything twice would cost far more.
+
+**Use** a second region when the business can't wait for the first to return. **Don't** use it to undo bad data. A wrong `MERGE` is copied too, so you still need time travel and backups.
+
+The mistake people make is to rely on geo-redundant storage (storage that copies itself to another region). Databricks warns against it for tables: use a supported table copy instead. The other mistake is never practising the switch, or the journey back.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Not every table needs a stream, and not every old version must be kept. Both cost money while nobody looks.
@@ -1747,3 +1778,4 @@ An `availableNow` job run every hour: the same checkpoints and exactly-once reco
 - Microsoft Learn: [Eventstreams overview](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/overview) and [Stream Analytics Power BI output](https://learn.microsoft.com/azure/stream-analytics/power-bi-output)
 - OpenLineage: [documentation](https://openlineage.io/docs/)
 - Tyler Akidau and others, *Streaming Systems* (O'Reilly, 2018), for general ideas on event time, watermarks and windows
+- Microsoft Learn (Azure Databricks): [Disaster recovery](https://learn.microsoft.com/azure/databricks/admin/disaster-recovery) and [Managed disaster recovery](https://learn.microsoft.com/azure/databricks/admin/managed-disaster-recovery)

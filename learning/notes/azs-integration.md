@@ -1894,6 +1894,48 @@ A second common failure is a flood of backfill runs. Someone sets a tumbling-win
 >
 > </details>
 
+### Sending email, SMS and push messages
+
+Service Bus moves messages between your programs. It can't reach a shopper's inbox or phone. For that you need a sending service, and in Azure this changed in 2026.
+
+**An everyday example:** you write the letter, but you don't deliver it yourself. You hand it to a postal company, and you may change companies later.
+
+The options are shown in this table.
+
+| Message | Where to send it from | Note |
+|---|---|---|
+| Push to a phone app | **Azure Notification Hubs** | One call reaches Apple, Google and Windows devices |
+| Email to staff | Microsoft 365 (Exchange Online) | Needs Microsoft 365 licences |
+| Email or SMS to customers | A third-party provider | This is where new work should go |
+| Existing Azure Communication Services email or SMS | Keep it for now, and plan the move | Retires on 30 September 2028 |
+
+Microsoft announced in September 2026 that **Azure Communication Services** is retiring as a standalone service. Email and SMS end on 30 September 2028. New use has been limited step by step since October 2026, and this can change at any time. So don't design new work on them. Check the retirement guide for current rules.
+
+A safe design has these steps:
+
+1. The business service publishes an event, such as `OrderPlaced`, to Service Bus.
+2. A notification worker checks the customer's choices and picks a channel.
+3. It calls the provider through one small interface of your own, so you can swap providers.
+4. It records each message ID and skips repeats, because queues can deliver twice.
+5. Delivery reports come back and update the record.
+
+This C# shape shows that interface.
+
+```csharp
+public sealed record Message(string Id, string To, string Template);
+
+public interface IEmailSender
+{
+    Task SendAsync(Message message, CancellationToken ct);
+}
+```
+
+**Worked example:** HorizonCloud's checkout returns to the shopper at once. A worker sends the order email a moment later. If the provider is down, the message waits in the queue and is retried, and no order is lost.
+
+**When to use it, and when not.** Use a queue and a worker for anything a customer waits for. Don't send your own mail from a virtual machine: Azure blocks outgoing port 25 for many subscription types, and new mail servers are often marked as spam. Don't use Notification Hubs for email or SMS.
+
+**The mistake people make:** calling the provider's SDK from inside checkout. A slow provider then slows every order, and changing provider means changing many services.
+
 ## Decision matrix for this chapter
 
 The order flow worked in every test. One question at the start would have given it another home.
@@ -2143,3 +2185,6 @@ On the Monday of the next sale, Sunita's question has an answer. The orders queu
 - Fabric Copy job: https://learn.microsoft.com/fabric/data-factory/what-is-copy-job
 - ADF Workflow Orchestration Manager (archived): https://learn.microsoft.com/previous-versions/azure/data-factory/concepts-workflow-orchestration-manager
 - Azure Functions hosting options: https://learn.microsoft.com/azure/azure-functions/functions-scale
+- Azure Communication Services retirement guide: https://learn.microsoft.com/azure/communication-services/acs-retirement-and-breaking-changes-guide
+- Azure Notification Hubs overview: https://learn.microsoft.com/azure/notification-hubs/notification-hubs-push-notification-overview
+- Outbound SMTP in Azure: https://learn.microsoft.com/troubleshoot/azure/virtual-network/troubleshoot-outbound-smtp-connectivity

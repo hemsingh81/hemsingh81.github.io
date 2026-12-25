@@ -69,5 +69,9 @@
 "chat:next-js-hybrid-on-static-web-apps-the-honest-picture": "S: The server side works on that host, so it's a safe place for the app, isn't it?\nE: It's a preview, with real gaps. Preview features can change, and some needs may not be supported.\nS: Then I should read the list of unsupported features before I commit.\nT: Yes, and ask early what the app will need next year, not only today.",
 "chat:azure-front-door-in-front-of-everything": "S: The front door can keep copies of every page, so pages load faster for all users, right?\nE: Only shared files are safe to copy. A private page copied by mistake can reach the wrong person.\nS: Then the caching rule must match only files that are truly shared.\nT: Yes, and mark private pages clearly, so the front door never keeps them.",
 "chat:ci-cd-with-github-actions-and-oidc": "S: Having a short-lived token is enough to make deploys safe, isn't it?\nE: Only if the trust rule is tight. If it accepts any branch, anyone who pushes code can deploy.\nS: Then the rule should name the one repository and the production environment.\nT: Yes, and ask for an approval before production runs.",
-"chat:cost-thinking-without-prices": "S: Cutting the spare server copy is an easy way to save money, right?\nE: It saves money, but it also removes your safety net if one copy fails.\nS: Then I decide what an hour of downtime costs, before I cut anything.\nT: Yes, and a cheaper setting is only good if it still meets that cost."
+"chat:cost-thinking-without-prices": "S: Cutting the spare server copy is an easy way to save money, right?\nE: It saves money, but it also removes your safety net if one copy fails.\nS: Then I decide what an hour of downtime costs, before I cut anything.\nT: Yes, and a cheaper setting is only good if it still meets that cost.",
+"tone:common-mistakes": "s",
+"tone:hosting-options": "n",
+"tone:runtime-config-approaches": "c",
+"tone:version-skew-defences": "s"
 }

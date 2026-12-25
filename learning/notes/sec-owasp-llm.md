@@ -246,7 +246,7 @@ Every user who asks a related question is at risk. That is why the index must re
 
 OWASP's GenAI Security Project publishes the list. The 2025 edition has ten entries. Do not use it as a list of bugs to tick off.
 
-Use it as a **map of where the controls go**. OWASP's site now also links a 2026 LLM list and an Agentic Top 10. This page does not confirm what is in them, so check the current docs before you quote them.
+Use it as a **map of where the controls go**. OWASP also has a separate Top 10 for agents, which has its own section on this page. A 2026 LLM list is linked on its site too, so check the current list before you quote it.
 
 For example, the refund problem sits under "Outputs and actions", not under "The model". So a better model would not have solved it.
 
@@ -777,6 +777,42 @@ The model controls that argument. So an injection can change it to another merch
 - **The counter key is your tenant boundary.** If the merchant header is missing, all such calls share one `unknown` counter and slow each other down. Reject calls without the header instead.
 
 > 🔗 **Deep dive:** [API Management as your AI gateway](#azure-production/h-api-management-as-your-ai-gateway) and [quotas and rate limits](#azure-production/h-quotas-and-rate-limits) in the Azure AI Playbook.
+
+### The OWASP list for agents: when the assistant starts to act
+
+A chat assistant talks. An **agent** plans steps, calls tools, keeps a memory and may talk to other agents. That gives an attacker more places to push, and a mistake can turn into an action. OWASP published a separate **Top 10 for Agentic Applications** (December 2025) for this. Interviewers now ask how it differs from the LLM list.
+
+**An everyday example:** a wrong answer from a receptionist wastes your time. A wrong action by an assistant who holds your keys and your company card costs much more.
+
+The table gives the ten entries, with a plain question to ask your own design.
+
+| ID | Name | Ask your design |
+|---|---|---|
+| ASI01 | Agent Goal Hijack | Can text that the agent reads change what it's trying to do? |
+| ASI02 | Tool Misuse | Can it use an allowed tool in a harmful way? |
+| ASI03 | Identity and Privilege Abuse | Whose rights does it use, and are they wider than the user's? |
+| ASI04 | Agentic Supply Chain Vulnerabilities | Who wrote the tools, MCP servers and agents it loads? |
+| ASI05 | Unexpected Code Execution | Can it write and run code, and in what box? |
+| ASI06 | Memory and Context Poisoning | Can a planted note stay and steer a later chat? |
+| ASI07 | Insecure Inter-Agent Communication | How does one agent know who sent a message? |
+| ASI08 | Cascading Failures | Does one bad step spread to many others? |
+| ASI09 | Human-Agent Trust Exploitation | Will people approve because it sounds sure? |
+| ASI10 | Rogue Agents | Can you spot an agent that behaves badly, and stop it? |
+
+To use it at VaultPay, work through these steps:
+
+1. Give each agent its own identity, so the logs show which agent acted. Microsoft Entra has **Agent ID** for this; check what it covers today.
+2. For user work, act with the user's rights, checked at the tool gateway.
+3. Allow only the tools one task needs, with typed inputs.
+4. Treat memory as stored input: record where each item came from, and let people delete it.
+5. Set limits on steps, spend and calls, and keep a switch that stops one agent.
+6. Keep a person before any step that moves money or deletes data.
+
+The idea behind all of these is **least agency**: give no more freedom to act than the task needs.
+
+**Use this list** as soon as a model can call a tool that changes something. For an assistant that only reads public help pages, the LLM list is enough.
+
+**The mistake people make** is to think a better model or a content filter closes these risks. They lower the chance, but the limits must be in code, outside the model. The [agent security chapters](#aic-c17) look at several of these entries more closely.
 
 ### The rebuilt Assist, end to end
 
@@ -1406,3 +1442,4 @@ Send clear cases through fixed rules. Show the approver the facts side by side a
 - PCI Security Standards Council, PCI DSS v4.0.1: https://blog.pcisecuritystandards.org/just-published-pci-dss-v4-0-1
 - Microsoft Threat Modeling Tool: https://learn.microsoft.com/azure/security/develop/threat-modeling-tool
 - Adam Shostack, *Threat Modeling: Designing for Security* (Wiley, 2014)
+- OWASP Top 10 for Agentic Applications 2026 (OWASP GenAI Security Project): https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/

@@ -912,6 +912,61 @@ Gatekeeper denies the pod, because the image does not match `^crcloudcart\.azure
 - **Excluded namespaces are open doors.** The assignment leaves out `kube-system`. So no human should have the right to create pods there.
 - **Mutation clashes with GitOps.** A `mutate` effect makes Flux see drift (a difference from Git) on every sync. Put those defaults in Git, or tell Flux to ignore those fields.
 
+### Validating admission policies: your own rules, without a webhook
+
+Pod Security Admission gives you three fixed levels. Your own rules, such as "every Deployment needs a team label", need something else. A **ValidatingAdmissionPolicy** is built into Kubernetes, stable since 1.30. You write the rule in **CEL** (a small expression language), and the API server checks it itself.
+
+**An everyday example:** a form at the post office has a box that must be filled in. The clerk checks it at the counter, and doesn't phone another office first.
+
+It needs two objects:
+
+1. The **policy** says which requests to check and what must be true.
+2. The **binding** says where it applies and what to do on failure: `Deny`, `Warn` or `Audit`.
+
+This pair rejects a Deployment without a `team` label in production namespaces.
+
+```yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: { name: require-team-label }
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments"]
+  validations:
+    - expression: "has(object.metadata.labels) && 'team' in object.metadata.labels"
+      message: "Add a team label."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata: { name: require-team-label-prod }
+spec:
+  policyName: require-team-label
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels: { environment: production }
+```
+
+**Worked example:** CloudCart starts with `validationActions: [Warn, Audit]` for two weeks. Squads see warnings in `kubectl` and fix their files. Only then does the platform team switch to `Deny`.
+
+Choose the tool with this table.
+
+| Need | Use |
+|---|---|
+| Standard pod hardening | Pod Security Admission |
+| The same rules and reports across many clusters | Azure Policy for AKS |
+| A simple custom rule on one object | ValidatingAdmissionPolicy |
+| A rule that must call another system | A webhook (a service of yours that the API server asks) |
+
+**When not to use it:** it only says yes or no, so it can't add a missing value. It also can't look up an image signature in a registry.
+
+**The mistake people make:** writing the policy and forgetting the binding. Without a binding, nothing is checked and no error appears. Test with a bad file, and expect to see it rejected.
+
 ### Signed images only: admission as the last supply-chain gate
 
 Sanjay's fifth finding was that the cluster ran anything from anywhere. The first step is to allow only the `crcloudcart` registry.
@@ -1845,3 +1900,4 @@ Azure Policy at the management group. PSA does not look at where images come fro
 - Cilium documentation. https://docs.cilium.io/
 - Gatekeeper. https://open-policy-agent.github.io/gatekeeper/
 - AKS engineering blog. https://blog.aks.azure.com/
+- Kubernetes: Validating admission policy. https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/

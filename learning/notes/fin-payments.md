@@ -913,6 +913,44 @@ quadrantChart
 
 </details>
 
+### Open banking: paying and reading data through the bank
+
+**Open banking** lets a licensed company connect to a customer's bank account, with the customer's permission. It uses the bank's own API (a door for software), so the customer never gives their bank password to that company. In the EU and UK, PSD2 (the payment services law) set this up. This isn't legal advice.
+
+**The everyday example:** you let a house sitter in with a key that opens only the front door, and only this week. You don't hand over your whole key ring.
+
+There are two main services:
+
+| Service | What it does | Example for a wallet |
+|---|---|---|
+| Account information | Reads balances and transactions | Check the account belongs to the customer |
+| Payment initiation | Asks the bank to send a payment | "Top up from your bank" with no card |
+
+A top-up by payment initiation goes like this:
+
+```mermaid
+sequenceDiagram
+    participant C as Customer
+    participant A as ApexWealth app
+    participant P as Licensed provider
+    participant B as Customer's bank
+    C->>A: Top up 100.00 by bank
+    A->>P: Create payment with a reference
+    P->>B: Start payment
+    B->>C: Ask to approve in the bank app
+    C->>B: Approve
+    B-->>P: Payment status
+    P-->>A: Webhook with the status
+```
+
+A webhook is a call that tells your system something happened. The bank proves who the customer is, using strong customer authentication (two proofs of identity). Then the money moves on a bank rail such as Faster Payments or SEPA.
+
+"Accepted by the bank" isn't the same as "the money arrived". Credit the wallet only when your rules say the money is final, or show it as pending. Match it later with the bank statement, using your reference.
+
+**Use it** for account top-ups and larger payments, where card fees matter. **Don't use it** as a like-for-like card replacement. There's no card scheme chargeback, so you must design refunds and complaints yourself. Bank coverage and reliability also differ, so keep another way to pay.
+
+The mistake people make is treating consent as permanent. Customers can withdraw it, and it can expire. Store what was agreed, for how long and for which account, and handle "access refused" as a normal result. Rules and coverage differ by country, so check them for each market.
+
 ### ISO 20022: the language of bank payments
 
 For many years, banks used short, hard-to-read messages with a fixed format (SWIFT MT messages, national formats). **ISO 20022** replaces them with XML messages. These have a clear structure and much more data. Examples are full names and addresses in separate fields, purpose codes, payment details and end-to-end references. (These references are IDs that stay the whole way.) The change is now mostly done:
@@ -2064,3 +2102,4 @@ This chapter is not legal, tax or investment advice. Rules and limits change. Ch
 - Microsoft Learn: [Service Bus message sessions](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions), [Service Bus duplicate detection](https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection) and [Immutable storage for Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/immutable-storage-overview)
 - Microsoft Learn: [Azure Payment HSM overview](https://learn.microsoft.com/en-us/azure/payment-hsm/overview), for teams whose PCI scope includes PIN or 3DS cryptography
 - Books, in general terms: Carol Coye Benson and Scott Loftesness, *Payments Systems in the U.S.*, for the plain-English model of rails and card economics
+- FCA: [Account information services and payment initiation services](https://www.fca.org.uk/firms/account-information-services-payment-initiation-services); EU: [Directive (EU) 2015/2366 (PSD2)](https://eur-lex.europa.eu/eli/dir/2015/2366/oj/eng)

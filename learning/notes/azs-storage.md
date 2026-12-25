@@ -804,6 +804,36 @@ Nothing broke. The design worked as written. The lesson is now in the runbook: *
 
 > 🔗 **Deep dive:** For WORM audit logs in regulated finance, see [WORM audit logs: the tape nobody can rewind](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind). For immutable storage as infrastructure code, see [Immutable storage, as infrastructure](#fin-compliance/h-4-immutable-storage-as-infrastructure). For tiers and lifecycle as an interview answer, see [Q10 on blob access tiers and lifecycle management](#az-interview-tier1/h-q10-explain-blob-access-tiers-and-lifecycle-management). Data Lake Storage can be the base of a medallion lakehouse (data kept in raw, cleaned and final layers). For this, see [Ch 1 · ETL vs ELT and the medallion architecture](#de-elt-medallion).
 
+### Data Lake Storage: blobs with real folders
+
+Analytics tools such as Spark work with folders: they write thousands of files, then rename the folder to publish them. Plain Blob Storage only pretends to have folders, because `reports/2026/a.csv` is one long name. **Azure Data Lake Storage** is Blob Storage with one setting on, the **hierarchical namespace**, which makes folders real objects.
+
+**An everyday example:** with labels, moving a year of papers means relabelling every page. With a real folder, you pick the folder up and move it once.
+
+It changes these things:
+
+1. Renaming or deleting a folder is one atomic step (all or nothing), not one step per file.
+2. You can set **ACLs** (access lists) on a folder or a file, as well as RBAC roles.
+3. Analytics engines connect through the `dfs.core.windows.net` address, usually with the ABFS driver (the Hadoop connector for Azure storage).
+4. Access tiers and lifecycle rules still work, as they do for blobs.
+
+This table shows how to choose.
+
+| Need | Choose |
+|---|---|
+| Images, videos, backups, downloads | Blob Storage without the setting |
+| A data lake for Fabric, Databricks or Spark | Hierarchical namespace on |
+| Access rules per folder for different teams | Hierarchical namespace on, with ACLs |
+| A feature your app needs that isn't supported with it | Plain Blob Storage, or a second account |
+
+**Worked example:** Horizon Insights lands order files under `raw/orders/`. A nightly job writes clean files to a temporary folder, then renames it to `clean/orders/2026-12-25`. Readers see all of the day or none of it. The analyst group gets read access on `clean/` only.
+
+To read one file through ACLs, a person needs execute (`x`) on every folder above it and read (`r`) on the file. Give ACLs to Entra groups, not to single people, so you don't have to rewrite every file when someone leaves.
+
+**When to use it, and when not.** Turn it on for a new analytics account. Leave it off for ordinary application files. To upgrade an old account, test on a copy first: the upgrade is **one-way**, writes stop while it runs, and some blob features aren't supported.
+
+**The mistake people make:** trying to lock a folder with an ACL for someone who already has `Storage Blob Data Reader` on the account. The role is checked first and already says yes, so the ACL is never read. Give a narrow role, or none, and then grant with ACLs.
+
 ### Azure Files
 
 #### What it is and the problem it solves
@@ -1929,3 +1959,6 @@ It sets throughput and IOPS separately from size, so you do not buy terabytes to
 - Managed disk types, including Premium SSD v2: https://learn.microsoft.com/azure/virtual-machines/disks-types
 - Azure Elastic SAN introduction: https://learn.microsoft.com/azure/storage/elastic-san/elastic-san-introduction
 - Defender for Cloud plans, including Defender for Storage: https://azure.microsoft.com/pricing/details/defender-for-cloud/
+- Data Lake Storage introduction: https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-introduction
+- Data Lake Storage access control model: https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-access-control-model
+- Upgrading Blob Storage to Data Lake Storage: https://learn.microsoft.com/azure/storage/blobs/upgrade-to-data-lake-storage-gen2
