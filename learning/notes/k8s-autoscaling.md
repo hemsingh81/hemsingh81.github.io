@@ -1089,6 +1089,36 @@ Two newer tools are worth knowing:
 
 **The mistake people make:** leaving idle GPU nodes running. Watch GPU use and the node count, not only pods. If you delete a KAITO workspace, delete its node pool too.
 
+### An idle GPU beside a full queue
+
+Requests wait, but the GPU is busy only a third of the time. More GPUs won't help. Something in front of the GPU lets too few requests in.
+
+**An everyday example:** a bus has 40 seats, but the driver lets one person ride at a time. The bus is nearly empty and the queue is long.
+
+A GPU does the same step for many requests together almost as fast as for one. This is called **batching**. Model servers such as vLLM go further: a new request can join while others are still running, so nobody waits for the whole group to finish.
+
+But several limits decide how many requests get in, and the lowest one wins. The numbers are for illustration.
+
+| Place | Its limit |
+|---|---|
+| Your app: calls at the same time | 4 |
+| The proxy: connections for each pod | 16 |
+| The model server: requests at once | 64 |
+| GPU memory: what fits | about 50 |
+
+Here the app's limit of 4 is the reason. Raising the 64 changes nothing.
+
+1. Write down each limit on the way, from the app to the GPU.
+2. Raise the lowest one in steps: 4, 8, 16, 32.
+3. At each step, measure finished requests per second and the wait of the slow 5%.
+4. Stop when the wait passes your promise, or when more requests no longer finish more work.
+
+A higher limit makes each single answer a little slower, so keep work with a person waiting apart from night jobs. Look at GPU memory too: long texts need more of it, so fewer fit.
+
+If the GPU still has pauses, it may be waiting for data, such as pictures that a CPU must prepare first.
+
+**The mistake people make:** scaling out on the length of the queue. You then pay for three idle GPUs and not one.
+
 ### A full spike, from metric to pod to node
 
 Here is the month 9 sale with everything in place, shown as the first two minutes.
@@ -1152,6 +1182,32 @@ Slowness has the same effect as extra pods. While a step waits, it keeps holding
 So judge a cheaper choice by the cost of the whole path, not of one part. Load test with the real database limits, and watch time held as well as CPU.
 
 **The mistake people make:** raising the connection limit until errors stop. The database then does more work at once and every query gets slower. Limit work in progress instead, and release connections before slow calls.
+
+### What every new pod asks for when it starts
+
+A scale-out looks like pure help. But each new pod first takes something: it pulls an image, reads secrets, gets a token, looks up names and opens database connections. If 200 pods start together, all of that arrives in the same few seconds.
+
+**The everyday analogy:** you call 200 extra helpers for a festival. They all arrive at nine and ask the same person for a key.
+
+Do the sum before the busy day. The numbers are for illustration.
+
+| Each pod does | For 200 pods | Who feels it |
+|---|---|---|
+| Reads 10 secrets | 2,000 reads | Key Vault, which has a limit for each vault |
+| Opens 20 database connections | 4,000 connections | The database |
+| Pulls a 900 MB image, if the node doesn't have it | Many large downloads | The registry and the network |
+
+If the vault says "too many requests", the pods can't start. The platform or the app tries again, they all ask again, and the wave feeds itself.
+
+What helps:
+
+- **Read once and share.** A controller in the cluster can copy the secrets from the vault, so pods read the copy there. That copy also needs protection, with encryption and few readers.
+- **Need fewer secrets.** With a workload identity, many passwords aren't needed at all. Values that belong together can be one secret.
+- **Start earlier and in steps.** Before a known event, raise the lower limit an hour ahead.
+- **Wait with a random part** between tries, so that the pods don't all come back together.
+- **Keep running with the last good value** when a refresh fails. A pod that already works shouldn't stop.
+
+**The mistake:** you test the scale-out with five new pods. Five never reach a limit, and 200 do.
 
 ### Shared GPU pools or one pool each team
 
@@ -1760,3 +1816,6 @@ Not only on autoscaling. Before 19:00, raise replicas and headroom on a schedule
 - Microsoft Learn: [AKS-managed GPU node pools](https://learn.microsoft.com/azure/aks/aks-managed-gpu-nodes) and [AI toolchain operator add-on](https://learn.microsoft.com/azure/aks/ai-toolchain-operator)
 - Kubernetes docs: [Dynamic Resource Allocation](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)
 - Microsoft Learn: [Create and manage budgets](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
+- Microsoft Learn: [Azure Key Vault service limits](https://learn.microsoft.com/azure/key-vault/general/service-limits)
+- vLLM: [Documentation](https://docs.vllm.ai/en/latest/) (continuous batching)
+

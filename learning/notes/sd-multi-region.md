@@ -677,6 +677,36 @@ A DR plan that has not been practised is only a **hope written down**. Practise 
 
 > **Try this yourself:** write down, without looking, the exact commands to fail over your most important database to another region. Who has permission to run them? Where is the runbook? When was it last used? If any answer is "I am not sure", that is your work for the next sprint.
 
+### A cold second region is not ready
+
+Moving traffic to another region takes a minute or two. That's only half of a failover. The second region must also carry the load at once, and a region that slept can't.
+
+Think of a car that stood in a garage for a year. You have a second car, but the battery is flat on the day you need it.
+
+These things are often cold:
+
+| Cold part | What happens in the first minutes |
+|---|---|
+| Caches | Every request goes to the database |
+| Number of instances | Two run, thirty are needed, and new ones take time |
+| Connections | Thousands are opened together |
+| Program code | The first calls are slow while the runtime prepares |
+| Quota | The region may not allow you thirty instances at all |
+
+The cache is the largest surprise. If 90% of requests normally end there, an empty cache sends **ten times** as many to the database.
+
+If your promise is short, such as a payment within ten seconds, choose one of these ways:
+
+1. **Let the second region work every day.** Send it a real share of traffic, for example 10%. Then you know that it works, and its caches are warm.
+2. **Keep it warm without users.** Run enough instances, and copy the most used keys all the time.
+3. **Let the load in slowly**, and refuse the rest politely, if your business can live with that.
+
+Small independent cells are a third design. Each one serves a part of the customers and is always warm. If one fails, only its customers must move, and the other cells need a little free room each.
+
+Test it at a busy hour, with a clock. Count from the failure until the promise holds again, not until the traffic has moved.
+
+The mistake people make is to test the failover at night. With little traffic, a cold region looks fine.
+
 ### Questions to ask before you add a region
 
 A request like "we need it in a second country, and both sides active" already names a design. Don't draw it yet. First find the problem behind it, because different problems need very different work.

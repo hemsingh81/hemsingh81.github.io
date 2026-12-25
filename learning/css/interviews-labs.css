@@ -102,3 +102,10 @@
 .can-answer li { margin: 6px 0; }
 .can-answer a { color: var(--c1); text-underline-offset: 3px; }
 .can-answer summary { cursor: pointer; margin-top: 8px; min-height: 32px; font-weight: 600; }
+/* Short stops of a path: single sections to read before a question page */
+.stops { margin: 0 0 8px; border: 1px dashed color-mix(in srgb, var(--c2) 45%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--c2) 5%, var(--panel)); }
+.stops summary { cursor: pointer; padding: 10px 14px; min-height: 40px; font-weight: 600; color: var(--c2); }
+.stops div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 8px; padding: 0 14px 14px; }
+.stops div a { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font-weight: 600; font-size: .9rem; text-decoration: none; }
+.stops div a:hover, .stops div a:focus-visible { border-color: var(--c2); }
+.stops div small { color: var(--muted); font: 500 .8rem var(--font); }

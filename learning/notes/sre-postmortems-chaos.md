@@ -1030,6 +1030,26 @@ Agree a share of each sprint for this work, and show open findings to the leader
 
 **The mistake people make:** ten actions from every review. Few, strong and tested beats many and forgotten.
 
+### Did the change help, or only the evening?
+
+At 18:00 you make the connection pool larger. At 18:30 the errors are gone. But at 18:15 people also went home, and the traffic fell by half. Two things changed, so you don't know which one helped.
+
+**An everyday example:** you take a tablet for a headache and also lie down for an hour. Next time you'll take the tablet, although perhaps the rest did it.
+
+You can still find out:
+
+1. **Compare at equal load.** Don't put 17:30 beside 19:00. Take a minute with 800 requests a second before the change, and one with 800 after it.
+2. **Compare with the same evening last week.** If the errors also ended at 18:30 without your change, it was the evening.
+3. **Look at the cause itself.** If the pool was the problem, the waiting time for a connection must fall, not only the errors.
+4. **Go back to the old value on a few copies** at the same time of day, if that's safe. Both groups then have the same traffic.
+5. **Repeat it in a test.** Send the busy-hour load to the old setting, and then to the new one.
+
+A supervisor or a large customer may ask you to prove that it can't come back. Nobody can prove "never". You can show this: the same load, **with the old fault added on purpose**, and the service stays inside its limit. Keep the test, run it before each large release, and show the results with their dates.
+
+Until then, write "probably" in the report, and keep the action open.
+
+**The mistake:** you write "fixed by the larger pool" on the same evening. The real cause waits for the next busy day, and now nobody looks for it.
+
 ### One cause hiding behind many incidents
 
 Each review looks at one incident, so each gets a local fix. When many reviews are read together, a shared cause can appear.

@@ -863,6 +863,28 @@ Never. The window never reaches 50 calls, so every call waits for its full timeo
 
 </details>
 
+### Many copies, one old system: where the breaker belongs
+
+A circuit breaker counts failures and then stops calling. In most programs it lives inside one copy. If your gateway runs in twelve copies, you have twelve breakers, and each one sees only its own part of the failures.
+
+**The everyday comparison:** twelve receptionists phone the same sick doctor. Each one hears "no answer" twice and tries again. Nobody notices that it was 24 calls.
+
+This causes two problems:
+
+- **They disagree.** Some copies have stopped, others go on. Users see an error, press again and it works, so the fault looks like chance.
+- **They ask too much.** When the pause ends, every copy sends its own test call. Twelve tests can be too many for a system that is only just standing up.
+
+For a strong service with many copies that's fine. For one shared, old system it isn't. Put the protection at **one point that sees all the traffic**, such as a small adapter service in front of it.
+
+1. The adapter allows only a fixed number of calls at the same time, for example 40.
+2. Its breaker sees all failures, so there's one decision.
+3. After a pause, it lets one call through as a test, then five, then more.
+4. The gateways ask the adapter, and get a quick "not now" when it's closed.
+
+The adapter must not be a single point of failure. Run two or three copies, and divide the 40 calls between them. Or keep the count in a shared store, and decide what happens when that store is down.
+
+**The mistake:** you make the breaker more sensitive in all twelve copies. Then a few normal errors stop a healthy path.
+
 ### Bulkheads: isolate the blast radius
 
 The "blast radius" is how much gets damaged when something fails. Ships are split into closed rooms that keep water out (**bulkheads**). So one hole does not sink the whole ship.
@@ -1086,6 +1108,34 @@ So the key is a **size limit on every buffer** (waiting area).
 
 - **Prefetch hides the problem.** A consumer that has taken thousands of messages in advance looks busy while it is stuck. Keep prefetch small, so the message broker (the server that holds the queue) keeps the waiting messages.
 - **Choose what a full buffer does:** block, drop the newest or drop the oldest. Analytics can be dropped. Payments must block and push back.
+
+### When the cause is gone but the outage stays
+
+A supplier was down for 90 seconds. It came back, but your service stayed broken for an hour. This is often called a **metastable failure**: the load that the failure created is now big enough to keep it alive.
+
+**The everyday comparison:** one car brakes hard on a full motorway. It drives on after a moment, but the traffic jam stays, because new cars arrive faster than the front can leave.
+
+The sum shows why. The numbers are for illustration.
+
+| | Load each second | Capacity |
+|---|---|---|
+| Normal day | 800 | 1,000 |
+| After the fault, each user tries three times | 2,400 | 1,000 |
+
+The cause is gone, but 2,400 is still too much. So requests time out, and people and programs try again. An empty cache does the same: every request now goes to the slow database, and so the cache never fills.
+
+To come out of it, waiting doesn't help. You must **break the loop**:
+
+1. **Cut the load below capacity** for some minutes. Let in 40%, and refuse the rest quickly and politely.
+2. **Switch off automatic retries**, or give them a budget.
+3. **Throw away old work.** An answer for a user who left 60 seconds ago helps nobody.
+4. **Fill the caches**, then let in more, step by step.
+
+Prepare these switches on a quiet day. In the middle of the night nobody writes them well.
+
+To find the danger early, look at your normal day. A service at 80% of its capacity has little room, so one small push can tip it over. The load test should include a short fault, and then check that the service recovers **alone**.
+
+**The mistake:** you search for the cause for an hour. The cause ended long ago, and the retries are the outage now.
 
 ### Sending webhooks to other people's servers
 

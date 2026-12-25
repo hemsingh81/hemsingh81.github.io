@@ -730,6 +730,25 @@ LEFT JOIN dbo.Payouts AS p
 
 Move the date line into `WHERE`, and merchants without a payout vanish. To test such a query, pick one merchant who you know has no payout. Look for that merchant in the result. Also compare the number of distinct merchants with the merchant table.
 
+### When maintenance no longer fits in the night
+
+Rebuilding an index, updating statistics and checking the database take longer as the data grows. The quiet hours don't grow. One day the job still runs when the first customers arrive.
+
+**The everyday analogy:** a cleaner needs two hours for a small shop. The shop gets new floors every year, but opening time stays at eight.
+
+You can see it early. Write down the run time each month. For illustration, 2 hours in January and 15 minutes more each month reach a 4-hour window after eight months.
+
+Then work in this order:
+
+1. **Ask if the job is needed.** Many teams rebuild everything each night out of habit. Often the fresh statistics made the queries faster, and those are much cheaper to update alone.
+2. **Work only on what changed.** Split the table by month (partitions). Old months don't change, so leave them alone.
+3. **Make the data smaller.** Move old rows to an archive, or remove whole partitions. That's quick, while deleting row by row is slow and fills the log.
+4. **Use operations that can pause.** In Azure SQL, an online index rebuild can be resumable, with a time limit for each run. It stops when the time is up, and your job must start it again (`RESUME`) the next night.
+
+Step 3 needs a person, not a script. Who may say that rows from 2019 can go? Give each large table an **owner**, a rule for how long rows stay, and a place where old rows can still be read. Ask the legal team, because some records must be kept for years.
+
+**The mistake:** you move the job to the weekend. That gives you some months, and nobody deals with the growth.
+
 ## Boundaries, trade-offs and anti-patterns
 
 More indexes are not always better.
@@ -1261,3 +1280,5 @@ Every index must be updated on each write. That costs CPU, log and memory, so me
 - Kimberly Tripp's SQLskills posts on clustering keys and the tipping point, Brent Ozar's and Erik Darling's posts on key lookups and missing-index requests, in general terms
 - Uber Engineering's 2016 post on PostgreSQL write amplification and secondary indexes, in general terms
 - Microsoft Learn: [Primary and foreign key constraints](https://learn.microsoft.com/sql/relational-databases/tables/primary-and-foreign-key-constraints); PostgreSQL docs: [Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)
+- Microsoft Learn: [ALTER INDEX, resumable rebuild](https://learn.microsoft.com/sql/t-sql/statements/alter-index-transact-sql)
+

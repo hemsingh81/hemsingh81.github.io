@@ -14,3 +14,7 @@ export const learnFirst = (t, pane, prose) => {
   const box = t.a && t.a.length && pane.querySelector(".done-box"), item = ([p, id, q]) => `<li><a href="#${p}${id ? `/${id}` : ""}">${esc(q)}</a></li>`;
   if (box) box.insertAdjacentHTML("beforebegin", `<div class="can-answer"><p><b>Questions you can answer now</b></p><ul>${t.a.slice(0, 5).map(item).join("")}</ul>${t.a.length > 5 ? `<details><summary>${t.a.length - 5} more</summary><ul>${t.a.slice(5).map(item).join("")}</ul></details>` : ""}</div>`);
 };
+
+// Short stops: single sections of other chapters that a path needs before a question page (explain/teach/paths.json: { path: { "<question page>": [[page, id, heading, minutes]] } })
+export const stopsOf = (path, page) => teachOf("paths").then((t) => ((t && t[path]) || {})[page] || []);
+export const stopsBox = (l) => { const n = l.length, m = l.reduce((a, s) => a + s[3], 0); return n ? `<details class="stops"><summary>First read ${n === 1 ? "this short section" : `these ${n} short sections`} (about ${m} minute${m === 1 ? "" : "s"})</summary><div>${links(l)}</div></details>` : ""; };

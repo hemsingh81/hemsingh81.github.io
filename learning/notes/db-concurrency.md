@@ -1059,6 +1059,35 @@ Before you release, check that each job is safe to run late and safe to run twic
 
 The mistake is to order the queue by arrival time. The oldest job is not always the most useful one. Write the priority list in a calm week, so nobody has to invent it at night.
 
+### One hot row: when everybody changes the same line
+
+Some rows belong to everyone: the balance of a big merchant, the account that pays all salaries, a "fees" account. Every payment changes the same line, and only one transaction at a time may do that.
+
+**An everyday example:** a village has one guest book and one pen. It doesn't matter how many people can write. They queue for the pen.
+
+So the speed limit is simple: one second divided by the time each transaction holds the lock. These numbers are for illustration.
+
+| What happens while the row is locked | Lock held | Most changes a second |
+|---|---|---|
+| Only the update and the commit | 2 ms | 500 |
+| Three more trips between app and database | 20 ms | 50 |
+| A call to another company | 400 ms | 2 to 3 |
+
+More servers don't help. They only make the queue longer, and waiting requests then use up the connection pool.
+
+Work in this order:
+
+1. **Hold the lock for less time.** Do checks and calls before the transaction. Change the shared row last, and commit at once.
+2. **Don't change the row at all.** Insert one new line for each payment, and add them up later. Inserts don't wait for each other in the same way.
+3. **Split the row.** Keep ten part balances and pick one for each payment. The full balance is their sum.
+4. **Collect.** Add up a few hundred changes and write them as one.
+
+Ways 2 to 4 have a price: the exact total takes a little work to read. That's fine for a fees account. If a balance may never go below zero, one place must still decide, so use way 1 there or reserve money in parts.
+
+Look at your list of accounts too. It was perhaps made for reports, but it also decides who must wait for whom.
+
+**The mistake:** you buy a larger database. The queue is for one row, and one row doesn't get wider.
+
 ## Boundaries, trade-offs and anti-patterns
 
 No approach is best for everything. Ask who has to wait, and what goes wrong if nobody waits.

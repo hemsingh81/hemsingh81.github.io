@@ -707,6 +707,31 @@ Then you can calculate any day again. This is a backfill: filling in past data. 
 
 Then a second run replaces the results instead of adding duplicates.
 
+### Overlapping windows: add small totals
+
+"Which tags were used most in the last hour?" sounds easy. If the answer must be new every minute, the windows overlap: 10:00 to 11:00, then 10:01 to 11:01, and so on. Each event belongs to 60 windows. If you keep the events for each window, you store and count the same thing 60 times.
+
+**The everyday analogy:** you want the money of the last seven days, each evening. You don't count all coins of the week again. You write one total for each day, and add seven numbers.
+
+Do the same with events:
+
+1. Count into small, separate steps of one minute, for each tag.
+2. Throw the raw events away here. They stay in the lake.
+3. For the answer, add the last 60 small totals.
+4. Each minute, add the newest total and take away the oldest one.
+
+The saving is large. For illustration, a tag with 90,000 uses in an hour needs 60 numbers and not 90,000 events.
+
+Three limits to know:
+
+- **Late events** change a small total that's already added. Decide how long you wait, and correct the sum when a late one counts.
+- **Different users** can't be added like this. The same person may appear in two minutes. Use a small estimate made for that, such as HyperLogLog. Two of them can be joined, but you can't take one away again.
+- **Rare tags** fill the memory too. Keep the big ones exactly, and drop those that nobody will see in a top list.
+
+Ask also if the window must move every minute. Every five minutes makes 12 steps and not 60.
+
+**The mistake:** you give the job more memory. The state grows with each new tag, so it's full again soon.
+
 ### Protect the source system from many readers
 
 One source system often feeds many copies: search indexes, read models, reports and apps. Each copy and each reader adds load that the source may never have been sized for.
@@ -1321,3 +1346,5 @@ Renditions are never changed after transcoding. So "90 days since modified" arch
   "Configuring event ordering policies for Azure Stream Analytics";
   Azure Databricks structured streaming documentation; Microsoft Fabric Real-Time Intelligence overview.
 - Azure Architecture Center: "Valet Key pattern" and "Choose a search data store".
+- Redis documentation: [HyperLogLog](https://redis.io/docs/latest/develop/data-types/probabilistic/hyperloglogs/).
+

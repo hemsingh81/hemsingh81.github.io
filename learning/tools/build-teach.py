@@ -20,8 +20,8 @@ SKIP = {"sources", "learning objectives", "check your knowledge", "next steps", 
 key = lambda s: re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>", "", re.sub(r"[`*]", "", s).lower())))
 cl = lambda s: re.sub(r"\s+", " ", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", re.sub(r"[`*>|#]|<[^>]+>", " ", s))).strip()
 cut = lambda s, n: s if len(s) <= n else s[:n].rsplit(" ", 1)[0].rstrip(",;:.") + " …"
-js = "const s=require('fs').readFileSync(process.argv[1],'utf8').replace(/^import .*$/gm,'').replace(/export const/g,'var');eval(s);console.log(JSON.stringify([PATHS.filter(p=>p.kind=='subject').map(p=>p.steps),TRACKS.flatMap(t=>t.topics.filter(x=>x.md).map(x=>[x.md,x.title]))]))"
-paths, notes = json.loads(subprocess.run(["node", "-e", js, L + "js/data/courses.js"], capture_output=True, text=True, check=True).stdout); title = dict(notes)
+js = "const s=require('fs').readFileSync(process.argv[1],'utf8').replace(/^import .*$/gm,'').replace(/export const/g,'var');eval(s);console.log(JSON.stringify([PATHS.filter(p=>p.kind=='subject').map(p=>p.steps),PATHS.filter(p=>p.kind=='subject').map(p=>p.id),TRACKS.flatMap(t=>t.topics.filter(x=>x.md).map(x=>[x.md,x.title]))]))"
+paths, ids, notes = json.loads(subprocess.run(["node", "-e", js, L + "js/data/courses.js"], capture_output=True, text=True, check=True).stdout); title = dict(notes)
 
 def sections():
     for p in title:
@@ -111,5 +111,14 @@ def main():
         while any(turn.values()) and len(pick) < 12: pick += [t.pop(0) for t in turn.values() if t]
         d = {k: v for k, v in (("q", d["q"]), ("a", pick[:12])) if v}
         json.dump(d, open(OUT + p + ".json", "w"), ensure_ascii=False, separators=(",", ":"))
+    # Short stops: a question whose teaching section stands in no earlier chapter of its path. The path page shows only that section, before the question page
+    size = defaultdict(int); [size.__setitem__((p, h), size[p, h] + min(150, len(t.split()))) for p, h, t in sections()]; stops = {}
+    for pid, st in zip(ids, paths):
+        seen = set()
+        for i, s in enumerate(st):
+            for l in pages[s]["q"].values() if s in pages and ASK.search(s) else []:
+                if not l or any(a[0] in st[:i] or tuple(a[:2]) in seen for a in l): continue
+                seen.add(tuple(l[0][:2])); stops.setdefault(pid, {}).setdefault(s, []).append(l[0][:3] + [max(1, round(size[l[0][0], l[0][2]] / 170))])
+    json.dump(stops, open(OUT + "paths.json", "w"), ensure_ascii=False, separators=(",", ":")); print({p: sum(map(len, d.values())) for p, d in stops.items()}, "short stops")
     print(sum(bool(old[x["p"], x["id"]]) for x in Q), "of", len(Q), "questions have a section that teaches them;", len(pages), "files")
 if __name__ == "__main__": main()

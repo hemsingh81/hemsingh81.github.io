@@ -4,6 +4,7 @@ import { esc, icon, bySlug, store, detail, share, notes } from "lab/core";
 import { isRead, paths, markTree, nextUnread, lessonText, forgetLessons } from "lab/progress";
 import { lessonIndex } from "lab/lesson-cut";
 import { filmRow, practice } from "lab/extras";
+import { stopsOf, stopsBox } from "lab/learn-first";
 import { TRACKS, SHELVES } from "lab/courses";
 
 const trackCard = (t) => {
@@ -96,6 +97,7 @@ export const showPath = (p) => {
       <p class="ov-foot"><a href="#">‹ All paths and tracks</a></p>
     </div>`;
   detail.querySelectorAll("[data-path]").forEach((a) => a.addEventListener("click", () => store.set("lab-path", p.id)));
+  if (p.kind === "subject") p.steps.filter((sl) => QUESTIONS.test(sl)).forEach((sl) => stopsOf(p.id, sl).then((l) => { const a = detail.querySelector(`.path-steps a[href="#${sl}"]`); if (a) a.insertAdjacentHTML("beforebegin", stopsBox(l)); }));
   const box = detail.querySelector(".path-mock");
   practice().then((k) => k.forPath(p.steps)).then((h) => { if (h && box.isConnected) box.innerHTML = `<h2>Then answer aloud</h2><p>Mock interviews about the chapters of this path.</p>${h}`; }).catch(() => {});
 };

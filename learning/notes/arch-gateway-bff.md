@@ -1256,6 +1256,36 @@ Agree these classes before the busy day, with the business. Give each team a **q
 
 **Watch out!** A queue doesn't create capacity. Work out whether the whole pile can finish before the deadline: items waiting divided by items cleared per second. If it can't, say so early and ask which work may move.
 
+## GraphQL: multiply the lists before you allow the query
+
+With **GraphQL**, the caller writes which fields it wants, and gets them in one reply. That's friendly for a mobile app. But a short query can ask for a huge amount of work.
+
+Think of a restaurant order that fits on one line: "one of everything, for every table, for every evening this month."
+
+The work is the list sizes **multiplied**, not added. The numbers are for illustration.
+
+| Level of the query | Size | Objects so far |
+|---|---|---|
+| Festivals | 20 | 20 |
+| Stalls for each festival | 50 | 1,000 |
+| Orders for each stall | 40 | 40,000 |
+
+If the server makes one call for each order to fill one field, this one query makes 40,000 calls. The gateway counts it as a single request, so a limit on requests doesn't see it.
+
+Protect the server in this order:
+
+1. **Limit every list.** A caller must say how many it wants, and there's a maximum.
+2. **Calculate the cost before running.** Multiply the sizes, and refuse a query above your limit with a clear message.
+3. **Limit the depth**, so nobody can ask for the friends of friends of friends.
+4. **Fetch in batches.** Collect all the keys that are needed, and ask the database once. This is often called a **data loader**.
+5. **Allow only known queries** if all callers are your own apps. The app sends the number of a stored query, not free text.
+
+Count cost for each caller, not requests. A caller with ten expensive queries can weigh more than one with a thousand cheap ones.
+
+If your screens are few and change slowly, a [backend-for-frontend](#arch-gateway-bff/h-backend-for-frontend-the-simple-concept) with fixed replies is simpler to protect.
+
+**The mistake:** you test with your own small account. It has three orders, so every query is fast.
+
 ## Common mistakes
 
 You've already seen number 8: it crashed the older phones. And Neha's question about one BFF for everybody leads to number 5.
@@ -1371,3 +1401,5 @@ These links are optional. They cover gateway policies and BFF ownership in more 
 - Application Gateway v1 retirement: https://learn.microsoft.com/azure/application-gateway/v1-retirement
 - Ingress in Azure Container Apps: https://learn.microsoft.com/azure/container-apps/ingress-overview
 - RFC 10017, OAuth 2.0 for Browser-Based Applications: https://www.rfc-editor.org/info/rfc10017
+- GraphQL, Security (demand control): https://graphql.org/learn/security/
+

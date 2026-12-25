@@ -836,6 +836,35 @@ flowchart TB
   S3 -.->|"async copy"| R3
 ```
 
+### More copies, emptier caches
+
+A cache in the memory of each instance is very fast. But every instance fills its own. If you go from one copy to six, each one sees only a sixth of the requests, and so it finds the answer less often.
+
+**The everyday analogy:** one shop assistant learns the prices quickly. With six assistants, each one has to look up every price once.
+
+Take one item that's asked for 60 times a minute and may stay in the cache for one minute. The numbers are for illustration.
+
+| Instances | Lookups in the database each minute | Hit ratio |
+|---|---|---|
+| 1 | 1 | 98% |
+| 6 | 6 | 90% |
+| 12 | 12 | 80% |
+
+So a higher **minimum** number of instances, made for safety, can raise the load on the database. It costs most at night, when few requests are spread over many copies.
+
+There's a second effect. Two instances can hold different ages of the same record. If both change it, one of them starts from an old version, and the write is refused or overwrites the other. So always read the record fresh before a change.
+
+What helps:
+
+1. **Add a shared cache behind the small ones.** The first instance fills it, and the other five find the answer there. .NET's `HybridCache` can work in this way, if you connect a shared store such as Redis.
+2. **Use fewer, larger instances**, if you still have enough for a failure.
+3. **Don't scale out for a slow database.** You'd add more misses to it.
+4. **Measure the hit ratio per instance** before and after you change the number.
+
+Sending the same user always to the same instance also helps, but then one busy user can overload one copy.
+
+**The mistake:** you raise the minimum to be safe, and look only at the CPU of the app.
+
 ### 12. Keeping the cache consistent with the database
 
 **The everyday analogy:** a reporter takes a photo of the notice board and then gets stuck in traffic. The notice is corrected. Later the reporter puts up the old photo in the news office. Now the office trusts the old notice. A cache is only a few milliseconds late, but this can happen thousands of times a day.

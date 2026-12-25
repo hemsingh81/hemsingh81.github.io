@@ -4,6 +4,7 @@ import { isRead, pathById, syncDone, setRead } from "lab/progress";
 import { viewer } from "lab/viewer";
 import { hiddenNow } from "lab/story";
 import { sleepy } from "lab/breaks";
+import { stopsOf, stopsBox } from "lab/learn-first";
 
 /* ---------- Finding your way around a long note: contents, previous / next, page links ---------- */
 export const pageNav = (x, pane, prose) => {
@@ -19,6 +20,7 @@ export const pageNav = (x, pane, prose) => {
     const nx = ap.steps[k + 1] && bySlug.get(ap.steps[k + 1]);
     pane.insertAdjacentHTML("beforeend", `<div class="path-next"><p><a href="#path/${ap.id}">${icon(ap.icon)}${esc(ap.title)}</a><span>Step ${k + 1} of ${ap.steps.length}</span></p>
       ${nx ? `<a class="pn-go" href="#${nx.slug}"><small>Next in your path</small><span>${esc(nx.title)}</span><em>${esc(nx.track.title)}</em></a>` : `<a class="pn-go" href="#path/${ap.id}"><small>Path complete</small><span>Back to the path</span></a>`}</div>`);
+    if (nx) stopsOf(ap.id, nx.slug).then((l) => { const go = pane.querySelector(".path-next .pn-go"); if (go) go.insertAdjacentHTML("beforebegin", stopsBox(l)); });
   }
   pane.querySelector(".prose").insertAdjacentHTML("afterend", `<div class="done-box"><p><b>Finished this chapter?</b> Mark it done to track your progress.</p>
     <div><button type="button" class="done-big"></button>${next ? `<a class="done-next" href="#${next.slug}">Done, next chapter ›</a>` : ""}</div></div>`);

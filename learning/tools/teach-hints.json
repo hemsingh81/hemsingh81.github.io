@@ -5643,16 +5643,34 @@
 "Hotspots and the celebrity problem"
 ]
 ],
+"perf-m01|Q10. Raft commit latency across three regions": [
+[
+"sd-consistency",
+"What does strong consistency cost in latency?"
+]
+],
 "perf-m01|Q12. Nightly repricing transaction stalls the geo-secondary": [
 [
 "db-storage-internals",
 "Large writes, the log limit and partition switching"
 ]
 ],
+"perf-m01|Q13. Bounded staleness throttles wallet writes": [
+[
+"sd-consistency",
+"Cosmos DB's five consistency levels"
+]
+],
 "perf-m01|Q14. Cross-region quorum reads wreck timeline latency": [
 [
 "sd-consistency",
 "Quorums: N, R and W"
+]
+],
+"perf-m01|Q15. Enterprise staleness budget for 60 teams": [
+[
+"sd-caching",
+"Freshness budgets: how old may an answer be?"
 ]
 ],
 "perf-m01|Q16. Zero data loss halves instant-payment throughput": [
@@ -5667,10 +5685,28 @@
 "Consensus"
 ]
 ],
+"perf-m01|Q19. Marketplace merchant balance row serialises captures": [
+[
+"db-concurrency",
+"One hot row: when everybody changes the same line"
+]
+],
 "perf-m01|Q2. Resharding orders from 16 to 64 before peak": [
 [
 "sd-replication-sharding",
 "Resharding without downtime"
+]
+],
+"perf-m01|Q20. Payroll funding account locks up salary day": [
+[
+"db-concurrency",
+"One hot row: when everybody changes the same line"
+]
+],
+"perf-m01|Q21. Shared fee and suspense accounts cap the ledger": [
+[
+"db-concurrency",
+"One hot row: when everybody changes the same line"
 ]
 ],
 "perf-m01|Q22. Sneaker drop outruns a single stock row": [
@@ -5701,6 +5737,12 @@
 [
 "sd-replication-sharding",
 "Hotspots and the celebrity problem"
+]
+],
+"perf-m01|Q28. Day-trader streams of 400,000 events": [
+[
+"services-data",
+"Event sourcing: storing the story, not just the ending"
 ]
 ],
 "perf-m01|Q3. Account history query fans out to 32 shards": [
@@ -5777,8 +5819,8 @@
 ],
 "perf-m01|Q41. Dual writes to four stores in one handler": [
 [
-"messaging-outbox",
-"The insight: make it one write"
+"services-resilience",
+"The transactional outbox: the dual-write trap"
 ]
 ],
 "perf-m01|Q42. Moving 1,400 Cassandra nodes to Azure": [
@@ -5791,6 +5833,12 @@
 [
 "services-data",
 "Reporting and analytics without hurting checkout"
+]
+],
+"perf-m01|Q45. New read regions leave Sydney at 310 ms": [
+[
+"sd-multi-region",
+"Cosmos DB: multi-region writes and conflict resolution"
 ]
 ],
 "perf-m01|Q48. Local-processing rules break the fraud budget": [
@@ -5939,14 +5987,20 @@
 ],
 "perf-m02|Q74. One member firm algorithm starves every other member": [
 [
-"sc-s3-c3",
-"Q2. Why separate pools per workload, instead of one bigger pool?"
+"db-cosmos-partitioning",
+"Isolating one busy tenant at every shared layer"
 ]
 ],
 "perf-m02|Q75. Seventy services and four resilience libraries disagree": [
 [
 "net-http-resilience",
 "Timeouts: four clocks and a deadline"
+]
+],
+"perf-m02|Q77. Twelve gateway units disagree about a sick mainframe": [
+[
+"sd-resilience",
+"Many copies, one old system: where the breaker belongs"
 ]
 ],
 "perf-m02|Q79. Mobile send timeouts below server p99 double write load": [
@@ -5981,8 +6035,8 @@
 ],
 "perf-m02|Q84. Live manifests with a 2-second TTL hammer the origin": [
 [
-"sc-s2-c2",
-"Q1. Why pay for an origin shield on top of a CDN we already pay for?"
+"sd-networking",
+"When the edge misses: find the reason first"
 ]
 ],
 "perf-m02|Q85. Blocked cards still approved from a 15-minute cache": [
@@ -6053,8 +6107,8 @@
 ],
 "perf-m02|Q97. Feed outage that outlived its 90-second trigger": [
 [
-"dp-resilience",
-"The core mechanics"
+"sd-resilience",
+"When the cause is gone but the outage stays"
 ]
 ],
 "perf-m02|Q98. Recommendations deploy drags checkout to 4 seconds": [
@@ -6065,8 +6119,8 @@
 ],
 "perf-m03|Q105. Long-tail video misses drag APAC first frame": [
 [
-"sc-s2-c2",
-"Q1. Why pay for an origin shield on top of a CDN we already pay for?"
+"sd-case-video",
+"Deep dive 7 · CDN delivery with Front Door"
 ]
 ],
 "perf-m03|Q106. Payments traffic flaps between two near regions": [
@@ -6077,8 +6131,8 @@
 ],
 "perf-m03|Q107. Three CDNs and fourteen sites with uneven hits": [
 [
-"sc-s2-c2",
-"Step 2 · The CDN's own scorecard"
+"sd-networking",
+"When the edge misses: find the reason first"
 ]
 ],
 "perf-m03|Q108. Personalised product pages defeat the edge at 60x": [
@@ -6095,18 +6149,22 @@
 ],
 "perf-m03|Q110. Instant payments choose active-active or cells": [
 [
-"why-recovery",
-"Pilot light, warm standby or active-active?"
+"sd-multi-region",
+"A cold second region is not ready"
 ],
 [
-"sc-s1-c5",
-"Q1. \"Why cells instead of bigger regions?\" (Kiran)"
+"why-recovery",
+"Pilot light, warm standby or active-active?"
 ]
 ],
 "perf-m03|Q112. How many regional stamps a social network needs": [
 [
-"dp-cheatsheet",
-"Geode vs deployment stamps vs active-active"
+"sd-multi-region",
+"Questions to ask before you add a region"
+],
+[
+"dp-geode-stamps",
+"Pattern boundaries"
 ]
 ],
 "perf-m03|Q113. Product images vary by device and split the cache": [
@@ -6199,6 +6257,12 @@
 "Four rules hiding in that table"
 ]
 ],
+"perf-m03|Q133. Origin egress to a third-party CDN hits 38 percent": [
+[
+"sd-networking",
+"When the edge misses: find the reason first"
+]
+],
 "perf-m03|Q134. Card APIs call another cloud on the hot path": [
 [
 "dp-geode-stamps",
@@ -6285,14 +6349,18 @@
 ],
 "perf-m03|Q154. Offloading balance enquiries from the mainframe": [
 [
+"sd-networking",
+"A local read copy for data that lives far away"
+],
+[
 "why-sql",
 "Reports on the live database, a read copy, or a warehouse?"
 ]
 ],
 "perf-m03|Q155. Half-migrated call graph straddles two sites": [
 [
-"sc-s3-c5",
-"Red herring: the half-done graph migration"
+"az-bcdr",
+"Distance adds up when one page makes many calls"
 ]
 ],
 "perf-m03|Q156. Nightly price import hits the log-rate ceiling": [
@@ -6302,6 +6370,10 @@
 ]
 ],
 "perf-m04|Q157. Designer drop exhausts SQL log throughput first": [
+[
+"services-scale",
+"Add up the demand on shared parts"
+],
 [
 "db-story",
 "20:03: one hundred per cent log IO"
@@ -6375,8 +6447,8 @@
 ],
 "perf-m04|Q175. Cold secondary region breaks the instant-payment deadline": [
 [
-"sc-s1-c5",
-"Q4. \"Why not active-passive: one region live, one warm?\" (Arjun, devil's advocate)"
+"sd-multi-region",
+"A cold second region is not ready"
 ]
 ],
 "perf-m04|Q178. Resilience testing evidence for 400 bank services": [
@@ -6453,8 +6525,8 @@
 ],
 "perf-m04|Q190. Testing the latency-costs-conversion claim": [
 [
-"llmops-cicd-gates",
-"A/B testing: when the question is a business outcome"
+"services-deployments",
+"A/B testing is not a canary"
 ]
 ],
 "perf-m04|Q191. Core ledger SaaS with no latency terms": [
@@ -6500,6 +6572,10 @@
 ]
 ],
 "perf-m04|Q202. Synchronous audit writes on the order path": [
+[
+"services-resilience",
+"Save first, add the extras later"
+],
 [
 "messaging-outbox",
 "The insight: make it one write"
@@ -6565,6 +6641,12 @@
 "Deep dive 4 · Pagination with cursors"
 ]
 ],
+"perf-m05|Q214. Index-everything defaults triple write RU across teams": [
+[
+"db-indexing",
+"Cosmos DB: index everything, then take it back"
+]
+],
 "perf-m05|Q215. Key lookups blow a 15 ms fraud read budget": [
 [
 "db-indexing",
@@ -6591,8 +6673,8 @@
 ],
 "perf-m05|Q219. Blocking JDBC call stalls a reactive event loop": [
 [
-"react-performance",
-"The event loop: why the screen freezes during a calculation"
+"net-async-memory",
+"When more threads stop helping"
 ]
 ],
 "perf-m05|Q222. Partner connection budgets across 300 bank services": [
@@ -6617,6 +6699,12 @@
 [
 "dp-sidecar-ambassador",
 "The session budget: an ambassador's most important number"
+]
+],
+"perf-m05|Q227. G1 pauses break a market-making quote budget": [
+[
+"fin-matching-engine",
+"5. Avoiding garbage-collection pauses in .NET"
 ]
 ],
 "perf-m05|Q228. JVM heap at a quarter of an 8 GiB container": [
@@ -6771,14 +6859,14 @@
 ],
 "perf-m06|Q262. Late mobile events stall flash-sale price windows": [
 [
-"de-delta-streaming",
-"Structured Streaming: a table that never stops growing"
+"sd-data-pipelines",
+"Part C: batch versus stream processing"
 ]
 ],
 "perf-m06|Q263. Trending hashtag state grows to 1.4 TB": [
 [
-"sc-s3-c4",
-"Q3. Why a sliding window and not tumbling?"
+"sd-data-pipelines",
+"Overlapping windows: add small totals"
 ]
 ],
 "perf-m06|Q264. Unbatched tick publishing saturates the brokers": [
@@ -6813,14 +6901,14 @@
 ],
 "perf-m06|Q269. Auto-inflate ceiling throttles viral event ingress": [
 [
-"azs-integration",
-"Azure Event Hubs"
+"sd-numbers",
+"Event Hubs: throughput and partitions"
 ]
 ],
 "perf-m06|Q270. Month-end accrual breaks a 3.5-hour window": [
 [
-"og-maintenance",
-"The critical path"
+"de-adf-orchestration",
+"The critical path of a nightly batch"
 ]
 ],
 "perf-m06|Q271. Shuffling 9 TB to join a 1.8 GB catalogue": [
@@ -6861,6 +6949,10 @@
 ],
 "perf-m06|Q277. Analysts and feature pipelines on one capacity": [
 [
+"db-cosmos-partitioning",
+"Isolating one busy tenant at every shared layer"
+],
+[
 "azs-ai-data",
 "Microsoft Fabric"
 ]
@@ -6883,6 +6975,12 @@
 "16. Batch enrichment pipelines"
 ]
 ],
+"perf-m06|Q281. Moderation GPUs idle at 35 percent": [
+[
+"k8s-autoscaling",
+"An idle GPU beside a full queue"
+]
+],
 "perf-m06|Q283. Semantic cache hits wrong product at 0.85": [
 [
 "rag-multimodal-latency",
@@ -6890,6 +6988,10 @@
 ]
 ],
 "perf-m06|Q284. Forty-six AI apps with stranded provisioned throughput": [
+[
+"arch-gateway-bff",
+"Sharing a busy gateway fairly"
+],
 [
 "arch-ai-integration",
 "AI gateway: How It Works (The Flow)"
@@ -6915,8 +7017,8 @@
 ],
 "perf-m06|Q289. Thirty-four tags push checkout INP to 480 ms": [
 [
-"ng-change-detection",
-"What this has to do with INP"
+"ng-ssr",
+"What a small third-party script really costs"
 ]
 ],
 "perf-m06|Q290. Twenty-two SDKs delay app start to 4.8 seconds": [
@@ -6937,16 +7039,30 @@
 "Real-user Core Web Vitals"
 ]
 ],
+"perf-m06|Q293. Fourteen micro-frontends each bundle their framework": [
+[
+"ng-ssr",
+"Budgets and bundle analysis"
+],
+[
+"ng-micro-frontends",
+"The bill: what micro-frontends cost"
+]
+],
 "perf-m06|Q294. Server rendering from Europe for Asian customers": [
 [
-"react-server-components",
-"1. Five ways to render a page"
+"ng-ssr",
+"Render modes per route"
+],
+[
+"sd-caching",
+"Choose the cache key: who may share an answer?"
 ]
 ],
 "perf-m06|Q296. Waiting room or 429s for a 50x sneaker drop": [
 [
-"sc-s1-c3",
-"Q2. Isn't a waiting room admitting we can't scale?"
+"sd-case-flash-sale",
+"Step 5 · High-level design"
 ]
 ],
 "perf-m06|Q297. Aggregator polling is 70 percent of open-banking traffic": [
@@ -6955,7 +7071,17 @@
 "Real-time: polling, long polling, SSE, WebSockets and WebTransport"
 ]
 ],
+"perf-m06|Q298. One nested GraphQL query fans out 40,000 resolvers": [
+[
+"arch-gateway-bff",
+"GraphQL: multiply the lists before you allow the query"
+]
+],
 "perf-m06|Q299. Gateway policies add 38 ms to checkout": [
+[
+"arch-gateway-bff",
+"When one call passes through several gateways"
+],
 [
 "services-gateways",
 "What a gateway must not do"
@@ -6986,6 +7112,10 @@
 ]
 ],
 "perf-m06|Q305. Twelve percent benchmark noise hides pricing regressions": [
+[
+"services-deployments",
+"Performance gates that compare with recent runs"
+],
 [
 "llmops-cheatsheet",
 "How big a change is real?"
@@ -7023,8 +7153,8 @@
 ],
 "perf-m06|Q311. Weekly app release regresses start time for millions": [
 [
-"win-promises",
-"Time the whole way, as the user sees it"
+"ng-ssr",
+"Lab data vs field data"
 ]
 ],
 "perf-m06|Q312. Shared logging library upgrade raises fleet CPU 15 percent": [
@@ -7075,6 +7205,12 @@
 "Little's Law: the one formula you'll use every week"
 ]
 ],
+"perf-m07|Q322. Sixteen small worker pools versus one shared pool": [
+[
+"k8s-autoscaling",
+"Shared GPU pools or one pool each team"
+]
+],
 "perf-m07|Q323. Half-idle notification workers with 8-second waits": [
 [
 "sd-numbers",
@@ -7083,8 +7219,8 @@
 ],
 "perf-m07|Q324. Credit bureau concurrency cap sets lending throughput": [
 [
-"sc-s5-c3",
-"Step 4 · Throughput through the gate"
+"services-scale",
+"Little's Law: the most useful equation you'll ever learn"
 ]
 ],
 "perf-m07|Q325. Ten-minute outage leaves a 90-minute backlog": [
@@ -7097,6 +7233,12 @@
 [
 "sd-case-video",
 "Separate lanes for long, short and urgent work"
+]
+],
+"perf-m07|Q327. Queue alarms set in messages instead of seconds": [
+[
+"messaging-operations",
+"Set the alarm on waiting time, not on the number"
 ]
 ],
 "perf-m07|Q328. Correlated peaks on a shared streaming platform": [
@@ -7149,8 +7291,8 @@
 ],
 "perf-m07|Q336. Store tills over lossy links to the cloud": [
 [
-"atl-c14",
-"2 · The shape, drawn slowly"
+"sd-multi-region",
+"Keep data local and share only what is needed"
 ]
 ],
 "perf-m07|Q338. Six-hour TTL expires 30 million entries at once": [
@@ -7203,8 +7345,8 @@
 ],
 "perf-m07|Q348. Direct-debit run bound by its slowest stage": [
 [
-"dp-selection-matrix",
-"Pipes and Filters up close"
+"services-scale",
+"Find the step that sets your speed"
 ]
 ],
 "perf-m07|Q350. Parallel segment search cuts p50 but costs throughput": [
@@ -7227,14 +7369,14 @@
 ],
 "perf-m07|Q353. Orders fall 30 percent while every dashboard is green": [
 [
-"llmops-why",
-"Wednesday: green dashboards, red customers"
+"sre-slos",
+"The payouts SLO: counting what never arrives"
 ]
 ],
 "perf-m07|Q354. Infrastructure looks fine at 35 percent CPU": [
 [
-"net-story",
-"12:20: the queue nobody was graphing"
+"net-async-memory",
+"The kitchen: threads, the pool and the queue"
 ]
 ],
 "perf-m07|Q356. Saturation warnings fifteen minutes before the breach": [
@@ -7273,6 +7415,12 @@
 "Deep dive 6 · Presence without storms"
 ]
 ],
+"perf-m08|Q364. Five idle timeouts silently drop adviser price streams": [
+[
+"sd-case-chat",
+"Deep dive 1 · Connection management at 15 million sockets"
+]
+],
 "perf-m08|Q365. Order tracking polls 600,000 times a second": [
 [
 "why-messaging",
@@ -7293,8 +7441,8 @@
 ],
 "perf-m08|Q368. Thirty-second live delay kills audience Q&A": [
 [
-"sc-s2-c2",
-"Q3. Why 4-second segments? Apple's guidance says 6."
+"sd-case-video",
+"Deep dive 9 · Live shopping streams (a short tour)"
 ]
 ],
 "perf-m08|Q370. Live-shopping offer lands before viewers see it": [
@@ -7311,6 +7459,10 @@
 ],
 "perf-m08|Q373. Three video vendors across twelve live-shopping brands": [
 [
+"sd-numbers",
+"Speed promises: what to ask a supplier"
+],
+[
 "ea-build-buy",
 "The weighted decision matrix, and why weights come first"
 ]
@@ -7325,6 +7477,12 @@
 [
 "sd-case-chat",
 "Deep dive 4 · Offline delivery and multi-device sync"
+]
+],
+"perf-m08|Q376. Market data fan-out without multicast in the cloud": [
+[
+"sd-case-chat",
+"Live comments: drop early and group close to viewers"
 ]
 ],
 "perf-m08|Q377. Slow desktops back up the price server": [
@@ -7353,14 +7511,18 @@
 ],
 "perf-m08|Q386. Bulk payment file delays all instant payments": [
 [
-"sc-s3-c4",
-"Q4. Why a separate bulk topic? Isn't that just more Kafka to run?"
+"sd-case-video",
+"Separate lanes for long, short and urgent work"
 ]
 ],
 "perf-m08|Q388. Pool or silo for 120 banks on one platform": [
 [
-"atl-c11",
-"When to choose it, and when not"
+"db-cosmos-partitioning",
+"Isolating one busy tenant at every shared layer"
+],
+[
+"dp-geode-stamps",
+"One customer wants its own database"
 ]
 ],
 "perf-m08|Q389. Fifty customers drive 45 percent of collaboration load": [
@@ -7425,6 +7587,10 @@
 ],
 "perf-m08|Q403. Nine banking brands share one identity tenant": [
 [
+"services-scale",
+"Add up the demand on shared parts"
+],
+[
 "az-hierarchy-alz",
 "Teams that share a platform also share limits"
 ]
@@ -7469,6 +7635,12 @@
 [
 "net-async-memory",
 "Shared data: locks and thread-safe types"
+]
+],
+"perf-m09|Q412. Six-replica minimum splits caches and raises conflicts": [
+[
+"sd-caching",
+"More copies, emptier caches"
 ]
 ],
 "perf-m09|Q414. Nine chat regions deliver group messages slower than three": [
@@ -7557,14 +7729,20 @@
 ],
 "perf-m09|Q436. Cost per request falls while cost per user rises": [
 [
-"llmops-finops",
-"Unit economics: cost per conversation and per resolved ticket"
+"ea-finops",
+"Unit economics: the number that ends arguments"
 ]
 ],
 "perf-m09|Q438. Budget guardrail freezes scale-out on Black Friday": [
 [
 "k8s-autoscaling",
 "A spending limit on the path that earns money"
+]
+],
+"perf-m09|Q439. Idempotency keys lost in a cache failover": [
+[
+"services-resilience",
+"How an idempotency key works"
 ]
 ],
 "perf-m09|Q440. Asynchronous stock decrement oversells a flash sale": [
@@ -7577,6 +7755,12 @@
 [
 "sd-consistency",
 "Optimistic concurrency with ETags: no lost updates"
+]
+],
+"perf-m09|Q445. Fourteen million duplicate pushes after a failover": [
+[
+"services-messaging",
+"Ordering and the exactly-once myth"
 ]
 ],
 "perf-m09|Q447. One million likes a second that need not be writes": [
@@ -7623,8 +7807,8 @@
 ],
 "perf-m10|Q454. Salary-arrived pushes trigger a self-made login surge": [
 [
-"sc-s5-c3",
-"The architecture after the fix"
+"sd-case-news-feed",
+"Deep dive 11 · Quiet hours, time zones and the Drop blast"
 ]
 ],
 "perf-m10|Q455. Nineteen hundred promotions stall add-to-basket": [
@@ -7653,8 +7837,8 @@
 ],
 "perf-m10|Q460. Rate shock overloads a shared pricing service": [
 [
-"services-gateways",
-"Rate limiting: the nightclub bouncer"
+"sd-resilience",
+"Load shedding and admission control"
 ]
 ],
 "perf-m10|Q461. Influencer video saturates the group ERP link": [
@@ -7711,6 +7895,12 @@
 "Point reads, queries and writes: the price list you must memorise"
 ]
 ],
+"perf-m10|Q473. Unowned data growth pushes index maintenance into business hours": [
+[
+"db-indexing",
+"When maintenance no longer fits in the night"
+]
+],
 "perf-m10|Q476. Metric cardinality growth delays alerts by twelve minutes": [
 [
 "sre-pillars",
@@ -7725,8 +7915,8 @@
 ],
 "perf-m10|Q479. Payee-name check slowdown spreads to balance views": [
 [
-"why-architecture",
-"A slow service must not stop the others"
+"sd-resilience",
+"Bulkheads: isolate the blast radius"
 ]
 ],
 "perf-m10|Q480. Slow news site stalls link previews and posting": [
@@ -7747,10 +7937,16 @@
 "Graceful degradation and fallbacks"
 ]
 ],
+"perf-m10|Q483. Scale-out pods trip Key Vault throttling at kick-off": [
+[
+"k8s-autoscaling",
+"What every new pod asks for when it starts"
+]
+],
 "perf-m10|Q484. Lagging FX feed turns quotes into rejections": [
 [
-"fin-trading-anatomy",
-"4. The market data staleness guard"
+"why-redis",
+"A fed copy can fall behind: show its age"
 ]
 ],
 "perf-m10|Q485. Provider status page stays green while writes slow sixfold": [
@@ -7773,8 +7969,12 @@
 ],
 "perf-m10|Q488. CDN cutover drops the image hit ratio to 40 percent": [
 [
-"sc-s2-c2",
-"The mistake"
+"sd-networking",
+"When the edge misses: find the reason first"
+],
+[
+"sd-caching",
+"Choose the cache key: who may share an answer?"
 ]
 ],
 "perf-m10|Q489. Downstream polling swamps the new core on day one": [
@@ -7809,14 +8009,14 @@
 ],
 "perf-m10|Q494. Pool-size fix coincides with falling evening traffic": [
 [
-"aic-c15",
-"Step 2 · Take apart the two causes"
+"sre-postmortems-chaos",
+"Did the change help, or only the evening?"
 ]
 ],
 "perf-m10|Q495. Proving to a supervisor the payment slowdown cannot recur": [
 [
-"dp-resilience",
-"Proving it: metrics, Azure Load Testing and Chaos Studio"
+"sre-postmortems-chaos",
+"Did the change help, or only the evening?"
 ]
 ],
 "perf-m10|Q497. Averages stayed green while one acquirer route timed out": [

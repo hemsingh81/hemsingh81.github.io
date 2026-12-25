@@ -427,6 +427,36 @@ So plan spare capacity from the recovery time the business needs:
 
 **The mistake people make:** they size for the normal peak with a little extra, and learn during an outage that recovery takes hours.
 
+### Set the alarm on waiting time, not on the number
+
+"Alert at 10,000 messages" is easy to write, but it says little. Ten thousand messages can be ten seconds of work or three hours.
+
+**The everyday example:** twenty people wait at a supermarket till, and twenty wait at a passport office. The number is the same, and the evening is not.
+
+This table uses numbers for illustration.
+
+| Queue | Messages | Finished each second | Waiting time |
+|---|---|---|---|
+| Clicks | 10,000 | 2,000 | 5 seconds |
+| Payments | 10,000 | 50 | more than 3 minutes |
+| Medical letters | 3 | 0, the worker has stopped | no end |
+
+The last line is the dangerous one. Three messages never reach a limit of 10,000, and still nobody gets a letter.
+
+So measure the **age of the oldest message**: how long has the first one been waiting? Compare it with your promise.
+
+1. Ask what the user was promised, for example "confirmed within two minutes".
+2. Warn at half of that, and wake somebody at three quarters.
+3. Set it for each queue on its own.
+4. If your broker shows only the number, divide it by the messages finished each second. Watch for a zero there.
+5. Use the same measure for scaling. "Add workers when the wait is longer than 30 seconds" still fits when the speed changes.
+
+One message that fails again and again can also be the oldest. Then the age rises while the rest is fine, so look at the [dead-letter queue](#messaging-failures) as well.
+
+Keep the number too, on the second line of the dashboard. It tells you about space and cost.
+
+**The mistake:** the alarm rings each Black Friday, when the queue is long and fast. People switch it off, and then it's silent on the day when the worker stops.
+
 ### Replaying old events without starving live work
 
 **In plain English:** a replay reads or resends old messages. It uses the same brokers, network, database and cache as live traffic. Without a limit, the old work can push out the new.

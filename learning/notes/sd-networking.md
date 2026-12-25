@@ -848,6 +848,30 @@ So plan the copy with care:
 
 Don't use a copy when the answer must be exactly current, such as a balance check before a payment. Ask the owner then. The common mistake is to count only the fast reads, and never the writes that keep every copy fresh.
 
+### When the edge misses: find the reason first
+
+The **hit ratio** is the share of requests that the edge answers from its own copy. A small change matters more than it looks. If it falls from 90% to 80%, your origin gets 20 requests in a hundred and not 10. That's double the load, and double the bytes you pay for there.
+
+**Think of a village shop.** If customers leave without bread, a bigger bakery isn't the first answer. Look whether the shelf was empty, or whether people asked for forty different kinds.
+
+This table shows the usual reasons.
+
+| Reason | How you see it | What helps |
+|---|---|---|
+| Rarely used files | Popular files hit, the long tail misses | A shorter way to the origin, smaller files |
+| One file under many names | Many different addresses for the same bytes | Remove tracking parameters from the cache key |
+| Copies that live too short | The same file misses every few seconds | A longer lifetime, with a version in the file name |
+| Many edges, each one empty | Each city misses once after a release | One more shared cache in front of the origin, often called an **origin shield** |
+| A cookie or header splits the copy | One route misses, others are fine | Leave out what doesn't change the reply |
+
+With a shield, a hundred edges that miss at the same moment meet at one place. It can join equal requests, so the origin answers once.
+
+Split the numbers before you act: by site, by route and by region. Two sites with the same pages can differ only in one setting. Also look at real users' phones and networks, because a slow phone isn't a cache problem.
+
+Before you change a rule or move to another CDN, take a day of real addresses. Run them through the new rule, and count how many different keys come out. If 5,000 files become 400,000 keys, you've found the fault before your users do.
+
+**The mistake:** you compare CDN suppliers while your own rule is what splits the cache.
+
 ## Trade-offs and alternatives
 
 Every method in the next four tables is right somewhere. So read the row "When NOT to use" first.
@@ -1470,3 +1494,5 @@ Front Door. It is a proxy, so it ends TLS near users, caches, runs the WAF and s
   "Azure Front Door (classic) retirement FAQ", "Traffic Manager routing methods",
   "What is Azure Web PubSub service?", "What is Azure SignalR Service?", "Use IHttpClientFactory to implement resilient HTTP requests".
 - Azure Architecture Center: "Load-balancing options" and "Choose a real-time messaging service".
+- Amazon CloudFront documentation: [Origin Shield](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html).
+

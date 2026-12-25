@@ -14,16 +14,19 @@ for p in paths:
         if q and any(not Q.search(x) for x in st[q[0]:]): bad.append(f"{p['id']}: a chapter stands after the questions")
 alone = [n for n, t in notes if n not in inside and not INDEX.search(n)]
 print(len(paths), 'paths,', len([x for x in inside if not INDEX.search(x)]), 'of', len([n for n in known if not INDEX.search(n)]), 'pages are in a path;', 'in none:', ' '.join(alone) or '-')
-# How many questions of a page are taught by chapters that stand before it in its path
+# How many questions of a page are taught by chapters that stand before it in its path, or by a short stop (one section, shown on the path page before the questions)
+stops = json.load(open(L + 'explain/teach/paths.json'))
 for p in paths:
     if p.get('kind') != 'subject': continue
-    all_, ok, other = 0, 0, {}
+    all_, ok, short, seen = 0, 0, 0, set()
     for i, x in enumerate(p['steps']):
         f = L + f'explain/teach/{x}.json'
         if not (Q.search(x) and os.path.exists(f)): continue
+        seen |= {(a[0], a[1]) for a in stops.get(p['id'], {}).get(x, [])}
         for ls in filter(None, json.load(open(f)).get("q", {}).values()):
             all_ += 1
             if any(l[0] in p['steps'][:i] for l in ls): ok += 1
-            else: other[ls[0][0]] = other.get(ls[0][0], 0) + 1
-    if all_: print(f"{p['id']:18} {ok} of {all_} questions are taught earlier in this path; else mostly:", ' '.join(f'{k} {v}' for k, v in sorted(other.items(), key=lambda a: -a[1])[:6]))
+            elif any((l[0], l[1]) in seen for l in ls): short += 1
+            else: bad.append(f"{p['id']}: nothing before {x} teaches a question ({ls[0][2]}); run build-teach.py")
+    if all_: print(f"{p['id']:18} {ok} of {all_} questions are taught by chapters earlier in the path, {short} by short stops")
 print('\n'.join(bad)); sys.exit(bool(bad or alone))
