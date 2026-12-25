@@ -793,6 +793,58 @@ These tools help. The plain option is often enough, and you should check the cur
 | Run the app and the night job | App Service or Container Apps, and a scheduled job | Containers and a cron job | One server and its timer |
 | Change numbers without a release | Azure App Configuration | A settings file in Git | A table with start dates |
 
+## What the story left out: when the business wants to edit the rules
+
+The story stops with the fee rule as code, in one home. One question is left open. What if the business changes numbers and conditions so often that a release is too slow?
+
+Then you can keep the rules as **data**: rows that the program reads, and doesn't contain. A **decision table** is the simplest form. Each row says "if these things are true, the answer is this". A **rules engine** is a ready program that reads such rows, or richer rules, and works out the answer.
+
+Think of the price board in a sweet shop. The owner changes a line on the board, and nobody rebuilds the shop.
+
+This is how it works at Vidya Loans:
+
+1. The `fees` module stays the only home of the rule.
+2. The numbers move from the code into a table with start dates.
+3. Sarah, or somebody she names, proposes a new row.
+4. The test cases run against the new table before it goes live.
+5. A second person approves it, and the old version is kept.
+
+The table shows an example. The two loan types are only for illustration.
+
+| Starts | Loan type | Free days | Per day | Most |
+|---|---|---|---|---|
+| 1 June 2026 | Study | 7 | ₹15 | ₹300 |
+| 1 June 2026 | Laptop | 3 | ₹20 | ₹300 |
+
+The rule for reading it is simple: exactly one row must match. No match is an error, and two matches are an error too. The DMN standard (Decision Model and Notation) calls this a **unique** table.
+
+This short check finds both errors. Run it for every loan type before a new table is accepted.
+
+```python
+def pick(rows, loan_type, due):
+    live = [r for r in rows if r["loan_type"] == loan_type and r["starts"] <= due]
+    if not live:
+        raise ValueError(f"no rule for {loan_type} on {due}")
+    newest = max(r["starts"] for r in live)
+    match = [r for r in live if r["starts"] == newest]
+    if len(match) != 1:
+        raise ValueError(f"{len(match)} rules match {loan_type} on {due}")
+    return match[0]
+```
+
+Choose the lightest tool that works:
+
+| Your case | Choose |
+|---|---|
+| Rules change a few times a year, and developers change them | Plain code, as in this chapter |
+| Only numbers change, the shape stays | A table with start dates |
+| Many combinations, and experts must read them | A decision table, perhaps in DMN |
+| Hundreds of rules that must be managed by themselves | Perhaps a rules engine, after a trial |
+
+A change in a table is still a release. It can give 1,260 students a wrong fee as fast as code can. So give it tests, a history, an owner and a way back.
+
+The common mistake is to buy an engine so that "business people can write the rules". Martin Fowler warns that this rarely works out. Rules that trigger other rules are also very hard to follow and to debug. Keep the rules few, don't let them chain, and keep the engine inside one module.
+
 ## In plain English
 
 It's Diwali at your grandmother's house. She makes the best lentil soup in the family. Four people have written down her recipe: your mother, your uncle, your cousin in Pune, and the cook next door.
@@ -934,3 +986,5 @@ The map of all shapes is on the [Atlas overview](#atl-story).
 - import-linter: https://github.com/seddonym/import-linter
 - ArchUnit: https://www.archunit.org/
 - NetArchTest: https://github.com/BenMorris/NetArchTest
+- Object Management Group, Decision Model and Notation: https://www.omg.org/spec/DMN
+- Martin Fowler, Rules engine: https://martinfowler.com/bliki/RulesEngine.html

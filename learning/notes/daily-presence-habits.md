@@ -168,6 +168,33 @@ For example, a test was forgotten. In the client call you say: "We missed a test
 
 > **Limit:** changing a promise should happen only sometimes. If you change most of your promises, you have a planning problem. Promise less, or promise a later time.
 
+## Protect your thinking time
+
+A senior person gets many small requests: a quick call, a review, a "do you have five minutes?" Each one is reasonable. Together they can eat the whole week. Then the design that only you can write is done late at night, or badly.
+
+An everyday example: fill a jar with sand first, and the big stones no longer fit. Put the big stones in first, and the sand runs into the gaps.
+
+Plan the week in five steps:
+
+1. **Name the one or two results** that matter this week. A result is a thing that exists at the end, such as "the data design is agreed".
+2. **Book the time for them** in your calendar, as a meeting with yourself. 90 minutes is a good start.
+3. **Group the small things.** Answer chat and email at set times, not all day.
+4. **Say how to reach you** when it is urgent. Then people can leave you alone without fear.
+5. **Say no with an offer.** "Not today. Thursday at 3, or Pooja can help now."
+
+This table shows a simple way to sort a new request. It is often called the Eisenhower matrix.
+
+| | Urgent | Not urgent |
+|---|---|---|
+| **Important** | Do it now | Book a time for it |
+| **Not important** | Hand it over or keep it very short | Drop it |
+
+A small sum helps you to see the problem. These numbers are for illustration. You work 40 hours and have 22 hours of meetings. Messages take 8 hours. Only 10 hours are left, and two 90-minute blocks already use 3 of them. So a promise of "20 hours of design this week" can't be true.
+
+Use this when your work needs long, quiet thought. Don't use it to hide. If you're on call, or your team is stuck, being reachable is the work. Move your block, but move it to a new time. Don't delete it.
+
+The mistake people make is to book the blocks and then give them away to the first request. Another one is to answer "yes" to everything and tell nobody what will now be late. When you accept a new task, say what moves: "I can do this review today. The design note then comes on Friday."
+
 ## Growing your leadership presence
 
 - **Have an opinion.** In discussions, say what you recommend. Do not only list options.

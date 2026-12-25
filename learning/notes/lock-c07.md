@@ -847,6 +847,42 @@ These tools fit. Check the current docs, because products change quickly here.
 | Waiting time | Own feed in Azure Artifacts, filled with care | Settings in npm, pnpm, Renovate | Update by hand, always one week late |
 | List of ingredients | Defender for Cloud, container registry tools | Syft, CycloneDX tools, Dependency-Track | All lock files in one searchable folder |
 
+## What the story left out: which known hole to fix first
+
+The story is about a package that was made to do harm. Most of the time, your scanner reports something else: an honest package or server with a **known vulnerability**. That's a published flaw, usually with a CVE number (its public ID). You can get hundreds, so you need an order.
+
+Think of a house with many small faults. You mend the broken front lock before the loose tile on the roof.
+
+Three public signals help, and each one answers a different question.
+
+| Signal | What it tells you | What it doesn't tell you |
+|---|---|---|
+| CVSS score, 0 to 10 | How bad the flaw can be | Whether anybody is using it |
+| CISA KEV list | Attackers are already using it | Whether it can be reached in your system |
+| EPSS score, 0 to 1 | The chance of use in the next 30 days | How much it would hurt you |
+
+Add two facts that only you know: can a stranger reach it, and what sits behind it? Then decide in this order.
+
+1. Is it on the KEV list, or reported by the maker as used in attacks? Treat it as urgent.
+2. Is the thing open to the internet, or does it handle sign-in, money or personal data? Move it up.
+3. Is a high EPSS score or a high CVSS score left? Plan it soon.
+4. Everything else goes into the normal weekly update.
+
+Give each level a deadline and an owner. For illustration, David's team could choose this.
+
+| Level at Gaadi Seva | Example | Deadline |
+|---|---|---|
+| Now | On the KEV list and open to the internet | 2 days |
+| Soon | On the KEV list but inside, or severe and open | 7 days |
+| Planned | Severe but hard to reach | 30 days |
+| Routine | The rest | Next normal update |
+
+A fix isn't done when the change is merged. Check that the new version runs in production. If the hole was already in use, a patch closes the door but doesn't remove a visitor. Look for new accounts, new keys and strange programs.
+
+Sometimes there's no patch yet. Then switch the feature off, or limit who can reach it. A web firewall rule can buy a few days. Write down who accepted the risk, and until when. [Reachability](#sec-devsecops) also helps, which means whether your code can really get to the flaw. Treat it as a hint, not as proof.
+
+The mistake people make is to sort by CVSS alone. The team then spends a week on a severe flaw in a tool that nobody can reach. Meanwhile a medium one, already used by attackers, waits on the booking page.
+
 ## In plain English
 
 Imagine a large wedding kitchen.
@@ -989,3 +1025,6 @@ Two questions for your team:
 - npm configuration, min-release-age and ignore-scripts: https://docs.npmjs.com/cli/v11/using-npm/config
 - Microsoft, workload identity federation: https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation
 - SLSA: https://slsa.dev/
+- CISA, Known Exploited Vulnerabilities catalogue: https://www.cisa.gov/known-exploited-vulnerabilities
+- FIRST, Exploit Prediction Scoring System (EPSS): https://www.first.org/epss/
+- FIRST, CVSS 4.0 user guide: https://www.first.org/cvss/v4.0/user-guide

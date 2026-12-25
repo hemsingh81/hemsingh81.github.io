@@ -186,6 +186,36 @@ Numbers need the most care. For example, "fifteen" and "fifty" sound almost the 
 
 > **Limit:** you do not need zero filler words. Herbert Clark and Jean Fox Tree, who study language, found that "uh" and "um" show a pause is coming. Listeners use this. One sometimes sounds natural. One in every sentence distracts people.
 
+## When teams speak in different styles
+
+People don't all say "no" in the same way. Some say it openly: "That won't work." Others protect the relationship and say: "That may be a little difficult." Both can mean the same thing. If you only hear the words, you plan with a "yes" that nobody gave.
+
+An everyday example: you ask a neighbour to water your plants, and they say "I'll try." One neighbour means "yes, of course", and another means "please ask somebody else".
+
+In a direct style, most of the meaning is in the words. In an indirect style, much of it sits in the tone, the pause and what is left out. Neither style is better. Nor does a country tell you how one person speaks. So watch the person, not the passport.
+
+This table shows what you may hear, what it can mean and what to ask next.
+
+| You hear | It can mean | Ask |
+|---|---|---|
+| "Yes, yes." | "I heard you." | "What will you do first?" |
+| "We'll try." | "I don't think we can." | "What could stop us?" |
+| "Interesting idea." | "I disagree." | "What worries you about it?" |
+| Silence on a call | "I can't object here." | Ask each person later, alone or in writing |
+
+Use this routine when a promise matters:
+
+1. **Don't ask a yes-or-no question.** Ask "How will you do it?" or "What is the biggest risk?"
+2. **Make "no" safe.** Say: "If Friday is too early, that helps me to know now."
+3. **Give a second channel.** Some people disagree better in a chat message than on a call.
+4. **Write the agreement down** with a name, a result and a date. Ask them to correct it.
+
+For example, Amit asks a remote team: "Can you finish the interface by Friday?" The answer is "We'll try our best." Amit asks: "Which part is least sure?" Now the team says that test data is missing. That is a fact you can act on.
+
+You don't need this for small things. Asking five checking questions about a lunch time sounds like you don't trust people.
+
+The mistake people make is to change nothing but the volume. They repeat the same question, louder or slower. Change the question instead. Also say your own style openly: "I speak very directly. Please do the same with me, or write to me."
+
 ## Before you speak: the 10-second check
 
 Ask yourself: **"What is the one thing I want them to remember?"** Say that first.
@@ -369,3 +399,4 @@ A "now what": an owner and a time.
 - Terry Borton, *Reach, Touch and Teach* (1970): "What? So what? Now what?".
 - Chip Heath and Dan Heath, *Made to Stick* (2007): Elizabeth Newton's tapping study and the curse of knowledge.
 - Herbert H. Clark and Jean E. Fox Tree, "Using *uh* and *um* in spontaneous speaking", *Cognition* (2002).
+- Edward T. Hall, *Beyond Culture* (1976): high-context and low-context communication.

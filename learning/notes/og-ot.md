@@ -188,6 +188,36 @@ A value has the time of the source and the time of the server. If a link is down
 
 And check the clocks. For example, a pump stops at 10:00, and the pressure falls at 10:01. If the clock of the pump is four minutes ahead, your chart shows the pressure falling first.
 
+## Gas in the air: where a device may go
+
+You plan tablets for field checks, cameras on a platform and new wireless sensors. In many parts of a plant, you can't just buy them. Gas, vapour or dust may be in the air there, and an ordinary battery or switch could light it. These parts are called **hazardous areas** (or explosive atmospheres).
+
+An everyday example: at a petrol station, signs limit what you may do near the pumps. A plant has such places too, drawn on a map, with rules for each piece of equipment.
+
+The plant's engineers decide the areas, not the IT team. In the IEC system for gas, the areas are called zones:
+
+| Zone | How often an explosive gas mixture is expected |
+|---|---|
+| Zone 0 | All the time, for long periods or often |
+| Zone 1 | Sometimes, in normal operation |
+| Zone 2 | Not in normal operation, and only for a short time if it happens |
+
+Parts of North America also use a system of classes and divisions. Ask which one the site uses.
+
+A device for such a place carries an **Ex marking** and a certificate. In the EU, the ATEX Directive 2014/34/EU sets the rules for putting this equipment on the market. IECEx is an international certification system of the IEC. One common protection idea is **intrinsic safety**: the device keeps its energy too low to light the gas.
+
+For your design, check five things before you promise a date:
+
+1. In which areas will people use it, and what do the site's drawings say?
+2. Does the certificate fit that area and that gas?
+3. Are the battery, case, charger and accessories covered by it?
+4. Which operating system version can you get on the certified model?
+5. Where do people charge and repair it?
+
+For illustration, a normal tablet costs 800 credits and a certified one 3,000. For 40 users that is 32,000 against 120,000 credits. The certified list is also short, so your app must run on those models.
+
+The mistake people make is to test the app on an office phone and order the field devices last. Then the camera or card reader you planned isn't on the certified model. Never decide an area yourself. Ask the site's electrical or safety engineer.
+
 ## Security in a plant
 
 ### Why the office rules don't fit
@@ -519,5 +549,7 @@ Questions for your own team:
 - US Senate, [hearing on the Colonial Pipeline attack](https://www.govinfo.gov/content/pkg/CHRG-117shrg46569/html/CHRG-117shrg46569.htm), June 2021: old VPN profile, one factor, precaution, payment
 - US Department of Energy, [Colonial Pipeline cyber incident](https://www.energy.gov/ceser/colonial-pipeline-cyber-incident), 2021: stop on 7 May, all markets again on 13 May. US Energy Information Administration, [Today in Energy](https://www.eia.gov/todayinenergy/detail.php?id=47996), May 2021: first restart on 12 May, normal operation on 15 May
 - Microsoft Learn, [What is Azure IoT Operations?](https://learn.microsoft.com/en-us/azure/iot-operations/overview-iot-operations), December 2026: MQTT broker, OPC UA, ways to the cloud
+- European Commission, [ATEX equipment](https://single-market-economy.ec.europa.eu/sectors/mechanical-engineering/equipment-potentially-explosive-atmospheres-atex_en), read on 25 December 2026: Directive 2014/34/EU
+- [IECEx](https://www.iecex.com/), read on 25 December 2026: certification of equipment, services and people for explosive atmospheres
 - IEC 62443 is a series of paid standards. This page explains only the idea of zones, conduits and security levels.
 - Lagoon's numbers, the vendor and the pump are from the story.

@@ -247,6 +247,32 @@ No. Ask in private, with what you've seen: "You used to have many ideas in our m
 
 </details>
 
+## When the plan only works with late evenings
+
+A project can look on time because people work at night and at weekends. That time is real, but it's not in the plan. Sooner or later it ends, in mistakes, sickness or a resignation.
+
+The Agile Manifesto asks for a **constant pace** that people can keep "indefinitely". That means without end, not only until Friday. A study of factory workers in the First World War also found a limit. Above a certain number of weekly hours, each extra hour added less. Office work differs, but tired people still make more mistakes.
+
+Think of a student who studies all night before an exam. It may work once, but nobody can live a school year like that.
+
+As a lead, do this:
+
+1. **Make it visible.** Ask each week how many hours went over, and why.
+2. **Find the cause.** Is it unplanned support, a late dependency, too many open items or one irreplaceable person?
+3. **Say it upwards.** Show the hours as a risk, with a name and a date.
+4. **Offer choices.** Less scope, a later date, or help with a part that can be shared.
+5. **Give the time back** after a real emergency, and write down what caused it.
+
+For illustration, suppose a team of six plans 180 focus hours a week, and works 216. The extra 36 hours are 20% on top. The true plan is bigger than the written one. So "we are on track" is wrong, even if every task is closed.
+
+You can say it like this:
+
+> "We met the last two dates with about 20% extra hours. I can't plan on that. To keep the next date, which of these two items can wait?"
+
+A short push can be right, for example on a go-live night. Agree it early, give it an end date, and let people say no where they can. Follow the law and your company's rules on working time, and ask HR if you aren't sure.
+
+The common mistake is to praise the hero who stayed until two. Others learn that this is how you get noticed. Praise the person who warned you early instead.
+
 ## A worked example
 
 This is the skill matrix of the Harbor & Pine team in the week when Amit was away. The last column counts people who can do the task alone (2 or 3).
@@ -371,3 +397,5 @@ Because two features came later. An open reason builds trust, and the client get
 - [Connie Gersick: Time and Transition in Work Teams](https://web.mit.edu/curhan/www/docs/Articles/15341_Readings/Group_Dynamics/Gersick_1988_Time_and_transition.pdf), 1988.
 - [Avelino and others: A Novel Approach for Estimating Truck Factors](https://arxiv.org/abs/1604.06766), 2016.
 - The skill matrix, the first-weeks plan and the reasons for leaving are advice from practice.
+- [Principles behind the Agile Manifesto](https://agilemanifesto.org/principles.html): constant pace.
+- [John Pencavel: The Productivity of Working Hours](https://siepr.stanford.edu/publications/working-paper/productivity-working-hours), 2014: data from munition workers.

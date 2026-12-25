@@ -287,6 +287,37 @@ Ask who uses the answers, and what they decide with them. Ask if the data is alr
 
 </details>
 
+## Which doctor is it? The list of clinicians
+
+You have a master index for patients. You also need one for the people who give care. An order, a result and a claim each name a clinician. If the name points to the wrong person, a result reaches nobody or a claim is refused.
+
+An everyday example: a taxi company keeps one card for each driver. It shows the licence, which cars they may drive and until when.
+
+Four ideas sound the same but aren't:
+
+| Idea | The question it answers |
+|---|---|
+| Identifier | Who is this? In the US, the NPI (National Provider Identifier), ten digits |
+| Licence | May this person practise in this state? |
+| Privileges | What may they do in **this** hospital? |
+| Payer enrolment | Will this insurer pay for their work? |
+
+An NPI is only a number. It carries no information about the person, and it isn't a licence. People get one, and organisations get their own. **Credentialing** is the work of checking a clinician's training, licence and history before they may practise here. It's repeated later.
+
+The data usually flows like this:
+
+1. Staff collect documents and check them with the original sources.
+2. A committee approves privileges, with an end date.
+3. A provider master sends the person to the record system, the on-call list and billing.
+4. A job warns before something expires.
+5. When somebody leaves, results and messages get a new owner.
+
+For illustration, take one new doctor at a Lantern Valley clinic. The doctor starts on 1 March, but one insurer finishes enrolment on 1 May. For two months, claims to that insurer may be refused or held. Software can't shorten the insurer's work. It can start the task in December and show what is missing.
+
+Store every role with start and end dates, and never delete a person. An old note must still show who wrote it. Keep licences and identity papers where few people can read them.
+
+The mistake people make is to use the login name as the doctor's identity. The same person then exists three times, with three spellings. One provider master, with a map to each system's local code, avoids that.
+
 ## The data behind it
 
 Arjun's first drawing stored roles as if they were persons. These nine things must stay apart. The right column names the matching FHIR resource. FHIR is the common web standard for health data, and [Chapter 4](#hc-interop) explains it.
@@ -533,4 +564,5 @@ Questions for your own team:
 - Ministry of Health and Family Welfare, India, [National Health Account estimates 2020-21 and 2021-22](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/oct/doc2024104408201.pdf), 2024: out of pocket 39.4% in 2021-22, government 48%
 - DD News, [PM-JAY marks 8 years](https://ddnews.gov.in/en/ayushman-bharat-pm-jay-marks-8-years-covers-over-48-5-crore-people/), 23 September 2026: public hospital cover of up to 5 lakh rupees for a family and year
 - Office of Inspector General, US health department, [EMTALA](https://oig.hhs.gov/reports/featured/emtala/): examination and stabilising in an emergency, independent of insurance and payment
+- US regulation, [45 CFR 162.406](https://www.law.cornell.edu/cfr/text/45/162.406), read on 25 December 2026: the NPI is ten digits and holds no information about the provider
 - Lantern Valley, all persons, prices and counts are invented for this course.

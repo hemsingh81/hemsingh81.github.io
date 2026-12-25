@@ -201,6 +201,40 @@ This happens in real hospitals. In 2023, the US health department announced a se
 
 The system knew each of these logins. **A log that nobody reads protects nobody.**
 
+## Patient portals and family access
+
+A **patient portal** is a website or app where patients see their own results, notes and appointments. Very soon somebody else wants to get in: a parent, a grown-up son, a carer. This is called **proxy access** (one person acting for another). It is where many privacy mistakes start.
+
+An everyday example: you give a neighbour a key to water your plants. That doesn't give them your post, and you want the key back later.
+
+Under HIPAA, a **personal representative** is a person whom the law allows to make health care decisions for somebody else. The hospital generally treats this person like the patient, for the records that matter.
+
+A parent is often the representative of a child. But there are exceptions. Some young people may consent to some care alone, and then the parent may not see it. State law differs. A hospital may also refuse a representative if it fears abuse or danger.
+
+So access is never just "parent: yes". Build it like this:
+
+1. **One account for each person.** A shared password hides who read what.
+2. **A link from proxy to patient**, with type, proof, start date and end date.
+3. **A scope**, such as appointments only, or the whole record.
+4. **Rules that change with age**, run every day.
+5. **Holds on items** that need privacy, decided by clinical and legal staff.
+6. **An easy way to end it**, and an audit entry for every view.
+
+This table shows one story link, with values for illustration.
+
+| Field | Example |
+|---|---|
+| Patient and proxy | Radha, and a relative |
+| Basis | Radha's written permission |
+| Scope | Appointments and bills |
+| Ends | When Radha cancels, or after one year |
+
+Think about the exports too. An email alert, a printed letter or an API can show what the portal screen hides. So the access rule belongs in one service that all of them call.
+
+Use proxy links whenever another person really needs access. Don't invent the age rules yourself. Ask the privacy office for them, state by state.
+
+The mistake people make is to set the link once and never look again. The child grows up, the parents separate, the carer leaves. A link without an end date or a review stays open for years.
+
 ## Consent as a digital object: India's example
 
 "Consent is a checkbox," says John. "We have it on every form."
@@ -558,6 +592,7 @@ Questions for your own team:
 
 - US regulation, [45 CFR 164.514](https://www.law.cornell.edu/cfr/text/45/164.514): minimum necessary, de-identification, limited data set
 - US regulation, [45 CFR 164.402](https://www.law.cornell.edu/cfr/text/45/164.402), [164.404](https://www.law.cornell.edu/cfr/text/45/164.404) and [164.408](https://www.law.cornell.edu/cfr/text/45/164.408): breach, four factors, 60 days, yearly list
+- US regulation, [45 CFR 164.502](https://www.law.cornell.edu/cfr/text/45/164.502), paragraph (g), read on 25 December 2026: personal representatives, minors and the abuse exception
 - US regulation, [45 CFR 164.506](https://www.law.cornell.edu/cfr/text/45/164.506): treatment, payment and operations
 - Morgan Lewis, [Privacy Rule changes](https://www.morganlewis.com/pubs/2026/11/hhs-finalizes-hipaa-privacy-rule-changes-to-promote-patient-access-and-care-coordination), November 2026: access within 15 days, compliance in July 2027
 - Policy and Compliance, [Security Rule update status](https://policyandcompliance.com/articles/hipaa-security-rule-update-status/), 2026: still a proposal

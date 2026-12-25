@@ -246,6 +246,36 @@ sequenceDiagram
 
 > **Limit:** hypercare can become a habit. For example, Amit's phone still rings for every alert in month four. Then the service isn't stable, or the work was never really handed over.
 
+## Fault, change or question?
+
+In the first weeks, every message from the client looks like a bug. Many aren't. If you fix them all as bugs, the team works for free and the real faults wait.
+
+Sort each report into one of three kinds. A **fault** means that the system doesn't do what was agreed. A **change** means that it does what was agreed, and somebody now wants something else. A **question** means that nobody needs new code, only an answer or some training.
+
+Think of a new kitchen. A door that doesn't close is a fault, and a wish for one more drawer is a change.
+
+Do this for every report:
+
+1. Write what happened and what the person expected.
+2. Find the agreed line: a story, an acceptance criterion or a signed list.
+3. Choose fault, change or question. Say which line you used.
+4. Give a fault a severity. Give a change to the Product Owner or the change process.
+5. If you can't agree, fix an urgent harm first. Decide later who pays.
+
+The table shows three reports, made up for illustration, from the reporting service at Harbor & Pine.
+
+| Report | Agreed line | Kind | Next step |
+|---|---|---|---|
+| "One fund is missing from report 3" | All active funds appear | Fault, high | Fix before the next morning |
+| "We also want last year's numbers" | Current year only | Change | John decides with the change process |
+| "Where do I find yesterday's file?" | The runbook names the folder | Question | Show the folder, and improve the guide |
+
+Agree these three words **before** go-live, with the severity levels and who decides a dispute. The contract may also name a warranty period. Ask your contract team what it covers, and don't guess.
+
+Sometimes there's no agreed line. Then don't call it the client's mistake. Say that it was never written, and decide together.
+
+The common mistake is to argue about the word while the harm continues. The other one is to say yes to each small change, to be kind. After four weeks, hypercare has become a second project that nobody planned.
+
 ## A worked example
 
 **The decision on Friday.** Arjun wrote one page for John with two options. Option A was Monday, with no way back in time. Option B was one week later, with two people who make the old reports in parallel every morning. They'd be finished before 5:00. Then going back would mean only sending the other set of files. The team measured that: 15 minutes. John chose option B, and Arjun helped with the message to the senior managers.

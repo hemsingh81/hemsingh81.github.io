@@ -227,6 +227,36 @@ You don't have to be a lawyer. But you must know the lines that your team lives 
 
 About limits on liability: a limit often doesn't protect against fraud. In the case of Sky against EDS, a manager promised a date without a proper basis. In 2010, an English court found this statement fraudulent. The limit in the contract didn't apply to it. The lesson for you: write down how you got each date. More public cases are in [eight case studies](#win-cases).
 
+## When an invoice isn't paid
+
+You delivered, you sent the invoice, and the money doesn't come. This isn't only a job for finance. The reason is often in the project, and you're the person who can see it.
+
+Think of a tailor who isn't paid for a suit. The customer may have no money, but more often a sleeve is too long and nobody said so.
+
+Find the reason first. The table shows the usual ones.
+
+| Reason | What you check | What helps |
+|---|---|---|
+| The invoice can't be processed | Order number, address, the right portal | Send it again, corrected |
+| The work isn't accepted | Is there a written acceptance? | Close the open points, then ask for it |
+| Part of it is disputed | Which line, and why? | Ask to be paid for the rest now |
+| Nobody has pushed it | Who approves payments? | Call that person, kindly |
+| The client can't or won't pay | Older invoices, news from your finance team | Tell your own leaders today |
+
+Then follow steps that your firm has agreed **before** any trouble:
+
+1. A polite reminder a few days before the due date.
+2. A call on the first late day, to learn the reason.
+3. A written note from the project lead to the client's owner.
+4. A talk between senior people on both sides.
+5. A decision by your leaders and contract team on interest, or on pausing work.
+
+For illustration, Lakeview pays for each accepted release. An invoice of 8,000 credits is 20 days late. Arjun learns that one of its twelve functions is still disputed. He asks James, who leads procurement there, to pay the part that isn't disputed, if the contract allows that. He also gives the disputed function an owner and a date.
+
+Never stop work on your own, and never hold back code or access to force payment. That may break the contract. The law on late payment also differs by country, so ask the contract team.
+
+The common mistake is silence, because nobody wants to upset the client. Three months later the team has done much more unpaid work. Good terms help: a short acceptance time, smaller invoices and a named person for payments.
+
 ## A worked example
 
 This is the tenth wish from SteppeStar, the second signature. Mohan and Arjun write one page, and Linda can decide in one meeting.
@@ -356,3 +386,4 @@ Next: what do you promise for the time after go-live? See [promises you can meas
 - Published Patterns, [Change for Free](https://sites.google.com/a/scrumplop.org/published-patterns/value-stream/product-backlog/change-for-free) and [Money for Nothing](https://sites.google.com/a/scrumplop.org/published-patterns/value-stream/product-backlog/money-for-nothing): ideas of Jeff Sutherland
 - Pinsent Masons, [guide to BSkyB v EDS](https://www.pinsentmasons.com/out-law/guides/bskyb-v-eds)
 - The calculations use numbers of the story and were made with a script.
+- GOV.UK, [Late commercial payments](https://www.gov.uk/late-commercial-payments-interest-debt-recovery): UK rules on payment terms and interest

@@ -1,5 +1,7 @@
 {
 "adapter|Adapter": "Adapter is a small trained add-on that changes how a model behaves. The big model underneath stays the same.",
+"answer recall": "An answer recall means that you look for the people who got a wrong answer from the AI, and tell them the right one.",
+"answer record": "An answer record keeps what the AI said, and what it was built on. So later you can find every answer that used one bad source.",
 "As-of date|as-of date": "As-of date is the date a fact was true. It helps you give the right version of a document.",
 "Automation bias|automation bias": "Automation bias means people trust the machine too much and stop checking what it says.",
 "Baraat Brothers": "Baraat Brothers is an invented wedding planning company. Saarthi answers its families about halls, times and food.",

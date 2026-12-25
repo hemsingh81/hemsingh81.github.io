@@ -817,6 +817,45 @@ If somebody adds a "newest wins" shortcut next year, this test fails before the 
 
 One warning for web apps. A browser may delete stored data when space gets low, and background sync doesn't work in every browser. For a full day of field work, a native app is the safer house.
 
+## What the story left out: peer-to-peer over the internet
+
+The story stops with two phones that swap changes on the same camp Wi-Fi. There, finding each other is easy. **Peer-to-peer** over the internet is harder. It means that two devices send data to each other, without your server in the middle of the data.
+
+The trouble is that most devices sit behind a router that hides their address. So other devices can't simply call them.
+
+Think of two people in two large office buildings. Each can phone out, but nobody outside knows their desk number.
+
+WebRTC, the standard way to do this in browsers and apps, uses helpers:
+
+| Helper | Its job |
+|---|---|
+| **Signalling server** | Your own server. It passes the first messages, so the two can agree to connect |
+| **STUN server** | Tells a device which address the outside world sees |
+| **TURN server** | A relay. It passes the data on when no direct path works |
+
+A method called **ICE** tries the possible paths and picks one that works. This drawing shows the order.
+
+```mermaid
+sequenceDiagram
+  participant A as Phone one
+  participant S as Signalling server
+  participant B as Phone two
+  A->>S: I want to reach phone two
+  S->>B: Phone one is calling
+  B->>S: Here are my possible addresses
+  S->>A: Addresses of phone two
+  A->>B: Try the direct path
+  Note over A,B: If it fails, the data goes through a TURN relay
+```
+
+So "no server" is rarely true. You still run signalling, and you pay for relay traffic when the direct path fails. Test on real mobile networks, because an office test says little.
+
+For illustration, suppose Van Rakshak wants a live video talk between a guard and a senior guard about a sick tree. Peer-to-peer fits: two people, large data, and nothing that the office must change. The tree record still goes through the sync door, where rules and permissions are checked.
+
+Use peer-to-peer for calls, live sharing between a few people, and places where devices are near each other. Don't use it when the server must check every change, or keep a full record. It's also a poor fit when the other device is often off. For large group calls, products usually send the streams through a media server.
+
+The common mistake is to think that no server in the middle means safe. WebRTC encrypts the connection. But you must still check **who** is on the other side, in signalling. And the other device can learn your network address, unless you force all traffic through the relay.
+
 ## In plain English
 
 Two sisters plan a wedding dinner, and each has a notebook.
@@ -957,3 +996,6 @@ Two questions for your team:
 - MDN, Storage quotas and eviction criteria: https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria
 - MDN, Background Synchronization API: https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API
 - OWASP Mobile Application Security Verification Standard: https://mas.owasp.org/MASVS/
+- MDN, Signalling and video calling: https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Signaling_and_video_calling
+- RFC 8445, Interactive Connectivity Establishment (ICE): https://www.rfc-editor.org/rfc/rfc8445
+- RFC 8656, Traversal Using Relays around NAT (TURN): https://www.rfc-editor.org/rfc/rfc8656

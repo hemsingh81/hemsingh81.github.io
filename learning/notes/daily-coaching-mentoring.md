@@ -236,6 +236,35 @@ Many people think that they have nothing to share:
 
 > **Limit:** people forget a talk in a few weeks unless something written remains. Add a short guide to every lunch-and-learn.
 
+## Interviewing: choosing who joins your team
+
+Sooner or later, you sit on the other side of the table. You interview a candidate (a person who wants the job). Your answer shapes the team for years. A good interview collects evidence. A poor one collects a feeling.
+
+An everyday example: before you hire a cook, you don't only ask "Do you like cooking?" You ask them to make a dish, and everybody gets the same dish.
+
+Prepare it like a small test:
+
+1. **Choose three or four skills** that the job really needs. "Smart" is not a skill. "Explains a design trade-off" is.
+2. **Write one question for each**, and write down what a weak, good and strong answer sounds like.
+3. **Ask every candidate the same main questions.** Follow-up questions can differ.
+4. **Ask about real past work**: "Tell me about a time when your design was wrong." Then ask: "What did *you* do?"
+5. **Take notes on words and actions**, not on your opinion.
+6. **Score alone before you talk** with the other interviewers. Otherwise the first voice decides.
+
+This table shows a small scorecard for one skill.
+
+| Skill: explains a trade-off | What you hear |
+|---|---|
+| Weak | "We used it because it's the best." |
+| Good | Names two options and why one won |
+| Strong | Also says what the choice cost, and when they would choose differently |
+
+Arjun asks a candidate why they chose a queue. The candidate says: "It's more reliable." Arjun asks: "What got harder because of it?" A strong candidate names the delay and the duplicate messages. That answer is evidence.
+
+Use the same structure for internal moves too. For a short coffee chat, don't make it a test. And know the rules: ask your HR or legal team which questions you must not ask. Questions about family, health, age or religion are often not allowed.
+
+The mistake people make is to like a candidate who is similar to them. Same school, same hobby, same way of speaking. Also, leave time for the candidate's questions, and tell them what happens next. A rejected person still talks about your team.
+
 ## Real-life scenarios
 
 ### Scenario 1: The junior developer who keeps asking the same question

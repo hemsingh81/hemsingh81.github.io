@@ -785,6 +785,39 @@ This section works out traffic, lost records and save times.
 
 **13. Cost (illustrative).** ₹36 crore ÷ 112M accounts = about **₹3.21 per account per month**, cheaper per account than Chapter 4's ₹3.62.
 
+## What the story left out: taking back the emergency changes
+
+The story shows the changes Kosh made to stop the damage. It doesn't show who keeps track of them, or when each one is taken back. That is where the story stops, and this is the missing skill.
+
+Think of a plumber who closes a valve to stop a leak. If nobody writes it down, you find out weeks later that one bathroom has had no water.
+
+An emergency change is safe for one night, and can be harmful if it stays. For example, a frozen automatic switch-over means that the next failure waits for two people to wake up.
+
+So keep a **change register**: one list of everything that is now different from normal. Google's SRE book gives this tracking job to a named role during the incident. Use it like this:
+
+1. **Write the line when you make the change,** not the next day.
+2. **Name one owner.** A team name isn't an owner.
+3. **Write how to undo it,** with the old value.
+4. **Write the condition for undoing it.** "When things are calm" can't be checked.
+5. **Set a review time.** At that time the owner removes the change, or says why it stays.
+6. **Keep the incident open** until each line is removed or has become a normal, approved change.
+
+This table shows three lines for Kosh. The owners, conditions and times are for illustration.
+
+| Change | Owner | Undo when | Review |
+|---|---|---|---|
+| Statements and analytics off | Kiran | Payment errors stay normal through one busy period | Saturday 10:00 |
+| Automatic switch-over frozen | Kavita | The new promotion rule has passed a drill | Every Monday |
+| Automatic rejoin turned off | Kavita | The lost journals are saved and checked, and the old databases are rebuilt | Every Monday |
+
+Undo one change at a time, and watch the system after each one. If you turn everything on together, you can't tell which one caused a new problem. Some work, such as statements that were not sent, also leaves a backlog. Release it slowly, so that it doesn't become a second peak.
+
+Not every change should be undone. A new limit may turn out to be better than the old one. Then make it a proper change: review it, put it in the code or configuration, and close the line.
+
+**When to use it:** in any incident where you change a setting, turn a feature off or work by hand. It takes one minute for each line.
+
+**The mistake people make:** they close the incident when the graphs turn green. The switches stay off, and the next on-call person doesn't know they exist.
+
 ## In plain English
 
 The same idea is told with Mumbai's lunch box carriers.
@@ -1002,3 +1035,4 @@ A shorter outage means fewer advices, but each one still needs a replay that is 
 - Stripe, Online migrations at scale: https://stripe.com/blog/online-migrations
 - GitHub, October 21 post-incident analysis: https://github.blog/2018-10-30-oct21-post-incident-analysis/
 - Business Today, UPI record day (NPCI data): https://www.businesstoday.in/personal-finance/banking/story/upi-hits-record-754-mn-transactions-in-a-single-day-monthly-volume-surges-to-207-bn-in-october-500469-2025-11-01
+- Google SRE book, Managing Incidents (tracking changes to undo after an incident): https://sre.google/sre-book/managing-incidents/

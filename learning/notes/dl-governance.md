@@ -180,6 +180,34 @@ A useful risk has a cause, an event and an effect. "Integration risk" helps nobo
 
 > **Limit:** some teams multiply points, such as 4 × 3 = 12. The result looks exact, but the points are guesses. Use them to sort the list, and don't use them to calculate money or time.
 
+## Run a pre-mortem before the trouble starts
+
+A risk list only holds what people dare to say. A **pre-mortem** helps them to say more. The team imagines that the project has already failed, and writes down why. The method comes from the psychologist Gary Klein.
+
+Think of a family that plans a wedding outdoors. "Imagine it went badly. Why?" Somebody says rain, and somebody says the cook didn't get the date.
+
+It takes about 45 minutes:
+
+1. Say it clearly: "It's the day after the handover. It failed badly."
+2. Each person writes reasons alone, for five minutes. Nobody talks.
+3. Go round the table. Each person reads one reason, until no new ones are left.
+4. Group the reasons. Choose the five that are most likely or would hurt most.
+5. Give each of the five an owner, a next step and a date in the RAID log.
+
+For illustration, the SteppeStar team could run it nine weeks before the first handover. These lines show what may come out.
+
+| "It failed because ..." | What we do now | Owner |
+|---|---|---|
+| Three vendor connections were never tested together | Set a joint test date for each vendor | Arjun |
+| Nobody knew who may sign a certificate | Ask Linda's team for the names | Mohan |
+| The handover building had no signal | Test with two phones on site | Robert |
+
+Why does it work? "What could go wrong?" sounds like doubt in the plan. "It failed, tell me why" asks for a story, so the quiet person's worry becomes a useful answer. The leader speaks last, or people copy the leader.
+
+Use it after the plan exists and before the big spend: at kickoff, before a go-live, or before a fixed date. You don't need it for a small change that you can undo in minutes.
+
+The common mistake is to stop at the list. A wall of 40 notes feels like good work and changes nothing. No owner and no date means no action.
+
 ## Escalate early and calmly
 
 Escalation isn't a complaint about a person. It means that the problem moves to somebody who has the power to solve it. It should follow the rule on the arrow in the first diagram, and nobody should hear about it by surprise.
@@ -390,3 +418,4 @@ Some work doesn't depend on the number of forms. The new page layout takes 8 per
 - [Keil and others: The Pitfalls of Project Status Reporting](https://sloanreview.mit.edu/article/the-pitfalls-of-project-status-reporting/), MIT Sloan Management Review, 2014.
 - [Delivery Confidence: Guide for review teams](https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/638436/delivery_confidence_guide_for_review_teams.pdf), UK government.
 - The colour rules, limits and templates are common working practice with example values. Change them for your project.
+- [Gary Klein: Performing a Project Premortem](https://hbr.org/2007/09/performing-a-project-premortem), Harvard Business Review, 2007.

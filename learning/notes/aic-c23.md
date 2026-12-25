@@ -757,6 +757,53 @@ Vikram is already looking for the red marker.
 | Hybrid search, filters, reranking | Azure AI Search with the semantic ranker | OpenSearch, PostgreSQL with pgvector and a reranker model |
 | Search tests | Foundry evaluation, or your own script | Ragas, a notebook with 30 lines |
 
+## What the story left out: who already got the wrong page
+
+The story stops at the repair. A repair helps the next visitor. It doesn't help a person who left last week with the wrong page. An **answer recall** means that you find those people, or those answers, and put them right.
+
+Think of a shop that sold a bad batch of pickle. It changes the recipe, and it also looks up who bought a jar.
+
+You can only look up what you wrote down. So keep one **answer record** for every reply. The table shows what goes into it.
+
+| Keep this | Why you need it |
+|---|---|
+| A reference number, printed or shown to the visitor | The visitor can come back with it |
+| Time, place and channel | It tells you where to look |
+| The question and the final answer | A person can judge the harm |
+| ID and version of each piece that the model got | You can find every answer built on one piece |
+| Versions of the prompt, model and search settings | You can find every answer from a bad setup |
+| A way to reach the visitor, only if they chose to give it | You can tell them |
+
+When a fault is found, work in this order.
+
+1. Stop the fault first, so the list stops growing.
+2. Write down the fault as a rule: which pieces, which versions, from which day to which day.
+3. Search the answer records with that rule.
+4. Sort by harm. Money, deadlines and legal steps come first.
+5. Check the answers with the new system, and let a person confirm the high-harm ones.
+6. Tell people what was wrong, what's right and what to do now.
+7. Count who you reached, and who you couldn't.
+
+Here's a search for one case: tax answers built on pieces that had lost their year. Shape only: your table and field names will differ.
+
+```kusto
+let faultStart = ago(60d);   // when the bad pieces went live
+let faultEnd = now();        // when you stopped them
+AnswerRecords_CL
+| where TimeGenerated between (faultStart .. faultEnd)
+| where CutterVersion == "april" and Topic == "house-tax"
+| project AnswerRef, TimeGenerated, Ward, TaxYear, PieceIds, ContactGiven
+| order by TimeGenerated asc
+```
+
+For illustration, say the search returns 600 answers. A person checks them, and 110 are wrong. Only 40 visitors left a phone number. Those 40 get a call. For the other 70, the office puts a notice at the counter with the dates and wards. The counter staff check the reference number on any old slip.
+
+The record holds personal data, so treat it that way. Keep only what you need, limit who can read it, and delete it on a fixed date. Ask your legal team how long that should be, and whether you must report the fault.
+
+You don't need a full recall for a clumsy sentence. You do need one when somebody may act on a wrong fact.
+
+The mistake people make is to log the answer text alone. Then nobody can say which other answers came from the same bad piece, and the only honest notice is "perhaps all of them".
+
 ## In plain English
 
 Your grandmother has twelve steel tins in her kitchen. Each lid has a label: salt, sugar, rice flour, baking soda.

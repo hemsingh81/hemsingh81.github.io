@@ -262,6 +262,35 @@ Both. At midnight, many patients of the day have left. At 11:00, the new patient
 
 </details>
 
+## A planned operation: the theatre day
+
+Not every patient comes through the emergency department. Many come for a **planned operation**, booked weeks before. The operating theatre (the operating room) is one of the most expensive places in a hospital. Its data crosses many systems, so it is a good test of your design.
+
+An everyday example: a wedding hall is booked in slots. If the first event starts late or somebody cancels, the whole day moves or stands empty.
+
+One operation is called a **case**. The case record is born at booking, and it grows:
+
+1. **Booked**: patient, planned procedure, surgeon, room, expected length.
+2. **Ready**: checks done, consent recorded, equipment and possible implants requested.
+3. **In the room**: the team records times such as arrival, start and end.
+4. **After**: what was done, what was used, and where the patient went next.
+
+The World Health Organization's Surgical Safety Checklist (2008) has three pauses: **sign in** before anaesthesia, **time out** before the first cut, and **sign out** before the patient leaves the room. Software may record that each pause happened. The team does the checking, aloud. A ticked box alone proves nothing.
+
+The record also feeds other systems, as this table shows.
+
+| From the case | Goes to |
+|---|---|
+| Booked time and bed need | Bed planning |
+| Implant with its unique device identifier and lot | Patient record, stock, a later recall search |
+| Times and items used | Billing |
+
+A small sum shows why managers care. These numbers are for illustration. A room is staffed for 8 hours, which is 480 minutes. Cases use 300 minutes and cleaning between them uses 60. The room was busy with patients 300 ÷ 480 = **63%** of the time. One late start of 30 minutes may push the last case to another day.
+
+So store both the planned and the real time, and the reason for a delay from a short list. Don't build a tool that only ranks surgeons by speed. Cases differ, and people will then record times to look good.
+
+The mistake people make is to treat the schedule as a simple calendar. A case needs a room, a team, equipment and a bed at the same time. If one is missing, the slot isn't really free.
+
 ## When the system is down
 
 "Then we write the names on paper and type them in later," says Rohan. "Where's the problem?"
@@ -506,4 +535,5 @@ Questions for your own team:
 - HL7 Europe, [HL7 version 2.5, chapter 3](https://www.hl7.eu/HL7v2x/v25/std25/ch03.html) and [event A45](https://hl7.eu/refactored/msgADT_A45.html): the ADT events, and moving a visit to another record
 - IHE, [Patient Identity Management, ITI-30](https://profiles.ihe.net/ITI/TF/Volume2/ITI-30.html): the merge event A40 and what a receiver does
 - HL7, [FHIR R4 Patient](https://hl7.org/fhir/R4/patient.html): the links between patient resources, and no fixed rule for merging
+- World Health Organization, [New checklist to help make surgery safer](https://www.who.int/news/item/24-06-2008-new-checklist-to-help-make-surgery-safer), 2008, read on 25 December 2026: the three phases
 - Lantern Valley, all persons, weights and counts are invented for this course. The scoring method is general practice.

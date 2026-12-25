@@ -805,6 +805,46 @@ Money figures belong to the story and are illustrative.
 - After: origin egress is 25 times smaller, about $1,300 (illustrative). CDN delivery costs about $7,700 (illustrative).
 - New total: 15,000 + 1,300 + 7,700 = **about $24,000 a month (illustrative)**, even after making replica-1 big again.
 
+## What the story left out: a repair job you can trust
+
+The story shows Sangam's duplicate clean-up, and then moves on. It doesn't teach how to make such a job safe. A **repair job** is code you run once, or a few times, to fix data that a fault has damaged.
+
+Think of moving house. You write a list of the boxes before the van leaves, so you can check that each one arrived and send a wrong one back.
+
+A repair job is risky. It changes many real rows, it's written in a hurry, and often nobody has tested it on data like this. A safe one works like this:
+
+1. **Stop new damage first.** Otherwise the list of bad rows keeps growing while you work.
+2. **Freeze the list.** Save the bad rows in their own table. Read a sample with a second person before you change anything.
+3. **Work in small batches.** Short transactions hold locks (they make other writers wait) for less time. You can also stop between batches.
+4. **Record the old value.** Write down what each row was, so you can put it back.
+5. **Make a rerun harmless.** If the job dies halfway, you start it again and it skips the finished rows.
+6. **Count and check.** Compare the number of changed rows with your list. Then look at a few users by hand.
+
+This PostgreSQL sketch moves likes from duplicate posts in batches, and remembers every move. Shape only: it assumes `likes` has an `id`, and that the frozen list is `repair_dups(dup_id, keep_id)`.
+
+```sql
+CREATE TABLE repair_moved_likes (like_id bigint PRIMARY KEY, old_post_id bigint, new_post_id bigint);
+
+-- run again and again until it reports UPDATE 0
+WITH batch AS (
+  SELECT l.id, d.dup_id, d.keep_id
+  FROM likes l JOIN repair_dups d ON l.post_id = d.dup_id
+  ORDER BY l.id LIMIT 1000
+  FOR UPDATE OF l
+), saved AS (
+  INSERT INTO repair_moved_likes SELECT id, dup_id, keep_id FROM batch
+)
+UPDATE likes l SET post_id = b.keep_id FROM batch b WHERE l.id = b.id;
+```
+
+A moved like no longer points at a duplicate, so a rerun doesn't pick it again. The saved table also gives you the way back. If your table allows only one like for each person and post, handle the person who liked both copies first.
+
+Also think about the copies of the data. Cached counts, timelines and search results may still show the old rows, so your list must tell you what to refresh.
+
+**When to use it:** whenever a fix changes more rows than you can check by eye. For two or three rows, a reviewed transaction with a saved copy of the old values is enough.
+
+**The mistake people make:** they test the job only for success. Also test it stopped halfway, started twice, and run while users are still writing.
+
 ## In plain English
 
 The same idea is told with a newspaper office and two printing shops.
@@ -1025,3 +1065,4 @@ So on a healthy day the extra load is far below 50 RPS.
 - Redis documentation, ZADD (scores as doubles, exact integers up to 2^53): https://redis.io/docs/latest/commands/zadd/
 - High Scalability, "The architecture Twitter uses to deal with 150M active users" (800-entry timelines, 30-day active users): https://highscalability.com/the-architecture-twitter-uses-to-deal-with-150m-active-users/
 - PostgreSQL documentation, CREATE INDEX (`CONCURRENTLY` for the unique index): https://www.postgresql.org/docs/current/sql-createindex.html
+- PostgreSQL documentation, WITH queries (data-changing statements inside `WITH`): https://www.postgresql.org/docs/current/queries-with.html

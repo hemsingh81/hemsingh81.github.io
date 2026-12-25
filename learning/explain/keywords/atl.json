@@ -72,5 +72,6 @@
 "virtual actor|Virtual actor": "Virtual actor is a small owner of some data that the framework wakes when a message comes, and puts to sleep later.",
 "watermark|Watermark": "Watermark is a line in stream processing that says we won't wait for older events any more.",
 "web-queue-worker|Web-queue-worker": "Web-queue-worker is a shape with a web front, a queue and workers behind it. The web part answers fast, and slow jobs wait in line.",
-"WebAssembly|Wasm": "WebAssembly is a format for small programs that run in a closed, safe box. Outside code can run there without touching the rest."
+"WebAssembly|Wasm": "WebAssembly is a format for small programs that run in a closed, safe box. Outside code can run there without touching the rest.",
+"decision table": "A decision table writes rules as rows. Each row says: if these things are true, this is the answer. You can read and test it without reading code."
 }

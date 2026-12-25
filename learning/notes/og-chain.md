@@ -256,6 +256,38 @@ Both can be right. 90,000 is **gross**: everything that Banyan operates. 66,000 
 
 </details>
 
+### Reserves: the barrels that aren't produced yet
+
+A company's value rests on oil and gas that is still in the ground. Nobody can count it. Engineers **estimate** it, and the estimate has a class. The words have strict meanings, so your system must never mix them.
+
+An everyday example: a farmer plans next year's harvest. The crop already sold, the crop that needs a new pump and the crop on land nobody has tested are three different promises.
+
+The industry often uses the PRMS (Petroleum Resources Management System), published by the Society of Petroleum Engineers with other societies. It sorts what can still be recovered into three groups. Stock exchange rules can have their own definitions, such as those of the US SEC.
+
+| Group | In simple words |
+|---|---|
+| Reserves | Found, and a project can produce it at a profit |
+| Contingent resources | Found, but something still blocks the project, such as a missing market |
+| Prospective resources | Not yet found. An idea for a well |
+
+Reserves have three levels of confidence. **1P** is proved, the careful figure. **2P** adds probable, and is often the best estimate. **3P** adds possible, the high figure. So 3P includes 2P, and 2P includes 1P. Never add the three together.
+
+For illustration, say one field has 80 million barrels proved, 40 probable and 30 possible. Then 1P is 80, 2P is 120 and 3P is 150 million.
+
+Each new estimate should explain the change from the last one. These numbers are for illustration too.
+
+| Step | Million barrels (2P) |
+|---|---|
+| Start of the year | 120 |
+| Produced during the year | −11 |
+| New wells and projects | +6 |
+| Revision (better or worse knowledge, price) | −4 |
+| End of the year | 111 |
+
+For your design, store each estimate with its field, date, class, level, price assumption and the person who approved it. Keep old versions. A lower oil price can move barrels out of reserves, although the rock hasn't changed.
+
+The mistake people make is to show one column called "reserves" in a dashboard. Then somebody adds 1P of one field to 3P of another. Show the class and level next to every number.
+
 ## Long-lived, remote and dangerous
 
 These three facts explain most of the technical rules that surprise software people. The table adds three more. Read the last column as your first list of requirements.
@@ -556,4 +588,6 @@ Questions for your own team:
 - US Energy Information Administration, [Refining crude oil: inputs and outputs](https://www.eia.gov/energyexplained/oil-and-petroleum-products/refining-crude-oil-inputs-and-outputs.php): the 42-gallon barrel
 - United Nations, Committee of Experts on Tax, [Production sharing contracts](https://financing.desa.un.org/sites/default/files/2020-10/CRP51_%20Extractive_PSC_10-10-2020.pdf), 2020: cost oil and profit oil
 - University of California, Davis, [Oil and gas service contracts around the world: a review](https://itspubs.ucdavis.edu/download_pdf.php?id=1968): service contracts compared with other types
+- Society of Petroleum Engineers, [Petroleum reserves and resources definitions](https://spe.org/industry/reserves/): the PRMS classes. Not opened for this page: check the current edition
+- US regulation, [17 CFR 210.4-10](https://www.law.cornell.edu/cfr/text/17/210.4-10), read on 25 December 2026: the SEC's definitions of proved, probable and possible reserves
 - The companies, prices, shares and contract terms are numbers of the story. The ranges of years are general practice and differ from field to field.

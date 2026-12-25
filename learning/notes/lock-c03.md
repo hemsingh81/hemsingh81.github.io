@@ -820,6 +820,41 @@ These tools help. Check the current docs and your bank's terms, because both cha
 | Rule with two people | Approvals in Power Automate or your ERP | A small web form with this table | Two signatures on a paper form |
 | Bell for new accounts | A query in Sentinel or in the ERP | Metabase with an alert | A printed list before each payment run |
 
+## What the story left out: who can change your own domain name
+
+The story is about a stranger's words that looked like a supplier. There's a bigger version of the same trick. Somebody gets into the account where your **domain name** is managed, the part after the @ in your mail. Then they can point your mail and website somewhere else. Your own real address now works for them.
+
+Think of the post office record that says where your letters go. If a stranger can change it, a good lock on your door doesn't help.
+
+Two accounts matter. The **registrar** is the company where you bought the name. The **DNS host** keeps the records that say where mail and web traffic go. DNS is the internet's address book.
+
+Guard both in these steps.
+
+1. List every domain that the firm owns, with its owner, registrar and renewal date.
+2. Keep them in company accounts, never in the private account of one person or a web designer.
+3. Use a long, unique password and a second step, a passkey where it's offered.
+4. Turn on the **registrar lock**, which blocks a move to another registrar. It helps, but it isn't perfect.
+5. Turn on automatic renewal, and check that the payment card still works.
+6. Use a contact mail address on another domain, so that warnings still reach you.
+7. Let few people change DNS records, and log every change.
+8. Raise an alarm when the name server, mail (MX), SPF, DKIM or DMARC records change.
+
+Two extra records can help. **DNSSEC** signs your DNS answers, so a checking resolver can reject false ones. It doesn't help if somebody signs in to your account and changes them properly. A **CAA** record names who may issue certificates for your domain.
+
+For illustration, Linda could keep this small table beside the payment rules.
+
+| Check, each month | Good answer |
+|---|---|
+| Who can sign in to the registrar? | Two named people, both with a second step |
+| When does each domain end? | More than 60 days away, renewal on |
+| Did any mail record change? | Only changes with a ticket |
+
+If you lose control, call the registrar at once, using a number that you saved earlier. Don't trust mail on that domain until it's back. Warn suppliers by phone, and pause payments that depend on mail.
+
+A tiny firm can do steps 1 to 6 in one morning. DNSSEC needs more care, because a wrong setting can make your domain stop working for some users.
+
+The mistake people make is to guard every mailbox and forget the account that decides where the mailboxes are.
+
 ## In plain English
 
 Two children play telephone with two tins and a thread, from one garden to the next. One afternoon, a voice comes out of the tin: "My mother says that you should bring me your red bicycle."
@@ -956,3 +991,6 @@ Two questions for your team:
 - Arup and the copied video call: https://www.cfodive.com/news/scammers-siphon-25m-engineering-firm-arup-deepfake-cfo-ai/716501/
 - Reserve Bank of India, look-up of the account name: https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=12759&Mode=0
 - India's national cybercrime portal: https://cybercrime.gov.in/
+- ICANN, protecting a domain name against hijacking: https://www.icann.org/en/blogs/details/do-you-have-a-domain-name-heres-what-you-need-to-know-26-3-2018-en
+- Azure DNS, DNSSEC overview: https://learn.microsoft.com/en-us/azure/dns/dnssec
+- RFC 8659, CAA records: https://www.rfc-editor.org/rfc/rfc8659

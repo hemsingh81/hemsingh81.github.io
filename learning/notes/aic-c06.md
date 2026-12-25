@@ -865,6 +865,49 @@ These services may fit. Names and preview states change, so check the current do
 - **Azure App Configuration** has feature flags, which can split customers into groups.
 - **tau-bench** is an open research test for agents that use tools. It's a good model for your own tasks.
 
+## What the story left out: how many people the hand-overs need
+
+The story stops before anybody asks who'll answer all the handed-over chats. A **hand-over** is only a repair if a person picks it up soon. If nobody does, the customer gives up, and your screen may count that as solved again.
+
+Think of one billing counter at a sweet shop. It's fine with five people an hour, and at festival time the queue reaches the road.
+
+Work it out in four steps.
+
+1. Count the hand-overs in the busiest hour, not the average hour.
+2. Measure how many minutes a person really spends on one, with the notes afterwards.
+3. Multiply, and divide by 60. That's the number of people who are busy at the same moment.
+4. Add spare room. If everybody is busy all the time, the queue only grows.
+
+The sum is small enough for a few lines of Python.
+
+```python
+import math
+
+def people_needed(chats_in_peak_hour, minutes_each, busy_share=0.8):
+    busy = chats_in_peak_hour * minutes_each / 60
+    return math.ceil(busy / busy_share)
+
+print(people_needed(252, 4))    # 18% handed over
+print(people_needed(322, 4))    # 23% handed over
+print(people_needed(1400, 4))   # the agent is down
+```
+
+It prints 21, 27 and 117. A chat takes a person 4 minutes, as in the story. The other inputs are for illustration: the peak hour holds a tenth of the day's chats, and people are busy 80% of the time.
+
+Now read the three numbers. A change from 18% to 23% sounds small, but it needs 6 more people at lunch. And Dabba Junction has 60 support people in total, across all shifts. The third number says that people can't replace the agent for a whole lunch hour.
+
+So agree the rules for a full queue before it's full.
+
+- Show an honest waiting time, and offer a call back.
+- Put urgent cases first, such as no food at all or a health worry.
+- Let simple, safe actions continue, and pause the risky ones.
+- Never close a waiting chat as solved.
+- Watch the oldest waiting chat, not only the average wait.
+
+For exact waiting times, call centres use a formula called **Erlang C**. [This question about queues](#perf-m07) explains it. Your first guess can use the simple sum above, and then you check it against real queues.
+
+The mistake people make is to sell the agent with "fewer people needed", and to cut the team first. Cut only after you've measured the hand-overs for several normal and busy weeks.
+
 ## In plain English
 
 Imagine a small post office with one window.

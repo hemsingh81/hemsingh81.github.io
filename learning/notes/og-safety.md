@@ -288,6 +288,37 @@ Suspended permits. The equipment can still be open, without a safety valve or is
 
 </details>
 
+## Alarms that a person can still answer
+
+A control system can raise an alarm for almost anything, and adding one costs nearly nothing. After some years, the screen flashes all day. Then the one alarm that matters looks like all the others.
+
+An everyday example: a car that beeps for an open door, a low washer bottle and failing brakes with the same sound. Soon the driver stops listening.
+
+In this industry, an **alarm** has a narrow meaning: it tells an operator that something is wrong and that a response is needed in time. If nobody has to do anything, it is an event, not an alarm. The standard IEC 62682 (and ISA-18.2 in the US) describes how to manage alarms over their whole life.
+
+The work goes in a loop:
+
+1. **Write the rules** (the alarm philosophy): what may be an alarm, and what the priorities mean.
+2. **Rationalise** each alarm: cause, result if ignored, operator's action, time to act and priority.
+3. **Measure** real life: how many per hour, which ones repeat, which stay on for days.
+4. **Fix the worst ones** first, and use management of change for every new limit.
+5. **Control shelving.** Shelving hides an alarm for a while. It needs a reason, an end time and a visible list.
+
+This table shows one row of the alarm list, with numbers for illustration.
+
+| Field | Example |
+|---|---|
+| Tag and alarm | One tag, "level high" |
+| Operator's action | The step that the plant's own procedure names |
+| Time to act | 10 minutes |
+| Priority | High |
+
+A small query often finds the problem. Say a week has 7,000 alarms and 10 tags cause 4,200 of them. That is 60%. Fixing ten things helps more than a new screen.
+
+Your software may collect and count alarms and show the worst ones. It must not change a limit, silence or shelve an alarm on its own. Don't add your warnings to the operator's alarm list without the site's alarm process.
+
+The mistake people make is to see every new idea as one more alarm. A predictive model that "warns early" often belongs in a work list for the day team.
+
 ## The data behind it
 
 A permit is a small document. The value is in its links. The right column holds what a first design often forgets.
@@ -535,4 +566,5 @@ Questions for your own team:
 - OSHA, [1910.146, confined spaces](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146): the order of the gas test
 - Center for Chemical Process Safety (AIChE), [Process safety metrics, version 3.2](https://www.aiche.org/sites/default/files/docs/pages/ccps_process_safety_metrics_-_v3.2.pdf): the four tiers of API RP 754
 - Pepperl+Fuchs, [Safety integrity level manual](https://files.pepperl-fuchs.com/webcat/navi/productInfo/doct/tdoct2144b_eng.pdf): the bands for PFD and risk reduction
+- IEC, [IEC 62682:2022, management of alarm systems for the process industries](https://webstore.iec.ch/en/publication/65543), read on 25 December 2026: scope and edition 2.0
 - The case at Lagoon, the frequencies and the targets are numbers of the story. Use the rules of your own site and country.

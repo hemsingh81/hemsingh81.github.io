@@ -258,6 +258,37 @@ There are also answers between yes and no:
 
 Tell your own team the reason too. People who worked on the first look deserve to know why it stopped.
 
+## Bid with a partner when you miss a piece
+
+Sometimes you're strong in most of a bid and weak in one part. Then you can bid **with** another firm. Often one firm is the **prime**: it signs the contract with the buyer. The other is the **subcontractor**: it works for the prime. In a **consortium**, several firms bid as one group.
+
+Think of a builder who is asked for a house with solar panels. The builder brings in a solar firm, but the family still wants one person to call.
+
+Decide it early, in this order:
+
+1. Name the missing piece: a skill, a local presence, a product or a reference.
+2. Check the RFP. Are partners allowed, and what must be named?
+3. Choose who leads and who signs.
+4. Write a short partner agreement **before** you share your ideas.
+5. Price and plan as one bid, with one person who owns the whole text.
+
+The table shows what that agreement should answer. Your contract team writes the words.
+
+| Topic | Question to settle |
+|---|---|
+| Work | Who does which part, and where do the parts meet? |
+| Money | How is the price split, and who is paid when? |
+| Fault | If the partner is late, who pays the buyer? |
+| Secrets and ideas | What may each side reuse later? |
+| Staff | May one side hire the other's people? |
+| End | What happens if we lose, or one side leaves? |
+
+For illustration, suppose NeemTree lacks field-work software for Lakeview and a partner firm has it. NeemTree leads. The partner does the work orders, about a quarter of the effort. NeemTree still answers to Lakeview for that quarter. So it checks the partner's references, people and security, as a buyer would.
+
+Don't take a partner only to look bigger. Two firms mean more meetings, two margins and one more thing that can break.
+
+The common mistake is a handshake and a slide with two logos. Nobody has agreed who fixes the join between the two parts. You find out after the signature, when it costs most.
+
 ## A worked example: two bids, one hour
 
 Rajesh's team checks the stop signs first. The retailer has none that is clear. Lakeview has one open point: customer data and people outside the country. Then they give points (numbers of the story).
@@ -380,3 +411,4 @@ Next: [Answer an RFP, step by step](#win-response). A bid that should have been 
 1. [Bid Decisions](https://www.shipleywins.com/blogs/bid-decisions), Shipley Associates.
 2. [RFP statistics and win rates](https://loopio.com/blog/rfp-statistics-win-rates), Loopio, 2026. Loopio sells RFP software.
 3. [Who created MEDDIC?](https://meddicc.com/resources/who-created-meddic), MEDDICC. Other people also claim to have invented it.
+4. [How to bid for government contracts as a consortium](https://www.gov.uk/guidance/how-to-bid-for-government-contracts-as-a-consortium), GOV.UK. UK public buying; other buyers have other rules.
