@@ -422,6 +422,24 @@ In the replay, nobody needs to be cleverer. The replay only needs the proof to a
 >
 > </details>
 
+### Capture the evidence before you restart
+
+A restart often ends the symptom. It also wipes the memory, connections and queues that could explain it. Then the same incident returns.
+
+Suppose PulsePay's cache node sits at full CPU. A restart drops every connection and gives a few calm minutes. Nobody learns that one very popular key caused it.
+
+Before restarting, spend a few agreed minutes collecting:
+
+- a memory dump or thread dump, if the process is stuck
+- connection counts, queue lengths and the busiest keys or queries
+- recent changes and the exact times of symptoms
+
+Put the steps in a script or runbook, so a tired person can run them in one go. Set a time limit, such as three minutes. If users are being badly harmed and capture would delay the fix, restart anyway. If you have several copies, take one out of traffic, keep it for study and restart the others.
+
+Treat dumps as sensitive, because they can hold card data or passwords. Store them with limited access.
+
+You know it works when the next review has facts, not guesses. Also treat repeated restarts for the same symptom as one open problem with an owner.
+
 ### War-room etiquette
 
 The war room is the incident channel and, for SEV1 and SEV2, also a voice call. Its rules protect the attention of the people who are fixing the problem.
@@ -668,6 +686,20 @@ Pankaj spent two minutes reading the Scribe's notes before accepting. This is ch
 > The new IC does not know whether to wait, continue or undo it. Kiran should keep the IC role until the failback is checked. Or she should list it as "in flight, owned by Amit, verify by 20:10", so that Pankaj's first decision is clear.
 >
 > </details>
+
+### Regulatory incident reports and legal privilege
+
+A serious outage at a financial firm may need reports to a regulator. That work has its own clock, readers and owner. Don't leave it to the engineer fixing the fault.
+
+In the EU, DORA is a law on digital resilience for financial firms. A major incident needs an initial report within 4 hours of being classed as major. It must normally also arrive within 24 hours of the firm noticing. If the incident is classed as major later than that, only the 4 hours apply. An intermediate report follows within 72 hours of the initial one. A final report is due within a month of the latest intermediate report. Weekend rules vary, so confirm them with compliance.
+
+So the incident plan needs a named compliance contact, a classification check early on, and a timeline of facts with times.
+
+**Legal privilege** can keep some legal advice and related papers private. It depends on the country and the case, so ask the legal team how to work. Writing "privileged" on a file doesn't make it so.
+
+Keep three documents apart: the factual timeline, the regulator's reports, and the legal team's advice. Keep the blameless review about how the system allowed the fault, and write facts without guesses about blame.
+
+Run a drill on a weekend. Check that someone can classify and draft a first report in time.
 
 ### On-call health: the pager is a load-bearing human
 
@@ -1746,3 +1778,4 @@ Automation that the IC approves, for now. It changes customer traffic, could mov
 - Microsoft Tech Community: [Announcing general availability for the Azure SRE Agent](https://techcommunity.microsoft.com/blog/appsonazureblog/announcing-general-availability-for-the-azure-sre-agent/4500682) (March 2026)
 - Visa Europe: letter to the House of Commons Treasury Committee on the 1 June 2018 card payments disruption (published by the Committee, June 2018)
 - Google SRE book: [The evolving SRE engagement model](https://sre.google/sre-book/evolving-sre-engagement-model/)
+- EUR-Lex: [Commission Delegated Regulation (EU) 2025/301, DORA incident report time limits](https://eur-lex.europa.eu/eli/reg_del/2025/301/oj)

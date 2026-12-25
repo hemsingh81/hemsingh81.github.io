@@ -387,6 +387,25 @@ Notice that row C is slower than row B. `checkout-api` stopped waiting at 2 seco
 - **Late rows.** The delay before data arrives is different for each service. So the last few minutes of a trace can be missing when you first query it. Run the query again before you decide a span "never happened".
 - **Joining the wrong IDs.** The caller's dependency `Id` matches the called service's request `ParentId`, not its `Id`. Use `on $left.Id == $right.ParentId` when the column names are different.
 
+### Event time and arrival time in log timelines
+
+A log row has at least two useful times. `TimeGenerated` usually says when the event happened, according to its source. `ingestion_time()` says when the row became available to query.
+
+The gap between them can be seconds or many minutes, for example when one node's agent falls behind. So during an incident, the earliest error you can see may not be the first error. A timeline built too soon can put a release before or after the wrong event.
+
+This query shows the delay for each computer. The table name suits container logs, so change it for yours.
+
+```kusto
+ContainerLogV2
+| where TimeGenerated > ago(1h)
+| extend Delay = ingestion_time() - TimeGenerated
+| summarize p95 = percentile(Delay, 95), LastRow = max(TimeGenerated) by Computer
+```
+
+Before you state a start time, check that all sources have caught up. Say "earliest seen so far" until they have. Remember that source clocks can be wrong, and some sources set `TimeGenerated` only on arrival.
+
+Alert on large delays and on machines that go quiet. Run the same timeline query again in the review, and see whether the start moved. If it did, note which source was slow, and why. That tells you where to add a delay alert before the next incident.
+
 ### Sampling, `ItemCount` and why `count()` lies
 
 PulsePay samples traces (keeps only some of them) to save money; that is the cost decision in [Chapter 2](#sre-otel). When the SDK or Collector keeps one request in ten, the kept row has **`ItemCount = 10`**. This means "I represent ten real requests".

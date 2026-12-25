@@ -856,6 +856,24 @@ Use peer-to-peer for calls, live sharing between a few people, and places where 
 
 The common mistake is to think that no server in the middle means safe. WebRTC encrypts the connection. But you must still check **who** is on the other side, in signalling. And the other device can learn your network address, unless you force all traffic through the relay.
 
+## What the story left out: new records and honest ticks offline
+
+The story is about two guards who change one plot. Two other questions come up in every offline app. Who names a new record? And when may the phone say "sent"?
+
+**Let the phone make the id.** Suppose a guard records a new tree with three photos, far from any signal. The server can't hand out a number. So the phone creates a **UUID**, a long random value that two phones will practically never share. The photos point to it at once. Later the server keeps the same id. If the answer gets lost and the phone sends the tree again, the server sees the id and stores it only once. If people need a short number, the server can add one later, as a second field. Send large photos on their own, and let the record say how many to expect. An id from a phone is not a permission, so the server still checks who sent it.
+
+**Confirm each item, not the whole call.** A green tick often means only "my list is empty". That is not the same as "the office has it". The phone may remove an item when it sends it, before any answer. Or it sends ten items, the server saves nine, and still answers "success". So the server replies with the ids it really saved, and why it refused the others. Only confirmed ids leave the phone's outbox. Save a record and its outbox line in one local transaction, so a closed app can't keep one without the other.
+
+This table shows one reply to a batch, for illustration.
+
+| Item | Server says | Phone does |
+|---|---|---|
+| Tree A | saved | removes it from the outbox |
+| Tree B | saved before | removes it from the outbox |
+| Tree C | refused: unknown plot | keeps it, and shows the reason |
+
+To test it, cut the connection after the server saves and before the reply arrives. Then compare counts from both sides for each phone.
+
 ## In plain English
 
 Two sisters plan a wedding dinner, and each has a notebook.

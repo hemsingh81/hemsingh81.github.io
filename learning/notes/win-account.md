@@ -254,6 +254,25 @@ This is general knowledge, not legal advice. Your legal team knows the contract.
 
 </details>
 
+## What public cases teach about growing an account
+
+A large account can grow for a long time while something important goes unchecked. Extra work is added piece by piece, each piece looks sensible, and nobody compares it with the market. Public audit reports show where that leads.
+
+A well-known one is Aspire, a large IT contract of the UK tax office. The National Audit Office reported on it in 2014. It described a service that worked, but a contract that had grown far beyond the first expected spend. No big part of it had been tested against the market. The lesson isn't that growth is bad. It's that good delivery doesn't prove a fair price.
+
+**Turn the lesson into habits.** Don't quote a case only as a story. Say what you'd do differently.
+
+| Risk seen in cases like this | A habit for your account |
+|---|---|
+| New work arrives without any test of price | Offer a yearly price and value review |
+| Only the supplier understands the system | Keep documents open and current, and train the client's people |
+| Leaving becomes very hard | Agree an exit plan early, and update it |
+| Nobody sees the total growth | Show the whole spend against the first plan in the quarterly review |
+
+Some of these may cost you work. They also give the client a reason to stay that isn't "we can't leave".
+
+When you use a public case, open the original report, give its date and stick to what it says. Don't add motives or blame. To see that your habits work, check whether the client can name the value of each added piece. If they can't, talk about that before you propose anything new.
+
 ## A worked example: the second review
 
 Three months later the team meets John again. This time Sarah from compliance is there too, because John invited her. Before the meeting, Arjun and Sandeep write the account plan.
@@ -385,4 +404,5 @@ It keeps the language fair and the content true. Such documents can be sent to t
 ## Sources
 
 - UK government, [Bribery Act 2010 guidance](https://www.gov.uk/government/publications/bribery-act-2010-guidance), and a short explanation by [ICAEW](https://www.icaew.com/technical/trust-and-ethics/economic-crime/bribery-and-corruption/bribery-act-2010) on reasonable hospitality.
+- National Audit Office, [Managing and replacing the Aspire contract](https://www.nao.org.uk/reports/managing-replacing-aspire-contract/) (2014).
 - The health check, the plan, the grid and the review agenda are working practice, not a published standard. All Harbor & Pine numbers are invented.

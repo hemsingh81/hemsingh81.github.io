@@ -795,6 +795,23 @@ Your own RUM (real user monitoring), cut from the release date, answers sooner. 
 
 </details>
 
+### Field data misses visitors who leave early
+
+**Real-user monitoring** is a script in your page that reports how fast real visits were. It can only report visits where it managed to run and send. A visitor who gives up on a slow page may leave no record at all.
+
+So the figures describe the patient visitors. This is called survivorship bias: you count only those who stayed. Your slowest visits are the ones most likely to be missing, and the report looks better than the truth.
+
+For example, say QuickCart's server logs show 1,000 page requests, but only 800 visits send a measurement. These numbers are for illustration. The missing 200 are not random, and you should not treat them as normal visits.
+
+Close the gap like this:
+
+1. Start measuring early. A small inline snippet in the head can note the start before the main bundle loads.
+2. Send data as it arrives, not only at the end.
+3. Send the rest when the page becomes hidden. Use `visibilitychange` with `navigator.sendBeacon`, because end events such as `unload` are not reliable, especially on mobile.
+4. Record an "abandoned before loaded" event, with how long the visitor waited.
+
+To check the result, compare page requests in the server or CDN logs with measurements received. Track that share by device and network. Remove bots first, or the gap looks bigger than it is. Read your percentiles together with this share. A better p75 with more missing visits may not be better at all.
+
 ### Radha's before and after
 
 Six weeks later, Radha's phone shows a different shop. The numbers are illustrative but normal. They come from p75 real user data for cheap Android phones on mobile networks:

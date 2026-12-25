@@ -662,6 +662,22 @@ Problems that surprise teams:
 - **Very large transactions.** Changes are sent at commit. So a points recalculation that updates 3 million rows arrives in one large block when it commits, not slowly. Plan reader capacity for the biggest batch job, not an average minute.
 - **`REPLICA IDENTITY FULL` creates more WAL.** Every update and delete logs the whole old row. On `points_ledger` it is a temporary fix: add the primary key and go back to the default.
 
+### A publication changes your writes and picks up newcomers
+
+A publication looks like a passive list of tables, but it also affects the application that writes to them.
+
+**Replica identity.** For an update or delete, the reader must know which row changed. PostgreSQL uses the primary key for this. A table with no primary key and no other identity can still take inserts. But once it is in a publication that sends updates and deletes, those statements **fail on the source database**. The application gets the error, not the pipeline. So before you publish, list the tables without a primary key. Add a key, or point to a suitable unique index with `REPLICA IDENTITY USING INDEX`. `FULL` works as a temporary fix, with more WAL. After the change, run a test update and delete on each table, and watch the database log.
+
+**Name the tables and columns.** `FOR ALL TABLES` also takes every table created later. A table published without a column list also sends every column added later. So a developer's harmless migration can send private data into Event Hubs, where you can't delete single events. Debezium can create a publication for all tables by default, so create it yourself:
+
+```sql
+CREATE PUBLICATION omni_loyalty_pub FOR TABLE
+  loyalty.members (member_id, tier, home_store),
+  loyalty.points_ledger;
+```
+
+A column list needs PostgreSQL 15 or later, and it must include the identity columns if updates are sent. The price is that a new column arrives only after somebody adds it. That is the point: a person decides. Check `pg_publication` and `pg_publication_tables` in your pipeline tests, and fail the test when the list differs from the approved one.
+
 ### The slot that filled the disk
 
 Here is the danger that Suresh fears most. A replication slot **guarantees** that WAL is kept until its reader confirms it. That makes it reliable. It also makes it dangerous: **if the reader stops, the WAL keeps growing.**
@@ -793,6 +809,25 @@ To keep it simple, number the events 1, 2, 3. Debezium has sent events up to num
 
 - **Event size.** Event Hubs limits the size of one event, depending on the tier. A row with a large JSON column can be too big and stop the connector. Check the current limit, and remove or shorten very large columns.
 - **Event Hubs retention.** Events expire after the hub's retention period, whether or not anyone read them. If the bronze stream is down longer than that, the events are gone, and the slot has already moved on. The only recovery is a new full copy.
+
+### Excluding and masking sensitive columns at capture
+
+Change capture copies **every column** unless you say otherwise. Each copy then lives on: in change tables, in Event Hubs, in captured files, in bronze and in old Delta versions. Removing a value from all those places later is slow and hard to prove. It is far easier never to copy it.
+
+So decide column by column before you switch capture on. Ask who downstream needs the value. If nobody does, leave it out as close to the source as you can:
+
+| Where | How | Effect |
+|---|---|---|
+| SQL Server CDC | `@captured_column_list` in `sys.sp_cdc_enable_table` | Column never enters the change table |
+| PostgreSQL | Column list in the publication | Column is never sent |
+| Debezium | `column.exclude.list` or `column.include.list` | Column never reaches Event Hubs |
+| Debezium | `column.mask.hash` settings | A hash is sent instead of the value |
+
+Suppose OmniRetail's loyalty table holds a date of birth that no report uses. It goes on no list at all. An email address that is needed only to match records can be hashed. A hash is not anonymous, because someone can guess values and compare, so protect it like personal data.
+
+Changing the list of an existing SQL Server capture means creating a new capture instance. Plan the switch, so no changes are lost.
+
+**How to see that it works.** Insert a test row with an easy-to-find fake value. Then search the change table, the events and bronze for it. Repeat this after every schema change, and alert when a new source column has no decision.
 
 ### Fabric mirroring: zero-ETL replication
 
@@ -962,6 +997,18 @@ Port 443, outgoing only, to the Data Factory service addresses and the lake's st
 In Fabric, the matching tool is the **on-premises data gateway** (Windows only, no container support, up to 10 nodes in a cluster). Fabric pipelines, Copy jobs, Dataflow Gen2 and mirroring of on-premises SQL Server use it.
 
 If OmniRetail moves this work to Fabric Data Factory later, a gateway on the same two machines replaces the SHIR.
+
+### On-premises data gateway clusters: sizing and patching
+
+The **on-premises data gateway** is a Windows program that lets cloud services, such as Fabric, reach data inside your network. It plays a similar part to the self-hosted IR, but its rules differ. Don't assume that your self-hosted IR design carries over.
+
+One gateway on one machine is a single point of failure. So you install several as a **cluster**, one standard gateway per machine, up to 10 members. The gateway can't run in Windows containers, on Server Core or on a domain controller. That means real virtual machines, with patching and monitoring that you own. Microsoft recommends at least 8 cores and 8 GB of memory per machine to start.
+
+**Size for the busiest hour with one machine missing.** A cluster is a fixed set of machines, so it doesn't grow by itself at night. Suppose OmniRetail's load needs two busy machines (for illustration). Then run three, so you can patch one without missing the window. By default, all requests go to the primary member. Turn on the setting that spreads requests across all active members. Even then, the quietest machine may not get the next one.
+
+**Updates are your job.** The gateway doesn't update itself, and only recent monthly releases are supported. Update one member at a time: take it out of use, update, test, and return it. Patch Windows on a different night for each member. Keep the recovery key somewhere safe, because you need it to restore or move a gateway.
+
+**How to see that it works.** Watch processor, memory and failed queries on every member, not only the average. Once in a while, switch one member off during a test load and check that the run still finishes.
 
 ### Managed VNet IR and private endpoints
 
@@ -1957,3 +2004,4 @@ A self-hosted integration runtime on at least two servers inside the network (in
 - Microsoft Learn: [Snapshot isolation in SQL Server](https://learn.microsoft.com/dotnet/framework/data/adonet/sql/snapshot-isolation-in-sql-server)
 - Microsoft Learn: [Lakeflow Connect](https://learn.microsoft.com/azure/databricks/ingestion/lakeflow-connect/) and [Databricks release notes, 2026](https://learn.microsoft.com/azure/databricks/release-notes/product/2026/may)
 - Bitol: [Open Data Contract Standard](https://github.com/bitol-io/open-data-contract-standard), for the source-change agreements Chapter 8 formalises
+- Microsoft Learn: [On-premises data gateway clusters](https://learn.microsoft.com/data-integration/gateway/service-gateway-high-availability-clusters)

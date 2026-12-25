@@ -1198,6 +1198,23 @@ All three are cheap and make a big difference. Default-deny needs flow logs and 
 
 </details>
 
+### Node agents and hardening scripts on AKS Automatic
+
+AKS Automatic is a mode where Azure runs more of the cluster for you and applies safety rules by default. Some older habits no longer work there. It's better to learn that in design than during the move.
+
+The first habit is a privileged agent on every node. A security or monitoring tool often runs as a DaemonSet (one pod on each node) with full access to the host. Automatic enforces the baseline Pod Security Standards. These refuse privileged pods, host networking, host process access and host paths. The pod is rejected when it is created.
+
+The second habit is changing nodes by hand. Hardening scripts, VM extensions and SSH assume servers that you own and that live a long time. On Automatic, the node resource group is locked, and nodes are replaced with new images. A change made by hand would not last, even if it were allowed.
+
+What you do:
+
+- List every agent and script that touches a node, and say what each one protects against.
+- Ask the vendor for a version that the platform supports, or use a built-in service such as Defender for Containers.
+- Express hardening as policy and supported node settings, not as scripts.
+- If a tool you must have needs host access, you can exclude its namespace from these rules. That removes their protection there. If that isn't acceptable or enough, choose AKS Standard, where you control the rules and carry the work.
+
+A short trial settles it. Deploy each agent into a test Automatic cluster and read the admission errors. Then run a safe detection test and check that the alert arrives.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Most of these controls are the minimum for production. A few can cause trouble if you push them too far.
@@ -1901,3 +1918,4 @@ Azure Policy at the management group. PSA does not look at where images come fro
 - Gatekeeper. https://open-policy-agent.github.io/gatekeeper/
 - AKS engineering blog. https://blog.aks.azure.com/
 - Kubernetes: Validating admission policy. https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+- AKS: Deployment Safeguards and namespace exclusions. https://learn.microsoft.com/azure/aks/deployment-safeguards

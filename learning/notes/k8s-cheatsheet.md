@@ -594,6 +594,32 @@ CloudCart's month 1 incident was the first kind:
 
 A tainted `system` pool and requests on every container made it impossible to happen again ([Chapter 2](#k8s-control-plane)).
 
+## When a node shows NotReady
+
+A node is NotReady when the control plane stops getting healthy reports from its kubelet (the agent on the node). It can mean a sick agent, a full resource, a broken network path or a failed VM. After a short wait the node is tainted (marked as unfit). Pods are then evicted, by default about 300 seconds later. StatefulSet pods can stay stuck until the old node is confirmed gone, to avoid two copies writing data.
+
+Use this order in the first 15 minutes:
+
+1. Count the affected nodes. One suggests the node itself. Many suggest the network, the API server path or your latest change.
+2. Read the conditions and events, before anything is deleted.
+3. Cordon the node, so nothing new lands there.
+4. Check that other nodes have room for the pods.
+5. Drain it, or let AKS repair or reimage it.
+
+These commands cover the first look:
+
+```bash
+kubectl get nodes -o wide
+kubectl describe node <node>
+kubectl get events -A --field-selector involvedObject.kind=Node
+kubectl get pods -A -o wide --field-selector spec.nodeName=<node>
+kubectl cordon <node>
+```
+
+In the description, look for memory, disk or process ID pressure, and for the time of the last heartbeat. A common cause is a pod with no memory limit that uses up the node. Then even the container runtime can be killed.
+
+Don't delete stuck stateful pods by force until you're sure the node has stopped. Afterwards, set memory requests and limits, keep spare room for one lost node, and alert on NotReady.
+
 ## Probe rules
 
 A **probe** is a health check. There are three probes, and each asks a different question. Mixing them up caused CloudCart's month 2 storm of `CrashLoopBackOff` restarts.

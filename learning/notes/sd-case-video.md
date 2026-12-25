@@ -1387,6 +1387,14 @@ Each viewer's delay is different, because of rendition, buffer and network: from
 
 </details>
 
+### Transcode by audience size and cache near viewers
+
+**Transcode just in time.** Transcoding means making extra copies of a video at different quality levels. If you make the full set for every stream, you pay for copies that nobody watches, because most streams have very few viewers. So match the work to the audience. A small stream can be passed through as the creator sent it, plus perhaps one low quality for weak phones. When viewers grow past a threshold, start the other qualities. Pass-through still needs packaging into HLS or CMAF, which is cheap CPU work. It only works if every player can play the source: a common codec, a sensible bitrate and regular keyframes (full pictures). Check this at upload and transcode the streams that fail. Track GPU hours per viewer hour, and startup errors for small streams.
+
+**Cache inside the office.** Imagine 80 staff in one office watching a live town hall at 2 Mbps each (for illustration). That is 160 Mbps on one 100 Mbps link. The same bytes cross the link 80 times. When the link is full, the router's queue grows, and small urgent messages such as card payments time out first.
+
+First protect the urgent traffic with priority rules (quality of service) on the branch router. Then stop the repeats: a cache at the office fetches each video segment once and serves everyone, or a peer-to-peer player lets devices share segments. For a planned event, lower the top quality too, but don't rely on that alone. Test with a rehearsal, and watch link use and dropped packets per office.
+
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
 A bottleneck is the part that limits the whole system.

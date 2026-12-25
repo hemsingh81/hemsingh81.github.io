@@ -987,6 +987,26 @@ A nightly reconciliation job does this for every Drop, and the results appear on
 
 - **The settlement report arrives the next day.** Run a first check at 18:30 against the provider's API, and a final check when the report arrives.
 - **Partial captures or currency rounding** can make amounts differ by very small sums. Match on reservation ID first. For example, `r_9c1` is still Raju's order, even if the two amounts differ by a tiny sum. Then compare amounts with a stated allowed difference.
+### Safety stock and holds that expire by themselves
+
+**Keep a safety stock.** A stock number for a physical place is always a little wrong. Somebody may be holding the item, one may be lost, or a return may not be booked yet. The Drop's 10,000 rows are exact because only the system takes stock. A creator's pop-up shop that sells both at a counter and online isn't like that. So don't offer the last one or two units of a shop online. Treat an online order for a shop as a request: staff find the item and confirm within a set time, or the order moves to another place. Show stock per place, because three units in total may be one in each of three cities. The price is a few lost sales. Measure cancelled orders per shop and set each reserve from that.
+
+**Let time free a hold.** If a slot becomes free only when a background job runs, a stopped job blocks the stock. Instead, define free by the data itself: the slot is `Free`, or it is `Reserved` and its time is over. Check this in the same statement that claims it.
+
+This claim takes one slot, whether it was never held or its hold has ended.
+
+```sql
+UPDATE TOP (1) dbo.DropSlots WITH (ROWLOCK, READPAST)
+SET Status = 'Reserved', UserId = @user,
+    ReservationId = @reservation,
+    ExpiresAt = DATEADD(MINUTE, 10, SYSUTCDATETIME())
+WHERE DropId = @drop
+  AND (Status = 'Free'
+       OR (Status = 'Reserved' AND ExpiresAt < SYSUTCDATETIME()));
+```
+
+One changed row means success. Zero rows means nothing is left. Use the database's clock, because web servers can differ. Slots marked `PaymentUnknown` stay out, since money may have moved. The expiry job can stay to tidy rows and to clear an old `UserId`. To test it, stop the job and check that ended holds still sell.
+
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
 "What breaks first?" asks Meera.

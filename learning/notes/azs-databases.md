@@ -1759,6 +1759,33 @@ Every learner was signed out once, which the team had agreed to accept. The heal
 
 > 🔗 **Deep dive:** for cache-aside, clearing the cache and the risk of showing wrong data, see [Caching: the cheapest speed-up, and the easiest way to show wrong data](#services-data/h-caching-the-cheapest-speed-up-and-the-easiest-way-to-show-wrong-data). Also see [Code: caching with Azure Managed Redis](#services-data/h-code-caching-with-azure-managed-redis). For Redis where consistency really matters, see [Azure Managed Redis for buying power, with care for consistency](#fin-risk-settlement/h-5-azure-managed-redis-for-buying-power-with-care-for-consistency). For the cost side of semantic caching, see [Semantic caching: answering the same question once](#llmops-finops/h-semantic-caching-answering-the-same-question-once). For its risks in RAG (answering from your documents), see [Semantic caching: reusing answers, carefully](#rag-multimodal-latency/h-semantic-caching-reusing-answers-carefully). APIM's AI gateway is set up in [Chapter 5](#azs-integration).
 
+### Elastic pools only work when peaks don't overlap
+
+An elastic pool is a group of databases that share one amount of compute. It saves money when some databases are busy while others are quiet. Then you pay for the combined peak, which is much smaller than all the single peaks added up.
+
+It goes wrong in two ways. First, many databases are busy on the same days, such as payroll week or month end. The combined peak is then almost the sum of all peaks. You buy a large pool that sits idle for most of the month. Second, one large tenant (customer) runs heavy reports and takes most of the pool. The others wait for CPU, and their queries time out.
+
+The per-database maximum limits how much one database can take. The setting applies to every database in the pool, not to one of them. So a low value protects the others but also slows the big one.
+
+What you do:
+
+1. Chart each database's load by hour over a whole month, before you group them.
+2. Put databases with different busy times in the same pool.
+3. Move a very heavy tenant to its own database or its own pool.
+4. Set the per-database maximum below the pool size.
+
+This short example shows the idea, with numbers for illustration. Ten databases each peak at 4 vCores. If they peak at different times, a pool of 8 vCores may be enough. If all peak together, they need close to 40.
+
+To see that it works, watch the pool's CPU and worker use beside each database's share. During the busy days, the pool should stay under its limit and small tenants should keep their normal response times.
+
+### Failures that arrive late: CPU credits and tokens
+
+Some database faults don't show in a short test. They appear only after the system has run for a while.
+
+**Burstable servers run on credits.** A Burstable size guarantees only a share of its processor, called the baseline. Below that share you save CPU credits. Above it you spend them. A short busy period is fine. A long job, such as a month-end run, empties the store. Then the server drops to its baseline and every query waits. CPU may look flat and modest while response time rises sharply. Chart the remaining credits beside response time, and alert well before zero. Use General Purpose for production and for long, heavy work. A connection pooler doesn't add CPU.
+
+**A sign-in token expires.** With Microsoft Entra authentication, your app sends a short-lived access token in place of a password. The database checks it when a connection opens. An open session carries on, but each new connection needs a valid token. So a batch that reads one token at start works for a while, then fails when its pool opens a new connection. Don't put a token into a fixed connection string. Give the driver a function that returns a fresh token, and cache it until shortly before it expires. In .NET with PostgreSQL, the data source builder has a password provider for this. Test with a run that lasts longer than the token's life, and never log the token.
+
 ## Decision matrix for this chapter
 
 Read the "Runner-up" column too. When a colleague disagrees with your choice, their answer is often there.

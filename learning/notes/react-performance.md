@@ -569,6 +569,33 @@ Nothing was memoised. React was simply not asked to do the work.
 
 See also [Ch 3 · Where state lives: colocate, lift, one source of truth](#react-state/h-9-where-state-lives-colocate-lift-one-source-of-truth).
 
+### The event loop: why the screen freezes during a calculation
+
+The **main thread** is the single worker that runs your JavaScript, handles taps and lets the browser draw. The **event loop** is the queue system that gives it one task at a time. The browser can't draw in the middle of a running task.
+
+So this code never shows its message on PulseBoard:
+
+```js
+status.textContent = 'Working...';
+buildReport();            // takes 2 seconds
+status.textContent = 'Done';
+```
+
+The page's content changes at once, but the next paint must wait. By then, the text already says "Done". Waiting on a promise that is already resolved does not help, because that continuation runs before the browser draws.
+
+You have three fixes. Split the work into small chunks and give the thread back between them, for example with `setTimeout`. Move heavy calculation to a Web Worker, which has its own thread. Or ask whether the server can send the result ready-made.
+
+```js
+async function inChunks(items, handle) {
+  for (let i = 0; i < items.length; i += 500) {
+    items.slice(i, i + 500).forEach(handle);
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+}
+```
+
+Chunking adds a little total time, and the data may change between chunks. To check it, record a trace in the browser's Performance panel. One long block should become many short tasks, with paints and clicks between them.
+
 ### 6. Concurrent rendering: urgent work and work that can wait
 
 **In plain English:** React can do a large render that is not urgent in small pieces. Between pieces it answers taps and key presses. It can also throw away work that is no longer needed.
@@ -815,6 +842,31 @@ So do not split very small components.
 
 - **`React.lazy` remembers a failed load.** After its import fails, that lazy component keeps giving the same error. The production `lazyWithPreload` lets `preload()` try again, but full recovery usually needs a page reload (the error screen in [Ch 9's](#react-routing) code offers one).
 - **A lazy component that waits during navigation** replaces the current page with the nearest fallback. This does not happen if the navigation runs in a transition. Many routers do that for you, but check yours.
+
+### App start-up: do less before the first screen
+
+Everything your app does before the first useful screen delays that screen. Start-up code often collects extra work: analytics, chat, maps, error tools and settings from a server. Each looks small, but they can run one after another on the main thread.
+
+Sort each task by one question: can the user see and use the first screen without it?
+
+- **Needed now:** for example, sign-in state and the code for the current page.
+- **Soon after:** error reporting may be needed early, but analytics can often wait until after the first paint.
+- **On first use:** load the chart or chat library when someone opens it.
+
+Don't make the screen wait for remote settings. Start with safe defaults or the last saved values, then update in the background.
+
+In PulseBoard, the support chat can load on the first click:
+
+```js
+async function openChat() {
+  const { startChat } = await import('./chat');
+  startChat();
+}
+```
+
+Deferring has a cost: the first click on chat is slower, and events before analytics starts can be lost. Queue them if they matter. Starting everything right after the first paint can also freeze the first taps, so spread the work out.
+
+Measure the time until the main content is usable, on a slow phone and network. Compare before and after, and look at the slow end, not only the average. Add a budget so a new library can't quietly undo the gain.
 
 ### 9. `<Activity>`: hide without forgetting
 

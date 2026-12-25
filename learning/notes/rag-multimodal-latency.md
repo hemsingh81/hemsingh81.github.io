@@ -687,6 +687,23 @@ At least two, because the two groups have different ACL fingerprints for that in
 
 > **Aha!** There are cheaper, safer caches below the answer cache. A **query-embedding cache** stores the vector for the same text: no risk at all. A **retrieval cache** returns the same chunk IDs for the same query, tenant, ACL fingerprint and corpus version. It still runs the model, so it is safe for personal answers. And it saves the search call.
 
+### When one tenant's writes empty a shared cache
+
+A **noisy neighbour** is one customer whose load hurts the others who share a resource. In a shared cache, all tenants use the same memory. When it fills, the eviction policy removes keys to make room.
+
+With LRU (least recently used), the newest writes look the most valuable. So if one tenant loads a huge archive, and DocuMind caches every result, those new entries push out other tenants' answers. Their hit ratio falls, more requests reach search and the model, and latency and cost rise for people who did nothing.
+
+The maths is sharp. A hit ratio that drops from 90% to 70% triples the misses, from 10% to 30% of requests. These numbers are for illustration.
+
+Protect the neighbours:
+
+- **Don't cache during bulk work.** Fill the cache when a real user asks, not when a job imports.
+- **Set an expiry** so unused entries leave on their own.
+- **Limit each tenant** in your code: count its cached bytes or write rate, and stop writing above the limit. Redis won't divide memory between tenants for you.
+- **Separate the heavy tenant** or the heavy workload onto its own cache.
+
+Watch evicted keys, memory use and hit ratio for each tenant, not only the total. Then replay a large import in a test and confirm that another tenant's hit ratio stays steady.
+
 ### Model routing and cascading
 
 **In plain English:** send easy questions to a small, fast, cheap model and hard ones to a big model. You can decide before (routing). Or you can try the small one first and move up when its answer fails a check (cascading).

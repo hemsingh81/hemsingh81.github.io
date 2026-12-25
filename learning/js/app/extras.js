@@ -31,7 +31,7 @@ let filmNext = "";                                   // a film card on the home 
 // Mock interviews and labs (practice.js) are loaded when a page needs them
 let practiceP = null;
 export const practice = () => practiceP || (practiceP = (async () => {
-  window.LabPracticeKit = { seeIt: (...a) => import("lab/see-it").then((m) => m.seeIt(...a)).catch(() => {}), esc, icon, store, detail, bySlug, V, logDay, comeBack };
+  window.LabPracticeKit = { seeIt: (...a) => import("lab/see-it").then((m) => m.seeIt(...a)).catch(() => {}), learnFirst: async (id, n) => { const m = await import("lab/learn-first"), t = await m.teachOf(id); return t ? m.firstLine((t.q || {})[n]) : ""; }, esc, icon, store, detail, bySlug, V, logDay, comeBack };
   await script("js/extra/practice.js"); return window.LabPractice;
 })().catch((e) => { practiceP = null; throw e; }));
 document.addEventListener("click", (e) => { const a = e.target.closest(".film-card"); if (a) filmNext = a.dataset.film; });

@@ -672,6 +672,28 @@ mindmap
 
 *The jump from 8 to 10 spans two releases. Read both sets of release notes, not just the last one.*
 
+### Moving an old ASP.NET site page by page
+
+You can move a classic ASP.NET site to ASP.NET Core a few pages at a time. A proxy, often YARP, sits in front. It sends moved pages to the new app and everything else to the old one. Users see one address, but there are two programs.
+
+That causes two surprises. The first is login. The old and new apps protect their sign-in cookies in different ways, so the new app may not read the old cookie. The second is session. Data such as a half-filled booking form often lives in the old app's memory, which the new app can't see.
+
+You have two broad choices. The quick one is Microsoft's System.Web adapters. The new app can ask the old one who the user is and what's in the session. It works soon, but it adds a call, and the old app must stay up. The clean one is to move shared things out. Both apps use the same sign-in service, so the user doesn't type a password twice. Shared data goes to a store that both can read, such as a database or a distributed cache.
+
+A team can use the quick way for a few weeks while it builds the clean one. Choose the first pages with care. A public help page or a tracking page needs no login and no session, so it proves the proxy and pipeline safely.
+
+Before each move, test the whole journey across both apps: sign in on an old page, continue on a new one, and go back.
+
+### Value types, records and nullable warnings explained
+
+Three C# basics cause many upgrade surprises and many interview questions.
+
+**Value types and reference types.** A value type variable holds the data itself. `int`, `DateTime`, `enum` and `struct` are value types, so assigning one copies it. A reference type variable holds the address of an object. `class`, arrays and `string` are reference types, so two variables can point to one object. Change it through one, and the other sees the change. "Value types live on the stack" is only half true. A struct inside a class or an array lives on the heap. So does a boxed one, which means a value wrapped in an object.
+
+**Records and classes.** A record is for data that's defined by its values. The compiler writes the equality code, `GetHashCode` and a readable `ToString` for you. A `with` expression makes a changed copy. A `record` is a reference type, and a `record struct` is a value type. Two tracking responses with the same values are the same response, so use a record. Two shipments with the same values are still two shipments, so use a class. A `record` with a list inside compares the list by reference, not by its items. Also, `ToString` prints every property, so keep secrets out of logs.
+
+**Nullable reference types.** With nullable enabled, `string` means "should not be null" and `string?` means "may be null". The compiler warns you when you might break that. Nothing checks it while the app runs. JSON, a database or an old library can still give you a null. So check data where it enters, with validation or `required` members. In an old code base, switch it on one project or file at a time. When a project is clean, make nullable warnings errors in the build. Don't silence them with `!` unless you can say why.
+
 ## Boundaries, trade-offs and anti-patterns
 
 An upgrade can change how working code behaves. This section covers the breaking changes, the timing, and the limits.

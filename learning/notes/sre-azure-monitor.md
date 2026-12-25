@@ -383,6 +383,26 @@ The volume comes from dependencies and log lines, not from requests. This matche
 - **Two Application Insights resources, one workspace.** Both write to the same `App*` tables, and `_ResourceId` tells them apart. A query in the workspace sees both. A query in one resource sees only its own.
 - **Local authentication.** Turn off sending with only an instrumentation key, and use Entra ID sign-in where your SDK supports it (check the current docs). Then a leaked connection string cannot be used to flood your tables.
 
+### Telemetry across regions and data residency zones
+
+Data residency means rules about where data may be stored. Logs and traces can hold personal data, so they're covered too. Where you store telemetry and where you look at it are two separate choices.
+
+Suppose PulsePay runs in a UK zone and an EU zone, each with a backup region. Keep each zone's raw logs, traces and metrics in workspaces inside that zone. Don't copy everything into one central workspace.
+
+```mermaid
+flowchart LR
+  UK["UK apps"] --> UKW["UK workspaces"]
+  EU["EU apps"] --> EUW["EU workspaces"]
+  UKW --> G["Shared dashboards"]
+  EUW --> G
+```
+
+The drawing shows that data stays in its zone, and only queries bring views together. Remember that query results also leave the zone when someone views them. Ask the data protection officer what may be shown centrally. Summary counts without personal data are usually easier to share.
+
+Plan for losing a region. Alerts and dashboards mustn't live only in the region they watch. Keep the alert rules as code, so you can deploy them elsewhere. Add an outside check that notices when a region goes silent.
+
+Test it by blocking one region in a drill. You should still get a page, and still see the other zone.
+
 ### Data collection rules and the Azure Monitor Agent
 
 A **data collection rule (DCR)** is a small, written rule for moving and changing data (ETL). It says:

@@ -884,6 +884,32 @@ The modern way uses built-in bindings. The compiler handles them directly, with 
 
 The Angular style guide recommends class and style bindings instead of `NgClass` and `NgStyle`. The `[class]` object form handles many classes at once. The `host` property does the same for a component's own element: `host: { '[class.is-in-cart]': 'inCart()' }`.
 
+### View encapsulation: keeping styles inside a component
+
+**View encapsulation** decides whether a component's CSS can affect other components. By default, it can't. So two teams can both use a class called `.price` without breaking each other.
+
+The default mode is `Emulated`. Angular adds special attributes to the component's elements and rewrites your selectors to match only them. You write `.price`, and the browser receives something like `.price[_ngcontent-abc]`.
+
+This table compares the three main modes. Angular also has a stricter, experimental shadow mode.
+
+| Mode | How it works | Do global styles reach inside? |
+|---|---|---|
+| `Emulated` (default) | added attributes | yes |
+| `ShadowDom` | a shadow root, a closed part of the page | inherited ones, CSS variables, and some styles from other components |
+| `None` | your CSS becomes global | yes |
+
+The **host element** is the component's own tag, such as `<qc-product-card>`. Your normal selectors reach the elements inside it, not the tag itself. Use `:host` for that, and `:host(.featured)` to style it only when it has a class.
+
+```css
+:host { display: block; padding: 1rem; }
+:host(.featured) { border: 2px solid var(--qc-accent, teal); }
+.price { font-weight: 700; }
+```
+
+To let a parent change a child's look, offer a CSS variable, as `--qc-accent` does above. The parent sets the value, and the child decides where to use it.
+
+The common mistake is to switch a component to `None` to override one style. All its rules then leak across the app. Check in the browser's developer tools which selector really matched.
+
 ### Animating what appears and disappears
 
 A drawer that slides in, or a toast that fades out, tells the shopper what just changed. Without it, things jump, and people lose their place. Angular used to do this with the `@angular/animations` package. That package is **deprecated** (still works, but on its way out) since v20.2. New code uses plain CSS with two helpers: `animate.enter` and `animate.leave`.
@@ -1723,6 +1749,7 @@ No. It removes the content from the DOM, and adds it when the condition is true.
 - angular.dev, Adding event listeners: https://angular.dev/guide/templates/event-listeners
 - angular.dev, Variables in templates (`@let` and template reference variables): https://angular.dev/guide/templates/variables
 - angular.dev, Two-way binding: https://angular.dev/guide/templates/two-way-binding
+- angular.dev, Styling components: https://angular.dev/guide/components/styling
 - angular.dev, Accepting data with input properties: https://angular.dev/guide/components/inputs
 - angular.dev, Custom events with outputs: https://angular.dev/guide/components/outputs
 - angular.dev, Referencing component children with queries: https://angular.dev/guide/components/queries

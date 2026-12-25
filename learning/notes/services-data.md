@@ -902,6 +902,36 @@ That's why the last column is the important one. Read it first.
 | **Caching** | Much faster, lower DB cost | Old data; bugs in removing old copies | Data that is read a lot and can be seconds or minutes old |
 | **Polyglot persistence** | The best tool for each job | More skills, tools and backups | Clear differences in data shape or size |
 
+### Restoring one tenant in a shared database
+
+A tenant is one customer whose rows live beside other customers' rows. Imagine that SwiftBite keeps all restaurants' menus in one database. One restaurant runs a bad bulk edit and wipes its own menu.
+
+A normal restore brings back the whole database as it was. That would undo today's work for every other restaurant. So don't restore over the live database.
+
+Work beside it instead:
+
+1. Stop writes for that one tenant, so the damage can't grow.
+2. Restore a copy of the database, to a time just before the mistake.
+3. Copy only that tenant's rows from the copy. Parent rows go first, then child rows.
+4. Ask the customer what to do with correct changes made after the mistake.
+5. Repair things outside the database, such as the search index, caches and files.
+
+This is much easier when every table carries the tenant ID. Without it, you have to trace ownership through chains of joins under pressure.
+
+Write the copy step as a tool before you need it, and practise it on test data. You know it works when the rehearsal restores one tenant, and row counts for all other tenants don't change. Note how long it took, so you can promise a realistic time.
+
+### Sending prices early so they start on time
+
+An effective-dated record carries the time from which it's true. A price row says "this price applies from Friday at 18:00", and it can arrive days earlier.
+
+Think of SwiftBite copying menu prices to a distant region every few hours. A change that should start at 18:00 may arrive at 21:00. Copying more often helps a little, but a slow or broken link still makes prices late.
+
+Separate the two moments. When someone approves a price, publish it at once as an event, with its start time and a version number. Each region stores it. When an order is priced, the service picks the newest version whose start time has passed, using the local clock.
+
+The link now has days to deliver, not seconds. Store times in UTC, so regions agree on the moment. Treat urgent changes, such as withdrawing a wrong price, as a separate fast path. Make the handler safe to run twice, because events can be delivered again.
+
+To check it, measure how long before its start time each price reached each region. Alert when an approved price hasn't arrived well before it's due.
+
 ## Production war stories
 
 Look for one thing in each story: how did somebody notice, and how late?

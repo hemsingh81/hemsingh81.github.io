@@ -402,6 +402,26 @@ A house fuse stays off until a person resets it. A circuit breaker resets itself
 
 > **Watch out!** Each instance has its own breaker. With 12 Payments instances, each has its own view. Some breakers may be open while others still send traffic. This is normal. Do not expect one switch for all.
 
+### Add jitter so circuit breakers don't probe together
+
+Each copy of a service usually has its own circuit breaker. After the break time, a breaker lets a test call through to see whether the other side has recovered.
+
+Now picture many copies of SwiftBite's Ordering service calling PayFlow. PayFlow fails, so all breakers open at about the same moment. With one fixed break time, they all test together too. If the tests pass, full traffic returns at once. A service that's only just back may fall over, and the cycle repeats.
+
+Jitter means a random extra amount added to a wait. It spreads the tests over time, so PayFlow sees a few callers first. In Polly v8, a break duration generator can do this. The shape is below, so check the current docs.
+
+```csharp
+var options = new CircuitBreakerStrategyOptions<HttpResponseMessage>
+{
+    BreakDurationGenerator = _ => ValueTask.FromResult(
+        TimeSpan.FromSeconds(20 + Random.Shared.Next(0, 20)))
+};
+```
+
+Jitter softens the wave, but doesn't limit total traffic. The service being called still needs rate limits or load shedding.
+
+To check it, chart breaker state changes from all copies, second by second. Before the change you see tall spikes. After it, the test calls are spread out.
+
 ### Bulkheads, fallbacks and load shedding
 
 | Pattern | Everyday example | What it does | SwiftBite example |
@@ -418,6 +438,18 @@ A house fuse stays off until a person resets it. A circuit breaker resets itself
 Call 26 is rejected at once, and checkout uses full price. Without the bulkhead, waiting calls would pile up with no limit. They would hold threads and connections that checkout needs.
 
 > **Boundary check:** bulkheads and load shedding **reject** work to protect the rest. So someone gets a worse answer. Decide early which work you can drop (recommendations, labels) and which you cannot (checkout, payments).
+
+### Keep the backup path busy with real traffic
+
+A standby path is a second route you use when the first one fails, such as a second SMS or payment provider. A path that never carries traffic can break without anyone knowing.
+
+Its password may expire, its limits may be tiny, or your code for it may no longer match. You'd find out on the worst day. So send it a small, steady share of real traffic. SwiftBite could send 5% of order texts through the second provider, as an illustration. Also check that it has room for the full load.
+
+The switch needs care too. It often reacts only to errors. A provider can answer "accepted" and then deliver nothing. Watch an outcome that needs success at the far end, such as delivery receipts or codes that customers type in.
+
+Switching can create duplicates, when the first provider sends late after all. Decide which messages may be sent twice. Check whether both providers depend on the same network underneath.
+
+Prove it with a planned drill. Turn off the main path for a short time, and measure how long the switch takes. Count what was lost or doubled.
 
 ### Dead-letter queues: the hospital ward for messages
 

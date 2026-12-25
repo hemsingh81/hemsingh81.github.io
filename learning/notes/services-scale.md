@@ -219,6 +219,18 @@ A full coffee shop turns people away at the door. But software has no door you c
 >
 > </details>
 
+### Add up the demand on shared parts
+
+A shared dependency is something many services use, such as a database, a login service, a network link or a supplier. Each team can size its own service well, while the shared part is far too small.
+
+Say three SwiftBite services each plan 400 calls a second to one payment database service. The numbers are for illustration. Together that's 1,200 calls a second. If it can finish 900, then 300 more wait every second. After ten minutes, 180,000 calls are queued. Retries make it worse.
+
+Make one table of shared parts. For each, list its measured limit, its owner, and every caller's peak demand. Add the calls made per user action, not just the number of users. Include suppliers and fixed quotas, which you can't raise on the day.
+
+Then decide in advance: raise the limit, cache, queue the less urgent work, or give each caller a budget.
+
+To check it, load test all the big callers at the same time. Watch waiting time at the shared part, because each caller's own dashboard can look healthy.
+
 ### Scale up vs scale out, and why stateless matters
 
 | | Scale up (vertical) | Scale out (horizontal) |
@@ -1024,6 +1036,30 @@ Meera stops at the last row. "You break it on purpose? Every three months?"
 > Real fans browse hundreds of restaurants, and some are much more popular than others. Pick restaurant IDs from the real spread in production, include some rarely used ones, and the test starts to tell the truth.
 >
 > </details>
+
+### Load tests that hide stalls: open and closed models
+
+A load tool can create work in two ways. In a closed model, a fixed set of virtual users each sends a request, waits for the reply, then sends the next. In an open model, requests start at a set rate, whether or not earlier ones have finished.
+
+**Choosing the model.** When SwiftBite's checkout slows, closed-model users send less. The test eases the pressure just when real customers would keep arriving. Use an open, arrival-rate model for public traffic. Use a closed model when a fixed number of workers really do wait, such as a batch tool. Check that the tool reached the rate you asked for.
+
+**Coordinated omission.** This is the measurement error that follows. Suppose the system freezes for 5 seconds. A waiting user records one slow request. The requests it should have sent during the freeze are never sent or measured. The percentiles look far better than what customers would feel.
+
+The fix is to plan each request's start time, and measure from that planned time. Some tools, such as wrk2 and k6 with an arrival-rate executor, send at a fixed rate. Check how your tool records time and dropped requests.
+
+To check your test, pause the service for a few seconds during a run. Many requests should show the delay, not just one per virtual user.
+
+### When the load generator is the bottleneck
+
+The machine that creates the load has limits too. If it hits them first, your graph flattens, and you blame the service.
+
+The signs are a service that isn't busy while test response times rise, or a request rate that won't go up. Common limits are the generator's CPU, memory, threads and network bandwidth. Another is ports. Connections from one address to one server address and port can use only a limited range of source ports, roughly tens of thousands. A shared outbound address can cap this too.
+
+Spread the test over more engines and more source addresses. Reuse connections only if real clients do. When each user needs a lasting connection, work out how many engines that takes before you start.
+
+Watch the generators as closely as the service: CPU, memory, network, errors and the rate actually sent. Then double the engines while keeping the target the same. If the result changes, you were measuring the test tool.
+
+Record the generator figures with every test report. Then a reader can trust that the flat line came from your service, and not from the machines pushing it.
 
 ### 8. Chaos engineering with Azure Chaos Studio
 

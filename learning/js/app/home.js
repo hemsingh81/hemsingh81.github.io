@@ -3,7 +3,7 @@ import { app } from "lab/state";
 import { esc, icon, bySlug, store, detail, share, notes } from "lab/core";
 import { isRead, paths, markTree, nextUnread, lessonText, forgetLessons } from "lab/progress";
 import { lessonIndex } from "lab/lesson-cut";
-import { filmRow } from "lab/extras";
+import { filmRow, practice } from "lab/extras";
 import { TRACKS, SHELVES } from "lab/courses";
 
 const trackCard = (t) => {
@@ -16,6 +16,7 @@ const trackCard = (t) => {
           <div class="bar"><span style="width:${share(r, ns.length)}%"></span></div>
           <small>${ns.length} pages${r ? ` · ${r} done` : ""}${r && r < ns.length ? ` · next: ${esc(start.title)}` : ""}</small></a>`;
 };
+const QUESTIONS = /-interview-(?!framework)|-interview$|^(sa|perf)-m/;          // pages that only ask
 const pathCard = (p) => {
   const r = p.steps.filter(isRead).length;
   const go = r === 0 ? "Start" : r === p.steps.length ? "Read again" : "Continue";
@@ -51,7 +52,10 @@ export const overview = () => {
         ${filmRow()}</section>
       <section class="ov-sec"><h2>Not sure where to start? Follow a path</h2>
         <p class="ov-sub">Short routes across tracks, in reading order. Your place is remembered in this browser.</p>
-        <div class="ov-grid">${paths.map(pathCard).join("")}</div></section>
+        <div class="ov-grid">${paths.filter((p) => p.kind !== "subject").map(pathCard).join("")}</div></section>
+      <section class="ov-sec"><h2>One subject, then its questions</h2>
+        <p class="ov-sub">First every chapter of the subject, then the pages with its interview questions, then the mock interviews.</p>
+        <div class="ov-grid">${paths.filter((p) => p.kind === "subject").map(pathCard).join("")}</div></section>
       ${SHELVES.map((sh) => {
         const ts = TRACKS.filter((t) => t.shelf === sh.id);
         return ts.length ? `<section class="ov-sec"><h2>${esc(sh.title)}</h2><p class="ov-sub">${esc(sh.blurb)}</p>
@@ -83,12 +87,15 @@ export const showPath = (p) => {
         <small>${r} of ${p.steps.length} done</small>
         <a class="btn-go" href="#${nx}" data-path="${p.id}">${r === 0 ? "Start reading" : r === p.steps.length ? "Read again" : "Continue"} ›</a></div>
       <ol class="path-steps">${p.steps.map((sl, i) => {
-        const x = bySlug.get(sl);
-        return `<li class="${isRead(sl) ? "done" : ""}${sl === nx && r < p.steps.length ? " next" : ""}"><a href="#${sl}" data-path="${p.id}">
+        const x = bySlug.get(sl), ask = p.kind === "subject" && QUESTIONS.test(sl) && !QUESTIONS.test(p.steps[i - 1] || "") ? `<li class="path-ask"><h2>Now the questions</h2><p>Under many questions a link opens the section that teaches it.</p></li>` : "";
+        return `${ask}<li class="${isRead(sl) ? "done" : ""}${sl === nx && r < p.steps.length ? " next" : ""}"><a href="#${sl}" data-path="${p.id}">
           <span class="n">${isRead(sl) ? "✓" : i + 1}</span>
           <span class="st"><small>${esc(x.track.title)}</small><b>${esc(x.title)}</b><em>${esc(x.desc)}</em></span></a></li>`;
       }).join("")}</ol>
+      <div class="path-mock"></div>
       <p class="ov-foot"><a href="#">‹ All paths and tracks</a></p>
     </div>`;
   detail.querySelectorAll("[data-path]").forEach((a) => a.addEventListener("click", () => store.set("lab-path", p.id)));
+  const box = detail.querySelector(".path-mock");
+  practice().then((k) => k.forPath(p.steps)).then((h) => { if (h && box.isConnected) box.innerHTML = `<h2>Then answer aloud</h2><p>Mock interviews about the chapters of this path.</p>${h}`; }).catch(() => {});
 };

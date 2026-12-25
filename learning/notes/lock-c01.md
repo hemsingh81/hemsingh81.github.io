@@ -843,6 +843,14 @@ These tools fit. Check the current docs, because products and names change.
 | Tickets bound to a device | [Token protection](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-token-protection), for some applications | DPoP in your own APIs | Short sessions |
 | Notice strange sign-ins | Entra ID Protection, Sentinel | Wazuh | A daily list of new devices, read by a person |
 
+## What the story left out: recovery calls and reporting mails
+
+Strong sign-in leaves two ways around it: the help desk, and the person who reads mail. The examples here are for illustration.
+
+**Account recovery is a sign-in too.** A colleague says, "My phone is broken, and I must work now." It may well be true. But a name, a birthday and a staff number prove little, because many people know them. So prove identity in a stronger way, such as a video call that compares the face with the staff photo. A manager can confirm through a channel you already hold. Then give a pass that works once and ends soon, rather than switching off the second step. A second step that's switched off often stays off. Tell the account owner about every reset, through another channel, and log who approved it. Write the path down before the busy day, so nobody has to invent it under pressure. To test it, let a colleague call with only public facts. The answer should be a kind "not this way", followed by the right way.
+
+**Measure reporting, not clicking.** Some firms send false mails and shame the people who click. Among hundreds of people, somebody will always click. What protects you is the person who reports it in five minutes, so the rest can be warned and sessions ended. Someone who fears blame waits, or says nothing. So give one button or one address. Thank every reporter, also the one who clicked. Count how long the first report takes and how many people report. Don't use traps about pay or health, because they damage trust. Passkeys then lower the harm that a click can do.
+
 ## In plain English
 
 You're at a big wedding, and you give your coat to a man in a black suit. He asks for your name, and he checks your invitation. He even calls your brother, and your brother confirms it: yes, that's him. He gives you a friendly nod, and you go in to eat.

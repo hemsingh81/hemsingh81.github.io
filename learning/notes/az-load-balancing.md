@@ -700,6 +700,20 @@ Each traffic flow has its own answer:
 
 No flow needs more than two layers.
 
+### Stop traffic flapping and stale routes during failover
+
+**A sticky home region.** When two regions are almost equally close to a user, the "fastest" one can change from minute to minute. Each jump lands on a region with cold caches, new connections and maybe older data. The average looks fine, but slow requests suffer. In Front Door, latency sensitivity decides how much extra delay still counts as "fast enough". Zero means only the very fastest wins. A small allowance shares traffic between close origins, which is steadier for load but doesn't keep one customer in one place. If each customer's data lives in one region, give them a home region. For example, send them to a regional host name, or let the app forward the request. Still fail over when the home region is unhealthy. To see that it works, count how often one customer's requests change region within an hour.
+
+**The most specific route wins.** Front Door picks the route with the most exact path. A route for `/api/tracking/uploads/*` beats the catch-all `/*`, and it can point to a different origin group. So moving the catch-all in a failover leaves the uploads route aimed at the old region. Its health probe may still pass while real requests return errors. List every route and its origin group in the runbook, or change them together in code. Afterwards, group errors by route and origin in the access log.
+
+### Host headers, apex certificates and Degraded endpoints
+
+**Keep the Host header.** The Host header tells an app which address the user typed. A proxy may replace it with the backend's own name, such as an `azurewebsites.net` address. The app then builds sign-in redirects and cookies for the wrong name, and users go round in a loop. Keep the public host name all the way: set the origin host header to it, and add the same custom domain and certificate on the backend. Make the app read the forwarded protocol header too. Test a full sign-in and check every redirect address.
+
+**Apex domain certificates.** An apex is the bare domain, such as `aethercorp.example`. It can't have a normal CNAME record, so it uses an alias or a flattened record. A managed certificate may then fail to renew by itself, because the service can't confirm the domain in the usual way. You may have to publish a new validation TXT record. A DNS provider move can also lose old records. Watch the domain's validation state and alert on certificates near expiry.
+
+**All endpoints Degraded.** Traffic Manager marks an endpoint Degraded when its probe fails. If all of them are Degraded, it still answers as if they were healthy, because giving no answer would be worse. Users keep working, but failover has stopped protecting you. Alert on endpoint status itself, not only on user errors. Then check the probe path, port, protocol, host header and firewall rules. A redirect on the probe path counts as a failure unless you allow that status code.
+
 ## Boundaries and the Well-Architected lens
 
 Each of the four is the right answer to something. Most wrong designs use a good service in the wrong place.

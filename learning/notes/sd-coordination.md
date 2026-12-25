@@ -798,6 +798,23 @@ A job can still run twice: a worker may finish and crash before it records that.
 
 **The common mistake** is one server with an in-memory timer. It loses its jobs on restart, and runs them twice when you add a second server. The next is to ignore missed runs. Decide for each job whether to run it late, or skip it.
 
+### Scheduled jobs and daylight saving clock changes
+
+Some places move their clocks forward one hour in spring and back in autumn. A job planned for a local time then meets two strange nights. In spring, one hour doesn't exist, so a job at 02:30 may never run. In autumn, one hour happens twice, so it may run twice. No code changed: only the clock did.
+
+"Store everything in UTC" isn't enough. A job fixed at one UTC time moves by an hour in local time for part of the year. That is wrong if a payout report must be ready before a shop or a bank opens at a local time.
+
+So store what the person means: the local time and the zone name, such as `02:30` and `Europe/Berlin`. From this, work out each next run as an exact UTC moment, and put that moment in `RunAt`. Then write down a rule for the two strange nights. One sensible rule:
+
+| Night | Rule |
+|---|---|
+| The time doesn't exist | Run at the first valid time after it |
+| The time happens twice | Run only the first time |
+
+Make a unique key from the job and its local date, so a second run for the same date is refused. Where you can choose, plan nightly jobs outside the hours when clocks change in that zone. Countries change at different hours and dates, and some change the rules, so keep time zone data up to date.
+
+To see that it works, test the scheduler with a fake clock. Run it across one spring night and one autumn night, and count exactly one run for each date.
+
 ## Trade-offs and alternatives
 
 Each tool here has a price. In most of these tables, it stands in the last column.

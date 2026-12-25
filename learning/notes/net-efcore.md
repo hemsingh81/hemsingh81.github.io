@@ -324,6 +324,22 @@ Nothing about the pool changed. The time each connection was held changed.
 - **Server limits are hit before client limits.** 30 replicas x `Max Pool Size` 100 is 3,000 possible sessions. That can be more than your Azure SQL tier's session or worker limit (check the current limits for your tier). Lower `Max Pool Size`, do not raise it.
 - **Different connection strings mean different pools.** One extra space or a different `Application Name` splits the pool. Build connection strings in one place.
 
+### Forgotten connections and the pool that runs dry
+
+A connection pool keeps a small set of open database connections and lends them out. You give one back by disposing it. If code forgets, the connection stays out on loan.
+
+The object may become garbage, but nobody knows until the garbage collector runs. Only after that can the SQL client take the connection back. So the fault behaves strangely. On a busy day, many allocations make the collector run often, and it quietly cleans up your mistake. On a quiet night, it may not run for a long time. A leaking job then takes one connection every few minutes until the pool is empty. You see timeouts while waiting for a connection, with plenty of memory free.
+
+A `DbContext` that the DI container creates is disposed for you. The risk is in what you create yourself: a context from a factory, a `SqlConnection` for raw SQL, or a data reader. Write `using` or `await using` on each one, so it goes back even after an error:
+
+```csharp
+await using var db = await factory.CreateDbContextAsync(ct);
+await using var connection = new SqlConnection(connectionString);
+await connection.OpenAsync(ct);
+```
+
+Don't make the pool bigger as your repair. It only delays the failure. Search for every place that opens a connection, and turn on the analyser rule CA2000 to help find missed disposals. SqlClient also has a counter for reclaimed connections, the ones the collector had to rescue. It should stay at zero.
+
 ### The change tracker: tracking vs no-tracking
 
 **In plain English:** the change tracker remembers every entity a query returned, so `SaveChanges` can work out what you changed. If you only read, that memory is wasted.
@@ -393,6 +409,14 @@ To stop new ones, remove the proxies package from services that do not need it. 
 > </details>
 
 > **Boundary check:** explicit loading lets you control *when*, not *how many*. `LoadAsync` inside a loop over 40 scans is still 40 round trips. It is only more honest about it.
+
+### Deferred queries and rows lost to filters
+
+**Deferred execution.** Writing a LINQ query only describes the work. It runs when you read the results, with `ToListAsync`, `CountAsync` or `foreach`. Each read runs it again. An `IQueryable` query is a description that EF Core turns into SQL. An `IEnumerable` query runs in your app's memory. So the type decides where the filtering happens. Suppose a repository returns `IEnumerable<Shipment>`, and the caller adds `Where(s => s.Status == "Delayed")`. The database sends every shipment, and your app throws most of them away. Keep the type as `IQueryable` until all filters are added, or pass the filter into the repository. Values captured from variables are read when the query runs, not when you write it. Check the SQL in the log: your `Where` must appear in it, and only once.
+
+**A filter can remove the parent row.** A global query filter hides rows, such as closed retailers, from every query. Now load shipments with `Include(s => s.Retailer)`, where each shipment must have a retailer. EF Core can use an inner join, which returns only rows that have a partner. Shipments of a hidden retailer vanish from the report. A plain count of shipments, with no join, still includes them. That difference is your clue.
+
+Print the SQL with `ToQueryString()` and look for the join and the filter condition. Then choose what the report means. If closed retailers' shipments still count, use `IgnoreQueryFilters` on that query, and add back any tenant condition by hand. Or make the relationship optional, so EF Core uses a left join. Or give both entities matching filters, if both should be hidden. Write a test with one shipment of a closed retailer.
 
 ### Projections: ask for the shape you need
 
@@ -899,6 +923,30 @@ These points matter, checked against Learn's "What's new" and "Breaking changes"
 - split queries that throw `DbQueryConcurrencyException` when data changes mid-read;
 - `UseSqlServer` with compatibility level 160 by default;
 - SqlClient 7 with the separate Entra package.
+
+### Slow filters on values inside a JSON column
+
+A JSON column holds many changing fields in one value, such as extra parcel details that differ by retailer. It's handy to store, but filtering on it can be slow. With no suitable index, the database reads every row and parses its JSON to test one field. A page that also counts matches for several fields repeats that work again and again.
+
+The repair depends on how many fields you filter on:
+
+| Situation | What to do |
+|---|---|
+| A few known fields, such as `serviceLevel` | A computed column with an index on it, or a real column |
+| Many fields that differ by item | A separate table with one row per item, name and value, with an index |
+| Full documents that you only display | Keep them as JSON and don't filter on them |
+
+For a known field in SQL Server, the computed column looks like this:
+
+```sql
+ALTER TABLE Shipments
+  ADD ServiceLevel AS CAST(JSON_VALUE(Extras, '$.serviceLevel') AS nvarchar(20));
+CREATE INDEX IX_Shipments_ServiceLevel ON Shipments (ServiceLevel);
+```
+
+EF Core 10 can map complex types to the built-in `json` type on Azure SQL, which saves parsing time. It doesn't create JSON indexes for you, and it needs a fixed class shape. So changing the column type alone doesn't stop the scan.
+
+To see that the repair works, compare the query plan and the logical reads (pages read) before and after. You want a seek on your index, not a scan of the table. Check the SQL that EF Core writes too, because the expression must match what you indexed.
 
 ### When to drop to Dapper
 
@@ -1699,3 +1747,4 @@ A bundle, run once by a migration identity before the rollout, with the idempote
 - Microsoft: [.NET and .NET Core support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 - NuGet: [Microsoft.EntityFrameworkCore](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/), [Microsoft.Data.SqlClient](https://www.nuget.org/packages/Microsoft.Data.SqlClient/) and [Dapper](https://www.nuget.org/packages/Dapper/) version histories
 - Dapper: [project repository and documentation](https://github.com/DapperLib/Dapper)
+- Microsoft Learn: [Event counters in SqlClient](https://learn.microsoft.com/en-us/sql/connect/ado-net/event-counters)

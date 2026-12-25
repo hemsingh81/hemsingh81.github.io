@@ -818,6 +818,18 @@ No. The rule is "zero changes **after the publisher's timestamp moved** is an er
 
 </details>
 
+### Screening big name lists without missing the deadline
+
+A sanctions screening program compares the names in a payment with a list of banned names. It must also catch close spellings, which is called fuzzy matching. That comparison is costly. If each payment is compared with every entry, a list five times longer means about five times the work.
+
+The danger is that nothing shows until the servers are nearly full. Then one list update pushes them over the edge. Payments wait in a queue, the queue grows faster than it empties, and they miss their cut-off.
+
+**Candidate blocking** means a cheap first step that picks a few likely entries. Only those go to the expensive comparison. The cheap step uses keys made from the name, such as sound-alike codes, short letter groups or sorted name words. Use several keys, because a single key misses names with a typing error at the start. It's a little like using a book's index before you read a page.
+
+The risk is serious: if the first step drops a true match, nobody compares it. So prove that it misses nothing you care about. Run the full comparison and the blocked one side by side on past payments and on made-up misspellings. Every hit from the full run must appear in the blocked run. Agree the method and the test results with your compliance team.
+
+**How to see that it works.** Measure comparisons per payment, waiting time in the queue and p99 screening time (99 in 100 are faster). Load test with a much longer list than today's. Rerun the side-by-side test after every change to keys or lists. Don't simply raise the match threshold to save time, because that changes what you catch.
+
 ### Fraud: velocity checks and risk scores
 
 **Fraud** and **AML** use similar signals, but they answer different questions:
@@ -889,6 +901,12 @@ That is why you test the band limits on past data before release. Write down the
 </details>
 
 > **Aha!** Fraud and AML should share **one event stream and one feature store** (a shared store of signals), but keep **separate decision owners and queues**. Fraud signals often spot a mule account first (many new payers). AML analysis then confirms it (pass-through ratio). If the two teams cannot see each other's alerts on a customer, the launderer slips between them.
+
+### Fraud models and card checks: measure before trusting
+
+**Label delay and selection bias.** A fraud model learns from payments marked "fraud" or "honest". The mark often arrives weeks later, when a customer disputes a charge. So last month's data holds many frauds that still look honest, and any test on it misleads you. Test on older months where most disputes have arrived, and train only on data from before the test period. There's a second gap. Refused payments never happened, so you don't know whether they were really fraud. If you mark them all as fraud, the new model copies the old one's mistakes. Teams sometimes let a small random sample of doubtful, low-value payments through to learn the truth. That costs money and carries risk, so the risk team must approve it. Before the model decides anything, run it silently beside the old one and compare them again when the labels are in.
+
+**Exemptions from card challenges.** Strong customer authentication is the extra proof, such as a code, that a buyer gives for some card payments. It reduces fraud but some buyers give up at that step. In the EU, the rules allow exemptions, such as for low-risk payments found by transaction risk analysis. It has conditions on amount and on the payment provider's fraud rate, and the card's bank can still demand a challenge. So you ask for an exemption; you don't get it by right. Score the risk quickly at checkout, ask only for payments that fit, and keep the reason for each request. Confirm the current conditions with your card payment provider and compliance team. To see that it works, watch the challenge rate, the completed-checkout rate and the fraud rate together. A better checkout with rising fraud is no success.
 
 ### PCI DSS scope reduction: never touch the card number
 
@@ -1193,6 +1211,12 @@ If an AML case or a legal hold is open, those records stay until the hold is cle
 </details>
 
 > 🔗 **Deep dive:** privacy-by-design questions (lawful basis, DPIAs) are in [Privacy by design](#ea-data-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions). Deleting personal data from an event log you can only add to is in [GDPR in an append-only world](#messaging-kafka/h-gdpr-in-an-append-only-world).
+
+### Privacy traps: restored backups and hashed emails
+
+**Replaying deletion requests after a restore.** A backup is a picture of the past. Restore it, and people you deleted last week come back, with their email settings and all. The database can't remember a deletion that happened after the picture was taken. So keep a small ledger of deletion requests outside that database and its backups' timeline: an internal customer ID and a date, no more. Add one step to the restore runbook. After the data is back, and before jobs or users start, replay the ledger and delete those records again. Do the same for copies in search indexes and reports. Test it in every restore drill by deleting a test customer, restoring an older backup and checking that they stay gone. Backups also need a fixed lifetime, so old data does disappear.
+
+**Hashed data is still personal data.** A hash turns a value into a fixed code that can't simply be turned back. But anyone with a list of likely email addresses can hash each one and compare. The same hash in two tables also links one person's records. This is pseudonymised data: the name is hidden, but the person can still be picked out with extra information. Privacy laws such as the GDPR still treat it as personal data. A keyed hash, with the secret kept away from analysts, is much harder to guess. Better still, give analysts only what the question needs, such as totals by region and month, and hide very small groups. Remember that birth date and postcode together can identify someone. Ask your privacy officer before you call any table anonymous.
 
 ### Explainability: every decision can be replayed
 

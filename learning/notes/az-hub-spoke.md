@@ -582,6 +582,14 @@ IDPS starts in alert mode for two weeks. When the false alarms are tuned out, it
 
 > **Aha!** Turn on **DNS proxy** on the firewall. Point the spokes' DNS at it, or at the DNS Private Resolver as in [Chapter 4](#az-private-endpoints-dns). Network rules based on FQDN only work reliably when the firewall looks up names the same way the clients do. Otherwise the client and firewall can get different answers for one name.
 
+### Firewall traps: pinned clients, child rules, certificate checks
+
+**TLS inspection and pinned clients.** TLS inspection means the firewall opens encrypted traffic, checks it, and encrypts it again with its own certificate. It works only if the client trusts your issuing certificate. A partner's software library may be pinned: it accepts only one certificate or key that it already knows. It will refuse the firewall's copy. Mutual TLS, where the client also proves itself with a certificate, breaks too. So make a list of such destinations before you switch inspection on. Exclude them by exact host name, not by a wide wildcard, and give each exception an owner. Protect your issuing certificate's private key very carefully. Then test each partner call and check the firewall logs.
+
+**Firewall policy inheritance.** A child Firewall Policy inherits the parent's rules, and the parent's rule groups run first. That doesn't stop the child from adding wider allow rules. The parent only blocks what it clearly denies. Rule type matters as well: network rules are processed before application rules, so a child's network allow can beat a parent's application deny. Put the things that must never happen into explicit parent network deny rules. Review child changes as code, with a pipeline test that rejects "any source" or "any port". To see that it works, try the forbidden connection and confirm the log shows a deny.
+
+**Certificate chain downloads and revocation.** A server certificate is signed by a middle certificate. If the server doesn't send that middle one, some clients download it from an address written inside the certificate, often over plain HTTP. Checking revocation (whether a certificate was cancelled) can need outside calls too. In a locked-down spoke, the firewall may drop those calls. The sign is a slow or timed-out TLS handshake, often after a certificate renewal, while older servers with open internet keep working. Read the firewall's deny log for port 80 traffic around the failure. Then ask the server's owner to send the full chain, or allow only the exact certificate authority addresses.
+
 ### Forced tunnelling: when the internet must go through Leeds
 
 Some organisations require *all* internet traffic to leave through their own on-premises security systems. **Forced tunnelling** sends `0.0.0.0/0` from Azure to on-premises instead of straight out.
@@ -880,6 +888,22 @@ It is asymmetric routing. Azure prefers ExpressRoute for `172.16.0.0/16`, but th
 Fix it on the Leeds side. Give the Azure ranges learned over ExpressRoute a higher local preference, or add AS-path prepending to the ones learned over VPN. Then check that both paths advertise the same summaries. Otherwise a more exact range on the VPN wins by longest prefix.
 
 </details>
+
+### Small packets pass but large ones hang on VPN
+
+MTU is the largest packet a network link can carry. A VPN wraps each packet in an encrypted envelope, and the envelope takes space. So a full-size packet that fitted before may no longer fit inside the tunnel.
+
+The symptom is odd and very typical. A ping works, the login works, and a small query returns. Then a large file copy or a big result stops and waits for ever. Normally a device on the path sends back a message saying "too big, send smaller". If a firewall blocks that message, the sender never learns. This silent loss is called an MTU black hole. Splitting the packets isn't a safe answer, because pieces can be dropped on the way.
+
+**What to do.** Use MSS clamping. The MSS is the largest block of data that TCP puts in one packet. Clamping means your VPN device rewrites this value when a connection starts, so both sides send smaller packets from the beginning. Set it on the on-premises device, using the value that the current Azure VPN guidance and your device vendor recommend. It helps TCP only. For other protocols, set a smaller packet size in the application or on the host.
+
+**How to see that it works.** Send test packets of growing size with "do not fragment" turned on, and note where they stop. On Windows, this command tries one size:
+
+```bash
+ping -f -l 1400 10.20.1.4
+```
+
+Replace the address with a host on the other side. After the change, copy a large file through the tunnel in both directions. A packet capture should show the smaller MSS in the first messages of each connection.
 
 ### Virtual WAN: when the hub becomes Microsoft's job
 

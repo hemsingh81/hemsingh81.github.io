@@ -17,6 +17,7 @@ import { lessonsOf } from "lab/lesson-cut";
 import { startLessons, LabStudy } from "lab/lesson-page";
 import { colourSections, diagramColours, callouts } from "lab/callouts";
 import { learnLayer } from "lab/highlights";
+import { learnFirst, teachOf } from "lab/learn-first";
 import { OVERLAPS } from "lab/courses";
 
 app.loadId = 0;
@@ -86,7 +87,7 @@ export const showTopic = async (x, section, y, query) => {
   }
   if (id !== app.loadId) return;
 
-  const [plan, stages, codes] = isCv(x) ? [null] : await Promise.all([lessonsOf(x.slug), stagesOf(x.slug), /^\s*(```|~~~)\w/m.test(src) ? codeTalksOf(x.slug) : null]);
+  const [plan, stages, codes, teach] = isCv(x) ? [null] : await Promise.all([lessonsOf(x.slug), stagesOf(x.slug), /^\s*(```|~~~)\w/m.test(src) ? codeTalksOf(x.slug) : null, teachOf(x.slug)]);
   if (id !== app.loadId) return;
 
   // Front matter (title / date / summary override the list entry)
@@ -154,6 +155,7 @@ export const showTopic = async (x, section, y, query) => {
   placeStages(prose, stages);                          // moving 3D pictures written by hand
   callouts(prose);
   learnLayer(x, pane, prose);
+  learnFirst(teach, pane, prose);                     // before the lessons are cut: a link belongs to the lesson of its question
   storyTools(x, pane, prose, meta, mins, section || query);
   jump();
   filmButtons(x, pane, prose);

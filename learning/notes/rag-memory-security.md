@@ -376,6 +376,18 @@ Sometimes DocuMind must keep chat copies (for audit or for the user's history sc
 
 > **Why Redis, and not Cosmos DB, for the running chat?** Redis copies its data a moment later, so a failure can lose the last seconds. Here, that costs one repeated question, and the key ends after 24 hours anyway. Cosmos DB saves several copies before it says yes, so it holds the long-term memory. **I'd change when** the chat itself is a record that must not lose a turn. [Duel in detail](#why-redis/h-redis-or-cosmos-db)
 
+### What memory must never decide: hard rules and live facts
+
+A conversation summary is a model's short retelling of earlier turns. It is useful for the topic and the tone. It is a poor home for anything that must be exactly right.
+
+**Keep hard rules outside the summary.** A hard rule is a limit that every later action must obey, such as "never quote from the Halden draft". Each new summary is another chance to drop it, above all when it was said once and briefly. Save such rules as typed fields in the conversation state. Add them to every request unchanged. Where code can check a rule, let code enforce it, for example by filtering the draft out of search. Don't rely on the model to remember and obey. Test by planting a rule, forcing several rounds of summarising, and then trying to break it.
+
+**Read live facts from the system of record.** The system of record is the database that holds the official current value. A note in memory is only an old copy. Say the chat noted "contract status: awaiting signature". An hour later, someone signs it in another system. The memory is now wrong, and nothing tells it so.
+
+So don't store changeable facts, such as status, balance or approval, as memory to be trusted. Call a tool that reads the current value in the same turn that states it. Give that result priority over anything in the history, and say so in the instructions. In the trace, check that every answer about a status has a matching lookup.
+
+A good test changes the record in the middle of a chat and asks again. The answer should change too.
+
 ### Long-term memory: semantic user profiles
 
 **In plain English:** long-term memory is a short list of facts about a user, such as their role or a preference. It is saved after one conversation and brought back in later ones. It is chosen on purpose, kept with a note of where it came from, and can be deleted.

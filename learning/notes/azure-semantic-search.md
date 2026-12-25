@@ -942,6 +942,14 @@ MRR = (1 + 0.25 + 0) / 3 ≈ 0.42. Recall@5 = 2/3 ≈ 0.67. Two of three are fou
 
 </details>
 
+### Why facets and heavy indexing slow queries
+
+Two jobs can make a fast search engine slow: counting for filters, and taking in new documents.
+
+**Facets are counted for every search.** A facet is a filter option with a count, such as "HEPA filter (12)". The engine counts over all documents that match the query, for every facet field you ask for. A wide query such as "filter" matches far more than an exact model number, so it costs far more. Fields with thousands of different values, such as seller name, cost the most. So ask only for the facets that the page shows. Load the rest when the user opens them. Cache the counts for popular wide queries, and lower the number of values returned. To test, replay your real queries with all facets, with none, and with one added at a time. Compare the slowest 5% of response times.
+
+**Indexing competes with queries.** Indexing means adding documents to the index. The engine stores them in small pieces and merges those later. This work uses the same CPU, memory and disk as searching. In Azure AI Search, indexing does not run quietly in the background with lower priority. More replicas (copies) help query load, but each copy also has to take in the new documents. So push documents in steady batches, send only changed fields, and run big rebuilds at quiet times. For a full rebuild, you can fill a second index or service and switch over. If new data must appear all day, size for both loads together. Watch query delay, throttled requests and the age of the newest searchable document.
+
 ## 10. Pitfalls hall of fame
 
 Read the middle column as a customer would feel it. For example, somebody with E07 on the screen reads three articles about something else, and then calls Pankaj.

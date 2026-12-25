@@ -357,6 +357,23 @@ You know the time, so scale before. Raise the messaging units and the minimum nu
 
 </details>
 
+## When saving the progress is the bottleneck
+
+A workflow engine saves its progress again and again for each case, so that it can continue after a crash. Each save is a write to its store. So the limit of the engine is often the number of **writes**, not the number of orders.
+
+Do the sum. A parcel company handles 6,000 parcels a minute, with 10 steps each (numbers for illustration). That's 60,000 state changes a minute, or 1,000 a second. One state change can be several writes: a history row, a message, a timer. With three writes each, the store gets 3,000 a second. If it can take only 2,000, parcels pile up, however many workers you add.
+
+Measure before you buy. Count the writes for one order from start to end. Look for one **hot partition** (one part of the store that gets most of the work), for example one very busy warehouse.
+
+Then choose, in this order:
+
+1. **Save less often.** Steps with no effect outside, such as a calculation, can run again after a crash. They need no save of their own. Payments and messages to others do.
+2. **Spread the load** with a better partition key.
+3. **Add capacity** to the store, with spare room above the peak.
+4. **Split** the orders over several engine instances, if one store can't grow enough.
+
+Load test at the peak rate and watch the store: throttled requests, write delay and waiting orders. The number of waiting orders must stop growing.
+
 ## Why this one, and not that one
 
 Here are all rivals in one view. After the table, each one gets its own answer.

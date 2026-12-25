@@ -512,6 +512,18 @@ flowchart TB
 - **Renewal is not instant.** Application Gateway checks Key Vault for a new certificate only every few hours (check the current docs). So renew well before expiry, not on the last day.
 - **Managed certificates have limits.** Front Door's managed certificates do not cover every case. For example, wildcard domains (`*.` names) need your own certificate (check the current docs). Set alerts on exactly these custom certificates.
 
+### TLS session ticket keys across many terminators
+
+A TLS handshake is the secure introduction at the start of a connection. A full one includes a certificate signature, which costs a lot of CPU. A returning client can **resume** an earlier session and skip that signature. The server gives the client a session ticket, sealed with a key that only the server side knows.
+
+The trouble starts when many gateways end TLS behind one balancer. If each has its own ticket key, a client can resume only when it happens to reach the same instance. With 20 instances spread evenly (for illustration), that is about one time in 20. So nearly every return is a full handshake, and CPU is used up, above all after a release or a network change when everyone reconnects.
+
+The fix is to share the ticket keys between all terminators. Rotate them often, and keep the previous key for a while so fresh tickets still work. Protect them like a certificate key, because a stolen ticket key can weaken past sessions. Some managed gateways handle this for you, so check yours.
+
+Then reduce handshakes at the source. Keep connections open (keep-alive) and use HTTP/2, and reuse one client object in the app instead of creating one per call. A cheaper certificate type, such as ECDSA instead of a long RSA key, lowers the cost of each full handshake.
+
+To check it, chart the resumption ratio and new handshakes per second for each instance. After sharing the keys, resumption should rise sharply and CPU should fall.
+
 ### Who balances the balancer?
 
 "You put a load balancer in front of three servers," Meera says. "How many load balancers?"

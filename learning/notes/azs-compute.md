@@ -2008,6 +2008,43 @@ resource pull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 > 🔗 **Deep dive:** ACR with Bicep, ACR Tasks and attaching ACR to AKS are in the Kubernetes track at [Azure Container Registry for CloudCart](#k8s-containers/h-azure-container-registry-for-cloudcart) and [3. Build, scan and rebuild with ACR Tasks](#k8s-containers/h-3-build-scan-and-rebuild-with-acr-tasks). Chiseled base images are in [Chiseled and distroless images](#k8s-containers/h-chiseled-and-distroless-images). Private endpoint DNS is in [Private endpoints and the DNS trap](#az-private-endpoints-dns).
 
+### Moving VMs to a newer size generation safely
+
+A newer VM size family is often more than a faster processor. The way the machine boots and talks to its disks can change too. So a resize that looks like one click can fail, or give a server that doesn't start.
+
+**What changes underneath.** Azure VMs come in two generations. Generation 1 boots the old BIOS way. Generation 2 boots with UEFI, the newer method. Some newer sizes, such as v6 and v7, need Generation 2. They also connect disks through NVMe, a faster disk interface, and need a current network driver. A VM with a temporary local disk may not move to a size without one. So check the image, the operating system, the drivers and any script that expects a certain disk name. Build one new VM, run your real load, and compare cost for each finished request. Only then move the rest, a few at a time, with the old size ready as a way back.
+
+**Trusted Launch starts in the image.** Trusted Launch protects the boot with Secure Boot and a virtual security chip (vTPM). It works only on Generation 2 VMs. A golden image is the master copy that new VMs are built from. If its source is Generation 1, every VM from it is Generation 1 too. An image builder keeps the generation of its source.
+
+So HorizonCloud's image team would start from a Generation 2 source, publish to Azure Compute Gallery and mark the image as supporting Trusted Launch. Then they would test a boot before anyone uses it. To see that it worked, query all VMs for their security type and count the ones still without it. A policy can report or block new VMs that miss it.
+
+### When a VM family retires or capacity runs out
+
+A VM family is a group of sizes on the same kind of hardware. Families age. First Azure limits their growth, later it retires them. Your running VMs can look healthy while this happens, so it is easy to miss.
+
+The trap is the difference between quota and capacity. Quota is the number of cores you are allowed to use. Capacity is whether the hardware is free right now. Quota is never a promise of capacity. A reservation is a billing discount, so it promises no capacity either.
+
+Workloads that scale down and up feel this first. Picture a HorizonCloud video job that uses 200 VMs at night and 5 by day. Every night it asks for the hardware again. On an ageing family, the answer may one day be an allocation failure.
+
+What you do about it:
+
+- Read retirement notices in Azure Advisor and Service Health, and give each one an owner and a date.
+- Test a newer family early, with your real job, not only a benchmark.
+- Allow several sizes where the service supports it, so one empty pool doesn't stop the work.
+- For capacity you must have, look at on-demand capacity reservations, and check they support your size.
+
+To see that you are ready, run a full scale-out on the new sizes before the deadline. Also alert on allocation errors in the activity log. A Resource Graph query that lists VMs by size shows how many old ones remain.
+
+The common mistake is to wait for the retirement date. The limits start much earlier.
+
+### Batch jobs on Spot nodes and tightly coupled clusters
+
+Azure Batch runs many tasks on a pool of VMs. How you handle a lost node depends on whether the tasks need each other.
+
+**A preempted node means the task runs again.** Spot nodes are cheap because Azure can take them back, which is called preemption. Batch then puts the running task back in the queue for another node. The task starts again, but shared storage still holds whatever the first attempt wrote. A half-written checkpoint (saved progress) can crash the second attempt. So write each checkpoint to a temporary name and rename it only when it is complete. Or give each attempt its own output folder. Make the start task finish before a node takes work, and allow a few retries. Test it by taking a node away on purpose, then check that the rerun gives the same result.
+
+**Tightly coupled jobs need a cluster, and an owner.** MPI is a way for one program to run on many servers that talk all the time. If one server fails, the whole job usually stops. These jobs need a fast network (InfiniBand on suitable sizes), with the VMs placed close together, for example in one scale set. Spot suits them badly. They also need a scheduler that handles queues, node health and retries. A home-made scheduler that only one engineer understands is a risk. Prefer a supported one, such as Azure Batch or a known HPC scheduler run through Azure CycleCloud. Write down who patches the images and who answers at night. Then measure job waiting time and failed jobs, before and after a move.
+
 ## Decision matrix for this chapter
 
 Start with the one row that decides your case. The other rows can wait.

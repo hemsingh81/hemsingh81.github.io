@@ -352,6 +352,21 @@ Ask one question: what happens to the message if nobody is listening right now?
 
 **I'd change my mind when** six receivers become sixty and each needs other filters. Then EventBridge is easier to manage than many SNS filters. The same choice on Azure is in [messaging](#why-messaging) and [events](#why-events).
 
+### Why a queue between SNS and each system
+
+SNS can post a message straight to a web address. That's easy, but the receiver must be up to take it. SNS tries again when a call fails, but only for a limited time: at most about an hour for a web address. A system that's down for a night misses the message. Longer retries aren't the answer, because the sender shouldn't have to wait for each receiver's repairs.
+
+Put an **SQS queue** between SNS and each system. Think of a parcel locker: the driver drops the parcel, and you collect it when you're home. A ticket sale can go to the email system, the gate system and accounting. If the gate system is down, only its queue grows.
+
+Then set up the queues with care:
+
+- **How long a message waits.** The default is four days, the most is fourteen.
+- **A dead-letter queue** for messages that fail several times, with an alarm on it.
+- **Safe repeats.** A message can arrive twice, so each system checks the order number first.
+- **An alarm on the age** of the oldest message, so you hear about a stopped reader early.
+
+Messages lost before this change don't come back by themselves. Send them again from your own database. To prove the design, stop one reader in a test, send orders, start it again and count.
+
 ### ALB or API Gateway or NLB?
 
 **For our own app and website: ALB.** It balances HTTP over tasks and zones, and it checks their health.

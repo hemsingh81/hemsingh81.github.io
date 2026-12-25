@@ -647,6 +647,18 @@ The on-premises ERP cannot accept an Entra token. So the password of its read-on
 
 > 🔗 **Deep dive:** See [What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is) in the Security and Identity track. It explains why a managed identity is better than a connection string. It also explains how tokens reach the service.
 
+### Which region does your integration runtime use?
+
+An integration runtime (IR) is the compute that does the work, and compute always sits in some region. This matters when a contract says that data must stay in one country. Storage in the right country isn't enough, because data passes through the compute that moves it.
+
+**Auto-resolve doesn't promise a place.** With the region set to auto-resolve, Azure chooses for you. For a copy, the service tries to use the region of the destination. If it can't find that region, or has no IR there, it can use another one. That may be the closest region in the same geography, or the factory's own region. Lookup, GetMetadata, Delete and similar activities run in the factory's region. Data flows on auto-resolve run there too.
+
+So OmniRetail's UK stores could be copied by compute outside the UK, with no error at all. The run succeeds, and only the run details show where it ran.
+
+**What to do.** Create an Azure IR with a fixed region, and name it in every linked service that touches restricted data. Choose the factory's region with the same care, because some work always runs there, and so does the factory's metadata. In a managed virtual network, an auto-resolve IR runs in the factory's region. If "same geography" isn't strict enough for the contract, write the allowed regions down and check against that list.
+
+**How to see that it works.** Open the output of an activity run and read which integration runtime and region it used. Better, collect the run logs and raise an alert for any region outside your list. Also use Azure Policy or a pipeline check to reject new linked services that still use auto-resolve.
+
 ### Triggers: schedule, tumbling window and storage event
 
 **In plain English:** a trigger is what starts a pipeline.
@@ -813,6 +825,27 @@ Suresh says his read replica can easily take this (his estimate), so the backfil
 
 - **The smallest limit wins, and this can surprise you.** Say the backfill trigger calls a master whose pipeline-level `concurrency` is 2. Then the trigger's `maxConcurrency` of 4 does not matter: two windows run and two wait. Work out the real number from every layer, not only the one you changed.
 - **Waiting runs still count towards limits.** Thousands of queued pipeline runs can hit per-factory limits and delay other pipelines. Give the backfill an `endTime`, so it cannot queue all of history.
+
+### The critical path of a nightly batch
+
+The **critical path** is the longest chain of jobs that must run one after another. The batch can't finish sooner than this chain. A faster job that isn't on the chain changes nothing about the finish time.
+
+Teams often miss it, because each team sees only its own jobs. The chain crosses pipelines, schedulers and owners. Waiting time hides in the gaps: a sensor that checks for a file every ten minutes, or a fixed start time with a safety margin.
+
+**How to find it.** Collect the start time, end time and dependencies of every job from several weeks of run logs. Walk backwards from the last job, each time taking the parent that finished last. Use slow runs as well as typical ones, such as the time that 9 runs in 10 stay under. Averages hide the nights that miss the deadline.
+
+**Split fixed time from growing time.** Suppose OmniRetail's load takes 2 hours on a normal night and 3 hours with twice the data (for illustration). Then about 1 hour grows with volume and 1 hour is fixed. A bigger cluster helps only the growing part.
+
+The fix depends on what you find on the chain:
+
+| On the chain | Fix |
+|---|---|
+| Steps that don't need each other | Run them side by side |
+| Start by the clock | Start when the parent finishes |
+| Reading all history every night | Process only what changed |
+| Cluster start-up for every step | Reuse compute across steps |
+
+**How to see that it works.** Measure the chain again after each change, because a different chain may now be the longest. Then watch the margin: the deadline minus the finish time, night by night. Raise an alert when the margin shrinks, not only when the deadline is missed.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -1125,6 +1158,24 @@ Fourteen DAGs, two answers, no Airflow.
 > Lakeflow Jobs. Every step runs on Databricks, so ADF only adds one more step and a second place to look when it fails. Start it on a table update of the gold product table. The risk to check is the one in this section's edge cases. A table-update trigger can fire more than once. So the embedding step must be idempotent (using content hashing, as [Chapter 7](#de-vector-pipelines) builds). If not, a second fire embeds everything again and bills you again.
 >
 > </details>
+
+### Moving off a retiring compute type with parity tests
+
+A **retirement** means that a service or size will stop working on a set date. For example, Memory Optimized data flow compute in Data Factory retires on 2027-04-01. The tempting plan is one rule for everything: move it all to the same new target. That fails when the workloads aren't alike.
+
+Start with a list of every job that uses the old compute, with its size, run time, cost and owner. Then decide job by job. Many jobs copied a setting from a neighbour and never needed it, so the smallest standard target is fine. A few really do need the memory, for example for a large join. Those may need more cores, a changed query or a different engine. Check the limits of each target before you choose it.
+
+A **parity test** proves that the new version gives the same result as the old one:
+
+1. Freeze one input, so both versions read exactly the same data.
+2. Run old and new into separate output tables.
+3. Compare row counts, sums of the money columns and the keys that exist on one side only.
+4. Compare the other columns, for example with a hash (fingerprint) for each row.
+5. Compare run time and cost too.
+
+Choose inputs that hurt: a month end, a day with late rows, and empty values. A quiet Tuesday proves very little.
+
+**How to see that it works.** Move in small waves, the least risky jobs first. Keep the old setting ready until a job has passed a few real runs, but never past the retirement date. Track the count of jobs still on the old compute, and aim to reach zero weeks before that date.
 
 ## Production code and pipeline blueprints
 

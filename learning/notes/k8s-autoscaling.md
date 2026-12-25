@@ -740,6 +740,35 @@ A service never has both a plain HPA and a ScaledObject pointed at it. They woul
 
 > **Watch out!** A cluster can have only one provider of external metrics. If someone installs the Prometheus adapter as an `external.metrics.k8s.io` provider next to KEDA, one replaces the other with no warning. Then half your autoscalers stop seeing metrics. Use KEDA's Prometheus scaler instead.
 
+### When the scaling metric goes silent, not quiet
+
+KEDA is the add-on that scales pods from outside signals, such as a queue length. It asks a source for a number. But "there is no work" and "I got no answer" are different things, and they can look the same.
+
+With the Prometheus scaler, a query can return nothing at all. This happens when monitoring is down or a label was renamed. By default, the setting `ignoreNullValues` is true, so KEDA reads nothing as zero. With a minimum of zero replicas, it then removes every pod after the cooldown period. Work piles up and nothing scales, because the number that would wake the pods is missing.
+
+A `fallback` block doesn't help in this case. Fallback reacts to errors, and an empty answer isn't counted as an error.
+
+What you do:
+
+- Set `ignoreNullValues: "false"`, so a missing value is an error.
+- Add a fallback number of replicas for when errors repeat.
+- Keep at least one replica for work that must never stop.
+- Where you can, scale on the source of the work itself, such as the queue, not on a metric about it.
+
+This shape shows the two settings, so check the current KEDA docs before you use it.
+
+```yaml
+fallback:
+  failureThreshold: 3
+  replicas: 4
+triggers:
+  - type: prometheus
+    metadata:
+      ignoreNullValues: "false"
+```
+
+To see that it works, break the query on purpose in a test cluster. CloudCart's workers should stay up or move to the fallback count. Also alert when a metric disappears, not only when it is high.
+
 ### Nodes: the cluster autoscaler versus Node Auto Provisioning
 
 The HPA asks for 500 workers, but the scheduler can place only 60. The other 440 pods wait in `Pending` with a `FailedScheduling` event. Now the node loop starts. AKS gives you two choices for it.

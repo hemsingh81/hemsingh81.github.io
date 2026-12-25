@@ -863,6 +863,33 @@ quadrantChart
   Self managed VMs: [0.84, 0.78]
 ```
 
+### Securing Kafka listeners: TLS, identity and ACLs
+
+A **listener** is a door through which clients connect to a broker (a Kafka server). A `PLAINTEXT` listener sends data unencrypted and asks nobody who they are. A private network doesn't fix that. It limits where a call can come from, not who makes it. Any pod that can reach QuickCart's brokers could read the orders topic with a new group name.
+
+You need four layers, and each covers a gap in the others:
+
+| Layer | Question it answers | Typical tool |
+|---|---|---|
+| Network | Who can reach the brokers? | Kubernetes NetworkPolicy, private network |
+| Encryption | Can anyone listen on the wire? | TLS |
+| Authentication | Who are you? | Mutual TLS or SASL |
+| Authorisation | What may you do? | ACLs (access lists) |
+
+Give each application its own identity. Then grant only what it needs: a producer writes to its topic, a consumer reads its topic and uses its group. With Kafka's tool it looks like this:
+
+```bash
+kafka-acls.sh --bootstrap-server kafka:9093 --command-config admin.properties \
+  --add --allow-principal User:billing \
+  --operation Read --topic orders --group billing
+```
+
+ACLs work only when an authoriser is switched on in the cluster. With Strimzi, you set listeners, users and ACLs as Kubernetes resources. With Event Hubs, TLS is required and Entra ID with Azure roles replaces ACLs.
+
+**Move without an outage.** Add a secure listener beside the old one. Move clients one by one. Watch the old listener's connections fall to zero, then remove it.
+
+**How to see that it works.** From a pod that should have no access, try to connect and read; both must fail. List consumer groups and look for names that nobody owns.
+
 ### Kafka vs Event Hubs vs Service Bus — when to choose which
 
 | You need… | Pick | Because |

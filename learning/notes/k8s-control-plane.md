@@ -1150,6 +1150,30 @@ Each round needs three extra `Standard_D8s_v5` VMs. That means 24 spare vCPUs of
 >
 > </details>
 
+### Patching Windows and Linux node pools on different clocks
+
+A node image is the ready-made disk that a node starts from. AKS delivers many security fixes as a new node image. Windows and Linux pools don't get them at the same speed.
+
+Linux node images are released weekly, Windows node images monthly. Either can take up to two weeks to reach all regions. Windows nodes don't install updates by themselves, so a fix arrives only with a node image upgrade. So one cluster has two patch ages.
+
+Delays then add up. Your planned maintenance window may open only once a month. A drain (moving pods off a node) can fail, for example when a disruption budget allows no pod to leave. A large Windows container image also starts slowly. Each delay pushes the real fix date further out.
+
+What you do:
+
+- Set an auto-upgrade channel for node images and check that it is supported for each operating system.
+- Give the pools a window often enough, weekly or better, so a new image waits only days.
+- Run two copies of each app, with a disruption budget that lets one go.
+- Set a target in days, for example how old a node image may be, for each operating system.
+- Plan the Windows version early. An old Windows node version can hold its pool on an old Kubernetes version.
+
+To see that it works, list the node image version of every pool each week and compare it with the newest one. This command shows the label:
+
+```bash
+kubectl get nodes -L kubernetes.azure.com/node-image-version,kubernetes.io/os
+```
+
+Alert when a pool passes your target age. If CloudCart had a Windows pool, its patch report should be a separate line, with its own owner.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Not every feature here is worth its work.

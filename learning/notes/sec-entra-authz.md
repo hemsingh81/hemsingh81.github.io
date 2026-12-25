@@ -831,6 +831,50 @@ A device compliance change is not in the list, so it takes effect when tokens ar
 
 </details>
 
+### Moving apps and customers to a new identity provider
+
+An **identity provider** is the system that signs people in and tells apps who they are. VaultPay might move one from an old server, or from an older customer sign-in service, into Entra. The sign-in screen is the easy part. The hard part is everything the apps quietly expect.
+
+**Keep the same user identifier.** An app often saves each account under the identifier it first received. In SAML this is the **NameID**; in OpenID Connect the standard one is the `sub` claim, though many Entra apps use the object ID. If the new provider sends another value, the app sees a stranger and makes an empty second account. Before the switch, list what each app receives today. Configure the new provider to send exactly that value, and compare real test sign-ins side by side. Entra creates its own `sub` and object ID, so apps keyed on old ones must link accounts first. Watch for defaults and for apps that ask for a particular identifier format.
+
+**Treat claim rules as code.** A **claim** is one fact about the user inside the token. Old federation servers let admins write rules that build claims from many sources. Those rules often hide access decisions that nobody wrote down. Export them, sort apps into "simple", "needs a change" and "no longer used", and test the middle group one by one. A rule the new system can't express must move into the app, a directory attribute or a custom extension.
+
+**Plan how passwords travel.** Customers should not all have to reset passwords on one day. One common pattern is **just-in-time migration**: at a customer's first sign-in on the new system, the password is checked against the old one and then saved in the new one. People who never return need a reset path before the old system closes. Check the current limits and supported features early, because custom sign-in logic rarely moves one-to-one.
+
+**How you see it works:** duplicate accounts stay at zero in a pilot group, and sign-in failures match the level before the move. The share of users not yet moved falls every week. Keep a way to switch one app back.
+
+### Finding the access that no policy or review covers
+
+Access often goes wrong not because a rule is bad, but because no rule applies at all. Three places are worth checking.
+
+**Conditional Access gaps.** Conditional Access lets a sign-in through when no policy matches it. With many narrow policies and many exclusions, holes appear between them. Look in the sign-in logs for results where no policy applied, and group them by user and app. Use the What If tool to test risky cases. Then put a small set of broad baseline policies under everything, for all users and all apps. Keep exclusions to a few emergency accounts, and alert when those are used.
+
+**Guest accounts that never end.** A **guest** is a person from another company invited into your tenant. The invitation has no end date of its own. Give every guest a **sponsor**, an internal person who answers for them. Add an expiry date, and run **access reviews** where the sponsor confirms the need. Grant access through groups or access packages, not by sharing one file at a time, so the review can see it. Remember that tokens already issued to a guest may keep working until they expire.
+
+**Scope changes in provisioning.** **Provisioning** copies users from your directory into another app. A **scoping filter** decides who is copied. When you edit the filter, users who fall out of scope can be disabled in bulk. An empty attribute or a difference in capital letters is enough. Test the new filter on single users first, and compare the expected count with today's. Set the **accidental deletion threshold**, which pauses a run that would disable or delete too many accounts.
+
+**How you see it works:** the number of sign-ins with no policy falls towards zero. No guest is without a sponsor and an end date. A deliberately large test change stops at the threshold instead of running.
+
+### Central rules, local decisions and permission freshness
+
+An access check has two jobs that are easy to mix up: **managing** the rules and **applying** them. The part that applies an answer is the **policy enforcement point**. The part that works out the answer is the **policy decision point**.
+
+**Manage centrally, decide close to the caller.** Suppose each VaultPay service asked one central server before every internal call. That server adds delay at every step, and when it is slow or down, everything is. Instead, keep the rules in one reviewed repository and publish them to each service. A library or a small helper beside the service then decides locally. Only checks that need fresh, shared data go to a central service. Plan what happens when an update fails: keep the last good rules, alert on their age, and refuse the most sensitive actions if they get too old.
+
+**Don't let a permission answer be older than the data.** Caching answers is fast, but it creates a trap. A user is removed from a merchant's ledger, then a new report is added to it. A stale cache still says "allowed", and the removed person reads the new report. Some relationship-based engines solve this with a **consistency token**, a marker for "the permission data as of this moment". Save the token with the content when the content or its access changes. Send it with later checks, so the engine only uses answers at least that new. Older content can still use the cache.
+
+The diagram shows where the token travels.
+
+```mermaid
+flowchart LR
+  W["Reports service"] -->|"write permissions"| P["Permission engine"]
+  P -->|"consistency token"| W
+  W -->|"save report and token"| D["Reports database"]
+  R["Read request"] -->|"check with saved token"| P
+```
+
+**How you see it works:** test it on purpose. Remove a test user, add a document at once, and confirm that the user is refused. Also stop the policy publisher and confirm the services still decide, then raise an alert.
+
 ### Authorisation models: RBAC, ABAC and ReBAC
 
 Authentication and Conditional Access got the right person, on a healthy device, to the API with a valid token. Now the API must decide whether **this user** may do **this action** on **this invoice**. There are three families of model. The clearest way to compare them is to answer one question three ways.
@@ -1884,3 +1928,5 @@ On its service principal (the enterprise application), which your tenant owns. T
 - OWASP: [API Security Top 10 2023, API1 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/) and [Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
 - MITRE ATT&CK: [T1528 Steal Application Access Token (consent phishing)](https://attack.mitre.org/techniques/T1528/)
 - Microsoft: [Threat Modeling Tool](https://learn.microsoft.com/azure/security/develop/threat-modeling-tool); Adam Shostack, *Threat Modeling: Designing for Security* (Wiley, 2014)
+- Microsoft Learn: [ID token claims reference](https://learn.microsoft.com/entra/identity-platform/id-token-claims-reference)
+- Microsoft Learn: [Accidental deletions prevention in provisioning](https://learn.microsoft.com/entra/identity/app-provisioning/accidental-deletions)

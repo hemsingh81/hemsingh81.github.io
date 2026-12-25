@@ -1011,6 +1011,24 @@ timeline
 
 > **Aha!** See what did *not* happen: nobody argued about whose fault it was. The trace showed the first failing span, the version history showed the change, and the fix was clear. **Good observability replaces blame with facts.**
 
+### When the caller sees more time than the callee
+
+A caller's timing and a callee's timing measure different things. Ordering might report that a call to Catalog takes 300 ms. Catalog reports 20 ms. Both can be right.
+
+Catalog's clock usually starts when its code gets the request, and stops when its code finishes. Ordering's clock covers everything around that. The time can hide in several places:
+
+- waiting in Ordering for a free connection
+- name lookup and setting up a new secure connection
+- retries inside one outer call
+- queueing in Catalog before its code runs
+- reading a large response, or waiting for a free thread to continue
+
+Don't blame the network first. Compare both sides for the same requests, using one trace ID. Don't subtract one p99 from another, because the slowest requests on each side may differ.
+
+Then measure the waiting. In recent .NET versions, `HttpClient` reports how long requests wait for a connection, with `http.client.request.time_in_queue`. Server metrics can show queued requests, and runtime metrics show a backlog of thread-pool work.
+
+Fix the part that the numbers name. After the change, the gap between the two spans should shrink under the same load.
+
 ### Pros, cons and trade-offs
 
 "Head sampling is simple and cheap," Amit says. "Can't we take that everywhere?"

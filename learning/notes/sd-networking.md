@@ -511,6 +511,16 @@ sequenceDiagram
 
 - **A large certificate chain costs a round trip.** The server's handshake messages may not fit in TCP's first window (about 14 KB). Then it must wait for a reply in the middle of the handshake. Keep certificate chains short. Smaller ECDSA certificates help, if your platform supports them.
 
+### Post-quantum key exchange makes handshakes bigger
+
+A post-quantum method is designed to resist future quantum computers. A **hybrid** group uses an old and a new method together, so the connection stays safe if either one holds. The price is size. In the group X25519MLKEM768, the client sends a key share of 1,216 bytes and the server sends 1,120. Plain X25519 uses 32 bytes each.
+
+So the client's first message, the client hello, no longer fits in one network packet. It now travels as two TCP segments, or two QUIC packets. That causes two different problems, so measure them separately.
+
+First, some old firewalls, load balancers or TLS libraries expect the whole hello at once. The connection then fails completely: a reset or a timeout. Second, on weak mobile networks, two packets have about twice the chance that one is lost, so a few handshakes become much slower.
+
+Roll it out in steps. Test every path with a client that sends the large hello, including partner links and old appliances. Turn it on for a small share of traffic first. Compare handshake failures and handshake time, split by network type and by the device in the middle. Fix or replace what breaks, and keep a switch to turn the group off for one route. Reusing connections and resuming sessions means fewer handshakes, so fewer people pay the extra cost.
+
 ### HTTP/1.1, HTTP/2 and HTTP/3
 
 **In plain English:** the three versions say the same things ("GET this", "here it is"). They differ in two ways:
@@ -786,6 +796,25 @@ This alone improved PulseStream's São Paulo "first byte", before any caching:
 - To under 0.5 seconds.
 
 **Edge compute** (running code at the edge). Some logic can run **at** the edge. Examples are redirects, header changes, blocking bad bots and even small functions. Another is A/B routing (sending some users to a test version). Use it only to **shape requests**. For example, the edge can send an old link to its new page. But "is this pair still free?" is a question for Pune, because business logic at the edge is hard to test and debug.
+
+### Web cache deception: the edge reads URLs differently
+
+Web cache deception tricks a cache into saving a private page. It works when the edge and your server read the same address in two ways. Suppose the edge has a rule "cache anything ending in `.jpg`". Someone sends a signed-in user a link like `/profile/me/photo.jpg`. Your router ignores the odd ending and builds the profile page. The edge sees `.jpg` and saves that private page. The sender then asks for the same address and gets the copy.
+
+The defence has layers, and each one should work on its own:
+
+- Send `Cache-Control: private, no-store` on every personal reply, by default for all signed-in routes.
+- Make routing strict. An address that doesn't match exactly should return 404, not a page.
+- Cache by path only where static files really live, such as `/static/`, not by file ending anywhere.
+- Don't force caching over the origin's headers for dynamic routes. Know what your edge does when the origin sends no header.
+
+To check it, add a test that signs in, requests a private route with a false ending, and then requests it again without signing in. The second reply must not contain private data. Also review logs for cache hits where the content type is HTML on a path that looks like a file. If you find a leak, purge the edge at once and then fix the headers.
+
+### Stale replies and heavy payloads on weak networks
+
+**Give each update a version number.** A user can get answers from different edge copies. Or two replies cross on a bad network, and the older one arrives last. A like count or live score then jumps backwards, although the database is right. So each published value carries a number that only goes up. The app remembers the highest one it has shown and ignores anything lower. Compare versions, not values, because a value may rightly fall, for example when a comment is removed. Send the full current value, not "plus one", so a lost or doubled message is repaired by the next one. Test by delivering replies out of order on purpose.
+
+**Slim the payload first.** A large JSON reply is slow twice on a cheap phone: to download and to read. Most of its weight is often repetition and unused fields. Send each author once and refer to them by ID. Send only the image size this screen needs. Return fewer items per page, and load comment previews when the user scrolls to them. Let the client ask for the fields it needs, or make a lighter endpoint for mobile. Keep compression on, but remember that the phone still has to unpack and parse everything. A new data format comes last, since it saves only on what is left. Measure raw and compressed size, download time and parse time, split by network and phone class.
 
 ## Trade-offs and alternatives
 

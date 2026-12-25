@@ -1,0 +1,1 @@
+{"a":[["mock/mi-why-docker","","Our small web app runs well on App Service as plain code. A new colleague wants to put it into a container, \"because …"],["mock/mi-why-docker","","Our whole system runs with Docker Compose on one strong server. Every container has the setting \"restart always\". The …"]]}

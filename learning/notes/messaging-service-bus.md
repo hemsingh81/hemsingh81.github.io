@@ -349,6 +349,20 @@ Two rules make this safe:
 >
 > </details>
 
+### Who can read the body of a dead-letter message
+
+A dead-lettered message keeps its whole body. If it holds an address or payment data, anyone who can read the queue can see it. Messages there don't expire by time-to-live, so the data stays until somebody removes it.
+
+Support staff often get a wide role "just to look". Two facts make that risky. A role given on the namespace reaches every queue and subscription in it. And there is no peek-only permission for messages. Someone who can peek with a data role can also receive, which means they can remove messages.
+
+**What to do.** Put less in the message in the first place: send an ID, and keep the sensitive details in a database with its own access rules. Give support people no data role on the namespace. Instead, offer a small internal tool with its own identity. It shows safe fields only, such as message ID, dead-letter reason, delivery count and order ID. It can offer "resubmit" for one message, and it records who did what.
+
+Where someone really must use a data role, give it on one entity, for a short time, with approval. Also check who can list the namespace's access keys, because a key bypasses the roles. You can turn off key-based access and use only Entra ID.
+
+Error text leaks too. Don't copy the message body or a full stack trace into the dead-letter description.
+
+**How to see that it works.** List the role assignments on the namespace and on each entity. Then sign in as a support user and try to read a body directly. It should fail, while the support tool still works.
+
 ### Topics, subscriptions and the `$Default` trap
 
 **In plain English:** A topic takes in one message and gives a copy to every subscription whose rules say "yes". Then each subscription works like a private queue for one team.
@@ -442,6 +456,27 @@ That is what happened in the Friday load test: 8 sessions and 60 pods, so 52 pod
 > min(40,000, 20 × 32) = **640**. Sessions are no longer the limit; pods are. Adding pods helps until pods × 32 gets close to the number of active sessions. There is also a second, less obvious limit: `SessionIdleTimeout`. If it is long, a pod keeps a quiet session and waits for its next message while other orders wait. So a short idle timeout keeps the 640 slots busy.
 >
 > </details>
+
+### Many short sessions spend their time opening and closing
+
+A session processor first accepts a free session, then receives its messages, then waits to see whether more arrive. Service Bus has no "this session is finished" signal. So the processor learns that only by waiting for `SessionIdleTimeout`, and then it closes the session.
+
+With long sessions this cost hardly shows. With many tiny ones it rules everything. Suppose QuickCart's notification sessions hold 2 messages each, the work takes 50 milliseconds and the idle timeout is 5 seconds (for illustration). Each slot then spends about 5 seconds waiting for 0.05 seconds of work. The queue grows while the processor's CPU stays low.
+
+If you set no idle timeout, the SDK uses its general operation timeout, which is 60 seconds by default. Set it yourself, and raise the number of sessions handled at once:
+
+```csharp
+var options = new ServiceBusSessionProcessorOptions
+{
+    SessionIdleTimeout = TimeSpan.FromSeconds(2),
+    MaxConcurrentSessions = 64,
+    MaxConcurrentCallsPerSession = 1   // keeps the order
+};
+```
+
+A short timeout frees slots sooner, but a session with a late message is closed and accepted again. A higher session count costs little when the work mostly waits, so raise it in steps. Also ask whether you need sessions at all: if order doesn't matter, a normal queue is faster.
+
+**How to see that it works.** Work out sessions per second: arriving messages divided by messages per session. Compare that with what your slots can finish, using the time from accept to close. Then watch the age of the oldest message and throttling while you load test.
 
 ### Request and reply over queues
 

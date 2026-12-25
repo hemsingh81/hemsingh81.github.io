@@ -733,6 +733,26 @@ timeline
 
 > **Watch out!** Older blogs and courses mention "ALZ-Bicep" or the much older `caf-enterprise-scale` Terraform module. Check the dates. For a new build today, start from the accelerator site and the AVM modules. Check the current docs for exact module names and versions. They change faster than this page.
 
+### Plan regional vCPU quota across many teams
+
+A quota is the most you're allowed to create. For virtual machines, Azure counts vCPUs per subscription, per region and per VM family. Capacity is different: it's whether the hardware is really there. A higher quota doesn't promise it.
+
+Trouble starts when each team sets its own autoscale maximum as a safety margin. Each number looks sensible alone. Added together, they can be far above what the region allows. On the busiest day, servers go to whoever scales first. A reporting job might take the room that checkout needed.
+
+**Add up the promises.** This example uses numbers for illustration.
+
+| Workload | Planned peak vCPUs | Autoscale maximum | Priority |
+|---|---|---|---|
+| Booking | 200 | 320 | 1 |
+| Tracking | 150 | 300 | 2 |
+| Reports | 100 | 400 | 3 |
+
+The planned peak is 450, but the maximums total 1,020. With a quota of 600, the plan fits and the worst case doesn't.
+
+**What to do.** Give one owner the job of sharing the limit. Ask each team for its planned peak, and check the total against quota before the busy season. Ask for increases early, because they aren't always granted at once. Give important services their own subscription or a protected share, and lower the maximums of jobs that can wait. For hardware that must be there, look at on-demand capacity reservations.
+
+**How to see that it works.** Show used vCPUs against quota on one dashboard for each subscription and region. Alert well before the limit, for example at 80%. Run a load test in which several teams scale at the same time, and check that the most important one still gets its servers.
+
 ## Boundaries and the Well-Architected lens
 
 A big design has a price too: somebody must look after it. So how much of it do you need?

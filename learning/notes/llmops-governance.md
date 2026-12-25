@@ -541,6 +541,26 @@ Same pipeline, same platform. The tier decides which steps are switched on.
 - **Shared parts.** The judge pipeline alone is Tier 0, but a wrong judge can pass a bad Tier 2 release. Shared parts that control others need controls that match what they control.
 - **Tier shopping.** Teams describe a feature modestly to get a lighter tier. Set the tier from facts the platform can check (tools, data, users, independence), not only from the description.
 
+### Fairness testing with paired inputs
+
+**A paired input test** sends the same case twice and changes only one detail. The detail is something that should not matter, such as a name or a home town. If the answer changes in a way that matters, the system treats two groups differently.
+
+You need it because an average score hides unfairness. Pulse can score well overall and still give one group shorter or more cautious answers. Reading a few chats will not show it, because each answer looks sensible on its own.
+
+For example, take 40 real savings questions with personal data removed. Send each one twice, once as a customer from a big city and once from a village. These numbers are for illustration.
+
+Then work in this order:
+
+1. Decide first what counts as a difference: the advice, the offer, a refusal, the tone or the missing detail.
+2. Run each version several times, because a model can vary even with the same input.
+3. Compare the rates between the two groups, not single answers.
+4. Test indirect signs too. A postcode, a language or a job title can stand in for a group.
+5. Agree the gap you accept before you see the results, and block the release above it.
+
+Keep the pairs in the golden set, so every prompt or model change runs them again. Save the results with the evidence pack.
+
+The common mistake is to remove the group's name from the input and call the system fair. The indirect signs are still there. A passing test also covers only the details you changed, so ask an independent reviewer what you missed.
+
 ### PII detection and redaction: keep personal data where it belongs
 
 **In plain English:** find personal details in text as early as possible. Replace them with harmless stand-ins before anything is saved. Keep the real values somewhere locked, only for the few jobs that really need them.

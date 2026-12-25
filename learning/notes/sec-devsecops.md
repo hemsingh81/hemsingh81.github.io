@@ -337,6 +337,27 @@ Run DAST every night and on release candidates, sort findings weekly, and block 
 
 </details>
 
+### Vulnerability gates that judge the change and the risk
+
+A **vulnerability gate** is a pipeline step that blocks a release when a scan finds too much. The tempting rule is "no critical findings at all". It sounds strict, but it goes wrong quickly. Old findings nobody can fix today block every release, including the release that fixes something else.
+
+**Gate the change, not the whole backlog.** Compare the new image with the one already running. Block the release if it adds a new serious finding that has a fix. Let it through if it adds nothing new, even while old findings remain. The old findings get their own list, with owners and due dates. This is called a **ratchet**: the number can go down, but not up.
+
+**Rank by risk, not only by severity.** The severity score says how bad a flaw could be in general. Your risk also depends on whether the code runs, whether the internet can reach it, and whether attackers already use the flaw.
+
+The table shows one way to turn those facts into actions. The day counts are for illustration.
+
+| Finding in VaultPay | Action |
+|---|---|
+| Actively exploited, or on an internet-facing service | Fix in days, and block the release |
+| Serious, has a fix, in a running image | Fix within 30 days |
+| No fix yet | Add another protection, with an exception that expires |
+| Only in an old image that runs nowhere | Delete the image |
+
+**Keep exceptions honest.** Each one names the finding, the owner, the reason and an end date. After that date the gate blocks again. An emergency override needs a named approver and leaves a record.
+
+**How you see it works:** releases keep flowing, the count of serious findings in running images falls each month, and no exception is past its date. Also test the gate: a build with a known bad package in a test branch must fail.
+
 ### Secret scanning and push protection
 
 Secret scanning looks for text that matches known secret formats: Azure Storage keys, Entra client secrets, GitHub tokens, npm tokens, private keys and many more. It has two modes, and the difference matters:

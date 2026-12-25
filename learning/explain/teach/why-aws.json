@@ -1,0 +1,1 @@
+{"a":[["mock/mi-why-aws-design","","Our API runs on Lambda. It has four thousand requests a second, day and night, and each one needs half a second. Now …"],["mock/mi-why-aws-failure","","At midnight, a partner puts two hundred thousand files into our S3 bucket. Each file starts a Lambda function. Ten …"]]}

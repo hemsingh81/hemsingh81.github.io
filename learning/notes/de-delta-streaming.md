@@ -535,6 +535,24 @@ Rekha picks the clone for audit, and 14 days of undo for silver.
 - **`TIMESTAMP AS OF` uses commit times,** not business dates. "As of quarter close" means the last commit before midnight. It may not include late refunds posted at 00:20. Agree the cut-off time with finance, then take a snapshot at that version.
 - **A shallow clone of an audit table** looks like a snapshot and is not one. If the source is vacuumed, the clone breaks. This is why the quarter close rule says deep clone.
 
+### RESTORE is a new write that streams can see
+
+`RESTORE TABLE` puts a Delta table back to an earlier version. It looks like an undo button, but it doesn't remove history. It adds a **new commit** that removes the current files and brings the old ones back. Every reader downstream sees that as a change to data.
+
+This matters for streams. A Delta streaming source expects rows to be added. When it meets a commit that removes or rewrites rows, it stops with an error. The quick answers to that error are risky:
+
+| Choice | What the stream does | Risk |
+|---|---|---|
+| Send changed files again (`ignoreChanges`, legacy) | Emits old rows a second time | Totals count them twice |
+| `skipChangeCommits` | Passes over the change | Downstream silently keeps the bad values |
+| Full refresh of the downstream table | Rebuilds from the source | Slow, and needs the history to exist |
+
+Suppose OmniRetail restores `silver.sales` after a bad price update. A gold stream adds up sales by store. If it receives the restored files again, every store's total grows, although no new sale happened.
+
+**What to do.** Before you restore, list every stream and job that reads the table, and pause them. Often a targeted `MERGE` that corrects only the wrong rows is safer than restoring everything. Then repair downstream on purpose: recalculate the affected days, or rebuild the table and its checkpoint together. Readers that need to follow updates and deletes can use the change data feed and apply each change with a `MERGE`.
+
+**How to see that it works.** Compare gold with a fresh calculation from silver for the affected days, and for one day before and after. Look for duplicate keys. Note the restore version in the incident record, so the next person can explain the jump in the history.
+
 ### Schema enforcement vs schema evolution
 
 **In plain English:** a Delta table knows its columns and types. By default it refuses data that does not fit. When you *want* the table to change shape, you say so clearly. The default protects you. The exception is a decision.

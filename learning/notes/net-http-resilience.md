@@ -401,6 +401,14 @@ The static client is your own car: always there, but you must arrange its servic
 >
 > </details>
 
+### Reset streams and sockets that never come back
+
+Two connection faults look mysterious until you know what to measure.
+
+**HTTP/2 stream resets.** HTTP/2 carries many requests, called streams, over one connection. A message named `RST_STREAM` ends one stream, and `GOAWAY` winds down the whole connection. Either side can send them, and so can a proxy or firewall in between that decrypts the traffic. So "the partner reset us" isn't proven yet. Your own cancelled request also sends a reset, for example when an attempt timeout fires. Read the HTTP/2 error code from the `HttpProtocolException` inside your `HttpRequestException`. Then capture the frames at your edge and at theirs, and see who sent the reset first. Retry a POST only when the call is safe to repeat. A refused stream wasn't processed, but most other resets leave the result unknown.
+
+**Too many open files.** On Linux, every open socket uses a file handle, and each process has a limit. If connections keep rising while traffic is flat, something isn't returning them to the pool. A classic cause is a response or download stream that's never disposed. Code reads the first few bytes to check a label's file type, then stops. With HTTP/1.1, that connection is still busy and can't be reused. Only the garbage collector will close it, perhaps hours later. Put `await using` on every stream and `using` on every response. Restarting pods buys time but fixes nothing. To check the repair, watch the open connection count under steady load. It should level off and stay there.
+
 ### Timeouts: four clocks and a deadline
 
 **In plain English:** a timeout is how long you are willing to wait. Every layer of a call has one. They only work if each inner one is shorter than the one around it.
@@ -710,6 +718,24 @@ So all 40 ParcelPath services can use it, not only those on .NET 10. Other libra
 - **Caching "not found".** A factory that returns `null` for a parcel the carrier does not know yet can cache that `null` like any other value. Then a brand-new parcel shows "not found" until the entry expires. Give these misses a short expiry, or do not save them (the entry flags control saving; check the current docs).
 - **Errors are not cached.** If the factory throws, the next caller tries again. In an outage, that means every new request calls the carrier. That is why the breaker and the last-known-good copy sit behind the cache.
 - **Two versions during a deployment.** Old and new replicas read the same L2 keys. If the shape of the cached type changes, put a version in the key prefix, so neither version reads the other's entries.
+
+### A cached object is shared, so don't change it
+
+An in-process cache such as `IMemoryCache` stores a reference to your object, not a copy. Every caller that reads the entry gets the very same object. If one request changes it, all later requests see the change.
+
+Say a request reads the cached carrier price list. One retailer has a 10% discount (for illustration), so the code lowers each price in that list. Now other retailers see discounted prices until the entry expires. A second discounted request lowers them again. Each replica has its own memory, so only some answers are wrong, which makes the bug hard to reproduce. A plain `List` that's changed while others read it can also fail or give half-updated data.
+
+Treat everything you cache as read-only. Use records with `init` properties and read-only collections. When a caller needs a different version, build a new object from the cached one, as here:
+
+```csharp
+var mine = cached.Prices
+    .Select(p => p with { Amount = p.Amount * 0.9m })
+    .ToList();
+```
+
+HybridCache gives each caller its own copy by default. It shares one instance only when the type is `sealed` and marked `[ImmutableObject(true)]`. That mark is your promise that nothing changes it, and the compiler doesn't check the promise for you.
+
+To test this, read a value, apply the change for one retailer, then read again as another. The second read must show the original prices.
 
 ### Stampede protection, and where it stops
 

@@ -293,6 +293,23 @@ sequenceDiagram
 
 The **database** needs its own rule, because two versions of the app run at the same time. First add the new column, and let both versions work. Then move the data. Remove the old column one or more releases later. The steps are in [changing a schema](#db-schema-migrations).
 
+## Who changed it, and who read it
+
+Azure keeps two different diaries, and people often look in the wrong one. The **Activity log** records actions on a resource itself: who created it, changed its settings or deleted it. **Resource logs** record what happens inside: who read a file, opened a secret or ran a query.
+
+Think of an archive room. One book says who changed the lock. Another says who took out which folder. If nobody opens the second book, it stays empty.
+
+So two things go wrong. The Activity log keeps entries for 90 days only, so an older change is gone unless you sent it elsewhere. And resource logs are off until you add a **diagnostic setting**, which says what to collect and where to send it. Nothing can rebuild the past.
+
+For each important resource:
+
+- Send the Activity log and the chosen resource logs to a Log Analytics workspace.
+- Set the retention to what the law or your auditor asks.
+- Let people sign in with their own Entra ID identity. A shared key doesn't say which person used it.
+- Log reads where data is sensitive. Every entry costs money, so don't log reads on public pictures.
+
+Set this by policy, so that new resources get it too. Then prove it: change a test setting, read a test file, and find both with a query.
+
 ## Why this one, and not that one
 
 First the tools for seeing. Each one answers a different question.

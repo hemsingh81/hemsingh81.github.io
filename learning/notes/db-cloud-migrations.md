@@ -966,6 +966,23 @@ Whatever tools you use, the plan should still make sense if you cross out every 
 
 > **Boundary check:** "supported" in the docs means it works, not that it meets your freeze target at your size. A tool earns a place in the runbook only in a timed rehearsal with production-sized data.
 
+### Managed Instance link as a disaster recovery step
+
+The **Managed Instance link** copies databases live from your own SQL Server to Azure SQL Managed Instance. It builds a distributed availability group, which is a link between two availability groups. Teams use it to migrate. It can also give you a second copy in Azure for **disaster recovery** (getting back to work after a site is lost).
+
+A green copy status is not yet a recovery plan. Check four things first.
+
+- **Versions.** Look up the lowest SQL Server build and the editions that the current docs allow.
+- **The way back.** Failing back to your server needs matching engine versions. For SQL Server 2025, the instance must use the SQL Server 2025 update policy. On Always-up-to-date you can move to Azure, but you can't copy back.
+- **What travels.** Only user databases are copied. Logins, Agent jobs and other server-level objects are not. Script them from a pipeline.
+- **How apps find it.** There is no listener (a shared connection name). After a failover you change connection strings yourself.
+
+There are limits on the instance too. For example, an instance with a link can't also be in a failover group. So check the whole design against the current list.
+
+Also check that your other migration tools still exist and support your case, because plans often quote old ones.
+
+To see that it works, rehearse it. Fail over a test database, start the application against the instance, and run one business day's jobs. Time each step. Then fail back and compare the data. A plan that was never rehearsed gives you no recovery time that you can promise.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Seven steps are a lot of work. Some moves need all of them, and some need only a quiet Sunday.

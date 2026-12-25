@@ -1013,6 +1013,24 @@ At the next big sale, a month later, there was less than one deadlock an hour, a
 
 The retry was released first because it was the only change that was safe at 02:15. It touched one code path, used an idempotency key that already existed, and did not need the team to understand the causes yet. Every later fix removed a cause.
 
+### Stuck readers, forgotten transactions and orphaned locks
+
+Three problems look like "the database is slow", but the cause sits outside the query that waits.
+
+**Old row versions fill the disk.** With row versioning, one open transaction stops the clean-up of every newer version, even if it blocks nobody. So no blocking alert fires while storage or tempdb grows. Look for the oldest active transaction, not for the longest query. `sys.dm_tran_database_transactions` shows when each one began. End it after you know who owns it, watch clean-up catch up, and alert on transaction age.
+
+**A client that reads slowly.** The wait `ASYNC_NETWORK_IO` means the server has rows ready, and the application isn't taking them. The query keeps its locks while it waits. The causes are usually a huge result, slow work for each row inside the read loop, or a busy client machine. Read the rows first, close the reader, then do the work. Return fewer rows and columns. Remember that `TransactionScope` uses Serializable by default, which holds locks much longer.
+
+**Orphaned distributed transactions.** A transaction across two databases has a coordinator that says "commit" or "roll back" at the end. If it dies after a database has promised, that database must wait, and keeps its locks. These locks show under session ID -2. Find the unit of work ID (the transaction's global name) in `sys.dm_tran_locks`:
+
+```sql
+SELECT DISTINCT request_owner_guid
+FROM   sys.dm_tran_locks
+WHERE  request_session_id = -2;
+```
+
+Don't guess the outcome. Check the coordinator's records or the other database first. Then resolve it with `KILL 'the-id' WITH COMMIT` or `WITH ROLLBACK`. A wrong choice leaves the two databases disagreeing. To prevent it, avoid transactions across databases where you can, for example with an [outbox](#messaging-outbox).
+
 ## Boundaries, trade-offs and anti-patterns
 
 No approach is best for everything. Ask who has to wait, and what goes wrong if nobody waits.

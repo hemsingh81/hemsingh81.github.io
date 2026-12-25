@@ -954,6 +954,16 @@ mark.hit.cur { background: var(--warn); color: var(--on); box-shadow: 0 0 0 2px 
 .also a.read { opacity: .7; }
 .also a.read::before { content: "✓ "; color: var(--ok); }
 
+/* A path of one subject: its chapters, its question pages, its mock interviews */
+.path-ask h2, .path-mock h2 { margin: 22px 0 4px; font-size: 1.15rem; }
+.path-ask p, .path-mock p { margin: 0 0 6px; color: var(--muted); font-size: .92rem; }
+.path-mocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+.path-mocks a { padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font-weight: 600; text-decoration: none; }
+.path-mocks a:hover { border-color: var(--c1); }
+.path-mocks a.read { opacity: .7; }
+.path-mocks a.read::before { content: "✓ "; color: var(--ok); }
+.path-mocks small { display: block; color: var(--dim); font: 500 .82rem var(--font); }
+
 /* ---------- Highlights, "explain more" asks, notes and My learning ---------- */
 .u-mark { border-radius: 3px; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .u-mark.k-hl { background: #facc1540; box-shadow: inset 0 -2px #facc15aa; }
@@ -1712,6 +1722,19 @@ body.ear-on .hit-link[data-say]::before { content: attr(data-say); float: right;
 .px-pane button.btn-go { min-height: 42px; border: 0; font: 600 .92rem var(--font); cursor: pointer; }
 .prac-card.prac-end h2 { font-size: 1.5rem; }
 .see-it .stage [data-g="voice"], .see-it [data-g="voice"] { display: none; }   /* no spoken text here: the picture has its own captions */
+
+/* Under a question: the section that teaches the answer. At the end of a chapter: the questions you can answer now (js/app/learn-first.js) */
+.learn-first { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 16px; }
+.learn-first > span { font: 600 .82rem var(--font); color: var(--c2); }
+.learn-first a { display: inline-flex; flex-direction: column; padding: 7px 12px; border: 1px solid color-mix(in srgb, var(--c2) 40%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--c2) 7%, transparent); color: var(--text); font: 600 .88rem/1.35 var(--font); text-decoration: none; }
+.learn-first a:hover, .learn-first a:focus-visible { border-color: var(--c2); }
+.learn-first small { color: var(--muted); font: 500 .8rem var(--font); }
+.can-answer { margin-top: 36px; padding: 18px 20px; border: 1px solid color-mix(in srgb, var(--c2) 40%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--c2) 6%, transparent); }
+.can-answer p { margin: 0 0 8px; }
+.can-answer ul { margin: 0; padding-left: 20px; }
+.can-answer li { margin: 6px 0; }
+.can-answer a { color: var(--c1); text-underline-offset: 3px; }
+.can-answer summary { cursor: pointer; margin-top: 8px; min-height: 32px; font-weight: 600; }
 
 /* ---------- Lessons: one at a time, a question at the end, the list in the menu (js/lessons) ---------- */
 .prose > .st-off { display: none !important; }

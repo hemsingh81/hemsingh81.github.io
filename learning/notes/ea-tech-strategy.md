@@ -547,6 +547,25 @@ Teams choosing to use it is the sign that the product works. Forcing them would 
 
 > 🔗 **Deep dive:** Infrastructure as code is the recipe behind every golden path. It is covered in [Services · Ch 9 · Infrastructure as code: the recipe, not the meal](#services-deployments/h-infrastructure-as-code-the-recipe-not-the-meal) and [Azure AI Playbook · Step 8: infrastructure as code with Bicep and azd](#azure-workbench/h-step-8-infrastructure-as-code-with-bicep-and-azd). A platform team can hide messaging complexity behind a standard runtime. See [Messaging · Ch 9 · The platform team's answer](#messaging-dapr-keda/h-the-platform-team-s-answer).
 
+### How to measure whether a platform team helps
+
+A platform team builds shared tools so that product teams can ship more easily. It's easy to report activity: services moved, pipeline runs, uptime. These show that the platform is busy and running. They don't show that anyone's work got better. Two hundred pipeline runs might mean that each one fails twice and is started again.
+
+Measure outcomes, which are changes that users of the platform can feel. Take a starting number before you change anything, or you'll have nothing to compare with.
+
+| Activity (easy to count) | Outcome (worth asking about) |
+|---|---|
+| Services moved to the platform | Days from a new repository to production |
+| Pipeline runs | Time from a finished change to customers |
+| Tickets closed | How often a developer waits for another team |
+| Templates published | Share of teams who choose the template again |
+
+Ask developers directly too. "If you were free to choose, would you use it?" is a hard and useful question. When teams haven't moved yet, their numbers can serve as a comparison. Be careful, because early adopters are often the keen teams with easier services.
+
+**Put the cost beside the gain.** Suppose, for illustration, five platform engineers cost about 100 working days a month. If 80 developers each save two days a month, that's 160 days, and it pays. If each saves an hour, it doesn't yet.
+
+**How to see that it works.** Review the same few numbers every quarter. If activity rises and outcomes stay flat, stop adding features and watch a team use the platform. Don't turn one number into a target on its own, or people will improve the number instead of the work.
+
 ### Application portfolio rationalisation: TIME
 
 **In plain English:** TIME sorts every application into four boxes by asking two questions: how much does the business need it, and how healthy is it technically? The box tells you whether to build on it, fix it, leave it alone or remove it.

@@ -299,6 +299,23 @@ In the [state machine](#fin-payments/h-the-card-payment-state-machine), `Dispute
 
 </details>
 
+### Partial refunds when a discount no longer applies
+
+A discount with a condition, such as "20 off when you spend 100", belongs to the whole basket. When one item comes back, the basket may no longer meet the condition. Refunding the item's shelf price then gives back money the customer never paid. It can also reward people who add items only to get the discount.
+
+There are two common rules. The figures are for illustration: items of 60, 30 and 30, so 120, with 20 off. The customer paid 100 and returns one item of 30.
+
+| Rule | How it works | Refund |
+|---|---|---|
+| Share the discount | The 30 item carried 30/120 of the 20, which is 5 | 25 |
+| Recalculate the basket | The rest costs 90, so the discount is lost | 10 |
+
+Sharing is easy to explain. Recalculating protects the offer, but customers may feel punished. The business chooses, the legal team checks the published terms, and the code follows that one rule.
+
+**What to do in the system.** Store each line's share of the discount when the order is made, so a later price change can't alter it. Round carefully, and give any leftover penny to one named line. Record each refund as a new transaction that points to the original payment. Keep a "refunded so far" total, and refuse any refund that would take it above the amount paid. Check this inside one database transaction, so two requests at the same moment can't both pass. Give each refund its own idempotency key, which stops a retry from paying twice.
+
+**How to see that it works.** Test returning items one by one, in every order. The refunds must add up to exactly what was paid, never more.
+
 ### The four-party card model
 
 **In plain English:** when a customer pays by card, their bank and your bank never talk directly. A card network is between them and passes the messages. A gateway is between you and your bank. If you know who is who, you know who can say no, who takes the fee and whom to call when something breaks.
@@ -1192,6 +1209,24 @@ Breaks that are not solved go into a **suspense account**, each with an owner an
 </details>
 
 > 🔗 **Deep dive:** reconciliation is a general pattern: compare your system with an outside source of truth and fix the differences. See [Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net) in the Services track. This chapter is the version for payments.
+
+### Set limits before you auto-close small differences
+
+Reconciliation compares your records with the bank's or the provider's records. Some differences are tiny, such as a rounding penny. A rule that writes them off automatically saves the team much work. A write-off means you accept the difference and book it as a gain or loss.
+
+The danger is that "small" is judged one item at a time. Suppose a fee table is wrong by 0.20 on every payment. With 30,000 payments a day, the rule quietly hides 6,000 a day. Every report says "matched", and the real fault can run for months.
+
+**What to do.** Give the rule several limits, not one. The numbers are for illustration.
+
+| Limit | Example | When it's crossed |
+|---|---|---|
+| Per item | 0.50 | A person reviews the item |
+| Per day, in total | 200 | The rule stops and raises an alert |
+| Same difference repeating | 100 times | Treat it as a likely bug |
+
+Book every automatic write-off to its own ledger account, with a link to the payment and the rule that closed it. Never edit the original entries. Add up gains and losses separately, because they can cancel each other and look like nothing. Let finance own the limits, and review them on a set date.
+
+**How to see that it works.** Show the daily count and total of write-offs on the same screen as open differences. A sudden rise means something changed upstream. Test the rule by feeding it a file where many payments are wrong by the same small amount. It should stop and call someone, not report a clean day.
 
 ### Idempotency keys: making "pay" safe to retry
 

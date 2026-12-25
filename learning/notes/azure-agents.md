@@ -668,6 +668,30 @@ So be honest with yourself about when it is worth it:
 > - a limit on hand-offs per run,
 > - treating messages between agents as untrusted input.
 
+### Stopping agent chats and handoffs that never end
+
+When several agents work together, you must say who decides that the work is finished. If nobody does, they can talk for a very long time.
+
+**A group chat needs a stop rule in code.** In a group chat, agents take turns and read the shared history. If "done" means that a model writes something like "approved", some cases never end. A reviewer can raise new points each round, or ask for proof that doesn't exist. A turn limit caps the cost, but gives no decision. So make the reviewer return a fixed result: pass or fail, plus a list of named problems. Code then decides. Allow, say, two rewrites for illustration, and then send the case to a person. When the steps are known, a workflow with fixed arrows is safer than an open chat. Check the traces: the number of turns should have a clear upper limit.
+
+**A handoff needs an owner.** A handoff passes the whole conversation to another agent. A question that touches two topics can bounce between two specialists, because each handles only its half. For AirPure, a filter order question may also be a refund question. So name one agent that owns the conversation. Others help and give results back to it. Limit which agent may hand to which, pass the reason with each move, and count the moves. After two, a person takes over.
+
+### Checking facts and promises between agents
+
+One agent's output becomes the next agent's input. A language model tends to treat that text as true.
+
+**Pass claims with their evidence.** Suppose an AirPure agent reads a part number from a blurred photo and gets one character wrong. The next agent orders that part, and a third writes the email. A second model reading the same photo may make the same mistake. So pass each value with its source, where it was found, and a status: unchecked, checked or failed. Check against a trusted record, such as the product database, with ordinary code. A required format proves the shape, not the truth. Stop or ask a person before any step that acts on an unchecked value. Then measure how many errors each step creates and catches.
+
+**Agreements need a provable record.** When your agent agrees a price with another company's agent, your company may be bound by it. The people and their signed terms carry responsibility, so ask the legal team what counts. Your design must show what was agreed. A protocol that carries messages does not make them binding. So let ordinary rules decide prices and limits, not the model. Check the other side's identity yourself, require human approval above a limit, and store both messages, the rule version and the approver.
+
+### Keeping control of many agents across teams
+
+Once many teams build agents, the hard question is not which framework they use. It is what each agent is allowed to do.
+
+**Govern at shared points.** If every team writes its own email code with its own secret, nobody can list which agents can send email. So make every agent pass through three shared points, whatever it is built with. Each one gets its own identity. Risky tools, such as email or payments, sit behind one gateway that checks that identity. Each call writes a trace in one common format. Then you can answer an audit with a query, and remove a right in one place. To prove it, try a blocked tool call and check that it is refused and recorded.
+
+**Keep a register with owners and end dates.** Agents often outlive the people who built them. Each agent needs an entry with a purpose, a team as owner, its rights and a review date. No entry means no access to real data. Sort the clean-up by possible damage: an agent that can change money comes before one that answers holiday questions. To retire one, turn off its identity first, wait, then delete it and its secrets. No single portal may show custom code, so also search the list of app identities with strong rights.
+
 ## Part 8: Foundry Agent Service, letting Azure run the loop
 
 So far, *your* code runs the agent loop. **Foundry Agent Service** (formerly Azure AI Agent Service) changes that. You define the agent in Microsoft Foundry (model, instructions, tools). Then **Azure runs the loop**, stores the conversation threads, and calls the tools.

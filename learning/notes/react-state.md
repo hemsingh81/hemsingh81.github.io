@@ -785,6 +785,29 @@ flowchart TB
 
 > **Limits:** `useReducer` plus Context is still **component** state. It resets when the component is created again, lives in one browser tab, and renders every reader again on each change. Live counters that change ten times a second belong in a store ([Chapter 7](#react-context-state)). Also, `useReducer(reducer, init())` repeats the trap from section 8. Pass `init` as the third argument.
 
+### Why `this` gets lost when you pass a method around
+
+In a normal JavaScript function, `this` is not fixed by where you wrote it. It is decided by **how the function is called**. In `cart.total()`, the object before the dot becomes `this`.
+
+If you pass `cart.total` without brackets, you pass only the function. The link to `cart` is left behind. A timer, an event listener or a promise later calls it without your object. Then `this.items` is `undefined`, or the call throws.
+
+```js
+const cart = {
+  items: ['shoes'],
+  count() { return this.items.length; },
+};
+
+setTimeout(cart.count, 100);              // this is not cart
+setTimeout(() => cart.count(), 100);      // works: called with the dot
+setTimeout(cart.count.bind(cart), 100);   // works: this is fixed
+```
+
+The arrow function works because it keeps access to the variable `cart` from where you wrote it. This is called a closure. It then makes the call with the dot. `bind` creates a new function whose `this` is already set.
+
+There is a catch with `bind` and listeners. Each call to `bind` makes a different function. So to remove a listener, keep the bound function in a variable and pass that same one.
+
+Function components and hooks rarely need `this`. You still meet it in class components, class-based SDK clients and plain libraries. When a method works directly but fails as a callback, check how it is being called.
+
 ### 16. How other frameworks think about state
 
 "So in Vue or Angular, my three taps would have counted?" asks Rohan.

@@ -392,6 +392,24 @@ The WAF log records the rule IDs, which become evidence for Rekha.
 
 > 🔗 **Deep dive:** how the rule sets work, anomaly limits and tuning exclusions are in [WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score). The full Front Door Premium Bicep with a Private Link origin is in [Front Door Premium with a WAF policy and a Private Link origin](#az-load-balancing/h-front-door-premium-with-a-waf-policy-and-a-private-link-origin-bicep).
 
+### DDoS protection can drop real UDP traffic too
+
+A **DDoS attack** floods a public address so that real users can't get through. Protection services filter the flood. "Mitigation worked" means the address stayed up, not that every honest packet arrived.
+
+This matters most for **UDP**, a way of sending data with no connection set-up, used by games, voice and video. With TCP, the service can challenge a sender to prove it is real. With UDP there is no such step. If attack packets look like yours, the only choice may be to limit all traffic to that address. Real users share the limit with the attackers.
+
+Suppose VaultPay ran a UDP feed for card terminals. These steps would help:
+
+- Learn your normal packet rate at busy times, and check whether the protection tier lets you set detection thresholds to match.
+- Put a short-lived, signed session tag in each packet, so your first server can cheaply drop packets without one. This doesn't help if the flood fills the link itself.
+- Spread users across several protected addresses, so one attack hits fewer of them.
+- Let the client switch to another address or to a TCP path when packets stop arriving.
+- Know before an attack how to reach expert support, and which tier includes it.
+
+A higher threshold has a cost: more attack traffic reaches your servers before filtering starts.
+
+**How you see it works:** graph the protection metrics for packets in, forwarded and dropped, beside errors seen by real clients. Test only with an approved simulation partner, never with your own improvised flood.
+
 ### The gateway: APIM as a policy enforcement point
 
 **The everyday analogy:** the reception desk of an office building. The receptionist checks your visitor pass against today's list. They send away anyone without one. Before you go up, they remove the "VIP" sticker you wrote yourself.
@@ -792,6 +810,25 @@ Always Encrypted has a price. The database can't search or sort those values fre
 **Use field-level encryption** for a few highly sensitive values. Don't encrypt every column: queries become hard, and the app still sees everything.
 
 **The mistake people make** is to answer "the database is encrypted" to "what if someone steals the data?". TDE doesn't help against SQL injection or a stolen admin sign-in. For those, you need least privilege, row checks, auditing and alerts.
+
+### Confidential computing: what it stops and who gets keys
+
+**Confidential computing** runs code inside protected memory, so the cloud host can't read the data while it is being used. Start by naming who you are protecting against. It answers only some of those names.
+
+**Attestation and secure key release.** **Attestation** is signed evidence from the hardware about what is running. **Secure key release** means a key store hands out a key only when that evidence matches a written policy. For example, VaultPay and a bank could combine fraud data, with the key released only to the agreed job. The policy is the real control. If it checks only that the platform is confidential, any code on such a machine may qualify. So check measurements of the software too. Those change with every patch. Allow the current and the next approved version side by side, then remove the old one. Otherwise a routine update stops the job.
+
+**What it does not cover.** An administrator inside the protected machine can still read data. So can a leaking program, a notebook that prints records or a user with proper query access. Public endpoints stay open. Match each threat to its own control:
+
+| Threat | Control |
+|---|---|
+| Internet attacker | Private endpoints, identity checks |
+| Your own admins | Just-in-time access, narrow data permissions, logging |
+| Stolen disk or backup | Encryption at rest |
+| Cloud host reading memory | Confidential computing |
+
+It also narrows your choice of machines and services, so check the current support and measure speed first.
+
+**How you see it works:** decode the attestation result and compare each claim with the policy. Then run a changed, unapproved image in a test setup. The key must be refused, and the refusal must appear in the logs.
 
 ### VaultPay after: the whole picture
 

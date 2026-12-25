@@ -950,6 +950,24 @@ PulsePay's order for moving over, one service at a time through the normal deplo
 - **A distro and SDK 3.x in one process.** You get duplicate spans and settings that clash. Choose one per service.
 - **Direct OTLP and the Collector exporter at the same time.** Sending the same trace twice doubles the bill. When you try direct OTLP, move one pipeline at a time.
 
+### Monitor the telemetry pipeline itself
+
+Your telemetry pipeline is the path from the app, through the Collector, to storage and alerts. When it breaks, graphs show less, not more. Silence looks like health.
+
+Treat it as a service with its own targets. Watch three things:
+
+- **Freshness:** how old the newest data is, for each service.
+- **Completeness:** how much of what was sent arrived.
+- **Alerting:** whether a page can still reach a person.
+
+The Collector reports its own metrics, such as items received, refused, failed to send and waiting in queues. Don't send them only through the same path they watch.
+
+Add two outside checks. A test trace, sent every minute, should be found in storage soon after. A dead man's switch is an alert that always fires as a heartbeat. An outside watcher raises the alarm when the heartbeat stops.
+
+Also alert when a service that normally sends data goes quiet. A success rate with no requests must show "no data", not 100%.
+
+Prove it in a test environment. Break the exporter's address, fill a queue and stop the alert route, one at a time. Each fault should reach a person.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Every part of this pipeline has a case where you don't need it.

@@ -1077,6 +1077,26 @@ Cosmos DB has no plans in this sense. Instead, you study a query from its **requ
 >
 > </details>
 
+### Table variables and the wait for fresh statistics
+
+Both traps come from what the optimiser knows about row counts.
+
+**Table variables have no column statistics.** A table variable is a temporary table held in a variable. At compatibility levels below 150, SQL Server usually plans as if it holds one row. From 150, it waits until the first run and uses the real row count. It still doesn't know how the values are spread, and a cached plan can keep an old count. When the volume jumps, hash joins get too little memory and spill (write to disk). For large or changing sets, use a `#temp` table, which has statistics. `OPTION (RECOMPILE)` can help for a small change.
+
+**A query can wait for statistics.** By default, updates are synchronous: the first query that needs a stale statistic updates it, then builds its plan. On a huge table, that unlucky call takes seconds, at random times. The plan may look the same afterwards. With `AUTO_UPDATE_STATISTICS_ASYNC ON`, queries use the old statistic while a background task refreshes it. You can also update big statistics in a quiet hour.
+
+To check, compare estimated and actual rows in the plan, and look for spill warnings.
+
+### One runaway query can fill the shared tempdb
+
+`tempdb` is one database shared by everything on a server instance. Sorts, hash joins, temp tables and row versions all use it. So one mistake, such as a join with a missing condition between two large tables, can fill its files. Then other applications fail too.
+
+Stopping the query may not end the trouble at once, because rolling back large work takes time. Find the guilty session with `sys.dm_db_task_space_usage`. Use `tempdb.sys.dm_db_file_space_usage` to see whether user objects, internal work or versions take the space.
+
+Then set walls. **Resource Governor** puts sessions into groups, for example "reports" and "shop", and limits memory, CPU and parallel work for each group. From SQL Server 2025 it can also limit tempdb space for a group. Heavy reporting can also move to a readable copy. In Azure SQL Database you can't write your own rules, so separate workloads into separate databases. Alert on tempdb free space, and test the limit with a harmless large sort.
+
+For example, ShopScale could give analysts their own group with a small memory share and a tempdb limit. A bad query then fails on its own, and checkout keeps running. Sort sessions by login or application name first, because a limit on the wrong group stops real work.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Plans and hints have limits, and sometimes the best thing is to leave the optimiser alone.

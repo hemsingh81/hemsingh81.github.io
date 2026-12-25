@@ -418,6 +418,16 @@ Users see the old text for about a second, not for a 60-second TTL.
 - **Deleting before the commit (final save).** If the transaction commits 50 ms after the delete, a reader can cache the old value in between. Delete after the commit, or from the change feed.
 - **Copied data (denormalised).** If Priya's display name is stored inside 10,000 cached feed pages, one name change means 10,000 deletes. Cache only IDs in feeds, and get names from a profile cache.
 
+### Source timestamps and versioned namespaces for bulk changes
+
+**Carry the source time with the value.** A TTL counts from the moment you saved the copy. It doesn't know when the fact itself was made. Think of PulseStream's Drop page showing a stock count. If the feed that updates the count stops, the cache keeps saving the same old number, and it looks fresh. Sliding expiry makes it worse, because every read restarts the clock, so a popular key may never expire.
+
+So store the time the source made the value, next to the value. When you read, compare that time with now. If the value is older than your limit, don't use it: load it again, or say it isn't available. Use absolute expiry for data with a hard age limit. To check that it works, chart the oldest age you served, and alert when it passes the limit. Then stop the update feed in a test and watch the alert fire.
+
+**Change the namespace for bulk changes.** A namespace here is a version label that is part of every key, such as `price:v7:SKU123`. Deleting keys one by one is fine for one edit. For two million edits it takes a long time, so old and new values are mixed. Every delete also causes a miss, and the database gets a flood of single-row reads.
+
+Instead, write the new data first. Then fill the `v8` keys in the background, at a speed the database can take. Finally, change one pointer from `v7` to `v8`. All readers switch at almost the same moment, and the old keys expire by their TTL. You need memory for both versions for a while. Check the hit ratio and database load during the switch: both should stay almost flat.
+
 ### 6. Failure mode 1: the cache stampede (thundering herd)
 
 This is what happened at 20:01. A hot key expires. **Every request at that moment** finds the miss and tries to rebuild the key at the same time.
@@ -502,6 +512,20 @@ Up to 400, one per instance. The system will probably survive that. The hidden c
 So every hot key misses L1 on each of them at once. That load goes to the busiest Redis shard. Add a lock or stale-while-revalidate for the hottest keys. Fill L1 before a new instance takes traffic.
 
 </details>
+
+### Stampede protection across many app instances
+
+A stampede happens when many requests rebuild the same missing key together. Many libraries protect you by letting only one caller load the value while the others wait. But check how far that protection reaches.
+
+HybridCache does this inside one instance. Microsoft's documentation says the coordination doesn't extend to other instances, even when they share the same second-level cache. So with 50 pods (for illustration), one expiry can still cause 50 database loads. The copies in the 50 local caches are then filled at the same second, so they also expire together next time.
+
+You have three tools, and you can combine them:
+
+- Give the local copy a much shorter life than the shared copy. Most pods then refill from Redis, not from the database.
+- Refresh a popular key before it expires, from one background job. Readers never see it missing.
+- For a very costly load, take a short lock in Redis. Only the pod that wins the lock loads, and the others wait briefly or use the old value. The lock needs an expiry, so a dead pod can't block everyone.
+
+Add jitter (a small random extra time) so local copies don't stay in step. To prove it works, count loader calls for each expiry of one hot key. If the count equals the number of pods, sharing works inside each pod only. After the fix it should be close to one.
 
 ### 7. Failure mode 2: cache penetration
 
@@ -610,6 +634,16 @@ Amit isn't happy with L1. "Then somebody sees an old caption for 5 seconds."
 **Edge cases and exceptions:**
 
 - **Hash tags that cause harm.** If you start every key of a creator with `{creator:priya}`, they all go to one slot on one shard. You have built a hot shard yourself. Use hash tags only for keys that are read together.
+
+### Big keys and large values slow down Redis
+
+**Big keys block their shard.** A big key is one name that holds a huge amount, such as a set with tens of millions of followers. Redis runs commands on a shard mostly one at a time, so one slow command makes every other key on that shard wait. Deleting the whole set frees millions of items. A single key can't be split across shards, so moving it during scaling moves all of it as one block. Copying to the replica also becomes slow and may break.
+
+The fix is in the data model. Give every collection a size limit, or split it into many keys, for example `followers:{id}:0` to `followers:{id}:63`. Delete large keys with `UNLINK`, which frees memory in the background. Find them before users do: scan for the largest keys and alert on their size.
+
+**Large values fill the network.** A cache is limited by bytes as well as by requests. Bandwidth used is request rate multiplied by value size. For illustration, 10,000 reads a second of a 20 KB value is 200 MB a second. If the value grows to 200 KB, it becomes 2 GB a second, though the request rate is the same. Answers then queue behind each other, and small commands wait too.
+
+So cache only what the screen needs. Store the first page of a timeline, not all of it. Keep IDs in the list and fetch details for the few you show. Compress large values if CPU allows. In .NET, objects of 85,000 bytes or more go on the large object heap, which adds costly memory clean-ups. Watch bytes per second against the limit of your cache size, not only operations per second.
 
 ### 10. Eviction: what to throw away when memory is full
 
@@ -1428,6 +1462,6 @@ An L1 cache with a short TTL. A bigger Redis does not help, because one key stil
 - Jeff Dean, "Numbers Everyone Should Know" (latency figures; see [Numbers every engineer should know](#sd-numbers)).
 - Redis documentation: key eviction (`maxmemory-policy`), Redis Cluster specification (hash slots, hash tags), client-side caching, `SCAN`.
 - Microsoft Learn: Azure Managed Redis — overview, architecture, clustering policies, active geo-replication, persistence, Microsoft Entra authentication.
-- Microsoft Learn: HybridCache library in ASP.NET Core; distributed caching in ASP.NET Core; output caching middleware.
+- Microsoft Learn: HybridCache library in ASP.NET Core (https://learn.microsoft.com/aspnet/core/performance/caching/hybrid); distributed caching in ASP.NET Core; output caching middleware.
 - Microsoft Learn: Azure Front Door caching and purge; API Management caching policies (`cache-lookup`, `cache-store`).
 - Azure Architecture Center: Cache-Aside pattern; caching guidance.

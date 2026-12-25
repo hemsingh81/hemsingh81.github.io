@@ -681,6 +681,12 @@ One `System.Threading.Channels` channel per book, with a single reader, gives mo
 - **Wait strategies.** A consumer that loops while waiting (busy-spinning) gives the lowest delay but uses a whole core even when idle. A consumer that sleeps saves CPU but takes longer to wake. Choose for each consumer, and measure.
 - **The ring is full at the market open.** Gateways should reject with a clear "busy, retry". They should not block their own network threads with no time limit. The OMS then sends again with the same order ID.
 
+### Latency at the edge: co-location and kernel bypass
+
+**Co-location.** Latency is the delay between sending and receiving. A trader far from the matching engine sees an old price, and their order arrives after the price has moved. Light in fibre needs about 5 milliseconds for every 1,000 kilometres, one way, so no software can remove that. Co-location means members place servers in the same building as the engine. It helps them, but raises a fairness question: offer the same terms and equal cable lengths to everyone who buys it. Moving risk checks close to the trader raises another. If several sites accept orders, each might let a member use the same credit limit. You must then split the limit between sites or check it in one place, and each choice costs speed or unused credit. To see that delay is the cause, compare fill rates for orders that used prices of the same age.
+
+**Kernel bypass.** Normally a network message passes through the operating system's network code before your program sees it. That takes time: interrupts, copying data and waking a waiting thread. Kernel bypass lets the program read the network card directly, using tools such as DPDK. It can lower the typical delay, but it costs you. Your program now does work the operating system did, cores stay busy while waiting, and usual monitoring tools may see nothing. Try the simpler steps first: keep some cores only for your threads and steer interrupts away from them. These mostly help the slowest cases. Measure the median and p99.9 (999 in 1,000 are faster) before and after each step, on the same hardware. On cloud virtual machines, check what the VM size and network support.
+
 ## Boundaries, compliance and anti-patterns
 
 These are the promises an engine must never break, plus the design choices and legal limits.

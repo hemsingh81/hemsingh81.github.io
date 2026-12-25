@@ -510,6 +510,36 @@ Since v22, components that do not set `changeDetection` are also **OnPush** by d
 
 > **Boundary check:** zoneless alone does not make an app faster. It removes the motion sensor. You must still connect the right bulbs. A template that calls a slow method still runs it on every check ([Chapter 11](#ng-change-detection/h-zoneless-who-rings-the-bell-now)).
 
+### Lifecycle hooks when you use signals
+
+A **lifecycle hook** is a method that Angular calls at a fixed moment in a component's life. It might be after the inputs arrive, or just before the component is removed. Hooks still work. Signals simply take over many of the jobs you once gave them.
+
+The reason is that a signal value updates itself. With a `@Input` field, you had to wait for `ngOnChanges` and recalculate by hand. Forget one path, and the screen shows an old total.
+
+This table shows where each job usually goes now.
+
+| Job | Older habit | With signals |
+|---|---|---|
+| Work out a value from inputs | `ngOnChanges` | `computed()` |
+| Update something outside Angular | a hook or setter | `effect()` |
+| Find a child element | `ngAfterViewInit` | `viewChild()` |
+| Measure or change the DOM | `ngAfterViewInit` | `afterNextRender()` |
+| Clean up | `ngOnDestroy` | `DestroyRef.onDestroy()` |
+
+A small QuickCart price line needs no hook at all:
+
+```typescript
+export class LineTotal {
+  readonly price = input.required<number>();
+  readonly quantity = input(1);
+  readonly total = computed(() => this.price() * this.quantity());
+}
+```
+
+Call `inject()` and `afterNextRender()` while the component is being created, for example in the constructor. `afterNextRender` runs only in the browser, never on the server, so it is safe for DOM work in a server-rendered app. For an RxJS stream, `takeUntilDestroyed()` ends the subscription for you.
+
+`ngOnInit` is still fine for one-off start work that needs the inputs. The common mistake is to use `effect()` to copy one signal into another. Use `computed()` for that.
+
 ### What `ng new` gives you in v22
 
 Run `ng new quickcart-storefront` and answer the questions (stylesheet type, SSR, and in recent versions which AI tools to set up). The questions change between versions. You get roughly this:

@@ -714,6 +714,18 @@ Nothing that was confirmed was lost, and memory never grew past 2,000 envelopes.
 
 > **Boundary check:** a bounded channel evens out bursts inside one process. It is not durable, it is not shared between replicas, and it cannot handle too much load for a long time. Only a broker, more consumers or less traffic can do that.
 
+### Silent hangs: dead consumers, lost replies and regex
+
+A service can stop working while CPU looks calm and nothing is logged. Or one core can be busy for ever. These four faults cause that.
+
+**A consumer that dies.** One background loop reads jobs from a channel. One bad job throws, and the loop ends. Nobody reads any more. The bounded channel fills, and every writer waits for space that never comes. So put `try` and `catch` around each item, not only around the loop. Set the bad item aside and go on. If the loop itself dies, call `Writer.TryComplete(error)` so writers fail fast. Let the host see the failure, and alert on the queue length.
+
+**Hangs with no blocked thread.** An async method that waits uses no thread. So thread stacks can look empty while hundreds of requests are stuck. Take a memory dump and run `dumpasync` in `dotnet-dump`. It lists the paused methods and what they wait for. Look for a pool connection, a network reply, or a `TaskCompletionSource` that nobody completes. `syncblk` shows only held `lock` objects, so an empty result proves little. A wait that ends after exactly 100 seconds points to the default `HttpClient` timeout.
+
+**Memory order between threads.** Processors can show one thread's writes to another thread in a different order. Code that sets some data and then a `_ready` flag may work for years on x64. On Arm64, a reader can see the flag before the data. Don't publish with separate fields. Build the whole object first, then store it in one shared field, or use `Volatile`, `lock` or `Lazy<T>`. Stress tests on the same processor type as production help, but a clean run proves nothing.
+
+**Regular expressions that explode.** A pattern with a repeat inside a repeat, such as `^([A-Z0-9]+-?)+$`, can try a huge number of ways to match. An input that almost matches, for example a long parcel code ending in `!`, keeps a core busy. A few such requests stall the service. Set a match timeout on every regex that sees user input. Limit the input length, and remove the nested repeat. `RegexOptions.NonBacktracking` is another option for many patterns. Test with long, nearly correct input and time it.
+
 ### Span, Memory and ArrayPool
 
 **In plain English:** these types let you work on parts of memory that already exists. They also let you borrow memory and give it back. So you do not create new arrays and strings for every request.
@@ -853,6 +865,44 @@ Memory leaks are the other half of container memory. From outside they look the 
 - **A static cache with no size limit**, with keys from request data ([Unbounded static cache keyed by tracking URLs](#sa-m09/h-q419-unbounded-static-cache-keyed-by-tracking-urls)).
 - **Event handlers** on a long-lived object that keep short-lived objects in memory ([Singleton event roots a million finished handlers](#sa-m09/h-q420-singleton-event-roots-a-million-finished-handlers)).
 - **Timers and linked cancellation sources that are never disposed.**
+
+### Disposing: who owns connections, timers and handles
+
+The garbage collector frees memory. It doesn't promptly close connections, files or timers. `Dispose` does that at a moment you choose.
+
+**Ownership.** Whoever creates an object disposes it. Write `using` for things you make yourself. The DI container disposes what it creates, so never dispose an injected service. Some objects need async work to close, such as a writer that must flush its buffer. They offer `IAsyncDisposable`, and you use `await using`. A service scope that holds one must be async too: `await using var scope = factory.CreateAsyncScope();`. A plain `using` can throw at the end, and the last buffered data may be lost. Test a shutdown in the middle of a batch and count what arrived.
+
+**Timers that keep objects alive.** Suppose each live tracking session starts a timer that calls a method on the session. The runtime holds an active timer's callback, and the callback holds the session. If the session also stores the timer, neither is ever freed. Ended sessions pile up and still send updates. So the session must dispose its timer when it ends, and something must call that disposal. In a test, open and close many sessions. Then count the session objects in a heap snapshot.
+
+**One blocked finaliser stops them all.** A finaliser is clean-up code that the collector runs for a dead object. All finalisers run one after another on a single thread. If one waits for a lock or a slow device, the rest queue behind it. Their memory, and the native handles they wrap, are never freed. Don't put blocking work in a finaliser. Wrap native handles in `SafeHandle`, and dispose them yourself. In a dump, `finalizequeue` shows a "ready for finalization" count. If it keeps growing between two dumps, the finaliser thread is stuck. Check its stack.
+
+### Hidden memory costs: string loops, pins, generated code
+
+Some memory problems come from code that looks harmless.
+
+**Strings in a loop.** A .NET string can't change. So `text += line` makes a new string and copies all the old text into it. With many lines, the copying grows much faster than the file. Double the lines and you get about four times the work. Big strings also land on the large object heap. `StringBuilder` collects the text in a buffer and avoids this. Better still, don't build the whole file in memory. Write each line to the output stream as you read it, as this export does:
+
+```csharp
+await using var writer = new StreamWriter(output);
+await foreach (var row in rows.WithCancellation(ct))
+    await writer.WriteLineAsync($"{row.OrderRef};{row.Status}");
+```
+
+**Pinned buffers.** Pinning tells the collector not to move an object, usually because native code holds its address. Think of one pinned receive buffer per open scanner connection, held for hours. The collector can't close the gaps around them. Gen0 fills with holes, and collections come more often. Allocate long-lived buffers once on the pinned object heap with `GC.AllocateArray<byte>(size, pinned: true)`, and reuse them from a pool. Then watch the fragmentation figure and the gen0 count.
+
+**Generated code that never leaves.** `XmlSerializer` builds code at run time. .NET reuses it for the simple constructors, `XmlSerializer(Type)` and `XmlSerializer(Type, String)`. Other constructors can build new code on every call, and it's never unloaded. That memory is outside the managed heap, so a heap snapshot looks normal. The clue is an assembly count that keeps rising in `dotnet-counters`. Create each serialiser once and keep it in a `static` field or a small dictionary.
+
+### Finding a memory leak with snapshots and dumps
+
+First ask which memory is growing: the managed heap, or the rest of the process. Compare the heap size with the container's memory.
+
+**Compare two snapshots.** If full collections free nothing, something still points to the objects. Take a `dotnet-gcdump` snapshot, wait a few hours, and take another. Sort by growth, not by size. A collection runs during capture, so take the pod out of traffic first. Think about what changed at the time the growth began. A common cause is signing up for change notices, such as `IOptionsMonitor.OnChange`, in a short-lived object and never disposing the sign-up. The long-lived monitor then keeps every one.
+
+**Follow the path to the root.** Strings are near the top of almost any dump. They're the contents, not the cause. Look for your own types with impossible counts, such as 200,000 shipment view objects. Then use `gcroot` on a few of them. It shows the chain of references that keeps them, often ending at a static dictionary or an event. A dump contains real data and secrets, so lock it down and delete it afterwards.
+
+**Native memory.** Say the process uses 3 GB but the .NET heap is 500 MB (for illustration). The rest may be libraries, thread stacks or compiled code. On Linux, the C library keeps several memory pools and may not return freed memory quickly. The pool count follows the machine's cores, not your container's limit. The `MALLOC_ARENA_MAX` environment variable limits it. Test this under load before you keep it.
+
+**Collections that someone asks for.** Frequent gen2 collections with little allocation are a clue. A trace records a reason for each collection, and "induced" means code asked for it. Search your code and libraries for `GC.Collect`. Then check that the gen2 count falls.
 
 ## Boundaries, trade-offs and anti-patterns
 

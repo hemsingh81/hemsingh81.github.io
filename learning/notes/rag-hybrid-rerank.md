@@ -827,6 +827,23 @@ That costs money and puts more text in the "lost in the middle" zone (models mis
 
 </details>
 
+### Removing near-copies so the answer has room
+
+A ranker scores each result on its own. It does not ask whether the result adds anything new. If ten documents are almost the same text, they all score about the same and can fill the whole top list.
+
+That wastes the context window and hides useful evidence. Say DocuMind holds twelve office versions of one travel policy that differ only in an address. A question about hotel limits returns five copies of the general text. The one office with a special limit sits at rank 8 and never reaches the model.
+
+Built-in duplicate removal may not help, because each copy is a different document with its own key.
+
+Fix it in layers:
+
+1. **Filter first.** If you know the user's office, search only its version and the shared one.
+2. **Group the copies.** At ingestion, give near-identical chunks the same group ID. At query time, keep the best one per group.
+3. **Pick for variety.** Fetch more candidates than you need. Then use MMR (maximal marginal relevance), which prefers results unlike those already chosen.
+4. **Keep the differences.** Before you drop copies, check that they don't disagree on a fact that matters.
+
+To check it, count the distinct texts in the top 5 for your test questions. Also check that the correct passage now gets into the context more often. Variety alone is not the goal. A very strong push for difference brings in weak, off-topic chunks.
+
 ### Scoring profiles and filters
 
 Two more tools change what comes back, and people often mix them up.

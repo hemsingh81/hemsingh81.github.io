@@ -707,6 +707,30 @@ For illustration, NexaCorp sells a claims tool to EU brokers. Sanjay asks legal 
 
 **The common mistake** is to treat these as the security team's paperwork. A 24-hour warning is impossible if nobody can say which systems and customers are affected.
 
+### Impact tolerances: proving you can recover in time
+
+Operational resilience means you keep your important services running, or bring them back, when something serious goes wrong. An impact tolerance is the longest disruption a service can suffer before the harm to customers or the market becomes too great. UK and EU financial rules ask firms to show this with evidence. Ask your compliance team which rules apply to you.
+
+It usually goes wrong in the same way. There's a recovery plan, and there are backups, but nobody has run them end to end. A test restores one database and calls it done. The payment service also needs identity, DNS, queues, people and an outside supplier.
+
+**The steps.**
+
+1. Name the services that customers depend on.
+2. Set a tolerance for each one, agreed by senior leaders.
+3. Map what each service needs, including suppliers and people.
+4. Test severe but believable events, such as a lost region or corrupted data.
+5. Record the time taken, the gaps, an owner and a date for each gap.
+
+A test record can be short. These numbers are for illustration.
+
+| Scenario | Tolerance | Measured recovery | Result |
+|---|---|---|---|
+| Payment database corrupted | 4 hours | 6 hours | Gap: restore is too slow |
+
+A technical recovery target, such as a recovery time of one hour for a database, isn't the same thing. The tolerance covers the whole service as the customer sees it.
+
+**How to see that it works.** Keep dated evidence from each test, with real timings. A failed test is still useful if the repair is funded and tested again. If someone outside the team can't follow the evidence, a regulator probably can't either.
+
 ### PCI scope reduction: don't protect card numbers you never touch
 
 **The everyday example:** a jeweller who never brings diamonds into the shop needs no safe there. The courier takes them straight to the bank. The shop keeps only a ticket that is worth nothing to a thief.

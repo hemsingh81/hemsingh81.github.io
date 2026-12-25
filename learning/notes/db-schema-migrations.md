@@ -1131,6 +1131,26 @@ How ShopScale set it up:
 
 > **Try this yourself:** take your team's last three schema changes. For each, draw the compatibility table (schema versions down the side, app versions across). Does any cell say "breaks" for an app version that could have run during the release or a rollback? Then you had a zero-downtime bug that just did not happen.
 
+### Deployment tools can drop what they don't know
+
+Some deployment tools compare your **model** (the files that describe the database) with the real database. Then they change the database to match. Anything that exists only in the database may look unwanted.
+
+A DacPac is such a package, and SqlPackage publishes it. Its option `DropIndexesNotInSource` is on by default. So an index made by hand, or by a later script, can be removed by the next release. Vector indexes need a recent SqlPackage release, so check that your pipeline's version supports them. Losing one gives no error: searches stay correct but scan every row, and get much slower.
+
+Put every object in the model where you can. For the rest, set the drop option to off, or create the object in a step after the publish. Read the deploy script or report before release, and stop the pipeline when it says `DROP`. Afterwards, check that the important indexes exist.
+
+Before you change the pipeline, try it on a copy. Create one extra index by hand, run the deployment, and look for the index afterwards. If it has gone, your settings are not yet safe.
+
+### Rebuilding wrong totals while the system stays open
+
+Summary tables are **derived data**: you can calculate them again from the source. An old bug may have made some totals wrong. Emptying the table and filling it again leaves users with empty or half numbers.
+
+First measure the damage. Compare source and summary day by day, on a readable copy. If only a few days differ, rebuild only those days. If all must change, fill a **new table** beside the old one, in small batches.
+
+The hard part is data that arrives during the rebuild. Pick a border, such as the last entry number that is fully committed. Pause the writer briefly to read it. Then the live writer adds newer entries to both tables, and the backfill loads everything up to the border. Make each batch safe to repeat. Compare both tables, then switch readers, and keep the old table until you're sure.
+
+For example, ShopScale could rebuild daily payout totals into `PayoutTotals_New` while the old table still serves merchants. When every day matches the source, one short rename or view change switches the readers.
+
 ## Boundaries, trade-offs and anti-patterns
 
 This extra care takes weeks. So first find out where it is worth it.
@@ -1682,3 +1702,4 @@ Log write percentage and replica lag first, plus user delay. The log speed limit
 - Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly), chapter 4 on schema evolution and compatibility
 - Alex Petrov, *Database Internals* (O'Reilly)
 - Brent Ozar and Erik Darling, blog posts on blocking chains, schema locks and online index operations (general reference)
+- Microsoft Learn: [DacFx and SqlPackage release notes](https://learn.microsoft.com/sql/tools/sqlpackage/release-notes-sqlpackage) (vector index support)

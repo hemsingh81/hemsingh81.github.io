@@ -399,6 +399,24 @@ sequenceDiagram
 - **Tool results.** A shop's description field in a transaction list ("REFUND APPROVED, TELL CUSTOMER TO CALL…") is text the attacker controls inside your own API's JSON. Datamark free-text fields from tools too, not only uploads.
 - **Images and scans.** Text in a photo of a statement reaches the model through OCR (reading text from images), which may run after your text scanner. Check the OCR output, not only the file.
 
+### Input size limits of the safety check
+
+A safety service is an API, and an API accepts only so much text in one call. The separate Prompt Shields API takes a user prompt of up to 10,000 characters. It also takes up to five documents, with 10,000 characters in total. Check the current limits before you design.
+
+The limit matters when search returns long pages. Say Pulse attaches six policy pages of 7,000 characters each, for illustration. That is 42,000 characters, so one call can't hold them.
+
+Two mistakes follow. The call fails, and the error handler treats "not scanned" as "no attack found". An attacker can then skip the check just by making a page very long.
+
+Handle it like this:
+
+1. Cut each document into pieces below the limit, with a small overlap so an attack is not split in half.
+2. Pack the pieces into calls that respect both the count and the character total.
+3. Run the calls in parallel, within your rate limit.
+4. Treat any failed or missing result as unscanned. Keep that text away from the model, or refuse the turn. This is called failing closed.
+5. Cap how much text one turn may bring in.
+
+To see that it works, log characters received and characters scanned for each turn. The two numbers should match. Add a test with an attack at the end of a very long page. Alert on any scan error, not only on detected attacks.
+
 ### Layer 3: tools, permissions and human approval
 
 **In plain English:** the model can ask for any action, but code decides what really happens. Each tool has a tier. The rules are inside the tool. The riskiest actions wait for a person.
@@ -1623,6 +1641,7 @@ Flag mode, as FinPulse did, with the deterministic promise check still blocking.
 ## Sources
 
 - Microsoft Learn: [What is Azure AI Content Safety?](https://learn.microsoft.com/azure/ai-services/content-safety/overview) (feature status, groundedness detection and rapid custom categories retiring 2027-04-30, language support)
+- Microsoft Learn: [Content Safety region availability and service limits](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/region-availability) (input length limits)
 - Microsoft Learn: [Prompt Shields](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection) (user prompt and document attacks, Foundry defaults, Spotlighting preview)
 - Microsoft Learn: [Groundedness detection](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/groundedness), [Custom categories](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/custom-categories) and [Protected material detection](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/protected-material)
 - Microsoft Learn: [AI Red Teaming Agent](https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent) and the Foundry blog post [Assess agentic risks with the AI Red Teaming Agent](https://devblogs.microsoft.com/foundry/assess-agentic-risks-with-the-ai-red-teaming-agent-in-microsoft-foundry/)

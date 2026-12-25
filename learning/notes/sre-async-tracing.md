@@ -766,6 +766,22 @@ The third row is the tricky one. The message is sent with its context, so the wo
 - **Bulk inserts.** A job inserts 10,000 work items at once and writes its own context into every row. Now every item claims the same parent. Use a link instead, or store a context per item if each item has its own cause.
 - **Rows put back by a person.** An operator puts a row back in the queue from an admin screen. Store the admin request's context, and keep the old one as a link. Then the trace shows who sent it again.
 
+### The gap between client and server spans
+
+A client span times a call from the caller's side. A server span times the work from the receiver's side. The client span is normally longer, and a large difference tells you something.
+
+Say PulsePay's checkout shows 900 ms for a call, and the server span shows 60 ms. The missing time is mostly waiting that no span names. It can be in three places:
+
+- **Before sending:** the request waits for a free connection in the caller's pool.
+- **On the way:** name lookup, a new secure connection, a proxy, or a large body.
+- **Before handling:** the request has reached the server, but waits for a free worker or thread.
+
+A gap that grows only under load points to a queue at one end. Look at connection wait time in the caller, and request queue length in the server. A gap only on first calls points to connection setup.
+
+Compare span lengths, not start times. Two machines' clocks can differ, so the server span may even seem to start before the client span.
+
+Add a metric or span for the wait you find. After the fix, the gap should shrink at the same traffic.
+
 ### Database spans
 
 Database calls are synchronous. So the driver instrumentation creates a `CLIENT` span as a child of the current span. In .NET this is `OpenTelemetry.Instrumentation.SqlClient` (or the EF Core one; choose one, or you count twice). There are similar packages for `pyodbc`, `psycopg`, SQLAlchemy, `mssql` and `pg`.

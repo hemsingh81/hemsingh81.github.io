@@ -951,6 +951,51 @@ mindmap
 
 *Everything in this picture goes into one version-controlled file per SLO. The template is below.*
 
+### Baselines that allow for changes in demand
+
+A baseline is what you expect a number to be, so you can spot a change. Comparing with the same hour last week sounds fair. But demand and the mix of work change.
+
+PulsePay's latency may rise on a Saturday because payments are different, not because the code is worse. A quiet night can hide a real slowdown in noisy numbers. After some days, an automatic limit may also learn the slowdown as normal.
+
+Ask a sharper question: did the same kind of work, at a similar load, get slower? Compare each request type separately. Group results by load level, or compare old and new versions running side by side. Require enough requests before judging. Mark every release on the charts, and keep a fixed reference so slow drift shows.
+
+Keep the SLO alert as well. The SLO says whether users are hurt. The release comparison says whether a change made things worse.
+
+Test the method on history. It should stay quiet on a busy normal Saturday, and flag a past release that really was slower.
+
+### A resilience scorecard built on evidence
+
+A scorecard is a short list of checks that shows how ready each service is for failure. If teams tick boxes themselves, it soon measures optimism.
+
+For PulsePay, collect proof from real systems where you can:
+
+| Area | Example check | Evidence |
+|---|---|---|
+| Observe | SLOs and alerts exist | Files and rules in the repository |
+| Protect | Calls have timeouts | Automatic code or configuration check |
+| Recover | Restore was tried recently | Date and result of the drill |
+| Outcome | SLO met, incidents don't repeat | Metrics and review records |
+
+The table mixes practices with results, because a team can have every practice and still fail users. Weight checks by how important the service is. Missing evidence counts as "unknown", not "pass".
+
+Show each team its trend and its next best fix. Don't rank teams or use scores in personal reviews, because people will then hide problems.
+
+Check the scorecard itself. After an incident, ask whether the score had shown the weakness. If not, change the checks.
+
+### Starting an SRE team without becoming operations
+
+SRE (site reliability engineering) uses engineering to make services reliable. A small new team is tempted to take everyone's pager. Then it spends all its time on tickets, and other teams stop caring how their code behaves.
+
+Give the team a clear job: the SLO method, shared monitoring standards, the incident and review process, and production readiness checks. Service teams keep running their own services.
+
+There are several ways to work with them: advising, joining one team for a fixed time, or building shared tools. Say when each engagement ends, and what the team will be able to do then. Take on a pager only for a service that meets agreed standards, and hand it back if it stops meeting them.
+
+Limit operational work. Google's SRE books suggest at most half of the team's time. In the first year, two people at PulsePay might pick a few critical journeys, not all services.
+
+Review the engagements every few months, and stop the ones that change nothing.
+
+Measure whether it helps: fewer repeat incidents, less manual work, and more teams managing their own SLOs.
+
 ## Boundaries, trade-offs and anti-patterns
 
 An SLO earns its place where people argue about reliability. Where nobody would act on it, it's only one more number to look after.

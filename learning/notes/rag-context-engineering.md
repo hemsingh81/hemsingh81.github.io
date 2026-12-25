@@ -903,6 +903,31 @@ Look at the code that builds the prompt, not the prompt file: middleware (code t
 
 </details>
 
+### When a prompt grows too long: test, then prune
+
+**Prompt bloat** happens when each bug adds one more sentence to the prompt. After months, the rules repeat or fight each other, and fixing one mistake brings an old one back.
+
+Stop editing by feel. First, collect real questions, including past failures, and write what a good answer must contain. This test set shows you when an old problem returns.
+
+Then prune. Look for pairs such as "be brief" and "list every exception". Remove one rule at a time and run the test set. Keep a rule only if something gets worse without it. Give each remaining rule its reason: "Quote the clause, because lawyers check the wording." The model can then handle cases you didn't list. Move rules that code can check out of the prompt. If one prompt does three jobs, split it into three steps and test each.
+
+Say DocuMind's prompt has grown to 60 rules, for illustration. You run 40 saved questions, drop one rule and run them again. You know it worked when the prompt is shorter and no saved case has got worse.
+
+### Counting with a model: judge each item, count in code
+
+**Counting across many items** is a weak task for a language model. Ask DocuMind how many of 600 contracts allow early exit, in one large prompt, and the number can change between runs. The model writes a likely number. It does not keep a reliable tally, and some items may never have been in the window.
+
+Change the shape of the task. Ask a small question about one item: "Does this contract allow early exit? Answer yes, no or unclear, with the clause." Use structured output so each reply has the same fields. Then let code count.
+
+```python
+results = [judge(contract) for contract in contracts]
+yes = [r for r in results if r.verdict == "yes"]
+unclear = [r for r in results if r.verdict == "unclear"]
+print(len(yes), len(unclear), len(results))
+```
+
+You now have a list behind the number, so anyone can open it. Check a sample by hand to learn how often the model is wrong. Retry failed items, and report how many you processed. This costs more calls, but a smaller model is often enough. The same pattern suits any "how many" or "which of these" question over many items. It does not help when the model lacks the facts. Then you must give it the data first.
+
 ### Prompt injection in one page
 
 Everything in a RAG context that did not come from you is untrusted: the user's question, the retrieved chunks, tool outputs and uploaded files. **Prompt injection** is when that text contains instructions and the model follows them. **Indirect** prompt injection is the RAG kind: the attack is inside a retrieved document, not the user's message.

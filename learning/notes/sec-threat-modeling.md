@@ -841,6 +841,40 @@ The mitigations: the receiver accepts the old version only until a fixed date, a
 
 > **Auditor's view:** The best evidence is not a perfect model. It is a model with a Git history: created before release, updated after a pen test finding and reviewed six months later. Each High threat links to a closed work item. Each accepted risk links to a register entry with an expiry date. That history shows the control *working over time*, which is what a Type II report tests.
 
+### Protecting the sign-in page from stolen password lists
+
+**Credential stuffing** means trying user names and passwords stolen from other sites, in large numbers, against your sign-in page. It works because people reuse passwords. It can also hurt people who are never broken into: the flood uses up your sign-in request limits, so real customers can't get in.
+
+In a STRIDE model, this is both spoofing and denial of service on the same entry point. Account lockout alone is a weak answer. It counts failures for each account, and the attacker tries each account only once or twice.
+
+So add layers in front of the sign-in for VaultPay:
+
+- limit the rate by network address and by client fingerprint, with a challenge rather than a hard block;
+- close any direct address that goes around the firewall;
+- ask for MFA or passkeys, so a stolen password isn't enough;
+- check new and changed passwords against known leaked ones, where your provider supports it;
+- plan for busy events, and let already signed-in users stay signed in.
+
+Be careful with blocking by address. Many honest users can share one address, and attackers change theirs often.
+
+**How you see it works:** watch the share of failed sign-ins, the number of different user names per address, and throttling errors. Alert when they jump. Run a load test on your own test tenant before a big event, and check that real journeys still complete.
+
+### Security review before you buy another company
+
+When VaultPay buys a small company, it also buys that company's accounts, secrets, code and legal duties. **Security due diligence** is the check before the deal closes. There is rarely time to review everything, so look for what could harm the buyer once the two are connected.
+
+Work in rounds, most valuable first:
+
+1. **What matters:** which customer data they hold, where it lives, and what contracts and laws cover it.
+2. **Who can get in:** identity provider, admin accounts, MFA, personal accounts that own cloud resources, leavers, and secrets in code.
+3. **What runs:** cloud settings, public endpoints, dependencies, backups, logging and any past incidents.
+
+Ask for read-only access and evidence, not only questionnaire answers. A claim of "everyone uses MFA" should come with a report that shows it.
+
+Deliver a short ranked list, not a long scan dump. For each finding give the risk to the buyer, the fix, an owner and a date. Then set **integration gates**: no network peering, identity trust or shared data until named critical items are fixed. Add a plan for 30, 60 and 90 days. Serious findings also go to the people negotiating the deal, who may change its terms. Ask the contract team about that part.
+
+**How you see it works:** each gate has a test you can run, such as "all their admins have phishing-resistant MFA". Run it again before you connect anything.
+
 ## Boundaries, trade-offs and traps
 
 Here you learn when threat modelling is worth the time, and how it can go wrong.

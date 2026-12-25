@@ -1173,6 +1173,18 @@ The order matters.
 
 The idle session was ended at 10:05. The next autovacuum log line on `ledger.entries` read "1184220391 removed". Then a manual `VACUUM (FREEZE, VERBOSE, PARALLEL 4)` with a higher cost limit brought `age(datfrozenxid)` below 200 million within three days.
 
+### Hint bits: why a read can write to disk
+
+A new row version only records which transaction created it. It doesn't yet say whether that transaction committed. The first query that visits the row looks this up in the commit log (PostgreSQL's list of finished transactions). Then it notes the answer on the row itself. These small notes are called **hint bits**. Later readers can skip the lookup.
+
+Noting the answer changes the page, so the page must be written to disk again. With data checksums on, this can also add to the write-ahead log. After a checkpoint (a moment when changed pages are saved), the first change may log a copy of the whole page.
+
+This surprises people after a large load. Suppose ShopScale loads 50 million ledger rows at night, for illustration. The first morning reports are pure `SELECT` statements. Yet disk writes and log volume jump, the reports are slow, and a replica falls behind. The second run is fast, which makes the cause hard to see.
+
+The fix is to pay that cost yourself, at a quiet time. Run `VACUUM` with the `FREEZE` option on the loaded table as the last step of the load job. It sets the hint bits and also freezes the rows, so vacuum has less to do later. Leave enough time for it, and watch replica lag while it runs.
+
+To see that it works, run `EXPLAIN (ANALYZE, BUFFERS)` on the first morning query. Look at the "dirtied" and "written" counts before and after you add the step.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Think of your busiest table while you read. Are its rows mostly added, or mostly changed? That one answer decides a lot.

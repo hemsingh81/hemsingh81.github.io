@@ -339,6 +339,23 @@ Replicas don't help. Each one must repeat all 30,000 writes. First ask if every 
 
 </details>
 
+## Summary tables: how small should one row be?
+
+A **summary table** holds totals that were added up in advance, so a report needs few rows. The question to settle is its **grain**: the period or thing that one row stands for. A row for each month is small. But it can't answer "from the 10th to the 24th", because the days are mixed inside it.
+
+The cure is a smaller piece, not giving up. Think of coins: with small ones you can pay any amount. A gym chain could store one row for each branch and **day** (numbers for illustration). Any period is then the sum of some days. A year for one branch is 365 rows, which is quick. For very long periods, add month rows as well, and take only the two ends from the daily rows.
+
+```sql
+SELECT BranchId, SUM(Amount) AS Total
+FROM DailySales
+WHERE BusinessDate >= @From AND BusinessDate < DATEADD(day, 1, @To)
+GROUP BY BranchId;
+```
+
+Decide what a "day" means. A sale just after midnight in one country is still the day before in UTC. Choose the time zone once, and store the business date with each sale. With date and time values, ask for "before the next day", or you lose most of the last day.
+
+Plan for late entries and refunds: they must change the right day. Each night, compare some daily totals with the raw rows, and alert on any difference.
+
 ## Why this one, and not that one
 
 First the four homes for SQL, as of December 2026. Limits change, so check them before you design close to one.

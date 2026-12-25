@@ -1045,6 +1045,18 @@ gantt
   Drop the 9 retired containers            :c2, after c1, 3d
 ```
 
+### Partition key values show up in logs
+
+A partition key routes each request. The platform also writes key values into diagnostic logs, so that you can find a hot key. If the key is personal data, that data now sits in your logs too.
+
+Suppose ShopScale uses the shopper's email as the key of a container. Logs such as `CDBPartitionKeyRUConsumption` then hold email addresses. Alert rules may copy the busiest key into mails, chat messages and tickets. Those places have other readers and keep data for other lengths of time. So a delete request from a shopper is no longer complete when you delete the item.
+
+Choose a key that means nothing to an outsider, such as a random shopper ID. It still spreads well and serves the same queries. Keep the email as a property inside the item. Don't rely on a plain hash of the email, because anyone who guesses an address can compute the same hash.
+
+If the damage is done, work from both ends. Limit who can read the log tables, set how long they're kept, and remove alert fields that carry keys. Then move the data to a new container with the new key, because you can't change the value of an existing item's key. Ask your data protection officer whether this must be reported.
+
+To see that it works, send some requests for a test shopper. Then search the log workspace, the alert messages and the ticket system for the email. You should find nothing.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Some of these limits cannot be moved with money. So read them before you promise anything.

@@ -371,6 +371,25 @@ Then the plan filters on those fields and does not hope the words match.
 
 </details>
 
+### How the query planner picks knowledge sources
+
+A **query planner** is a model that reads the question and decides what to search. When a knowledge base has many sources, it may pick only some of them. A source that is not picked can't return anything, however good its content is.
+
+In the generally available `2026-10-01` API, the planner picks up to 3 sources by default at `low` effort and up to 5 at `medium`. These are defaults, not hard limits, and sources you mark as required can raise them. Check the current values.
+
+The planner judges a source mostly from its name, its description and the knowledge base's retrieval instructions. It does not read every document first. So unclear labels lead to wrong choices.
+
+Say DocuMind has sources called `ks-01` and `ks-02`, both described as "legal documents". A question about data protection clauses is then a guess. Better: "Signed data processing agreements with suppliers: personal data, breach notice, sub-processors."
+
+Fix it in this order:
+
+1. Describe what each source holds, the words users use, and what it does not hold.
+2. Add retrieval instructions that say which kind of question belongs where.
+3. Mark a source as required only when every question truly needs it, because that adds cost.
+4. Merge sources that no one can tell apart.
+
+To test it, label a set of questions with the source that holds the answer. Turn on the activity log and count how often that source was searched. This is a separate score from ranking quality.
+
 ### Corrective RAG: grade the evidence before you trust it
 
 **CRAG** comes from "Corrective Retrieval Augmented Generation" by Shi-Qi Yan, Jia-Chen Gu, Yun Zhu and Zhen-Hua Ling (arXiv 2401.15884). Its idea is simple and fixes the Norrvik failure directly: **check the found documents before writing the answer, and change course if they are bad.**

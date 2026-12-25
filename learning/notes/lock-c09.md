@@ -782,6 +782,23 @@ These tools fit. Check the current docs, because products change.
 | Create and close accounts | Entra provisioning with SCIM | midPoint | A checklist with a signature for each leaver |
 | Identity for jobs | Managed identities | SPIFFE and SPIRE | A service account, password in a vault |
 
+## What the story left out: group changes in very large groups
+
+Automatic account tools often use **SCIM**, a standard for creating, changing and closing accounts. It also keeps group membership up to date. It usually sends only the changes: add these members, or remove that one.
+
+The trap is on the receiving side. Suppose a tool at Godown Grid takes every change and then deletes all members and inserts the whole list again. With 20 members, nobody notices. With 20,000, each small change rewrites thousands of rows and locks the group. The first load arrives in many calls, so the work grows with the square of the group size. Calls time out, the sender tries again, and after many failures it may slow down or pause the whole job. Then leavers aren't removed on time, which is a security problem.
+
+The repair is to do exactly what the message says. Add only the listed members, and remove only the listed ones. Make both safe to repeat: adding a member who is already there succeeds and changes nothing. A unique rule on group and member helps. Answer quickly. The standard allows an empty "no content" reply for a successful change, so you needn't send the whole group back.
+
+This table compares the two ways, for illustration.
+
+| One call adds 100 members to a group of 20,000 | Rows written |
+|---|---|
+| Rewrite the whole list | about 20,000 |
+| Apply only the change | 100 |
+
+To see that it works, test with a group as large as your biggest. The time for one call should stay the same as the group grows. Then remove one test person at the source, and check that the access is gone.
+
 ## In plain English
 
 Think of a large house where the grandfather has a chair by the window.

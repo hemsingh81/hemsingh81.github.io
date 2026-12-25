@@ -789,6 +789,25 @@ These tools fit the rooms. Names and features change quickly here, so check the 
 
 > **Why Event Hubs, and not Service Bus?** A rule may be wrong, and then the team must count old bills again. Event Hubs Standard keeps each bill for up to 7 days, and any reader can start from an earlier place. Service Bus deletes a message when the work is done. The 342,000 bills a day alone would fit both. **I'd change when** each bill is one job for one program. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
 
+## What the story left out: finding the hole between two totals
+
+Sometimes the rule is the same on both sides, and the totals still differ. Then rows are missing or doubled somewhere. **Reconciliation** means comparing two sets of data and explaining each difference.
+
+**Narrow the difference, don't read rows.** Cut both totals by day, then by shop, then by product group, and compare each piece. If every shop misses a little, suspect something general, such as a rule. If a few shops miss a lot, look there. Note the first day it happens, and ask what changed then. Compare two numbers: the count of bills and the amount. A lower count means whole bills are missing. The same count with a lower amount means lines or prices are wrong. When the piece is small, list the bills that one side has and the other lacks. Look for what they share. Look in both directions, because two opposite mistakes can hide each other.
+
+**A key for removing doubles must be unique everywhere.** A job often drops repeated bills by some key. If the key is only the bill number, it works while one central system gives out numbers. It fails when each till counts by itself. Then two shops both have bill 57, and the job deletes a real sale. Before you trust a key, ask who creates it and when it starts again. A safer key may be shop, till, business date and bill number.
+
+This query shows removed bills that differ from the one you kept. The names are for illustration.
+
+```sql
+SELECT bill_no, COUNT(DISTINCT CONCAT(shop_id, '|', till_id, '|', sold_at, '|', amount)) AS variants
+FROM   raw_bills
+GROUP  BY bill_no
+HAVING COUNT(DISTINCT CONCAT(shop_id, '|', till_id, '|', sold_at, '|', amount)) > 1;
+```
+
+A true double has the same shop, till, time and amount. Also check every night that rows in equal rows out plus rows removed.
+
 ## In plain English
 
 Two brothers have a small tea stall. Both write down the day's money.

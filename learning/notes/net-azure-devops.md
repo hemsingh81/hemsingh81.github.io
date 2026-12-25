@@ -401,6 +401,22 @@ The team moves the clean-up into their integration tests, against a temporary da
 - **Tags can move.** Fixing to `refs/tags/v1.4.0` helps only if nobody can delete the tag and create it again. Limit who can create, delete or force-push tags in `pipeline-templates`.
 - **Matching task names only blocks a list.** A task that the list does not name gets through. A task can also be referred to by its GUID (long ID) instead of its name. Where the risk is high, allow only `script` steps and refuse everything else.
 
+### Rolling out a shared template change safely
+
+A shared template is used by many services, so one bad change can stop them all on the same day. For the teams, the pipeline is production. Treat the template like a library that others depend on.
+
+Give each release a version, shown as a Git tag such as `v1.5.0`. A service names the version it wants, so a new release changes nothing by itself. Then roll it out in rings (groups that get it one after another):
+
+1. The platform team's own services use it first.
+2. Two or three friendly teams try it next.
+3. The other services get an automatic pull request after about a week. Each team merges it when it suits them.
+
+Before you tag a release, test it. Keep a few sample pipelines in the template repository that use every parameter. Compile them against the new branch. The preview option of the Runs REST API can do this without running a job; check the current docs.
+
+The price is that several versions are in use at once. So give each old version an end date, perhaps three months. A security fix gets a shorter date, and you chase it team by team. Keep a short change note for every version, with what a team must edit.
+
+If a release still breaks someone, don't debug under pressure. Point them back to the last good tag, then find the fault. To see that the system works, check which tag each service uses. Count how many are still on an old one.
+
 ### Required templates: making the template mandatory
 
 **In plain English:** a required template check is a rule on a resource that says "only pipelines built from this exact frame may use me".
@@ -1536,3 +1552,4 @@ Masking replaces the exact registered value, which here is the whole JSON docume
 - Azure DevOps Blog: [Disable creation of classic pipelines](https://devblogs.microsoft.com/devops/disable-creation-of-classic-pipelines/) (January 2023); Microsoft Learn: [Azure DevOps release notes](https://learn.microsoft.com/azure/devops/release-notes)
 - Microsoft Learn: [Access, export and filter Azure DevOps audit logs](https://learn.microsoft.com/azure/devops/organizations/audit/azure-devops-auditing)
 - GitHub Docs: [Managing environments for deployment](https://docs.github.com/actions/deployment/targeting-different-environments/managing-environments-for-deployment) and [Configuring OpenID Connect in Azure](https://docs.github.com/actions/deployment/security-hardening-your-deployments/configuring-openid-connect-in-azure)
+- Microsoft Learn: [Pipelines Preview REST API](https://learn.microsoft.com/en-us/rest/api/azure/devops/pipelines/preview/preview?view=azure-devops-rest-7.1)

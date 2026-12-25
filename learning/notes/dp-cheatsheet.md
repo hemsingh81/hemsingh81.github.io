@@ -140,6 +140,29 @@ Microsoft's catalogue does not include these. But almost every distributed patte
 | **Correlation ID and trace context** | Nobody can follow one request across services | Every step, direct and through messages | — | The ID gets lost at queues, batch jobs and sidecars unless you pass it on yourself | Application Insights with OpenTelemetry | [Services Ch 4 · W3C Trace Context](#services-observability/h-w3c-trace-context-the-passport-stamp) |
 | **Dead-letter queue** | Broken (poison) messages block or repeat forever | Every queue and subscription | — | A DLQ with no owner and no replay tool silently loses data | Service Bus dead-letter subqueue | [Messaging Ch 8 · Dead-letter queues](#messaging-failures/h-dead-letter-queues-the-lost-property-office) |
 
+## Strategy, adapter and decorator: small everyday patterns
+
+These three live inside one service. All of them hide something behind an **interface** (a list of methods that a class promises to have).
+
+**Strategy: swap the rule.** Each way of doing a job becomes its own class with the same interface, and one place chooses it. Use it when the rules are long, need different data, or the same cases repeat in several places. For four one-line cases in one method, a `switch` is clearer. Don't add five classes to save five lines.
+
+**Adapter: keep a vendor at the edge.** You write an interface in your own words, such as "send a message to this customer". One class translates it to the vendor's library. If NexusCommerce changes its mail provider, only that class changes. Translate the vendor's errors too, or your code still depends on them. Shape the interface from your needs, not from their method names. A fake adapter also makes tests easy.
+
+**Decorator: add a duty around a class.** A decorator has the same interface as the thing it wraps. So logging, caching and retries can each be a small class around the search. Order changes behaviour. This drawing reads from the outside in.
+
+```mermaid
+flowchart LR
+  A["Logging"] --> B["Cache"] --> C["Retry"] --> D["Product search"]
+```
+
+Here the log sees every call, and retries happen only for real searches. If logging sat inside the cache, it would miss the cached answers. Test each class alone, then test the order once.
+
+| You want to change | Pattern |
+|---|---|
+| Which rule runs | Strategy |
+| Which outside library you talk to | Adapter |
+| What happens around a call | Decorator |
+
 ## Boundary pairs people confuse
 
 Two names sound alike, and the meeting has already used the wrong one. Read that pair here.

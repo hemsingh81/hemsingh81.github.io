@@ -486,6 +486,22 @@ stateDiagram-v2
 >
 > </details>
 
+### Governing API and event contracts across teams
+
+A contract is the agreed shape of an API or event that other teams depend on. Governance means the rules and checks that keep those promises safe as teams change things.
+
+With many teams, a review board that approves every change becomes a queue. With no rules, one team renames a field and breaks another team's screen. So let tools do the routine work, and keep people for real judgement.
+
+- Write a short style guide for names, errors, paging and versions.
+- Keep each contract as a file in the team's repository, such as OpenAPI or an event schema.
+- Let the pipeline check style, and compare the new file with the published one. A breaking change fails the build.
+- List every API and event in one catalogue, with a named owner.
+- Ask a person only for new business areas, approved breaking changes and sensitive data.
+
+Events need the same care as APIs, because you may not know who's listening. Add fields rather than changing their meaning. For a real break, publish a new version beside the old one, with a retirement date.
+
+You know it works when breaking changes are caught in builds rather than in production. Also track how long teams wait for a human review. If that grows, automate more.
+
 ### Service discovery: how does Ordering find Catalog?
 
 In the monolith, Ordering found Catalog by calling a method. Now Catalog runs as five instances. They start and stop as they scale, restart and deploy again. How does a caller find a healthy one?
@@ -838,6 +854,18 @@ With versions, the `priceMinor` change would have been **v2**. The 12% of custom
 - **Backends with circuit breakers and load sharing:** APIM can open a circuit and spread calls across groups of backends.
 - **APIOps:** keep API definitions and policies in Git and release them through CI/CD. Then teams own their APIs without clicking in the portal.
 - **AI gateway features:** limits and measures based on tokens for AI model endpoints, load sharing across model deployments, and semantic caching (saving answers to similar questions). SwiftBite uses these later for its support copilot (see the [Azure AI Playbook](#azure-production)).
+
+### Self-hosted gateway: surviving outages and token expiry
+
+API Management can run a self-hosted gateway, which is a gateway container on your own servers. Imagine SwiftBite runs one in each large kitchen site. It gets its settings from Azure, so you need to plan for that link failing.
+
+**Configuration backup.** A running gateway keeps its latest settings in memory and carries on when Azure is unreachable. A restarted one has lost that memory. Unless it saved a copy to disk that survives restarts, it can't serve. So turn on local configuration backup, with a persistent volume.
+
+Also check what else a restart needs. A new node may have to download the container image. Pin an exact image version, and keep it somewhere you can reach during an outage. Test by cutting the link in a test site, then deleting a gateway pod.
+
+**Access token expiry.** The gateway can sign in with an access token that lasts at most 30 days. When it expires, the gateway can't fetch new settings or report health. Traffic may keep flowing on old settings, so nothing looks broken until a pod restarts.
+
+Automate renewal well before the expiry date, and deliver the new token to every site. Where it fits your set-up, check whether Microsoft Entra authentication removes the token chore. Don't let every site fail on one shared date without warning. Monitor two things for each gateway: days left on its token, and time since it last contacted Azure.
 
 ### The Mobile BFF in code: YARP plus aggregation
 
@@ -1250,3 +1278,4 @@ Front Door for public traffic from many places. Application Gateway for a region
 - Sam Newman, "Backends For Frontends" (samnewman.io) and *Building Microservices* (2nd edition).
 - Chris Richardson, microservices.io: API Gateway / Backends for Frontends, Client-side and Server-side Discovery patterns.
 - IETF RFC 8594, The Sunset HTTP Header Field; the Deprecation HTTP header field specification.
+- Microsoft Learn: [Authentication options for the self-hosted gateway](https://learn.microsoft.com/en-us/azure/api-management/self-hosted-gateway-authentication-options).

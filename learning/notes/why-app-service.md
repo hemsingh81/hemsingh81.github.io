@@ -311,6 +311,23 @@ flowchart LR
 
 Each slot needs its own private endpoint. Many teams forget the staging slot, and it stays open to the internet. For the DNS part, read [private endpoints and DNS](#az-private-endpoints-dns).
 
+## Close the deployment site too, not only the app
+
+Every App Service app has a second website beside the main one. It's the **SCM site**, also called **Kudu**. It's the tool for deployments, logs and a command line on the server. Whoever gets in there can change the code and run commands.
+
+It goes wrong because the two sites have separate doors. Each has its own access restriction rules, and its own action for callers that match no rule. So a team can protect the booking page well and leave Kudu open to the internet. A private endpoint adds a private way in. It doesn't close the public way if public network access is still enabled.
+
+The second weakness is **basic authentication** for publishing: a user name and password for deployments. They sit in the **publish profile**, a small file that people download and keep. If that file leaks, a stranger can deploy their own code.
+
+Do these four things:
+
+1. Disable public network access, if nobody needs it. If somebody does, allow only known addresses.
+2. Set rules for the SCM site too, or tell it to use the rules of the main site. Deny what matches no rule.
+3. Switch basic authentication off, for SCM and for FTP.
+4. Deploy from the pipeline with its own Entra ID identity.
+
+Then test it from outside your network. Both addresses should refuse you. Also try the old publish profile: it must fail. A policy that checks these settings on every app stops the next open door.
+
 ## Why this one, and not that one
 
 First, all rivals in one table. These are facts from the Microsoft documentation, as of December 2026.

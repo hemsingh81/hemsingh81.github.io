@@ -558,6 +558,18 @@ Use `ctx.CurrentUtcDateTime`, which returns the same recorded time on every repl
 
 </details>
 
+### Durable entities: one writer, one queue
+
+A **durable entity** is a small stored object with a name, such as `SeatStock@show42`. It runs its operations one at a time. So two buyers can never change the same number at once, and you write no locks.
+
+That strength is also the limit. One entity is one queue. Adding more function instances doesn't help, because they can't share the work of that one name. If a popular show sends requests faster than the entity can finish them, the queue grows and buyers wait. A large state makes it worse, because it's loaded and saved again and again. A slow database or web call inside an operation makes everyone behind it wait.
+
+The usual repair is **sharding**: you split one thing into several parts, each with its own entity. MelaPass could keep one entity for each seat block, such as `SeatStock@show42-blockF`. Buyers of block F no longer wait for buyers of block A.
+
+Sharding has a price. A request for seats in two blocks now touches two entities, and no single one knows the total. So keep a rough total somewhere else for the screen. Choose a split so that almost every booking stays in one shard. If one block is still too busy, split it into fixed seat ranges.
+
+To see that it works, load test with one very popular show. Watch the time between a request and its result, and the length of the queue. Both should stay flat when you add buyers. Check the current limits for your storage provider before you pick the number of shards.
+
 ## The Microsoft / Azure Stack
 
 A refund looks like one small function. Count how many services stand behind it.

@@ -347,6 +347,29 @@ sequenceDiagram
 
 For one single step, a queue is enough. More on the patterns in [data and workflow patterns](#arch-data-workflow-patterns).
 
+## Approvals: status column or workflow engine
+
+**Choose by the shape of the process.** A **workflow engine** is a product that runs a process step by step and remembers where each case stands. A holiday request with one approver doesn't need one. Keep a status column, one table in code of allowed moves, and a history table of who did what. Think about an engine when several of these meet: parallel approvals, deputies, time limits, steps to undo, and many such processes. The engine also costs something: learning, running it and new ways to test. Try your ugliest real case in it for two weeks before you decide.
+
+**A delayed job must look again.** A job planned on Monday knows only Monday. By Thursday the holiday request may be approved or withdrawn. So at the moment of sending, load the case and ask: "Is it still waiting at this step?" Removing the job after an approval helps, but this check is what makes it safe. After an outage, hundreds of due jobs can run at once. Group them into one message for each person. Decide whether days means working days. Alert when a job is late.
+
+**An approval belongs to one version.** A manager says yes to two days, and the employee changes it to two weeks. A status "approved" stays true, although nobody approved the new request. Give each request a version number, and store it with the approval. A change to an important field creates a new version that waits again. The approve button sends the version that was on the screen. If it's old, refuse the click. Check the version once more before anything is ordered or paid.
+
+## A private Functions app needs a private way to its storage
+
+The **Functions host** is the program that loads and runs your functions. It needs a storage account before it can do anything. In some plans, such as Elastic Premium, your code itself can sit in a file share there. So when you close the public network of the storage account, you can cut off the app from its own code. The host then fails to start, and your code is not the cause.
+
+One private endpoint for blobs isn't enough. Build in this order:
+
+1. Create the virtual network and the subnet that the app will use for outgoing calls.
+2. Add private endpoints for each storage service that the app uses: blob, file, queue and table.
+3. Link the matching private DNS zones to the network. Check any custom DNS server too.
+4. Turn on VNet integration, and route the content share through the network. The setting is `vnetContentShareEnabled`.
+5. Start the app and check that it runs.
+6. Only now close public access on the storage account.
+
+To check names, open the console of the app and resolve the storage addresses. Each must give a private address. Then restart the app, because a running host can hide a broken path until the next start.
+
 ## Why this one, and not that one
 
 First the facts side by side, as of December 2026.
@@ -907,3 +930,4 @@ Go on with [Container Apps](#why-container-apps), the home for containers withou
 - Microsoft Learn, [Jobs in Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/jobs): jobs and their start
 - AWS, [Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html), [concurrency](https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html), [SQS scaling](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html), [durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html): the AWS side
 - Mango Basket, its people and its numbers are invented.
+- Microsoft Learn, [Secured storage account with Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/configure-networking-how-to): private endpoints, content share routing

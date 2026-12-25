@@ -689,6 +689,29 @@ Then only *summed-up results* cross regions. These are small, unlike raw data co
 
 </details>
 
+### Test new VM sizes and right-size for the peak
+
+**Price-performance benchmarking.** A supplier may claim that a new VM family, such as Arm-based servers, gives much better value. Read what it was compared with: often an older model of the same maker, on the best kind of work. Your code may behave differently. A native library may not load on Arm, and code tuned for x86 processor instructions may run much slower. So test your own service. Replay the same real traffic on the old and new sizes, keep the same response time target, and compare cost per 1,000 requests. Check that the results are the same too, not only the speed. Then move a small share of live traffic first, with a quick way back.
+
+**Right-sizing at the peak.** Right-sizing means picking a smaller or larger size to match the need. The usual mistake is to use average CPU. An average of 15% over a month hides nights, and it hides a five-minute surge completely. Waiting also grows faster than load. A server that is 45% busy at peak may be 90% busy at half the size, and queues then become very long. CPU isn't the only limit either. Each VM size has its own limits for disk operations, disk speed and network bandwidth, and a smaller size can hit one of those first.
+
+Before you shrink anything, look at this list:
+
+- the busiest minutes, not the daily average, over a period that includes your biggest event
+- memory, disk and network against the new size's limits
+- slow-request times, such as p99 (99 in 100 are faster)
+- a rollback plan if those times rise
+
+You know it worked when the bill falls and p99 stays flat through the next peak. If only the average CPU rose, you've proved nothing yet.
+
+### Guaranteed capacity and bills set by the peak
+
+**Capacity reservation and quota.** Quota is your subscription's permission to create servers. Capacity is whether the region or zone has the hardware right now. More quota creates no hardware, so a scale-out before a big sale can still fail. A Reserved Instance or savings plan is a price discount, and it holds no hardware either. An on-demand capacity reservation does hold it, for one VM size in a region or zone. You pay for it at the VM price whether you use it or not. A VM that runs on it isn't charged twice, so your real extra cost is the unused hours. It has no fixed term, but you must unlink its VMs before you delete it. Creating it can fail too, so do it weeks before the event, when you can still choose another size. Check which services and VM types can use it. To see that it works, compare reserved and used counts daily.
+
+**Peak-based billing.** Some bills follow your busiest period, not your total use. Mainframe software priced on the rolling four-hour average (R4HA) is one example. The charge follows the highest four-hour average of the month. Imagine you cut the night batch in half, while the bill is set by online work at midday. Total CPU falls, but the bill stays the same. Network and electricity contracts can work in a similar way.
+
+So first find the hours that set the bill, and list what runs in them. Then move that work to quieter hours, make it cheaper, or spread it out. Check your contract for the exact billing rule, because they differ. You know it worked when the highest billing figure of the month drops, not merely the total use.
+
 ## Boundaries and the Well-Architected lens
 
 A discount in the wrong place can cost more than it saves.
@@ -1429,3 +1452,4 @@ An anomaly alert. It learns the subscription's normal pattern and reports change
 - Bicep documentation. https://learn.microsoft.com/azure/azure-resource-manager/bicep/
 - Terraform AzureRM provider. https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs
 - FinOps Foundation: FinOps Framework. https://www.finops.org/framework/
+- Microsoft Learn: On-demand capacity reservation. https://learn.microsoft.com/azure/virtual-machines/capacity-reservation-overview

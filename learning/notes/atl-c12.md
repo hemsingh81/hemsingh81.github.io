@@ -879,6 +879,16 @@ These tools can help. Products change, so check the current docs.
 
 > **Why Service Bus for the tell door, and not Event Hubs?** Thirteen systems keep a small copy of the customer, and each one works at its own speed. A Service Bus topic gives each of them its own line and sets bad messages aside. Event Hubs keeps a history, but every reader must look after its own place in it. **I'd change when** new systems often need to read last week's changes again. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
 
+## What the story left out: reading old systems and their files
+
+The story shows systems that read another system's insides. Sometimes you still must take data from an old system. Three traps wait there. The examples are for illustration.
+
+**Reading another system's database.** Say the bank needs figures from an old loan program with no API. First ask what it can already do, such as writing a file or a report. If the database is the only way, use a login that can only read, and a copy if you can get one. A slow query must never stop the people at the counters. Let just one small service know the tables, and let everyone else ask that service. When an update changes the tables, you repair one place. Never write into the tables. The old program does extra work on each change, and a direct write skips it.
+
+**Is the file complete?** A nightly file can be half written when you start to read it, and the import still ends without an error. Ask the sender for a sign that it's finished, such as a final file name or an empty "done" file. Ask for a last line with the row count and the total amount, and compare both. Load into a separate table first, check it, then switch in one step. This matters most with full files, where a missing line may delete a record.
+
+**Placeholder values.** Old systems often hold made-up values, such as a birth date of 1 January 1900. The field had to be filled. Before you change it, ask what it means. Perhaps it means "unknown", or perhaps "this customer is a company". Translate it into a clear value with a reason, and keep the original too. Check who uses the field: for an age limit, "unknown" must never pass as "old enough". Count these values every month, and tell the owner of the source. If the count rises, somebody is still typing them.
+
 ## In plain English
 
 Think of a street with twelve neighbours, before there was a post office.

@@ -979,6 +979,18 @@ GEOSEARCH live:geo:{tek} FROMLONLAT 73.8567 18.5204 BYRADIUS 3 km ASC COUNT 50 W
 
 Azure Maps APIs and versions change. Check the current Search, Route and Render API versions before you build on them.
 
+### Batch matching or nearest first for assignments
+
+Suppose PulseStream Local assigns delivery riders to street-food orders. The simple rule is greedy: each new order takes the nearest free rider at once. It is fast, but an early choice can spoil a later one.
+
+For illustration, rider 1 needs 2 minutes to order A and 3 to order B. Rider 2 needs 4 minutes to A and 12 to B. Order A comes first and takes rider 1, so B gets rider 2: 14 minutes in total. Look at both together and you give rider 2 to A and rider 1 to B: 7 minutes.
+
+**Batched matching** means you wait a short window, collect the open orders and free riders, and choose the pairs together. Build the pairs only from nearby cells, then solve a small assignment problem that keeps total pickup time low.
+
+The window costs waiting time, so it shouldn't be fixed. In a quiet area with one order and one rider, waiting brings no better choice, so use zero. In a busy area, a few seconds gives many more possible pairs. Let the window follow the load in each area, with an upper limit. Also give orders that have waited long a higher weight, so nobody is passed over again and again.
+
+Measure what the user feels: the time from placing the order until the rider arrives, and the share who cancel. "Time to find a rider" will look worse even when the real result is better. Compare both rules on similar areas or times before you keep one.
+
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
 A bottleneck is the part that limits the whole system.

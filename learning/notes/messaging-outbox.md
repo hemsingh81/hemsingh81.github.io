@@ -433,6 +433,29 @@ Chapter 2 built the inbox. This chapter builds the outbox. Most teams need both.
 
 > **Boundary check:** every option has the limits of its database. The Cosmos DB change feed is ordered **per logical partition**, not across the whole container. Dapr's outbox only covers writes made through Dapr. Choose by where your data already is.
 
+### Put as little personal data in events as possible
+
+An event is not only a message. It is a copy, and copies stay behind. The outbox table keeps it, the broker holds it, a dead-letter queue can keep it for a long time, and subscribers may log it. Put a customer's address and card details in `OrderPlaced`, and every one of those places now stores them.
+
+**Data minimisation** means keeping only what is needed. So ask, field by field, which subscriber reads it. Often an ID and a few facts are enough:
+
+```json
+{
+  "orderId": "Q-10482",
+  "customerId": "C-7731",
+  "total": 42.50,
+  "status": "placed"
+}
+```
+
+The email service then asks the customer service for the address at the moment it sends. That adds a call, and the sender depends on that service being up. This is the price of one protected home for personal data.
+
+If only one subscriber needs a sensitive value, don't send it to all of them. Let that subscriber fetch it, or give it its own tightly controlled message. Encrypting one field helps too, but the keys and the copies still need care.
+
+**Clean up what exists.** Delete published outbox rows after a short period. Review who can read dead-letter queues. Remove message bodies from logs.
+
+**How to see that it works.** Add a test in the build that fails when an event contract gains a field marked as personal. Send a test order with a fake value that is easy to search. Then look for it in the outbox, the queues and the logs. Ask your data protection lead how long each copy may stay.
+
 ### When you do not need an outbox
 
 - **The event *is* the record.** In event sourcing, you add events to a store and work out the current state from them. There is only one write, so there is no dual write.

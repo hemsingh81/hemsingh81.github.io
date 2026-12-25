@@ -590,6 +590,18 @@ flowchart TB
 
 > **Watch out!** Where you can, limit **after** login. A per-IP limit of 100 per minute will block a whole university during a Drop. A bot network spread over 400,000 home IPs will pass easily.
 
+### Rate limits weighted by what a request costs
+
+A limit of so many requests per minute treats every request as equal. They aren't. Reading one profile is cheap, while reading a 200-item timeline or running a search costs many times more. A few heavy callers can then use most of the capacity while staying under their limit.
+
+So charge **cost units** instead of counting calls. Give each operation a weight from measurements, such as CPU time or database units. A profile read may cost 1, a search 10 and a large export 100 (for illustration). A token bucket then takes that many tokens. If the cost is known only afterwards, such as the number of rows, charge an estimate first and correct it later.
+
+Weights also show waste. Callers that poll (ask again and again) for changes that rarely happen spend much capacity on "nothing new". Offer a cheap "not modified" reply, webhooks or a change feed, and give these a low price.
+
+Different plans can get different budgets, so a paying partner isn't treated like a hobby script. Tell callers the cost and the remaining units in response headers, so they can adapt. Announce the change before you enforce it, and run it in report-only mode first to find who would be hit.
+
+To check it, rank callers by units used, not by calls, and compare the list with your capacity graphs. When units used rise, CPU should rise in step. If it doesn't, your weights are wrong, so measure again.
+
 ### Telling callers they've been limited
 
 - **Status code:** `429 Too Many Requests`.
@@ -896,6 +908,14 @@ flowchart TB
 
 - **Blocking code goes around your pools.** Waiting on async code in a blocking way (`.Result`, `.GetAwaiter().GetResult()`) holds thread-pool threads. Everything in the process shares the thread pool. A full explanation is in [Design Patterns · Resilience patterns](#dp-resilience/h-how-one-slow-dependency-starved-everything).
 
+### Shuffle sharding and static stability limit the damage
+
+**Shuffle sharding.** A poison message or request crashes whatever processes it. If any of 100 workers can take it, it is retried and can crash them all, along with the other work they held. Give each customer or chat a small fixed set of workers, for example 4 of 100, chosen differently for each one. A bad one can then harm only its own set, and two customers rarely share all four. Also limit retries, and send repeat failures to a dead-letter queue (a place for failed messages). Record which message is in progress before you process it, so a crash leaves evidence. Test with a deliberately bad message and count how many workers fail.
+
+**Static stability.** This means a system keeps working in its current state when something it depends on fails. A shared token or settings service that every request calls is a hidden single point of failure. If it gets slow, every caller's threads fill with waiting calls, and unrelated requests stall. Instead, let each service check signed tokens itself, with the public keys cached and refreshed in the background. Keep the last good settings and permissions for a set time. Give the remaining calls a short timeout, their own connection pool and a circuit breaker.
+
+The price is that a removed permission takes effect later, so keep token lives short and keep a fast path for urgent blocks. To prove it, switch the shared service off in a test and check that signed-in users carry on.
+
 ### Load shedding and admission control
 
 When demand is more than capacity, **something** will not be served. The only question is who chooses. You can choose. Or the overload chooses, usually by making everything slow and then failing.
@@ -970,6 +990,14 @@ flowchart TB
 
 - **Priority belongs to the request, not only to the web address.** PaySetu's payment callback is a webhook (a message PaySetu sends to your server), not a user call. But if you lose it, you lose money. Mark it P0, even though no user is waiting for it.
 - **The load reading can be late.** A CPU number averaged over 60 seconds reacts after the damage. Use fast readings: requests in progress and waiting time in the queue.
+
+### Refusing whole visits and surviving a faulty app release
+
+**Shed by visit, not by random request.** One page often needs several requests. If you refuse each with a 50% chance, a page that needs five works about 3 times in 100. You serve half the load and almost nobody gets a working page. So first drop optional parts such as suggestions and counters. If that isn't enough, decide per visitor. A share of visitors gets the full site, and the others get a light "please come back soon" page. Keep the choice for the whole visit with a signed cookie, and decide at the edge, before login and database work. Agree the order of importance with the business before the busy day. Measure completed visits, not accepted requests.
+
+**Protect against your own app.** You can't take back an installed app. If a new version calls far more often, for example by retrying without pause, load grows as more phones update. Little's Law shows why it hurts: a fixed pool of connections to a slow backend fills, and waiting grows.
+
+So prepare before you need it. Send the app version with every request. Keep a server-side limit per user and per version at the gateway, so one version can be slowed while others work. Let the app read its refresh interval and feature switches from the server. Make it use backoff with jitter and honour `Retry-After`. Release to a small share first, and compare calls per session by version before you widen.
 
 ### Graceful degradation and fallbacks
 

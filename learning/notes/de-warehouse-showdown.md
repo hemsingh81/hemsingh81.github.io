@@ -552,6 +552,18 @@ That is 120 times fewer events, notifications and file opens, with the same 15-m
 - **A new file with an old name** is skipped as "already loaded". Give files unique names with a time or sequence number.
 - **The load record expires** (documented as 14 days for Snowpipe; check the docs). So a file sent again after that can load twice. Remove duplicate rows in silver anyway: the same row can arrive in two different files.
 
+### Snowpipe, streams and tasks that fail quietly
+
+Continuous loading can lose data or fall behind while every screen looks green. Each part needs its own check.
+
+**Missed files.** Snowpipe only loads files that it hears about. A file must raise the right storage event, pass the Event Grid filters and match the pipe's path. A renamed file or folder raises no new-file event, and a filtered file leaves no error in load history. So once a day, compare the files in the container with the files that were loaded, and alert on the difference. Set up dead-lettering (saving events that couldn't be delivered) too.
+
+**Offsets in Snowpipe Streaming.** For data that must arrive within seconds, send rows directly instead of building files. Each channel can store an **offset token**, your own note of how far you got. Snowflake keeps it but doesn't remove duplicates for you. After a restart, read the token and start the source from there, not only from an older checkpoint. Keep the partition and position in each row, so duplicates can be found. Measure the delay from event to query yourself.
+
+**Stream position and staleness.** A stream stores a read position, not data. The position moves when a transaction that changes data using the stream commits. So two separate inserts from one stream don't see the same rows: the second finds almost nothing. Put both in one explicit transaction, or use one multi-table insert. A stream left unread for longer than the kept history becomes **stale** and must be recreated. Watch `stale_after` in `SHOW STREAMS`.
+
+**Task graphs.** Tasks linked in order run as one unit. By default, a new run doesn't start while the last is still busy, so a slow step causes skipped runs. Add `WHEN SYSTEM$STREAM_HAS_DATA('...')` to avoid starting a warehouse for nothing. Split slow branches into their own graph, and check `TASK_HISTORY` for skips and late starts.
+
 ### Dynamic tables
 
 **In plain English:** you write the `SELECT` and say how old the answer may be. Snowflake decides when and how to refresh it.
@@ -655,6 +667,18 @@ So about 97% of the credits paid for an idle warehouse (task hours are illustrat
 
 
 > **Key idea:** "Scale up for complex queries, scale out for many users, suspend for everything else" works on all three platforms. In Databricks SQL the settings are warehouse size, minimum and maximum clusters, and auto-stop. In Fabric the setting is capacity size. Its version of "suspend" is pausing the capacity, or keeping background work away from the busy time for people.
+
+### Which Snowflake costs your limits don't stop
+
+A safety setting protects you only from the thing it measures. OmniRetail can have a monitor on every warehouse and still get a surprising bill.
+
+**Serverless features.** Resource monitors watch warehouses only. Automatic clustering, Snowpipe, search optimisation, serverless tasks and materialized view upkeep run on compute that Snowflake manages. They bill separately, and their cost grows with how much the data changes. Use budgets and the metering history views to watch them, and review each feature that is switched on for a busy table.
+
+**Runaway queries.** A monitor that only notifies stops nothing. `SUSPEND` lets running queries finish, while `SUSPEND_IMMEDIATE` cancels them. The stronger guard against one bad join is `STATEMENT_TIMEOUT_IN_SECONDS`. Its default is 172,800 seconds (2 days), so set it far lower on analyst warehouses. Allow a longer value only on the warehouse that runs known long loads. Test it with a query that runs past the limit.
+
+**Acceleration or separation.** Two different problems look alike. If rare huge scans push short dashboard queries into a queue, give the scans their own warehouse. If one scan is simply slow, the query acceleration service can lend serverless compute to it. It suits large scans with selective filters or summaries, and large inserts. It doesn't speed up the joins or sorts that follow. Check which queries are eligible before you pay for it, then compare run time and credits.
+
+**Churn storage.** A micro-partition is never edited. Changing one row writes the whole block again, and the old block stays in Time Travel and Fail-safe, which you pay for. So count the blocks touched, not the rows. A frequent `MERGE` that changes a few scattered rows can rewrite most of a large balance table every time. Merge less often, keep changing columns in a small narrow table, or keep shorter retention where recovery allows. A transient table avoids Fail-safe, but gives up that protection. Watch the storage metrics of the table for retained bytes.
 
 ### Databricks SQL warehouses and Photon
 
@@ -954,6 +978,30 @@ This is why buying bigger "worked" immediately, and why it hid the real problem:
 >
 > </details>
 
+### Workload groups in a dedicated SQL pool
+
+Some firms still run a Synapse **dedicated SQL pool**, a warehouse with a fixed amount of compute. All queries share it. Each query takes a part of the memory and a few limited places, called concurrency slots. When the slots are full, the next query waits.
+
+The older control is a **resource class**, which gives each user's queries a fixed share. A loader in a large class can hold most of the slots at once. Then dashboard users queue, although their queries are small. Making the whole pool bigger costs more and leaves the same rule in place.
+
+**Workload groups** reserve and cap shares by percentage. A **classifier** sends each login to a group. In this example, Power BI keeps a reserved share even while the load runs:
+
+```sql
+CREATE WORKLOAD GROUP wg_reports WITH (
+  MIN_PERCENTAGE_RESOURCE = 50,
+  CAP_PERCENTAGE_RESOURCE = 100,
+  REQUEST_MIN_RESOURCE_GRANT_PERCENT = 5);
+
+CREATE WORKLOAD CLASSIFIER cl_powerbi WITH (
+  WORKLOAD_GROUP = 'wg_reports',
+  MEMBERNAME = 'powerbi_user',
+  IMPORTANCE = HIGH);
+```
+
+Shape only: check the current docs. Give the loader its own group with a cap, so it can't take everything. A bigger grant per query means faster queries but fewer at once, so tune both numbers together. The reserved share is held for that group, even when it is idle.
+
+**How to see that it works.** At the busy hour, look at `sys.dm_pdw_exec_requests` for suspended requests and the group each one landed in. Compare report waiting time and load finish time before and after. A login in the wrong group usually means a classifier is missing.
+
 ### Running platforms together: Iceberg, UniForm and catalogs
 
 **In plain English:** keep one copy of each important table in open files. Let one system own the changes to it. Let the others read it through a catalog that tells them which version is current.
@@ -1053,6 +1101,18 @@ Which catalog for what:
 | **OneLake catalog** | Fabric items | Finding data and governance inside Fabric; takes over from Purview's governance | Iceberg write and catalog federation (linking catalogs) reported as preview; check the current docs |
 
 > **Interview tip:** you are asked "Databricks or Snowflake?". The 2026 answer starts with "for which tables, and who writes them?" Open table formats changed a fight between platforms into a question: **which catalog owns which table**, and which engines read it.
+
+### Releasing and sharing Snowflake data safely
+
+Releasing and sharing data both depend on one idea: names, permissions and network paths are separate things.
+
+**Swaps move names.** `ALTER TABLE ... SWAP WITH`, or a schema swap, exchanges names. A swap also makes any stream on a swapped table **stale** (unreadable), so recreate the stream as part of the release. Grants also stay with objects, and `CREATE OR REPLACE` without `COPY GRANTS` drops them. A new stream that shows all existing rows can load everything twice. So script grants and streams as part of the release, and compare them before and after in a test.
+
+**How to share.** A direct share works only for accounts in the same region. Customers in another region or cloud need a listing that copies the data there, or replication that you run. Customers without Snowflake need a reader account, which you pay for, or files. Count your customers by account, region and wish (SQL or files) first. Those counts decide the cost and the design.
+
+**Controls as provider.** You decide what enters a share, not which user in the other account reads it. Rules based on your role names don't work there. So share a secure view that returns only the permitted columns and rows, never the base table. A rule based on `CURRENT_ACCOUNT()` still works. Test it by setting `SIMULATED_DATA_SHARING_CONSUMER` to the partner's account.
+
+**Storage behind a firewall.** Signing in isn't the same as having a network route. Snowflake can hold the right storage role and still get a 403 error, because the firewall blocks its network. Virtual network rules for Snowflake's subnets need public access set to selected networks. With public access disabled, you need a private endpoint route instead, so check what your Snowflake edition and region support. Read the storage logs to tell a network block from a missing role.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -1709,3 +1769,4 @@ Say no. Choose one owning catalog and one writer for each table. Everyone else r
 - Apache Iceberg: [Table spec](https://iceberg.apache.org/spec/)
 - FinOps Foundation: [FinOps Framework](https://www.finops.org/framework/)
 - Ralph Kimball and Margy Ross, *The Data Warehouse Toolkit*, 3rd edition (Wiley, 2013), for general ideas on dimensional marts
+- Snowflake docs: [CREATE TABLE](https://docs.snowflake.com/en/sql-reference/sql/create-table) (what a swap does to streams)

@@ -613,6 +613,22 @@ pie showData
 
 The vector search itself is a small part. The semantic ranker takes most of the time. That is why Chapter 11's speed work starts there, not with HNSW settings.
 
+### When a compression codebook goes stale
+
+A **codebook** is the table of example pieces that product quantisation learns from a sample of your vectors. Each vector is then stored as the numbers of the closest examples. In pg_diskann, this training happens when the index is built, so treat the codebook as fixed until you rebuild.
+
+The risk is **data drift**: new data that looks unlike the sample. Say DocuMind trained on English supplier contracts and later loads thousands of German property leases. The codebook has no good examples for them. Many leases get similar codes, so the index can't tell them apart. Nothing raises an error, and the average score may barely move.
+
+Measure recall for each language and document type, not only overall. Compare the index's results with an exact search on the same questions. After a large new kind of data arrives, rebuild the index so the codebook learns from it. Until then, fetch more candidates and rescore them with full vectors. Plan the rebuild time and space in advance. After the rebuild, run the same comparison and check that the weak group has recovered.
+
+### Hubness: vectors that turn up everywhere
+
+**Hubness** means a few vectors appear in the nearest results of very many questions. It is common in spaces with many dimensions. A chunk full of general wording often sits near the middle of the data, so it looks fairly close to almost anything.
+
+In DocuMind, a page of standard wording about "the parties, their rights and obligations" could show up for questions about price, liability and notice. It pushes the real clause down. Someone can also create this on purpose by padding a document with broad text.
+
+To find hubs, run a sample of real questions and count how often each chunk reaches the top 10. Read the chunks with unusually high counts. Then remove repeated boilerplate before embedding, or lower the rank of known filler. Adding keyword search and a reranker also helps, because they judge more than vector distance. Run the count again to confirm the hubs have shrunk. Keep the count on a dashboard, because new documents can create new hubs at any time. Set a level that makes you look at a chunk again.
+
 ### Re-embedding without mixing spaces
 
 You will embed your data again more often than you expect. Reasons include:

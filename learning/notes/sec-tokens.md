@@ -601,6 +601,25 @@ sequenceDiagram
 
 > **Try this yourself:** Open `https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration` in a browser. Find `jwks_uri` and open it. Count the keys and note their `kid` values. Then decode any Entra token that you own and find which `kid` signed it. For real tokens, use a local tool, never a website.
 
+### When a token signing key may have been stolen
+
+A **signing key** is the private key that makes your tokens genuine. Anyone holding a copy can make tokens your APIs will accept, without touching your systems. So there is no break-in to watch for, and a suspicion is enough to act.
+
+Stop trusting the key first, and investigate afterwards. This is the order for a VaultPay partner token key:
+
+1. Declare a high-severity incident and name one person to lead it.
+2. Find what the key signs, which systems trust it and how long its tokens last.
+3. Create a new key inside a key store that doesn't allow export, and start signing with it.
+4. Remove the old public key from your published key set (**JWKS**).
+5. Make every API refresh its cached keys, by restart or reload. Block the old key ID at the gateway as a backstop.
+6. Accept that genuine old tokens fail now too, and tell partners to request new ones.
+
+This differs from a planned **rotation**, where old and new keys overlap for a while. After a leak, overlap keeps the thief's tokens working.
+
+Then hunt. Compare the token IDs that your APIs accepted with the IDs your token service really issued. A valid signature with no issue record is a forged token. Also find how the copy happened, or the new key may leak the same way.
+
+**How you see it works:** a token signed with the old key must get `401` from every API, including ones you nearly forgot. Practise this once on a test key and time it. The slowest cache shows your real response time.
+
 ### The validation order, step by step
 
 **The everyday analogy:** a border officer checks that the passport is real before reading the visa inside it. The reporting endpoint did the opposite: it read the visa first and believed it.
@@ -668,6 +687,18 @@ The API does not separate **app-only** tokens from **delegated** user tokens. `r
 For "a human approves this payout", require a delegated token (check that `scp` exists, or `idtyp` is `user`). Take the user from `oid`, never from the body. If a job really needs to act for users, design that clearly, with its own permission and an audit log. Do not share the human permission.
 
 </details>
+
+### SAML signatures: check what was signed, and watch expiry
+
+**SAML** is an older sign-in standard that sends XML. The identity provider sends an **assertion**, a statement saying who the user is, and signs it with a key. The app checks it with the matching certificate. Two things go wrong often.
+
+**Signature wrapping.** A signature covers one element of the XML, not the whole message. A weak app checks the signature on one element, then reads the user from another. Someone who can change the message can exploit that gap. The defence is to use a maintained SAML library and keep it patched. The app must read identity only from the exact element whose signature it checked. It should reject messages with extra or duplicate assertions, and unsigned ones. Also check the schema, audience, recipient, time window and reuse.
+
+**Signing certificate expiry and rollover.** The signing certificate has an end date. When it passes, apps that check the date stop letting people in, often many apps on one day. Warning emails may go to one person who has since left. So send notices to a shared mailbox, and keep a list of certificates with owners.
+
+To roll over safely, create the new certificate weeks early. Apps that read the provider's **metadata** (a published settings document) can pick it up themselves. Apps that import by hand need the new certificate before you make it active. If an app accepts only one, agree a short switch window and test at once. Keep a local admin sign-in for emergencies.
+
+**How you see it works:** in a test tenant, confirm that the app refuses a message with a changed or unsigned assertion, using your security testers' agreed checks. For expiry, run a daily job that raises a ticket well before the date, and rehearse one rollover.
 
 ### Access tokens, ID tokens and refresh tokens
 
@@ -992,6 +1023,27 @@ quadrantChart
     DPoP bound token: [0.5, 0.2]
     BFF session cookie: [0.85, 0.25]
 ```
+
+### Keep one token client, so the cache can work
+
+**MSAL** is Microsoft's library for getting tokens. It keeps the tokens it receives in a cache, and that cache normally lives inside the client object, such as `ConfidentialClientApplication`. A new object starts with an empty cache.
+
+So if a VaultPay service builds a new client for every request, every request goes to Entra. Calls get slower, and at a busy moment Entra can answer `429 Too Many Requests`. Then calls that need a token fail, although nothing is wrong with the APIs themselves.
+
+Create the client **once** and share it, usually as a singleton registered at start-up. The same applies to Azure credential objects.
+
+The right cache depends on whose token it is:
+
+| Token | Where to cache it |
+|---|---|
+| The app's own token | In memory in one shared client is often enough |
+| Tokens for signed-in users | A shared store such as Redis, so every instance can find them |
+
+User token caches need a key for each user, encryption and a lifetime limit. Let the library choose the keys. A hand-written cache can hand one user's token to another.
+
+Don't ask for a fresh token on purpose "to be safe". The library already renews tokens near expiry. Retry `429` only after the wait the response asks for.
+
+**How you see it works:** log whether each token came from the cache or from Entra; MSAL reports the source in its result. After start-up, nearly all should come from the cache. Then load test, and check that token requests to Entra stay flat while your traffic grows.
 
 ## Boundaries, trade-offs and traps
 

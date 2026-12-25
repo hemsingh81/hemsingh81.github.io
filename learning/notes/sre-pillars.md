@@ -1037,6 +1037,28 @@ Add one more: **marks for deployment and config changes** on every graph. A "02:
 >
 > </details>
 
+### How a metrics storage system works inside
+
+A metrics system stores time series. A series is one metric name with one set of label values, sampled again and again. Knowing its parts helps you design or choose one, even if PulsePay buys a managed service.
+
+```mermaid
+flowchart LR
+  A["Collectors"] --> Q["Durable buffer"]
+  Q --> I["Ingesters"]
+  I --> S["Block storage"]
+  S --> R["Query service"]
+  I --> R
+  R --> E["Alert evaluator"]
+```
+
+The drawing shows the path from collection to alerts. Collectors gather points and send them in batches. A buffer, such as a partitioned log, absorbs bursts. Ingesters keep recent points in memory and write a log to disk, so a crash loses little. Then they save compressed blocks to cheap object storage.
+
+**Downsampling** keeps summaries, such as one minute or one hour, for old data. It makes long queries faster. Keep sum, count, minimum and maximum, or buckets for percentiles, because you can't rebuild them from an average.
+
+**Cardinality**, the number of different series, drives memory and cost. Limit labels, and reject or cap a source that explodes.
+
+Alerts must keep working when the main system struggles. Evaluate them separately, and watch the metrics system from outside. Test with a traffic burst and a lost ingester.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Every signal is the wrong one for some question.

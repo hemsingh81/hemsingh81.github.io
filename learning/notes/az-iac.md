@@ -618,6 +618,20 @@ So AetherCorp adds four controls:
 - **Drift on a Friday night.** A Sev-1 (most serious incident) hotfix at 23:00 is still drift. The add-or-undo rule only works if the on-call engineer can open the PR from their phone. Make the template easy to find.
 - **Deleted by hand.** If someone deletes a resource in the portal, Terraform plans to create it again, and Bicep creates it at the next deployment. That may be completely wrong (a VM you retired) or completely right. The nightly report must say "missing", not only "changes".
 
+### Noisy what-if previews and major provider upgrades
+
+**Preview noise and deletion review.** A preview, such as what-if in Bicep or a Terraform plan, shows what a deployment would change. It's only useful if people read it. When a one-line edit shows hundreds of changes, reviewers stop looking, and a real deletion slips past. Noise often comes from defaults that Azure adds later, and from values that can't be worked out before deployment. A tag that stores the current time changes on every run, so remove it. Don't just filter the output by hand. Add a pipeline step that reads the machine-readable result and stops on any delete or replace of important resources, such as databases, private endpoints and DNS. Ask a named person to approve those. To test the gate, remove a resource in a test copy and confirm the pipeline stops.
+
+**Major provider version upgrades.** A provider is the plug-in that lets Terraform talk to a platform. A major version may change defaults, rename settings and remove old resource types. For example, AzureRM 5 no longer registers Azure resource providers (service types) for you by default, so a new subscription can fail at apply time. Upgrading every workspace at once means everything fails at once. Pin the current version first, so nothing moves by surprise. Read the official upgrade guide. Then move in waves:
+
+| Wave | What goes in it | Move on when |
+|---|---|---|
+| 1 | A few test workspaces, including a brand-new subscription | Plan and apply are clean |
+| 2 | Low-risk production | A week without surprises |
+| 3 | The rest, in small groups | Each group's plan shows no unexpected change |
+
+A clean plan is the proof. Any delete or replace that nobody expected stops the wave.
+
 ### Testing: a pyramid for infrastructure
 
 **In plain English:** test infrastructure code the way you test application code. Run cheap, fast checks on every change. Run slower real deployments less often.

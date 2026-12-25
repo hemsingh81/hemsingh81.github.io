@@ -1072,6 +1072,27 @@ Both are right. So ask first how long the service will stay in its new home.
 
 > **Boundary check:** images can move; platform features cannot. Deployment slots, built-in sign-in, revisions, Dapr components and Durable Functions all need to be built again in the new home. For example, the Partner Portal's slots don't move with it to Container Apps. There, the team would use revisions. List the ones you use before you estimate a move.
 
+### Long-running Durable Functions: history and task hubs
+
+A Durable Functions orchestration is a workflow that saves every step in a history. Two things about that history decide whether it stays healthy.
+
+**Loops that never end.** An orchestration keeps no memory while it waits. Each time it wakes, it replays its whole history from the start to rebuild its variables. SwiftBite might run one that checks a restaurant's tablet every minute, for ever. After weeks, the history is huge, each wake-up is slow and memory climbs.
+
+The fix is `ContinueAsNew`. It ends the current run and starts a fresh one with an empty history. You pass in only the small state you need, such as the last status and a failure count. The code shows the shape, so check the current docs for your language model.
+
+```csharp
+var state = context.GetInput<TabletState>() ?? new TabletState();
+state = await context.CallActivityAsync<TabletState>("CheckTablet", state);
+await context.CreateTimer(context.CurrentUtcDateTime.AddMinutes(1), CancellationToken.None);
+context.ContinueAsNew(state);
+```
+
+To see that it works, chart how long each wake-up takes. It should stay flat from week to week.
+
+**A separate task hub.** A task hub is the set of queues and tables, found by name, that one Durable app uses for its work. Two apps with the same storage account and hub name share it. Staging can then take production's messages, or block production from handling them. Orchestrations may stall, or run on the wrong code, and it looks random.
+
+So give every slot and environment its own hub name. Read the name from an app setting, and mark that setting as a slot setting. Then a swap moves your code but leaves the name where it is. After a swap, check that production and staging each write to their own tables.
+
 ## Production war stories
 
 The first story is SwiftBite's own month 22. The hurry after it is still a line on Meera's bill.
@@ -1181,3 +1202,4 @@ So that the decision is not argued again every quarter. Also, everyone knows wha
 - Microsoft Learn: Azure Spring Apps retirement announcement — https://learn.microsoft.com/azure/spring-apps/
 - Sam Newman, *Building Microservices*, 2nd edition (O'Reilly): deployment and hosting chapters.
 - Azure Well-Architected Framework: cost optimization and operational excellence pillars — https://learn.microsoft.com/azure/well-architected/
+- Microsoft Learn: Task hubs — https://learn.microsoft.com/azure/durable-task/common/durable-task-hubs

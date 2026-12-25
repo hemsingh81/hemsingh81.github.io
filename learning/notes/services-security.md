@@ -1124,6 +1124,38 @@ And never log personal data (Chapter 4). Logs are copied to more places than dat
 - **Erasure meets replay.** If Delivery rebuilds a read model (a copy made for reading) by replaying old events, her address comes back. Keep personal data out of long-lived events, or apply erasures during replay.
 - **Masking is not access control.** Someone who can run their own queries can often guess hidden values by filtering on them. Use masking for display, and limit who can run queries at all.
 
+### Data masking is not a security boundary
+
+Masking hides or changes values when someone reads them. It's applied by the engine that runs the query, and it has two limits.
+
+**Filters see the real values.** SQL dynamic data masking changes only the result. A `WHERE` clause still tests the true value. Suppose a SwiftBite analyst sees rider pay as zero. By asking which riders earn more than some amount, then narrowing the range, they can work out each value. So use masking only for screens with fixed queries. For people who write their own SQL, deny access to the column, or give them a table without it.
+
+**Files can be read directly.** A view or masking policy in a query engine protects only reads that go through that engine. If the same user can open the data files in storage, the rules are skipped. A second tool with a storage key does the same. A view over files isn't enough either, if users may write their own file queries.
+
+Give storage access only to the engine's own identity, not to the readers. Remove shared keys and long-lived access tokens. Where someone must read files, give them a filtered copy.
+
+Test as the restricted user. Try a range filter, then try reading the files directly. Both should fail, and storage logs should show only the expected identities.
+
+### TRUSTWORTHY: when a database owner becomes server admin
+
+SQL Server has a database setting called `TRUSTWORTHY`. When it's on, the server trusts code in that database to act outside it.
+
+That's dangerous when the database owner is a powerful login, such as a member of `sysadmin`. A member of the `db_owner` role controls the database. With both conditions true, that person can raise their own rights to the whole server. A supplier's app account for one SwiftBite database could then reach every database there.
+
+Keep the setting off. Make database owners logins with no server rights. If code needs one server-level action, sign the module with a certificate and grant only that permission. Ask the supplier which exact task needed the setting.
+
+You can list risky databases with a short query. Then check who owns each one.
+
+```sql
+SELECT name, SUSER_SNAME(owner_sid) AS owner_login
+FROM sys.databases
+WHERE is_trustworthy_on = 1 AND name <> 'msdb';
+```
+
+The system database `msdb` has it on by design, so the query leaves it out. Alert when another database appears in this list.
+
+Before you turn the setting off on a live system, test the application on a copy. Note which calls fail, and fix each one with a narrower permission.
+
 ### Step 7: secure the application code
 
 Identity, network and data controls do not help if the API itself lets Geeta read Raju's order. The **OWASP API Security Top 10 (2023)** lists the most common API weaknesses. Here they are, in SwiftBite's terms:

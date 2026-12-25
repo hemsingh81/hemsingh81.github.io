@@ -855,6 +855,20 @@ flowchart TB
 
 > **Boundary check:** an HSM guarantees the key cannot be exported. It does not guarantee the key cannot be *used*. Any identity with the crypto role can still ask the HSM to decrypt or sign. Who may call the key matters as much as the hardware it is in.
 
+### Signing speed limits and one key for each tenant
+
+Keys in a hardware store are safe, but the store has limits on speed and on how you divide things up. Plan for both before you promise them to anyone.
+
+**Signing limits and envelope signing.** An **HSM** (hardware security module) is a device that keeps private keys and uses them inside itself. It can do only so many signatures a second. If payouts arrive faster, a queue grows. First check the client: requests in progress equal the rate multiplied by the time each one takes. At 500 signatures a second and 20 milliseconds each, you need 10 in flight. Send only the **digest** (a short fingerprint of the message), not the message.
+
+If the HSM itself is the limit, add capacity or sign less often. With **envelope signing**, one signature covers a whole batch, such as a list of digests. Every receiver must accept that format, so agree it first. Don't solve speed by copying the private key into application memory. That removes the protection you bought.
+
+**Customer-managed keys per tenant.** A **customer-managed key** is an encryption key that you, or your customer, control. It protects only the unit it is attached to, such as a whole database or storage account. It doesn't protect single rows in a shared table. So a tenant who must be able to switch off their own data needs their own unit. That costs more and runs into subscription limits. A common answer is two service levels: most tenants share, and the few who require their own key get a separate stamp (a full copy of the stack).
+
+Remember the copies. Search indexes, logs and exports may sit outside the tenant's key.
+
+**How you see it works:** load test signing above your busiest hour and watch queue age. For tenant keys, disable a test tenant's key, then check each copy of the data. Expect a delay before services notice, because keys are cached.
+
 ### Secret scanning and push protection
 
 Removing secrets means fewer things can leak. Scanning catches what still does.

@@ -1,0 +1,1 @@
+{"a":[["mock/mi-azure-review","","Our storage is copied to another region, and our database has a replica there too. So our backup and recovery are …"],["mock/mi-why-cosmos-or-sql","","For more safety, a colleague adds a second region to our Cosmos DB. \"The data is only copied, so we pay a bit more for …"]]}

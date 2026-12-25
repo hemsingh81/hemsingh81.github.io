@@ -481,6 +481,24 @@ John agrees to the first step, with one condition. The 30 barrels are a guess un
 
 **The last four lists.** They're still alive, because two old applications can't read from outside. Finance still says 209, because its contract with the insurer uses another definition. The difference is now written down, and that's enough.
 
+## What the story left out: taking over a field's data
+
+The story stops before one common case: the company buys a field, with many wells, from another operator. The new owner gets files, databases and drawings, often with different names and units. This section is about moving that information, not about running the field.
+
+The easy mistake is to load everything in one go, or to start with the largest set, such as years of sensor history. On the first day, the people responsible need something else: the records that the site's safety and legal duties depend on. These are, for example, current well status, barrier records, open permits to work and overdue equipment checks. The operations and safety specialists decide that list. The data team doesn't.
+
+**Plan it in waves.** This order is for illustration.
+
+| Wave | Data | Proof before moving on |
+|---|---|---|
+| 1 | Records needed from day one | A named specialist has checked and accepted them |
+| 2 | Production figures and partner or government reporting | Totals match the seller's last reports |
+| 3 | History and documents | Counts and samples match the source |
+
+Keep the seller's ID and name for every well next to your own ID. Record the unit and the reference point for each depth, and don't convert what you don't understand. A missing or doubtful item goes on a list with an owner. Never fill it with a guess.
+
+Ask early how long you may still use the seller's systems, because that date shapes the plan. To see that the move works, take a sample of wells and compare the new records with the source files. Then ask the people who use them to confirm them. A loaded row isn't yet a trusted row.
+
 ## What goes wrong
 
 Most of these mistakes have little to do with technology.

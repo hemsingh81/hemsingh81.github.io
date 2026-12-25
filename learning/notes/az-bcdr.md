@@ -861,6 +861,18 @@ Messaging needs the same care.
 >
 > </details>
 
+### Why a smaller geo-secondary slows your primary
+
+A geo-secondary is a live copy of your database in another region. The primary sends it every change from its transaction log, which is the diary of all writes. The copy must then redo each change itself. That takes CPU, disk reads and log writes, almost like doing the work a second time.
+
+It's tempting to make the copy smaller, because "it only waits". But suppose ShipTrack rebuilds all its indexes on Sunday night. The primary produces a flood of log, and a half-size copy can't redo it as fast. Two things can follow. Azure SQL may slow the primary's writes to protect the copy, so your main database gets slower because of the cheaper one. Or the copy falls behind, and that gap is data you lose if you're forced to fail over.
+
+There's a second trap. After a failover, the small copy is your only primary. It now has to serve the full load, and scaling it up takes time.
+
+**What to do.** Give the secondary the same service tier and compute size as the primary. If you want to save money, look for work to remove first, such as index rebuilds that nobody needs.
+
+**How to see that it works.** Watch the replication lag during your heaviest job, not on a quiet afternoon. Check the primary's wait statistics for waits linked to log throttling. Alert when the lag passes your recovery point objective, which is the most data you agreed to lose. Then test a failover in a test environment under real load, and measure whether the new primary keeps up.
+
 ### The hidden regional dependencies
 
 **In plain English:** an app that is ready for a second region needs more than data and servers. Everything they depend on (network, DNS, secrets, quota, images, pipelines) must already be waiting in the other region.
@@ -929,6 +941,24 @@ You, Ritu and Manoj go through the list with the UK West subscription open. Each
 > In a UK South outage, the agents that run the recovery are down with the region you are recovering from. It is the ASR-vault mistake again. Add an agent pool in UK West (or Microsoft-hosted agents, if the network rules allow). Then drill `dr-deploy` with the UK South agents switched off.
 >
 > </details>
+
+### Grey failure: decide when to leave a sick region
+
+A grey failure means a service is slow or partly broken, but not down. Picture tracking pages that answer after nine seconds, or one booking in five that fails. Health probes often see only up or down, so they stay green. Clients retry, the retries add load, and the sickness grows.
+
+The trap is a runbook with one trigger: "the region is lost". Then the incident call argues about whether this counts. Meanwhile you lose a cheap option. While the primary still answers, a planned failover can often copy the last changes first, so no data is lost. If you wait until it's dead, you may be forced to fail over and lose the newest writes.
+
+**Write triggers in advance.** Base them on what users feel, with a number and a time. The figures below are for illustration.
+
+| Signal | Action | Who decides |
+|---|---|---|
+| Booking errors above 5% for 10 minutes | Stop retry storms, turn off optional features | On-call engineer |
+| Errors still above 5% after 20 minutes | Move web traffic to the other region | Incident lead |
+| Database writes still slow after 30 minutes | Planned failover of the data | Incident lead with the business owner |
+
+**Partial failover is risky.** If you move only one layer, check that every route, queue and background job follows it, or knows where it must stay.
+
+**How to see that it works.** Add synthetic tests, which are fake users that book and track a parcel, and measure their time and success. Practise a slow region in a drill, not only a dead one. After the drill, record how long the decision took. If people debated for longer than the trigger allows, rewrite the trigger.
 
 ### DR drills and runbooks
 

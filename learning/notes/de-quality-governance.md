@@ -770,6 +770,39 @@ In month 7, the last row took hours of asking people. The middle row is the UDF 
 
 > **Try this yourself:** Pick your most important silver table. Run the column-lineage query from the code section for its most important column. Then ask its owner to list the consumers from memory. The difference between the two lists is your lineage gap.
 
+### When wrong data has already been used
+
+Fixing the code is only part of a data incident. Wrong numbers may already sit in reports, exports, payments and other teams' tables. A repaired pipeline doesn't call them back.
+
+**Trace first.** Note the first and last wrong load. Then list everything that read the table in that time, using lineage (the family tree of columns) and query history. Include what lineage can't see, such as files sent by email. Put decisions at risk first. If a supplier order is about to be based on an inflated sales figure, ask its owner to hold it today.
+
+**Correct beside, not over.** Recalculate the affected period from raw data into a new table. Compare old and new by day and by store, and check the new totals against an independent source, such as finance. Explain the differences before you switch readers. Keep the old values, so you can later say why a published number changed.
+
+**Tell people.** Send one short message in plain words: what was wrong, from when to when, what is corrected, and whom to ask. Name no person. Then confirm with each consumer that they reloaded or restated their copy.
+
+The plan in order looks like this for OmniRetail's price error:
+
+1. Stop the next run from spreading it.
+2. List consumers and urgent decisions.
+3. Rebuild, compare and switch.
+4. Tell everyone, then add the check that would have caught it.
+
+**How to see that it works.** Each name on the consumer list has a status: not affected, corrected or waiting. The incident stays open until no row says waiting.
+
+### OneLake shortcuts: whose login reads, and what is cached
+
+A **shortcut** makes files in outside storage appear inside OneLake without copying them. Two things surprise teams: who reads the files, and what it costs.
+
+**Delegated access.** An ADLS shortcut stores a connection with its own login. Every read through the shortcut uses that login, not the user's. So storage never checks whether the analyst may see the files. Suppose the login can read the whole container, and the container also holds staff pay files. Anyone who can read the shortcut may then see them. Workspace Admins, Members and Contributors aren't limited by OneLake security roles.
+
+So give the login access to only one folder, and point the shortcut at that folder. Give readers the Viewer role, then grant paths with OneLake security. Check the default reader role too, because it can cover everything. Also control who may use the stored connection. Test as a normal reader: try to open a file that should be hidden.
+
+**The shortcut cache.** Reading files that live in another cloud costs **egress**, a charge for data that leaves that cloud. A workspace setting can cache files from some shortcut types, such as S3 and Google Cloud Storage, for 1 to 28 days. A file over 1 GB isn't cached.
+
+This changes the usual advice about file size. Joining small files into bigger ones helps Spark. But if OmniRetail compacts clickstream files into 2 GB pieces (for illustration), every read crosses the clouds again. Keep such files under the limit, or copy the data once if it is read very often.
+
+**How to see that it works.** Watch the egress line on the other cloud's bill before and after each change. Compare it with how much data your jobs read.
+
 ### Purview data governance is retiring: what it means and where to move
 
 **In plain English:** Microsoft is retiring the governance half of Purview (catalogue, data map, glossary tools) and keeping the security half (labels, DLP, audit). Whatever is in the governance half needs a new home before 2027-11-12.

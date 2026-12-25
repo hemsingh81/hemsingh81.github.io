@@ -1936,6 +1936,22 @@ public interface IEmailSender
 
 **The mistake people make:** calling the provider's SDK from inside checkout. A slow provider then slows every order, and changing provider means changing many services.
 
+### Keys and client IDs that pin you during faults
+
+An identifier that decides where something goes can also decide what fails.
+
+**A partition key ties a message to one partition.** A partition is one of the separate lanes inside a queue or an event stream. With a key, all messages with that key go to the same lane. That keeps their order. But when that lane is unavailable, sends with that key fail, while other keys work. Without a key, the service can choose a healthy lane. So set a key only when order or grouping really needs it. In Service Bus, a session ID also acts as the key, and so does the message ID when duplicate detection is on. Keep failed messages, for example in an outbox table, and send them again later. Don't drop the key on the retry, because order or duplicate checks may break.
+
+**An MQTT client ID allows one live connection.** MQTT is a light messaging protocol for devices. A broker (the server in the middle) tells devices apart by client ID. If a second connection uses the same ID, the broker closes the first. The first one reconnects and closes the second, and this can repeat for hours. So give each program on a device its own ID, and add a growing, random wait before reconnecting. Watch for disconnect events whose reason says the session was taken over.
+
+### Where a reader starts, and when it may checkpoint
+
+A checkpoint is a bookmark that says how far a reader has got in each partition. After a restart, the reader carries on from there.
+
+**With no checkpoint, a default decides.** A new or deleted checkpoint store means the client has no bookmark. It then starts from its default position, without an error. Some clients start at the oldest kept event, which gives repeats. Others start at the newest, which silently skips everything sent while they were down. Lag (how far behind you are) then looks like zero. So set the starting position in code, don't rely on the default, and protect the checkpoint store from being recreated by a deployment. To check, compare the number of events sent with the number processed for the same period.
+
+**Checkpoint only what is finished.** A checkpoint means that everything up to this point is done. If HorizonCloud's consumer starts ten tasks and saves the bookmark at once, a crash loses the unfinished ones. So save it only after all earlier events have finished. With parallel work, run events with the same key in order, and different keys side by side. Track the highest point with no gaps before it. A crash then repeats some events, so make each action safe to repeat, for example with a unique event ID in the database. Test by killing the consumer during load and counting what is missing.
+
 ## Decision matrix for this chapter
 
 The order flow worked in every test. One question at the start would have given it another home.

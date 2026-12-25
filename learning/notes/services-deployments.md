@@ -333,6 +333,23 @@ Amit swaps back. By 14:32 everyone is on v4, which was still warm in the staging
 >
 > </details>
 
+### Blue-green with queue consumers and background workers
+
+Blue-green runs the old version (blue) and the new one (green) side by side. You then switch web traffic. That switch doesn't touch work that arrives from queues or timers.
+
+A background worker pulls its own messages. So SwiftBite's blue order worker keeps taking messages after the front door points at green. One order may start in old code and finish in new code. A timer job may run twice.
+
+Make the switch of workers its own step in the release:
+
+1. Start green with its consumers and timers turned off.
+2. Stop blue from taking new messages, and let it finish the ones it holds.
+3. Turn on green's consumers.
+4. Keep blue ready, with consumers off, until you're sure.
+
+An app setting can turn each listener on or off. For rollback, do the same steps the other way round. Messages written by green must still be readable by blue. Keep handlers safe to repeat, because a stopped worker's message can be delivered again.
+
+To see that it works, log the version with every processed message. After the switch, the count for blue should fall to zero and stay there.
+
 ### Strategy 4: Canary releases and traffic splitting
 
 **How it works.** Send a **small share** of real traffic to the new version. Watch error rates, delay and business numbers. If they are healthy, increase: 1% → 10% → 50% → 100%. If not, send 0% to the canary. Only a few users ever see a bad version.
@@ -573,6 +590,21 @@ A dimmer works at once. But a flag changes only when each instance next **refres
 > The consumer gets no HTTP requests. So the refresh step never runs, and it keeps the values from startup. Refresh on a timer in workers, and test kill switches on every kind of host.
 >
 > </details>
+
+### Test kill switches and measure what they free
+
+A kill switch is a flag that turns a feature off quickly, often to save capacity during a rush. Teams list them by what feels optional. That doesn't tell you what each one saves.
+
+Suppose SwiftBite can switch off reviews and live delivery estimates. Reviews come from a cache, so turning them off hardly helps the database. Estimates read it on every page view. Also, a switch that nobody has flipped may hide the panel but still make the call.
+
+Give every switch three measured numbers: capacity freed, sales or service lost, and time to take effect. The table shows illustrative results.
+
+| Switch off | Database load freed | What users lose | Takes effect in |
+|---|---|---|---|
+| Reviews | 1% | Social proof | 30 seconds |
+| Delivery estimates | 25% | Arrival time on the menu | 30 seconds |
+
+To get them, flip each switch during a load test at peak levels. Compare database reads, CPU and calls to other services before and after. Then order your list by capacity freed for each unit of harm. Repeat the test after major releases, because code changes can quietly break a switch.
 
 ### The database: where zero downtime goes to die
 
@@ -1092,6 +1124,23 @@ Realistically that is **3–6 minutes** from the first error (illustrative). So 
 
 - **Too little data.** Two failures in three requests is 67%. Require a minimum number of requests before the rule can fire.
 - **The brake itself fails.** If the webhook's identity lost its permission, nothing happens. Practise the rollback path on purpose.
+
+### Performance gates that compare with recent runs
+
+A performance gate is a pipeline step that fails a build when it's too slow. A single fixed limit, such as "p95 under 500 ms", has two weaknesses. p95 is the time that 95% of requests beat.
+
+First, a fast endpoint can get much slower and still pass. Second, test results vary from run to run, so a limit near normal values fails at random. People then learn to rerun until it's green.
+
+Keep the fixed limit as a safety net, and add a second check against a baseline. The baseline is the typical result of recent good runs.
+
+- Judge each important request by name, not one mixed total.
+- Run the same build several times to learn the normal noise.
+- Fail only when the change is clearly bigger than that noise.
+- Rerun once to confirm, and record both results.
+
+A rolling baseline can drift. Ten small slowdowns can each pass. So also compare with a fixed reference, such as the last major release.
+
+To check the gate, add a deliberate delay to checkout in a test branch. The gate should catch it. Then run unchanged code many times, and count the false failures.
 
 ### Measuring delivery: the DORA metrics
 

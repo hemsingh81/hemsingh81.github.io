@@ -530,6 +530,29 @@ This is fair for **new connections**. Now remember the war story below. Six `cat
 >
 > </details>
 
+### When a node's connection table fills up
+
+The Linux kernel keeps a table of connections, called conntrack. It is used when addresses are rewritten, as when kube-proxy sends Service traffic to a pod. The table has a fixed maximum number of entries. When it is full, the kernel drops packets that would start new connections. Old connections keep working, so the fault looks random. CPU and memory can look normal.
+
+Long-lived connections make this likely. For illustration, a node runs 20 gateway pods, each holding 40,000 WebSockets (long-lived two-way connections). That is 800,000 entries before health checks and calls to other services. Lose two nodes and their users reconnect to the rest, so each table grows fast.
+
+What you do:
+
+- Watch the current count against the maximum on each node, and alert at a level such as 70%.
+- Spread the connections over more nodes, with fewer on each.
+- Reuse connections between services, so fewer are opened and closed.
+- Raise the maximum through the AKS node configuration, within its allowed range. Keep room for a reconnect storm.
+- Make clients wait a random, growing time before they reconnect.
+
+On a node, these two values show how full the table is:
+
+```bash
+cat /proc/sys/net/netfilter/nf_conntrack_count
+cat /proc/sys/net/netfilter/nf_conntrack_max
+```
+
+To confirm a past problem, look for `nf_conntrack: table full` in the kernel log. Then run a load test that drops one node. The new connections should all succeed, with the count well under the maximum.
+
 ### CoreDNS: the cluster's phone book
 
 Every Service gets a DNS name: `<service>.<namespace>.svc.cluster.local`. **CoreDNS** is a Deployment in `kube-system`, behind a Service whose ClusterIP is the cluster's **DNS service IP**. It answers those names from the Kubernetes API and sends everything else upstream (to the next DNS server). On AKS, "upstream" is whatever DNS the VNet uses:
@@ -1018,6 +1041,26 @@ AKS manages one internal Standard Load Balancer per cluster for all internal Ser
 > The internal annotation was lost or misspelt, so Azure created a public address. An admission policy (a check before saving) should have refused it. It can reject `LoadBalancer` Services without the internal annotation, or block public IPs in the node resource group.
 >
 > </details>
+
+### When a service mesh moves traffic to another region
+
+A service mesh is a layer of small proxies that handles calls between services. It can prefer copies in the same area and use another region when the local ones are unhealthy. This is called locality failover.
+
+The surprise is that it moves traffic bit by bit, long before all local copies fail. In Envoy, the proxy that Istio uses, each priority group gets its healthy share multiplied by 1.4, up to 100%. So local traffic stays whole only while about 72% or more of local pods are healthy.
+
+For illustration, a CloudCart service has 10 local pods. With 8 healthy, 80% times 1.4 is over 100%, so all traffic stays. With 5 healthy, 50% times 1.4 is 70%. The other 30% goes to the second region.
+
+Outlier detection (removing pods that return errors) lowers the healthy share. A very sensitive setting, such as removal after one error, can push traffic away for a small fault. Crossing regions adds delay and data transfer cost, and the other region may not have room.
+
+What you do:
+
+- Run enough local pods that losing a few stays above the threshold.
+- Require several errors in a row before a pod is removed, and limit how many can be removed.
+- Make readiness probes remove broken pods quickly.
+- Keep spare capacity in the backup region for the share you expect.
+- Decide which services may cross regions. Those that write data may need other rules.
+
+To see that it works, fail a few pods on purpose and watch the share of requests in each region. Alert on cross-region traffic, so a silent failover doesn't surprise you later.
 
 ## Boundaries, trade-offs and anti-patterns
 

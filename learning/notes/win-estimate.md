@@ -322,6 +322,26 @@ So the effort sits in bad data, missing access and other people's calendars. Do 
 
 **Work with AI tools.** The research group METR measured experienced developers. In early 2025 they were 19% slower with AI. Later results point to faster work, but they are uncertain. Measure your own team before you lower an estimate.
 
+## Contingency is open, padding is hidden
+
+Both add time to an estimate, but they behave very differently. Padding is extra time that someone hides inside a task. Contingency is extra time shown on its own line, linked to risks that you can name.
+
+Padding grows in layers. A developer adds some, the lead adds more, and the manager cuts a flat share because "there's always fat". Nobody knows what's left. Spare time inside tasks also tends to get used, so it seldom protects the later risk.
+
+With contingency, you estimate each task honestly and then price the risks. This example is for illustration.
+
+| Risk | Chance | Extra days | Expected days |
+|---|---|---|---|
+| Old data is messy | 50% | 30 | 15 |
+| A partner system is late | 25% | 20 | 5 |
+| Contingency line | | | 20 |
+
+The 20 days is an average across the risks, not enough if both happen in full. That would take 50. So say which case your number covers.
+
+Set a rule for using it: who can release days, for which risk, and where it's written down. Management reserve is a third thing. It covers surprises that nobody listed, and senior leaders usually hold it. Ask your company how it uses these words.
+
+**How to see that it works.** Track how much contingency is left against how much work is left. If half is gone after a tenth of the project, act now. When a risk can no longer happen, give its days back openly. That builds trust for your next estimate. If someone asks you to "just add 30%", ask which risks it's for.
+
 ## Give a range and say what it means
 
 Copy this template.

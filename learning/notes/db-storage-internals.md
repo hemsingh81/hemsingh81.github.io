@@ -1057,6 +1057,14 @@ gantt
 
 *The dates are placeholders. The order matters, not the days. First fix how the data is written, then change the platform, then prove it works under load.*
 
+### Large writes, the log limit and partition switching
+
+**Huge transactions make replicas fall behind.** A replica receives the log and replays it. One `UPDATE` of 10 million rows creates a burst of log, and readers on the copy see none of it until the commit arrives. So the copy stays stale for a long time. Change rows in small batches, commit each one, and pause when redo lag rises. Make the job safe to restart. If readers must see all new prices together, load them as a new version and flip one switch at the end.
+
+**More storage doesn't mean more writing.** In Hyperscale you can add storage and read replicas. All writes still go through one primary, and its log rate has a limit. Replicas that fall behind can slow the primary further. Watch log rate and waits against the current limit for your hardware. Remove unused indexes, batch commits, and fix slow replicas. If one primary still isn't enough, split the data across databases.
+
+**Partition switching needs matching shapes.** `ALTER TABLE ... SWITCH` moves a whole partition by changing only metadata, so it's very fast. It works only when source and target match: columns, indexes, constraints and filegroup. Indexes must be **aligned**, which means split in the same way as their table. One new index without that stops the monthly switch. A unique aligned index must include the partition column, which changes what "unique" means. Add the index to the staging table too, and run a switch test in the deployment pipeline.
+
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it

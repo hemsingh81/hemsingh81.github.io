@@ -581,6 +581,30 @@ Three numbers can still exist. They just cannot all be called "revenue". (The fi
 - **Changed history.** When finance changes a definition, every past day in gold changes. Tell people, rebuild with `replaceWhere` for each day, and keep the old figures in a dated snapshot for anyone who used them.
 - **Gold read by AI.** A search index built on gold has the same freshness and definitions as gold. If gold is rebuilt, the index must be rebuilt too ([Chapter 7](#de-vector-pipelines)).
 
+### Choosing the grain of a summary table
+
+The **grain** of a table says what one row stands for. In a summary table, such as `agg_daily_sales`, it is often one store on one day. The grain decides which questions the table can answer.
+
+A summary can add rows up, but it can't split them. Suppose OmniRetail keeps one row per store per month. Somebody then asks for sales during an 11-day promotion. The monthly table can't answer, and the dashboard goes back to millions of raw rows.
+
+**Store the smallest period that people ask for.** Days can be added into any range. If long ranges are slow, add a monthly table as well. Read whole months from it, and take only the ragged days at both ends from the daily table. Check that the two tables agree, because they must come from the same rule.
+
+Sums and counts add up well. Distinct customers and percentages don't: a shopper who came on two days would count twice. Keep the parts (such as the top and bottom of a ratio) and divide at query time.
+
+**Fix what "a day" means.** Pick the time zone when you write the row, for example the store's local time, and write that down. For ranges, use a start that is included and an end that isn't:
+
+```sql
+SELECT store_id, SUM(net_amount)
+FROM gold.agg_daily_sales
+WHERE sales_date >= DATE '2026-11-20'
+  AND sales_date <  DATE '2026-12-01'   -- first day not wanted
+GROUP BY store_id;
+```
+
+This form stays right when the column later holds a time as well as a date.
+
+**How to see that it works.** Pick a few odd ranges, including one that crosses a month end. Compare the summary's answer with the same sum from the detail table. They should match exactly.
+
 ### Kimball in one page: facts, dimensions and grain
 
 **In plain English:** a star schema splits data into two kinds:

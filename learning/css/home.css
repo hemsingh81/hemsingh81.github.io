@@ -80,3 +80,13 @@
 .also a em { font: normal .82rem var(--font); color: var(--dim); font-weight: 400; }
 .also a.read { opacity: .7; }
 .also a.read::before { content: "✓ "; color: var(--ok); }
+
+/* A path of one subject: its chapters, its question pages, its mock interviews */
+.path-ask h2, .path-mock h2 { margin: 22px 0 4px; font-size: 1.15rem; }
+.path-ask p, .path-mock p { margin: 0 0 6px; color: var(--muted); font-size: .92rem; }
+.path-mocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+.path-mocks a { padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font-weight: 600; text-decoration: none; }
+.path-mocks a:hover { border-color: var(--c1); }
+.path-mocks a.read { opacity: .7; }
+.path-mocks a.read::before { content: "✓ "; color: var(--ok); }
+.path-mocks small { display: block; color: var(--dim); font: 500 .82rem var(--font); }

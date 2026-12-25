@@ -446,6 +446,43 @@ The payments service slows from 200 ms to 5 seconds per call (W × 25). Requests
 - **Retries raise λ (the arrival rate).** In an incident, each failed call comes back two or three times. So arrivals rise exactly when W rises. Both numbers grow at the same time.
 - **The cost of each waiting request depends on the code.** With blocking calls, each running request holds a thread. With async I/O (the thread does other work while waiting), it holds only a little memory. L is the same, but the system breaks at a very different point.
 
+## Latency budgets for chained and parallel calls
+
+**Give every step a share of the time.** A latency budget splits the page's time limit between its parts. Say which users it covers, for example 95 of every 100 requests. For illustration, take 600 ms. Keep 100 for the network and your own code and 100 in reserve, which leaves 400 for calls.
+
+Calls in a chain add up. Calls made in parallel cost as much as the slowest one. So draw which call needs the answer of another. If the profile takes 100 ms and then three independent calls run together with 300 ms, the total fits. Set each timeout from its share, not from a library default. Decide what the page may leave out when a call is late, such as suggestions, and what it can't, such as a price.
+
+**Fan-out makes rare slowness common.** A request that waits for many servers is as slow as the slowest one. Suppose each server is slow 1 time in 100. A request to 80 servers then meets a slow one in about 55 of 100 cases, because `1 - 0.99^80` is about 0.55. So the page's middle value is set by the servers' worst moments.
+
+You can reduce it. Ask fewer servers, by keeping data that is read together on one shard. Send a second copy of a slow request to another replica after a short delay, only for safe reads and within a small extra load. Set a deadline and return a partial answer. Measure latency for each server and for the whole request, and track percentiles such as p99, not averages.
+
+## When a server is nearly full, waiting explodes
+
+**Utilisation** is the share of time a server is busy. Waiting doesn't grow evenly with it. Requests arrive in bunches, and a server with free time can clear a small queue. A nearly full server never catches up.
+
+For one server with random arrivals and random service times, the response time is about the working time divided by the free share. With 10 ms of work:
+
+| Busy | Response time |
+|---|---|
+| 50% | 20 ms |
+| 80% | 50 ms |
+| 90% | 100 ms |
+| 99% | 1,000 ms |
+
+So a server at 90% that gets 10% more traffic moves to 99%, and the response becomes ten times slower, not 10% slower. Uneven arrivals and uneven work make it worse. Kingman's formula estimates the wait: `ρ ÷ (1 − ρ) × (Ca² + Cs²) ÷ 2 × service time`. Here ρ is utilisation. Ca and Cs measure how uneven arrivals and service times are.
+
+Many workers sharing **one** queue cope much better, so they can run busier. Workers that each have their own queue, such as one consumer per partition, act like single servers. Then one slow message or a busy key builds a line while others are idle. Share the queue, add partitions or spread busy keys.
+
+Averages hide the problem. A five-minute CPU figure can look fine while some seconds are completely full. Also the true limit may be a thread pool or database connections, not CPU. Plan spare room for bursts and a lost server, often around 60 to 70% at normal peak, and confirm with a load test that shows where p99 bends.
+
+## Small delays and extra bytes: storage, compression and batching
+
+**Storage delay adds up in a chain.** Some jobs write one record, wait, then write the next. Their run time is roughly the number of writes multiplied by the delay of each. For illustration, 10 million writes at 0.2 ms take about 33 minutes. At 1.5 ms they take over 4 hours. This often appears after old batch jobs move to new servers with disks across a network. Measure the count and delay of writes first. Then batch the writes, run independent parts in parallel, choose a faster disk type, or save checkpoints less often.
+
+**Compression trades CPU for bytes.** It pays when the network is slow or costly, and loses when it isn't. A 4 KB reply on a 25 Gbps link takes about 1.3 microseconds to send. Saving most of that by spending far more CPU time on both sides makes servers busier and queues longer. Compress for users on phones. Inside a data centre, measure first, use a fast level and skip small messages.
+
+**Batching trades waiting for throughput.** Saving 200 records in one commit (final save) shares its cost. At a busy time the batch fills at once. At a quiet time, a single record waits for the timer to end, so a 40 ms timer adds about 40 ms to nearly every request. Make the rule "send when full, or when the previous write ends", or use a very short timer that grows with load. Check latency at the quiet hour, not only at peak, and count chains of several writes, because the waits add.
+
 ## The back-of-the-envelope method, step by step
 
 A **back-of-the-envelope** estimate is a quick, rough calculation.

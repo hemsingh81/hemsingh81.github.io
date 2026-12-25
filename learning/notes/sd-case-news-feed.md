@@ -1275,6 +1275,18 @@ All signals go to Event Hubs and are saved in an analytics store (Microsoft Fabr
 
 > **Boundary check:** `delivered` is only partial data. It is good for trends, not for checking one user's message. `opened` counts only taps. An alert read on the lock screen looks unopened. So use several signals together before you lower anyone's budget.
 
+### Precompute friend-of-friend suggestions before anyone asks
+
+A "people you may know" or "creators you may like" list walks the follow graph: you, then the accounts you follow, then the accounts they follow. The work grows very fast with each step. With 150 connections each (for illustration), two steps touch about 22,500 links and three steps about 3.4 million. A few very connected accounts make some users far worse than the average.
+
+If you run this walk during a request, on the main database, two things go wrong. Slow users time out. The huge temporary results also push busy data out of the memory cache, so unrelated writes get slower.
+
+So move the work off the request path. A background job reads a copy of the follow data, from a replica or an export. It counts the accounts that appear often at two steps, removes blocked and already followed ones, and saves the best 50 for each user in a key-value store. The request then does one quick read and a small last filter. Refresh the list on a schedule, and sooner after big changes such as a new follow or block.
+
+Limit the walk too. Stop at two steps, and sample from very connected accounts instead of reading them all. The result can be a few hours old, which is fine for a suggestion. It isn't fine for a block, so check blocks again at read time.
+
+To see that it works, look at the main database: memory cache hit rate and write latency should stay flat when more people open the list. Also record the age of each list, so a stopped job doesn't go unnoticed.
+
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
 **The everyday analogy:** a fire drill. You do not look for the exits during a fire. Each row below is a drill: the problem, what to do, and how you stay safe.

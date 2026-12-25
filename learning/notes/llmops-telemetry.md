@@ -495,6 +495,30 @@ No. Never invent names under `gen_ai.*`. The conventions may later define a TTFT
 
 </details>
 
+### Catch telemetry schema changes before reports show zero
+
+A **telemetry schema** is the set of field names and types that your services write. Your queries depend on it, but nothing forces the writer and the reader to agree. When a library upgrade renames a field, the query doesn't fail. It adds up nothing and shows a clean zero.
+
+That is dangerous for numbers that drive money, such as Pulse's cost per team. The provider still charges, but your report says one team used nothing.
+
+Protect the queries in four ways:
+
+- **Pin and review versions.** Treat a tracing library upgrade like an API change. Read its release notes and settings, because defaults can change which names it writes.
+- **Test the contract.** In CI, make one model call, capture the span and assert that each field you query is present. Check your own tags too, such as the team code.
+- **Read both names during a move.** Put that rule in one shared function, not in every chart.
+- **Alert on absence.** Count spans that have no token field, instead of only adding up the values.
+
+This query shows the share of model spans with no input token count. Shape only: check your table and field names.
+
+```kusto
+AppDependencies
+| where Properties has "gen_ai."
+| summarize missing = countif(isnull(Properties["gen_ai.usage.input_tokens"])), total = count() by AppRoleName
+| extend missingShare = todouble(missing) / total
+```
+
+Also compare your total with the provider's own usage figures each day. If the two drift apart, something in your telemetry changed or got lost.
+
 ### The Microsoft OpenTelemetry Distro vs the Azure Monitor Distro
 
 **In plain English:** a **distro** is the OpenTelemetry SDK plus a useful bundle. The bundle has exporters (they send the data out), common tracing add-ons, automatic details about the server, and default settings for sampling and batching.

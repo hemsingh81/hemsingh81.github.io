@@ -1388,6 +1388,20 @@ So for a ledger, closing periods is the better long-term answer. It is also how 
 
 </details>
 
+### Keep event streams short: size your aggregates
+
+An **aggregate** is the unit of data that changes together and protects its own rules. In event sourcing, each aggregate has one **stream** of events. To handle a command, you load the stream and replay it.
+
+So a stream that never ends gets slower with each month. Suppose NexusCommerce makes "business customer" one aggregate, with every order of every branch for all years. Each new order loads all old events. Cost and delay grow, and writers collide, because every branch writes to one stream. In Cosmos DB, one partition key value also has a storage limit and a speed limit, so check the current limits.
+
+Ask what a rule really needs. Does a new order need last year's orders? Usually it needs only a credit balance. So make one aggregate per order, or per account and month. Start each new month with an event that carries the balance forward. Keep shared rules, such as a credit limit, in a small aggregate of their own.
+
+A **snapshot** (a saved state, so you replay only newer events) shortens loading. It doesn't stop the stream from growing, or reduce write collisions. A new boundary does.
+
+For an existing giant stream, don't edit old events. Write the current state as the first event of new streams, move writers over, and keep the old stream for audit.
+
+To see that it works, chart the number of events read for each command, and the longest stream. Both should level off instead of rising each month.
+
 ## Boundary note: event-carried state transfer vs event notification
 
 Some messages only ring the doorbell. Others put the whole parcel in your hands. Which one you send decides who must call you back.

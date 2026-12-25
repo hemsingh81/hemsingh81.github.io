@@ -841,6 +841,26 @@ Each association runs in one of two access modes, shown in this table.
 
 **The mistake people make:** switching to Enforced on day one. Callers that sign in with a SAS token (a signed link) are rejected inside the perimeter and by subscription rules. Azure Backup also doesn't work with a storage account that is in a perimeter. Test both before you enforce.
 
+### A service tag allows other people's accounts too
+
+A service tag is a named list of Azure IP address ranges. `Storage`, for example, covers the public addresses of the storage service. It doesn't mean "our storage accounts". It includes accounts that belong to any other customer of Azure.
+
+So an outbound rule that allows the `Storage` tag on port 443 opens a way out. Someone on a server can copy data to an account in their own tenant, and the network security group sees an allowed destination. A regional tag such as `Storage.UKSouth` narrows the region, not the owner. Service endpoints add a catch: their routes can send this traffic straight to the service, past your firewall.
+
+**What to do.** Reach your own accounts through private endpoints, and then deny general outbound access to the tag. Send the rest of the traffic through the firewall, and allow exact account host names. Where a service endpoint must stay, add a service endpoint policy, which limits it to the storage accounts you list. Check which services support such policies. Also remember that a private endpoint protects the path to your account. It doesn't block paths to anyone else's.
+
+The drawing shows the difference.
+
+```mermaid
+flowchart LR
+  VM["Server in spoke"] --> PE["Private endpoint"]
+  PE --> OURS["Our storage account"]
+  VM --> FW["Firewall: named hosts only"]
+  FW -->|"not on the list"| NO["Denied"]
+```
+
+**How to see that it works.** From a test server, try to reach a harmless storage account outside your list, in a test tenant that you own. The request should fail, and the deny should appear in your logs. Then confirm that your own account still resolves to a private IP address and still works.
+
 ### Limits that bite at scale
 
 Nobody meets these limits in the first month. For example, one resolver endpoint is plenty for 2,800 queries a second, and too small for 12,000. Check the current limits pages before you put a number in a design:

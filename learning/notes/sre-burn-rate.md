@@ -798,6 +798,22 @@ In Prometheus the states are `inactive`, `pending` and `firing`. In Azure Monito
 - **Acknowledged but forgotten.** An alert that someone accepted but that never resolves can stay for days. Make the paging tool notify again after a set time.
 - **Auto-resolve too fast.** If `timeToResolve` is shorter than the short window, the alert can resolve and fire again many times during an on-and-off problem. Keep the resolve delay at least as long as the short window.
 
+### Surviving an alert storm: suppress and group
+
+An alert storm is hundreds of alerts from one cause, arriving together. The danger is that a second, separate problem hides among them.
+
+Suppose PulsePay's payments database slows, and every service that uses it starts paging. Don't mute everything. The incident commander should ask one person to handle the noise.
+
+- Block only alerts that are known effects of the declared cause.
+- Limit the block by service and symptom.
+- Give it an end time, so it can't be forgotten.
+- Keep user-facing SLO alerts and all unrelated alerts on.
+- Write in the incident channel what was blocked.
+
+Afterwards, fix why one fault made so many pages. **Grouping** puts related alerts into one notification, for example by incident or dependency. **Inhibition** holds back symptom alerts while the alert for their cause is firing. Prometheus Alertmanager offers it, while other tools have their own suppression rules. Page on what users feel, and send cause alerts to dashboards or tickets.
+
+Replay the same failure in a test. You should get a few pages, and an unrelated fault that you add should still page. Review the rules each month, so old blocks don't hide new faults.
+
 ### The alert review ritual
 
 Alerts go bad over time. Services change, traffic grows, owners move to other teams. Without a fixed routine, the 400 alerts come back within a year. PulsePay's routine is the **weekly alert review**: 30 minutes, every Monday at 11:00, led by Kiran.

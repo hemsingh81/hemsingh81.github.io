@@ -195,6 +195,7 @@ window.LabPractice = ((c) => {
         <details class="mi-good"><summary>A follow-up question</summary><div class="prose"><p><strong>${line(z.fq)}</strong></p></div><details><summary>Show an answer</summary><div class="prose">${md(z.fa)}</div></details></details>
         <div class="prac-act"><button type="button" class="btn-go" data-a="next">${i + 1 < N ? "Next question ›" : "See my result ›"}</button><button type="button" data-a="again">Try this answer again</button></div></div>`);
       c.seeIt(pane.querySelector(".prac-act"), "mock", id, i + 1);
+      c.learnFirst(id, i + 1).then((h) => { if (h && pane.isConnected) pane.querySelector(".prac-act").insertAdjacentHTML("beforebegin", h.replace("Learn this first", "Learn more about it")); }).catch(() => {});
       const ticked = () => [...pane.querySelectorAll(".mi-points input:checked")].map((b) => +b.value), save = () => keep({ sec, hit: ticked() });
       save(); pane.querySelector(".mi-points").addEventListener("change", save);
       pane.querySelector('[data-a="hear"]').addEventListener("click", () => read(pane.querySelector(".mi-good .prose")));
@@ -311,6 +312,11 @@ window.LabPractice = ((c) => {
     const h = of(a, "labs", "Lab") + of(b, "mock", "Mock interview");
     return h ? `<div class="px-more"><p><b>Now do it yourself</b></p><div>${h}</div></div>` : "";
   };
+  // At the end of a reading path: the interviews that ask only about its chapters
+  const forPath = async (steps) => {
+    const xs = (await list("mock")).filter((x) => x.read.length && x.read.every((r) => steps.includes(r)));
+    return xs.length ? `<div class="path-mocks">${xs.map((x) => `<a href="#mock/${x.id}"${mocks[x.id] ? ` class="read"` : ""}><small>${esc(x.level)} · ${x.min} min</small>${esc(x.title)}</a>`).join("")}</div>` : "";
+  };
   // "I'm sleepy": one lab and one interview, first those of this chapter, first those you haven't done
   const suggest = async (slug) => {
     const [a, b] = await Promise.all([list("labs"), list("mock")]), one = (xs, done) => { const s = xs.map((x) => [(x.read.includes(slug) ? 0 : 2) + (done(x) ? 1 : 0) + Math.random() / 2, x]).sort((p, q) => p[0] - q[0]); return s[0] && s[0][1]; };
@@ -335,5 +341,5 @@ window.LabPractice = ((c) => {
     const newer = (a, b) => { Object.entries(b || {}).forEach(([k, v]) => { if (v && v.t && (!a[k] || v.t > a[k].t)) a[k] = { ...v, ...(a[k] && a[k].ok ? { ok: 1 } : {}) }; }); return a; };
     store.set("lab-mock", mocks = newer(mocks, d.mock)); store.set("lab-labs", labs = newer(labs, d.labs)); store.set("lab-code", { ...(d.code || {}), ...store.get("lab-code", {}) });
   };
-  return { show, cardsOf, title: async (id) => ((await list("mock")).find((x) => x.id === id) || { title: id }).title, forChapter, suggest, counts, backup, merge, checkAll };
+  return { show, cardsOf, title: async (id) => ((await list("mock")).find((x) => x.id === id) || { title: id }).title, forChapter, forPath, suggest, counts, backup, merge, checkAll };
 })(window.LabPracticeKit);

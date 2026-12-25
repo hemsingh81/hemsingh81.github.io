@@ -881,6 +881,24 @@ Do not buy a **commitment** for it yet. A commitment discounts steady usage. Thi
 
 </details>
 
+### Kubernetes cost: requests, idle capacity and shared buffers
+
+In Kubernetes, a pod's request is the CPU and memory reserved for it. The scheduler places pods by requests, not by real use. So a cluster can look full while its processors are mostly idle, and it still buys more nodes.
+
+Teams often ask for far more than they use, to protect slow requests. This is like each household buying its own generator. Peaks of different teams rarely happen together, so one shared spare pool can be much smaller than many private ones. Charging teams only for what they use hides the waste. Charging by request shows it, but someone still has to own the unused space.
+
+**Split the bill three ways.** The figures are for illustration.
+
+| Part | Monthly cost | Who sees it |
+|---|---|---|
+| Requested and used | 40,000 | The team |
+| Requested but not used | 35,000 | The same team, as its own saving target |
+| Not requested by anyone (idle, system pods) | 25,000 | The platform team |
+
+**What to do.** Measure CPU use in short windows, because one-minute averages hide bursts. Also check for throttling: a tight CPU limit can slow a pod while the average looks low. Fix that before you argue about requests. Then agree a rule, such as requests near the normal busy level, and keep a shared buffer for peaks. Lower requests in small steps, and protect the most important services with a higher priority.
+
+**How to see that it works.** Track three numbers each month: used divided by requested, requested divided by node capacity, and slow-request times. The first two should rise while the third stays flat. Fewer nodes is the saving you can show on the bill.
+
 ### FinOps maturity: crawl, walk, run
 
 **In plain English:** maturity says how much process each FinOps capability needs right now. You can be advanced in one area and just starting in another. That is normal.

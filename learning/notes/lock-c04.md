@@ -840,6 +840,16 @@ These tools can help. Check the current docs, because products change.
 | Second net in the data | Row-level security in Azure SQL | Row-level security in PostgreSQL | Views, one for each kind of user |
 | Notice counting | Microsoft Sentinel, Log Analytics | Grafana with Loki | A query that runs each morning |
 
+## What the story left out: sharing less, and other doors
+
+The story guards one route to one report. Data also leaves by other ways. The examples are for illustration.
+
+**Send only what answers the question.** This is called **data minimisation**. Suppose a partner asks Swasth Lab for "the whole patient file" to plan new collection centres. Ask which question the file should answer. Perhaps it needs only the number of tests per district and month. That is a small table with no names. What you never send can't be lost or misused later. A password on a full file protects only the journey, not the copy at the other end. If names are truly needed, agree the purpose, the legal basis and a delete date first. Watch very small groups in your counts, because one person in a village can still be recognised.
+
+**Totals and caches are side doors too.** A list may show only your reports, while a total above it counts everybody's. A cache key such as "March summary" may hand one customer's numbers to the next. Put the user or organisation into the key, and apply the same rule to counts and search. A background job with no owner should stop, not return everything.
+
+**Support views need two names.** Support sometimes must see what a customer sees. Never share the customer's password, and never sign in as the customer. Keep both identities in every log line: who is acting, and whose view it is. Make the view read-only on the server, not only by hiding buttons. Ask for a ticket number, end it after a short time, and hide health details that the task doesn't need. Show a clear banner, and let someone review the list of views each month. To test it, try to change something during a support view. The server must refuse.
+
 ## In plain English
 
 Think of a cloakroom in a theatre.

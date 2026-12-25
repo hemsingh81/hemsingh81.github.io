@@ -843,6 +843,26 @@ These tools can help. Check the current docs, because products change.
 | Drawing with threats | Microsoft Threat Modeling Tool | OWASP Threat Dragon, pytm | Paper, two colours, a photo |
 | List of what's really there | Resource Graph for the cloud, device discovery in Defender for Endpoint | NetBox for the list, Zeek to hear what talks | A walk with a notebook |
 
+## What the story left out: a warning from a stranger
+
+Sometimes the weak point is found by somebody outside. A passenger writes to Udan Khatola: "I think I can see other people's bookings. I stopped after two." Handling such a report well is part of security.
+
+The usual failure is silence. The mail lands in a general inbox, next to lost gloves. Days later somebody sends it to a lawyer, who writes a warning. The hole stays open, and the next careful person decides to tell nobody.
+
+So decide the path before the first report arrives. Give one address for security reports, and publish it in a `security.txt` file, a standard place on your website. Name a person who reads it, with a deputy. Then work in this order.
+
+1. Thank the sender quickly, and say when you'll answer again.
+2. Ask them to stop testing and to delete any data they saw.
+3. Repeat the problem with two test accounts of your own.
+4. Close the hole, even with a rough first fix such as switching a feature off.
+5. Search the logs for others who read many foreign records.
+6. Ask your legal team whether you must tell the passengers or an authority.
+7. Tell the sender what you fixed.
+
+A short policy helps both sides. It says what people may test, what they mustn't do, and that honest reports won't be punished. Your legal team should write that part.
+
+To see that it works, send a test report to your own address. Measure how long it takes until a person who can fix things has read it. Also check that the file is still there and that its contact still answers.
+
 ## In plain English
 
 Think of a grandmother who guards her house well.

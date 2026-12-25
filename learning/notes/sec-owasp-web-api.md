@@ -769,6 +769,27 @@ await p.WaitForExitAsync(ct);
 
 > **Aha!** Every injection fix in this section has the same shape: *the interpreter gets your code and the user's data in separate containers*. Remember that shape. In [Chapter 8](#sec-owasp-llm) you will meet an interpreter, the language model, that has **no** separate container for data. That is why prompt injection cannot be fixed the same way.
 
+### Insecure deserialisation: when the data picks the type
+
+**Deserialisation** turns text or bytes, such as JSON, back into objects in memory. It becomes dangerous when the incoming data can also say **which class** to create. Creating some classes runs code in their constructors or setters. So a sender who picks the class can make your server do things you never wrote.
+
+In .NET, Newtonsoft.Json does this when `TypeNameHandling` is anything other than `None`. It then reads a `$type` property from the request. A broad property type, such as `object` or a general interface, gives the sender the widest choice. Trusting the partner doesn't help, because their system or key could be taken over.
+
+The fix is that your code chooses the types. Give the payload a business field such as `documentType`, and register each allowed value. The sample shows the idea with System.Text.Json.
+
+```csharp
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "documentType")]
+[JsonDerivedType(typeof(InvoiceDocument), "invoice")]
+[JsonDerivedType(typeof(ReceiptDocument), "receipt")]
+public abstract record MerchantDocument(string Id);
+```
+
+If old partners still send `$type`, add a **type allow-list** as a temporary step: a custom `ISerializationBinder` that returns only known document classes and throws for all others. Then move partners to the new contract with an end date.
+
+Also use specific property types, and run the service with few permissions and limited outgoing network access.
+
+**How you see it works:** turn on the .NET analyser rules CA2326 to CA2330 as errors. Add a test that sends an unknown type name and expects `400`. Log rejected names, and search the code for `TypeNameHandling` in each review.
+
 ### 5. Cross-site scripting: when a note becomes a program
 
 **In plain English:** an attacker gets text onto your page that the browser runs as a program. That program acts as whoever is looking at the page.
@@ -2265,6 +2286,7 @@ Up to 30 attempts, because each instance counts separately. The attempt counter 
 - RFC 9457, Problem Details for HTTP APIs: https://datatracker.ietf.org/doc/rfc9457/
 - RFC 9449, OAuth 2.0 Demonstrating Proof of Possession (DPoP): https://datatracker.ietf.org/doc/rfc9449/
 - Microsoft Learn, Azure Instance Metadata Service: https://learn.microsoft.com/azure/virtual-machines/instance-metadata-service
+- Microsoft Learn, polymorphic serialisation in System.Text.Json: https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/polymorphism
 - Microsoft Learn, resource-based authorisation in ASP.NET Core: https://learn.microsoft.com/aspnet/core/security/authorization/resourcebased
 - Microsoft Learn, prevent cross-site request forgery attacks in ASP.NET Core: https://learn.microsoft.com/aspnet/core/security/anti-request-forgery
 - Microsoft Learn, enable CORS in ASP.NET Core: https://learn.microsoft.com/aspnet/core/security/cors

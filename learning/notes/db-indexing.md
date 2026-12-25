@@ -712,6 +712,24 @@ erDiagram
 
 *Short, increasing clustered keys. One covering index for each important query type. A filtered index for the busy part. Columnstore only where reports need it.*
 
+### NULL, and where to put a join filter
+
+**NULL means "we don't know".** SQL has three answers to a comparison: true, false and unknown. Any comparison with NULL is unknown, and `WHERE` keeps only true. So `Country <> 'IN'` silently drops the merchants who have no country. The "equal" list and the "not equal" list don't add up to the whole table. Use `IS NULL` to find them, never `= NULL`. Decide what they mean in your report: include them, or show them as "unknown". If a value must exist, make the column `NOT NULL`. The same trap hits `NOT IN`: one NULL in the list can return no rows at all.
+
+**In a left join, ON and WHERE differ.** A left join keeps every row from the left table. When nothing matches, the right columns are NULL. A later `WHERE` on a right column then fails for those rows, so they disappear. Your left join now behaves like an inner join. `ON` decides which rows match. `WHERE` decides which rows survive.
+
+This query lists every merchant, with this month's payouts if there are any.
+
+```sql
+SELECT m.MerchantId, p.PayoutId
+FROM   dbo.Merchants AS m
+LEFT JOIN dbo.Payouts AS p
+       ON p.MerchantId = m.MerchantId
+      AND p.PaidOn >= '20261201';      -- stays in ON
+```
+
+Move the date line into `WHERE`, and merchants without a payout vanish. To test such a query, pick one merchant who you know has no payout. Look for that merchant in the result. Also compare the number of distinct merchants with the merchant table.
+
 ## Boundaries, trade-offs and anti-patterns
 
 More indexes are not always better.

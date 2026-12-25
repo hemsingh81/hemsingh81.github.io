@@ -902,6 +902,23 @@ With single-flight, one call refreshes. The other 13 wait for it and retry with 
 
 </details>
 
+### Session lists, remote sign-out and fresh proof
+
+A **session** is the record that one device is signed in. Customers want to see their sessions, end one, and feel sure it has ended. A self-contained access token can't give you that alone, because it stays valid until it expires and nobody keeps a list.
+
+So keep your own **session inventory**: a table with one row for each sign-in on each device. For VaultPay it could hold these values:
+
+- the user and a session ID;
+- the kind of device and a friendly name;
+- when and how the person signed in, and when the device was last seen;
+- a link to the refresh token or server-side cookie behind it.
+
+**Ending one session** means marking the row as revoked and deleting its server-side cookie or refresh token. A web session held by a BFF ends at the next request. A mobile app loses access when its short access token expires and the refresh is refused. So keep access tokens short, or check the session ID on sensitive calls. **Sign out everywhere** revokes all the rows and also revokes refresh tokens at the identity provider.
+
+**Fresh proof for risky actions.** A live session is not enough to send money. Ask for **step-up**, which is a new, stronger sign-in check, just before the action. The API must check this itself, from the claims in the token, such as when and how the person authenticated. A hidden button in the browser protects nothing.
+
+**How you see it works:** sign in on two test devices, end one, and call an API from both. The ended one must fail within the time you promised, and the other must still work. Log every revocation with who did it. Tell the user when a new device signs in, so they can spot one they don't know.
+
 ### Client credentials: when there's no user
 
 **In plain English:** when no person is involved, the app signs in as itself. On Azure, the platform can confirm who the app is, so the app has no password to keep.
@@ -1064,6 +1081,51 @@ Because then any token for the invoices API also works at the ledger, including 
 </details>
 
 > 🔗 **Deep dive:** [Who are you, and what may you do](#services-gateways/h-who-are-you-and-what-may-you-do-security-across-services) shows how SwiftBite passes identity through its gateway.
+
+### When a later API demands a stronger sign-in
+
+Sometimes the API in the middle of a chain can't get the next token. Say VaultPay's invoices API uses On-Behalf-Of to reach the ledger, and a new Conditional Access rule requires MFA for the ledger. The user signed in without it.
+
+The middle API has no screen, so it can't ask the user for anything. Entra returns an error such as `interaction_required`, with a **claims challenge**: a small description of what the new token must prove. In MSAL.NET this arrives as `MsalUiRequiredException`, and its `Claims` property holds the challenge.
+
+The mistake is a general error handler that turns this into "500, something went wrong". The client then retries for ever and the user never learns that one more step would fix it.
+
+The right path passes the challenge back to whoever can show a prompt.
+
+```mermaid
+sequenceDiagram
+  participant W as Web client
+  participant A as Invoices API
+  participant E as Entra ID
+  W->>A: call with token
+  A->>E: On-Behalf-Of for ledger
+  E-->>A: interaction_required and claims
+  A-->>W: 401 with claims challenge
+  W->>E: sign in again with claims
+  E-->>W: new token
+  W->>A: retry
+```
+
+The API answers `401` with a `WWW-Authenticate: Bearer` header that carries `error="insufficient_claims"` and the encoded claims. The client asks for a new token with those claims, skipping its cached one, and then retries once. Each link in a longer chain passes the challenge on, unchanged.
+
+**How you see it works:** in a test tenant, require MFA only for the last API. Sign in without it and call the first one. You should see one prompt and then success, with no 500 in the logs.
+
+### Single sign-on all the way into the database
+
+Many tools reach a database through one shared service account. That is simple, but the database then sees only that account. Row rules such as "each region sees its own merchants" can't work, and the audit log can't name a person.
+
+**External OAuth** means the database trusts access tokens from your identity provider instead of holding its own passwords. The user signs in to the tool with Entra. The tool gets a token whose **audience** is the database, and sends it with the query. The database checks the issuer, signature, audience and lifetime. Then it maps a claim, such as the sign-in name, to one of its own users.
+
+For VaultPay's analytics warehouse, the setup has four parts:
+
+1. Create the users and roles in the database, ideally synced automatically from your directory.
+2. Register the trust: the token issuer, the address of the signing keys, the expected audience and the claim that names the user.
+3. Give each user a default role with the least access they need. Keep admin roles out of this sign-in path.
+4. Write the row rules against the signed-in user or role.
+
+Check how the tool runs queries. A live query can use the reader's identity. A scheduled copy of the data usually runs under one stored login, so the database's row rules don't protect the copy. Secure it in the reporting tool too, or keep that data live.
+
+**How you see it works:** run the same report as two users with different regions and compare the rows. Then read the database's query history. It should show their names, not the shared account. Finally remove the shared account's access.
 
 ### Device code: sign in on another device
 
@@ -1934,6 +1996,7 @@ Next, [Chapter 3](#sec-entra-authz) puts merchants and staff in separate, correc
 - OpenID Foundation, OpenID Connect Core 1.0 and Discovery 1.0: https://openid.net/developers/specs/
 - Microsoft Learn, Microsoft identity platform and OAuth 2.0 authorization code flow: https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow
 - Microsoft Learn, On-Behalf-Of flow: https://learn.microsoft.com/entra/identity-platform/v2-oauth2-on-behalf-of-flow
+- Microsoft Learn, claims challenges and claims requests: https://learn.microsoft.com/entra/identity-platform/claims-challenge
 - Microsoft Learn, client credentials flow: https://learn.microsoft.com/entra/identity-platform/v2-oauth2-client-creds-grant-flow
 - Microsoft Learn, device authorization grant flow: https://learn.microsoft.com/entra/identity-platform/v2-oauth2-device-code
 - Microsoft Learn, resource owner password credentials flow (and why not to use it): https://learn.microsoft.com/entra/identity-platform/v2-oauth-ropc

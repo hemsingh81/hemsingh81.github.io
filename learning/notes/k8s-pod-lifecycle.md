@@ -700,6 +700,27 @@ For canaries and automatic analysis, which go further, see [Strategy 4: Canary r
 - **One replica.** With the defaults, maxSurge rounds up to 1 and maxUnavailable rounds down to 0. So a one-pod Deployment goes up to two pods and never drops to zero. This is good, but only if there is room for the second pod.
 - **An HPA scaling during a rollout.** The controller shares the change between both ReplicaSets according to their size. So a traffic peak during a rollout adds old and new pods.
 
+### A rollout that hangs with no new pod
+
+Sometimes a release waits and nothing looks broken. The old pods are healthy, and there is no new pod, not even a Pending one. A missing pod usually means that the request to create it was refused.
+
+A common reason is a ResourceQuota. It is a limit on what one namespace (a team's own area) may use, such as pods, CPU or memory. A rolling update with a surge needs room for old and new pods at the same time. If the namespace is already at its limit, the extra pod is rejected. Free space on the nodes doesn't help, because the quota is a separate rule. Admission policies and security rules can refuse pods in the same way.
+
+The message is not on a pod, because no pod exists. It is on the ReplicaSet, the object that creates the pods. These commands show it:
+
+```bash
+kubectl rollout status deployment/basket-api -n basket
+kubectl describe replicaset -n basket
+kubectl get events -n basket --field-selector reason=FailedCreate
+kubectl describe resourcequota -n basket
+```
+
+To fix it now, raise the quota or lower the usage. For later, size each quota for the normal pods plus the surge. For illustration, three pods that need 1 CPU each, with one extra pod, need a quota of at least 4 CPU.
+
+You can also set `maxSurge: 0` with `maxUnavailable: 1`. Then no extra room is needed, but you have fewer pods during the release.
+
+Make the pipeline run `rollout status` with a time limit and print these events when it fails.
+
 ### Probes: three questions, three consequences
 
 Think of a shop:
@@ -1239,6 +1260,24 @@ The fix had three parts, and only one was in Amit's code:
 > .NET sees 16 processors. Server GC creates 16 heaps (.NET 8 has no DATAS by default), which uses much of a small memory limit. The thread pool also sizes itself for 16 cores. Set `DOTNET_PROCESSOR_COUNT` to match the request, or move to .NET 9+ to get DATAS.
 >
 > </details>
+
+### Draining nodes that hold long-running sessions
+
+Draining a node means moving its pods away before you patch or replace it. That is easy for a web pod that can stop and start anywhere. It is hard for a pod that holds live state, such as a game match or a long video call. Ending that pod loses the session.
+
+The problem grows with time. A drain lasts as long as the longest session still running on the node. Nodes are often upgraded one at a time, so the waits add up. For illustration, 10 nodes with 40-minute sessions need almost 7 hours. Very large nodes make one failure end many sessions at once.
+
+What you do:
+
+1. Stop new sessions first. The app marks itself as not accepting work, but keeps serving current ones.
+2. Set a termination grace period longer than the longest session, and handle the stop signal.
+3. Check the drain timeout of the upgrade. If a pod is still running when it ends, the upgrade stops.
+4. Upgrade more nodes at once, if you have the quota, or add a fresh node pool and let the old one empty.
+5. Put a maximum length on a session, or save state outside the pod, so it can move.
+
+A PodDisruptionBudget can slow evictions, but it can't keep a failed node alive. A blue-green node pool gives you most control: new sessions go to the new nodes, old ones finish where they are.
+
+To see that it works, run a practice upgrade with test sessions. Count the sessions cut short, which should be zero, and time the whole upgrade against your maintenance window.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -1857,6 +1896,7 @@ Every eviction is refused, so the drain can't finish. The upgrade gets stuck or 
 - Microsoft Learn: [Supported Kubernetes versions in AKS](https://learn.microsoft.com/azure/aks/supported-kubernetes-versions) and [Upgrade options for AKS clusters](https://learn.microsoft.com/azure/aks/upgrade-cluster)
 - Microsoft Learn: [Resource management best practices for AKS](https://learn.microsoft.com/azure/aks/developer-best-practices-resource-management) and [Node pool resource reservations](https://learn.microsoft.com/azure/aks/node-resource-reservations)
 - Microsoft Learn: [Runtime configuration options for garbage collection](https://learn.microsoft.com/dotnet/core/runtime-config/garbage-collector) and [Health checks in ASP.NET Core](https://learn.microsoft.com/aspnet/core/host-and-deploy/health-checks)
+- Microsoft Learn: [Rolling upgrades for AKS node pools](https://learn.microsoft.com/azure/aks/upgrade-aks-node-pools-rolling)
 - Microsoft Learn: [.NET 10 default container images use Ubuntu](https://learn.microsoft.com/dotnet/core/compatibility/containers/10.0/default-images-use-ubuntu)
 - Microsoft Learn: [Health probes in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/health-probes) and [Revisions in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/revisions)
 - AKS engineering blog: [blog.aks.azure.com](https://blog.aks.azure.com/)

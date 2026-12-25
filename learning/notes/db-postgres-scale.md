@@ -1170,6 +1170,18 @@ With `events.page_views` distributed by `merchant_id`:
 >
 > </details>
 
+### Too many partitions, and links between databases
+
+**Partitions only help when they can be skipped.** Skipping them is called **pruning**. The planner can do it when a query filters on the partition key with a value it can use. If the filter is on another column, every partition stays. With many thousands of partitions, planning itself becomes slow, and each query takes many locks. A value such as `now() - interval '7 days'` or a parameter may only prune when the query runs. Then locks can still be taken on partitions that are later skipped. So keep the number in the hundreds, or low thousands. Use wider time ranges, or fewer hash parts. Check with `EXPLAIN` that only the partitions you expect appear, and measure planning time.
+
+**A database link is an outgoing door.** The extensions `postgres_fdw` and `dblink` let one database query another. They often store a password, in a user mapping or inside a function, where some users can read it. They can also copy data out with a single `INSERT`, past the application's controls. Before you allow one, ask whether a data copy or an API would do. If not, use a separate login with rights on a few views only. Restrict network access to known addresses, grant use to named roles, and review and log the links.
+
+### Lagging replicas and major version upgrades
+
+**A slow replica grows the primary's disk.** A replication slot is a bookmark that keeps log until the reader has it. A large rebuild, such as `REINDEX`, writes a huge amount of log. If a far-away replica can't keep up, the primary keeps it all. Storage grows, and on flexible server you can't shrink it again. So rebuild one index at a time, watch slot lag, and pause when it passes a limit you chose. Remove slots that nobody uses.
+
+**Plan a major upgrade as a project.** An **in-place** upgrade uses `pg_upgrade`. It may skip versions, but the server is down while it runs. **Blue-green** builds a new server beside the old one and copies changes with logical replication. The switch is short, but the preparation is long: table changes and, on most versions, sequence values aren't copied for you. First check extensions and drivers, and run the upgrade checks. Then upgrade a restored copy and time every step, including the statistics, smoke tests and the way back. Only that timing tells you whether your downtime limit is possible.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Every tool in this chapter has a price. Some you pay on each write, and some you pay when you design your queries.

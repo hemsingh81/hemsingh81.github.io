@@ -324,6 +324,21 @@ So a customer can wait up to 13 minutes for the confirmation. If that's too long
 
 </details>
 
+## What still works when the primary region fails
+
+An API gateway has two jobs that are easy to mix up. The **gateway** carries the calls. The **management plane** is the part where you change settings. In a classic Premium instance with several regions, only the gateway is copied. The management plane and the developer portal stay in the first region, the one you called primary.
+
+So "the APIs answer" doesn't mean "the service is fully up". Suppose the primary region is gone on a sale day. The other regions go on serving calls with the last settings they received. But you can't publish a policy, create a key or add a partner. A change made seconds before the outage may also not have arrived.
+
+Two more things surprise teams:
+
+- **Capacity is frozen.** Adding units is a management action, and autoscale works only for the primary region. So a secondary region must already be big enough for all the traffic it may get.
+- **Counters stay local.** Rate limit counters and the built-in cache are not copied between regions.
+
+Plan for this before it happens. Write down which tasks you'd need during an outage, such as blocking a caller. Build those switches in advance, for example in the backend or in the firewall in front. Give secondary regions spare units. If you must change the gateway during an outage, run a second instance from the same code.
+
+You see that it works in a drill. Treat the management plane as gone, and try every task on your list.
+
 ## Why this one, and not that one
 
 This table puts the candidates side by side.

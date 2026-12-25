@@ -131,6 +131,12 @@ Ask first what the customer must wait for. At Mango Basket: "Is it in stock?" an
 
 The details have their own pages: [the queue design](#why-messaging) and [the SQL that survives duplicates](#why-scenarios).
 
+### What an order must remember
+
+**The order is a record of an agreement.** A shop shows today's price. An order must keep the price that the customer accepted. Think of a ticket booking. The fare in the search can change until the customer starts to pay. So say clearly when a price is fixed, for example at checkout for a few minutes. Show the customer any change before that. The server calculates the amount itself, because a browser can send anything. Then the order saves its own copy of the name, price, discount and tax. If it holds only a product number, next month's price rise changes last month's invoice. A refund then pays the wrong amount. Test it: change a product price, and check that old orders look the same.
+
+**One status field can't describe several parcels.** A bed may leave a week after its pillows. So model three things. The **order lines** say what was bought. A **shipment** is one parcel, with its own status and tracking number. A link between them holds how many pieces of each line are in that parcel. Don't type the order status by hand. Calculate it: nothing sent, partly sent, all sent. Money needs the same care. Ask your payment company if it can take the money in parts, and how long it holds a reservation. Test with an order that's split over two days, and one parcel that never arrives.
+
 ### Files and documents, millions a day
 
 **The question:** "Sellers upload invoices and delivery papers. We need the text and the amounts. Five million a day." The numbers: 5 million ÷ 86,400 seconds ≈ 58 a second. If the peak is five times higher, that's 290 a second. If one paper needs 2 seconds, 290 × 2 = 580 papers are in work at the same time.
@@ -346,6 +352,28 @@ I cache when many people read the same thing, when it changes rarely, and when a
 
 </details>
 
+### When a growing rule list slows every request
+
+Some requests get slower although traffic is the same. A common reason is a list that grows: discount rules, fraud rules or permission rules. If the code checks every rule for every basket, ten times the rules means about ten times that work. The server gets busier. Near full load, requests wait in line, and the slowest ones take seconds.
+
+The cure is to look only at rules that **can** apply. Build an index in memory when the rules are loaded. An index here is a lookup from a fact to the rules that need that fact.
+
+```csharp
+// rulesBySku: built once, each time the rules change
+var candidates = basket.Lines
+    .SelectMany(l => rulesBySku.GetValueOrDefault(l.Sku) ?? [])
+    .Concat(rulesForEveryBasket)
+    .Distinct();
+```
+
+Each basket now checks a few candidates, not the whole list. A rule for one product now costs nothing for other baskets. Keep the list of "every basket" rules short. Also remove rules that have ended.
+
+When rules change, build a new index beside the old one, and then swap them. Requests never see a half-built list.
+
+More servers help for a while, but each request stays slow. Fix the work per request first.
+
+Test with as many rules as you expect on the busiest day, not only with many users. Measure how many rules each request checks, and alert when that number climbs.
+
 ## Security in one minute
 
 An interviewer asks "And how do you secure it?" at the end. Go from outside to inside, with one sentence for each step:
@@ -476,6 +504,18 @@ When the old one can't run anywhere safely, when nobody has the source code, or 
 It can be right, for example when the contract for the data centre ends in eight weeks. But then I say it as a first step with a date for the second one. On virtual machines we still patch Windows, watch disks and plan the spare server ourselves. The portal needs small changes only, so App Service costs a few weeks more and saves this work for years.
 
 </details>
+
+### When a new sign-in doesn't know the old users
+
+An application often stores the user's **name** as a key. Old Windows applications got names like `company\username` and wrote them into many tables: who owns a report, who may approve, who is an administrator. A move to Entra ID changes what arrives at sign-in. Everybody can sign in, and there's no error. But the application finds no rows for the new value, so it treats each person as new.
+
+Think of a gym that replaces all member cards but keeps the lockers under the old numbers. The things are still there. Nobody knows whose they are.
+
+Before the move, ask: "Where do we store a user name?" Search the tables, the settings files and the code. Then build a **mapping table** that links each old name to the new identity. Fill it from the company directory, which knows both.
+
+For the new key, use the fixed ID that Entra ID has for each person (the object ID). A mail address can change. Keep it for display only.
+
+At the first sign-in, the application looks the person up and finds the old data. Migrate administrators first, so they can help the others. Test with real accounts: a normal user, an administrator and somebody whose name has changed. Also list the old names that found no partner.
 
 ## Quick questions, short answers
 

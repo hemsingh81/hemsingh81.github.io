@@ -301,6 +301,47 @@ Test this once before the sale: switch Redis off in the test system under load. 
 
 **RDB** saves a snapshot every 1, 6 or 12 hours. **AOF** writes a log each second. With RDB you lose up to hours, with AOF about a second. Both need high availability, and neither works with active geo-replication. Take them when a refill would take too long, for example for sessions. Neither is a backup: a wrong value is saved too. For a real backup, use export.
 
+## Which runs out first, memory or speed?
+
+A cache can be too small in two ways. It can run out of **memory**, because it holds much data. Or it can run out of **processor and network**, because many callers ask for a small amount of data. The tiers of Azure Managed Redis differ in how much memory comes with each virtual processor.
+
+This table shows which tier fits which shape of data:
+
+| Data shape | Tier to test | Memory for each processor |
+|---|---|---|
+| Much data, not very busy | Memory Optimized | 8 to 1 |
+| Ordinary mix | Balanced | 4 to 1 |
+| Small data, very many calls | Compute Optimized | 2 to 1 |
+| Very much data, small busy part | Flash Optimized | memory plus fast disk |
+
+So two workloads may need two caches. A photo site could keep 300 GB of rarely read details and 10 GB of busy counters (numbers for illustration). One cache for both would be large and fast at once, and you'd pay for both.
+
+Keep about a fifth of the memory free for the system's own work. Flash fits mostly reads and large values. It fits badly when you write a lot or read all keys equally often. Some sizes may be in preview, so check the current list. Then load test with real value sizes, and watch used memory, server load and delay.
+
+## Moving clients to Azure Managed Redis safely
+
+A new cache can be healthy while half of your services can't reach it. The server is only one side. Each client carries its own connection rules, and a move changes them.
+
+These are the rules to check:
+
+- **Host name.** It changes. Old names may hide in secrets, deployment files and code.
+- **Port.** TLS moves from 6380 to 10000. With the OSS cluster policy, clients also need ports in the 85xx range. Firewall rules must allow them.
+- **Plain or TLS.** A new cache serves one of the two, not both.
+- **Sign-in.** Entra ID is on and access keys are off by default. A service that sends an old key is refused.
+- **Cluster mode.** With the OSS policy, the client must follow the answer "this key is on another node". Some client settings can't.
+
+Before the move, list every service that connects, with its owner. Watch the connections of the old cache to find the forgotten ones. Let each service connect to the new cache in a test, from its real network. Move a few services first.
+
+Plan the way back too. Keep the old cache running until the new one has had a busy day. Keep the connection settings in one place, so that you can switch back quickly. Remember that data written to the new cache doesn't go back by itself.
+
+## Data in Redis that must not vanish
+
+A cache is allowed to forget. So trouble starts when something lives **only** in Redis and can't be built again.
+
+**Eviction** means that Redis removes keys to free memory. A policy such as `allkeys-lru` sees every key as safe to remove. It picks those not used for a while. In ASP.NET Core, the **Data Protection key ring** can be stored in Redis. These keys encrypt sign-in cookies and form tokens. The application reads them rarely, so they look unused. If they're removed, a new ring is made, and everybody is signed out. Counters for failed sign-ins may vanish too, and then the limit starts again. Keep such data outside the cache, or in a separate cache that doesn't evict. For the key ring, use a lasting store and protect it with Key Vault.
+
+**Copies aren't backups.** A replica repeats every write within moments. An AOF log records it. So a `FLUSHALL` (delete everything), run against the wrong cache, reaches them all. Only an exported copy, or the original data in a database, brings the values back. Prevent it too: give each service and script its own identity with only the commands it needs. Use separate identities for test and production. Then try it in test: empty the cache, and see what the application can rebuild.
+
 ## Why this one, and not that one
 
 Redis has five rivals, and the cheapest one is often right.
@@ -900,3 +941,4 @@ Checked in December 2026:
 - Linux Foundation, [Valkey](https://www.linuxfoundation.org/press/linux-foundation-launches-open-source-valkey-community): the open version after the licence change in 2024
 - Redis, [Licences](https://redis.io/legal/licenses/): AGPLv3 from Redis 8
 - AWS, [What is MemoryDB?](https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html) and [DAX](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html): durable log, cache for DynamoDB
+- Microsoft Learn, [Moving to Azure Managed Redis](https://learn.microsoft.com/en-us/azure/redis/migrate/migrate-basic-standard-premium-understand): ports, TLS or plain, clustering

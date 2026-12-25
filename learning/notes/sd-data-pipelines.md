@@ -295,6 +295,16 @@ Instead, sign one blob path, create and write only, for 15 minutes. Resuming tom
 
 </details>
 
+#### File sync: content chunks, change journals and safe deduplication
+
+A file sync tool keeps a laptop and a server equal while sending as little as possible. It cuts files into chunks (blocks) and gives each a fingerprint, a short code made from its bytes.
+
+**Cut chunks by content.** With blocks of equal size, one new line near the start shifts everything after it. Every later fingerprint changes, so nearly the whole file is uploaded. Content-defined chunking runs a small rolling calculation over the bytes and cuts where the result matches a pattern. After an insert, the next cut lands on the same words as before, so only one or two chunks change. It costs more CPU, and chunk sizes vary, so set a smallest and largest size. Equal blocks are still fine for files changed in place, such as database files.
+
+**Keep a change journal with a cursor.** The server numbers each change in a shared folder: created, changed, moved, deleted. The device remembers the last number it processed and asks, "What came after this?" The work depends on the number of changes, not the number of files. Deletes must be entries too, or the device keeps the old file. Keep the journal for a limited time. If a cursor is too old, say so, and compare the whole folder once.
+
+**Don't trust a fingerprint as proof.** Skipping an upload because "we already have this fingerprint" turns the fingerprint into a key. Anyone who learns it could get the file, and the instant upload reveals that someone else stores it. So share chunks only inside one customer, and ask the sender to prove possession, for example by returning random parts of the data. Count the references to each chunk before you delete it.
+
 ### Part B: search, and the inverted index
 
 **In plain English:** search is a different job from storage. A database finds a row by its key and keeps it correct. A search engine finds the **best** twenty documents for a few unclear words. It does this in milliseconds, out of hundreds of millions of documents. It uses a word list built in advance. It does not read the documents at search time.
@@ -491,6 +501,22 @@ Use an index **alias** (a fixed name that points to the real index) if your sear
 
 Vector and hybrid search (searching by meaning, not just words) is covered in [Azure AI Playbook: semantic search and vector stores](#azure-semantic-search).
 
+#### Typeahead design with precomputed and well ranked suggestions
+
+**Precompute the answers.** Typeahead shows suggestions while you type, and it must answer within a few tens of milliseconds. Don't search and sort all matches on each key press. A batch job reads the search logs and works out the best few suggestions for each prefix (the letters typed so far). It saves them in a key-value map, or in a trie (a tree of letters) held in memory. A request is then one lookup. The app waits for a short pause in typing before it asks, and very common short prefixes can be cached at the edge. A light last step may reorder about 30 candidates for this user.
+
+**Rank by more than popularity.** The most searched text may lead to nothing. So count searches that ended in a click or a purchase. Give recent searches more weight than old ones, so last season's words fade. Join near copies such as "shirt" and "shirts", so the eight places show different ideas. Remove blocked words before the list is saved.
+
+**Correct for position bias.** People click the first line partly because it is first. If clicks move items up, the list feeds itself, and a good newcomer at place eight is never seen. A list that stops changing is a warning sign, not proof of quality. Compare each click rate with what is normal for that place. Keep one place for candidates with little data. Also count a quick new search after a click as a failure. Check the whole design with an A/B test (two groups, two rankings) on successful searches, not on clicks alone.
+
+#### Typos and fresh trending words in search suggestions
+
+**Allow typos according to word length.** Fuzzy matching accepts words that differ by a few edits (a letter added, removed or changed). Two edits on a three-letter word match a huge share of all short words, so results look random. A common rule is: no edits up to two letters, one edit for three to five, and two for longer words. Exact matches always rank first. Run the fuzzy search only when the exact search finds too little, because it costs more. Your users also teach you corrections. When many people type one spelling, get nothing, and then type another, save that pair. It becomes a cheap lookup, and it catches mistakes that letter rules miss. Check the share of searches with no result before and after.
+
+**Add trending words safely.** A nightly list can't know a name that became popular this evening. Don't rebuild the big list every few minutes. Keep a small second list beside it. A stream counts searches in a short window, every minute lists terms that grow fast, and the request merges both lists.
+
+People will try to abuse it, so add guards. Count different users, not searches, so one script counts once. Compare with the normal level, so an always popular word isn't called news. Require a minimum number of different users before a text can be shown, which also stops private things like phone numbers from appearing. Run every new term through the block list, and keep a manual switch to remove one quickly.
+
 ### Part C: batch versus stream processing
 
 **In plain English:** some questions need **all** the data and can wait. Others need an answer **now**, and a first estimate is good enough. Batch processing answers the first kind on a schedule. Stream processing answers the second kind all the time. Most real platforms need both, using the same events.
@@ -639,6 +665,27 @@ Logic changes. Bugs happen. Keep raw events in the lake unchanged (immutable), s
 Then you can calculate any day again. This is a backfill: filling in past data. For example, one Friday counted refunds as sales, so you calculate only that Friday again. Batch jobs should be **safe to run again**: write to a temporary place first, then swap it in.
 
 Then a second run replaces the results instead of adding duplicates.
+
+### Web crawler design: URL frontier and politeness
+
+A web crawler visits pages, saves them and follows their links. PulseStream could use one to build previews of the shop pages that creators link to. The hard parts are not fetching. They are avoiding repeated work and not harming any website.
+
+The **URL frontier** is the list of pages still to visit. It usually has two layers. Front queues sort by priority, such as popular or often changing pages. Back queues hold one host (website) each, so a worker takes the next URL only when that host may be asked again. This is **politeness**: one request at a time per host, with a delay, and obeying the site's `robots.txt` rules.
+
+The flow is shown below.
+
+```mermaid
+flowchart LR
+  F["URL frontier"] --> W["Fetch workers"]
+  W --> S["Object storage"]
+  W --> P["Parser"]
+  P --> D["Seen URL and content check"]
+  D --> F
+```
+
+Split the work by host, so one worker group owns a host and its delay is easy to keep. Cache DNS answers and `robots.txt`. To skip repeated URLs, use a Bloom filter (a small structure that may wrongly say "seen", never wrongly "new") with an exact store behind it where it matters. Find near-copy pages with content fingerprints such as SimHash. Visit pages again based on how often they change.
+
+Guard against traps: endless calendar links, very deep paths, huge files and redirect loops. Set limits for each. Fetch inside an isolated network that can't reach your internal addresses. Watch error rates and requests per host, pages per second and the share of repeats.
 
 ## Trade-offs and alternatives
 

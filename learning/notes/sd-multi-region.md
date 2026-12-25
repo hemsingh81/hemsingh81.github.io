@@ -596,6 +596,14 @@ Geographic routing (Traffic Manager's geographic method, or Front Door rules) ma
 
 > **Boundary check:** residency rules cover **every** copy, not only the main database. That includes backups, logs, monitoring data, search indexes, caches, support tools and the data lake for analytics. The usual leak is not the database. It is a central log store in India quietly collecting EU users' email addresses, or an edge cache holding a personal page.
 
+### Keep data local and share only what is needed
+
+**Process locally, share aggregates.** Some laws require certain personal or payment data to be stored and processed inside one country. Sending each request abroad breaks the law or the time limit. Note what the law limits: which data may leave. It may still allow knowledge to arrive. So run the service and its data in the country. Send in summaries made elsewhere, such as a risk score for a shop or a count of fraud attempts, which carry no raw local records. Send out only what legal review allows, often totals with a minimum group size. Ask for that review for every data flow in every country, because rules differ, and even a total can identify a person. Check logs, backups and support tools too, since copies hide there.
+
+**Replicate selectively.** Copying everything to every region means paying to store and write it everywhere. In Cosmos DB, the throughput you buy is reserved in each region, and storage is billed in each. For illustration, if most comments on a creator's post are read only in her own country, most remote copies serve nobody.
+
+So give data a home region, where it is written and kept. Copy widely only what is read widely, such as popular videos through the edge cache, or a small global list that says where each user lives. Fetch rare remote items on demand and accept the extra delay. To decide, join view logs to the place where content was made, and measure the share of reads that come from elsewhere. Split the bill by region to see the saving.
+
 ### Failover and failback: runbooks, split brain, and who presses the button
 
 **Failover** is moving traffic and the right to write away from a broken region. **Failback** is moving them back. Both need runbooks: step-by-step, practised, boring documents.

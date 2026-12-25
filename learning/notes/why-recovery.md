@@ -262,6 +262,22 @@ The last step is often forgotten. Some orders were paid, but didn't reach the se
 
 **The cache is gone.** All reads go to the database. If the cache answered 90% of 1,200 reads a second, the database saw 120. Now it gets 1,200, ten times more. So limit the number of parallel reads, use a small cache in the app's memory, and test the shop without the cache. See [Redis and caching](#why-redis).
 
+## A failover moves databases, not the whole server
+
+A SQL Server **availability group** keeps copies of chosen databases on other servers. A classic group copies those databases and nothing else. Much of what an application needs lives beside them, in the system databases `master` and `msdb`: logins, server permissions, linked servers, credentials and scheduled jobs. SQL Server 2022 added a contained availability group, which also carries logins and jobs. The advice here is for a classic group.
+
+So the failover works, and the application still fails. A **login** is the server's record of who may connect. A **database user** is linked to it by an internal ID, the SID. If somebody created the login again by hand on the second server, it has a new SID. The user in the copied database points at nothing. This is called an orphaned user. Night jobs, such as cleaning or exports, simply don't run.
+
+The quick "repair" is dangerous: making the application a server administrator hides the broken link and gives it far too much power.
+
+Do this instead:
+
+- Create each SQL login on every copy with the **same SID**. Windows accounts keep their SID by themselves.
+- Keep logins, jobs and server settings in scripts, and apply them to every server.
+- Put each job on all servers, and let it check first whether this server is the primary.
+
+Compare the servers automatically, for example each night, and alert on a difference. Then run a planned failover. Sign in with the application's account, and check that each job runs once, on the new primary.
+
 ## Why this one, and not that one
 
 First the four recovery styles side by side. The names come from AWS, but they fit Azure too.
@@ -714,3 +730,4 @@ Full size. In a big failure, many companies ask for machines in the same region,
 - AWS, [Availability with redundancy](https://docs.aws.amazon.com/whitepapers/latest/availability-and-beyond-improving-resilience/availability-with-redundancy.html): the formula
 - AWS, [RDS failover](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html), [Aurora availability](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html), [Aurora Global Database](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html), [S3 Replication Time Control](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html), [EC2 service level](https://aws.amazon.com/compute/sla/)
 - The numbers of Mango Basket and the example percentages in the maths are numbers of the story.
+- Microsoft Learn, [Contained availability groups](https://learn.microsoft.com/en-us/sql/database-engine/availability-groups/windows/contained-availability-groups-overview): logins and jobs inside the group

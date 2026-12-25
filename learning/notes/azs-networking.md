@@ -2302,6 +2302,24 @@ resource erConn 'Microsoft.Network/connections@2024-05-01' = {
 
 > 🔗 **Deep dive:** for failover behaviour, see [VPN as ExpressRoute backup: how the failover really works](#az-hub-spoke/h-vpn-as-expressroute-backup-how-the-failover-really-works). For the Virtual WAN alternative, see [Virtual WAN: when the hub becomes Microsoft's job](#az-hub-spoke/h-virtual-wan-when-the-hub-becomes-microsoft-s-job). For the interview treatment, see [AZ-305 Tier 2, Q36](#az-interview-tier2/h-q36-vpn-gateway-vs-expressroute-how-do-you-choose-and-how-do-you-make-hybrid-connectivity-resilient).
 
+### Why replies return on the wrong ExpressRoute circuit
+
+With two ExpressRoute circuits, traffic can leave your building on one and come back on the other. This is called asymmetric routing. It matters because a firewall remembers the connections it has seen. A reply for a connection it never saw is dropped.
+
+The cause is that each direction is decided by a different side. Your routers choose the path towards Azure. Azure chooses the path back to you. A setting such as BGP local preference stays inside your own network. Azure never sees it. So you can fix one direction perfectly and leave the other to chance. BGP is the protocol that routers use to tell each other which addresses they can reach.
+
+To steer the path from Azure back to you, you have three tools:
+
+1. Advertise a more specific address range on the circuit you prefer. A smaller range wins over a larger one.
+2. Set a higher connection weight on the Azure gateway connection for that circuit.
+3. Make the other path look longer with AS path prepending. You repeat your own network number in the advertisement.
+
+If all of these are equal, Azure shares traffic across the circuits. Some connections then work and others fail, which looks random.
+
+For illustration, HorizonCloud wants its Leeds circuit first and London second. Leeds sets local preference for the outward direction. London prepends its number for the return direction. Both sides now agree.
+
+To see that it works, compare the route tables on both circuits and run a trace in both directions. Then shut the main circuit in a planned test and bring it back. Check the routes again after every router change, because a restored template can lose one line.
+
 ---
 
 ## Decision matrix for this chapter

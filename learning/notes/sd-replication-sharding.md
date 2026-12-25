@@ -917,6 +917,22 @@ using SqlConnection conn = creators.OpenConnectionForKey(
 
 `ConnectionOptions.Validate` checks that the mapping is still correct when the connection opens. So during a move, a request cannot write to a shard that no longer owns the key.
 
+### Cache the shard map at every caller
+
+A lookup table that says which shard holds each key is tiny and rarely changes. Yet if every request asks a central directory service, it becomes a problem twice. Every request pays an extra network trip. And the whole system can't be more available than that one service: if it stops, healthy shards are useless too.
+
+So keep the directory out of the request path. Each service holds a copy of the map in memory and routes on its own. The directory is used to change the map and to hand out copies.
+
+Three things keep the copy safe:
+
+- **Refresh** it on a timer, and also when the map changes, by a message.
+- **Keep the old copy** if the directory can't be reached. An old map that is mostly right beats no map. This is called fail-static.
+- **Reject wrong routes at the shard.** During a move, a shard that no longer owns a key must refuse the request. The caller then reloads the map and tries again once.
+
+Add a version number to the map, so a caller never replaces a newer copy with an older one. Start a new instance with a saved copy, so it can work even when the directory is down. In the library shown above, check which loading and caching options your version offers.
+
+To see that it works, watch directory calls per second: they should be tiny. Then switch the directory off in a test and check that requests still succeed. Move one key and check that old callers recover.
+
 ### Azure Database for PostgreSQL
 
 - **Read replicas:** asynchronous copies in the same region or another one, for read scaling and DR (disaster recovery). During a failover, you can make a replica standalone or swap the roles. Check the current replica and virtual endpoint features.

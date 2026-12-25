@@ -1047,6 +1047,20 @@ flowchart TB
   C3 --> DB
 ```
 
+### Raising an alarm when an expected event never arrives
+
+Event-driven code reacts to messages that arrive. It does nothing about a message that never comes, so nothing fails and no alarm sounds.
+
+Suppose SwiftBite expects "order picked up" after "order ready". If a rider's app dies, the order just sits there. There's no error, because no code ran.
+
+Make the expectation a piece of data. When a step happens, save what should happen next and by when. For example: order 512, next event "picked up", due by 19:40. The next event closes that record and may open another.
+
+A scheduled job then looks for open records past their time. A Service Bus scheduled message or a durable timer can do the same job. Before raising an alarm, check the current state, because the event may have arrived late.
+
+Set deadlines from real timings, and use shorter ones for urgent orders. Group related alarms: if one restaurant's tablet is offline, send one alert, not eighty. Give each alert an owner who can act.
+
+Test it by holding back one event in a test environment. The alarm should appear just after the deadline. Watch the share of false alarms, and adjust the limits.
+
 ### Testing asynchronous systems
 
 Async systems fail in the gaps between services, so test the gaps. For example, all of Delivery's own tests can pass while it waits for a field that Ordering no longer sends.

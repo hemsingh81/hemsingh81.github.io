@@ -889,6 +889,28 @@ Chiseled images have no shell, so you cannot `exec` into them and install a tool
 
 More detail: [Ch 2 · Async, threads and memory](#net-async-memory) for the runtime side, and Module 20 of the encyclopedia for live debugging in production.
 
+### Native crashes: access violation in a vendor DLL
+
+An access violation means code touched memory that it may not touch. In native code, .NET usually can't catch it, so the process just dies. The crash shows where it failed, not who caused it.
+
+Suppose a label-printing service calls a vendor's native DLL and dies now and then under load (for illustration). There are three usual suspects:
+
+| Suspect | Typical mistake |
+|---|---|
+| Your interop code | Wrong buffer size, wrong `P/Invoke` signature, or a callback delegate that was collected |
+| The vendor's code | It writes past the end of its own buffer |
+| Both | The DLL isn't thread-safe, and you call it from many threads |
+
+Work in this order:
+
+1. **Capture a full dump** at the crash. On Linux or in containers, set `DOTNET_DbgEnableMiniDump=1` and choose a full dump type. On Windows, use Windows Error Reporting local dumps.
+2. **Read the native and managed stacks** in WinDbg or `lldb`. Note that damaged memory often crashes later, somewhere innocent.
+3. **Check your side**: every signature, size and string setting. Keep delegates alive for as long as native code may call them.
+4. **Ask the vendor** whether calls may run in parallel. Until you know, allow one at a time.
+5. **Contain it.** Run the DLL in a separate small process, so a crash loses one job, not the whole service.
+
+To confirm a fix, replay the same load in a test for longer than the usual time between crashes.
+
 ## The .NET on Azure decision matrix
 
 The whole page in one table. A team gets the ParcelPath default without a design review. You may do something different, but you must write down the reason. For example, a team that wants AKS writes down the Kubernetes feature that it needs.

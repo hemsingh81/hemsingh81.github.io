@@ -963,6 +963,27 @@ Suresh likes this and wants more of it. "Then set the limit to 2 GB, and we neve
 
 > **Limit check:** a broadcast saves a shuffle but uses driver and executor memory. It is the best join while the small side stays small. "Every executor holds a full copy," Nisha answers. "Your 2 GB on 40 executors are 80 GB of memory, before any work starts."
 
+### When a join on history multiplies your rows
+
+A **Type 2 dimension** keeps every version of a record. So one customer can have many rows, and the customer number is no longer unique. A join that uses only that number matches each sale with every version. This is called **fan-out**: the join creates rows that don't exist.
+
+Suppose each OmniRetail customer has 5 versions on average (for illustration). A join of 10 million sales then returns about 50 million rows. Join the same table a second time, perhaps for the gift receiver, and it becomes 250 million. In the Spark UI you see shuffle and spill grow far faster than the input. A bigger cluster only moves the extra rows faster. Sums are wrong as well.
+
+The fix is to choose **one** version for each fact row. Use the current row when you want today's attributes, or the dated row for the attributes at the time of the sale:
+
+```sql
+SELECT s.sale_id, s.amount, c.loyalty_tier
+FROM fact_sales s
+LEFT JOIN dim_customer c
+  ON  c.customer_id = s.customer_id
+  AND s.sold_at >= c.valid_from
+  AND (s.sold_at < c.valid_to OR c.valid_to IS NULL);
+```
+
+For today's view, replace the two date lines with `AND c.is_current`. Keep the filter in the `ON` clause, so a left join still keeps sales with no match. Better still, store the dimension's surrogate key (the key of one version) on the fact row when you load it.
+
+**How to see that it works.** Count the rows before and after the join; they must be equal. Test that each customer has at most one current row, and that date ranges don't overlap. In the query plan, check the rows coming out of each join.
+
 ### Job compute vs all-purpose compute vs serverless
 
 | | All-purpose compute | Jobs compute (job clusters) | Serverless (jobs and notebooks) |

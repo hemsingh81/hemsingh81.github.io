@@ -542,6 +542,29 @@ Having too many servers for a short time costs a few rupees. Having too few duri
 - **Warm-up time.** A .NET instance may need 30–90 seconds to start, JIT-compile (turn the code into machine code), fill caches and pass health checks. Autoscale must allow for this. The load balancer must not send traffic until the **readiness** check passes.
 - **Scale-in protection.** Do not remove a busy instance, such as one that is closing WebSocket connections or running a long job. Most platforms let you protect chosen instances or give them extra time.
 
+### JIT warm-up before an instance takes traffic
+
+A new instance is cold in two ways. First the machine or container must start. Then the runtime must warm up: in Java and .NET, a JIT (just-in-time) compiler turns code into faster machine code while it runs. Caches and connection pools are also empty. A standby pool removes the first delay only.
+
+The trouble comes when the health check says "the process is up" and the balancer sends full traffic at once. The new instance answers slowly, just when you added it to help with a burst. For illustration, if 10 new instances join 20, a third of requests reach cold code for several minutes.
+
+So make readiness mean "fast", not only "running":
+
+- Run typical requests through the instance before it reports ready, using safe test data.
+- Load the reference data and open the connections it needs.
+- Let the balancer raise its share slowly (slow start).
+- Reduce compile work where your runtime allows it, for example by compiling ahead of time.
+
+Don't let the warm-up send real payments or emails. Keep it short and put a limit on it, so a broken step can't keep an instance out for ever. Because warm-up adds delay, scale out earlier, or before a known event.
+
+To check it, split p99 latency by instance age, such as under 1 minute, 1 to 5 and over 5. After the fix, the young group should look close to the old one.
+
+### CPU targets and CPU per request as warning signals
+
+**Choose the CPU target per service.** A busy server makes requests wait, and the wait grows sharply near full load (see [Numbers](#sd-numbers)). So a high target that suits one service breaks another. A service with one busy thread, long memory clean-ups or lock waits needs a low target. A service whose many workers share one queue can run much busier, so a low target wastes money. The target also has to leave room for growth while new instances start. Note what the percentage means: the Kubernetes HPA compares use with the CPU a pod **requests**, not with the node's capacity. Set requests from measurements. Then raise the target in steps under a load test and stop before p99 bends.
+
+**Watch CPU per request.** Autoscaling can hide worse code. If a release doubles the work per request, the autoscaler simply adds instances, latency stays flat and nobody is told. So track CPU seconds per 1,000 requests, split by release version, and alert when it rises. Compare it during the rollout of the new version and stop the rollout if it is clearly higher. Also watch instances per 1,000 requests a second. If instances grow much faster than CPU per request explains, look for a loop, such as each new instance having a weaker local cache.
+
 ### Graceful shutdown: leaving without slamming the door
 
 Scale-in, deployments and node maintenance all **stop instances on purpose**. With a graceful (careful) shutdown, users notice nothing:

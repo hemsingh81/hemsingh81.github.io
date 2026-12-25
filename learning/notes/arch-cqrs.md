@@ -633,6 +633,25 @@ So every patch is refused with 412, and the wrong numbers stay exactly as they w
 
 > **Watch out!** A read model is a copy. Any copy can become different from the original. Always have a way to **rebuild** it from the source of truth, and test the rebuild before you need it.
 
+### A copy of the data needs a copy of the access rules
+
+A **read model** is a second copy of your data, shaped for fast reading. The write side usually checks who may do what. That check doesn't travel with the copy. You have to build it again on the read side.
+
+It goes wrong in two ways. First, the projector (the code that builds the copy) drops the fields that the rules need. For example, a search document for MelaPass holds the event name and seat block, but not the venue that owns it. Then no filter can work. Second, the query trusts a value from the browser, such as `venueId=17`. Anyone can change that value.
+
+Fix both ends. The projector stores the owner fields in every document. A query service takes the user's venue from the signed token, never from the request. It adds that filter to every query, and the browser never calls the search store directly. Counts, suggestions and autocomplete need the same filter, because a number also tells a secret.
+
+This drawing shows the safe path.
+
+```mermaid
+flowchart LR
+  U["Venue staff"] --> Q["Query service"]
+  T["Signed token: venue 17"] --> Q
+  Q -->|"always adds venue = 17"| S["Search read model"]
+```
+
+To see that it works, sign in as staff of one venue and search for another venue's event. You should get nothing, not even a count. Run this test after every change to the projector. Also count documents that have no owner field. The answer must be zero.
+
 ## The Microsoft / Azure Stack
 
 **In plain English:** this is the shopping list. Each job in the flow gets one Azure service that does it cheaply and well.

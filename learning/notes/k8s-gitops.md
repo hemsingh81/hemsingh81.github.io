@@ -700,6 +700,27 @@ Metrics, SLOs (service level targets) and alerts are covered in the [Observabili
 >
 > </details>
 
+### A fair canary needs a fresh baseline
+
+A canary is a small share of traffic sent to a new version before everyone gets it. A tool compares it with the old version. The comparison is only fair if the two sides differ in nothing but the code.
+
+Comparing with the running production pods breaks that rule. Those pods are old, so their caches are warm and their memory has grown. They may also run on different VM sizes. A new pod on faster hardware can hide a slower build.
+
+So start a **baseline** with the canary: the old version, started at the same time, with the same size, node pool and traffic share. Then compare canary with baseline.
+
+The second trap is the measure. Response time moves late. If a pod has spare CPU, a build that uses much more CPU for each request can still answer quickly. The cost appears at peak, when the autoscaler adds more pods. So also judge CPU time and memory for each request.
+
+For illustration, the CloudCart basket service uses 10 ms of CPU for a request. The canary uses 12 ms. Latency looks the same, but the same traffic now needs about 20% more CPU.
+
+What to set up:
+
+1. A baseline and a canary with equal pod counts.
+2. Limits for errors, latency and CPU for each request.
+3. A run long enough to collect many measurements, over real traffic patterns.
+4. An automatic stop when a limit is passed, and "not enough data" treated as not passed.
+
+To test your judge, release a build with a small deliberate slowdown. It should fail. Also run two copies of the same version against each other. That should pass.
+
 ### Secrets in GitOps
 
 "Everything in Git" has one exception that everyone meets in week one: **secrets**. [Chapter 6](#k8s-secrets-config) already moved CloudCart from base64 Secrets in Git to Key Vault. (base64 only rewrites text. It does not hide it.) GitOps has to respect that. The options:

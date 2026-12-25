@@ -506,6 +506,51 @@ The second error is a surprise. `ls1 4ap` is a real postcode, typed in lower cas
 
 > **Interview tip:** if asked "how do you validate input in a minimal API?", say this. On .NET 10, use `AddValidation()` with DataAnnotations or `IValidatableObject`, which returns a 400 problem response. Before .NET 10, use an endpoint filter or a library. Then add that validation checks shape, not ownership. "Is this order yours?" is an authorisation question for the data layer, as [BOLA and IDOR](#sec-owasp-web-api/h-1-bola-and-idor-is-this-object-yours) explains.
 
+### Status codes for bad input, broken rules and clashes
+
+A request can be wrong in different ways. Each way needs its own place to check it and its own answer.
+
+**Check in layers.** First, some input is wrong on its own, such as a parcel weight of zero. You need no database to see it. Check it at the edge, answer 400, and list every wrong field at once. Second, some input is fine in itself but breaks a rule today, such as a pickup slot that's now full. Your business code checks this and answers 409 (conflict) with a clear error code. Some teams use 422 for broken rules. Pick one and use it everywhere. Third, some things must be unique, such as a retailer's booking reference. Two requests can both check and both see "free". So only a unique index in the database is safe. Catch that one database error and turn it into 409. To test it, send the same booking twice at the same moment. One must succeed and one must get 409.
+
+This table shows the three layers for a booking.
+
+| Problem | Where you check | Answer |
+|---|---|---|
+| Weight is zero | Validation at the edge | 400 with all fields |
+| Pickup slot is full | Business code | 409 or 422 with a code |
+| Reference already used | Unique index | 409 |
+
+**PUT and PATCH.** PUT means "here is the complete new version". A field that's missing is treated as empty. So a client that sends only the new phone number can wipe the retailer's email. In C#, a missing property and a property sent as `null` both become `null`. A missing `bool` silently becomes `false`.
+
+You have three repairs. Mark fields in the PUT body as `required`, so a forgotten field gets a 400. Or offer PATCH, which changes only the fields that were sent. Your code must then keep "not sent" apart from "sent as empty". Or add a small clear action, such as "change phone number". That one is often best, because the reason for the change is obvious. To check your design, send a body with one field left out, then read the record back.
+
+### JSON settings that your clients depend on
+
+JSON is a contract. A small change in how you read or write it can break a caller, often without any error.
+
+**Changing serialiser.** `System.Text.Json` is stricter than Newtonsoft.Json and guesses less. Suppose you move an old service across. Newtonsoft attributes such as `[JsonProperty]` are now ignored, so use `[JsonPropertyName]`. Public fields are skipped unless you set `IncludeFields` or `[JsonInclude]`. Private setters need `[JsonInclude]` too. Unknown properties are ignored by default. So a partner that sends an old field name gets no error, and your property stays empty. Before you switch, save real request bodies. Read them with both libraries and compare the objects.
+
+**Reuse the options object.** `System.Text.Json` studies each type once, then keeps that work in a cache linked to the `JsonSerializerOptions` object. A helper that writes `new JsonSerializerOptions` on every call can lose that work. Recent .NET versions can share the cache between objects with the same settings. But a new custom converter object each time can stop the match, and then the work is repeated. Copying an options object doesn't copy its cache either. Keep one `static readonly` instance per set of settings. A profiler shows the fault as heavy time in serialiser metadata code, not in writing bytes.
+
+**New enum values.** Say you add the status `HeldAtCustoms` to a tracking response. Your server is happy. A partner app with a fixed list of statuses may fail to read the whole document, not just that field. A new value in a request is safe, because old clients never send it. A new value in a response is a contract change. So say from the first version that the list can grow. Ask clients to map unknown values to "Other". Before you add a value, test an old client against it, and tell partners in advance.
+
+### Large file uploads: stream them, don't buffer
+
+`IFormFile` is easy to use, but it collects the whole file before your handler runs. Files over 64 KB go to a temporary file on the instance's disk. That's fine for a small proof-of-delivery photo. It's risky for large files.
+
+Picture 30 retailers each sending a 1 GB shipment file at once (for illustration). The instance needs about 30 GB of temporary disk, shared with logs and the app. A full disk or busy disk then slows requests that have nothing to do with uploads.
+
+There's a second trap. Kestrel limits a request body to about 28.6 MB by default, and multipart forms have their own limit. To allow big files, people often raise these limits for the whole app. Now every endpoint accepts huge bodies.
+
+Do this instead:
+
+- Let the client upload straight to Blob Storage with a short-lived, write-only link. Your API only creates the link and records the result. This is usually the best choice.
+- If the file must pass through your API, read it with `MultipartReader` and copy each part's stream to storage as it arrives. Don't bind `IFormFile`, and don't copy the file into a `MemoryStream`.
+- Raise the size limit only on the upload endpoint.
+- Limit how many uploads run at the same time.
+
+To see that it works, send several large files together in a test. Memory and temporary disk should stay nearly flat, and your other endpoints should stay as fast as before.
+
 ### DI lifetimes: three promises
 
 **In plain English:** when you register a service, you also say how long one object lives and who shares it. A wrong choice does not crash anything. It quietly shows one request's data to another.
@@ -1546,3 +1591,5 @@ Every replica fails liveness, and the platform restarts them all at once. A data
 - Microsoft Learn: [Health probes in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/health-probes)
 - Microsoft Learn: [Protected web API: code configuration](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-protected-web-api-app-configuration) and the [Microsoft.Identity.Web releases](https://github.com/AzureAD/microsoft-identity-web/releases)
 - IETF: [RFC 9457, Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457)
+- Microsoft Learn: [How to instantiate JsonSerializerOptions](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/configure-options)
+- Microsoft Learn: [Upload files in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/mvc/models/file-uploads)
