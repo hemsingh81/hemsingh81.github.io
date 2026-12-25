@@ -316,6 +316,26 @@ The app asks Azure, from inside its own machine, for a token for SQL. Azure know
 
 </details>
 
+**Which security controls should we implement for an API, layer by layer?**
+
+<details><summary>Answer</summary>
+
+I go the way of one request, from outside to inside.
+
+- **On the way:** HTTPS only, with TLS 1.2 or higher.
+- **At the door:** a WAF against known web attacks, a rate limit for each customer, and fixed addresses if there are only a few partners.
+- **Who is it?** Sign-in with OAuth 2.0 and OpenID Connect. The gateway checks the token: signature, issuer, audience and end time.
+- **What may they do?** Roles or policies in the API, and for each object the question: does it belong to this caller?
+- **What do they send?** Each field is checked for type, length and allowed values.
+- **Behind the door:** the backend is reachable only from the gateway, and secrets are in Key Vault, or better, there are none.
+- **Afterwards:** logs of refused calls and strange patterns, without tokens or personal data, and somebody who gets the alert.
+
+If I could choose only one to check first, I'd take "does it belong to this caller". No product does that for you, and it's forgotten most often. The limit: a list isn't safety. Each control needs a test that tries to break the rule.
+
+*Also asked as: "Security controls: what should we implement?" · "Which security control do you implement at which layer?"*
+
+</details>
+
 **Which controls do you put on an API that customers outside will use?**
 <details><summary>Answer</summary>
 
@@ -555,7 +575,7 @@ These questions are for you to ask, not to answer. If you ask them in an intervi
 
 First, what it depends on: IIS and its .NET version, Windows sign-in, service accounts, local files, and other programs in the building. Then, how much traffic it has, and when. The reason: the code is often not the problem. The application fails because something around it is missing in the cloud. The limit: people forget things. So I also watch the running application for a few weeks, and see what it really calls.
 
-*Also asked as: "Does the old application use Windows authentication?" · "Is the application running on IIS?" · "Which on-premises applications does it call?" · "Does the application read or write local files?" · "Does it call other on-premises applications?" · "Does it create or read files?" · "How much traffic does it receive?"*
+*Also asked as: "How much traffic does it receive?" · "Does the old application use Windows authentication?" · "Is the application running on IIS?" · "Which on-premises applications does it call?" · "Does the application read or write local files?" · "Does it call other on-premises applications?" · "Does it create or read files?"*
 
 </details>
 
@@ -708,7 +728,7 @@ I add up what the pods ask for. 60 pods with half a CPU are 30 CPUs. A node with
 
 You get a short warning: 2 minutes on AWS, up to 30 seconds on Azure, and not guaranteed there. In this time, the node should take no new pods, and the running ones finish or save their work. Then the machine is gone, and Kubernetes starts the pods somewhere else, if there's room. So Spot is for work that may stop: queue workers and batch jobs, never the only copy of a service.
 
-*Also asked as: "What happens when a Spot instance is terminated?"*
+*Also asked as: "What if a Spot instance is taken away?"*
 
 </details>
 
@@ -747,7 +767,7 @@ Not by the green tick of the pipeline. It only says that the files arrived. I ch
 
 So a small part of the users gets it first, and I compare both versions. The limit: some mistakes only show at the end of the day or month, so the way back must stay open.
 
-*Also asked as: "Is the deployment successful, and is the correct slot active?" · "Is the deployment successful?" · "Is the correct deployment slot active?"*
+*Also asked as: "Did the release work, and is the right slot active?" · "Did the deployment work?" · "Is the correct deployment slot active?"*
 
 </details>
 
@@ -801,6 +821,20 @@ sequenceDiagram
   A-->>U: answer and link to the page
 ```
 
+**One employee asks "What is the limit for approving an investment?" Another asks "How much can we invest before the committee must approve it?" Must both get the same answer, and how?**
+
+<details><summary>Answer</summary>
+
+Yes, both ask for the same rule: from which amount an investment needs the approval of the committee. The words are different, so a search by words may find it only once. An embedding model turns both questions into numbers that lie close together. So both find the same piece of the handbook.
+
+The model then writes the answer, but the amount must come from this piece. I show the source and its date next to it, because such limits change. And I keep the rule and its exceptions in one piece, or the answer is only half true.
+
+The limit: "near in meaning" isn't exact. "Below the limit" and "above the limit" also lie close together. So I test with questions like these two, and a payment system never takes the amount from a chatbot.
+
+*Also asked as: "How much investment needs the approval of the committee?" · "Up to which amount can I invest without approval?" · "Which investment must the committee approve?"*
+
+</details>
+
 **Two sentences mean the same, but share no word. How does the search still find the text?**
 <details><summary>Answer</summary>
 
@@ -822,7 +856,7 @@ No. The model knows only its training and the text in this one request. It has n
 
 Because these rules are only in our own documents: how many weeks of leave a mother gets, or which investment needs the approval of the committee. The model has never seen them. Without help, it may invent a number that sounds right. So the app searches our handbook first and sends the matching pieces with the question. That's RAG. If nothing fits, the assistant must say "I found nothing about this", and not guess.
 
-*Also asked as: "What is our policy for maternity leave?" · "What is our approval policy for investments?" · "What is the maternity leave policy of our company?" · "How long is the leave of a mother after childbirth?" · "How many weeks of leave does a mother get after childbirth?" · "Up to which limit can I invest without approval?" · "Which investment needs the approval of the committee?" · "Up to which amount can an investment be approved?" · "What is the limit for the approval of an investment?"*
+*Also asked as: "What is our policy for maternity leave?" · "What is our approval policy for investments?" · "What is the maternity leave policy of our company?" · "How long is the leave of a mother after childbirth?" · "How many weeks of leave does a mother get after childbirth?"*
 
 </details>
 
@@ -856,7 +890,7 @@ Four parts. The system message with the rules: answer only from these texts, nam
 
 The same pieces with a vague request give a vague answer. So I write who it is, what it may use, what it must do if the answer isn't there, and the form of the answer. One good example often helps more than another rule. The prompt lives in Git, and a change must pass the test questions. But a prompt can't repair a bad search.
 
-*Also asked as: "Why is prompt construction important?" · "How do we instruct GPT to answer correctly?"*
+*Also asked as: "Why is prompt construction important?" · "Which instructions make GPT answer correctly?"*
 
 </details>
 
@@ -895,7 +929,7 @@ No. 429 means that our quota for this minute is used up. Asking again at once ma
 
 I treat the answer of the model like input from outside: my code checks it before anybody uses it. Is it valid JSON in the agreed form? Is `paymentStatus` one of our four values? Is the amount the same as in the database? May this user see it? If one check fails, I ask once more, then a person takes over. The model proposes, the code decides.
 
-*Also asked as: "Is this value from the model an allowed value?" · "Does the amount match the real transaction, and may the user see it?"*
+*Also asked as: "Does the amount match the real transaction?" · "Is this user authorized to see the information?" · "Is this value from the model an allowed value?"*
 
 </details>
 
@@ -925,7 +959,7 @@ For speed, two times: until the first word appears, and until the answer is comp
 
 The reason: the average hides the bad cases. So I look at the slowest 5% and at the longest prompts. Often five long documents went in, and two were enough. The limit: a fast and cheap answer can still be wrong, so quality is measured next to it.
 
-*Also asked as: "How long does the model take to respond, and how many tokens are consumed?" · "How long does the model take to respond?" · "How many tokens are being consumed?"*
+*Also asked as: "How quickly does the model respond, and how many tokens does it use?" · "How long does the model take to respond?" · "How long does a response take?" · "How many tokens are being consumed?"*
 
 </details>
 

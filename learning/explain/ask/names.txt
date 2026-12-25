@@ -850,7 +850,7 @@ OCI	16
 OCR	23
 OCSP|CRL	5
 ODCS|Open Data Contract Standard	10
-OIDC|OpenID Connect	87
+OIDC|OpenID Connect	88
 OLAP	3
 OLTP	45
 OMOP	2
