@@ -149,7 +149,7 @@ Aurora Serverless	1
 AuthPilot	10
 Authorisation|authorisation hold	137
 Auto Loader	11
-Auto Scaling	9
+Auto Scaling	10
 AutoGen	8
 Automation bias|automation bias	8
 AzAPI	5
@@ -1371,7 +1371,7 @@ backfill|Backfill	69
 backlog|Backlog	123
 backpressure	23
 barge-in|Barge-in	2
-base image	32
+base image	33
 base rate|Base rate	9
 base64	46
 basket-api	22
@@ -1538,14 +1538,14 @@ disaster recovery|Disaster recovery	100
 distillation|Distillation	10
 distributed monolith	28
 distributed tracing|trace ID|traceparent	68
-dockerignore|.dockerignore	5
+dockerignore|.dockerignore	6
 dontAsk	6
 dotnet-counters	23
 dotnet-dump	10
 double-entry ledger	10
 double-entry|Double-entry	29
 downstream|Downstream	71
-downtime|Downtime	168
+downtime|Downtime	169
 drift|Drift	171
 drilling mud	1
 dropDuplicatesWithinWatermark	5

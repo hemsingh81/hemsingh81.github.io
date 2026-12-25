@@ -131,6 +131,16 @@ Then I calculate. 5 million events of 1 KB are 5 GB a second. The Standard tier 
 
 </details>
 
+**An application must keep millions of documents, images and PDFs. Where do you store them?**
+
+<details><summary>Answer</summary>
+
+The files go to Blob Storage, or S3 on AWS. The facts about each file, such as owner, date and status, go to a database, together with the path of the file. The reason: object storage is made for very many files at a low price, and a database is made for finding them. The limit: Blob Storage can't look inside a PDF. For questions about the content, you add a search service.
+
+*Also asked as: "Where would you store large files and images?"*
+
+</details>
+
 **Lambda, ECS or EKS: when do you choose each?**
 <details><summary>Answer</summary>
 
@@ -324,7 +334,7 @@ These questions are about size and bad days. Two numbers come back again and aga
 
 That's the RTO, and the business decides it, not I. I ask: what does one hour without orders cost? For ordering it may be 15 minutes, for the invoice archive a day. The number chooses the design. Minutes need a second place that already runs. A day allows a restore from a backup. More in [Staying up](#why-recovery).
 
-*Also asked as: "How fast do we need to restore the application?"*
+*Also asked as: "How fast do we need to restore the application?" · "How much downtime is acceptable?"*
 
 </details>
 
@@ -495,7 +505,7 @@ With four questions: since when, who is affected, what still works, and what cha
 
 Then I follow one failed request from the browser to the database, and look where the time or the error appears. I test one idea at a time and write down what I see. The limit: without traces and logs, I'm guessing. Then the first repair is to add them, and to say honestly what we don't know yet.
 
-*Also asked as: "There is a production issue with very little information. How do you find the root cause?"*
+*Also asked as: "There is a production issue with very little information. How do you find the root cause?" · "Do you roll back immediately, or investigate first?"*
 
 </details>
 
@@ -614,6 +624,18 @@ You don't say "start a pod". You write down the wish: three copies of version 1.
 These are the three probes. Startup asks if the app has started. The other two wait for it, and if it takes too long, the container restarts. Liveness asks if it's still alive, and restarts the container if not. Readiness asks if it can take traffic now, and if not, it only gets no requests. The classic mistake: liveness checks the database. Then a slow database restarts all copies.
 
 *Also asked as: "How does Kubernetes know if an application is alive and ready for traffic?" · "What do a startup, a readiness and a liveness check ask?"*
+
+</details>
+
+**A Docker image has 1.5 GB. How do you make it smaller?**
+
+<details><summary>Answer</summary>
+
+First I look which layer is so big, with `docker history`. Then I build in two stages: the first has all the build tools, and only the finished program goes into the second, on a small base image. A `.dockerignore` file keeps local files and old builds outside.
+
+The reason: each layer stays in the image. A file that I delete in a later step still travels with it. The limit: a very small base has no shell, so searching for a mistake inside the container is harder.
+
+*Also asked as: "How do you reduce the size of a Docker image?"*
 
 </details>
 

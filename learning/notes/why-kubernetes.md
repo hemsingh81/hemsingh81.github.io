@@ -553,6 +553,8 @@ Put a taint on the Spot pool, so only pods with a toleration run there. Take que
 
 HPA changes the number of pods. VPA suggests or sets better requests for a pod. The cluster autoscaler or Karpenter changes the number of nodes. HPA without free nodes gives `Pending` pods. Don't let HPA and VPA both react to CPU, because they work against each other.
 
+*Also asked as: "What is the difference between HPA and auto scaling of the nodes?"*
+
 </details>
 
 **What if you set no requests, or limits that are too low?**
