@@ -315,7 +315,7 @@ const DO = {
   menu: ({ on }) => { if (menuShown() !== on) showMenu(on); return { t: on ? "Menu is open" : "Menu is hidden" }; },
   focus: ({ on }) => { if (document.body.classList.contains("focus") !== on && !press(".st-focus, [data-r=focus]")) return no("Open a lesson first"); return { t: on ? "Only the lesson" : "Everything is back" }; },
   sleepy: () => { LabStudy.sleepy(); return { t: "Let's do something active", stay: true }; },
-  awake: ({ on }) => { if (!shared.awakeHere || !shared.awakeHere()) return no("Open a chapter first"); shared.toggleAwake(on); return { t: on ? "I keep you awake: a question every two or three minutes" : "No more questions in between", say: on ? "Okay. Every two or three minutes I ask you a short question." : "Okay, no more questions." }; },
+  awake: ({ on }) => { if (!shared.awakeHere || !shared.awakeHere()) return no("Open a chapter first"); shared.toggleAwake(on); return { t: on ? "I keep you awake: a question after a topic" : "No more questions in between", say: on ? "Okay. Every two or three minutes I ask you a short question." : "Okay, no more questions." }; },
   rest: () => { rest(true); return { t: "Enjoy your break", stay: true }; },
 };
 // What the page asks when it isn't sure

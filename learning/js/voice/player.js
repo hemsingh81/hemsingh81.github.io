@@ -256,17 +256,19 @@ const go = (k) => {
 };
 const pause = () => { if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
 const stop = () => { cut(); quiet(); sleep(); state = "stop"; unlight(); shade(null); if (shared.stageAt) shared.stageAt(null); if (shared.codeAt) shared.codeAt(null); note = ""; draw(); };
+const shotOf = (it) => it.el.closest(".scr-one");           // a real screen: only the one that is shown has a height
 const onScreen = () => {
   if (detail.scrollTop < 150) return 0;
   const top = detail.getBoundingClientRect().top + 70;
-  let k = items.findIndex((it) => { if (it.ex && !it.fig) return false; const b = rangeOf(it).getBoundingClientRect(); return b.height && b.bottom > top + 10; });
-  while (k > 0 && items[k - 1].see && !items[k - 1].fig) k--;     // the first row of a table: start with the words before it
+  let k = items.findIndex((it) => { if (it.ex && !it.fig && !shotOf(it)) return false; const b = rangeOf(it).getBoundingClientRect(); return b.height && b.bottom > top + 10; });
+  while (k > 0 && items[k - 1].see && !items[k - 1].fig && !shotOf(items[k - 1])) k--;     // the first row of a table: start with the words before it
   return k < 0 ? 0 : k;
 };
 // The item where a selection starts; a sentence picked in the middle is split there. -1: not a part that is read
 let startAt = null;
 const seek = (sel) => {
-  const at = [sel.startContainer, sel.startOffset];
+  const at = [sel.startContainer, sel.startOffset], shot = items.filter((it) => shotOf(it) && it.el.contains(at[0]));
+  if (shot.length) { const el = shot[shot.length - 1].el; return items.findIndex((it) => it.el === el); }
   const k = items.findIndex((it) => { if (it.ex) return false; const r = rangeOf(it); return r.comparePoint(...at) <= 0 && !(r.endContainer === at[0] && r.endOffset === at[1]); });
   const it = items[k];
   if (!it || it.s == null) return k;
@@ -507,7 +509,7 @@ const draw = () => {
   const key = $('[data-p="key"]'), stud = $('[data-p="talk"]'), known = !!(pr && pr.words), chats = !!(pr && pr.why);
   key.disabled = !known || !!movie; key.setAttribute("aria-pressed", known && cfg.key !== false); key.title = known ? "Keywords: explains names like Azure Front Door, where they come up first" : "This page has no keywords yet";
   stud.disabled = !chats || !!movie; stud.setAttribute("aria-pressed", chats && cfg.talk !== false); stud.title = chats ? "Student: asks questions while we learn" : "The student is not on this page";
-  const aw = $('[data-p="awake"]'); aw.hidden = !shared.awakeHere || !shared.awakeHere() || !!movie; aw.setAttribute("aria-pressed", !!cfg.awake); aw.title = `Keep me awake: a short question every 2 to 3 minutes, and small sounds. Now ${cfg.awake ? "on" : "off"}`;
+  const aw = $('[data-p="awake"]'); aw.hidden = !shared.awakeHere || !shared.awakeHere() || !!movie; aw.setAttribute("aria-pressed", !!cfg.awake); aw.title = `Keep me awake: a short question after a topic, and small sounds. Now ${cfg.awake ? "on" : "off"}`;
   ex.title = some ? "Explain: each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
   $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
   ["stop", "back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
@@ -676,4 +678,6 @@ cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
 setSpeed(cfg.speed);
 checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; if (!box.hidden) { fillVoices(); draw(); } });
 export { keepPlace, play, pause, stop, skip, setSpeed, pick, unlock, unasked, showCast };
-window.LabReader = { open: () => { unlock(); open(); }, pause, quiet: () => { if (state !== "stop" && !movie) stop(); }, playing: () => state === "play", voicesOf: () => { dress(); return items.map((it) => [it.who, it.nv, cfg.people !== false && it.who && deviceVoices().length ? (({ v, pitch }) => v && v.name + pitch)(deviceFor({ ...it, tone: "" })) : ""]); }, setCast: (c) => { shared.cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by js/app; the rest: checks from the console
+// Back or Next on the real screens: when the voice is in this box, it goes on with the screen that you chose
+const turned = (box, one) => { if (state === "stop" || !items[i] || !box.contains(items[i].el)) return; const k = items.findIndex((it) => one.contains(it.el)); if (k >= 0) jump(k); };
+window.LabReader = { turned, open: () => { unlock(); open(); }, pause, quiet: () => { if (state !== "stop" && !movie) stop(); }, playing: () => state === "play", voicesOf: () => { dress(); return items.map((it) => [it.who, it.nv, cfg.people !== false && it.who && deviceVoices().length ? (({ v, pitch }) => v && v.name + pitch)(deviceFor({ ...it, tone: "" })) : ""]); }, setCast: (c) => { shared.cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by js/app; the rest: checks from the console

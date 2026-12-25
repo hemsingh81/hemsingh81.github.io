@@ -60,4 +60,4 @@ def main():
     b = struct.pack("<I", len(head)) + head + np.asarray(mu, "<f4").tobytes() + np.asarray(P, "<f4").tobytes() + np.array([fnv(key(h)) for _, h, _ in R], "<u4").tobytes() + out.tobytes()
     if not os.path.exists(OUT) or open(OUT, "rb").read() != b: open(OUT, "wb").write(b); open(KEYS, "w").write("\n".join(k if out[i].any() else "0" for i, k in enumerate(ks)) + "\n")
     print(len(R), "sections by meaning,", 0 if E is None else len(new), "new,", len(b) >> 10, "KB")
-main()
+if __name__ == "__main__": main()

@@ -41,8 +41,8 @@ export const isDrawing = (pre) => { const c = pre.querySelector("code"), l = ((c
 export const explains = (pane, pre = "") => {
   const map = new Map(), prose = pane.querySelector(".prose"), seen = {};
   if (prose && prose.why) prose.querySelectorAll("h2, h3").forEach((h) => {
-    const n = seen[h.id] = (seen[h.id] || 0) + 1, t = prose.why[pre + h.id.replace(/^h-/, "") + (n > 1 ? "~" + n : "")];
-    if (t) map.set(h, t);
+    const n = seen[h.id] = (seen[h.id] || 0) + 1, key = h.id.replace(/^h-/, "") + (n > 1 ? "~" + n : ""), t = prose.why[pre + key];
+    if (t) { map.set(h, t); h.topic = key; }
   });
   return map;
 };
@@ -56,9 +56,9 @@ export const talks = (pane) => {
     if (el.parentElement.closest("li, table, .toc") || (el.matches(".figure") && !el.querySelector(".mermaid")) || (el.matches("pre") && !isDrawing(el))) return;
     const type = el.tagName === "TABLE" ? "tab" : el.tagName === "DIV" ? "fig" : el.tagName === "PRE" ? "draw" : "list";
     n[type] = (n[type] || 0) + 1;
-    const t = prose.talk[`${type}:${key}:${n[type]}`], one = type === "list" ? el.querySelector("li") : type === "tab" ? el.querySelector("tbody td") : null;
+    const id = `${type}:${key}:${n[type]}`, t = prose.talk[id], one = type === "list" ? el.querySelector("li") : type === "tab" ? el.querySelector("tbody td") : null;
     // The page was changed after the text was written: better no explanation than a wrong one
-    if (t && (!one || letters(one.textContent) === t.t)) map.set(el, { ...t, type: type === "draw" ? "fig" : type });
+    if (t && (!one || letters(one.textContent) === t.t)) map.set(el, { ...t, id, type: type === "draw" ? "fig" : type });
   });
   return map;
 };
@@ -165,14 +165,14 @@ export const build = (pane) => {
   };
   // The hidden explanation of a topic (explain/<page>.json) comes when the topic is finished:
   // at the next heading of the same level, or the next heading with an explanation of its own
-  const why = explains(pane), pre = explains(pane, "pre:"), chats = explains(pane, "chat:"), S = student(); let due = null;
+  const why = explains(pane), pre = explains(pane, "pre:"), chats = explains(pane, "chat:"), S = student(); let due = null, past = null;      // past: the topic that has just ended. "Keep me awake" asks about it here, before the next one starts (awake.js)
   const flush = (h) => {
     if (!due || (h && !why.has(h) && +h.tagName[1] > +due.tagName[1])) return;
     const more = chats.has(due);
     // With a written talk the student speaks after the explanation, without one inside it
     items.push(...(more ? explanation(due, why.get(due), T.explain()) : S.topic(due, why.get(due), T.explain(), talk, TOPIC)));
     if (more) items.push(...S.chat(due, chats.get(due), talk, TOPIC));
-    due = null;
+    past = due; due = null;
   };
   // The same for a diagram, a table or a list: a few words before it, a stop on the way, an example after it
   const blk = talks(pane), LAB = { fig: "the diagram", tab: "the table", list: "the list" };
@@ -182,7 +182,7 @@ export const build = (pane) => {
     items.push(...talk(el, b.s[n], { gap: 0.6, think: 2.2, area: "block", lab: LAB[b.type] })); const on = T.on();
     if (on) items.push({ el, say: on, gap: 0.4, ex: true, area: "block", lab: LAB[b.type] });
   };
-  const after = (el, b) => { if (b) items.push(...talk(el, b.a, { gap: 0.8, think: 1.6, see: b.type === "fig", area: "block", move: b.type !== "fig", lab: LAB[b.type], fig: b.type === "fig", names: b.p, not: b.x })); };
+  const after = (el, b) => { if (!b) return; items.push(...talk(el, b.a, { gap: 0.8, think: 1.6, see: b.type === "fig", area: "block", move: b.type !== "fig", lab: LAB[b.type], fig: b.type === "fig", names: b.p, not: b.x })); items[items.length - 1].blk = b.id; };
   // A guess or a decision: wait until the listener has chosen
   const yours = (el) => { if (el.matches(".pick:not(.done)")) items.push({ el, say: el.dataset.kind === "guess" ? "What's your guess? Choose one now." : "What would you do? Choose one now, before we go on.", gap: 5, solo: true }); };
   const BLOCK = "p, ul, ol, pre, table, blockquote, details, figure, div, h1, h2, h3, h4, h5, h6";
@@ -192,15 +192,20 @@ export const build = (pane) => {
     if (/^H[1-6]$/.test(t)) { flush(el); lastOf.w = lastOf.m = null; }
     if (why.has(el)) due = el;
     if (/^H[1-6]$/.test(t)) {
-      add(el, 0.65, { brk: true, as: (x) => heading(x, t === "H2", T) });
+      const at = items.length; add(el, 0.65, { brk: true, as: (x) => heading(x, t === "H2", T) }); if (items[at]) items[at].past = past; past = null;
       if (pre.has(el)) items.push(...intro(el, pre.get(el)));
       return;
     }
     if ((t === "P" && !el.closest("li, blockquote")) || t === "BLOCKQUOTE") S.label(el, items);
     if (t === "P") return el.querySelector("figure") ? [...el.children].forEach(walk) : add(el, 0.45);
     if (el.matches(".scr")) {                              // the real screen of a service (js/app/real-screens.js)
-      const s = el.screen; if (!s || cfg.ex === false) return; const more = { see: true, area: "block", lab: "the screen" };
-      items.push(...talk(el, `Here is a real screen from the Azure portal. ${s.shows}`, { gap: 0.6, ...more })); el.querySelectorAll("li").forEach((li, k) => items.push(...talk(li, `${["Look at", "Then", "And"][k] || ""} ${s.look[k].replace(" = ", ": ")}.`, { gap: 0.5, ...more }))); return;
+      const l = [...el.querySelectorAll(".scr-one")], n = l.length; if (!n || cfg.ex === false) return; const more = { see: true };
+      l.forEach((o, j) => {
+        const s = o.screen, first = n > 1 ? `Here are ${["", "", "two", "three", "four", "five", "six", "seven"][n] || n} real screens from the Azure portal. In the first one you see this. ${s.shows}` : `Here is a real screen from the Azure portal. ${s.shows}`;
+        items.push(...talk(o, j ? `${j === n - 1 ? "And the last screen." : ["The next screen.", "Now another one."][j % 2]} ${s.shows}` : first, { gap: 0.8, ...more }));
+        o.querySelectorAll("li").forEach((li, k) => items.push(...talk(li, `${["Look at", "Then", "And", "Also"][k] || ""} ${s.look[k].replace(" = ", ": ")}.`, { gap: k === s.look.length - 1 ? 1.2 : 0.5, ...more })));
+      });
+      if (items.length) items[items.length - 1].gap = 1; return;
     }
     if (t === "PRE") {
       const c = chat(el, nChat); if (c) { nChat++; return void items.push(...c); }

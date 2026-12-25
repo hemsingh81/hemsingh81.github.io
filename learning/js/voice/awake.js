@@ -1,22 +1,22 @@
-/* "Keep me awake": every two or three minutes a short question that you answer aloud,
-   and four small sounds: a new topic, the main point, a danger, your turn. For some pages the questions are written ahead
-   (explain/awake/<page>.json): each stands before a sentence or a heading and asks about what was just said. All other pages: made here from the
-   keywords and topics that were explained a minute before (makeUp).
+/* "Keep me awake": a short question that you answer aloud, right after a topic was explained and before the next one starts, never inside other
+   information (wish of the user, 2026-12-26), and four small sounds: a new topic, the main point, a danger, your turn. The questions are in
+   explain/awake/<page>.json: { "<topic>" or "<drawing, table, list>": [y | n | w (say it), question, answer] }, written with the alive-page skill (ASK.md).
+   No question for a topic: made here from what was explained in it (makeUp).
    player.js calls mark (while it prepares the page), due and ask (between two sentences) and sound (before a sentence) */
 import { shared } from "lab/voice-state";
 import { V, cfg, save } from "lab/voice-settings";
 import { talk } from "lab/page-script";
 import { play, aside } from "lab/player";
 
-const WRITTEN = ["arch-story"], EVERY = 80, AGAIN = 10 * 60e3;      // seconds of listening between two questions; the same question not twice in ten minutes
+const EVERY = 110, AGAIN = 10 * 60e3;      // seconds of listening between two questions; the same question not twice in ten minutes
 const slug = () => location.hash.slice(1).split("/")[0];
 const here = () => !!document.querySelector("#detail .prose");
 const on = () => !!cfg.awake && here();
 const texts = new Map(), asked = new Map(); let heard = 0, busy = false, missed = 0;
 const load = async () => {
-  const s = slug(); if (!on() || texts.has(s)) return; if (!WRITTEN.includes(s)) return void texts.set(s, null);
-  texts.set(s, []); try { const r = await fetch(`explain/awake/${s}.json?v=${V}`); if (r.ok) texts.set(s, await r.json()); else texts.delete(s); } catch (e) { texts.delete(s); }
-  if (s === slug() && texts.has(s)) shared.sync();                  // the player prepares the page again, now with the questions
+  const s = slug(); if (!on() || texts.has(s)) return; if (/^(sa|perf)-|-interview/.test(s)) return void texts.set(s, null);      // pages of questions: "how would you answer?"
+  texts.set(s, null); try { const r = await fetch(`explain/awake/${s}.json?v=${V}`); if (r.ok) texts.set(s, await r.json()); } catch (e) { texts.delete(s); }
+  if (s === slug() && texts.get(s)) shared.sync();                  // the player prepares the page again, now with the questions
 };
 const toggle = async (want) => { heard = missed = 0; cfg.awake = want == null ? !cfg.awake : want; save(); await load(); shared.sync(); return cfg.awake; };
 shared.awakeHere = here; shared.toggleAwake = toggle;
@@ -36,42 +36,35 @@ shared.sound = (k) => { if (on()) sound(k); };
 /* ---------- Where the sounds and the questions stand ---------- */
 const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const MAIN = /^(?:now, this part is important|in simple words|and here's the nice part)/i;                 // how the boxes with a main point begin
-// "An outbox is a table where ..." → is it so, yes or no? Now and then with the meaning of another word. The meaning was heard a minute ago, not a moment ago
-const DEF = /^((?:an?|the)\s+)?(.{2,40}?)\s+(is|are|means)\s+(.{12,150}?)\.(?:\s|$)/i;
-const makeUp = (items) => {
-  const heard = [], used = new Set(); let secs = 0, last = -60, n = 0;
+const two = (t) => (t.split("\n")[0].match(/[^.!?]+[.!?]+(?=\s|$)/g) || [t.split("\n")[0]]).slice(0, 2).join("").trim();
+const hints = (c) => ({ short: c.a, ...(c.kind === "say" && { ok: [...new Set(flat(c.a).split(" ").filter((w) => w.length > 5 && !flat(c.q).includes(w)))] }) });
+// Nobody wrote a question for this topic: "what was the main point?"
+const makeUp = (h) => {
+  const title = h.textContent.replace(/[💡🔈]/gu, "").trim(), a = two(h.closest(".prose").why[h.topic] || "");
+  if (/^q?\d+\s*[·.:]/i.test(title)) return { kind: "say", q: one("Now you're in the interview. What do you answer, in one or two sentences?", "Say your own answer to this question, in one or two sentences.", "How would you begin your answer in an interview?"), a };
+  return { kind: "say", q: `In your own words: ${title.replace(/^[\d.]+\s*/, "").replace(/[?.:]+$/, "")}. What is the main point?`, a };
+};
+// A question stands only where something has ended: a topic (the next heading comes), or a drawing, a table or a list in the middle of a long topic
+const place = (items, d) => {
   items.forEach((it, k) => {
-    const prev = items[k - 1];
-    if (it.word && it.top && /invented|imaginary|of this track/.test(it.means)) return void (secs += shared.secs(it)); if (it.word && it.top) { const m = it.means.match(DEF); heard.push({ word: it.word, def: it.means, m, at: secs }); }
-    else if (it.ex && !it.kw && it.top && it.area === "topic" && !it.pre && it.brk && items[k + 1]) heard.push({ topic: it.el.textContent.replace(/[💡🔈?]/gu, "").replace(/^[\d.]+\s*/, "").trim(), def: (items[k + 1].raw || items[k + 1].say).trim(), at: secs });
-    else if (prev && !it.ex && !it.kw && !it.st && it.top && it.el !== prev.el && secs - last > 45) {
-      const c = heard.filter((h) => !used.has(h) && secs - h.at > 40 && secs - h.at < 420).sort((a, b) => !!b.word - !!a.word || b.at - a.at)[0];
-      if (c) {
-        used.add(c); last = secs; n = (n + 1 + c.def.length % 2) % 3; const other = c.m && heard.find((h) => h !== c && h.m && h.m[3] === c.m[3] && h.word !== c.word), name = c.word && (c.m && c.m[1] ? c.m[1].toLowerCase() : "") + c.word;
-        const say = !c.word ? { kind: "say", q: `Say it in one sentence, in your own words: ${c.topic}. What was the main point?` } : c.m && n === 1 && other ? { kind: "yn", yes: false, q: `Yes or no: ${c.m[3] === "means" ? "does" : c.m[3]} ${name} ${c.m[3] === "means" ? "mean " : ""}${other.m[4]}?` } : c.m && n === 2 ? { kind: "yn", yes: true, q: `Yes or no: ${c.m[3] === "means" ? "does" : c.m[3]} ${name} ${c.m[3] === "means" ? "mean " : ""}${c.m[4]}?` } : { kind: "say", q: `Do you remember? What ${c.m && c.m[3] === "are" ? "are" : "is"} ${name}? Say it in your own words.` };
-        prev.chk = { ...say, a: c.def, short: c.def, ...(say.kind === "say" && { ok: [...new Set(flat(c.def).split(" ").filter((w) => w.length > 5 && !flat(c.word || c.topic).includes(w)))] }) }; it.brk = true;
-      }
-    }
-    secs += shared.secs(it);
+    const h = it.past, w = h ? d && d[h.topic] : it.blk && d && d[it.blk], next = h ? it : items[k + 1]; if (!h && !w) return;
+    const c = w ? { kind: w[0] === "w" ? "say" : "yn", yes: w[0] === "y", q: w[1], a: w[2] } : makeUp(h);
+    if (!next || (h && !k) || !c.a || next.el.matches(".st-card")) return;                 // the lesson has its own question at the end
+    items[h ? k - 1 : k].chk = { ...c, ...hints(c) }; next.brk = true;
   });
   return items;
 };
 shared.mark = (items) => {
   if (!on()) return items;
-  let k0 = 0, last = -99, secs = 0;
+  load();                                                             // the setting was on already when the page opened
+  let last = -99, secs = 0;
   items.forEach((it, k) => {
     const first = !items[k - 1] || items[k - 1].el !== it.el, kind = it.el.tagName === "H2" && first && !it.st ? "topic" : it.tone === "k" && it.force === 1 || MAIN.test(it.say) ? "key" : it.tone === "s" && it.force === 1 ? "care" : "";
     // A sound now and then keeps its meaning: main point and danger not more often than every 40 seconds
     if (kind && k && (kind === "topic" || secs - last > 40)) { it.snd = kind; it.wait = Math.max(it.wait || 0, 0.75); if (kind !== "topic") last = secs; }
     secs += shared.secs(it);
   });
-  if (!texts.get(slug())) return makeUp(items);
-  for (const c of texts.get(slug())) {
-    const head = c.before[0] === "#" && c.before.slice(1), want = !head && flat(c.before);
-    const k = items.findIndex((it, j) => j > k0 && !it.ex && !it.kw && !it.st && (head ? it.el.id === head : flat(it.say).startsWith(want)));
-    if (k < 0) continue; k0 = k; items[k].brk = true; items[k - 1].chk = c;
-  }
-  return items;
+  return place(items, texts.get(slug()));
 };
 shared.due = (c) => on() && !busy && heard >= EVERY && Date.now() - (asked.get(c.q) || 0) > AGAIN;
 
@@ -107,7 +100,7 @@ const reply = (c, t) => {
 // go: { on: true } the lesson goes on afterwards; false: it stays and keeps the place
 const run = (c, go) => async (io) => {
   const title = "Are you with me?"; sound("turn"); await wait(700);
-  await io.say(`${one("Quick question.", "Now you.", "Your turn.", "Stay with me.")} ${c.q}`, "E", title);
+  await io.say(`${one("Before we go on, one question.", "Now you.", "Your turn, before the next part.", "Stop here for a moment.")} ${c.q}`, "E", title);
   const ms = c.kind === "yn" ? 7000 : 10000; let t = await io.hear(c.kind === "yn" ? "Yes or no…" : "Say it aloud…", ms, c.kind === "yn" ? 800 : 1600);
   if (t && REPEAT.test(t)) { await io.say(c.q, "E", title); t = await io.hear("Your answer…", ms, 1600); }
   if (t === null) return void await io.say(c.kind === "yn" ? `The answer is ${c.yes ? "yes" : "no"}. ${c.a}` : c.a, "E", title);
@@ -123,5 +116,5 @@ shared.ask = async (c, el) => {
   if (ear) { await ear.talk(run(c, go), () => go.on); busy = false; heard = 0; if (go.off) toggle(false); return; }
   await run(c, go)(alone(c, el)); hide(); busy = false; heard = 0; if (go.on) play();
 };
-window.LabAwake = { now: () => { heard = 1e4; }, state: () => ({ on: on(), heard, busy, missed, questions: (texts.get(slug()) || []).length }) };      // for checks from the console
+window.LabAwake = { now: () => { heard = 1e4; }, state: () => ({ on: on(), heard, busy, missed, questions: Object.keys(texts.get(slug()) || {}).length }) };      // for checks from the console
 load();

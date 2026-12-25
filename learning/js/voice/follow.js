@@ -188,6 +188,7 @@ const calm = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "au
 export const light = (it) => {
   unlight(); if (shared.stageAt) shared.stageAt(it); const code = shared.codeAt && shared.codeAt(it);
   if (it.step != null) return movie.show(it.step);
+  const shot = shared.screenAt && shared.screenAt(it);                      // a real screen: turn to it, and keep the whole picture in view
   if (it.demo) return shade(null);
   for (let d = it.el.closest("details"); d; d = d.parentElement.closest("details")) if (it.el.tagName !== "SUMMARY" || d !== it.el.parentElement) d.open = true;
   const r = rangeOf(it);
@@ -204,6 +205,12 @@ export const light = (it) => {
       bring(() => it.el.getBoundingClientRect(), opened !== it.el); opened = it.el;
       later = setTimeout(() => { if (!point(it)) bring(() => it.el.getBoundingClientRect()); }, 1100); return;      // it may have been drawn only now
     }
+  }
+  if (shot) {
+    const z = zone(), h = z.bottom - z.top, box = shot.parentElement, b = box.getBoundingClientRect(); if (b.height <= h) return bring(() => box.getBoundingClientRect());
+    // A tall screen: from its top to its bottom, one step with each point
+    const li = [...shot.querySelectorAll("li")], k = li.indexOf(it.el), y = b.top - z.top + (k > 0 ? (b.height - h) * k / (li.length - 1) : 0);
+    if (Date.now() >= shared.hold && Math.abs(y) > 8) detail.scrollBy({ top: y, behavior: calm() }); return;
   }
   if (it.solo && it.el.matches(".figure, pre")) return bring(() => r.getBoundingClientRect());
   if ((it.ex && !it.see && !it.move) || Date.now() < shared.hold) return;
