@@ -168,6 +168,7 @@ export const showTopic = async (x, section, y, query) => {
   try {
     const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs");
     let line = Promise.resolve();                // one drawing at a time
+    const spoilt = (d) => { const g = d.querySelector("svg"); return !g || g.viewBox.baseVal.width < 40 || !!g.querySelector(".error-icon, g[transform*=NaN]"); };
     const draw = (again) => (line = line.then(async () => {
       if (!diagrams[0].isConnected) return;
       // A diagram folded away by story mode has no width: it's drawn when it comes into view
@@ -176,7 +177,11 @@ export const showTopic = async (x, section, y, query) => {
       if (!nodes.length) return;
       const light = document.documentElement.dataset.theme === "light";
       mermaid.initialize({ startOnLoad: false, theme: "base", securityLevel: "strict", themeVariables: diagramColours(light), flowchart: { useMaxWidth: true, padding: 12 } });
-      await mermaid.run({ nodes }).finally(() => nodes.filter(hiddenNow).forEach((d) => { d.removeAttribute("data-processed"); d.textContent = d.dataset.src; }));
+      await mermaid.run({ nodes }).catch(() => {});
+      // Left the lesson while it was drawn: nothing could be measured, so the drawing is empty or broken. Draw it again
+      const bad = nodes.filter((d) => hiddenNow(d) || (spoilt(d) && (d.tries = (d.tries || 0) + 1) < 3));
+      bad.forEach((d) => { d.removeAttribute("data-processed"); d.textContent = d.dataset.src; });
+      if (bad.some((d) => !hiddenNow(d))) setTimeout(draw, 60);
       // Never smaller than about 11 px text: a wide drawing scrolls sideways inside its box
       nodes.forEach((d) => {
         const svg = d.querySelector("svg"); if (!svg) return;
