@@ -1,6 +1,6 @@
 /* Search in all pages (#search/<words>) */
 import { app } from "lab/state";
-import { V, esc, icon, kebab, bySlug, all, detail, q, reEsc, isCv } from "lab/core";
+import { V, esc, icon, kebab, bySlug, all, detail, q, reEsc, isCv, store } from "lab/core";
 import { filter } from "lab/sidebar";
 import { TRACKS } from "lab/courses";
 
@@ -22,9 +22,9 @@ const loadIndex = () => IDX || (IDX = fetch(`search-index.json?v=${V}`).then((r)
   const rows = [];
   // Each page itself is searchable by its title and description
   all.forEach((x) => rows.push({ x, lvl: 1, h: x.title, sum: x.desc, terms: "", id: null }));
-  d.s.forEach(([pi, lvl, h, sum, terms]) => {
+  d.s.forEach(([pi, lvl, h, sum, terms], k) => {
     const x = bySlug.get(d.p[pi]);
-    if (x) rows.push({ x, lvl, h, sum, terms, id: "h-" + (kebab(h) || "section") });
+    if (x) rows.push({ x, k, lvl, h, sum, terms, id: "h-" + (kebab(h) || "section") });
   });
   rows.forEach((r) => {
     r.lh = r.h.toLowerCase(); r.ls = r.sum.toLowerCase(); r.lt = r.terms.toLowerCase();
@@ -152,6 +152,36 @@ const deepSearch = async (q, track, seen, box, status) => {
   status.textContent = `Full text searched: ${pages.length} notes, ${found} more section${found === 1 ? "" : "s"} found.`;
 };
 
+/* ---------- By meaning ----------
+   "stop paying twice" finds idempotency. First any of the words, at once; then small open models in this browser (js/voice/ask-worker.js)
+   put the best answers on top. They are loaded once, about 55 MB, so a phone or a saving connection is asked first */
+const MANY = 8, FAR = -7; let turn = 0;
+const mayLoad = () => { const c = navigator.connection; return !!store.get("lab-mean", 0) || !(c && (c.saveData || c.type === "cellular")) && (!matchMedia("(pointer: coarse)").matches || !!(c && c.type === "wifi")); };
+const byMeaning = async (query, rows, none, box) => {
+  const me = ++turn, here = () => me === turn && box.isConnected, of = new Map(rows.filter((r) => r.k != null).map((r) => [r.k, r])), big = words(query).filter((w) => w.length > 3 && !/^(?:what|when|where|which|with|that|this|from|have|does|them|they|there|into|only|more|some|your)$/.test(w)), re = markRe(big);
+  const show = (l, note, more = "") => {
+    box.innerHTML = l.length || more ? `<section class="rg mean"><p class="mean-top">${icon("sparkles")}<b>${note === "same words" ? "Closest answers" : "Best answers by meaning"}</b><em>${note}</em></p>${more}
+      <ol>${l.map((r) => hitHtml(r, re, [], query).replace('<span class="r-h">', `<span class="r-p">${esc(r.x.track.title)} · ${esc(r.x.title)}</span><span class="r-h">`)).join("")}</ol></section>` : "";
+  };
+  let first = [];
+  try {
+    const { rowsFor, status } = await import("lab/ask");
+    first = none ? ((await rowsFor(query, "words")) || []).map((k) => of.get(k)).filter(Boolean).slice(0, MANY) : []; if (!here()) return;
+    if (!mayLoad()) {
+      show(first, first.length ? "same words" : "", `<button type="button" class="mean-go">Search by meaning <small>loads about 55 MB once</small></button>`);
+      box.querySelector(".mean-go").onclick = () => { store.set("lab-mean", 1); byMeaning(query, rows, none, box); }; return;
+    }
+    show(first, "searching…", first.length ? "" : `<p class="mean-wait">Searching by meaning…</p>`);
+    await new Promise((ok) => setTimeout(ok, 350)); if (!here()) return;          // still typing: wait
+    const wait = setInterval(() => { const n = here() && box.querySelector(".mean-top em"); if (n) n.textContent = status.ready ? "searching…" : `loading once, ${Math.round(status.p * 100)} %`; }, 500);
+    const found = await rowsFor(query, "meaning").finally(() => clearInterval(wait)); if (!here()) return;
+    const l = (found || []).filter(([, s], n) => s > FAR && (n < 3 || s > found[0][1] - 7)).map(([k]) => of.get(k)).filter(Boolean).slice(0, MANY);
+    show(l.length ? l : first, l.length ? "" : first.length ? "same words" : "");
+    if (none && !l.length && !first.length) detail.querySelector("#s-sum").innerHTML = `Nothing here fits <b>${esc(query)}</b>. Try other words.`;
+    if (l.length && app.hitPages && app.hitPages.q === query) { l.forEach((r) => app.hitPages.set.add(r.x.slug)); if (q.value.trim() === query) filter(); }          // the menu on the left shows them too
+  } catch (e) { if (here()) show(first, first.length ? "same words" : ""); }
+};
+
 export const showSearch = async (query) => {
   app.shown = null;
   const st = history.state || {};
@@ -160,6 +190,7 @@ export const showSearch = async (query) => {
     <p class="kicker">Search</p>
     <h1>${query ? `Results for <span class="grad">${esc(query)}</span>` : "Search the Learning Lab"}</h1>
     <p class="lead" id="s-sum">${query ? "Searching…" : "Type a word, a phrase, a product or a question number (for example <code>HttpClient</code>, <code>split queries</code> or <code>Q457</code>). Every heading, summary and technical term in every note is searched."}</p>
+    <div class="results" id="s-mean"></div>
     <div class="chips" id="s-chips"></div>
     <div class="results" id="s-res"></div>
     <div class="deep" id="s-deep" hidden><button type="button" class="deep-btn">Search the full text of every note</button><span class="deep-st"></span>
@@ -185,7 +216,7 @@ export const showSearch = async (query) => {
     const groups = groupHits(shownHits);
     sum.innerHTML = hits.length
       ? `${shownHits.length} section${shownHits.length === 1 ? "" : "s"} on ${groups.length} page${groups.length === 1 ? "" : "s"}. Open one, then use <b>Back to results</b> (or your browser's Back) to return here.`
-      : `Nothing in the headings, summaries or terms matches <b>${esc(query)}</b>. Try fewer or different words, or search the full text below.`;
+      : `No section has all the words of <b>${esc(query)}</b>. These are the closest ones.`;
     chipsBox.innerHTML = byTrack.size > 1 ? [`<button type="button" data-t="" class="${track ? "" : "on"}">All <em>${hits.length}</em></button>`]
       .concat(TRACKS.filter((t) => byTrack.has(t.id)).map((t) => `<button type="button" data-t="${t.id}" class="${track === t.id ? "on" : ""}">${esc(t.title)} <em>${byTrack.get(t.id)}</em></button>`)).join("") : "";
     renderHits(res, groups, query, PAGES);
@@ -209,6 +240,7 @@ export const showSearch = async (query) => {
     draw();
   });
   draw();
+  if (qNum(query) == null && query.trim().length > 2) byMeaning(query, rows, !hits.length, detail.querySelector("#s-mean"));
   if (st.y != null) detail.scrollTop = st.y;
 };
 

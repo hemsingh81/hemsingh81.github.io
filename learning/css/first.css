@@ -859,6 +859,18 @@ mark.hit.cur { background: var(--warn); color: var(--on); box-shadow: 0 0 0 2px 
   .pager .pg-next { grid-column: 1; }
 }
 
+/* The best answers by meaning, above the pages with the same words */
+.mean { border-color: color-mix(in srgb, var(--c2) 45%, var(--line)); }
+.mean-top { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--c2) 9%, transparent); }
+.mean-top .ic { color: var(--c2); flex-shrink: 0; }
+.mean-top em { margin-left: auto; font: 500 .82rem var(--font); color: var(--muted); }
+.mean-wait { margin: 0; padding: 14px; color: var(--muted); }
+.mean ol:empty { display: none; }
+.r-p { font: 500 .8rem var(--font); color: var(--muted); }
+.mean-go { display: block; margin: 12px 14px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--c2); border-radius: 10px; background: transparent; color: var(--strong); font: 600 .95rem var(--font); cursor: pointer; }
+.mean-go small { font-weight: 400; color: var(--muted); }
+.mean-go:hover, .mean-go:focus-visible { background: var(--panel-2); }
+
 /* ---------- Shelves, reading paths and your progress ---------- */
 .shelf { margin-top: 14px; }
 .shelf-h { margin: 0; padding: 8px 10px 4px; font: 600 .82rem/1.4 var(--font); color: var(--dim); border-top: 1px solid var(--line); }

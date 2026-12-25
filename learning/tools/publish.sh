@@ -8,6 +8,9 @@ python3 -c "import json,glob;[json.load(open(f)) for f in glob.glob('learning/ex
 for f in learning/js/*/*.js; do node --check --input-type=module < "$f" || { echo "$f"; exit 1; }; done
 node learning/tools/check-commands.mjs || exit 1
 node learning/tools/ask-site.mjs || exit 1
+python3 learning/tools/build-search-index.py || exit 1
+PY=.claude/meaning-venv/bin/python; [ -x $PY ] || PY=python3        # without it new sections are found by their words only
+$PY learning/tools/build-meaning.py || exit 1
 python3 learning/tools/build-pictures.py || exit 1
 python3 learning/tools/build-imports.py --new || exit 1
 git add learning README.md docs && git commit -qm "$1" && git push -q origin main && git log --oneline -1 && git status -sb | head -1

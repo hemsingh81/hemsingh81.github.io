@@ -36,6 +36,14 @@ python3 learning/tools/build-search-index.py
 python3 learning/tools/build-lessons.py      # cuts every chapter into lessons of 10 to 15 minutes
 ```
 
+Then, for the search by meaning ("stop charging twice" finds idempotency), `learning/meaning.bin` (once: see the top of the script for its Python folder):
+
+```bash
+.claude/meaning-venv/bin/python learning/tools/build-meaning.py
+```
+
+`learning/tools/publish.sh` runs both.
+
 Search results live at `learning/#search/<words>`, so a result can be opened and Back returns to the list.
 
 To publish the Learning Lab with a new version number: `learning/tools/publish.sh "what changed"`.

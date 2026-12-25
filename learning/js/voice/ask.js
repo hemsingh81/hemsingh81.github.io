@@ -1,7 +1,7 @@
 /* "Hey, why did the checkout crash?": answers questions in natural words, about the chapter that is open and about every other one,
    and remembers what you talk about. Nothing is invented: the answers are the text of the chapters (ask-make.js makes a book of answers out of
-   each one), and for some chapters answers that were written by hand (explain/ask/<chapter>.json). ask-find.js looks for the same words, then a
-   small open model reads the best ones (ask-worker.js). Until that is loaded, or without a connection, the words alone decide */
+   each one), and for some chapters answers that were written by hand (explain/ask/<chapter>.json). ask-find.js looks for the same words and
+   learning/meaning.bin for sections with the same meaning, then a small open model reads the best ones (ask-worker.js). Until that is loaded, or without a connection, the words alone decide */
 import { V, store } from "lab/core";
 import { makeBook, words, bare, heart, tidy, same, lost, namesIn, pointsBack, pieces, told, hits } from "lab/ask-find";
 import { make, sentences } from "lab/ask-make";
@@ -16,7 +16,7 @@ const once = {}, json = (f) => once[f] || (once[f] = get(f));
 /* ---------- The model and the site list, beside the page ---------- */
 const drop = () => { if (worker) worker.terminate(); worker = null; ready = status.ready = false; waits.forEach((ok) => ok(null)); waits.clear(); };
 export const wake = () => {
-  clearTimeout(asleep); if (worker) return;
+  clearTimeout(asleep); mine = false; if (worker) return;
   try {
     worker = new Worker(`js/voice/ask-worker.js?v=${V}`, { type: "module" });
     worker.onmessage = ({ data: d }) => { if (d.p) status.p = d.p; else if (d.ready) ready = status.ready = true; else { if (d.error) status.error = d.error; const ok = waits.get(d.id); waits.delete(d.id); if (ok) ok(d.out || null); } };
@@ -27,7 +27,17 @@ export const wake = () => {
 // The microphone is off: the model leaves the memory after a while
 export const sleep = () => { clearTimeout(asleep); asleep = setTimeout(drop, 90e3); };
 const send = (m, ms) => (!worker ? Promise.resolve(null) : new Promise((ok) => { const id = ++n; waits.set(id, ok); worker.postMessage({ id, ...m }); setTimeout(() => { if (waits.delete(id)) ok(null); }, ms); }));
+// The text search (js/app/search.js) uses the same models: rows of search-index.json, by the words at once, by meaning when the models are here
+let mine = false; export const rowsFor = async (q, how) => { if (!worker) { wake(); mine = true; } else clearTimeout(asleep); const out = await send({ q, rows: how }, how === "words" ? 15e3 : 120e3); if (mine) sleep(); return out; };
 const read = (a, b) => (ready && a.length ? send({ a, b }, 5000) : Promise.resolve(null));
+
+// The sections with the nearest meaning, of one page or everywhere: [[slug, id, row]]. null: not loaded yet, then the words must do
+const nearTo = (q, page) => (ready && q ? send({ q, page }, 3000) : Promise.resolve(null));
+const fnv = (t) => { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(t)) h = Math.imul(h ^ c, 0x01000193) >>> 0; return h; };          // the same in tools/build-meaning.py
+// The best answers of a book by the words (list, already ranked), and after them those of the sections with the nearest meaning
+const withNear = (list, ranked, ids, each = 2) => {
+  const out = [...list], has = new Set(list.map((x) => x.e)); ids.forEach((id) => ranked.filter((x) => { if (!x.e.id) return false; x.e.no = x.e.no || fnv(x.e.id); return x.e.no === id; }).sort((a, b) => (b.e.k === "h") - (a.e.k === "h") || b.s - a.s).slice(0, each).forEach((x) => { if (!has.has(x.e)) { has.add(x.e); out.push(x); } })); return out;
+};
 
 /* ---------- The books ---------- */
 const books = new Map();                              // chapter -> its book, the last ones that were needed
@@ -98,8 +108,8 @@ export const find = async (...all) => {
   const b = back && t.e.slug && t.e.slug !== slug ? await bookFor(t.e.slug) : await open(); if (!b) return null;
   const ways = !back ? [[s, 0]] : words(s).length > 2 && !who ? [[s, 0], [withTopic(s), 0]] : [[withTopic(s), 0]];
   if (!back) for (const [k, x] of all.entries()) { if (k) ways.push([bare(x), 0.05]); const m = b.mend(bare(x)); if (m) ways.push([m, 0.06]); }
-  let r = []; const tried = new Set();
-  for (const [x, less] of ways.slice(0, 5)) { if (!x || tried.has(x)) continue; tried.add(x); (await judge(x, b.rank(x).slice(0, tried.size > 1 ? 8 : 16))).slice(0, 3).forEach((y) => r.push({ e: y.e, s: y.s - less })); if (!back && r[0].s > 0.8) break; }
+  let r = []; const tried = new Set(), at = b.list[0] && b.list[0].slug, close = ways[0] && words(ways[0][0]).length > 1 ? await nearTo(ways[0][0], at) : null;
+  for (const [x, less] of ways.slice(0, 5)) { if (!x || tried.has(x)) continue; tried.add(x); const all = b.rank(x), l = all.slice(0, tried.size > 1 ? 8 : 16); (await judge(x, tried.size === 1 && close ? withNear(l, all, close.map((y) => y[1])) : l)).slice(0, 3).forEach((y) => r.push({ e: y.e, s: y.s - less })); if (!back && r[0].s > 0.8) break; }
   if (!r.length) return null; r.sort((x, y) => y.s - x.s); r = r.filter((x, k) => r.findIndex((y) => y.e === x.e) === k);
   if (back) r = r.filter((x) => x.e.a !== t.e.a); if (!r.length) return null;          // the same answer twice helps nobody
   const [best, next] = r; if (back && t.e.hand && t.e.more && t.part === "a" && best.s < 0.7) return level({ e: t.e, part: "more", s: 0.6 });
@@ -116,9 +126,14 @@ export const elsewhere = async (said, fits = () => true, most = 6) => {
 const HALF = ["why-half", "why-short"];
 const seek = async (said, fits, most) => {
   wake(); const s = withTopic(bare(said)), old = s !== bare(said) ? fresh().e.a : "", ws = [...new Set(words(s))], half = ws.length < 3 ? HALF : [];
-  const near = !ws.length ? half : await send({ ws, most: most + 1, url: new URL(`explain/ask/site.txt?v=${V}`, location.href.split("#")[0]).href }, 15000); if (!near) return null;
-  const l = (await Promise.all([...new Set([...near.filter((x) => x !== slug).slice(0, most), ...half])].map(bookFor))).filter(Boolean).flatMap((b) => b.rank(s).slice(0, 9).filter((x) => x.e.a !== old && fits(x.e) && (ws.length || x.s === 1)).slice(0, 4)); if (!l.length) return null;
-  const [best, next] = await judge(s, l); const hit = level({ e: best.e, part: "a", s: best.s, far: true, other: next && next.s > best.s - 0.15 ? { e: next.e, part: "a", far: true } : null }); return { ...hit, maybe: hit.s >= 0.43 };
+  const [found, close] = !ws.length ? [half] : await Promise.all([send({ ws, most: most + 1, url: new URL(`explain/ask/site.txt?v=${V}`, location.href.split("#")[0]).href }, 15000), nearTo(s)]); if (!found && !close) return null;
+  // Chapters by the words, and those of the 8 best sections by meaning
+  const ids = new Map(); (close || []).forEach(([p, id]) => { if (p !== slug && (ids.has(p) || ids.size < 6)) ids.set(p, [...(ids.get(p) || []), id]); });
+  const near = [...(found || []).filter((x) => x !== slug).slice(0, ids.size ? 4 : most), ...ids.keys()];
+  const l = (await Promise.all([...new Set([...near, ...half])].map(bookFor))).filter(Boolean).flatMap((b) => { const ok = (x) => x.e.a !== old && fits(x.e) && (ws.length || x.s === 1), all = b.rank(s); return withNear(all.slice(0, 9).filter(ok).slice(0, ids.size ? 2 : 4), all.filter(ok), ids.get(b.slug) || []); }); if (!l.length) return null;
+  // Two answers that fit about the same: the one from the better section. The same question, word for word, always wins
+  const place = (e) => { const k = (close || []).findIndex(([p, id]) => p === e.slug && id === e.no); return k < 0 ? 0 : 0.08 * (1 - k / 8); };
+  const [best, next] = (await judge(s, l)).map((x) => ({ ...x, o: x.s >= 0.95 ? x.s + 1 : x.s + place(x.e) })).sort((x, y) => y.o - x.o); const hit = level({ e: best.e, part: "a", s: best.s, far: true, other: next && next.s > best.s - 0.15 ? { e: next.e, part: "a", far: true } : null }); return { ...hit, maybe: hit.s >= 0.43 };
 };
 // Heard in more than one way: the first one that gives a sure answer
 export const anywhere = async (...all) => { let top = null; for (const x of [...new Set(all.map((y) => y.toLowerCase()))].slice(0, 3)) { const hit = await elsewhere(x); if (hit && (!top || hit.s > top.s)) top = hit; if (top && top.sure) break; } return top; };
