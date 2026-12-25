@@ -234,7 +234,7 @@ At the edge a cache, behind it stateless servers in three zones. Then Redis for 
 
 I write down the needs that really differ: how reliable, how fast, how safe, how much data, how much work for the team, and what we pay for. Usually one or two of them decide, and the rest is equal. Then I say the choice, the fact that decided it, and when I'd change it. That's the [five-step answer](#why-story/h-the-five-steps).
 
-*Also asked as: "Which cloud service would you choose, and on what basis?"*
+*Also asked as: "Which cloud service would you choose, and on what basis?" · "Which AWS service?" · "Which Azure service?"*
 
 </details>
 
@@ -258,7 +258,7 @@ Backup is the seventh: can I get the data back if all six fail?
 
 Each person and each program gets its own identity, and the smallest rights for its job. The invoice job may write into one container, and nothing else. People get rights through groups, and only for some hours if the rights are high. No shared account, no key in the code. More in [Identity](#why-identity).
 
-*Also asked as: "What is IAM for?"*
+*Also asked as: "What is IAM for?" · "Identity and access: who can access what?"*
 
 </details>
 
@@ -294,7 +294,7 @@ From three places. Sign-in logs show many failed logins or a login from a strang
 
 The first is authentication: a login proves that you're Rohan. The second is authorisation: Rohan may see orders of Jaipur, but not change prices. The login happens once, the check of rights at each call. The typical bug is a check only of the first: a customer is signed in, changes the number in the address, and sees the order of somebody else.
 
-*Also asked as: "What does authorisation decide?"*
+*Also asked as: "What does authorisation decide?" · "What are you allowed to do?" · "Authorization: what are you allowed to do?"*
 
 </details>
 
@@ -352,7 +352,7 @@ That's the RPO, measured in time. Five minutes means: the last five minutes of o
 
 Four, from cheap and slow to expensive and quick. Backup and restore: only copies of the data, hours. Pilot light: the database runs there, the servers are off. Warm standby: a small version of all runs. Active-active: both regions work, and users hardly notice. The same four exist on Azure. I choose by RTO and RPO, and I test it.
 
-*Also asked as: "What DR strategies do you know?"*
+*Also asked as: "What DR strategies do you know?" · "Which DR strategies are common on AWS?"*
 
 </details>
 
@@ -400,7 +400,7 @@ I look at the lag first: how far are the readers behind, and does it grow? If th
 
 Then I read and write in batches, and add readers up to the number of partitions. The reason: one partition feeds only one reader of a group, so more readers than partitions do nothing. The limit is often the database behind it. If it's full already, more readers make it worse. [The full plan](#why-architecture) has seven steps.
 
-*Also asked as: "How do you handle a sudden traffic spike on a Kafka topic or an event hub?"*
+*Also asked as: "The number of events in Event Hubs or Kafka jumps up. How do the readers keep up?"*
 
 </details>
 
@@ -501,11 +501,11 @@ Cache: many people read the same value, it changes rarely, and a value that's 30
 
 <details><summary>Answer</summary>
 
-With four questions: since when, who is affected, what still works, and what changed just before? The reason: they make the search small before I open a single log. If a release fits the time, I roll it back first and study it later.
+With four questions: since when, who is affected, what still works, and what changed just before? The reason: they make the search small before I open a single log. If a release fits the time, I roll it back and study it later, if the old version still works with the database.
 
 Then I follow one failed request from the browser to the database, and look where the time or the error appears. I test one idea at a time and write down what I see. The limit: without traces and logs, I'm guessing. Then the first repair is to add them, and to say honestly what we don't know yet.
 
-*Also asked as: "There is a production issue with very little information. How do you find the root cause?" · "Do you roll back immediately, or investigate first?"*
+*Also asked as: "There is a production issue with very little information. How do you find the root cause?" · "Do you roll back immediately, or investigate first?" · "How do you diagnose an issue and find its root cause?"*
 
 </details>
 
@@ -553,9 +553,9 @@ These questions are for you to ask, not to answer. If you ask them in an intervi
 
 <details><summary>Answer</summary>
 
-First, what it depends on: IIS and its .NET version, Windows sign-in, service accounts, local files, and other programs in the building. Then, how much traffic it has, and when. The reason: an old application rarely fails because of its code. It fails because something around it is missing in the cloud. The limit: people forget things. So I also watch the running application for a few weeks, and see what it really calls.
+First, what it depends on: IIS and its .NET version, Windows sign-in, service accounts, local files, and other programs in the building. Then, how much traffic it has, and when. The reason: the code is often not the problem. The application fails because something around it is missing in the cloud. The limit: people forget things. So I also watch the running application for a few weeks, and see what it really calls.
 
-*Also asked as: "Does the old application use Windows authentication?" · "Is the application running on IIS?" · "Which on-premises applications does it call?" · "Does the application read or write local files?"*
+*Also asked as: "Does the old application use Windows authentication?" · "Is the application running on IIS?" · "Which on-premises applications does it call?" · "Does the application read or write local files?" · "Does it call other on-premises applications?" · "Does it create or read files?" · "How much traffic does it receive?"*
 
 </details>
 
@@ -581,7 +581,7 @@ Four groups. Function: can a user sign in, search, order, and does the night job
 
 <details><summary>Answer</summary>
 
-I ask who opens the files. If old programs or people need a normal network drive, I take Azure Files, because it speaks the same language as the old share. If our own code reads and writes them, I take Blob Storage. It's cheaper for many files, and old files can move to a colder tier by a rule.
+I ask who opens the files. If old programs or people need a normal network drive, I take Azure Files, because it uses the same protocol as the old Windows share, SMB. If our own code reads and writes them, I take Blob Storage. It's cheaper for many files, and old files can move to a colder tier by a rule.
 
 I copy the files while the old share still runs, copy only the changes at the end, and then switch. The limit: Blob Storage isn't a drive. A program that locks files or changes a few bytes in the middle usually has to be rewritten first.
 
@@ -605,7 +605,7 @@ Kubernetes compares two things all the time: what you wish, and what is there. M
 
 A node is one machine in the cluster, usually a virtual machine. A pod is one running unit of your app. The scheduler looks at what the pod asks for, such as half a CPU and 512 MB, and picks a node with enough free room. If none has room, the pod waits as "Pending". If the cluster autoscaler is on, it adds a node.
 
-*Also asked as: "What does the scheduler do?" · "What is a node in Kubernetes?"*
+*Also asked as: "What does the scheduler do?" · "What is a node in Kubernetes?" · "What is a node?" · "Where should it run?" · "Who decides if one more pod is needed?"*
 
 </details>
 
@@ -623,7 +623,7 @@ You don't say "start a pod". You write down the wish: three copies of version 1.
 
 These are the three probes. Startup asks if the app has started. The other two wait for it, and if it takes too long, the container restarts. Liveness asks if it's still alive, and restarts the container if not. Readiness asks if it can take traffic now, and if not, it only gets no requests. The classic mistake: liveness checks the database. Then a slow database restarts all copies.
 
-*Also asked as: "How does Kubernetes know if an application is alive and ready for traffic?" · "What do a startup, a readiness and a liveness check ask?"*
+*Also asked as: "How does Kubernetes know if an application is alive and ready for traffic?" · "What do a startup, a readiness and a liveness check ask?" · "Have you started?" · "Are you still healthy, are you alive?" · "Can I send you traffic?"*
 
 </details>
 
@@ -633,7 +633,7 @@ These are the three probes. Startup asks if the app has started. The other two w
 
 First I look which layer is so big, with `docker history`. Then I build in two stages: the first has all the build tools, and only the finished program goes into the second, on a small base image. A `.dockerignore` file keeps local files and old builds outside.
 
-The reason: each layer stays in the image. A file that I delete in a later step still travels with it. The limit: a very small base has no shell, so searching for a mistake inside the container is harder.
+The reason: each layer stays in the image. A file that I delete in a later step still travels with it. The limit: some very small bases have no shell, so searching for a mistake inside the container is harder.
 
 *Also asked as: "How do you reduce the size of a Docker image?"*
 
@@ -743,11 +743,11 @@ Not in a web request. The API puts a job in a queue. KEDA sees the message and s
 
 <details><summary>Answer</summary>
 
-Not by the green tick of the pipeline. It only says that the files arrived. I check three things: does the new version answer, are errors and response times as before, and do customers still finish an order? The reason: a release can start well and still sell nothing.
+Not by the green tick of the pipeline. It only says that the files arrived. I check three things: does the new version answer, and in the right slot? Are errors and response times as before, and do customers still finish an order? The reason: a release can start well and still sell nothing.
 
 So a small part of the users gets it first, and I compare both versions. The limit: some mistakes only show at the end of the day or month, so the way back must stay open.
 
-*Also asked as: "Is the deployment successful, and is the correct slot active?"*
+*Also asked as: "Is the deployment successful, and is the correct slot active?" · "Is the deployment successful?" · "Is the correct deployment slot active?"*
 
 </details>
 
@@ -779,7 +779,7 @@ The limit: 50 services alone don't prove that you need AKS. With two platform en
 
 The why before the how: when Kubernetes, and when Container Apps or ECS. Then scaling at two levels, pods and nodes. Then the network from the internet to the pod, and IP addresses that run out. Identity without keys. Upgrades and lost zones. And cost. Commands matter less, but know how you'd find out why a pod restarts.
 
-*Also asked as: "What is the most important architecture question about AKS or EKS?"*
+*Also asked as: "What is the most important architecture question about AKS or EKS?" · "Which AKS topics should I prepare for a Solution Architect interview?"*
 
 </details>
 
@@ -817,12 +817,12 @@ No. The model knows only its training and the text in this one request. It has n
 
 </details>
 
-**An employee asks: "What is our rule for approvals?" Why can't the model answer that alone?**
+**An employee asks: "How long is maternity leave?" or "What is the approval limit for an investment?" Why can't the model answer that alone?**
 <details><summary>Answer</summary>
 
-Because the rule is only in our documents, and the model has never seen them. Without help, it may invent a rule that sounds right. So the app searches our handbook first and sends the matching pieces with the question. That's RAG. If nothing fits, the assistant must say "I found nothing about this", and not guess.
+Because these rules are only in our own documents: how many weeks of leave a mother gets, or which investment needs the approval of the committee. The model has never seen them. Without help, it may invent a number that sounds right. So the app searches our handbook first and sends the matching pieces with the question. That's RAG. If nothing fits, the assistant must say "I found nothing about this", and not guess.
 
-*Also asked as: "What is our policy for maternity leave?" · "What is our approval policy for investments?"*
+*Also asked as: "What is our policy for maternity leave?" · "What is our approval policy for investments?" · "What is the maternity leave policy of our company?" · "How long is the leave of a mother after childbirth?" · "How many weeks of leave does a mother get after childbirth?" · "Up to which limit can I invest without approval?" · "Which investment needs the approval of the committee?" · "Up to which amount can an investment be approved?" · "What is the limit for the approval of an investment?"*
 
 </details>
 
@@ -831,7 +831,7 @@ Because the rule is only in our documents, and the model has never seen them. Wi
 
 Usually not. These are exact values that change, and they live in a database. Text search may find an old report with the wrong number. So the assistant recognises the kind of question and calls an API or a fixed query, with the rights of this user. The model only writes the sentence around the number. RAG is for texts such as rules, contracts and manuals.
 
-*Also asked as: "What was our company's revenue in a certain year?" · "How did a fund perform last year?"*
+*Also asked as: "What was our company's revenue in a certain year?" · "How did a fund perform last year?" · "What was the revenue of our company in the financial year 2025?" · "How was the performance of a fund in the last financial year?"*
 
 </details>
 
@@ -913,7 +913,7 @@ In two halves. The search: is the right piece among the first five? The answer: 
 
 Five groups. Quality: correct and supported by sources. Safety: no harmful text, and it resists tricks. Rights: nobody sees a document that they couldn't open before. Speed: time to the first word, and what happens at 429. Cost: tokens for each question and for each day. And one person is responsible, and one switch turns it off.
 
-*Also asked as: "Which areas do you check in an AI evaluation: quality, safety, performance, cost?"*
+*Also asked as: "Which areas do you check in an AI evaluation: quality, safety, performance, cost?" · "What do we check?" · "Does it generate harmful or inappropriate content?"*
 
 </details>
 
@@ -925,7 +925,7 @@ For speed, two times: until the first word appears, and until the answer is comp
 
 The reason: the average hides the bad cases. So I look at the slowest 5% and at the longest prompts. Often five long documents went in, and two were enough. The limit: a fast and cheap answer can still be wrong, so quality is measured next to it.
 
-*Also asked as: "How long does the model take to respond, and how many tokens are consumed?"*
+*Also asked as: "How long does the model take to respond, and how many tokens are consumed?" · "How long does the model take to respond?" · "How many tokens are being consumed?"*
 
 </details>
 
@@ -934,7 +934,7 @@ The reason: the average hides the bad cases. So I look at the slowest 5% and at 
 
 Because the assistant can read more than one person may read. If the search ignores rights, a trainee asks one friendly question and gets the salary list. So the search returns only texts that the groups of the signed-in user may read. The second danger is text inside a document that gives orders to the model. And logs of questions are personal data too.
 
-*Also asked as: "What if a user asks for the salary of the CFO?" · "What is the salary of the CFO?"*
+*Also asked as: "What if a user asks for the salary of the CFO?" · "What is the salary of the CFO?" · "What salary does our Chief Financial Officer get?"*
 
 </details>
 
@@ -1007,7 +1007,7 @@ With rules that a machine checks. One style for names, errors and versions, test
 
 What is it: a file for the web, a shared folder, or a disk? How often is it read, and how long must it live? That gives the tier. What if the building burns? That gives the redundancy: one zone, three zones or two regions. Who may read it, and from which network? And what costs more in the end, storing or reading?
 
-*Also asked as: "What matters most when you choose a storage architecture?" · "How long will the data stay, and how often will it be read?"*
+*Also asked as: "What matters most when you choose a storage architecture?" · "How long will the data stay, and how often will it be read?" · "How long does the data remain, and how often is it accessed?"*
 
 </details>
 
@@ -1025,7 +1025,7 @@ An account key in the app, a public container "only for a test", and a link that
 
 A rule that nobody can change or delete a file for a set time, not even an administrator. People call it WORM: write once, read many. A time-based rule fits invoices that must be kept for years. A legal hold has no end date and stays until somebody removes it. A locked time rule can be made longer, but not shorter. So I test with an unlocked rule first.
 
-*Also asked as: "What is WORM storage?"*
+*Also asked as: "What is WORM storage?" · "What is immutable Blob Storage?"*
 
 </details>
 
@@ -1131,6 +1131,7 @@ Where do they live, if the server can disappear? How do they get there, if they'
 ## What next?
 
 - Practise pairs of services in [the duels](#why-cheatsheet).
+- Short follow-ups such as "Why this design?" have [their own page](#why-half).
 - Say whole designs aloud with [Design questions](#why-architecture).
 - Go through money, duplicates and slow totals in [the money dashboard](#why-scenarios).
 - Missed several in one group? Read "Why this one, and not that one" in that chapter.

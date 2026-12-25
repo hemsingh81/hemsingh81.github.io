@@ -573,6 +573,8 @@ Seven points. Is a model needed at all? Which data may leave which region? Who m
 
 How many tokens at the peak? And what does the user see when the model is down? If nobody can answer the fourth question, I start with an assistant for our own staff.
 
+*Also asked as: "What should we consider?"*
+
 </details>
 
 ### Chunks, vectors and search
@@ -732,6 +734,8 @@ For a financial chatbot I choose 0 or a value near it, if the model has this set
 The model must never see that text for this user. A line in the prompt such as "don't talk about salaries" isn't enough, because clever words can get around it.
 
 So the rights are checked in the search. Each chunk carries the groups that may read it. The app takes the groups of the user from the token, not from the question, and the search returns only allowed chunks. If nothing is allowed, the bot says that it found nothing for this user. I test this with two users who have different rights, after each release.
+
+*Also asked as: "What is the salary of our Chief Financial Officer?" · "What does the CFO earn?"*
 
 </details>
 

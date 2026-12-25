@@ -3,7 +3,7 @@
    each one), and for some chapters answers that were written by hand (explain/ask/<chapter>.json). ask-find.js looks for the same words, then a
    small open model reads the best ones (ask-worker.js). Until that is loaded, or without a connection, the words alone decide */
 import { V, store } from "lab/core";
-import { makeBook, words, bare, pointsBack, pieces, told, hits } from "lab/ask-find";
+import { makeBook, words, bare, heart, tidy, same, pointsBack, pieces, told, hits } from "lab/ask-find";
 import { make, sentences } from "lab/ask-make";
 import { makeSounds } from "lab/ask-sound";
 
@@ -80,11 +80,13 @@ const strange = (s, q) => { const b = new Set(tokens(q)); return words(s).some((
 const tokens = (x) => x.toLowerCase().replace(/['’]/g, "").match(/[a-z0-9]+/g) || [];
 const smallTalk = (s, list) => { const a = tokens(s); return list.find((e) => e.q.some((q) => { const b = tokens(q); return 2 * a.filter((w) => b.includes(w)).length / (a.length + b.length) >= (strange(s, q) ? 0.85 : 0.8); })); };
 const HANDY = 0.15;                                    // an answer written for the question is better than a piece of the text
-const line = (e) => `${e.also ? e.q.join(" ") : `${nameOf(e)}.`} ${e.a}`;
+// One answer may stand for several ways to ask: the one with the most words in common is read with it
+const wording = (e, s) => { if (!e.also) return `${nameOf(e)}.`; const w = new Set(words(s)); return e.q.map((q) => { const l = new Set(words(q)); return [q, [...l].filter((x) => w.has(x)).length / (l.size + w.size || 1)]; }).sort((a, b) => b[1] - a[1])[0][0]; };
+const line = (e, s) => { const w = wording(e, s), n = nameOf(e); return `${w === n || w === `${n}.` ? w : `${n} ${w}`} ${e.a}`; };
 // "why do we need it" -> "dead-letter queue, why do we need it"
 const withTopic = (s) => { const t = fresh(); return t && !t.e.c && pointsBack(s) ? `${t.name}, ${s}` : s; };
 // The best of some answers for a question: [{ e, s }], the best first
-const judge = async (s, list) => { const fit = await read(list.map(() => s), list.map((x) => line(x.e))); return (fit ? list.map((x, k) => ({ e: x.e, s: scale(fit[k]) + (x.e.hand ? HANDY : 0) })) : list).sort((a, b) => b.s - a.s); };
+const judge = async (s, list) => { const fit = await read(list.map(() => s), list.map((x) => line(x.e, s))); return (fit ? list.map((x, k) => ({ e: x.e, s: Math.max(scale(fit[k]) + (x.e.hand ? HANDY : 0), x.e.k === "q" && x.e.q.some((q) => same(s, q)) ? 0.95 : 0) })) : list).sort((a, b) => b.s - a.s); };
 const level = (hit) => { const k = ready ? 0 : 1; return { ...hit, sure: hit.s >= SURE[k], maybe: hit.s >= MAYBE[k] }; };
 // The best answer of this chapter, how sure it is (s), and the second best (other). all = the sentence and other ways it may have been heard
 export const find = async (...all) => {
@@ -104,9 +106,16 @@ export const find = async (...all) => {
 };
 // The same in all other chapters: the site list names some, their books are read
 export const elsewhere = async (said, fits = () => true, most = 6) => {
-  wake(); const s = withTopic(bare(said)), old = s !== bare(said) ? fresh().e.a : "", ws = [...new Set(words(s))]; if (!ws.length) return null;
-  const near = await send({ ws, most: most + 1, url: new URL(`explain/ask/site.txt?v=${V}`, location.href.split("#")[0]).href }, 15000); if (!near) return null;
-  const l = (await Promise.all(near.filter((x) => x !== slug).slice(0, most).map(bookFor))).filter(Boolean).flatMap((b) => b.rank(s).slice(0, 9).filter((x) => x.e.a !== old && fits(x.e)).slice(0, 4)); if (!l.length) return null;
+  // The whole text first: the situation belongs to the question. Only when it finds nothing good, the question at its end alone
+  said = tidy(said); const hit = await seek(said, fits, most), core = heart(said); if (hit && hit.s >= 0.6 || core === said) return hit;
+  const alone = await seek(core, fits, most); return !hit || alone && alone.s > hit.s + 0.1 && (words(core).length > 1 || hit.s < 0.4) ? alone : hit;
+};
+// "What would you do?" has no word to look for: these pages know what is asked with it
+const HALF = ["why-half", "why-short"];
+const seek = async (said, fits, most) => {
+  wake(); const s = withTopic(bare(said)), old = s !== bare(said) ? fresh().e.a : "", ws = [...new Set(words(s))], half = ws.length < 3 ? HALF : [];
+  const near = !ws.length ? half : await send({ ws, most: most + 1, url: new URL(`explain/ask/site.txt?v=${V}`, location.href.split("#")[0]).href }, 15000); if (!near) return null;
+  const l = (await Promise.all([...new Set([...near.filter((x) => x !== slug).slice(0, most), ...half])].map(bookFor))).filter(Boolean).flatMap((b) => b.rank(s).slice(0, 9).filter((x) => x.e.a !== old && fits(x.e) && (ws.length || x.s === 1)).slice(0, 4)); if (!l.length) return null;
   const [best, next] = await judge(s, l); const hit = level({ e: best.e, part: "a", s: best.s, far: true, other: next && next.s > best.s - 0.15 ? { e: next.e, part: "a", far: true } : null }); return { ...hit, maybe: hit.s >= 0.43 };
 };
 // Heard in more than one way: the first one that gives a sure answer

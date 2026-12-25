@@ -823,6 +823,7 @@ export const TRACKS = [
       { group: "6 · Practise", title: "Ch 19 · Design questions", desc: "Millions of users, spikes, monolith or microservices, payment without an order, and an old .NET app.", status: "done", md: "why-architecture" },
       { group: "6 · Practise", title: "Ch 20 · The money dashboard: 27 situations", desc: "Slow totals, duplicates, wrong order, lost updates and safe replay, with a weak and a strong answer.", status: "done", md: "why-scenarios" },
       { group: "6 · Practise", title: "Ch 21 · Short questions, straight answers", desc: "A hundred one-line questions, from 'who can access what?' to 'can GPT read our database?', each with a 30-second answer.", status: "done", md: "why-short" },
+      { group: "6 · Practise", title: "Ch 22 · Half a question, a whole answer", desc: "'Why this design?', 'What would you do?', 'What about files?': what the short follow-ups really want.", status: "done", md: "why-half" },
       { group: "6 · Practise", title: "The screen album", desc: "All service screens in one place. Cover the names and test your memory.", status: "done", md: "why-screens" },
     ],
   },
@@ -954,7 +955,7 @@ export const SHELVES = [
 /* Reading paths: short, ordered routes across tracks. Each step is a note slug. */
 export const PATHS = [
   { id: "cloud-interview", icon: "target", title: "Cloud interview soon? Start here", blurb: "Why this service and not that one: the answer in five steps, the choices that are asked most, then design and practice.",
-    steps: ["why-story", "why-cheatsheet", "why-app-service", "why-functions", "why-container-apps", "why-messaging", "why-events", "why-sql", "why-cosmos", "why-redis", "why-apim", "why-network", "why-identity", "why-recovery", "why-aws", "why-architecture", "why-scenarios", "why-short", "why-screens"] },
+    steps: ["why-story", "why-cheatsheet", "why-app-service", "why-functions", "why-container-apps", "why-messaging", "why-events", "why-sql", "why-cosmos", "why-redis", "why-apim", "why-network", "why-identity", "why-recovery", "why-aws", "why-architecture", "why-scenarios", "why-short", "why-half", "why-screens"] },
   { id: "first-steps", icon: "arch", title: "New to architecture? Start here", blurb: "Eleven friendly chapters: every core pattern with an everyday analogy, then the numbers every engineer should know.",
     steps: ["arch-story", "arch-monolith-layered", "arch-microservices", "arch-event-driven", "arch-serverless", "arch-cqrs", "arch-gateway-bff", "arch-resilience", "arch-decision-matrix", "sd-story", "sd-numbers"] },
   { id: "dotnet", icon: "code", title: ".NET developer to cloud architect", blurb: "Modern .NET 10 on Azure, from async and EF Core to identity, AOT and pipelines, plus the tracing that proves it works.",

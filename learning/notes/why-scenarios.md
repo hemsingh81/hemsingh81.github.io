@@ -893,7 +893,7 @@ I look at rows read against rows returned. If the query reads a million rows to 
 
 Two reasons work together. The big customer has many more rows, and for each one SQL Server goes back to the table for the missing columns. And the plan was made for the first customer it saw. This is parameter sniffing. I return only the newest 50 rows, with an index that holds all needed columns. Then small and large customers cost the same. (Situation 3)
 
-*Also asked as: "Why does the same query perform differently for different customers?"*
+*Also asked as: "Why does the same query perform differently for different customers?" · "There is an index on the customer column, and still the query is slow for some customers. Why, and how do you fix it?"*
 
 </details>
 

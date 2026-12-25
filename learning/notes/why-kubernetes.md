@@ -443,6 +443,8 @@ A pod is one running copy. It can disappear at any time and comes back with anot
 
 Deployment for copies that are all the same, such as an API. StatefulSet if each copy needs a fixed name, a fixed order and its own disk, such as a search or database cluster. DaemonSet for one pod on each node, such as a log agent. When a new node joins, it gets this pod automatically.
 
+*Also asked as: "What is a Deployment in Kubernetes?" · "What is a Deployment?"*
+
 </details>
 
 **Would you run a production database such as PostgreSQL in Kubernetes?**

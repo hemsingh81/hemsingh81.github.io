@@ -560,6 +560,17 @@ The app has a user-assigned managed identity, and SQL knows it as a user with sm
 
 </details>
 
+**How do you secure Container Apps?**
+<details><summary>Answer</summary>
+
+From outside to inside. The environment is internal, so it has no public address, and Front Door with WAF stands in front. Only the APIs that must be reached get an external ingress. All others stay internal.
+
+Then the inside. Each app has its own managed identity with few rights, and real secrets are in Key Vault. SQL, Key Vault and the registry have private endpoints.
+
+Images come only from our own registry, and are scanned for known weaknesses. The user's token is still checked in the code, because a private network doesn't know who may see which order. The point to remember: internal or external is fixed when you create the environment.
+
+</details>
+
 **Where do secrets live?**
 <details><summary>Answer</summary>
 

@@ -10,6 +10,23 @@ const LEAD = /^(?:(?:hey|hi|hello|ok|okay|so|well|um|uh|actually|basically|sir|m
 const ROLE = /^(?:as an? (?:senior |lead |principal |cloud |azure |aws |software |solutions? )*(?:architect|engineer|developer|lead|consultant)\b,?|(?:suppose|imagine|what if|if) (?:the|an) interviewer asks(?: (?:me|you))?\b[,:]?)\s*/i;
 export const bare = (s) => { const t = (s.trim().replace(ROLE, "") || s).trim().replace(/[?!.]+$/, ""), b = t.replace(LEAD, "").trim(); return b.split(" ").length > 1 || !t.includes(" ") ? b : t; };
 
+// Signs of pasted lists: "Step 3 — How ...", "├── IAM → Who can access?"
+const OPEN = "What|How|Why|Which|Where|When|Who|Can|Does|Do|Is|Are|Has|Have|Should|Would";
+export const tidy = (s) => !/^\p{Lu}\p{Ll}+ (?:What|How|Why)\b|[│├└┬┴┼|↓•▪●⭐→“”=—\uE000-\uF8FF\uFFFD]|\p{L}[:)]?(?:What|How|Why|Which|Where|Has)\b/u.test(s) ? s : s
+  .replace(/[│├└┬┴┼─|↓•▪●⭐\uE000-\uF8FF\uFFFD]+/g, " . ").replace(new RegExp(`([a-z)])((?:${OPEN})\\b)`, "g"), "$1. $2").replace(new RegExp(`:(?=(?:${OPEN})\\b)`, "g"), ". ")
+  .replace(/\b(?:Step|Part|Phase) \d+\s*[—–:.-]\s*/g, "").replace(/\s*(?:→|=>|->|[—=]\s*(?=[“"]))\s*/g, ": ").replace(/[“”"]/g, " ").replace(/\s+/g, " ").replace(/^[\s.,;:]+/, "").replace(new RegExp(`^(?:[\\w/&-]+ ){1,3}(?=(?:${OPEN})\\b)`), "").trim() || s;
+// The question at the end of a long text: "We have 3 services ... How would you design it?"
+export const heart = (s) => {
+  const l = s.split(/[.!?]\s+|\s—\s/).map((x) => x.trim()).filter((x) => /\p{L}/u.test(x)); if (l.length < 2 && s.split(" ").length < 19) return s;
+  let q = l.pop(); while (l.length && words(q).length < 2 && q.split(" ").length < 40) q = `${l.pop()}. ${q}`;
+  // Spoken without a break: from the last "how", "what", "why" or "which" that has something behind it
+  if (q.split(" ").length > 18) { const at = [...q.matchAll(/\b(?:what|how|why|which)\b/gi)].map((m) => m.index).reverse().find((k) => words(q.slice(k)).length > 1); if (at) q = q.slice(at); }
+  return q;
+};
+// Nearly the same words as a question that was written down: then its answer is the right one. A new word ("SNS" for "SQS") makes it another question
+const tokens = (x) => x.toLowerCase().replace(/['’]/g, "").match(/[a-z0-9]+/g) || [];
+export const same = (s, q) => { const a = tokens(s), b = tokens(q), w = new Set(words(q)); return a.length > 2 && b.length > 2 && words(s).every((x) => w.has(x)) && 2 * a.filter((x) => b.includes(x)).length / (a.length + b.length) >= 0.9; };
+
 // A short question that points back: "why is that", "who uses it", "and retry"
 const BACK = /\b(?:it|its|that|this|he|she|they|them|him|her|his|their|those|these)\b/i;
 export const pointsBack = (s) => { const n = s.trim().split(/\s+/).length; return n < 10 && BACK.test(s) || n < 6 && /^(?:and|but|or|what about|how about)\b/i.test(s.trim()) || n < 5 && !words(s).length; };
@@ -54,6 +71,6 @@ export const makeBook = (list) => {
       const s = out.join(" "); return s === ws.join(" ") ? null : s;
     },
     // The best answers by their words alone: [{ e, s: 0 to 1 }]
-    rank(text) { const ws = [...new Set(words(text))]; return list.map((e, k) => ({ e, s: lex(ws, k) })).sort((a, b) => b.s - a.s); },
+    rank(text) { const ws = [...new Set(words(text))]; return list.map((e, k) => ({ e, s: e.k === "q" && e.q.some((q) => same(text, q)) ? 1 : lex(ws, k) })).sort((a, b) => b.s - a.s); },
   };
 };

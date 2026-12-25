@@ -489,6 +489,17 @@ It reads one item by id and partition key, with `ReadItemAsync`. No query engine
 
 </details>
 
+**Can Cosmos DB do transactions?**
+<details><summary>Answer</summary>
+
+Yes, but only inside one partition key value. A transactional batch writes up to 100 operations, all or nothing, for example an order and its lines with the same order ID. A stored procedure has the same border.
+
+Over two partition keys there's no common transaction. Then I choose the key so that things which change together lie together. If that isn't possible, I use small steps with a correction for each one, a saga. If nearly every write needs several things at once, Azure SQL is the better choice.
+
+*Also asked as: "Does Cosmos DB support transactions?"*
+
+</details>
+
 **What's more expensive, a read or a write?**
 
 <details><summary>Answer</summary>
