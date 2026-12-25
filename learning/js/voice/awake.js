@@ -44,7 +44,9 @@ const makeUp = (h) => {
   if (/^q?\d+\s*[·.:]/i.test(title)) return { kind: "say", q: one("Now you're in the interview. What do you answer, in one or two sentences?", "Say your own answer to this question, in one or two sentences.", "How would you begin your answer in an interview?"), a };
   return { kind: "say", q: `In your own words: ${title.replace(/^[\d.]+\s*/, "").replace(/[?.:]+$/, "")}. What is the main point?`, a };
 };
-// A question stands only where something has ended: a topic (the next heading comes), or a drawing, a table or a list in the middle of a long topic
+// A question stands only where something has ended: a topic (the next heading comes), or a drawing, a table or a list in the middle of a long topic.
+// Very long stretches have more places, after a finished point, screen or piece of code: "say:<the last eight words before the question>"
+const tail = (items, k) => { let w = []; for (let j = k; j >= 0 && w.length < 8; j--) if (!items[j].kw) w = [...flat(items[j].say).split(" "), ...w]; return "say:" + w.slice(-8).join(" "); };
 const place = (items, d) => {
   items.forEach((it, k) => {
     const h = it.past, w = h ? d && d[h.topic] : it.blk && d && d[it.blk], next = h ? it : items[k + 1]; if (!h && !w) return;
@@ -52,8 +54,15 @@ const place = (items, d) => {
     if (!next || (h && !k) || !c.a || next.el.matches(".st-card")) return;                 // the lesson has its own question at the end
     items[h ? k - 1 : k].chk = { ...c, ...hints(c) }; next.brk = true;
   });
+  if (d && Object.keys(d).some((k) => k.startsWith("say:"))) items.forEach((it, k) => {
+    const w = !it.kw && d[tail(items, k)]; if (!w) return;
+    while (items[k + 1] && items[k + 1].kw) k++;                       // a word that is explained belongs to the point before it
+    const next = items[k + 1]; if (!next || next.past || items[k].chk || next.el.matches(".st-card")) return;
+    const c = { kind: w[0] === "w" ? "say" : "yn", yes: w[0] === "y", q: w[1], a: w[2] }; items[k].chk = { ...c, ...hints(c) }; next.brk = true;
+  });
   return items;
 };
+shared.tailOf = tail;
 shared.mark = (items) => {
   if (!on()) return items;
   load();                                                             // the setting was on already when the page opened
