@@ -27,7 +27,9 @@ export const kindOf = (label) => {
   return best && best.k;
 };
 const SYSTEM = (kinds) => { const n = kinds.length, known = kinds.filter((k) => k && k !== "choice"); return n >= 3 && n <= 13 && known.length / n >= 0.55 && kinds.filter((k) => k === "choice").length <= 1 && new Set(known).size >= 2; };
-const flowOf = (text, dashed, bad) => (bad || /\b(fail\w*|error|refus\w*|reject\w*|denied|timeout|times? out|[45]\d\d|lost|drops?|crash\w*|too late|blocked)\b/i.test(text) ? "err" : /\b(event|publish\w*|messages?|enqueue\w*|notif\w*|emit\w*|subscribe\w*|stream\w*|\w+(Placed|Created|Paid|Changed|Updated))\b/i.test(text) ? "evt" : /\b(file|pdf|image|blob|upload\w*|download\w*|backup|document)\b/i.test(text) ? "file" : dashed || /^\W*(200|201|202|204|ok|response|result|rows?|answer|returns?|reply|ack)\b/i.test(text) ? "res" : "req");
+// An answer like 429 or 503, not an amount ("reads 500.00") or a count ("up to 500 rows")
+const CODE = /(?<![\d.,$£€#-]|\b(?:to|of|from|by|about|every|top|take|first|limit|=|:) ?)\b(?:40[0-9]|41[0-3]|42[2-9]|50[0-4])\b(?![.,:-]?\d|\s?(?:%|[a-z]+s\b(?<!\btimes|\bfails|\berrors|\bresponses)|ms|rps|tps|gb|mb|kb|ru|k\b))/i;
+const flowOf = (text, dashed, bad) => (bad || CODE.test(text) || /\b(fail\w*|error|refus\w*|reject\w*|denied|timeout|times? out|lost|drops?|crash\w*|too late|blocked)\b/i.test(text) ? "err" : /\b(event|publish\w*|messages?|enqueue\w*|notif\w*|emit\w*|subscribe\w*|stream\w*|\w+(Placed|Created|Paid|Changed|Updated))\b/i.test(text) ? "evt" : /\b(file|pdf|image|blob|upload\w*|download\w*|backup|document)\b/i.test(text) ? "file" : dashed || /^\W*(200|201|202|204|ok|response|result|rows?|answer|returns?|reply|ack)\b/i.test(text) ? "res" : "req");
 const short = (t, n = 34) => { const s = t.replace(/\s+/g, " ").trim(); return s.length <= n ? s : s.slice(0, s.lastIndexOf(" ", n) > n / 2 ? s.lastIndexOf(" ", n) : n).replace(/[,;:(]$/, "") + "…"; };
 const sizeOf = (kind) => (kind === "crowd" ? { n: 4 } : null);
 const name = (label) => { const l = label.split("\n").map((x) => x.trim()).filter(Boolean); return [l[0] || "", l.slice(1).join(" ")]; };

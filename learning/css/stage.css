@@ -44,5 +44,6 @@ button:hover:not(:disabled) { background: var(--panel-2); color: var(--strong); 
 
 /* Pictures made from a drawing: long names on more lines, official Azure icons beside the names */
 .auto > .lab { background: radial-gradient(closest-side, color-mix(in srgb, var(--fade) 78%, transparent) 60%, transparent); padding: 1px 6px; white-space: normal; width: max-content; max-width: 11.5em; text-wrap: balance; } .auto > .lab i { max-width: 14em; }
+.auto > .lab.far { opacity: .38; background: none; }
 .lab img { display: block; width: 26px; height: 26px; margin: 0 auto 1px; } .small .lab img { width: 20px; height: 20px; }
 .lab.now b { color: var(--on); background: var(--pri); border-radius: 7px; padding: 1px 7px; text-shadow: none; }

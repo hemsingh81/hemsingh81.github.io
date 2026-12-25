@@ -1802,5 +1802,1078 @@
   "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/azure-monitor/media/visualizations/dashboard.png",
   "licence": "CC BY 4.0",
   "by": "Microsoft"
+ },
+ {
+  "id": "postgres-high-availability",
+  "service": "PostgreSQL",
+  "cloud": "Azure",
+  "w": 1339,
+  "h": 521,
+  "shows": "High availability page of a flexible server, with mode and standby zone.",
+  "look": [
+   "Enable high availability = adds a standby server that takes over on failure",
+   "Zone redundant = standby sits in another zone and survives zone loss",
+   "Standby availability zone = the zone where you place the standby copy"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/postgresql/flexible-server/media/how-to-manage-high-availability-portal/enable-zone-redundant-high-availability-blade.png",
+  "page": "https://learn.microsoft.com/azure/postgresql/flexible-server/how-to-manage-high-availability-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "postgres-server-parameters",
+  "service": "PostgreSQL",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 847,
+  "shows": "Server parameters page filtered to the built-in PgBouncer settings.",
+  "look": [
+   "pgbouncer.enabled = turns on the built-in connection pooler",
+   "pgbouncer.default_pool_size = server connections allowed per user and database pair",
+   "pgbouncer.pool_mode = decides when a server connection can be used again"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/postgresql/flexible-server/media/how-to-configure-server-parameters-in-portal/5-search.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "postgres-query-performance",
+  "service": "PostgreSQL",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 732,
+  "shows": "Query Performance Insight chart of the slowest queries over time.",
+  "look": [
+   "Long Running Queries = finds the slow statements you should tune first",
+   "Wait Statistics = shows what queries were waiting for",
+   "Query Store = the saved history that feeds this chart"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/postgresql/flexible-server/media/concepts-query-performance-insight/1-long-running-queries.png",
+  "page": "https://learn.microsoft.com/azure/postgresql/flexible-server/concepts-query-performance-insight",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "pim-role-settings",
+  "service": "Privileged Identity Management",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 665,
+  "shows": "Role settings page with the rules for activating an admin role.",
+  "look": [
+   "Activation maximum duration (hours) = the role switches off after this time",
+   "Require approval to activate = another person must say yes first",
+   "Require justification on activation = the user must write a reason"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ec570bae235c2fe5eda8fac9b0f4be4281235a1f/articles/active-directory/privileged-identity-management/media/pim-how-to-change-default-settings/role-settings-edit.png",
+  "page": "https://learn.microsoft.com/azure/active-directory/privileged-identity-management/pim-how-to-change-default-settings",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "pim-activate-role",
+  "service": "Privileged Identity Management",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 837,
+  "shows": "My roles page with the panel that activates an eligible role.",
+  "look": [
+   "Eligible assignments = roles you may turn on, not active yet",
+   "Duration (hours) = how long you keep the role",
+   "Reason = text saved for the audit record"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ec570bae235c2fe5eda8fac9b0f4be4281235a1f/articles/active-directory/privileged-identity-management/media/pim-how-to-activate-role/activate-page.png",
+  "page": "https://learn.microsoft.com/azure/active-directory/privileged-identity-management/pim-how-to-activate-role",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "conditional-access-grant",
+  "service": "Conditional Access",
+  "cloud": "Azure",
+  "w": 1292,
+  "h": 1084,
+  "shows": "Policy form with the Grant panel that asks for phishing-resistant sign-in.",
+  "look": [
+   "Require authentication strength = only strong methods pass, such as phishing-resistant MFA",
+   "Block access = stops the sign-in completely",
+   "Enable policy: Report-only = records the result without blocking anyone"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ec570bae235c2fe5eda8fac9b0f4be4281235a1f/articles/active-directory/conditional-access/media/concept-conditional-access-grant/conditional-access-grant.png",
+  "page": "https://learn.microsoft.com/azure/active-directory/conditional-access/concept-conditional-access-grant",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "conditional-access-session",
+  "service": "Conditional Access",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 1218,
+  "shows": "New policy form with the Session panel for sign-in frequency.",
+  "look": [
+   "Sign-in frequency = how often the user must sign in again",
+   "Persistent browser session = controls whether the browser keeps you signed in",
+   "Report-only = test the policy safely before you turn it on"
+  ],
+  "year": "2019",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ec570bae235c2fe5eda8fac9b0f4be4281235a1f/articles/active-directory/conditional-access/media/howto-conditional-access-session-lifetime/conditional-access-policy-session-sign-in-frequency.png",
+  "page": "https://learn.microsoft.com/azure/active-directory/conditional-access/howto-conditional-access-session-lifetime",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "ai-foundry-content-filter",
+  "service": "Azure AI Foundry",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 794,
+  "shows": "Content filter step with a severity slider for each harm category.",
+  "look": [
+   "Threshold = from which severity level the content is blocked",
+   "Annotate and block = marks the harmful text and stops it",
+   "Prompt shields for jailbreak attacks = catches prompts that try to break rules"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/c637014a0f4bac6965c1b5df18c23a4828f90c93/articles/ai-studio/media/content-safety/content-filter/configure-threshold.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "policy-parameters",
+  "service": "Azure Policy",
+  "cloud": "Azure",
+  "w": 830,
+  "h": 475,
+  "shows": "Parameters step of a policy assignment, with each rule set to Deny.",
+  "look": [
+   "Deny = stops a resource that breaks the rule from being created",
+   "Parameters = values you choose when you assign the policy",
+   "Remediation = the tab for fixing resources that already exist"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/governance/policy/media/assign-azure-baseline-security/policy-parameters.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "policy-compliance",
+  "service": "Azure Policy",
+  "cloud": "Azure",
+  "w": 1381,
+  "h": 602,
+  "shows": "Compliance page of an initiative with the share of compliant resources.",
+  "look": [
+   "Overall resource compliance = percent of resources that follow the rules",
+   "Non-compliant resources = the items you still need to fix",
+   "Events = shows who was denied in the last days"
+  ],
+  "year": "2019",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/governance/policy/media/create-and-manage/compliance-overview.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "app-configuration-key-value",
+  "service": "App Configuration",
+  "cloud": "Azure",
+  "w": 634,
+  "h": 574,
+  "shows": "Form that creates one key and value in the configuration store.",
+  "look": [
+   "Key = the setting name, a colon makes a hierarchy",
+   "Label = lets one key hold another value per environment",
+   "Content type = tells the app how to read the value"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/azure-app-configuration/media/azure-app-configuration-create/azure-portal-create-key-value.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "app-configuration-feature-flag",
+  "service": "App Configuration",
+  "cloud": "Azure",
+  "w": 775,
+  "h": 877,
+  "shows": "Editor of a feature flag with a targeting filter.",
+  "look": [
+   "Enable feature flag = turns a feature on without a new deployment",
+   "Use feature filter = the flag is on only when a rule matches",
+   "Microsoft.Targeting = gives the feature to chosen users, groups or percent"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/azure-app-configuration/media/feature-filters/feature-flag-edit-apply-targeting-filter.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "budget-alerts",
+  "service": "Cost Management",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 804,
+  "shows": "Budget step where you set alert levels and who gets email.",
+  "look": [
+   "Actual = alert when money already spent passes this percent",
+   "Forecasted = alert early when spend is expected to pass it",
+   "Alert recipients (email) = people who get the warning, spending is not stopped"
+  ],
+  "year": "2021",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/cost-management-billing/costs/media/tutorial-acm-create-budgets/budget-set-alert.png",
+  "page": "https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "cost-analysis",
+  "service": "Cost Management",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 815,
+  "shows": "Cost analysis view that lists cost for each resource.",
+  "look": [
+   "Actual cost = money used in the chosen month",
+   "Group by = change the view, for example by resource",
+   "Tags = show which team or environment owns a cost"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/cost-management-billing/costs/media/cost-analysis-built-in-views/cost-by-resource.png",
+  "page": "https://learn.microsoft.com/azure/cost-management-billing/costs/cost-analysis-built-in-views",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "autoscale-setting",
+  "service": "Autoscale",
+  "cloud": "Azure",
+  "w": 1114,
+  "h": 1122,
+  "shows": "Custom autoscale setting of a scale set with its instance limits.",
+  "look": [
+   "Custom autoscale = adds or removes instances by rules or schedule",
+   "Scale based on a metric = rules watch a number such as CPU",
+   "Instance limits = minimum, maximum and default number of instances"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/azure-monitor/autoscale/media/autoscale-get-started/custom-scale.png",
+  "page": "https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-get-started",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "autoscale-scale-rule",
+  "service": "Autoscale",
+  "cloud": "Azure",
+  "w": 575,
+  "h": 1073,
+  "shows": "Scale rule that removes one instance when CPU is low.",
+  "look": [
+   "Metric name = the number the rule watches, here Percentage CPU",
+   "Metric threshold to trigger scale action = the value that starts scaling",
+   "Cool down (minutes) = waiting time before the next scale action"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/azure-monitor/autoscale/media/autoscale-get-started/scale-rule.png",
+  "page": "https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-get-started",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "content-safety-thresholds",
+  "service": "Content Safety",
+  "cloud": "Azure",
+  "w": 624,
+  "h": 446,
+  "shows": "Studio screen that shows which severity levels are accepted or blocked.",
+  "look": [
+   "Violence, Hate, Sexuality, Self-harm = the four harm categories",
+   "Safe, Low, Medium, High = severity levels of a text or picture",
+   "Accept = this level passes, a minus sign means blocked"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ea545e21b9785e7ba4b5b1e5fae29cdc5aee09e6/articles/ai-services/content-safety/media/thresholds.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "expressroute-create",
+  "service": "ExpressRoute",
+  "cloud": "Azure",
+  "w": 1116,
+  "h": 2549,
+  "shows": "Form that creates an ExpressRoute circuit with resiliency and billing choices.",
+  "look": [
+   "Resiliency = maximum uses two locations, so one site can fail",
+   "Bandwidth = speed of the private line",
+   "Billing model = metered pays outgoing data, unlimited pays a flat fee"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/expressroute/media/expressroute-howto-circuit-portal-resource-manager/new-configuration.png",
+  "page": "https://learn.microsoft.com/azure/expressroute/expressroute-howto-circuit-portal-resource-manager",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "durable-task-scheduler",
+  "service": "Durable Functions",
+  "cloud": "Azure",
+  "w": 1387,
+  "h": 590,
+  "shows": "Overview of a Durable Task Scheduler with its task hubs.",
+  "look": [
+   "Task hubs = separate stores for the state of your orchestrations",
+   "Capacity Units = how much work the scheduler can handle",
+   "Endpoint = address your function app uses to connect"
+  ],
+  "year": "2025",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ddafda24b66282f3b096d41e8f6fc92cc05b012d/articles/azure-functions/durable/durable-task-scheduler/media/create-durable-task-scheduler/durable-task-scheduler-overview-portal.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "defender-secure-score",
+  "service": "Defender for Cloud",
+  "cloud": "Azure",
+  "w": 1373,
+  "h": 767,
+  "shows": "Security posture card with the secure score for three clouds.",
+  "look": [
+   "Secure score = higher number means fewer open security problems",
+   "Unassigned recommendation = fixes that nobody owns yet",
+   "Azure, AWS, GCP = one view over several clouds"
+  ],
+  "year": "2021",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/22e0ade52c247e5d306a78dc9e392d901eb9c198/articles/defender-for-cloud/media/secure-score-security-controls/single-secure-score-via-ui.png",
+  "page": "https://learn.microsoft.com/azure/defender-for-cloud/secure-score-security-controls",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "defender-plans",
+  "service": "Defender for Cloud",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 703,
+  "shows": "Defender plans page that switches protection on for each resource type.",
+  "look": [
+   "Status On/Off = turns paid protection on for that resource type",
+   "Monitoring coverage = shows if something is only partly protected",
+   "Pricing = what each plan counts, such as servers or transactions"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/22e0ade52c247e5d306a78dc9e392d901eb9c198/articles/defender-for-cloud/media/ai-onboarding/enable-ai-workloads-plan.png",
+  "page": "https://learn.microsoft.com/azure/defender-for-cloud/ai-onboarding",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "nat-gateway-create",
+  "service": "NAT Gateway",
+  "cloud": "Azure",
+  "w": 585,
+  "h": 800,
+  "shows": "Panel that creates a NAT gateway and gives it a public address.",
+  "look": [
+   "Public IPv4 addresses = the fixed address the internet sees for outgoing calls",
+   "Public IPv4 prefix = a block of addresses, gives more outgoing ports",
+   "StandardV2 = this gateway type is zone redundant by default"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/nat-gateway/media/tutorial-hub-spoke-nat-firewall/create-nat-gateway.png",
+  "page": "https://learn.microsoft.com/azure/nat-gateway/tutorial-hub-spoke-nat-firewall",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "chaos-experiment",
+  "service": "Chaos Studio",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 896,
+  "shows": "Experiment designer with one step that shuts down a virtual machine.",
+  "look": [
+   "Fault = the failure you cause on purpose, here VM Shutdown",
+   "Target resources = the only things the fault can touch",
+   "Step and Branch = steps run in order, branches run together"
+  ],
+  "year": "2021",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/chaos-studio/images/quickstart-add-target.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "sentinel-analytics-rule",
+  "service": "Microsoft Sentinel",
+  "cloud": "Azure",
+  "w": 1230,
+  "h": 844,
+  "shows": "Wizard step that writes the query of a scheduled detection rule.",
+  "look": [
+   "Rule query = the log search that finds suspicious events",
+   "Run query every = how often the rule checks",
+   "Lookup data from the last = how far back each check reads"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/aad9a353dbbb164ea86b8c072c2eeec0902958a4/articles/sentinel/media/create-analytics-rules/set-rule-logic.png",
+  "page": "https://learn.microsoft.com/azure/sentinel/create-analytics-rules",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "resource-graph-explorer",
+  "service": "Resource Graph Explorer",
+  "cloud": "Azure",
+  "w": 999,
+  "h": 400,
+  "shows": "Query window that lists resources with a short query.",
+  "look": [
+   "Run query = searches your resources in the chosen scope",
+   "Directory = the scope, here the whole directory",
+   "Download as CSV = saves the result for a report"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/governance/resource-graph/media/first-query-portal/run-query.png",
+  "page": "https://learn.microsoft.com/azure/governance/resource-graph/first-query-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "devops-release-pipeline",
+  "service": "Azure DevOps Pipelines",
+  "cloud": "Azure",
+  "w": 700,
+  "h": 482,
+  "shows": "Release pipeline with a build artifact and one deployment stage.",
+  "look": [
+   "Artifacts = the built package that will be deployed",
+   "Stages = environments such as dev, each with its own tasks",
+   "Variables = values the pipeline tasks can use"
+  ],
+  "year": "2019",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/1c4077edb96e877cf01c238c0756bfdb2c0d6e81/articles/devops-project/_img/azure-devops-project-github/pipelinepage.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "data-factory-schedule-trigger",
+  "service": "Data Factory",
+  "cloud": "Azure",
+  "w": 620,
+  "h": 729,
+  "shows": "Panel that creates a schedule trigger for a pipeline.",
+  "look": [
+   "Type: Schedule = starts the pipeline by clock time",
+   "Recurrence = how often the pipeline runs",
+   "Activated = a trigger that is not activated never runs"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/data-factory/media/how-to-create-schedule-trigger/trigger-settings-01.png",
+  "page": "https://learn.microsoft.com/azure/data-factory/how-to-create-schedule-trigger",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "data-factory-pipeline-runs",
+  "service": "Data Factory",
+  "cloud": "Azure",
+  "w": 1376,
+  "h": 348,
+  "shows": "Monitor page that lists pipeline runs with trigger and status.",
+  "look": [
+   "Pipeline runs = history of each start, with duration",
+   "Triggered by = which trigger started the run",
+   "Status = shows Succeeded, so you can spot failed runs"
+  ],
+  "year": "2018",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/data-factory/media/how-to-create-schedule-trigger/monitor-triggered-runs.png",
+  "page": "https://learn.microsoft.com/azure/data-factory/how-to-create-schedule-trigger",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "private-dns-records",
+  "service": "Private DNS zone",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 927,
+  "shows": "Record sets of a private DNS zone with addresses.",
+  "look": [
+   "A = maps a name to a private IP address",
+   "CNAME = makes one name point to another name",
+   "TTL = how long clients keep the answer in cache"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/dns/media/private-dns-import-export-portal/recordsets.png",
+  "page": "https://learn.microsoft.com/azure/dns/private-dns-import-export-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "private-dns-network-links",
+  "service": "Private DNS zone",
+  "cloud": "Azure",
+  "w": 1238,
+  "h": 776,
+  "shows": "Resource Graph result that lists virtual network links of private zones.",
+  "look": [
+   "virtualnetworklinks = a network can use the zone only when linked",
+   "registrationEnabled = true means virtual machines add their names automatically",
+   "Run query = one search checks all links at once"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/dns/media/private-dns-arg/virtual-network-links.png",
+  "page": "https://learn.microsoft.com/azure/dns/private-dns-arg",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "sql-query-performance",
+  "service": "Query Performance Insight",
+  "cloud": "Azure",
+  "w": 1177,
+  "h": 953,
+  "shows": "Azure SQL view of the queries that use the most resources.",
+  "look": [
+   "TOP 5 queries by = rank by CPU, data IO or log IO",
+   "Long running queries = tab for slow queries, not only costly ones",
+   "Executions count = how many times each query ran"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/c9d94b3df0f547122ad140ce8567202e6cbf7e44/articles/azure-sql/database/media/query-performance-insight-use/top-queries.png",
+  "page": "https://learn.microsoft.com/azure/azure-sql/database/query-performance-insight-use",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "load-testing-criteria",
+  "service": "Azure Load Testing",
+  "cloud": "Azure",
+  "w": 747,
+  "h": 442,
+  "shows": "Test criteria tab with limits that make a load test fail.",
+  "look": [
+   "Metric = what is measured, such as Latency or Response time",
+   "Threshold = the limit that the result must stay under",
+   "Test criteria = one true failure condition fails the whole test"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/11dd891e829f3294132b0c5be57cc4823ce14ab4/articles/load-testing/media/concept-load-test-app-service/load-test-configure-test-criteria.png",
+  "page": "https://learn.microsoft.com/azure/load-testing/concept-load-test-app-service",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "vnet-private-subnet",
+  "service": "Virtual Network",
+  "cloud": "Azure",
+  "w": 822,
+  "h": 144,
+  "shows": "Subnet setting that turns off default outbound internet access.",
+  "look": [
+   "Private subnet = machines get no hidden path to the internet",
+   "Enable private subnet = you must add your own outbound method",
+   "NAT gateway = the recommended way to give outbound access"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/virtual-network/ip-services/media/default-outbound-access/private-subnet-portal.png",
+  "page": "https://learn.microsoft.com/azure/virtual-network/ip-services/default-outbound-access",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "signalr-service-mode",
+  "service": "SignalR Service",
+  "cloud": "Azure",
+  "w": 811,
+  "h": 434,
+  "shows": "Settings page where you choose the service mode.",
+  "look": [
+   "Default = your own hub servers handle the messages",
+   "Serverless = no hub server, functions react to events",
+   "Classic = older mixed mode, avoid it for new apps"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/azure-signalr/media/concept-service-mode/update.png",
+  "page": "https://learn.microsoft.com/azure/azure-signalr/concept-service-mode",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "signalr-pricing-tier",
+  "service": "SignalR Service",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 729,
+  "shows": "Panel that compares Free, Standard and Premium tiers.",
+  "look": [
+   "Connections = how many clients each unit can hold",
+   "SLA = Premium promises higher uptime than Standard",
+   "Autoscale = only Premium adds units automatically"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/azure-signalr/media/signalr-howto-scale/signalr-howto-scale-up.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "traffic-manager-endpoint",
+  "service": "Traffic Manager",
+  "cloud": "Azure",
+  "w": 600,
+  "h": 550,
+  "shows": "Panel that adds an App Service endpoint with a priority.",
+  "look": [
+   "Priority = the lowest number gets the traffic first",
+   "Target resource = the app this endpoint sends users to",
+   "Add as disabled = endpoint is saved but gets no traffic"
+  ],
+  "year": "2018",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/traffic-manager/media/quickstart-create-traffic-manager-profile/add-traffic-manager-endpoint.png",
+  "page": "https://learn.microsoft.com/azure/traffic-manager/quickstart-create-traffic-manager-profile",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "synapse-sql-pools",
+  "service": "Synapse",
+  "cloud": "Azure",
+  "w": 975,
+  "h": 433,
+  "shows": "Synapse Studio page that lists SQL pools.",
+  "look": [
+   "Built-in = serverless pool, you pay for data read",
+   "New = creates a dedicated pool with reserved compute",
+   "Apache Spark pools = separate compute for notebooks and Spark jobs"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/synapse-analytics/media/connect-synapse-link-sql-database/studio-new-sql-pool.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "ddos-protection-status",
+  "service": "DDoS Protection",
+  "cloud": "Azure",
+  "w": 1140,
+  "h": 585,
+  "shows": "Public IP address page that shows its DDoS protection state.",
+  "look": [
+   "Protection status = Unprotected means no paid DDoS plan here",
+   "Protection type = only the basic network level protection applies",
+   "Associated to = the load balancer that uses this address"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/ddos-protection/media/manage-ddos-ip-protection-portal/ddos-protection-view-status.png",
+  "page": "https://learn.microsoft.com/azure/ddos-protection/manage-ddos-ip-protection-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "vm-availability-zone",
+  "service": "Virtual Machine",
+  "cloud": "Azure",
+  "w": 975,
+  "h": 280,
+  "shows": "Create form where you choose how the machine is placed in zones.",
+  "look": [
+   "Availability zone = puts the machine in a separate data centre zone",
+   "Self-selected zone = you choose the zones, one VM per zone",
+   "Azure-selected zone = Azure picks the best zone for you"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/3d15bc883fc7a0b9b1d8c431efb8855d5fb54ae1/articles/virtual-machines/media/create-portal-availability-zone/zone-any-portal.png",
+  "page": "https://learn.microsoft.com/azure/virtual-machines/create-portal-availability-zone",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "vm-spot-sizes",
+  "service": "Virtual Machine",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 906,
+  "shows": "List of Spot sizes with price, savings and eviction rate.",
+  "look": [
+   "SKU = the size name, with its vCPUs and RAM",
+   "Savings = how much cheaper Spot is than normal price",
+   "Eviction rate = chance Azure takes the machine back"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/3d15bc883fc7a0b9b1d8c431efb8855d5fb54ae1/articles/virtual-machine-scale-sets/media/spot-vm-size-recommendation/size-recommendations-tab.png",
+  "page": "https://learn.microsoft.com/azure/virtual-machine-scale-sets/spot-vm-size-recommendation",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "scale-set-upgrade-policy",
+  "service": "Virtual Machine Scale Sets",
+  "cloud": "Azure",
+  "w": 876,
+  "h": 569,
+  "shows": "Management tab that sets how instances get updates.",
+  "look": [
+   "Upgrade mode = Rolling updates instances in small batches",
+   "Max unhealthy instance % = the upgrade stops when too many fail",
+   "Maxsurge = adds new instances first, so there is no downtime"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/3d15bc883fc7a0b9b1d8c431efb8855d5fb54ae1/articles/virtual-machine-scale-sets/media/maxsurge/maxsurge-1.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "grafana-data-source",
+  "service": "Managed Grafana",
+  "cloud": "Azure",
+  "w": 1185,
+  "h": 402,
+  "shows": "Grafana page of a SQL Server data source.",
+  "look": [
+   "Data sources = where dashboards read their numbers from",
+   "Permissions = controls who may query this source",
+   "Explore data = try queries before you build a dashboard"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/managed-grafana/media/data-sources/add-data-source.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "bastion-configuration",
+  "service": "Bastion",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 988,
+  "shows": "Configuration page with the tier and optional features of Bastion.",
+  "look": [
+   "Standard = needed for extra features, you cannot go back to Basic",
+   "Shareable Link = lets a person connect without the Azure portal",
+   "Instance count = more instances allow more sessions at once"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/bastion/media/shareable-link/configuration-settings.png",
+  "page": "https://learn.microsoft.com/azure/bastion/shareable-link",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "document-intelligence-options",
+  "service": "Document Intelligence",
+  "cloud": "Azure",
+  "w": 1245,
+  "h": 988,
+  "shows": "Studio panel with options for how a document is read.",
+  "look": [
+   "Page range = read all pages or only some",
+   "Key-value pairs = finds labels and their values, free option",
+   "Add on capabilities (Charged) = extra features that cost more"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ea545e21b9785e7ba4b5b1e5fae29cdc5aee09e6/articles/ai-services/document-intelligence/media/studio/analyze-options.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "document-intelligence-train",
+  "service": "Document Intelligence",
+  "cloud": "Azure",
+  "w": 1169,
+  "h": 624,
+  "shows": "Panel that trains a custom model from labelled documents.",
+  "look": [
+   "Model ID = name your code uses to call the model",
+   "Neural = for documents whose layout changes",
+   "Template = for forms that always look the same"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ea545e21b9785e7ba4b5b1e5fae29cdc5aee09e6/articles/ai-services/document-intelligence/media/how-to/studio-train-model.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "files-identity-source",
+  "service": "Azure Files",
+  "cloud": "Azure",
+  "w": 900,
+  "h": 295,
+  "shows": "Step that chooses which directory controls access to file shares.",
+  "look": [
+   "Active Directory Domain Services = use accounts from your own Windows servers",
+   "Microsoft Entra Kerberos = cloud identities open shares without domain controllers",
+   "Enabled = only one identity source can be active"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/storage/files/media/change-identity-source/identity-source-status.png",
+  "page": "https://learn.microsoft.com/azure/storage/files/change-identity-source",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "data-explorer-cluster",
+  "service": "Data Explorer",
+  "cloud": "Azure",
+  "w": 721,
+  "h": 582,
+  "shows": "Form that creates an Azure Data Explorer cluster.",
+  "look": [
+   "Compute specifications = machine size, which drives the price",
+   "Availability zones = spreads the cluster over separate zones",
+   "Cluster name = becomes part of the address for queries"
+  ],
+  "year": "2019",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ce93d8dffe225f346f18ecc25bb4790e28e099b6/articles/data-explorer/media/create-cluster-database-portal/create-cluster-form2.png",
+  "page": "https://learn.microsoft.com/azure/data-explorer/create-cluster-database-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "static-web-apps-create",
+  "service": "Static Web Apps",
+  "cloud": "Azure",
+  "w": 754,
+  "h": 712,
+  "shows": "Create form with the hosting plan and the source of the code.",
+  "look": [
+   "Plan type = Free for hobby, Standard for production",
+   "Source = GitHub builds and publishes on each push",
+   "Region for Azure Functions API = where the back-end code runs"
+  ],
+  "year": "2021",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/static-web-apps/media/getting-started-portal/quickstart-portal-basics.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "backup-policy-file-share",
+  "service": "Azure Backup",
+  "cloud": "Azure",
+  "w": 620,
+  "h": 561,
+  "shows": "Panel that creates a backup policy for a file share.",
+  "look": [
+   "Backup tier = Vault-Standard keeps a copy outside the storage account",
+   "Backup schedule = when and how often a backup is taken",
+   "Retention of daily backup point = how many days you can go back"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/backup/media/backup-afs/create-backup-policy-for-azure-file-share.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "service-health-impacted",
+  "service": "Service Health",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 658,
+  "shows": "Planned maintenance notice with the list of affected resources.",
+  "look": [
+   "Impacted Resources = your own resources touched by this event",
+   "Start maintenance = lets you choose the time yourself",
+   "Create service health alert = get told about the next event"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/service-health/media/impacted-resource-maintenance/grid-image.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "advisor-overview",
+  "service": "Azure Advisor",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 755,
+  "shows": "Advisor overview with a score for five areas.",
+  "look": [
+   "Cost = tips to remove waste, such as idle resources",
+   "Reliability = tips that lower the risk of downtime",
+   "Impacted resources = how many items each area touches"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/advisor/media/advisor-get-started/advisor-overview-page-m-1.png",
+  "page": "https://learn.microsoft.com/azure/advisor/advisor-get-started",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "virtual-wan-hub",
+  "service": "Virtual WAN",
+  "cloud": "Azure",
+  "w": 1326,
+  "h": 978,
+  "shows": "Form that creates a virtual hub with address space and capacity.",
+  "look": [
+   "Hub private address space = addresses for the hub, must not overlap",
+   "Virtual hub capacity = sets router speed and number of VMs",
+   "Hub routing preference = which path wins when two routes exist"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/virtual-wan/media/how-to-palo-alto-cloudngfw/create-hub.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "stream-analytics-units",
+  "service": "Stream Analytics",
+  "cloud": "Azure",
+  "w": 1263,
+  "h": 809,
+  "shows": "Job simulation with a slider for streaming units.",
+  "look": [
+   "Streaming Units = compute power of the job, and its price",
+   "Partition IDs = each node handles its own part of input",
+   "Parallel job = partitions work side by side, so it scales"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/stream-analytics/media/job-diagram-simulator/job-diagram-simulator-adjust-su.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "site-recovery-target",
+  "service": "Site Recovery",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 535,
+  "shows": "Settings of a replicated machine that compare source and target.",
+  "look": [
+   "Target settings = how the copy machine is built after failover",
+   "Size = machine size used in the other region",
+   "Capacity Reservation = keeps capacity ready in the target region"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/site-recovery/media/azure-to-azure-common-questions/replicated-items.png",
+  "page": "https://learn.microsoft.com/azure/site-recovery/azure-to-azure-common-questions",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "deployment-slot-source",
+  "service": "Deployment slots",
+  "cloud": "Azure",
+  "w": 884,
+  "h": 586,
+  "shows": "Deployment Center of a stage slot with the code source list.",
+  "look": [
+   "stage = a slot, a second copy of the app",
+   "GitHub = a push builds and deploys to this slot",
+   "Deployment slots = test here, then swap with production"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/app-service/media/tutorial-multi-region-app/choose-stage-slot-source.png",
+  "page": "https://learn.microsoft.com/azure/app-service/tutorial-multi-region-app",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "alert-rule-logic",
+  "service": "Azure Monitor",
+  "cloud": "Azure",
+  "w": 895,
+  "h": 229,
+  "shows": "Alert logic with operator, threshold and how often it is checked.",
+  "look": [
+   "Threshold value = the number that fires the alert",
+   "Frequency of evaluation = how often the query is checked",
+   "Estimated monthly cost = more frequent checks cost more"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/azure-monitor/alerts/media/alerts-create-new-alert-rule/alerts-create-log-rule-logic.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "action-group-actions",
+  "service": "Action groups",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 990,
+  "shows": "Actions tab that picks what happens when an alert fires.",
+  "look": [
+   "Action type = what runs, such as Webhook or Logic App",
+   "Azure Function = runs your code to fix the problem",
+   "ITSM = opens a ticket in your service desk"
+  ],
+  "year": "2021",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/azure-monitor/alerts/media/action-groups/action-group-3-actions.png",
+  "page": "https://learn.microsoft.com/azure/azure-monitor/alerts/action-groups",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "arc-gitops-compliance",
+  "service": "Azure Arc",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 305,
+  "shows": "GitOps page of a cluster showing that its configuration is applied.",
+  "look": [
+   "Configuration = the Git source that the cluster follows",
+   "Compliance = Compliant means the cluster matches Git",
+   "Source last updated = time of the latest change that arrived"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/35d041da01bcd2bf1210adb0046f411ec20abeb3/articles/azure-arc/kubernetes/media/monitor-gitops-flux2/portal-gitops-compliance.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "fabric-workspace",
+  "service": "Microsoft Fabric",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 625,
+  "shows": "Panel that creates a workspace in Fabric.",
+  "look": [
+   "Name = the workspace holds all items of one team",
+   "Domain = groups workspaces by business area",
+   "New workspace = start here before you add a lakehouse"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/fabric-docs/blob/2a56498f376c4392d87367286c6ebe9f8a16c1a7/docs/data-engineering/media/tutorial-lakehouse-get-started/create-workspace-details.png",
+  "page": "https://learn.microsoft.com/fabric/data-engineering/tutorial-lakehouse-get-started",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "fabric-onelake-shortcut",
+  "service": "Microsoft Fabric",
+  "cloud": "Azure",
+  "w": 793,
+  "h": 440,
+  "shows": "New shortcut dialog that connects to Data Lake Storage.",
+  "look": [
+   "URL = the storage folder that appears inside OneLake",
+   "Authentication kind = how Fabric signs in to the storage",
+   "Region note = data is processed in the shown region"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/fabric-docs/blob/2a56498f376c4392d87367286c6ebe9f8a16c1a7/docs/data-engineering/media/get-started-shortcuts/shortcut-dialog.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "workload-identity-federation",
+  "service": "Workload identity",
+  "cloud": "Azure",
+  "w": 970,
+  "h": 751,
+  "shows": "Form that trusts a GitHub Actions workflow without any secret.",
+  "look": [
+   "Organization and Repository = only this GitHub repository is trusted",
+   "Entity and Branch = only runs from this branch get a token",
+   "Subject identifier = must match the GitHub token exactly"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/data-factory/media/continuous-integration-delivery-github-actions/add-federated-credential.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
  }
 ]
