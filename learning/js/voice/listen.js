@@ -49,9 +49,9 @@ const HELP = [
   ["Search", ["search for circuit breaker", "open the first one"]],
   ["Ask anything", ["what is a cache", "how do I give feedback to a senior", "why is that", "say it more simply", "which chapter explains prompt injection"]],
   ["Talk with me", ["teach me about zero trust", "quiz me", "interview me", "ask me about yesterday"]],
-  ["Understand", ["explain this", "give me an example", "what is CQRS", "recap"]],
+  ["Understand", ["explain this", "explain this code", "explain the picture", "give me an example", "what is CQRS", "recap"]],
   ["Remember", ["highlight this", "take a note: check the outbox"]],
-  ["Picture and colours", ["enlarge the picture", "zoom in", "close", "dark mode", "focus mode"]],
+  ["Picture and colours", ["show the moving picture", "next step", "show the flat drawing", "enlarge the picture", "zoom in", "close", "dark mode", "focus mode"]],
   ["You", ["where am I", "how much time is left", "I'm sleepy", "student off", "keep me awake", "stop listening"]],
 ];
 const ask = $(".ear-ask");

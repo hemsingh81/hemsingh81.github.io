@@ -9,7 +9,7 @@ import { LabStudy } from "lab/lesson-page";
 
 /* ---------- 2. The page → a list of things to say ----------
    Each item: { say, gap: silence after it (seconds), el, s, e: where it sits in el's text (none = all of el) } */
-const NOT_TEXT = "button, svg, .stage, .shot-by, .shot-cover, .sec-ask, .mermaid, .fig-bar, script, style, .pick-msg, .mode-bar, .skipped, .spoil[hidden], details.ending:not([open]), .story-mode .prose > .long-only, .prose > .st-off";
+const NOT_TEXT = "button, svg, .stage, .cw, .cw-lit, .shot-by, .shot-cover, .sec-ask, .mermaid, .fig-bar, script, style, .pick-msg, .mode-bar, .skipped, .spoil[hidden], details.ending:not([open]), .story-mode .prose > .long-only, .prose > .st-off";
 export const nodesOf = (el) => {
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest(NOT_TEXT) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
   const out = []; while (w.nextNode()) out.push(w.currentNode); return out;
@@ -130,6 +130,11 @@ const chat = (el, nth) => {
   });
   return out;
 };
+// The explanation of a block of code. The lines are lit while they are explained (js/app/code-walk.js)
+export const codeTalk = (el) => {
+  const w = el.walk, on = (text, code, more) => talk(el, text, { gap: 0.7, see: true, area: "block", code, lab: "the code", ...more });
+  return [...w.steps.flatMap((s, k) => on(s.t, k, s.q ? { think: 3.5, gap: 3.5 } : {})), ...(w.d.q ? on(w.d.q[1], w.steps.length - 1, { told: true }) : [])];
+};
 export const build = (pane) => {
   const items = [], T = teacher(), W = keywords(pane, talk); let section = "", nList = 0, nChat = 0; lastOf.w = lastOf.m = null;
   const add = (el, gap, { before = "", from = null, as = null, brk = false } = {}) => {
@@ -193,6 +198,10 @@ export const build = (pane) => {
     }
     if ((t === "P" && !el.closest("li, blockquote")) || t === "BLOCKQUOTE") S.label(el, items);
     if (t === "P") return el.querySelector("figure") ? [...el.children].forEach(walk) : add(el, 0.45);
+    if (el.matches(".scr")) {                              // the real screen of a service (js/app/real-screens.js)
+      const s = el.screen; if (!s || cfg.ex === false) return; const more = { see: true, area: "block", lab: "the screen" };
+      items.push(...talk(el, `Here is a real screen from the Azure portal. ${s.shows}`, { gap: 0.6, ...more })); el.querySelectorAll("li").forEach((li, k) => items.push(...talk(li, `${["Look at", "Then", "And"][k] || ""} ${s.look[k].replace(" = ", ": ")}.`, { gap: 0.5, ...more }))); return;
+    }
     if (t === "PRE") {
       const c = chat(el, nChat); if (c) { nChat++; return void items.push(...c); }
     }
@@ -201,7 +210,9 @@ export const build = (pane) => {
       items.push({ el, say: T.picture(), gap: 1.6, solo: true, plain: !!b });
       return after(el, b);
     }
-    if (t === "PRE") return void items.push({ el, say: T.code(), gap: 1.2, solo: true });
+    if (t === "PRE") {
+      items.push({ el, say: T.code(), gap: 1.2, solo: true, plain: !!el.walk }); if (el.walk) items.push(...codeTalk(el)); return;
+    }
     if (t === "FIGURE" || el.matches(".figure")) {
       const b = blk.get(el);
       before(el, b); if (b) items[items.length - 1].gap = 1.8;

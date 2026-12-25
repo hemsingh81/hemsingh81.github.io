@@ -136,11 +136,12 @@ const bring = (box, always, tries = 2) => {
 };
 // After a command: what is read now must be on the screen, also when you scrolled just before
 export const reveal = (el) => bring(() => el.getBoundingClientRect(), true);
-const show = (hit) => {
+const show = (hit, all) => {
   const r = (hit.el || hit.range).getBoundingClientRect(), wide = hit.el && hit.el.closest(".mermaid.wide");
   detail.querySelectorAll(".pointed.now").forEach((x) => x.classList.remove("now"));
   if (hit.el) hit.el.classList.add("now"); else if (window.CSS && CSS.highlights) CSS.highlights.set("part-now", new Highlight(hit.range));
   if (wide) { const b = wide.getBoundingClientRect(); if (r.left < b.left || r.right > b.right) wide.scrollBy({ left: r.left + r.width / 2 - b.left - b.width / 2, behavior: calm() }); }     // a wide drawing: bring that part into view
+  if (hit.el && shared.stagePoint && host.matches(".figure")) shared.stagePoint(host, all, hit.el);
   const z = zone(), h = host;
   bring(() => (h.getBoundingClientRect().height <= z.bottom - z.top ? h : hit.el || hit.range).getBoundingClientRect());       // the whole picture when it fits, or else the part
 };
@@ -151,7 +152,7 @@ const point = (it) => {
   hits.forEach((x) => x.el && x.el.classList.add("pointed"));
   const ranges = hits.filter((x) => x.range).map((x) => x.range); if (ranges.length && window.CSS && CSS.highlights) CSS.highlights.set("part", new Highlight(...ranges));
   const len = (it.raw || it.say).length, secs = shared.secs ? shared.secs(it) : 0, t0 = performance.now(); let k = 0;
-  const step = () => { show(hits[k]); if (++k < hits.length) tour = setTimeout(wait, Math.max(350, hits[k].at / len * secs * 1000 - (performance.now() - t0))); };
+  const step = () => { show(hits[k], hits.map((x) => x.el).filter(Boolean)); if (++k < hits.length) tour = setTimeout(wait, Math.max(350, hits[k].at / len * secs * 1000 - (performance.now() - t0))); };
   const wait = () => { if (shared.playing && !shared.playing()) return; step(); };
   step(); return true;
 };
@@ -185,7 +186,7 @@ export const shade = (it) => {
 };
 const calm = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 export const light = (it) => {
-  unlight(); if (shared.stageAt) shared.stageAt(it);
+  unlight(); if (shared.stageAt) shared.stageAt(it); const code = shared.codeAt && shared.codeAt(it);
   if (it.step != null) return movie.show(it.step);
   if (it.demo) return shade(null);
   for (let d = it.el.closest("details"); d; d = d.parentElement.closest("details")) if (it.el.tagName !== "SUMMARY" || d !== it.el.parentElement) d.open = true;
@@ -195,6 +196,7 @@ export const light = (it) => {
   if (it.ex) lit.classList.add("explaining");
   shade(it.area ? it : null);
   if (it.kw) { if (it.s != null && window.CSS && CSS.highlights) CSS.highlights.set("part-now", new Highlight(r)); lit.classList.remove("explaining"); return bring(() => r.getBoundingClientRect()); }
+  if (code) { lit.classList.remove("explaining"); return bring(code, true); }
   if (!it.move) shared.moved = null;
   if (it.ex && it.area && !it.pre) {
     if (point(it)) { shared.moved = it.move ? it.el : null; return; }

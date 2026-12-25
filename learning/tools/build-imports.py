@@ -7,6 +7,12 @@ import glob, os, re, sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(HERE)
 core, page = open("js/app/core.js").read(), open("index.html").read()
 old = re.search(r'V = "(\d+)a"', core)[1]; new = str(int(old) + 1) if "--new" in sys.argv else old
+# Which Azure services have a real screen (shots/shots.json), for js/app/real-screens.js
+import json
+have = {}
+for x in json.load(open("shots/shots.json")):
+    if x["cloud"] == "Azure": have[x["service"]] = have.get(x["service"], 0) + 1
+open("js/data/shot-names.js", "w").write("/* Written by tools/build-imports.py: Azure service -> number of real screens in shots/ */\nexport const SHOTS = " + json.dumps(have) + ";\n")
 names = {}
 for d in ("data", "app", "lessons", "voice"):
     for f in sorted(glob.glob(f"js/{d}/*.js")):

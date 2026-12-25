@@ -45,6 +45,10 @@ const KINDS = {
   ai: (a) => { a(cyl(0.6, 0.12), C.dark); a(once("ico", () => new T.IcosahedronGeometry(0.6, 0)), 0x9c7fe0, 0, 0.92).userData.spin = true; return 1.6; },
   ledger: (a) => { a(rounded(1.9, 1.9, 0.14, 0.05), 0xf3ead6).rotation.x = -0.2; for (let k = 0; k < 5; k++) { const m = a(rounded(1.5 - (k % 3) * 0.2, 0.16, 0.06, 0.02), k % 2 ? 0x6f8fb8 : 0x4f74a6, -0.1 + (k % 3) * -0.0, 1.5 - k * 0.32, 0.1 - (1.5 - k * 0.32) * 0.2 + 0.02); m.rotation.x = -0.2; m.userData.line = k; } return 1.95; },
   gauge: (a) => { a(rounded(0.62, 0.1, 0.62), C.dark); const f = a(rounded(0.4, 1, 0.4), 0x3cc47c, 0, 0.1); f.userData.fill = true; const g = a(rounded(0.52, 1.7, 0.52), 0xffffff, 0, 0.1); g.material.transparent = true; g.material.opacity = 0.22; g.material.depthWrite = false; g.castShadow = false; g.userData.glass = true; return 1.9; },
+  choice: (a) => { a(cyl(0.5, 0.1), 0x5b4a2a); a(once("rhomb", () => new T.OctahedronGeometry(0.62).scale(1, 1, 0.55)), 0xe3b04b, 0, 0.78); return 1.45; },
+  safe: (a) => { a(rounded(1.1, 1.15, 0.95), 0x4d6472); a(rounded(0.86, 0.88, 0.06, 0.03), 0x6d8796, 0, 0.13, 0.48); a(once("dial", () => new T.TorusGeometry(0.17, 0.04, 8, 24)), 0xf4d28a, 0, 0.58, 0.55); a(rounded(0.42, 0.06, 0.04, 0.02), 0xf4d28a, 0, 0.55, 0.56); return 1.25; },
+  screen: (a) => { a(cyl(0.34, 0.08), C.dark); a(rounded(0.12, 0.4, 0.12, 0.03), C.dark); a(rounded(1.5, 0.95, 0.1, 0.05), C.dark, 0, 0.34); a(rounded(1.34, 0.8, 0.03, 0.03), 0xdff0ee, 0, 0.41, 0.05); [0.22, 0.42, 0.32, 0.58].forEach((h, k) => a(rounded(0.17, h, 0.03, 0.01), [0x3b9c94, 0x5a86cc, 0xdc9f3e, 0xd9715a][k], -0.42 + k * 0.28, 0.47, 0.08)); return 1.35; },
+  card: (a) => { a(rounded(1.25, 1.05, 0.14, 0.05), 0xf3ead6).rotation.x = -0.15; [0.75, 0.5, 0.25].forEach((y, k) => { a(rounded(k ? 0.85 : 0.95, 0.09, 0.04, 0.02), 0x8aa0b8, 0, y, 0.12 - y * 0.15).rotation.x = -0.15; }); return 1.1; },
   plate: (a, w, d) => { a(rounded(w, 0.12, d, 0.25), 0xc9d8e6); return 0.2; },
 };
 const PACK = {
@@ -94,9 +98,9 @@ export const make = (box, layer, data) => {
   };
   const node = (id, def) => {
     if (nodes.has(id)) return nodes.get(id);
-    const [kind, x, z, name, sub, w, d] = def, n = { id, kind, x, z: z * 1.1, w: w || 1.4, d: d || 1.1, home: [x, z * 1.1], root: new T.Group(), copies: [], seen: 0, dim: 0, bad: 0, mem: 0, big: 1, lines: 0, bump: 0, want: {} };
+    const [kind, x, z, name, sub, w, d, pic] = def, n = { id, kind, x, z: z * 1.1, w: w || 1.4, d: d || 1.1, home: [x, z * 1.1], root: new T.Group(), copies: [], seen: 0, dim: 0, bad: 0, mem: 0, big: 1, lines: 0, bump: 0, want: {} };
     if (kind === "crowd") n.root.add(crowd(n)); else { const g = thing(n, w, d); n.root.add(g); n.copies.push(g); }
-    n.lab = div("lab"); n.lab.innerHTML = "<b></b><i></i>"; n.lab.firstChild.textContent = name || ""; n.lab.lastChild.textContent = sub || ""; n.note = div("tag");
+    n.lab = div("lab"); n.lab.innerHTML = "<b></b><i></i>"; n.lab.firstChild.textContent = name || ""; n.lab.lastChild.textContent = sub || ""; if (pic) { const i = new Image(); i.src = pic; i.alt = ""; n.lab.prepend(i); } n.note = div("tag");
     n.root.position.set(x, 0, n.z); n.root.visible = false; scene.add(n.root); nodes.set(id, n); return n;
   };
   const copiesOf = (n, want) => { while (n.copies.length < want) { const g = thing(n, n.w, n.d); g.scale.setScalar(0.001); n.root.add(g); n.copies.push(g); } };
@@ -131,9 +135,9 @@ export const make = (box, layer, data) => {
       if (on && n.kind !== "crowd" && n.kind !== "ledger") copiesOf(n, n.want.n);
       n.lines = n.kind === "ledger" ? 0 : n.lines; n.note.textContent = v.note || ""; n.note.dataset.s = v.s || "ok"; n.lab.classList.toggle("far", !!n.want.dim); n.size = null;
     });
-    // The way between two things: strong in this step, thin when an earlier step used it
-    links.forEach((l) => { l.want = 0; });
-    if (!s.nodes) for (let j = 0; j < k; j++) parse(j).flat().forEach((f) => f.path.slice(1).forEach((b, i) => { const a = f.path[i]; if (here.includes(a) && here.includes(b)) strip(a, b).want = 0.35; }));
+    // The way between two things: strong in this step, thin when an earlier step used it. wires: all ways are there from the start
+    links.forEach((l) => { l.want = 0; }); if (data.wires) data.edges.forEach((e) => { strip(e.from, e.to).want = 0.4; });
+    if (!s.nodes && !data.wires) for (let j = 0; j < k; j++) parse(j).flat().forEach((f) => f.path.slice(1).forEach((b, i) => { const a = f.path[i]; if (here.includes(a) && here.includes(b)) strip(a, b).want = 0.35; }));
     let at = still.matches ? 0 : 0.35;
     groups.forEach((g) => {
       let last = 0;
@@ -246,7 +250,7 @@ export const make = (box, layer, data) => {
   const own = () => { const r = renderer(); if (r.domElement.parentNode !== box) box.prepend(r.domElement); size(); };
   const size = () => { W = box.clientWidth; H = box.clientHeight; if (!W || gl.domElement.parentNode !== box) return; gl.setPixelRatio(Math.min(devicePixelRatio || 1, W < 620 ? 2 : 1.75)); gl.setSize(W, H, true); sizes(); aim(true); };
   return {
-    show, own, size, frame, turn: (x) => { turn = clamp(x, -0.6, 0.6); }, yaw: () => turn, restart: () => { t = 0; loops = 0; flows.forEach((f) => { f.hit = 0; }); }, get loops() { return loops; }, get len() { return len; }, set time(x) { t = x; }, get time() { return t; },
+    show, own, size, mark: (id) => nodes.forEach((n) => n.lab.classList.toggle("now", n.id === id)), frame, turn: (x) => { turn = clamp(x, -0.6, 0.6); }, yaw: () => turn, restart: () => { t = 0; loops = 0; flows.forEach((f) => { f.hit = 0; }); }, get loops() { return loops; }, get len() { return len; }, set time(x) { t = x; }, get time() { return t; },
     colour: (c, dark) => { fade.set(c); floor.material.opacity = dark ? 0.35 : 0.16; }, mine: () => gl && gl.domElement.parentNode === box,
     // A still picture is left behind when another picture of the page takes the renderer
     snap: () => { gl.render(scene, cam); return gl.domElement.toDataURL("image/webp", 0.8); },

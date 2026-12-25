@@ -1,19 +1,20 @@
-/* "Keep me awake" (a trial, first only in the pages of TRIAL): every two or three minutes a short question that you answer aloud,
-   and four small sounds: a new topic, the main point, a danger, your turn. The questions are written ahead
-   (explain/awake/<page>.json): each stands before a sentence or a heading and asks about what was just said.
+/* "Keep me awake": every two or three minutes a short question that you answer aloud,
+   and four small sounds: a new topic, the main point, a danger, your turn. For some pages the questions are written ahead
+   (explain/awake/<page>.json): each stands before a sentence or a heading and asks about what was just said. All other pages: made here from the
+   keywords and topics that were explained a minute before (makeUp).
    player.js calls mark (while it prepares the page), due and ask (between two sentences) and sound (before a sentence) */
 import { shared } from "lab/voice-state";
 import { V, cfg, save } from "lab/voice-settings";
 import { talk } from "lab/page-script";
 import { play, aside } from "lab/player";
 
-const TRIAL = ["arch-story"], EVERY = 80, AGAIN = 10 * 60e3;      // seconds of listening between two questions; the same question not twice in ten minutes
+const WRITTEN = ["arch-story"], EVERY = 80, AGAIN = 10 * 60e3;      // seconds of listening between two questions; the same question not twice in ten minutes
 const slug = () => location.hash.slice(1).split("/")[0];
-const here = () => TRIAL.includes(slug());
+const here = () => !!document.querySelector("#detail .prose");
 const on = () => !!cfg.awake && here();
 const texts = new Map(), asked = new Map(); let heard = 0, busy = false, missed = 0;
 const load = async () => {
-  const s = slug(); if (!on() || texts.has(s)) return;
+  const s = slug(); if (!on() || texts.has(s)) return; if (!WRITTEN.includes(s)) return void texts.set(s, null);
   texts.set(s, []); try { const r = await fetch(`explain/awake/${s}.json?v=${V}`); if (r.ok) texts.set(s, await r.json()); else texts.delete(s); } catch (e) { texts.delete(s); }
   if (s === slug() && texts.has(s)) shared.sync();                  // the player prepares the page again, now with the questions
 };
@@ -35,6 +36,26 @@ shared.sound = (k) => { if (on()) sound(k); };
 /* ---------- Where the sounds and the questions stand ---------- */
 const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const MAIN = /^(?:now, this part is important|in simple words|and here's the nice part)/i;                 // how the boxes with a main point begin
+// "An outbox is a table where ..." → is it so, yes or no? Now and then with the meaning of another word. The meaning was heard a minute ago, not a moment ago
+const DEF = /^((?:an?|the)\s+)?(.{2,40}?)\s+(is|are|means)\s+(.{12,150}?)\.(?:\s|$)/i;
+const makeUp = (items) => {
+  const heard = [], used = new Set(); let secs = 0, last = -60, n = 0;
+  items.forEach((it, k) => {
+    const prev = items[k - 1];
+    if (it.word && it.top && /invented|imaginary|of this track/.test(it.means)) return void (secs += shared.secs(it)); if (it.word && it.top) { const m = it.means.match(DEF); heard.push({ word: it.word, def: it.means, m, at: secs }); }
+    else if (it.ex && !it.kw && it.top && it.area === "topic" && !it.pre && it.brk && items[k + 1]) heard.push({ topic: it.el.textContent.replace(/[💡🔈?]/gu, "").replace(/^[\d.]+\s*/, "").trim(), def: (items[k + 1].raw || items[k + 1].say).trim(), at: secs });
+    else if (prev && !it.ex && !it.kw && !it.st && it.top && it.el !== prev.el && secs - last > 45) {
+      const c = heard.filter((h) => !used.has(h) && secs - h.at > 40 && secs - h.at < 420).sort((a, b) => !!b.word - !!a.word || b.at - a.at)[0];
+      if (c) {
+        used.add(c); last = secs; n = (n + 1 + c.def.length % 2) % 3; const other = c.m && heard.find((h) => h !== c && h.m && h.m[3] === c.m[3] && h.word !== c.word), name = c.word && (c.m && c.m[1] ? c.m[1].toLowerCase() : "") + c.word;
+        const say = !c.word ? { kind: "say", q: `Say it in one sentence, in your own words: ${c.topic}. What was the main point?` } : c.m && n === 1 && other ? { kind: "yn", yes: false, q: `Yes or no: ${c.m[3] === "means" ? "does" : c.m[3]} ${name} ${c.m[3] === "means" ? "mean " : ""}${other.m[4]}?` } : c.m && n === 2 ? { kind: "yn", yes: true, q: `Yes or no: ${c.m[3] === "means" ? "does" : c.m[3]} ${name} ${c.m[3] === "means" ? "mean " : ""}${c.m[4]}?` } : { kind: "say", q: `Do you remember? What ${c.m && c.m[3] === "are" ? "are" : "is"} ${name}? Say it in your own words.` };
+        prev.chk = { ...say, a: c.def, short: c.def, ...(say.kind === "say" && { ok: [...new Set(flat(c.def).split(" ").filter((w) => w.length > 5 && !flat(c.word || c.topic).includes(w)))] }) }; it.brk = true;
+      }
+    }
+    secs += shared.secs(it);
+  });
+  return items;
+};
 shared.mark = (items) => {
   if (!on()) return items;
   let k0 = 0, last = -99, secs = 0;
@@ -44,7 +65,8 @@ shared.mark = (items) => {
     if (kind && k && (kind === "topic" || secs - last > 40)) { it.snd = kind; it.wait = Math.max(it.wait || 0, 0.75); if (kind !== "topic") last = secs; }
     secs += shared.secs(it);
   });
-  for (const c of texts.get(slug()) || []) {
+  if (!texts.get(slug())) return makeUp(items);
+  for (const c of texts.get(slug())) {
     const head = c.before[0] === "#" && c.before.slice(1), want = !head && flat(c.before);
     const k = items.findIndex((it, j) => j > k0 && !it.ex && !it.kw && !it.st && (head ? it.el.id === head : flat(it.say).startsWith(want)));
     if (k < 0) continue; k0 = k; items[k].brk = true; items[k - 1].chk = c;

@@ -3,7 +3,7 @@ import { shared } from "lab/voice-state";
 import { detail, V, cfg, save } from "lab/voice-settings";
 import { speak } from "lab/speech-text";
 import { TONES, cue, setTones } from "lab/tones";
-import { nodesOf, explains, talks, TOPIC, explanation, recap, build, rangeOf } from "lab/page-script";
+import { nodesOf, explains, talks, TOPIC, explanation, recap, codeTalk, build, rangeOf } from "lab/page-script";
 import { unlight, shade, light } from "lab/follow";
 import { NATURAL, YOUNG, synth, deviceVoices, canNatural, phone, checked } from "lab/voices";
 import { splits, soften } from "lab/sound";
@@ -255,7 +255,7 @@ const go = (k) => {
   gapT = setTimeout(begin, ms);
 };
 const pause = () => { if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
-const stop = () => { cut(); quiet(); sleep(); state = "stop"; unlight(); shade(null); if (shared.stageAt) shared.stageAt(null); note = ""; draw(); };
+const stop = () => { cut(); quiet(); sleep(); state = "stop"; unlight(); shade(null); if (shared.stageAt) shared.stageAt(null); if (shared.codeAt) shared.codeAt(null); note = ""; draw(); };
 const onScreen = () => {
   if (detail.scrollTop < 150) return 0;
   const top = detail.getBoundingClientRect().top + 70;
@@ -342,7 +342,7 @@ const play = () => {
     if (items[i].ask) return go(i);
   }
   if (startEx) {
-    const h = startEx, again = h.matches(".recap-box") ? recap(p) : null, b = talks(p).get(h), text = b ? `${b.b}\n${b.a}` : explains(p).get(h); startEx = null;
+    const h = startEx, again = h.matches(".recap-box") ? recap(p) : h.walk ? codeTalk(h) : null, b = talks(p).get(h), text = b ? `${b.b}\n${b.a}` : explains(p).get(h); startEx = null;
     if (again) { load(p); solo = true; items = again; regroup(); }
     else if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one.", b ? { see: true, area: "block", fig: b.type === "fig" } : TOPIC); setTones(p, items); regroup(); }
     if (mode === "natural" && !worker) startWorker();

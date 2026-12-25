@@ -1,12 +1,14 @@
 /* Opens one chapter */
 import { placeFigures } from "lab/wide";
-import { stagesOf, placeStages } from "lab/stage";
+import { codeTalksOf, placeCode } from "lab/code-walk";
+import { stagesOf, placeStages, autoStage } from "lab/stage";
 import { app } from "lab/state";
 import { esc, icon, script, kebab, bySlug, detail, status, isCv } from "lab/core";
 import { isRead, setRead } from "lab/progress";
 import { filmButtons, practice } from "lab/extras";
 import { figure, openViewer } from "lab/viewer";
 import { shots } from "lab/shots";
+import { placeScreens } from "lab/real-screens";
 import { withAzureIcons } from "lab/azure-icons";
 import { searchBar } from "lab/search-marks";
 import { pageNav } from "lab/page-nav";
@@ -84,7 +86,7 @@ export const showTopic = async (x, section, y, query) => {
   }
   if (id !== app.loadId) return;
 
-  const [plan, stages] = isCv(x) ? [null] : await Promise.all([lessonsOf(x.slug), stagesOf(x.slug)]);
+  const [plan, stages, codes] = isCv(x) ? [null] : await Promise.all([lessonsOf(x.slug), stagesOf(x.slug), /^\s*(```|~~~)\w/m.test(src) ? codeTalksOf(x.slug) : null]);
   if (id !== app.loadId) return;
 
   // Front matter (title / date / summary override the list entry)
@@ -135,7 +137,7 @@ export const showTopic = async (x, section, y, query) => {
     while (h && !/^H[23]$/.test(h.tagName)) h = h.previousElementSibling;
     const fig = figure(h ? h.textContent : "Diagram", () => openViewer(div.querySelector("svg"), h ? h.textContent : "Diagram"));
     code.parentElement.replaceWith(fig);
-    fig.appendChild(div);
+    fig.appendChild(div); fig.dataset.name = h ? h.textContent : "";
     return div;
   });
   const pane = detail.querySelector(".pane");
@@ -148,7 +150,8 @@ export const showTopic = async (x, section, y, query) => {
   }
   searchBar(pane, prose, query, section);
   colourSections(prose);
-  placeStages(prose, stages);                          // moving 3D pictures, so far only in the MelaPass story
+  placeCode(prose, codes); placeScreens(prose, x.slug);
+  placeStages(prose, stages);                          // moving 3D pictures written by hand
   callouts(prose);
   learnLayer(x, pane, prose);
   storyTools(x, pane, prose, meta, mins, section || query);
@@ -179,6 +182,7 @@ export const showTopic = async (x, section, y, query) => {
         const svg = d.querySelector("svg"); if (!svg) return;
         svg.style.minWidth = Math.round(svg.viewBox.baseVal.width * .7) + "px";
       });
+      for (const d of nodes) await autoStage(d.parentElement, d);            // a drawing of a system moves in 3D
       placeFigures(prose);
     }).catch(() => {}));
     await draw();
@@ -186,6 +190,7 @@ export const showTopic = async (x, section, y, query) => {
     let wide = prose.clientWidth;
     new ResizeObserver(() => { if (prose.clientWidth && Math.abs(prose.clientWidth - wide) > 8) { wide = prose.clientWidth; placeFigures(prose); } }).observe(prose);
     new MutationObserver(() => draw(true)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const onFigs = () => (pane.isConnected ? placeFigures(prose) : document.removeEventListener("lab-figs", onFigs)); document.addEventListener("lab-figs", onFigs);
     const onMode = async () => {
       if (!pane.isConnected) return document.removeEventListener("lab-mode", onMode);
       await new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 150); });  // after the page has scrolled to its new place

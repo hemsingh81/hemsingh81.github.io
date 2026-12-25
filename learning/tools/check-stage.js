@@ -23,3 +23,26 @@ window.stayVisible = () => { Object.defineProperty(document, 'hidden', { get: ()
 window.faults = () => { const pl = document.querySelector('.player')?.getBoundingClientRect(); return TR.filter(t => t[7] != null && (t[4] < t[7] - 4)).map(t => t.slice(0, 9)); };
 // the voice of a phone: silent, one sentence after the other
 window.fakeDevice = (ms = 1500) => { let tm; const Y = SpeechSynthesis.prototype; Y.speak = function (u) { clearTimeout(tm); setTimeout(() => u.onstart && u.onstart({}), 10); tm = setTimeout(() => u.onend && u.onend({}), ms); }; Y.cancel = () => clearTimeout(tm); };
+// Automatic pictures of many chapters on one sheet: autoSheet(["arch-cqrs", ...], step, per chapter). Returns how many drawings became 3D
+window.autoSheet = async (slugs, step = 0, per = 2, W = 640, H = 330, at = 0.45) => {
+  const E = await import("lab/stage-3d"), P = await import("lab/drawing-parse"), { withAzureIcons } = await import("lab/azure-icons"), { default: mm } = await import("https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs");
+  document.querySelectorAll(".sheet").forEach((x) => x.remove()); mm.initialize({ startOnLoad: false, theme: "base", securityLevel: "strict", flowchart: { useMaxWidth: true, padding: 12 } });
+  const out = document.createElement("div"); out.className = "sheet"; out.style.cssText = `position:fixed;inset:0;z-index:99999;background:#fff;display:grid;grid-template-columns:repeat(${Math.floor(innerWidth / W) || 1},${W}px);overflow:auto;align-content:start`; document.body.append(out);
+  const work = document.createElement("div"); work.style.cssText = "position:absolute;left:0;top:0;width:1000px;opacity:0"; work.className = "prose"; document.body.append(work);
+  const css = (await (await fetch("css/stage.css")).text()).replace(/:host[^{]*\{[^}]*\}/g, ""), R = {};
+  for (const slug of slugs) {
+    const md = await (await fetch(`notes/${slug}.md`)).text(), src = [...md.matchAll(/^\s*```mermaid[^\n]*\n([\s\S]*?)^\s*```/gm)].map((m) => m[1]).filter((x) => /^\s*(flowchart|sequenceDiagram)/m.test(x)); R[slug] = [0, src.length]; let shown = 0;
+    for (const s of src) {
+      let d; try { if (/^\s*sequenceDiagram/m.test(s)) d = P.fromSequence(s); else { const div = document.createElement("div"); div.className = "mermaid"; div.textContent = withAzureIcons(s); work.append(div); await mm.run({ nodes: [div] }); d = P.fromFlow(div.querySelector("svg")); div.remove(); } } catch (e) { R[slug].push(String(e).slice(0, 90)); continue; }
+      if (!d) continue; R[slug][0]++; if (shown++ >= per) continue;
+      const k = Math.min(step, d.steps.length - 1), c = document.createElement("div"); out.append(c); const r = c.attachShadow({ mode: "open" });
+      r.innerHTML = `<div class="wrap" style="height:${H}px;border-radius:0;--fade:#eaf1f0;--well:linear-gradient(#f4f9f9,#e3ecec)"><div class="box"><div class="names auto"></div></div><div class="head"><b>${slug} ${R[slug][0]}</b></div><div class="foot"><p class="cap"></p></div></div>`; const st = document.createElement("style"); st.textContent = css; r.append(st); r.querySelector(".cap").textContent = `${k + 1}/${d.steps.length} ${d.steps[k].cap}`;
+      try { const v = E.make(r.querySelector(".box"), r.querySelector(".names"), d); v.own(); v.colour("#eaf1f0", false); v.show(k, true); const T = Math.max(0.5, (v.len - 1.1) * at); for (let t = 0; t < T; t += 0.05) v.frame(0.05, true); v.frame(0.001, true);
+        const img = new Image(); img.src = v.snap(); img.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; const names = r.querySelector(".names").cloneNode(true); v.free(); r.querySelector(".box").replaceChildren(img, names); } catch (e) { R[slug].push(String(e.stack).slice(0, 200)); }
+    }
+  }
+  work.remove(); return R;
+};
+// The silent voice explains the first moving drawing of a lesson; TR shows sentence and step
+window.startFig = async (lesson, n = 0, per = 700) => { fakeVoice(per); window.C1 = (await import('lab/voice-settings')).cfg; C1.ear = 'off'; window.P1 = await import('lab/player'); (await import('lab/lesson-page')).openLesson().open(lesson); await new Promise(r => setTimeout(r, 2500)); const f = [...document.querySelectorAll('.figure:has(.mermaid)')].filter(x => x.offsetHeight)[n]; LabReader.explain(f); await new Promise(r => setTimeout(r, 500)); const g = document.querySelector('[data-p="get"]'); if (g && g.offsetParent && P1.unasked()) g.click(); await new Promise(r => setTimeout(r, 800)); return f.dataset.name; };
+window.traceFig = (sec) => { window.TR = []; let last = ''; const t0 = Date.now(), iv = setInterval(() => { const h = LabStage.held(), it = P1.items[P1.i]; if (!it) return; const key = P1.i + '|' + (h && h.k), now = document.querySelector('.pointed.now'); if (key !== last) { last = key; TR.push([((Date.now() - t0) / 1000).toFixed(1), h && h.k, h && h.steps[h.k].cap.slice(0, 70), '<<' + it.say.slice(0, 110), document.querySelectorAll('.way-dot').length]); } if (Date.now() - t0 > sec * 1000) clearInterval(iv); }, 150); };

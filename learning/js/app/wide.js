@@ -20,7 +20,7 @@ const stands = (e) => (TEXT.test(e.tagName) || e.tagName === "TABLE" && e.rows[0
 const moveAll = (prose, room) => {
   prose.querySelectorAll(":scope > :is(.beside, .by, .below)").forEach((e) => e.classList.remove("beside", "by", "below"));
   if (room < 900) return;
-  const figs = [...prose.querySelectorAll(":scope > .figure:not(.box)")].filter((f) => f.offsetHeight && f.querySelector(".mermaid svg"));
+  const figs = [...prose.querySelectorAll(":scope > .figure:not(.box, .in3d)")].filter((f) => f.offsetHeight && f.querySelector(".mermaid svg"));
   // Measure first, then move: moving one changes the place of the others
   figs.map((f) => {
     const size = sizeOf(f, room); if (!size) return null;

@@ -1,10 +1,12 @@
-/* Moving pictures (a trial, first only in the pages of PAGES): a small 3D stage inside the chapter that shows a request, a response,
+/* Moving pictures: a small 3D stage inside the chapter that shows a request, a response,
    the app server, the database and so on, while the text is read aloud. The scenes are data (explain/stage/<page>.json).
+   All other chapters: a drawing (mermaid) that shows a system becomes a moving picture by itself (drawing-parse.js, autoStage below).
    A sentence that is a cue starts its step; while the voice is in that part of the page, the stage stays at the top of the window.
    Without the voice: the buttons go step by step. The 3D part (stage-3d.js) is loaded only when a stage comes near */
 import { V, detail } from "lab/core";
 import { shared } from "lab/voice-state";
 import { cfg, save } from "lab/voice-settings";
+import { movePoint, watchDrawing } from "lab/drawing-move";
 
 const PAGES = ["arch-story"], files = new Map();
 export const stagesOf = (slug) => { if (!PAGES.includes(slug)) return null; if (!files.has(slug)) files.set(slug, fetch(`explain/stage/${slug}.json?v=${V}`).then((r) => (r.ok ? r.json() : null)).catch(() => { files.delete(slug); return null; })); return files.get(slug); };
@@ -21,9 +23,9 @@ class Stage {
     this.el = document.createElement("div"); this.el.className = "stage"; this.el.setAttribute("role", "group"); this.el.setAttribute("aria-label", `Moving picture: ${data.title}`);
     // In a shadow root, so that search, marks and the reading voice don't take its words for words of the chapter
     this.root = this.el.attachShadow({ mode: "open" });
-    this.root.innerHTML = `<link rel="stylesheet" href="css/stage.css?v=${V}"><div class="wrap"><div class="box"><div class="names" aria-hidden="true"></div></div>
+    this.root.innerHTML = `<link rel="stylesheet" href="css/stage.css?v=${V}"><div class="wrap"><div class="box"><div class="names${data.auto ? " auto" : ""}" aria-hidden="true"></div></div>
       <div class="head"><b>${data.title}</b><span class="legend" aria-hidden="true"><i class="req"></i>request <i class="res"></i>response <i class="evt"></i>message <i class="file"></i>file <i class="err"></i>error</span></div>
-      <div class="foot"><p class="cap" aria-live="off"></p><div class="keys"><button data-g="back" title="One step back">${ICON.back}</button><button data-g="play"></button><button data-g="on" title="Next step">${ICON.on}</button><span class="n"></span><button data-g="voice" title="Listen from this step">${ICON.voice}</button>${document.fullscreenEnabled ? `<button data-g="full" title="Large picture">${ICON.full}</button>` : ""}<button data-g="hide" title="Hide the moving pictures">${ICON.hide}</button></div></div></div>
+      <div class="foot"><p class="cap" aria-live="off"></p><div class="keys"><button data-g="back" title="One step back">${ICON.back}</button><button data-g="play"></button><button data-g="on" title="Next step">${ICON.on}</button><span class="n"></span><button data-g="voice" title="Listen from this step">${ICON.voice}</button>${document.fullscreenEnabled ? `<button data-g="full" title="Large picture">${ICON.full}</button>` : ""}${data.auto ? "" : `<button data-g="hide" title="Hide the moving pictures">${ICON.hide}</button>`}</div></div></div>
       <button class="show" data-g="hide">🎬 Show the moving picture: ${data.title}</button>`;
     this.box = this.$(".box"); this.root.querySelectorAll("button[title]").forEach((b) => b.setAttribute("aria-label", b.title));
     this.root.addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (b) this.press(b.dataset.g); });
@@ -43,7 +45,7 @@ class Stage {
   async open() {                                               // it is near the screen: get the 3D part
     if (this.view || this.busy || cfg.stage === false) return; this.busy = true; const e = await load3d(); this.busy = false;
     if (!this.el.isConnected) return;
-    try { this.view = e.make(this.box, this.$(".names"), this.data); this.take(); this.colours(); this.view.show(this.k, true); this.idle = 2; wake(); } catch (x) { this.el.hidden = true; if (this.view) this.view = null; }      // no WebGL or no connection: the chapter is complete without it
+    try { this.view = e.make(this.box, this.$(".names"), this.data); this.take(); this.colours(); this.view.show(this.k, true); this.idle = 2; wake(); } catch (x) { this.view = null; if (this.fig) flatten(this.fig, true); else this.el.hidden = true; }      // no WebGL or no connection: the chapter is complete without it
   }
   take() {                                                     // the renderer comes to this stage; the one before keeps a still picture
     if (this.view.mine()) return; const other = all.find((s) => s !== this && s.view && s.view.mine());
@@ -56,14 +58,23 @@ class Stage {
   press(g) {
     if (g === "hide") { cfg.stage = cfg.stage === false; save(); all.forEach((s) => { s.auto = false; s.draw(); if (s.near) s.open(); }); return; }
     if (g === "full") return void (document.fullscreenElement ? document.exitFullscreen() : this.el.requestFullscreen()).catch(() => {});
-    if (g === "voice") { const at = this.cueAt(this.k); if (at && window.LabReader) LabReader.from(at); return; }
+    if (g === "voice") { if (this.fig && window.LabReader) return void LabReader.explain(this.fig); const at = this.cueAt(this.k); if (at && window.LabReader) LabReader.from(at); return; }
     if (g === "play") {
       if (held === this && listening()) { LabReader.pause(); return; }
       const was = this.running(); this.idle = 0; this.auto = !was; if (this.auto && this.k === this.steps.length - 1) this.go(0); else if (this.auto && this.view) this.view.restart();
     } else { this.auto = false; this.idle = 3; this.go(Math.max(0, Math.min(this.steps.length - 1, this.k + (g === "on" ? 1 : -1)))); }
     this.draw(); wake();
   }
-  cueAt(k) {                                                   // the place in the text where the words of this step begin
+  // A drawing made by itself has no cues: the names in the sentence say which way is meant. now: the part that is said at this moment
+  point(els, now) {
+    const d = this.data, keyOf = (e) => d.parts.get(e.closest(".node") || e) || d.actors.get(e.textContent.replace(/\s+/g, " ").trim()), msg = (e) => d.edges.find((x) => x.el != null && (x.el === e || (e.contains && x.el.contains && (x.el.contains(e) || e.contains(x.el))) || d.msgs[x.el] === e));
+    const m = msg(now), key = m ? null : keyOf(now); if (m) { this.go(m.step); if (this.view) this.view.mark(null); return; }
+    if (!key) return; const said = els.map(keyOf).filter(Boolean), has = (x) => x.from === key || x.to === key, other = (x) => said.includes(x.from === key ? x.to : x.from);
+    const e = d.edges.filter((x) => has(x) && other(x)).sort((a, b) => (a.step < this.k) - (b.step < this.k) || a.step - b.step)[0] || (d.edges.some((x) => x.step === this.k && has(x)) ? null : d.edges.find((x) => x.from === key) || d.edges.find(has));
+    if (e) this.go(e.step); if (this.view) this.view.mark(key);
+  }
+  cueAt(k) {
+    if (this.data.auto) return this.fig;                                                   // the place in the text where the words of this step begin
     const c = this.steps[k].cue, want = flat(c); let e = this.el.nextElementSibling, best = null;
     for (; e && e.tagName !== "H2" && !best; e = e.nextElementSibling) for (const x of e.matches("p, tr, li, blockquote") ? [e] : e.querySelectorAll("p, tr, li")) if (x.matches("tr") ? flat(x.textContent).startsWith(want) : flat(x.textContent).includes(want)) { best = x; break; }
     if (!best) return null; const r = document.createRange(), w = document.createTreeWalker(best, NodeFilter.SHOW_TEXT); let n; r.selectNodeContents(best); r.collapse(true);
@@ -103,7 +114,7 @@ export const placeStages = (prose, data) => {
 /* The player tells which sentence comes now. Before that, once, every sentence learns its stage and its step */
 shared.stageMark = (items, textOf) => {
   all.forEach((s) => {
-    if (!s.el.isConnected) return; let next = s.el.nextElementSibling; while (next && next.tagName !== "H2") next = next.nextElementSibling; let k = 0, first = -1, end = -1; const at = [];
+    if (!s.el.isConnected) return; if (s.data.auto) return; let next = s.el.nextElementSibling; while (next && next.tagName !== "H2") next = next.nextElementSibling; let k = 0, first = -1, end = -1; const at = [];
     for (let j = 0; j < items.length && k < s.steps.length; j++) {
       const it = items[j]; if (it.ex || it.kw || it.st || !(s.el.compareDocumentPosition(it.el) & 4) || (next && !(it.el.compareDocumentPosition(next) & 4))) continue;
       const row = it.el.closest("tr"), text = flat(row ? row.textContent : textOf(it));
@@ -115,11 +126,26 @@ shared.stageMark = (items, textOf) => {
     s.found = at.length;
   });
 };
-const hold = (s) => { if (held === s) return; if (held) { held.el.classList.remove("held"); held.idle = 0; held.draw(); } held = s; if (s) { s.auto = false; s.idle = 0; s.el.classList.add("held"); s.was = listening(); s.near = true; s.open(); } };
+const hold = (s) => { if (held === s) return; if (held) { held.el.classList.remove("held"); held.idle = 0; held.draw(); } held = s; if (s) { s.auto = false; s.idle = 0; s.el.classList.toggle("held", !s.data.auto); s.was = listening(); s.near = true; s.open(); } };
 shared.stageAt = (it) => {
-  const [s, k] = (it && it.stg) || []; if (!s || !s.el.isConnected || cfg.stage === false || it.el.closest("[hidden]")) return hold(null);
-  hold(s); s.go(k); s.draw(); wake();
+  const fig = it && it.el && it.el.closest(".figure.in3d"), [s, k] = (it && it.stg) || (fig ? [fig.stage] : []); if (!s || !s.el.isConnected || cfg.stage === false || it.el.closest("[hidden]")) return hold(null);
+  const fresh = held !== s; hold(s); if (k != null) s.go(k); else if (fresh) { s.go(0); if (s.view) s.view.mark(null); } s.draw(); wake();
 };
 // How much of the window it covers now
-shared.stageTop = () => (held && held.el.isConnected && !held.el.hidden && cfg.stage !== false ? held.el.offsetHeight + 8 : 0);
+shared.stageTop = () => (held && held.el.isConnected && !held.data.auto && !held.el.hidden && cfg.stage !== false ? held.el.offsetHeight + 8 : 0);
+/* ---------- A drawing becomes a moving picture ---------- */
+const CUBE = I('<path d="M12 3 4 7.500v9L12 21l8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/>'), FLAT = I('<path d="M4 5h6v5H4zM14 14h6v5h-6zM7 10v6.500h7" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/>');
+const swap = (fig) => { const b = fig.querySelector(":scope > .swap-btn"), on = fig.classList.contains("in3d"); b.innerHTML = on ? `${FLAT}Drawing` : `${CUBE}Moving`; b.title = on ? "Show the flat drawing" : "Show the moving 3D picture"; };
+const flatten = (fig, bad) => { fig.classList.remove("in3d"); if (bad) { const b = fig.querySelector(":scope > .swap-btn"); if (b) b.remove(); fig.stage.el.remove(); } else swap(fig); };
+const deepen = (fig) => { const s = fig.stage; if (!s.el.isConnected) { fig.append(s.el); all.push(s); eye.observe(s.el); room.observe(s.box); } fig.classList.add("in3d"); swap(fig); };
+const make3d = async (fig, div) => {
+  const svg = div.querySelector("svg"), src = div.dataset.src; if (!svg || (fig.stage && !fig.stage.data.auto)) return;
+  const { fromFlow, fromSequence } = await import("lab/drawing-parse"), seq = /^\s*sequenceDiagram/m.test(src), d = seq ? fromSequence(src) : /^\s*(flowchart|graph)\b/m.test(src) ? fromFlow(svg) : null; if (!d) return;
+  d.auto = true; d.title = fig.dataset.name || ""; d.msgs = seq ? [...svg.querySelectorAll(".messageText")] : []; d.actors = seq ? new Map(Object.entries(d.names).map(([k, n]) => [n, k])) : new Map();
+  if (fig.stage) { Object.assign(fig.stage.data, { parts: d.parts, msgs: d.msgs, edges: d.edges }); return; }                 // drawn again in other colours: only the parts are new
+  const s = new Stage(d); s.fig = fig; fig.stage = s; const b = document.createElement("button"); b.type = "button"; b.className = "zoom-btn swap-btn"; b.addEventListener("click", () => { if (fig.classList.contains("in3d")) { flatten(fig); cfg.flat = true; } else { deepen(fig); cfg.flat = false; } save(); document.dispatchEvent(new Event("lab-figs")); }); fig.prepend(b);
+  if (cfg.stage !== false && !cfg.flat) deepen(fig); else swap(fig);
+};
+export const autoStage = async (fig, div) => { await make3d(fig, div).catch(() => {}); watchDrawing(fig); };
+shared.stagePoint = (fig, els, now) => { if (fig.stage && fig.classList.contains("in3d")) { fig.stage.point(els, now); return true; } movePoint(fig, els, now); };
 window.LabStage = { all: () => all, held: () => held };                    // for checks from the console
