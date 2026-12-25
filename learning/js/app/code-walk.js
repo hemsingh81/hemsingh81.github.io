@@ -9,12 +9,14 @@ const hash = (t) => { let h = 0x811c9dc5; for (const c of t.replace(/\s+/g, ""))
 const I = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const BACK = I("m15 5-7 7 7 7"), ON = I("m9 5 7 7-7 7"), SHUT = I("M6 6l12 12M18 6 6 18"), EAR = I("M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15 9a4 4 0 0 1 0 6");
 let open = null;
+// The card stays at the bottom only while its code is on the screen
+const near = new IntersectionObserver((l) => l.forEach((e) => e.target.walk.el.classList.toggle("near", e.isIntersecting)));
 
 class Walk {
   constructor(pre, d) {
     this.pre = pre; this.d = d; this.k = -1; pre.walk = this; pre.classList.add("has-walk");
     this.steps = [{ t: d.i }, ...d.s.map(([a, b, t]) => ({ a, b, t })), { t: d.r }, ...(d.q ? [{ t: d.q[0], q: true }] : [])];
-    this.el = document.createElement("div"); this.el.className = "cw"; this.el.innerHTML = `<button type="button" class="cw-open" data-c="0">💡 What does this code do?</button>`; pre.after(this.el);
+    this.el = document.createElement("div"); this.el.className = "cw"; this.el.innerHTML = `<button type="button" class="cw-open" data-c="0">💡 What does this code do?</button>`; pre.after(this.el); near.observe(pre);
     this.el.addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (!b) return; const c = b.dataset.c; if (c === "x") this.close(); else if (c === "a") { this.told = true; this.draw(); } else if (c === "ear") LabReader.explain(pre); else this.go(c === "0" ? 0 : this.k + +c, true); });
   }
   go(k, look) {
