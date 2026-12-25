@@ -22,6 +22,7 @@ const K = [
 // The last system word says what it is: "Orders database", "Redis cache in front of SQL"
 export const kindOf = (label) => {
   const first = label.split("\n")[0].replace(/\b(for|in front of|with|by|from|of|to|in|on) .*$/i, "") || label; if (first.split(/\s+/).length > 7) return null;
+  const box = /\b(cosmos|blob|storage|lake)\b.*\bcontainer$/i.exec(first); if (box) return /cosmos/i.test(box[1]) ? "db" : "store";      // here a container holds data, it is not a program
   let best = null; K.forEach(([k, r]) => { for (const m of first.matchAll(r)) { const at = m.index + m[0].length; if (!best || at > best.at || (at === best.at && m[0].length > best.len)) best = { k, at, len: m[0].length }; } });
   return best && best.k;
 };

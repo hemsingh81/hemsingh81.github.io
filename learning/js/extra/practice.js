@@ -194,6 +194,7 @@ window.LabPractice = ((c) => {
         ${z.many ? `<details class="mi-good"><summary>What many people say, and why it's weak</summary><div class="prose">${md(z.many)}</div></details>` : ""}
         <details class="mi-good"><summary>A follow-up question</summary><div class="prose"><p><strong>${line(z.fq)}</strong></p></div><details><summary>Show an answer</summary><div class="prose">${md(z.fa)}</div></details></details>
         <div class="prac-act"><button type="button" class="btn-go" data-a="next">${i + 1 < N ? "Next question ›" : "See my result ›"}</button><button type="button" data-a="again">Try this answer again</button></div></div>`);
+      c.seeIt(pane.querySelector(".prac-act"), "mock", id, i + 1);
       const ticked = () => [...pane.querySelectorAll(".mi-points input:checked")].map((b) => +b.value), save = () => keep({ sec, hit: ticked() });
       save(); pane.querySelector(".mi-points").addEventListener("change", save);
       pane.querySelector('[data-a="hear"]').addEventListener("click", () => read(pane.querySelector(".mi-good .prose")));
@@ -259,6 +260,7 @@ window.LabPractice = ((c) => {
     const size = () => { ta.rows = Math.min(34, Math.max(10, ta.value.split("\n").length + 1)); };
     const keep = () => { const all = store.get("lab-code", {}); if (ta.value === l.starter) delete all[id]; else all[id] = ta.value; store.set("lab-code", all); };
     ta.value = saved[id] || l.starter; size();
+    c.seeIt($(".lab-ed"), "labs", id);
     let free = false;
     ta.addEventListener("input", () => { size(); keep(); });
     ta.addEventListener("keydown", (e) => {

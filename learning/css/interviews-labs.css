@@ -88,3 +88,4 @@
 .px-pane h1.small { font-size: 1.35rem; margin: 6px 0 14px; }
 .px-pane button.btn-go { min-height: 42px; border: 0; font: 600 .92rem var(--font); cursor: pointer; }
 .prac-card.prac-end h2 { font-size: 1.5rem; }
+.see-it .stage [data-g="voice"], .see-it [data-g="voice"] { display: none; }   /* no spoken text here: the picture has its own captions */

@@ -9,8 +9,10 @@ import { openViewer } from "lab/viewer";
 const ALSO = { AKS: "AKS|Azure Kubernetes Service", "Storage account": "Blob Storage|[Ss]torage account", "Azure Cache for Redis": "Azure Cache for Redis|Azure Managed Redis|Redis", "Role assignment": "RBAC|role assignment", "Network security group": "NSG|[Nn]etwork security group", "Private endpoint": "[Pp]rivate [Ee]ndpoint|Private Link", "Managed identity": "[Mm]anaged identit(?:y|ies)", "App registration": "[Aa]pp registration", "Web Application Firewall": "WAF|Web Application Firewall", "Azure OpenAI": "Azure OpenAI|Foundry", "Azure Functions": "Azure Functions|Durable Functions|[Ff]unction app", "Azure SQL": "Azure SQL", "Azure dashboard": "Azure dashboard", "Virtual Machine": "[Vv]irtual [Mm]achine|\\bVMs?\\b", "Virtual Network": "Virtual [Nn]etwork|VNets?", "Privileged Identity Management": "PIM|Privileged Identity Management", "Container Registry": "ACR|Container Registry" };
 const MOST = 5; let all = null;
 const texts = () => (all = all || fetch(`shots/shots.json?v=${V}`).then((r) => r.json()).catch(() => { all = null; return []; }));
-const fill = async (el) => {
-  const l = (await texts()).filter((s) => s.service === el.dataset.service && s.cloud === "Azure"); if (!l.length) return void el.remove(); let k = 0;
+// Begin with the screen that fits the words of this section best
+const best = (l, text, slug) => { const n = [...slug].reduce((a, c) => a + c.charCodeAt(0), 0) % l.length, rate = (s) => [s.shows, ...s.look].join(" ").toLowerCase().match(/[a-z]{5,}/g).filter((w, i, a) => a.indexOf(w) === i && text.includes(w)).length; return l.map((s, i) => [rate(s), (i - n + l.length) % l.length, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1])[0][2]; };
+const fill = async (el, text, slug) => {
+  const l = (await texts()).filter((s) => s.service === el.dataset.service && s.cloud === "Azure"); if (!l.length) return void el.remove(); let k = best(l, text, slug);
   const draw = () => {
     const s = l[k]; el.screen = s;
     el.innerHTML = `<button type="button" class="scr-pic" title="Enlarge"><img src="shots/${s.id}.webp" width="${s.w}" height="${s.h}" loading="lazy" alt="${esc(s.shows)}"></button><div><b>Real screen: ${esc(s.service)}</b><p>${esc(s.shows)}</p><ul>${s.look.map((x) => { const [a, ...b] = x.split(" = "); return `<li><strong>${esc(a)}</strong>${b.length ? ": " + esc(b.join(" = ")) : ""}</li>`; }).join("")}</ul><small>${l.length > 1 ? `<button type="button" class="scr-next">Next screen, ${k + 1} of ${l.length}</button>` : ""}<a href="${esc(s.page)}" target="_blank" rel="noopener">Microsoft Learn, ${esc(s.year)}, ${esc(s.licence)}</a></small></div>`;
@@ -19,7 +21,7 @@ const fill = async (el) => {
   draw();
 };
 export const placeScreens = (prose, slug) => {
-  if (/^(cv|why|daily)-/.test(slug) || prose.querySelector("img[src*='shots/']")) return;
+  if (/^(cv|why|daily)-/.test(slug) || prose.querySelector("img[src*='shots/']") || !/Azure/.test(prose.textContent)) return;
   const parts = []; [...prose.children].forEach((e) => { if (e.tagName === "H2") parts.push({ h: e, els: [] }); else if (parts.length) parts[parts.length - 1].els.push(e); });
   const names = Object.keys(SHOTS).map((n) => [n, new RegExp(`(?<![\\w-])(?:${ALSO[n] || n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![\\w-])`, "g")]), found = [];
   parts.forEach((p, j) => {
@@ -30,6 +32,6 @@ export const placeScreens = (prose, slug) => {
   found.sort((a, b) => b.k - a.k).forEach((f) => {
     if (count >= MOST || used.has(f.n) || full.has(f.j)) return;
     const at = f.p.els.find((e) => { f.re.lastIndex = 0; return e.matches("p, ul, ol, table") && !e.nextElementSibling?.matches(".figure, .cw") && f.re.test(e.textContent); }); if (!at) return;
-    used.add(f.n); full.add(f.j); count++; const el = document.createElement("aside"); el.className = "scr"; el.dataset.service = f.n; el.setAttribute("aria-label", `Real screen of ${f.n}`); at.after(el); fill(el);
+    used.add(f.n); full.add(f.j); count++; const el = document.createElement("aside"); el.className = "scr"; el.dataset.service = f.n; el.setAttribute("aria-label", `Real screen of ${f.n}`); at.after(el); fill(el, f.p.els.map((e) => e.textContent).join(" ").toLowerCase(), slug);
   });
 };
