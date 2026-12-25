@@ -311,7 +311,7 @@ Why not active-active? Reading in two regions is easy. Writing isn't. Stock has 
 | A bug writes wrong prices for 3 days | No | Yes, with enough days of retention |
 | An attacker encrypts data | No | Only if the attacker can't delete the backup |
 
-A replica is for speed. A backup is for the past. Azure SQL writes a log backup every 5 to 10 minutes. So a restore can lose up to about 10 minutes, and for a large database it can take hours. A restore in another region can lose more, because the backups are copied there later.
+A replica is for speed. A backup is for the past. Azure SQL writes a log backup about every 10 minutes. So a restore can lose up to about 10 minutes, and for a large database it can take hours. A restore in another region can lose more, because the backups are copied there later.
 
 **I'd change my mind when** the data can be built again from another source, such as a search index. Then I skip the backup, but I measure how long the rebuild takes.
 
@@ -649,7 +649,7 @@ Full size. In a big failure, many companies ask for machines in the same region,
 
 - Microsoft Learn, [Availability zones](https://learn.microsoft.com/en-us/azure/reliability/availability-zones-overview): distance, zone-redundant and zonal
 - Microsoft Learn, [Region pairs](https://learn.microsoft.com/en-us/azure/reliability/regions-paired) and [list of regions](https://learn.microsoft.com/en-us/azure/reliability/regions-list): Central India and South India, which regions have zones
-- Microsoft Learn, [Business continuity for Azure SQL](https://learn.microsoft.com/en-us/azure/azure-sql/database/business-continuity-high-availability-disaster-recover-hadr-overview): under 30 and 60 seconds, log backups every 5 to 10 minutes
+- Microsoft Learn, [Business continuity for Azure SQL](https://learn.microsoft.com/en-us/azure/azure-sql/database/business-continuity-high-availability-disaster-recover-hadr-overview): under 30 and 60 seconds, log backups about every 10 minutes
 - Microsoft Learn, [Failover groups](https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db) and [automated backups](https://learn.microsoft.com/en-us/azure/azure-sql/database/automated-backups-overview): grace period of one hour, 7 to 35 days
 - Microsoft Learn, [Storage redundancy](https://learn.microsoft.com/en-us/azure/storage/common/storage-redundancy) and [unplanned failover](https://learn.microsoft.com/en-us/azure/storage/common/storage-failover-customer-managed-unplanned): kinds of copies, about one hour, LRS afterwards. [Geo priority replication](https://learn.microsoft.com/en-us/azure/storage/common/storage-redundancy-priority-replication): 15 minutes, 99% of the month
 - Microsoft Learn, [App Service reliability](https://learn.microsoft.com/en-us/azure/reliability/reliability-app-service), [Service Bus reliability](https://learn.microsoft.com/en-us/azure/reliability/reliability-service-bus), [Cosmos DB availability](https://learn.microsoft.com/en-us/azure/cosmos-db/high-availability)

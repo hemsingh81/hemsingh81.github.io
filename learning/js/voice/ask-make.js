@@ -6,6 +6,8 @@ const DULL = /^(?:words you need|sources|references|next steps|what next\??|furt
 // Things nobody should do: the answer must say so, or a mistake would sound like advice
 const BAD = /^(?:red flags?|common (?:mistakes?|traps?|errors?)|typical traps?|mistakes?|the mistake|(?:a )?weak(?: \w+)?|pitfalls?|anti-?patterns?|myths?|many people (?:say|think|believe))\b/i, BAD_PART = /\b(?:common mistakes|anti-?patterns?|pitfalls|traps|red flags|myths)\b/i;
 const OPTION = /^\s*(?:[-*+]\s+)?(?:\*\*)?\(?[A-Ea-e][.)](?:\*\*)?\s/;                    // the choices of a decision: a wrong one is no answer
+// A question in bold or in quotation marks at the start of a paragraph, and what stands behind it. Not a talk in a story ("Why not?" asks Rohan)
+const ASK = { exec: (b) => { const m = /^\*\*["“]?([^*\n"”]{8,240}\?)["”]?\*\*\s*([\s\S]*)$/.exec(b) || /^(?:\*\*The questions?:\*\*\s*)?["“]([^"”\n]{12,240}\?)["”]\s+(?!\p{L}+ (?:asks|says|asked|said|wants|looks|smiles|laughs|nods)\b)(\p{Lu}[^"“]{60,})$/su.exec(b); return m; } };
 export const key = (s) => s.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 // Markdown -> plain words that can be spoken
 export const clean = (s) => s
@@ -24,21 +26,27 @@ export const make = (md, why = {}, words = {}) => {
   let text = md.replace(/^---\n[\s\S]*?\n---\n/, "").replace(/<!--[\s\S]*?-->/g, "").replace(/^```[\s\S]*?^```/gm, "\n\n").replace(/^~~~[\s\S]*?^~~~/gm, "\n\n").replace(/<svg[\s\S]*?<\/svg>/gi, "").replace(/<style[\s\S]*?<\/style>/gi, "");
   let h = "", id = "", dull = false, up = "", before = "", rest = null; const seen = new Set();
   // Short paragraphs of one part are put together, or an answer would be half a thought
-  const flush = () => { if (rest) pack(rest.l).forEach((a, k) => push({ k: "p", h: rest.h, id: rest.id, q: [], a: rest.bad && (k || !BAD.test(a)) ? `${rest.bad}: ${a}` : a })); rest = null; };
+  const flush = () => {
+    if (rest && rest.ask && rest.l.length) { const l = pack(rest.l, 60); push({ k: "q", h: rest.h, id: rest.id, q: [rest.ask], a: l[0], more: l.slice(1, 3).join(" "), full: l.slice(0, 4).join(" ") }); rest.l = l.slice(4); }
+    if (rest) pack(rest.l).forEach((a, k) => push({ k: "p", h: rest.h, id: rest.id, q: [], a: rest.bad && (k || !BAD.test(a)) ? `${rest.bad}: ${a}` : a })); rest = null; };
   // Questions with hidden answers
   text = text.replace(/<details[^>]*>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi, (m, q, a) => {
+    // "Also asked as": other ways to ask the same, which are no part of the answer
+    let also = []; a = a.replace(/\n\*Also asked as: (.+)\*\s*$/, (x, l) => { also = l.split(" · ").map((y) => clean(y).replace(/^["“]|["”]$/g, "")); return "\n"; });
     const ask = clean(q).replace(/^(?:Q?\d+[.):]?|Question \d+[.:]?)\s*/i, ""), ans = pack(a.split(/\n\s*\n|\n(?=\s*[-*\d])/).flatMap((x) => sentences(dot(clean(x.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ""))))), 60);
-    return ans.length ? `\n\n@@Q${JSON.stringify([ask, ans])}\n\n` : "\n\n";
+    return ans.length ? `\n\n@@Q${JSON.stringify([ask, ans, also])}\n\n` : "\n\n";
   });
-  for (const raw of text.split(/\n\s*\n|\n(?=#{1,6} )|(?<=^#{1,6} .*)\n/m)) {
-    const b = raw.trim(); if (!b) continue;
+  const blocks = text.split(/\n\s*\n|\n(?=#{1,6} )|(?<=^#{1,6} .*)\n/m).map((x) => x.trim()).filter(Boolean);
+  for (let [n, b] of blocks.entries()) {
     const m = /^(#{1,6}) (.+)$/.exec(b);
     if (m) {
       h = plainTitle(m[2]); id = key(clean(m[2])); flush(); before = ""; dull = DULL.test(h); if (m[1].length < 4) up = h; else if (up) h = `${up}: ${h}`; if (dull || m[1].length < 2) continue;
       const w = why[id]; if (!w || seen.has(id)) continue; seen.add(id);
       const [idea, eg, eg2] = w.split("\n"); push({ k: "h", h, id, q: [plainTitle(m[2])], a: idea, eg, more: eg2 || "" }); continue;
     }
-    if (b.startsWith("@@Q")) { let [q, a] = JSON.parse(b.slice(3)); if (count(q) < 4) q = before; if (!q) continue; flush(); push({ k: "q", h, id, q: [q], a: a[0], more: a.slice(1, 3).join(" "), full: a.join(" ") }); continue; }
+    if (b.startsWith("@@Q")) { let [q, a, also] = JSON.parse(b.slice(3)); if (count(q) < 4) q = before; if (!q) continue; flush(); push({ k: "q", h, id, q: [q, ...also], also: also.length, a: a[0], more: a.slice(1, 3).join(" "), full: a.join(" ") }); continue; }
+    // A question in bold with an open answer under it: "**What if the disk is full?** ...". With a hidden answer after it, it is handled above
+    const open = !dull && ASK.exec(b); if (open && !blocks.slice(n + 1, n + 3).some((x) => x.startsWith("@@Q"))) { flush(); rest = { h, id, l: [], bad: "", ask: clean(open[1]).replace(/^(?:Q?\d+[.):]?|Q:|Question \d+[.:]?)\s*/i, "") }; b = open[2].trim().replace(/^A: /, ""); if (!b) continue; }
     before = clean(b).replace(/^(?:Q?\d+[.):]?|Question \d+[.:]?)\s*/i, ""); if (count(before) > 60) before = sentences(before).slice(-2).join(" ");
     if (dull || /^(?:[-*_]\s*){3,}$/.test(b) || OPTION.test(b)) continue;
     if (/^\|/.test(b)) { flush();                         // a table: each row is one answer, with the names of the columns where they help

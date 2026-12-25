@@ -6,7 +6,9 @@ export const words = (s) => (s.toLowerCase().replace(/['’]/g, "").match(/[a-z0
 
 // Small talk before the question: "actually I want to know, ..."
 const LEAD = /^(?:(?:hey|hi|hello|ok|okay|so|well|um|uh|actually|basically|sir|madam|ma'am|teacher|please|sorry|wait|listen|see|look|and|but|also|then|now|one (?:more )?(?:doubt|question|thing)|i have (?:a|one) (?:doubt|question)|my (?:doubt|question) is|quick question|just|(?:can|could|will|would) you (?:please )?(?:tell|explain|say)(?: to)? ?(?:me)?|(?:please )?(?:tell|explain)(?: to)? me|i (?:just )?(?:want|wanted|would like|need) to (?:know|ask|understand)|i am asking|i was wondering|do you know|you know)[ ,.:]+)+/i;
-export const bare = (s) => { const t = s.trim().replace(/[?!.]+$/, ""), b = t.replace(LEAD, "").trim(); return b.split(" ").length > 1 || !t.includes(" ") ? b : t; };
+// "As a solution architect, ..." and "If the interviewer asks ..." say nothing about the question itself
+const ROLE = /^(?:as an? (?:senior |lead |principal |cloud |azure |aws |software |solutions? )*(?:architect|engineer|developer|lead|consultant)\b,?|(?:suppose|imagine|what if|if) (?:the|an) interviewer asks(?: (?:me|you))?\b[,:]?)\s*/i;
+export const bare = (s) => { const t = (s.trim().replace(ROLE, "") || s).trim().replace(/[?!.]+$/, ""), b = t.replace(LEAD, "").trim(); return b.split(" ").length > 1 || !t.includes(" ") ? b : t; };
 
 // A short question that points back: "why is that", "who uses it", "and retry"
 const BACK = /\b(?:it|its|that|this|he|she|they|them|him|her|his|their|those|these)\b/i;

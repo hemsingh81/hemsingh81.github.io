@@ -859,6 +859,248 @@ First I write a test from the real error. Then the new version calculates withou
 
 </details>
 
+## The same 27 as direct questions
+
+In an interview, you often don't get the whole situation. You get one sentence. Here are 30 of them, each with an answer that you can say in half a minute. Say yours first, then open it.
+
+### Asked directly: slow queries and fresh totals
+
+**The finance dashboard needs 15 seconds, and nobody can rewrite the old application. How do you find the reason, and how do you make it faster?**
+<details><summary>Answer</summary>
+
+I measure first: Query Store, the actual plan and the waits. Then I go from cheap to expensive. I correct filters that hide a column from the index, refresh old statistics, and add a columnstore index. If that isn't enough, the stored procedure reads a summary table. The application calls the same procedure and doesn't notice. (Situation 1)
+
+*Also asked as: "How do you improve performance without rewriting the application?"*
+
+</details>
+
+**A dashboard query needed 2 seconds last week, and now it needs 8. How do you investigate?**
+<details><summary>Answer</summary>
+
+The code is the same, so I ask what else changed. In Query Store I compare the old plan with the new one. If the plan got worse, I force the old one as first aid. If the plan is the same, I look for locks, a new job on the server, old statistics or a longer period. Long duration with little CPU means waiting. (Situation 2)
+
+</details>
+
+**A payments table has millions of rows, and one query on it is slow. How do you optimise it?**
+<details><summary>Answer</summary>
+
+I look at rows read against rows returned. If the query reads a million rows to return 50, it needs an index that fits its filter and its order. I select only the needed columns, write dates as a range and return one page. If it must add up everything, an ordinary index won't save it. Then I use columnstore or a summary table. (Situations 1 to 3)
+
+</details>
+
+**The same query is quick for one customer and needs seconds for another, although the customer number has an index. Why, and what do you do?**
+<details><summary>Answer</summary>
+
+Two reasons work together. The big customer has many more rows, and for each one SQL Server goes back to the table for the missing columns. And the plan was made for the first customer it saw. This is parameter sniffing. I return only the newest 50 rows, with an index that holds all needed columns. Then small and large customers cost the same. (Situation 3)
+
+*Also asked as: "Why does the same query perform differently for different customers?"*
+
+</details>
+
+**Do you calculate the totals when the user asks, keep a summary table, or do something else?**
+<details><summary>Answer</summary>
+
+First I ask how old the number may be. In one database, I read the closed days from a summary table and only today from the payments. That's fresh and quick. If the reports live in another system, I send events and a consumer keeps the summary up to date. Adding up 90 million rows for each view is right only for a rare report. (Situation 4)
+
+*Also asked as: "Do you aggregate at query time, or keep summary tables?"*
+
+</details>
+
+**How do you design the totals so that the dashboard answers in under 8 seconds and is still up to date?**
+<details><summary>Answer</summary>
+
+I separate the two problems. Speed comes from reading few rows: a small table with totals for each day. Freshness comes from updating this table with each payment, in seconds and not at night. And the screen shows "as of 14:10", so everybody knows the age of the number. (Situations 4 and 13)
+
+</details>
+
+**A payment is saved, but the service crashes before it sends the event. How do you prevent the wrong total?**
+<details><summary>Answer</summary>
+
+With the outbox pattern. The event is saved as a row in the same transaction as the payment, so both exist or none. A small relay sends the rows later and marks them. It may send one twice, so the consumer must skip duplicates. For the lost ones from before, I compare both tables and create the missing events. (Situation 5)
+
+</details>
+
+**The queue in front of the dashboard grows, and the totals get older and older. How do you repair this without losing messages or flooding SQL Server?**
+<details><summary>Answer</summary>
+
+I compare how many messages arrive and how many are finished each second. Then I look where one message spends its time. Usually it's one commit for each message, so I take 100 messages in one transaction. After that I add parallel work in small steps, and I stop when SQL Server is busy. Nothing is lost, because the messages wait in the queue, if they live long enough. (Situation 6)
+
+</details>
+
+**You added more consumers, and now the database is overloaded. How do you balance the speed of the queue against what SQL Server can do?**
+<details><summary>Answer</summary>
+
+The database sets the speed, and the queue holds the rest. A load test shows the best number of parallel transactions. I make this a hard limit: maximum instances times calls for each instance. Then I make each transaction cheaper with batches. The dashboard reads move to a replica. A longer queue for some minutes is better than a database that answers nobody. (Situation 7)
+
+</details>
+
+**All payments of one big seller update the same total row, and the updates block each other. How do you change the design?**
+<details><summary>Answer</summary>
+
+I update the row less often: add up 100 events, then change it once, as the last step of the transaction. If it still blocks, I keep eight rows for this seller. Each writer takes one of them, and the reader adds them up. A hint like `NOLOCK` doesn't help, because it's for readers. (Situation 8)
+
+*Also asked as: "How do you reduce contention on a total that everybody updates?" · "How do you redesign the aggregation so that the dashboard totals stay near real time?"*
+
+</details>
+
+### Asked directly: duplicates, order and repair
+
+**The consumer adds 100 payments, crashes before it confirms them, and gets them again. How do you keep them from being counted twice?**
+<details><summary>Answer</summary>
+
+The database must remember what it has counted. In one transaction, I insert the event numbers with a unique key, take only those that were really new, and add their sum to the total. If the batch comes again, nothing is new, so nothing is added. I confirm the messages only after the commit. (Situation 9)
+
+</details>
+
+**A reversal arrives before its payment. How do you make sure that the final total is right?**
+<details><summary>Answer</summary>
+
+I save each event as a change with a sign, never as "the new total is". Then the order doesn't matter for the sum: plus 640 and minus 640 give zero in both orders. If a reversal must never count alone, I save it as waiting and count both when the payment comes. After 15 minutes, a person looks at those that still wait. (Situation 10)
+
+</details>
+
+**How do you write the database update so that the balance is right with wrong order, duplicates and a restart?**
+<details><summary>Answer</summary>
+
+One transaction, three rules. A unique event number stops duplicates. A lock on the payment number puts related events one after the other. And the update counts everything of this payment that's allowed now and isn't counted yet. A crash before the commit leaves nothing, and a crash after it is only a duplicate. (Situation 11)
+
+</details>
+
+**Thousands of payment messages are in the dead-letter queue. How do you investigate and replay them without wrong totals?**
+<details><summary>Answer</summary>
+
+I group them by reason and by version of the app, and read some of each group. Then I repair the cause. I replay 10 first and compare the totals. After that comes the rest, with a speed limit. The event number in the body stays the same, so a payment that was already counted is skipped. Only the `MessageId` is new, or duplicate detection could drop the message. (Situation 12)
+
+</details>
+
+**The consumer needs 2 seconds, but the dashboard is 25 seconds behind. What do you measure, and how do you find where the time goes?**
+<details><summary>Answer</summary>
+
+I measure freshness from start to end: the time now, minus the time of the newest payment on the screen. Then I write down a time at each station: payment saved, event sent, total written, cache filled, page shown. The largest gap shows the place. A test payment of zero each minute checks the whole way, also at night. (Situation 13)
+
+</details>
+
+**Redis shows old totals. How do you repair this without removing the cache and without more load on SQL Server?**
+<details><summary>Answer</summary>
+
+Often a short life is enough: 5 seconds, and only one caller loads the new value. If that's too old, the writer updates Redis after the commit, with a version number. A small script in Redis accepts a value only if its version is higher. So a slow reader can't write an old total over a new one. The short life stays as a safety net. (Situation 14)
+
+</details>
+
+**Two consumers read the same total, both add their amount, and one update is lost. How do you prevent this in SQL Server?**
+<details><summary>Answer</summary>
+
+I let the database add: `SET Total = Total + @amount`. Then there's no gap between reading and writing. If the new value needs a calculation in code, I use a row version. The update works only if the version is still the same, otherwise I read again. A transaction alone isn't enough at the normal isolation level. (Situation 15)
+
+</details>
+
+### Asked directly: reports, history and rebuilds
+
+**Finance wants to group by seller, city, month, currency, status and region. How do you design this without a table for each combination?**
+<details><summary>Answer</summary>
+
+One summary table at the finest level that people ask for: day, city, seller, currency, status. Months are sums of days, and the region comes from a join with the city. That's about 4.4 million rows a year, not 90 million. Averages can't be added up, so I store the sum and the count. (Situation 16)
+
+*Also asked as: "How do you design a summary data model for flexible reports without too many tables?"*
+
+</details>
+
+**Users choose any start and end date. How do you stay fast without reading all payments again?**
+<details><summary>Answer</summary>
+
+I store totals for each day, so each period is a sum of a few rows. For many years, a second table holds whole months. Then I read the full months from it, and only the first and last days from the daily table. The time zone of "a day" is decided once, when the row is written. (Situation 17)
+
+*Also asked as: "How do you support arbitrary date ranges without scanning millions of transactions?"*
+
+</details>
+
+**An old payment is changed or deleted later. How do the daily totals of the past stay right?**
+<details><summary>Answer</summary>
+
+I don't change the old entry. I write the correction as new entries for the old business date: minus the old amount, plus the new one. They go the normal way, so the old day corrects itself. If another system really changes rows, change data capture gives me the old and the new value. Or a job calculates these days again. (Situation 18)
+
+*Also asked as: "How do historical daily summaries stay accurate when transactions are updated or deleted?"*
+
+</details>
+
+**Some old totals are wrong. How do you rebuild the summary table from 90 million payments while production goes on?**
+<details><summary>Answer</summary>
+
+First I compare day by day on a replica, because often only a few days are wrong. For a full rebuild, I fill a new table beside the old one, one day at a time, with breaks. I note a border: older payments come from the job, newer ones from the live consumer. So nothing is missing, and nothing counts twice. (Situation 19)
+
+</details>
+
+**The new summary table is ready. How do you switch the dashboard with almost no downtime, and without losing payments that arrive meanwhile?**
+<details><summary>Answer</summary>
+
+The consumer has written to both tables since the border, so nothing gets lost. I compare the new table with the payments. Then I change the view that the dashboard reads, and I use new cache keys. Both tables get all payments for one more week. So I can go back with one command. (Situation 20)
+
+</details>
+
+**The rebuilt totals are correct, but the dashboard is slower than before. What do you look at first?**
+<details><summary>Answer</summary>
+
+I compare the plan of the new query with the old one. Usual suspects: an index is missing on the new table, the statistics are from the time when it was almost empty, or the cache is still cold. If I don't see the reason in some minutes, I switch the view back. Both tables are correct, so nobody loses data. (Situation 21)
+
+*Also asked as: "Performance got worse after a change. What do you investigate first, without losing accuracy?"*
+
+</details>
+
+### Asked directly: money, traffic and releases
+
+**A payment call times out, and the client tries again. How do you prevent paying twice, even if your application restarts in between?**
+<details><summary>Answer</summary>
+
+A timeout means "I don't know", not "failed". So I create an idempotency key once, save it as "Started" before the first call, and send it with each try. A gateway that supports such keys then gives back the first result. After a restart, a job finds the open rows and asks the gateway what happened. It never pays with a new key. (Situation 22)
+
+</details>
+
+**Two background workers pick up the same transaction at the same moment. How do you prevent that it's processed twice?**
+<details><summary>Answer</summary>
+
+Checking and taking must be one step. One `UPDATE` takes the job, raises its attempt number and writes an end time. Other workers skip locked rows. If a worker dies, the job is free after the end time. A slow worker checks at the end that the attempt number is still its own. If not, it rolls back. Service Bus gives me locks and retries, but a message can still come twice. (Situation 23)
+
+</details>
+
+**Order created, payment taken, but the stock can't be reserved. How do you solve this with the Saga pattern?**
+<details><summary>Answer</summary>
+
+Each step commits alone and has a step that corrects it. Here the correction is a refund with its own key, and the order becomes cancelled. One service knows the state, so I use orchestration. Then I change the order of the steps: reserve first, then take the money. A free reservation is easier to cancel than a payment. (Situation 24)
+
+</details>
+
+**Two debits arrive at the same time, and together they're more than the balance. How does the balance never go below zero?**
+<details><summary>Answer</summary>
+
+Check and change are one statement: subtract, but only where the balance is still high enough. The second debit waits for the first one. Then the database checks again with the new balance and refuses it. A `CHECK` rule on the table is the last guard, and a unique request number stops the same debit from coming twice. (Situation 25)
+
+*Also asked as: "Two concurrent requests read the same bank balance and both debit it. How does it never become negative?"*
+
+</details>
+
+**Two regions lose their connection, and both get debits for the same account. How do you prevent that together they approve too much?**
+<details><summary>Answer</summary>
+
+No product can solve this for free. My first choice is one home region for each account. The other region refuses, or answers "pending". The second way is to split the balance before, so each region has its own share. If both must always say yes, the business must accept a negative balance and a repair later. (Situation 25)
+
+</details>
+
+**Traffic is four times higher, and one slow service begins to block the others. How do you keep the API responsive?**
+<details><summary>Answer</summary>
+
+First stabilise, then scale. I accept only what the database can do and answer the rest with 429 or 503. I retry in one layer only. The slow service gets a short timeout, a small limit of open calls and a circuit breaker. So it can't take all threads. The shop still takes orders, as "payment pending". More servers come after that. (Situation 26)
+
+*Also asked as: "How do you stop a failure from spreading across the system?"*
+
+</details>
+
+**The new version makes payment errors. What do you do with the release, the database and the payments that it has already processed?**
+<details><summary>Answer</summary>
+
+All traffic goes back to the old version at once. The database stays, because the change was made in small steps that the old version can live with. The payments stay too. I find them by the version number in each entry and compare them with the gateway. Wrong ones get a correction entry. (Situation 27)
+
+</details>
+
 ## The six ideas behind all 27 answers
 
 For a new question, go through this list.

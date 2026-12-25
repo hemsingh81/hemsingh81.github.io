@@ -501,6 +501,8 @@ By the DNS name of a Service, for example `http://stock.orders`. Never by a pod 
 
 By default, every pod may talk to every pod. So I start with a network policy that denies all, and then allow the needed ways. If the traffic must be encrypted and each service must prove its identity, I add a service mesh with mutual TLS. A mesh is one more system to run, so I need a real rule for it.
 
+*Also asked as: "How do you secure communication between microservices?"*
+
 </details>
 
 **How does AKS reach on-premises systems?**

@@ -477,6 +477,8 @@ I open a slow trace and look at where the time goes. Often it's many small calls
 
 Measure each layer first. In the old app, change little: cache, and remove double queries. In the API: read only needed columns, pages, no query per row, async calls. In React: load only what is visible, keep answers in a client cache, and use debouncing. That means the search waits until the user stops typing for about 300 milliseconds. So "mango" is one call and not five.
 
+*Also asked as: "An application is heavy on the database. How do you optimise performance across the legacy app, the Web API and the front end?"*
+
 </details>
 
 **How do you troubleshoot high CPU or memory?**
@@ -533,6 +535,8 @@ Days 1 to 30: understand and see. Which flows earn money, what breaks, who knows
 First I make it work again, then I look for the cause. I ask three questions. What changed in the last hour? Who is affected: all users, one region or one function? Is it us, or is it Azure? For the last one, I look at Service Health.
 
 If there was a release, I go back to the old version before I understand everything. If one service is broken, I switch off the function that needs it. One person leads, and one person writes down the times. When users can work again, I follow one failed request through all services and find the cause. Then we write a review without blame, and each action gets an owner and a date.
+
+*Also asked as: "Which steps help you to find the root cause of a big cloud failure, and to repair it fast?"*
 
 </details>
 

@@ -19,7 +19,7 @@ if (process.argv[2] === "ask") {
   const inv = new Map(), head = []; let n = 0;
   for (const s of chapters) {
     const hs = bookOf(s, false).filter((e) => e.k === "h" || (e.k === "q" && count(e.q[0]) > 2)); head.push(`${s} ${hs.length}`);
-    for (const e of hs) { const t = new Set(words(e.k === "q" ? e.q[0] : e.h)), w = new Map([...words(e.k === "q" ? `${e.h} ${e.a}` : e.a).map((x) => [x, ""]), ...[...t].map((x) => [x, "!"])]); w.forEach((m, x) => { if (!inv.has(x)) inv.set(x, []); inv.get(x).push([n, m]); }); n++; }
+    for (const e of hs) { const t = new Set(words(e.k === "q" ? e.q.join(" ") : e.h)), w = new Map([...words(e.k === "q" ? `${e.h} ${e.a}` : e.a).map((x) => [x, ""]), ...[...t].map((x) => [x, "!"])]); w.forEach((m, x) => { if (!inv.has(x)) inv.set(x, []); inv.get(x).push([n, m]); }); n++; }
   }
   const out = [head.join(","), ...[...inv].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([w, l]) => { let p = -1; return `${w} ${l.map(([k, m]) => { const d = k - p; p = k; return d.toString(36) + m; }).join(" ")}`; })].join("\n");
   // names.txt: every technical name and in how many chapters it stands, to find a name that was heard wrongly (ask-sound.js)

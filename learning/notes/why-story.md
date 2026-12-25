@@ -226,6 +226,7 @@ Read a question and give yourself 30 seconds. If you have no answer with a numbe
 | 18 · [AWS](#why-aws) | 6,000 requests a second, 0.2 seconds each. Does Lambda fit into the default limit? |
 | 19 · [Design questions](#why-architecture) | The payment worked, but the order failed. What does your system do now? |
 | 20 · [The money dashboard](#why-scenarios) | The queue is empty at last, and now the database is at 100%. What did you forget? |
+| 21 · [Short questions, straight answers](#why-short) | Can GPT read our database? Say it in 30 seconds, with the reason. |
 
 Two pages are for training. [The duels](#why-cheatsheet) has 60 choices on one page. [The screen album](#why-screens) shows all service screens and has a memory test: you see the picture, and you name the service and its settings.
 

@@ -80,7 +80,7 @@ const strange = (s, q) => { const b = new Set(tokens(q)); return words(s).some((
 const tokens = (x) => x.toLowerCase().replace(/['’]/g, "").match(/[a-z0-9]+/g) || [];
 const smallTalk = (s, list) => { const a = tokens(s); return list.find((e) => e.q.some((q) => { const b = tokens(q); return 2 * a.filter((w) => b.includes(w)).length / (a.length + b.length) >= (strange(s, q) ? 0.85 : 0.8); })); };
 const HANDY = 0.15;                                    // an answer written for the question is better than a piece of the text
-const line = (e) => `${nameOf(e)}. ${e.a}`;
+const line = (e) => `${e.also ? e.q.join(" ") : `${nameOf(e)}.`} ${e.a}`;
 // "why do we need it" -> "dead-letter queue, why do we need it"
 const withTopic = (s) => { const t = fresh(); return t && !t.e.c && pointsBack(s) ? `${t.name}, ${s}` : s; };
 // The best of some answers for a question: [{ e, s }], the best first

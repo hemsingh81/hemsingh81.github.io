@@ -328,6 +328,7 @@ A number without an ending is only a fact. With the ending, it's a design decisi
 
 - Missed more than five rows in one group? Read "Why this one, and not that one" in that chapter.
 - Practise with pictures in the [screen album](#why-screens).
+- Say a hundred [short questions](#why-short) aloud, each in 30 seconds.
 - Use the duels in whole designs: [design questions](#why-architecture) and [27 situations](#why-scenarios).
 - For Azure choices outside this track, see the [service chooser](#azs-chooser).
 
