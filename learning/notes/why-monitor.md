@@ -527,6 +527,15 @@ Days 1 to 30: understand and see. Which flows earn money, what breaks, who knows
 
 </details>
 
+**A large part of the system fails in the cloud. How do you find the root cause, and what do you do first?**
+<details><summary>Answer</summary>
+
+First I make it work again, then I look for the cause. I ask three questions. What changed in the last hour? Who is affected: all users, one region or one function? Is it us, or is it Azure? For the last one, I look at Service Health.
+
+If there was a release, I go back to the old version before I understand everything. If one service is broken, I switch off the function that needs it. One person leads, and one person writes down the times. When users can work again, I follow one failed request through all services and find the cause. Then we write a review without blame, and each action gets an owner and a date.
+
+</details>
+
 ### Releases
 
 **CI or CD: what is the difference?**
@@ -618,6 +627,7 @@ CloudWatch holds metrics, logs and alarms: is the system healthy? CloudTrail rec
 Not by default. The free event history has management events of the last 90 days, such as creating or deleting a bucket. Reading an object is a data event. You must switch it on in a trail, and it costs per event. For a bucket with invoices, I'd switch it on. For product photos, I wouldn't.
 
 </details>
+
 
 ## Say it in an interview
 

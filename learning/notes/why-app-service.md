@@ -689,10 +689,21 @@ In five cases. The software needs full control of the OS. The work comes from a 
 
 </details>
 
-**What are the limits people forget?**
+**What are the common limitations of App Service?**
 <details><summary>Answer</summary>
 
 An answer must come within 230 to 240 seconds. 30 instances in Premium. Apps in a plan share everything. 128 SNAT ports set aside for each instance. The integration subnet can't grow. The health check replaces at most one instance an hour and three a day for each plan. None of them is a problem if you know it on day one.
+
+So I don't choose it for long background work, for many services that scale differently, or for workers that must stop completely at night. Container Apps or Functions fit better there.
+
+</details>
+
+**App Service looks healthy, but users get slow responses. What would you investigate?**
+<details><summary>Answer</summary>
+
+"Healthy" often means only that a small test page answers. So I look at the slowest 5% of the real requests, not at the average. Then I open one slow request in Application Insights and see where the time goes: in our code, in SQL, or in a call to another service.
+
+Typical causes are a slow query, too few connections to the outside, threads that wait, or one busy instance. If processor and memory are low, more instances won't help. I repair the slow part first.
 
 </details>
 

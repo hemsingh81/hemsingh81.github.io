@@ -717,6 +717,33 @@ When a PDF is a scan, has tables or has two columns. A simple library reads the 
 
 </details>
 
+**What is temperature, and how would you set it for a financial chatbot?**
+<details><summary>Answer</summary>
+
+Temperature says how freely the model picks the next word. A low value gives nearly the same answer each time. A high value gives more variety.
+
+For a financial chatbot I choose 0 or a value near it, if the model has this setting. Some reasoning models don't. But a low value doesn't make an answer true. It can repeat the same mistake each time. The truth comes from the documents that we send, the rule "say that you don't know", the source next to each answer, and tests. Numbers such as a balance come from the database, never from the model.
+
+</details>
+
+**A user asks the company chatbot for the salary of the finance chief. How do you prevent the answer?**
+<details><summary>Answer</summary>
+
+The model must never see that text for this user. A line in the prompt such as "don't talk about salaries" isn't enough, because clever words can get around it.
+
+So the rights are checked in the search. Each chunk carries the groups that may read it. The app takes the groups of the user from the token, not from the question, and the search returns only allowed chunks. If nothing is allowed, the bot says that it found nothing for this user. I test this with two users who have different rights, after each release.
+
+</details>
+
+**How do you check the output of a model before your program uses it?**
+<details><summary>Answer</summary>
+
+I treat it like input from a stranger. First the form: the model must answer in a fixed JSON schema, and my code checks it. Then the values: is this status one of the allowed ones, is the amount a number in a sensible range?
+
+Then the facts: does the amount match the real record in the database? And the rights: may this user do that? If one check fails, I ask the model once more, and after that a person decides. The model may suggest an action. My code does it.
+
+</details>
+
 ## Say it in an interview
 
 **"Why RAG, and not fine-tuning?"**

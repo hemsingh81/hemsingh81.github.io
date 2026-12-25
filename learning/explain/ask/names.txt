@@ -1939,7 +1939,7 @@ revision|revisions	95
 reward hacking|Reward hacking	3
 rewards-worker	2
 roadmap|Roadmap	33
-root	374
+root	375
 round-trip time|round trip|RTT	82
 route table|Route table	29
 row-level security|Row-level security	34

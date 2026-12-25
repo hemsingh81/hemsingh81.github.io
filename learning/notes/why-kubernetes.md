@@ -487,7 +487,7 @@ A Service connects to a group of pods, mostly inside the cluster. An Ingress bri
 
 </details>
 
-**How do microservices talk to each other in the cluster?**
+**How do microservices in AKS talk to each other inside the cluster?**
 
 <details><summary>Answer</summary>
 
@@ -634,6 +634,16 @@ Four levels. The user: error rate and slow requests. The pods: restarts, ready c
 From outside to inside. Is it all users or one path? A trace shows which call takes the time. Then the pods: CPU throttling, memory, restarts, too few copies. Then nodes: is one full? Then the usual cause: the database, a slow outside service or no free connections. Compare with the time of the last release. See [Monitoring](#why-monitor).
 
 </details>
+
+**Your application takes 2 minutes to start. Which probe do you use, and why?**
+<details><summary>Answer</summary>
+
+A startup probe, and it allows more time than needed, for example 180 seconds. While it hasn't passed, the liveness and readiness probes wait. So Kubernetes doesn't kill a container that is only slow.
+
+A long delay on the liveness probe would also help at the start. But the startup probe ends as soon as the app is ready, and after that the liveness probe can be strict. A frozen app is then found quickly. I'd also ask why it needs 2 minutes. When traffic jumps, new copies come 2 minutes too late.
+
+</details>
+
 
 ## Say it in an interview
 

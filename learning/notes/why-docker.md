@@ -560,6 +560,24 @@ The engine on Linux is open source. Docker Desktop needs a paid plan for profess
 
 </details>
 
+**Your .NET application works locally but fails inside Docker. How would you debug it?**
+<details><summary>Answer</summary>
+
+First I read the logs of the container and its exit code. They tell me if the app crashed, or if it runs and nobody can reach it. Then I compare the two worlds. Does a connection string say `localhost`? In a container, that's the container itself. Is a setting missing that lives only in my own profile? Does the app listen on all addresses and on the inner port? Does a file path have the wrong upper and lower case, because Linux cares about it?
+
+I start the same image on my laptop with the same settings. If it fails there too, I can repair it in minutes. The lasting repair is to build and test the image in the pipeline, not on a laptop.
+
+</details>
+
+**What's the difference between a Docker volume and a bind mount, and which one would you choose for a production database?**
+<details><summary>Answer</summary>
+
+A volume is storage that Docker manages. A bind mount is a folder of the host that the container sees. A bind mount is good for live code on a laptop. It's a bad idea on a server, because it depends on the folders and rights of one machine.
+
+For a production database, a volume is the better one of the two. But my first choice is neither. I take a managed database such as Azure SQL, because a volume gives me no backups, no patches and no failover.
+
+</details>
+
 ## Say it in an interview
 
 **1. "Why containers and not virtual machines?"**

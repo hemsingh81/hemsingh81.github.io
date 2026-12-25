@@ -597,6 +597,15 @@ The price: the partner must ask for the result, or we send a webhook. So I use i
 
 </details>
 
+**What do you check before you change an API that other teams already use?**
+<details><summary>Answer</summary>
+
+One question first: does the change break an old program? A new optional field usually doesn't. A renamed field, a new required field or another meaning of a value does.
+
+For a harmless change, I use a revision and test it first. For a breaking change, I publish a new version next to the old one, tell each consumer a date, and measure who still calls the old one. I also check whether the new answer shows more personal data than before. I switch the old version off only when nobody uses it.
+
+</details>
+
 ## Say it in an interview
 
 **"Why API Management, and not just the Application Gateway that you already have?"**

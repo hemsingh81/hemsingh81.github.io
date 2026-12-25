@@ -661,6 +661,15 @@ Not for these jobs. I need retries for single messages, a DLQ and scheduled mess
 
 </details>
 
+**A topic has five subscribers. Can only three of them get a certain message?**
+<details><summary>Answer</summary>
+
+Yes. Each subscription of a Service Bus topic can have a filter. The sender adds a property to the message, for example `country = IN`. Three subscriptions let it through, and two don't. For those two, no copy is made at all, so nothing waits there and nothing has to be deleted.
+
+I prefer correlation filters, because they compare for equality and cost less work than SQL filters. In AWS, SNS does the same with a filter policy. The trap: if somebody renames the property, the filter matches nothing and there's no error. So I send a test message each minute.
+
+</details>
+
 ## Say it in an interview
 
 **1. "Why a queue here?"**
