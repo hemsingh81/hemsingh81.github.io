@@ -877,6 +877,8 @@ With the **common alert schema** option, every receiver gets the same JSON forma
 | Plans to know | Check the current docs for supported runtime versions | Consumption (multitenant, one workflow per resource) or Standard (single-tenant, many workflows) | Flex Consumption (GA, Linux only); Linux Consumption gets no new features and retires after 30 September 2028 |
 | PulsePay uses it for | Evidence collection runbook | Approval flow for acquirer failover | The guarded routing switch itself |
 
+> **Why Logic Apps for the approval, and not Functions?** The flow posts a card, waits for a person and then calls the switch. Logic Apps has over 1,400 connectors, Teams among them, and each run can be read step by step. It counts every action, but an incident is rare. The hard part stays a function, with tests. **I'd change when** the rules grow so much that nobody can read the picture. [Duel in detail](#why-functions/h-functions-or-logic-apps)
+
 ```mermaid
 flowchart LR
   AL["Azure Monitor<br/>scheme success alert"] --> AG["Action group<br/>common alert schema"]

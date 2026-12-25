@@ -791,6 +791,8 @@ sequenceDiagram
 
 Then it puts the message on Service Bus (a message queue) with `MessageId = provider event ID`. So if the provider sends a message twice, the copy is removed.
 
+> **Why Service Bus for payment events, and not Event Grid?** Each event is money, and the worker must finish it. Service Bus locks the message, tries again and puts a broken one aside. The worker takes the next one when it's ready. Event Grid pushes at its own speed and stops after 24 hours at most. **I'd change when** the event is only news and a lost one does no harm. [Duel in detail](#why-events/h-event-grid-or-service-bus)
+
 **Expiry.** An expiry worker runs every 5 seconds:
 
 1. Find slots with `Status = 'Reserved' AND ExpiresAt < now`.
@@ -1033,6 +1035,8 @@ Read the last column first. The service names are the easy part. The settings de
 | Customer sign-in | **Microsoft Entra External ID** (check current product status) or the identity provider you already use | Pre-registration requires a checked phone |
 | Load and chaos (failure tests) | **Azure Load Testing**, **Azure Chaos Studio** | Practise the rush, Redis failover, SQL failover, a slow provider |
 | Monitoring | **Application Insights**, **Azure Monitor**, workbooks | Origin RPS (requests per second), gate rejections, claims/s, reservations, payments, expiries, oversell check |
+
+> **Why Container Apps for the Drop API, and not App Service?** Look at the number: the pipeline starts 120 copies before the Drop, and up to 400 are allowed. A Premium plan of App Service ends at 30 instances. Container Apps goes up to 1,000 copies, and the order worker scales from its queue. **I'd change when** the Drops are small and one web app does everything. [Duel in detail](#why-app-service/h-app-service-or-container-apps)
 
 ```mermaid
 flowchart TB

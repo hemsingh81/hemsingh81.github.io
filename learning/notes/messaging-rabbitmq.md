@@ -754,6 +754,8 @@ All the ideas above exist in some form in all three brokers, but each makes a di
 - **Lowest latency.** A few milliseconds from start to end.
 - **Runs anywhere.** Warehouses on their own servers, edge sites, any cloud, a laptop. NorthStar's warehouses run RabbitMQ on site for exactly this reason.
 
+> **Why RabbitMQ in the warehouses, and not Service Bus?** A warehouse must also pick parcels when its internet line is dead. RabbitMQ runs on a server in the building, and Service Bus runs only in Azure. The price: a safe queue needs copies on several servers, and somebody like Arjun must patch them. **I'd change when** the program runs in Azure anyway and the team is small. Then Service Bus wins. [Duel in detail](#why-messaging/h-service-bus-or-rabbitmq)
+
 ### When it isn't
 
 - **Long retention or replay.** Streams help; Kafka is better.

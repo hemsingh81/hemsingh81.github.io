@@ -1208,6 +1208,8 @@ A base image update means the image your task builds on has changed. For example
 
 This solves the "clean today, vulnerable next month" problem. CloudCart's pipeline still builds and tests in GitHub Actions. ACR Tasks do the scheduled rebuilds and the base-image rebuilds.
 
+> **Why Azure Container Registry, and not Docker Hub?** CloudCart's images are private, and AKS pulls them with a managed identity, so no password exists. Docker Hub needs an account with a token and has no private network path. Without login, it allows 100 pulls in 6 hours for each address, and a big scale-out can use that up. **I'd change when** CloudCart publishes an open-source tool for everybody. [Duel in detail](#why-docker/h-azure-container-registry-docker-hub-or-amazon-ecr)
+
 #### Geo-replication
 
 Geo-replication puts one registry, with one login server name (`crcloudcart.azurecr.io`), in several regions.

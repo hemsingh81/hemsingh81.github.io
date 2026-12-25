@@ -624,6 +624,8 @@ flowchart TB
   KV -.-> AGW
 ```
 
+> **Why Front Door with a gateway behind it, and not Front Door alone?** Front Door can also send `/api/*` and `/live/*` to different places, so for most apps it's enough. PulseStream adds the regional gateway for one reason: its servers have only private addresses, and the gateway encrypts and checks each connection to them. The price is one more part that can fail. **I'd change when** the servers become Container Apps, which Front Door reaches over Private Link itself. [Duel in detail](#why-network/h-front-door-or-application-gateway)
+
 ### Azure Load Balancer (Standard): L4
 
 - **Public or internal** frontends (entry addresses). **Zone-redundant** frontends spread across availability zones.
@@ -681,6 +683,8 @@ resource lb 'Microsoft.Network/loadBalancers@2024-05-01' = {
 - **End-to-end TLS** with certificates from **Key Vault** (renewal is picked up automatically).
 - **Health probes** (your own path, status codes, host header), **connection draining**, header changes, optional cookie stickiness (keep it **off** for APIs that store no user data).
 - **Application Gateway for Containers**: the newer L7 balancer made for AKS. It is controlled by the Kubernetes Gateway API and can split traffic for canaries.
+
+> **Why Application Gateway, and not Azure Load Balancer?** PulseStream sends `/api/*` and `/live/*` to different groups of servers. Load Balancer works at layer 4, so it sees an address and a port, but no path. Application Gateway opens the request and reads it. That costs some work for each call. **I'd change when** the traffic isn't HTTP, or when TLS must end only on the servers. [Duel in detail](#why-network/h-load-balancer-or-application-gateway)
 
 ```bash
 # Custom health probe on the API pool: readiness, not liveness; 200-399 is healthy

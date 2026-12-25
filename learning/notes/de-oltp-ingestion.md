@@ -744,6 +744,8 @@ Partitions, consumer groups and offsets (positions) match one to one. The addres
 
 The Messaging track covers this in [Event Hubs — Kafka-shaped, Azure-managed](#messaging-kafka/h-event-hubs-kafka-shaped-azure-managed). Entra ID setup for Kafka clients is in [5. Kafka clients on the Event Hubs Kafka endpoint, with Entra ID](#messaging-kafka/h-5-kafka-clients-on-the-event-hubs-kafka-endpoint-with-entra-id).
 
+> **Why Event Hubs, and not our own Kafka?** Debezium needs a Kafka address, not a Kafka cluster. Event Hubs gives that address, and OmniRetail patches no servers and disks. Own Kafka has more functions: on Event Hubs, Kafka Streams and Kafka transactions are only in preview, and only on Premium and Dedicated. **I'd change when** a team really uses Kafka Streams, or the same system must run in three clouds. [Duel in detail](#why-events/h-event-hubs-or-your-own-kafka)
+
 ```mermaid
 sequenceDiagram
   autonumber

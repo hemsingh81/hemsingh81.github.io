@@ -1272,6 +1272,8 @@ flowchart LR
 
 *Service Bus (Azure's message queue) sessions keyed by SecurityId keep each security's events in order; see [Azure Service Bus](#messaging-service-bus). Storing raw price ticks split by time is covered in [PostgreSQL at scale](#db-postgres-scale).*
 
+> **Why Service Bus, and not Event Hubs, for corporate actions?** A stock split must be applied in the right order for one security. A Service Bus session keeps that order, and each event ends as done, failed or try again. Event Hubs fits the exchange prices in the same picture, because many readers share one stored stream. **I'd change when** several teams want to read the same corporate actions again, days later. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
+
 ### 1. A bitemporal security record
 
 The design is **fully append-only**: a correction is a new row with a later `RecordedAt`. For a valid date, a query picks the latest row recorded at or before the "known at" time.

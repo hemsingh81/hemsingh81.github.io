@@ -1,0 +1,1256 @@
+[
+ {
+  "id": "aws-vpc-create",
+  "service": "Amazon VPC",
+  "twin": "Virtual network",
+  "title": "Create VPC",
+  "menu": "Amazon VPC > VPC dashboard > Create VPC",
+  "fields": [
+   {
+    "group": "VPC settings"
+   },
+   {
+    "label": "Resources to create",
+    "type": "radio",
+    "value": "VPC and more",
+    "options": [
+     "VPC and more",
+     "VPC only"
+    ]
+   },
+   {
+    "label": "Name tag auto-generation",
+    "type": "text",
+    "value": "mango-basket"
+   },
+   {
+    "label": "IPv4 CIDR block",
+    "type": "text",
+    "value": "10.0.0.0/16",
+    "note": "Address range of the network"
+   },
+   {
+    "label": "Tenancy",
+    "type": "radio",
+    "value": "Default",
+    "options": [
+     "Default",
+     "Dedicated"
+    ]
+   },
+   {
+    "group": "Zones and subnets"
+   },
+   {
+    "label": "Number of Availability Zones (AZs)",
+    "type": "select",
+    "value": "2",
+    "note": "At least two for production"
+   },
+   {
+    "label": "Number of public subnets",
+    "type": "select",
+    "value": "2"
+   },
+   {
+    "label": "Number of private subnets",
+    "type": "select",
+    "value": "2"
+   },
+   {
+    "group": "Network access"
+   },
+   {
+    "label": "NAT gateways",
+    "type": "select",
+    "value": "2",
+    "note": "One in each zone"
+   },
+   {
+    "label": "VPC endpoints",
+    "type": "select",
+    "value": "S3 Gateway",
+    "note": "Private path to Amazon S3"
+   },
+   {
+    "label": "DNS options",
+    "type": "check",
+    "value": "Both options enabled"
+   }
+  ],
+  "button": "Create VPC",
+  "shows": "This form makes a private network with its subnets, routes and gateways.",
+  "look": [
+   "Number of Availability Zones (AZs) = two zones keep the app running.",
+   "Number of private subnets = databases and app servers stay hidden there.",
+   "NAT gateways = private servers reach the internet, but nobody reaches in.",
+   "VPC endpoints = traffic to Amazon S3 does not use the internet."
+  ],
+  "page": "https://docs.aws.amazon.com/vpc/latest/userguide/create-vpc.html"
+ },
+ {
+  "id": "aws-security-group-rule",
+  "service": "Amazon VPC",
+  "twin": "Network security group (NSG) rule",
+  "title": "Create security group",
+  "menu": "Amazon VPC > Security groups > Create security group",
+  "fields": [
+   {
+    "group": "Basic details"
+   },
+   {
+    "label": "Security group name",
+    "type": "text",
+    "value": "mango-basket-app-sg",
+    "note": "Cannot be changed later"
+   },
+   {
+    "label": "Description",
+    "type": "text",
+    "value": "Allow HTTPS to the app"
+   },
+   {
+    "label": "VPC",
+    "type": "select",
+    "value": "mango-basket-vpc"
+   },
+   {
+    "group": "Inbound rules"
+   },
+   {
+    "label": "Type",
+    "type": "select",
+    "value": "Custom TCP"
+   },
+   {
+    "label": "Protocol",
+    "type": "text",
+    "value": "TCP"
+   },
+   {
+    "label": "Port range",
+    "type": "text",
+    "value": "8080"
+   },
+   {
+    "label": "Source",
+    "type": "radio",
+    "value": "Custom",
+    "options": [
+     "Custom",
+     "Anywhere-IPv4",
+     "My IP"
+    ],
+    "note": "Custom can name another security group"
+   },
+   {
+    "label": "Description",
+    "type": "text",
+    "value": "From the load balancer only"
+   }
+  ],
+  "button": "Create security group",
+  "shows": "This form makes a firewall group and says which traffic may come in.",
+  "look": [
+   "Type = choose the kind of traffic that the rule allows.",
+   "Port range = open only the ports that the app needs.",
+   "Source = Anywhere-IPv4 lets the whole internet connect, so be careful.",
+   "VPC = a security group works only inside one VPC."
+  ],
+  "page": "https://docs.aws.amazon.com/vpc/latest/userguide/working-with-security-group-rules.html"
+ },
+ {
+  "id": "aws-ec2-launch",
+  "service": "Amazon EC2",
+  "twin": "Virtual machine",
+  "title": "Launch an instance",
+  "menu": "Amazon EC2 > Instances > Launch instance",
+  "fields": [
+   {
+    "group": "Name and image"
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "value": "mango-basket-web-1"
+   },
+   {
+    "label": "Application and OS Images (Amazon Machine Image)",
+    "type": "select",
+    "value": "Amazon Linux"
+   },
+   {
+    "label": "Instance type",
+    "type": "select",
+    "value": "t3.micro",
+    "note": "Sets CPU and memory size"
+   },
+   {
+    "label": "Key pair name",
+    "type": "select",
+    "value": "mango-basket-key"
+   },
+   {
+    "group": "Network settings"
+   },
+   {
+    "label": "VPC",
+    "type": "select",
+    "value": "mango-basket-vpc"
+   },
+   {
+    "label": "Subnet",
+    "type": "select",
+    "value": "mango-basket-private-a",
+    "note": "A subnet is in one zone"
+   },
+   {
+    "label": "Auto-assign Public IP",
+    "type": "radio",
+    "value": "Disable",
+    "options": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   {
+    "label": "Firewall (security groups)",
+    "type": "select",
+    "value": "mango-basket-app-sg"
+   },
+   {
+    "group": "Advanced details and summary"
+   },
+   {
+    "label": "IAM instance profile",
+    "type": "select",
+    "value": "mango-basket-web-role",
+    "note": "Gives the server its permissions"
+   },
+   {
+    "label": "Number of instances",
+    "type": "text",
+    "value": "1"
+   }
+  ],
+  "button": "Launch instance",
+  "shows": "This form starts a virtual server.",
+  "look": [
+   "Instance type = choose CPU and memory to match the work.",
+   "Subnet = it decides the zone and public or private access.",
+   "IAM instance profile = the server needs no stored access keys.",
+   "Firewall (security groups) = controls which traffic reaches the server."
+  ],
+  "page": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-launch-parameters.html"
+ },
+ {
+  "id": "aws-asg-create",
+  "service": "Amazon EC2 Auto Scaling",
+  "twin": "Virtual Machine Scale Set",
+  "title": "Create an Auto Scaling group",
+  "menu": "Amazon EC2 > Auto Scaling Groups > Create an Auto Scaling group",
+  "fields": [
+   {
+    "group": "Launch options"
+   },
+   {
+    "label": "Auto Scaling group name",
+    "type": "text",
+    "value": "mango-basket-web-asg"
+   },
+   {
+    "label": "Launch template",
+    "type": "select",
+    "value": "mango-basket-web-template"
+   },
+   {
+    "label": "Availability Zones and subnets",
+    "type": "select",
+    "value": "private-a, private-b",
+    "note": "Use more than one zone"
+   },
+   {
+    "label": "Health check grace period",
+    "type": "text",
+    "value": "300",
+    "note": "Seconds"
+   },
+   {
+    "group": "Group size and scaling"
+   },
+   {
+    "label": "Desired capacity",
+    "type": "text",
+    "value": "2"
+   },
+   {
+    "label": "Min desired capacity",
+    "type": "text",
+    "value": "2"
+   },
+   {
+    "label": "Max desired capacity",
+    "type": "text",
+    "value": "6"
+   },
+   {
+    "label": "Automatic scaling",
+    "type": "select",
+    "value": "Target tracking scaling policy"
+   },
+   {
+    "label": "Metric type",
+    "type": "select",
+    "value": "Average CPU utilization"
+   },
+   {
+    "label": "Target value",
+    "type": "text",
+    "value": "50",
+    "note": "Percent"
+   }
+  ],
+  "button": "Create Auto Scaling group",
+  "shows": "This form keeps the right number of servers running and adds more under load.",
+  "look": [
+   "Availability Zones and subnets = servers spread out and survive zone failure.",
+   "Min desired capacity = this many servers always stay ready.",
+   "Max desired capacity = a safety limit for growth and cost.",
+   "Target value = the group adds or removes servers to hold it."
+  ],
+  "page": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/create-asg-launch-template.html"
+ },
+ {
+  "id": "aws-alb-create",
+  "service": "Elastic Load Balancing",
+  "twin": "Application Gateway",
+  "title": "Create Application Load Balancer",
+  "menu": "Amazon EC2 > Load Balancers > Create load balancer",
+  "fields": [
+   {
+    "group": "Basic configuration and network mapping"
+   },
+   {
+    "label": "Load balancer name",
+    "type": "text",
+    "value": "mango-basket-alb"
+   },
+   {
+    "label": "Scheme",
+    "type": "radio",
+    "value": "Internet-facing",
+    "options": [
+     "Internet-facing",
+     "Internal"
+    ]
+   },
+   {
+    "label": "Availability Zones and subnets",
+    "type": "select",
+    "value": "public-a, public-b",
+    "note": "At least two zones"
+   },
+   {
+    "label": "Security groups",
+    "type": "select",
+    "value": "mango-basket-alb-sg"
+   },
+   {
+    "group": "Listeners and routing"
+   },
+   {
+    "label": "Protocol",
+    "type": "select",
+    "value": "HTTP"
+   },
+   {
+    "label": "Port",
+    "type": "text",
+    "value": "80"
+   },
+   {
+    "label": "Default action",
+    "type": "select",
+    "value": "Forward to mango-basket-web-tg"
+   },
+   {
+    "group": "Target group and health checks"
+   },
+   {
+    "label": "Choose a target type",
+    "type": "radio",
+    "value": "Instances",
+    "options": [
+     "Instances",
+     "IP addresses",
+     "Lambda function"
+    ]
+   },
+   {
+    "label": "Health check path",
+    "type": "text",
+    "value": "/health"
+   },
+   {
+    "label": "Success codes",
+    "type": "text",
+    "value": "200"
+   }
+  ],
+  "button": "Create load balancer",
+  "shows": "This form makes one front door that shares web requests between healthy targets.",
+  "look": [
+   "Scheme = public website or a private internal service.",
+   "Availability Zones and subnets = traffic still flows if one zone fails.",
+   "Health check path = unhealthy targets stop receiving requests.",
+   "Choose a target type = servers, IP addresses or a Lambda function."
+  ],
+  "page": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-application-load-balancer.html"
+ },
+ {
+  "id": "aws-s3-bucket-create",
+  "service": "Amazon S3",
+  "twin": "Blob Storage container",
+  "title": "Create bucket",
+  "menu": "Amazon S3 > General purpose buckets > Create bucket",
+  "fields": [
+   {
+    "group": "General configuration"
+   },
+   {
+    "label": "Bucket name",
+    "type": "text",
+    "value": "mango-basket-invoices",
+    "note": "Cannot be changed later"
+   },
+   {
+    "label": "Object Ownership",
+    "type": "radio",
+    "value": "Bucket owner enforced",
+    "options": [
+     "Bucket owner enforced",
+     "Bucket owner preferred",
+     "Object writer"
+    ]
+   },
+   {
+    "label": "Block Public Access settings for this bucket",
+    "type": "check",
+    "value": "All four settings enabled"
+   },
+   {
+    "label": "Bucket Versioning",
+    "type": "radio",
+    "value": "Enable",
+    "options": [
+     "Enable",
+     "Disable"
+    ]
+   },
+   {
+    "group": "Default encryption"
+   },
+   {
+    "label": "Encryption type",
+    "type": "radio",
+    "value": "SSE-KMS",
+    "options": [
+     "SSE-KMS",
+     "SSE-S3",
+     "DSSE-KMS"
+    ]
+   },
+   {
+    "label": "AWS KMS key",
+    "type": "select",
+    "value": "mango-basket-key"
+   },
+   {
+    "label": "Bucket Key",
+    "type": "radio",
+    "value": "Enable",
+    "options": [
+     "Enable",
+     "Disable"
+    ],
+    "note": "Fewer calls to AWS KMS"
+   },
+   {
+    "group": "Advanced settings"
+   },
+   {
+    "label": "Object Lock",
+    "type": "toggle",
+    "value": "Off"
+   }
+  ],
+  "button": "Create bucket",
+  "shows": "This form makes a container that stores files as objects.",
+  "look": [
+   "Block Public Access settings for this bucket = stops accidental public files.",
+   "Bucket Versioning = old copies help after wrong delete or overwrite.",
+   "Encryption type = SSE-KMS lets you control the key.",
+   "Object Lock = files cannot be deleted for a set time."
+  ],
+  "page": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html"
+ },
+ {
+  "id": "aws-s3-lifecycle",
+  "service": "Amazon S3",
+  "twin": "Blob Storage lifecycle management rule",
+  "title": "Create lifecycle rule",
+  "menu": "Amazon S3 > Bucket > Management > Create lifecycle rule",
+  "fields": [
+   {
+    "group": "Rule scope"
+   },
+   {
+    "label": "Lifecycle rule name",
+    "type": "text",
+    "value": "mango-basket-archive-rule"
+   },
+   {
+    "label": "Choose the scope of the lifecycle rule",
+    "type": "radio",
+    "value": "Limit the scope to specific prefixes or tags",
+    "options": [
+     "Limit the scope to specific prefixes or tags",
+     "This rule applies to all objects in the bucket"
+    ]
+   },
+   {
+    "label": "Prefix",
+    "type": "text",
+    "value": "invoices/"
+   },
+   {
+    "group": "Lifecycle rule actions"
+   },
+   {
+    "label": "Lifecycle rule actions",
+    "type": "check",
+    "value": "Transition, expire and clean up"
+   },
+   {
+    "label": "Storage class transitions",
+    "type": "select",
+    "value": "S3 Standard-IA"
+   },
+   {
+    "label": "Days after object creation",
+    "type": "text",
+    "value": "30"
+   },
+   {
+    "label": "Number of days after object creation",
+    "type": "text",
+    "value": "365",
+    "note": "Expire current versions"
+   },
+   {
+    "label": "Days after objects become noncurrent",
+    "type": "text",
+    "value": "90",
+    "note": "Delete old versions"
+   },
+   {
+    "label": "Delete incomplete multipart uploads",
+    "type": "check",
+    "value": "After 7 days"
+   }
+  ],
+  "button": "Create rule",
+  "shows": "This form moves old files to cheaper storage and deletes them later.",
+  "look": [
+   "Storage class transitions = old data moves to cheaper storage.",
+   "Days after objects become noncurrent = old versions do not pile up.",
+   "Delete incomplete multipart uploads = removes half uploaded file parts.",
+   "Prefix = the rule touches only one group of files."
+  ],
+  "page": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/how-to-set-lifecycle-configuration-intro.html"
+ },
+ {
+  "id": "aws-sqs-create",
+  "service": "Amazon SQS",
+  "twin": "Service Bus queue",
+  "title": "Create queue",
+  "menu": "Amazon SQS > Queues > Create queue",
+  "fields": [
+   {
+    "group": "Details"
+   },
+   {
+    "label": "Type",
+    "type": "radio",
+    "value": "Standard",
+    "options": [
+     "Standard",
+     "FIFO"
+    ],
+    "note": "Cannot be changed later"
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "value": "mango-basket-orders"
+   },
+   {
+    "group": "Configuration"
+   },
+   {
+    "label": "Visibility timeout",
+    "type": "text",
+    "value": "30 seconds"
+   },
+   {
+    "label": "Message retention period",
+    "type": "text",
+    "value": "4 days"
+   },
+   {
+    "label": "Delivery delay",
+    "type": "text",
+    "value": "0 seconds"
+   },
+   {
+    "label": "Receive message wait time",
+    "type": "text",
+    "value": "20 seconds",
+    "note": "Above zero means long polling"
+   },
+   {
+    "group": "Encryption and dead-letter queue"
+   },
+   {
+    "label": "Encryption",
+    "type": "select",
+    "value": "SQS managed key"
+   },
+   {
+    "label": "Dead-letter queue",
+    "type": "toggle",
+    "value": "Enabled"
+   },
+   {
+    "label": "Maximum receives",
+    "type": "text",
+    "value": "5"
+   }
+  ],
+  "button": "Create queue",
+  "shows": "This form makes a queue that holds messages until a worker takes them.",
+  "look": [
+   "Visibility timeout = hides a message while one worker handles it.",
+   "Dead-letter queue = keeps failed messages for later checking.",
+   "Maximum receives = tries allowed before a message moves away.",
+   "Receive message wait time = long polling means fewer empty calls."
+  ],
+  "page": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/creating-sqs-standard-queues.html"
+ },
+ {
+  "id": "aws-sns-topic-subscription",
+  "service": "Amazon SNS",
+  "twin": "Service Bus topic and subscription",
+  "title": "Create topic",
+  "menu": "Amazon SNS > Topics > Create topic",
+  "fields": [
+   {
+    "group": "Details"
+   },
+   {
+    "label": "Type",
+    "type": "radio",
+    "value": "Standard",
+    "options": [
+     "Standard",
+     "FIFO"
+    ],
+    "note": "Cannot be changed later"
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "value": "mango-basket-order-events"
+   },
+   {
+    "label": "Display name",
+    "type": "text",
+    "value": "Mango Basket Orders"
+   },
+   {
+    "label": "Enable encryption",
+    "type": "check",
+    "value": "Enabled"
+   },
+   {
+    "label": "KMS key",
+    "type": "select",
+    "value": "alias/aws/sns"
+   },
+   {
+    "group": "Create subscription"
+   },
+   {
+    "label": "Protocol",
+    "type": "select",
+    "value": "Amazon SQS"
+   },
+   {
+    "label": "Endpoint",
+    "type": "text",
+    "value": "ARN of mango-basket-orders queue"
+   },
+   {
+    "label": "Enable raw message delivery",
+    "type": "check",
+    "value": "Enabled"
+   },
+   {
+    "label": "Subscription filter policy",
+    "type": "text",
+    "value": "Order events only"
+   },
+   {
+    "label": "Redrive policy (dead-letter queue)",
+    "type": "select",
+    "value": "mango-basket-orders-dlq"
+   }
+  ],
+  "button": "Create topic",
+  "shows": "These forms make a topic that sends one message to many subscribers.",
+  "look": [
+   "Protocol = where each copy goes, such as SQS or Lambda.",
+   "Subscription filter policy = a subscriber gets only the messages it needs.",
+   "Redrive policy (dead-letter queue) = keeps messages that could not be delivered.",
+   "Type = FIFO keeps order and cannot change later."
+  ],
+  "page": "https://docs.aws.amazon.com/sns/latest/dg/sns-create-topic.html"
+ },
+ {
+  "id": "aws-eventbridge-rule",
+  "service": "Amazon EventBridge",
+  "twin": "Event Grid event subscription",
+  "title": "Create rule",
+  "menu": "Amazon EventBridge > Event buses > Rules > Create rule",
+  "fields": [
+   {
+    "group": "Rule detail"
+   },
+   {
+    "label": "Name",
+    "type": "text",
+    "value": "mango-basket-order-placed"
+   },
+   {
+    "label": "Event bus",
+    "type": "select",
+    "value": "AWS default event bus"
+   },
+   {
+    "label": "Event pattern",
+    "type": "text",
+    "value": "Source is mango-basket.orders"
+   },
+   {
+    "group": "Target"
+   },
+   {
+    "label": "Target type",
+    "type": "radio",
+    "value": "AWS service",
+    "options": [
+     "AWS service",
+     "EventBridge event bus",
+     "EventBridge API destination"
+    ]
+   },
+   {
+    "label": "Select a target",
+    "type": "select",
+    "value": "Lambda function"
+   },
+   {
+    "label": "Execution role",
+    "type": "radio",
+    "value": "Create a new role for this specific resource",
+    "options": [
+     "Create a new role for this specific resource",
+     "Use existing role"
+    ]
+   },
+   {
+    "group": "Additional settings"
+   },
+   {
+    "label": "Maximum age of event",
+    "type": "text",
+    "value": "24 hours"
+   },
+   {
+    "label": "Retry attempts",
+    "type": "text",
+    "value": "185"
+   },
+   {
+    "label": "Dead-letter queue",
+    "type": "select",
+    "value": "mango-basket-events-dlq"
+   }
+  ],
+  "button": "Create rule",
+  "shows": "This form sends matching events from an event bus to a target.",
+  "look": [
+   "Event pattern = only matching events reach the target.",
+   "Retry attempts = how many times delivery is tried again.",
+   "Dead-letter queue = events that fail delivery are not lost.",
+   "Execution role = gives the rule permission to call the target."
+  ],
+  "page": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-rule-wizard.html"
+ },
+ {
+  "id": "aws-lambda-create",
+  "service": "AWS Lambda",
+  "twin": "Azure Functions",
+  "title": "Create function",
+  "menu": "AWS Lambda > Functions > Create function",
+  "fields": [
+   {
+    "group": "Basic information"
+   },
+   {
+    "label": "Function name",
+    "type": "text",
+    "value": "mango-basket-resize-image"
+   },
+   {
+    "label": "Runtime",
+    "type": "select",
+    "value": "Python 3.14"
+   },
+   {
+    "label": "Architecture",
+    "type": "select",
+    "value": "x86_64"
+   },
+   {
+    "group": "General configuration"
+   },
+   {
+    "label": "Memory",
+    "type": "text",
+    "value": "512 MB",
+    "note": "More memory also gives more CPU"
+   },
+   {
+    "label": "Timeout",
+    "type": "text",
+    "value": "30 seconds",
+    "note": "Maximum is 30 minutes"
+   },
+   {
+    "group": "Concurrency"
+   },
+   {
+    "label": "Reserve concurrency",
+    "type": "text",
+    "value": "50",
+    "note": "Also the upper limit"
+   }
+  ],
+  "button": "Create function",
+  "shows": "These pages make a function that runs code only when called.",
+  "look": [
+   "Memory = more memory gives more CPU and can run faster.",
+   "Timeout = the function stops when this time is over.",
+   "Reserve concurrency = guarantees capacity and also sets an upper limit.",
+   "Architecture = the processor type that runs the code."
+  ],
+  "page": "https://docs.aws.amazon.com/lambda/latest/dg/getting-started.html"
+ },
+ {
+  "id": "aws-rds-create",
+  "service": "Amazon RDS",
+  "twin": "Azure Database for PostgreSQL",
+  "title": "Create database",
+  "menu": "Amazon RDS > Databases > Create database",
+  "fields": [
+   {
+    "group": "Engine and settings"
+   },
+   {
+    "label": "Engine type",
+    "type": "select",
+    "value": "PostgreSQL"
+   },
+   {
+    "label": "Templates",
+    "type": "select",
+    "value": "Production"
+   },
+   {
+    "label": "DB instance identifier",
+    "type": "text",
+    "value": "mango-basket-db"
+   },
+   {
+    "label": "DB instance class",
+    "type": "select",
+    "value": "db.t3.small",
+    "note": "Sets CPU and memory"
+   },
+   {
+    "group": "Availability and storage"
+   },
+   {
+    "label": "Multi-AZ deployment",
+    "type": "radio",
+    "value": "Create a standby instance",
+    "options": [
+     "Create a standby instance",
+     "Do not create a standby instance"
+    ]
+   },
+   {
+    "label": "Allocated storage",
+    "type": "text",
+    "value": "100 GiB"
+   },
+   {
+    "group": "Connectivity and protection"
+   },
+   {
+    "label": "Public access",
+    "type": "radio",
+    "value": "No",
+    "options": [
+     "No",
+     "Yes"
+    ]
+   },
+   {
+    "label": "Enable Encryption",
+    "type": "check",
+    "value": "Enabled"
+   },
+   {
+    "label": "Backup retention period",
+    "type": "text",
+    "value": "7 days"
+   },
+   {
+    "label": "Enable deletion protection",
+    "type": "check",
+    "value": "Enabled"
+   }
+  ],
+  "button": "Create database",
+  "shows": "This form makes a managed relational database server.",
+  "look": [
+   "Multi-AZ deployment = a standby in another zone takes over.",
+   "Public access = choose No so the internet cannot connect.",
+   "Backup retention period = how many days you can go back.",
+   "Enable Encryption = stored data is protected with a key."
+  ],
+  "page": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_CreateDBInstance.html"
+ },
+ {
+  "id": "aws-dynamodb-create",
+  "service": "Amazon DynamoDB",
+  "twin": "Azure Cosmos DB container",
+  "title": "Create table",
+  "menu": "Amazon DynamoDB > Tables > Create table",
+  "fields": [
+   {
+    "group": "Table details"
+   },
+   {
+    "label": "Table name",
+    "type": "text",
+    "value": "mango-basket-carts"
+   },
+   {
+    "label": "Partition key",
+    "type": "text",
+    "value": "customerId"
+   },
+   {
+    "label": "Sort key",
+    "type": "text",
+    "value": "itemId"
+   },
+   {
+    "group": "Table settings"
+   },
+   {
+    "label": "Table settings",
+    "type": "radio",
+    "value": "Customize settings",
+    "options": [
+     "Customize settings",
+     "Default settings"
+    ]
+   },
+   {
+    "label": "Table class",
+    "type": "select",
+    "value": "DynamoDB Standard"
+   },
+   {
+    "label": "Read/write capacity settings",
+    "type": "radio",
+    "value": "On-demand",
+    "options": [
+     "On-demand",
+     "Provisioned"
+    ],
+    "note": "On-demand needs no capacity planning"
+   },
+   {
+    "label": "Encryption at rest",
+    "type": "radio",
+    "value": "AWS managed key",
+    "options": [
+     "AWS managed key",
+     "Owned by Amazon DynamoDB"
+    ]
+   },
+   {
+    "label": "Deletion protection",
+    "type": "check",
+    "value": "Enabled"
+   }
+  ],
+  "button": "Create table",
+  "shows": "This form makes a key-value table that grows without servers to manage.",
+  "look": [
+   "Partition key = spreads data, so choose many different values.",
+   "Sort key = orders items inside one partition for range queries.",
+   "Read/write capacity settings = on-demand for unknown load, provisioned for steady.",
+   "Deletion protection = stops an accidental table delete."
+  ],
+  "page": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/rbac-create-table.html"
+ },
+ {
+  "id": "aws-ecs-service",
+  "service": "Amazon ECS",
+  "twin": "Azure Container Apps",
+  "title": "Create service",
+  "menu": "Amazon ECS > Clusters > Services > Create",
+  "fields": [
+   {
+    "group": "Service details"
+   },
+   {
+    "label": "Task definition",
+    "type": "select",
+    "value": "mango-basket-api:1"
+   },
+   {
+    "label": "Service name",
+    "type": "text",
+    "value": "mango-basket-api"
+   },
+   {
+    "label": "Launch type",
+    "type": "radio",
+    "value": "Fargate",
+    "options": [
+     "Fargate",
+     "EC2"
+    ],
+    "note": "Fargate needs no servers"
+   },
+   {
+    "label": "Desired tasks",
+    "type": "text",
+    "value": "2"
+   },
+   {
+    "group": "Deployment and networking"
+   },
+   {
+    "label": "Use the Amazon ECS deployment circuit breaker",
+    "type": "check",
+    "value": "Rollback on failures"
+   },
+   {
+    "label": "Subnets",
+    "type": "select",
+    "value": "private-a, private-b"
+   },
+   {
+    "label": "Public IP",
+    "type": "select",
+    "value": "Turned off"
+   },
+   {
+    "group": "Load balancing and scaling"
+   },
+   {
+    "label": "Load balancer type",
+    "type": "select",
+    "value": "Application Load Balancer"
+   },
+   {
+    "label": "Minimum number of tasks",
+    "type": "text",
+    "value": "2"
+   },
+   {
+    "label": "Maximum number of tasks",
+    "type": "text",
+    "value": "10"
+   }
+  ],
+  "button": "Create",
+  "shows": "This form keeps a chosen number of containers running.",
+  "look": [
+   "Desired tasks = the number of copies ECS keeps running.",
+   "Launch type = Fargate means AWS manages the servers.",
+   "Use the Amazon ECS deployment circuit breaker = stops bad releases.",
+   "Maximum number of tasks = the limit for automatic scaling."
+  ],
+  "page": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/create-service-console-v2.html"
+ },
+ {
+  "id": "aws-cloudfront-create",
+  "service": "Amazon CloudFront",
+  "twin": "Azure Front Door",
+  "title": "Create distribution",
+  "menu": "Amazon CloudFront > Distributions > Create distribution",
+  "fields": [
+   {
+    "group": "Distribution and origin"
+   },
+   {
+    "label": "Distribution name",
+    "type": "text",
+    "value": "mango-basket-web"
+   },
+   {
+    "label": "Origin domain",
+    "type": "text",
+    "value": "mango-basket-web.s3.us-west-2.amazonaws.com"
+   },
+   {
+    "label": "Origin access",
+    "type": "radio",
+    "value": "Origin access control settings (recommended)",
+    "options": [
+     "Origin access control settings (recommended)",
+     "Public"
+    ]
+   },
+   {
+    "group": "Cache behavior"
+   },
+   {
+    "label": "Viewer protocol policy",
+    "type": "radio",
+    "value": "Redirect HTTP to HTTPS",
+    "options": [
+     "Redirect HTTP to HTTPS",
+     "HTTPS Only",
+     "HTTP and HTTPS"
+    ]
+   },
+   {
+    "label": "Allowed HTTP methods",
+    "type": "select",
+    "value": "GET, HEAD"
+   },
+   {
+    "label": "Compress objects automatically",
+    "type": "select",
+    "value": "Yes"
+   },
+   {
+    "label": "Default TTL",
+    "type": "text",
+    "value": "86400",
+    "note": "Seconds, one day"
+   },
+   {
+    "group": "Security and settings"
+   },
+   {
+    "label": "AWS WAF security protections",
+    "type": "check",
+    "value": "Enabled"
+   },
+   {
+    "label": "Default root object",
+    "type": "text",
+    "value": "index.html"
+   }
+  ],
+  "button": "Create distribution",
+  "shows": "This form serves your content from locations close to users.",
+  "look": [
+   "Origin access = only CloudFront can read the private bucket.",
+   "Viewer protocol policy = users are moved to safe HTTPS.",
+   "Default TTL = how long copies stay in the cache.",
+   "AWS WAF security protections = blocks harmful web requests early."
+  ],
+  "page": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/distribution-web-creating-console.html"
+ },
+ {
+  "id": "aws-iam-role",
+  "service": "AWS IAM",
+  "twin": "Managed identity and role assignment",
+  "title": "Create role",
+  "menu": "IAM > Roles > Create role",
+  "fields": [
+   {
+    "group": "Select trusted entities"
+   },
+   {
+    "label": "Trusted entity type",
+    "type": "select",
+    "value": "AWS service"
+   },
+   {
+    "label": "Service or use case",
+    "type": "select",
+    "value": "Lambda"
+   },
+   {
+    "group": "Add permissions"
+   },
+   {
+    "label": "Permissions policies",
+    "type": "select",
+    "value": "mango-basket-read-orders",
+    "note": "Give only what is needed"
+   },
+   {
+    "label": "Use a permissions boundary to control the maximum role permissions",
+    "type": "check",
+    "value": "Enabled"
+   },
+   {
+    "group": "Role details"
+   },
+   {
+    "label": "Role name",
+    "type": "text",
+    "value": "mango-basket-order-reader",
+    "note": "Cannot be edited later"
+   },
+   {
+    "label": "Description",
+    "type": "text",
+    "value": "Reads orders for one function"
+   }
+  ],
+  "button": "Create role",
+  "shows": "This form makes an identity that a service can use for a limited job.",
+  "look": [
+   "Trusted entity type = who is allowed to use this role.",
+   "Permissions policies = what the role is allowed to do.",
+   "Use a permissions boundary to control the maximum role permissions = sets a hard upper limit.",
+   "Service or use case = sets the trust policy for that service."
+  ],
+  "page": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-service.html"
+ }
+]

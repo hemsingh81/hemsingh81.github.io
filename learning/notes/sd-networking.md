@@ -923,6 +923,8 @@ What it gives you:
 
 > **Boundary check:** Front Door handles only HTTP(S), and it adds one extra step. If users and origin are in one city, it adds cost and little speed. Its WAF protects only traffic that goes **through** it. So block direct access to the origin, or attackers will go around it.
 
+> **Why Front Door, and not Application Gateway?** One round trip from São Paulo to Pune takes about 330 ms. An Application Gateway stands in one region, so every new connection would still make this trip. Front Door answers near the user and keeps copies there. If a region fails, it's still alive. **I'd change when** the app is only for staff in a private network. [Duel in detail](#why-network/h-front-door-or-application-gateway)
+
 **Bicep (Azure's language for describing resources) for a Front Door profile with a caching rule.** This shows the shape only. Check the API version and property names for the version you deploy:
 
 ```bicep

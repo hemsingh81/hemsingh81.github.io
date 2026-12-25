@@ -1,0 +1,1806 @@
+[
+ {
+  "id": "app-service-create-plan",
+  "service": "App Service",
+  "cloud": "Azure",
+  "w": 1069,
+  "h": 1332,
+  "shows": "Form that creates an App Service plan, with tier and zone redundancy.",
+  "look": [
+   "Operating System = Linux or Windows, chosen once for the whole plan",
+   "Pricing plan = sets CPU, memory, price and which features work",
+   "Zone redundancy = copies instances across zones, needs at least two instances"
+  ],
+  "year": "2025",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/app-service/media/configure-zone-redundancy/app-service-create-zr-plan.png",
+  "page": "https://learn.microsoft.com/azure/app-service/configure-zone-redundancy",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "app-service-plan-sizes",
+  "service": "App Service",
+  "cloud": "Azure",
+  "w": 1138,
+  "h": 763,
+  "shows": "List of App Service plan sizes with CPU, memory and instance limits.",
+  "look": [
+   "Premium v3 P1mv3 = memory heavy size, 2 vCPU with 16 GB",
+   "Scale (instances) = highest instance count each size allows",
+   "Legacy = Standard sizes are old, pick Premium v3 for new apps"
+  ],
+  "year": "2025",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/app-service/media/manage-scale-up/explore-pricing-plans.png",
+  "page": "https://learn.microsoft.com/azure/app-service/manage-scale-up",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "app-service-autoscale",
+  "service": "App Service",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 1056,
+  "shows": "Scale out page with automatic scaling and its limits.",
+  "look": [
+   "Automatic = platform adds instances when HTTP traffic grows",
+   "Always ready instances = kept warm, so first requests are not slow",
+   "Maximum scale limit = caps cost and protects the database behind"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/app-service/media/manage-automatic-scaling/azure-portal-always-ready-instances.png",
+  "page": "https://learn.microsoft.com/azure/app-service/manage-automatic-scaling",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "app-service-slot-traffic",
+  "service": "App Service",
+  "cloud": "Azure",
+  "w": 1049,
+  "h": 411,
+  "shows": "Deployment slots page sending part of the traffic to staging.",
+  "look": [
+   "Traffic % = share of users who go to each slot, for canary",
+   "PRODUCTION = the live slot that users reach by default",
+   "Swap = exchanges staging and production without stopping the app"
+  ],
+  "year": "2025",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/app-service/media/web-sites-staged-publishing/route-traffic-to-slot.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "app-service-slot-swap",
+  "service": "App Service",
+  "cloud": "Azure",
+  "w": 586,
+  "h": 742,
+  "shows": "Swap panel that moves the staging slot into production.",
+  "look": [
+   "Source = the slot with the new version",
+   "Target = the production slot that receives the new version",
+   "Old Value = shows settings that change, check before you swap"
+  ],
+  "year": "2025",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/app-service/media/web-sites-staged-publishing/swap-configure-source-target-slots.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "app-service-networking",
+  "service": "App Service",
+  "cloud": "Azure",
+  "w": 1258,
+  "h": 881,
+  "shows": "Networking page of a web app with inbound and outbound settings.",
+  "look": [
+   "Public network access = Disabled means the internet cannot call the app",
+   "Private endpoints = private IP for inbound calls from your network",
+   "Virtual network integration = lets outbound calls reach private resources",
+   "Hybrid connections = reaches one on-premises host without a VPN"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/app-service/media/configure-vnet-integration-enable/integration-not-configured.png",
+  "page": "https://learn.microsoft.com/azure/app-service/configure-vnet-integration-enable",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "app-service-health-check",
+  "service": "App Service",
+  "cloud": "Azure",
+  "w": 1057,
+  "h": 694,
+  "shows": "Health check settings of a web app.",
+  "look": [
+   "Path = URL the platform calls to see if an instance works",
+   "Load balancing threshold = minutes before a failing instance is removed",
+   "Health check = unhealthy instances stop getting traffic and are replaced"
+  ],
+  "year": "2025",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/app-service/media/app-service-monitor-instances-health-check/azure-portal-navigation-health-check.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "functions-create-hosting-plan",
+  "service": "Azure Functions",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 1211,
+  "shows": "Create Function App form with the hosting plan choices.",
+  "look": [
+   "Functions Premium = warm instances and private networking, for steady load",
+   "App service plan = runs functions on dedicated servers you already pay",
+   "Container Image = deploy your own container instead of code"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/azure-functions/media/functions-how-to-custom-container/function-app-create-container-functions-premium.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "functions-bindings",
+  "service": "Azure Functions",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 635,
+  "shows": "Integration view showing trigger, inputs, function and outputs.",
+  "look": [
+   "Trigger = the one event that starts the function",
+   "Inputs = data read for you, here from Azure Cosmos DB",
+   "Outputs = where the result is written without extra client code"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/azure-functions/media/functions-integrate-storage-queue-output-binding/function-create-output-binding.png",
+  "page": "https://learn.microsoft.com/azure/azure-functions/functions-integrate-storage-queue-output-binding",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "functions-premium-scale",
+  "service": "Azure Functions",
+  "cloud": "Azure",
+  "w": 855,
+  "h": 398,
+  "shows": "Scale out settings of a Functions Premium plan.",
+  "look": [
+   "Maximum Burst = highest number of instances the plan can reach",
+   "Always Ready Instances = warm instances that avoid cold start for one app",
+   "Enforce Scale Out Limit = stops one app from scaling too far"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/azure-functions/media/functions-premium-plan/scale-out.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "functions-app-settings",
+  "service": "Azure Functions",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 695,
+  "shows": "Application settings of a function app.",
+  "look": [
+   "AzureWebJobsStorage = storage account the Functions runtime needs",
+   "FUNCTIONS_WORKER_RUNTIME = language the app runs, such as dotnet",
+   "Deployment slot setting = value stays with its slot during a swap"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/azure-functions/media/functions-how-to-use-azure-function-app-settings/azure-function-app-settings-tab.png",
+  "page": "https://learn.microsoft.com/azure/azure-functions/functions-how-to-use-azure-function-app-settings",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "functions-monitor",
+  "service": "Azure Functions",
+  "cloud": "Azure",
+  "w": 964,
+  "h": 423,
+  "shows": "Monitor tab with recent runs of one function.",
+  "look": [
+   "SUCCESS = shows at once which runs failed",
+   "DURATION (MS) = slow runs cost more and can time out",
+   "Run in Application Insights = open the query to dig into failures"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/azure-functions/media/functions-monitoring/monitor-tab-ai-invocations.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "container-apps-create",
+  "service": "Container Apps",
+  "cloud": "Azure",
+  "w": 944,
+  "h": 745,
+  "shows": "Basics tab of the Create Container app form.",
+  "look": [
+   "Container Apps environment = shared secure boundary for apps that talk together",
+   "Region = where the app and its environment run",
+   "Optimize for Azure Functions = adds Functions triggers and autoscaling to the app"
+  ],
+  "year": "2025",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/container-apps/media/functions-overview/functions-create-container-app.png",
+  "page": "https://learn.microsoft.com/azure/container-apps/functions-overview",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "container-apps-ingress",
+  "service": "Container Apps",
+  "cloud": "Azure",
+  "w": 1116,
+  "h": 723,
+  "shows": "Ingress settings of a container app.",
+  "look": [
+   "Ingress traffic = decides if only the environment or anyone can call",
+   "Target port = port your container listens on",
+   "Session affinity = keeps one user on the same replica",
+   "Insecure connections = off means HTTP is not allowed"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/container-apps/media/ingress/screenshot-ingress-session-affinity.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "container-apps-revisions-traffic",
+  "service": "Container Apps",
+  "cloud": "Azure",
+  "w": 868,
+  "h": 320,
+  "shows": "Revision management with traffic split between two revisions.",
+  "look": [
+   "Revision Mode = Multiple keeps old and new versions running together",
+   "Traffic = percent of requests per revision, for canary releases",
+   "Active = an inactive revision runs no replicas"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/container-apps/media/ingress/screenshot-traffic-splitting.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "container-apps-replica-metrics",
+  "service": "Container Apps",
+  "cloud": "Azure",
+  "w": 1192,
+  "h": 696,
+  "shows": "Chart of requests for each replica of a container app.",
+  "look": [
+   "Split by = Replica shows how load spreads after scale out",
+   "Requests = the signal HTTP scale rules react to",
+   "New alert rule = get told when load passes a limit"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/container-apps/media/scale-app/azure-container-apps-scale-replicas-metrics-3.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "container-apps-environment-network",
+  "service": "Container Apps",
+  "cloud": "Azure",
+  "w": 755,
+  "h": 669,
+  "shows": "Networking tab when creating a Container Apps environment.",
+  "look": [
+   "Infrastructure subnet = subnet in your network where the environment runs",
+   "Internal = endpoint is private, reached only from the network",
+   "External = apps get a public IP address"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/container-apps/media/screen-shot-vnet-configuration.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "aks-create-basics",
+  "service": "AKS",
+  "cloud": "Azure",
+  "w": 868,
+  "h": 1282,
+  "shows": "Basics tab of the Create Kubernetes cluster form.",
+  "look": [
+   "AKS pricing tier = Free has no uptime SLA for the control plane",
+   "Automatic upgrade = keeps the cluster on patched versions",
+   "Availability zones = spread nodes so one zone failure is survived",
+   "Authentication and Authorization = who can use the cluster, Entra or local"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/d9dfa7534296dc514ccba8bb6614272cefd71014/articles/aks/learn/media/quick-kubernetes-deploy-portal/create-cluster-basics.png",
+  "page": "https://learn.microsoft.com/azure/aks/learn/quick-kubernetes-deploy-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "aks-node-pool",
+  "service": "AKS",
+  "cloud": "Azure",
+  "w": 837,
+  "h": 1272,
+  "shows": "Form that adds a node pool to a cluster.",
+  "look": [
+   "Mode = System pools run core pods, User pools run yours",
+   "Scale method = Autoscale adds nodes when pods cannot be placed",
+   "Max pods per node = limits pods and uses subnet addresses",
+   "Enable Azure Spot instances = cheap nodes that can be taken back"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/d9dfa7534296dc514ccba8bb6614272cefd71014/articles/aks/learn/media/quick-kubernetes-deploy-portal/create-node-pool-linux.png",
+  "page": "https://learn.microsoft.com/azure/aks/learn/quick-kubernetes-deploy-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "aks-networking",
+  "service": "AKS",
+  "cloud": "Azure",
+  "w": 1142,
+  "h": 1361,
+  "shows": "Networking tab of the Create Kubernetes cluster form.",
+  "look": [
+   "Enable private cluster = API server gets no public address",
+   "Azure CNI = every pod gets its own network IP address",
+   "kubenet = saves IP addresses, pods use a separate range",
+   "Network policy = controls which pods may talk to each other"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/d9dfa7534296dc514ccba8bb6614272cefd71014/articles/aks/media/configure-azure-cni/aks-create-networking-tab.png",
+  "page": "https://learn.microsoft.com/azure/aks/configure-azure-cni",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "aks-node-pools-view",
+  "service": "AKS",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 369,
+  "shows": "Node pools page of a running cluster with autoscaler events.",
+  "look": [
+   "Scale method = shows which pools use Autoscale",
+   "Target nodes = how many nodes the autoscaler wants",
+   "Scale-up not triggered = pods waiting that no new node could help"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/d9dfa7534296dc514ccba8bb6614272cefd71014/articles/aks/media/cluster-autoscaler/main-blade-tiles.png",
+  "page": "https://learn.microsoft.com/azure/aks/cluster-autoscaler",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "acr-create",
+  "service": "Container Registry",
+  "cloud": "Azure",
+  "w": 1156,
+  "h": 984,
+  "shows": "Create container registry form with the SKU choice.",
+  "look": [
+   "SKU = Premium is needed for geo-replication and private endpoints",
+   "Registry name = becomes the login server ending in azurecr.io",
+   "Networking = tab where public access is limited"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/35d041da01bcd2bf1210adb0046f411ec20abeb3/articles/container-registry/media/container-registry-get-started-portal/qs-portal-03.png",
+  "page": "https://learn.microsoft.com/azure/container-registry/container-registry-get-started-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "acr-geo-replication",
+  "service": "Container Registry",
+  "cloud": "Azure",
+  "w": 1140,
+  "h": 538,
+  "shows": "Panel that adds a replica of the registry in another region.",
+  "look": [
+   "Replications = copies images close to clusters in other regions",
+   "Location = region that gets its own replica",
+   "Availability zones = replica survives the loss of one zone"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/35d041da01bcd2bf1210adb0046f411ec20abeb3/articles/container-registry/media/zone-redundancy/enable-availability-zones-replication-portal.png",
+  "page": "https://learn.microsoft.com/azure/container-registry/zone-redundancy",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "apim-create",
+  "service": "API Management",
+  "cloud": "Azure",
+  "w": 739,
+  "h": 679,
+  "shows": "Create API Management service form with the pricing tier.",
+  "look": [
+   "Pricing tier = decides SLA, scale units and virtual network support",
+   "Organization name = shown to developers in the developer portal",
+   "Managed identity = lets the gateway call Azure services without secrets"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/api-management/media/get-started-create-service-instance/create-api-management-instance-1.png",
+  "page": "https://learn.microsoft.com/azure/api-management/get-started-create-service-instance",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "apim-api-design",
+  "service": "API Management",
+  "cloud": "Azure",
+  "w": 1201,
+  "h": 570,
+  "shows": "Design view of an API with inbound, outbound and backend parts.",
+  "look": [
+   "Inbound processing = policies that run before the backend is called",
+   "Outbound processing = policies that change the response to the client",
+   "All operations = a policy here applies to every operation"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/api-management/media/set-edit-policies/code-editor.png",
+  "page": "https://learn.microsoft.com/azure/api-management/set-edit-policies",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "apim-rate-limit-policy",
+  "service": "API Management",
+  "cloud": "Azure",
+  "w": 761,
+  "h": 495,
+  "shows": "Policy code editor adding a rate limit rule.",
+  "look": [
+   "rate-limit-by-key = limits calls for each key, such as each user",
+   "Limit call rate per key = one limit for each key you pick",
+   "Validate JWT = reject requests without a valid token",
+   "<base /> = keeps the policies of the wider scope"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/api-management/media/transform-api/limit-call-rate-per-key.png",
+  "page": "https://learn.microsoft.com/azure/api-management/transform-api",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "apim-products",
+  "service": "API Management",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 646,
+  "shows": "Products page of an API Management service.",
+  "look": [
+   "Products = groups of APIs that developers subscribe to",
+   "Access control = which groups can see and use the product",
+   "State = only a Published product is visible to developers"
+  ],
+  "year": "2021",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/api-management/media/api-management-howto-add-products/add-product-portal.png",
+  "page": "https://learn.microsoft.com/azure/api-management/api-management-howto-add-products",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "apim-subscription",
+  "service": "API Management",
+  "cloud": "Azure",
+  "w": 1071,
+  "h": 738,
+  "shows": "New subscription panel with its scope and keys.",
+  "look": [
+   "Scope = key works for all APIs, one API or product",
+   "Primary key = two keys let you rotate without downtime",
+   "Allow tracing = debugging help, keep it off in production"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/api-management/media/api-management-howto-create-subscriptions/create-subscription.png",
+  "page": "https://learn.microsoft.com/azure/api-management/api-management-howto-create-subscriptions",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "apim-autoscale",
+  "service": "API Management",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 410,
+  "shows": "Autoscale rules of an API Management service.",
+  "look": [
+   "(Average) Capacity > 80 = add a unit when the gateway is busy",
+   "Minimum = units that always run, even when quiet",
+   "Maximum = the most units, so cost is capped"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/api-management/media/api-management-howto-autoscale/07.png",
+  "page": "https://learn.microsoft.com/azure/api-management/api-management-howto-autoscale",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "servicebus-create-namespace",
+  "service": "Service Bus",
+  "cloud": "Azure",
+  "w": 1153,
+  "h": 740,
+  "shows": "Create namespace form of Service Bus.",
+  "look": [
+   "Pricing tier = topics need Standard, private network needs Premium",
+   "Namespace name = the address clients connect to",
+   "Location = a region with zones gives zone redundancy"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/service-bus-messaging/includes/media/service-bus-create-namespace-portal/create-namespace.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "servicebus-create-queue",
+  "service": "Service Bus",
+  "cloud": "Azure",
+  "w": 1115,
+  "h": 1040,
+  "shows": "Create queue panel with delivery and lock settings.",
+  "look": [
+   "Max delivery count = after this many tries the message is dead-lettered",
+   "Lock duration = time one receiver has to finish a message",
+   "Enable sessions = keeps order for messages with the same session id",
+   "Message time to live = old messages expire after this time"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/service-bus-messaging/includes/media/service-bus-create-queue-portal/create-queue.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "servicebus-duplicate-detection",
+  "service": "Service Bus",
+  "cloud": "Azure",
+  "w": 435,
+  "h": 893,
+  "shows": "Create queue panel with duplicate detection turned on.",
+  "look": [
+   "Enable duplicate detection = drops a second message with the same id",
+   "Duplicate detection window = how long message ids are remembered",
+   "Enable partitioning = spreads the queue to raise throughput"
+  ],
+  "year": "2021",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/service-bus-messaging/media/enable-duplicate-detection/create-queue.png",
+  "page": "https://learn.microsoft.com/azure/service-bus-messaging/enable-duplicate-detection",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "servicebus-subscription-filter",
+  "service": "Service Bus",
+  "cloud": "Azure",
+  "w": 1217,
+  "h": 752,
+  "shows": "Overview of a topic subscription with settings, counts and filters.",
+  "look": [
+   "Add filter = subscription receives only the messages that match",
+   "Dead-letter = count of messages that could not be processed",
+   "Message lock duration = time to finish before another receiver gets it"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/service-bus-messaging/media/service-bus-filter-examples/filters-section.png",
+  "page": "https://learn.microsoft.com/azure/service-bus-messaging/service-bus-filter-examples",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "servicebus-explorer-peek",
+  "service": "Service Bus",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 926,
+  "shows": "Service Bus Explorer peeking messages in a queue.",
+  "look": [
+   "Peek Mode = reads messages without removing or locking them",
+   "Dead-letter (0) = tab where failed messages are inspected",
+   "Delivery Count = how many times a message was received",
+   "Re-send selected messages = send chosen messages again after a fix"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/service-bus-messaging/media/service-bus-explorer/peek-message-from-queue.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "eventgrid-create-subscription",
+  "service": "Event Grid",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 1417,
+  "shows": "Basics tab of a new event subscription.",
+  "look": [
+   "Filter to Event Types = deliver only the events you need",
+   "Endpoint Type = the handler, here a Web Hook",
+   "Managed identity type = deliver events without stored keys"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/event-grid/media/blob-event-quickstart-portal/create-subscription.png",
+  "page": "https://learn.microsoft.com/azure/event-grid/blob-event-quickstart-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "eventgrid-subject-filter",
+  "service": "Event Grid",
+  "cloud": "Azure",
+  "w": 900,
+  "h": 640,
+  "shows": "Filters tab with subject filtering on an event subscription.",
+  "look": [
+   "Subject Begins With = only events from this container or path",
+   "Subject Ends With = only files with this ending",
+   "Event Schema = format of the events that are sent"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/event-grid/media/how-to-filter-events/subject-filter-example.png",
+  "page": "https://learn.microsoft.com/azure/event-grid/how-to-filter-events",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "eventgrid-retry",
+  "service": "Event Grid",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 1520,
+  "shows": "Retry policy settings of an event subscription.",
+  "look": [
+   "Max Event Delivery Attempts = stops retrying after this many tries",
+   "Event Time to Live = stops retrying when the event is too old",
+   "Enable dead-lettering = without it, failed events are lost"
+  ],
+  "year": "2025",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/event-grid/media/manage-event-delivery/retry-policy-settings.png",
+  "page": "https://learn.microsoft.com/azure/event-grid/manage-event-delivery",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "eventgrid-dead-letter",
+  "service": "Event Grid",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 1497,
+  "shows": "Dead-letter settings of an event subscription.",
+  "look": [
+   "Enable dead-lettering = keeps events that could not be delivered",
+   "Storage Blob Container = where the undelivered events are saved",
+   "MANAGED IDENTITY FOR DEAD-LETTER = write to storage without a key"
+  ],
+  "year": "2025",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/event-grid/media/manage-event-delivery/dead-letter-configuration.png",
+  "page": "https://learn.microsoft.com/azure/event-grid/manage-event-delivery",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "eventhubs-create-hub",
+  "service": "Event Hubs",
+  "cloud": "Azure",
+  "w": 754,
+  "h": 550,
+  "shows": "Basics tab of the Create Event Hub form.",
+  "look": [
+   "Partition count = sets how many consumers can read in parallel",
+   "Cleanup policy = Delete removes old events after the retention time",
+   "Retention time (hrs) = how long events can be read again"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/event-hubs/media/event-hubs-quickstart-portal/create-event-hub-basics-settings.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "eventhubs-capture",
+  "service": "Event Hubs",
+  "cloud": "Azure",
+  "w": 758,
+  "h": 838,
+  "shows": "Capture tab that saves the event stream to storage.",
+  "look": [
+   "Capture = writes events to storage automatically",
+   "Time window (minutes) = a file is written at least this often",
+   "Size window (MB) = a file is written when it reaches this size"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/event-hubs/media/event-hubs-capture-enable-through-portal/capture-basic-settings.png",
+  "page": "https://learn.microsoft.com/azure/event-hubs/event-hubs-capture-enable-through-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "eventhubs-throughput",
+  "service": "Event Hubs",
+  "cloud": "Azure",
+  "w": 982,
+  "h": 493,
+  "shows": "Scale page of an Event Hubs namespace.",
+  "look": [
+   "THROUGHPUT UNITS = capacity you pay for, shared by all hubs",
+   "AUTO-INFLATE = raises throughput units by itself when traffic grows",
+   "Networking = limit access to your own network"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/event-hubs/media/event-hubs-auto-inflate/scale-settings.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "logicapps-create",
+  "service": "Logic Apps",
+  "cloud": "Azure",
+  "w": 800,
+  "h": 825,
+  "shows": "Create Logic App form with the workflow type.",
+  "look": [
+   "Workflow Type = Stateful keeps run history and survives restarts",
+   "Enable log analytics = sends run data for queries and alerts",
+   "Region = the place where the workflow runs"
+  ],
+  "year": "2025",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/logic-apps/media/quickstart-create-example-consumption-workflow/create-logic-app-settings.png",
+  "page": "https://learn.microsoft.com/azure/logic-apps/quickstart-create-example-consumption-workflow",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "logicapps-designer",
+  "service": "Logic Apps",
+  "cloud": "Azure",
+  "w": 1120,
+  "h": 821,
+  "shows": "Logic Apps designer choosing the next action.",
+  "look": [
+   "Recurrence = trigger that starts the workflow on a schedule",
+   "Built-in = runs inside Logic Apps, faster and often cheaper",
+   "Service Bus = ready connector, no client code to write",
+   "Run history = see each step of past runs"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/logic-apps/media/add-trigger-action-workflow/designer-overview-actions-standard.png",
+  "page": "https://learn.microsoft.com/azure/logic-apps/add-trigger-action-workflow",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "logicapps-workflow",
+  "service": "Logic Apps",
+  "cloud": "Azure",
+  "w": 542,
+  "h": 730,
+  "shows": "Workflow with a schedule, actions and a condition.",
+  "look": [
+   "If travel time exceeds limit = condition that splits the flow",
+   "True = branch that runs when the condition holds",
+   "Create variable to store travel time = keeps a value for later steps"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/logic-apps/media/tutorial-build-scheduled-recurring-logic-app-workflow/check-travel-time-finished.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "storage-create",
+  "service": "Storage account",
+  "cloud": "Azure",
+  "w": 734,
+  "h": 615,
+  "shows": "Basics tab of the Create a storage account form.",
+  "look": [
+   "Performance = Premium gives low latency, Standard suits most cases",
+   "Redundancy = how many copies and where, LRS is one datacenter",
+   "Networking = tab to block public access"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/storage/solution-integration/validated-partners/data-management/media/komprise-quick-start-guide-v2/screenshot-create-storage-account.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "storage-redundancy",
+  "service": "Storage account",
+  "cloud": "Azure",
+  "w": 800,
+  "h": 391,
+  "shows": "Redundancy page with the replication choices.",
+  "look": [
+   "Locally-redundant storage (LRS) = three copies in one datacenter",
+   "Geo-redundant storage (GRS) = also copies to a second region",
+   "Read-access geo-redundant storage (RA-GRS) = second region can be read",
+   "Zone-redundant storage (ZRS) = copies across zones in one region"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/storage/common/media/redundancy-migration/change-replication-option.png",
+  "page": "https://learn.microsoft.com/azure/storage/common/redundancy-migration",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "storage-lifecycle-rule",
+  "service": "Storage account",
+  "cloud": "Azure",
+  "w": 1263,
+  "h": 1254,
+  "shows": "Lifecycle rule that moves old blobs to archive.",
+  "look": [
+   "More than (days ago) = age at which the rule acts",
+   "Move to archive storage = cheapest to keep, slow and costly to read",
+   "Last accessed = choose by use instead of by change date",
+   "Skip blobs that have been rehydrated in the last = avoids moving back at once"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/storage/blobs/media/archive-blob/lifecycle-policy-base-blobs-tab-portal.png",
+  "page": "https://learn.microsoft.com/azure/storage/blobs/archive-blob",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "storage-sas",
+  "service": "Storage account",
+  "cloud": "Azure",
+  "w": 423,
+  "h": 625,
+  "shows": "Generate SAS panel for a container.",
+  "look": [
+   "Signing method = user delegation key is safer than account key",
+   "Permissions = give only what the caller needs",
+   "Expiry = a short life limits damage if it leaks",
+   "Allowed protocols = HTTPS only stops plain traffic"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/storage/blobs/media/blob-containers-portal/generate-container-sas-lrg.png",
+  "page": "https://learn.microsoft.com/azure/storage/blobs/blob-containers-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "storage-network-rules",
+  "service": "Storage account",
+  "cloud": "Azure",
+  "w": 984,
+  "h": 848,
+  "shows": "Network access rules of a storage account.",
+  "look": [
+   "Add a virtual network = only chosen subnets can reach the account",
+   "IPv4 Addresses = lets only chosen public addresses in",
+   "Allow trusted Microsoft services to access this resource = lets Azure services pass the firewall"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/storage/files/media/storage-files-networking-endpoints/restrict-public-endpoint.png",
+  "page": "https://learn.microsoft.com/azure/storage/files/storage-files-networking-endpoints",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "cosmos-create",
+  "service": "Cosmos DB",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 782,
+  "shows": "Basics tab of the Create Azure Cosmos DB Account form.",
+  "look": [
+   "Capacity mode = Serverless suits rare traffic, Provisioned suits steady load",
+   "Global Distribution = tab where extra regions are added",
+   "Backup Policy = tab that sets how data can be restored"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/nosql/media/create-account-portal/new-cosmos-account-page.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "cosmos-partition-key",
+  "service": "Cosmos DB",
+  "cloud": "Azure",
+  "w": 1200,
+  "h": 1142,
+  "shows": "New Container panel with partition key and manual throughput.",
+  "look": [
+   "Partition key = spreads data, a bad key gives hot partitions",
+   "Container throughput (400 - unlimited RU/s) = capacity reserved for this container",
+   "Share throughput across containers = containers in the database share RUs",
+   "Unique keys = stops two items with the same value"
+  ],
+  "year": "2021",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/media/how-to-provision-container-throughput/provision-container-throughput-portal-sql-api.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "cosmos-consistency",
+  "service": "Cosmos DB",
+  "cloud": "Azure",
+  "w": 1206,
+  "h": 527,
+  "shows": "Default consistency page with the five levels.",
+  "look": [
+   "STRONG = always the newest data, higher latency",
+   "SESSION = a user reads their own writes, the usual choice",
+   "EVENTUAL = fastest and cheapest, data may be old",
+   "BOUNDED STALENESS = reads lag by at most a set amount"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/nosql/media/how-to-manage-consistency/consistency-settings.png",
+  "page": "https://learn.microsoft.com/azure/cosmos-db/how-to-manage-consistency",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "cosmos-autoscale",
+  "service": "Cosmos DB",
+  "cloud": "Azure",
+  "w": 1200,
+  "h": 1155,
+  "shows": "New Container panel with autoscale throughput on the database.",
+  "look": [
+   "Autoscale = RUs follow traffic instead of a fixed number",
+   "Database Max RU/s = ceiling, it scales down to 10 percent",
+   "Partition key = choose it now, it cannot be edited later"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/nosql/media/how-to-provision-autoscale-throughput/create-new-autoscale-container.png",
+  "page": "https://learn.microsoft.com/azure/cosmos-db/how-to-provision-autoscale-throughput",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "cosmos-global-regions",
+  "service": "Cosmos DB",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 359,
+  "shows": "Replicate data globally page with write and read regions.",
+  "look": [
+   "Multi-region writes = users can write in the nearest region",
+   "Availability Zone = copies inside one region survive a zone loss",
+   "Service-Managed Failover = Azure moves writes if the region fails"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/media/how-to-manage-database-account/replicate-data-globally.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "cosmos-hot-partition",
+  "service": "Cosmos DB",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 379,
+  "shows": "Insights chart showing one hot partition.",
+  "look": [
+   "Normalized RU Consumption (%) By PartitionKeyRangeID = shows uneven load between partitions",
+   "Insights (preview) = ready charts for throughput and latency",
+   "Alerts = get told before requests are throttled"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/05fe0634c8df2a78d3380856e00c51082219d034/articles/cosmos-db/nosql/media/troubleshoot-request-rate-too-large/split-norm-utilization-by-pkrange-hot-partition.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "sql-create",
+  "service": "Azure SQL",
+  "cloud": "Azure",
+  "w": 746,
+  "h": 788,
+  "shows": "Basics tab of the Create SQL Database form.",
+  "look": [
+   "Server = logical server that holds databases, logins and firewall",
+   "Want to use SQL elastic pool? = databases share capacity to save money",
+   "Compute + storage = choose tier, vCores and size"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/c9d94b3df0f547122ad140ce8567202e6cbf7e44/articles/azure-sql/includes/media/sql-database-create-single-database/new-sql-database-basics.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "sql-compute-tier",
+  "service": "Azure SQL",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 993,
+  "shows": "Configure page with service tier and compute tier.",
+  "look": [
+   "General Purpose = normal workloads at lower cost",
+   "Business Critical = lowest latency and higher resilience",
+   "Hyperscale = very large databases with scalable storage",
+   "Serverless = compute scales by itself and bills per second"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/c9d94b3df0f547122ad140ce8567202e6cbf7e44/articles/azure-sql/database/media/service-tiers-vcore/configure-sql-database.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "sql-failover-group",
+  "service": "Azure SQL",
+  "cloud": "Azure",
+  "w": 830,
+  "h": 632,
+  "shows": "Failover group with primary and secondary servers.",
+  "look": [
+   "READ/WRITE FAILOVER POLICY = Automatic fails over without a person",
+   "Secondary = copy in another region ready to take over",
+   "Failover = planned switch without data loss",
+   "Forced Failover = switch when primary is gone, may lose data"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/c9d94b3df0f547122ad140ce8567202e6cbf7e44/articles/azure-sql/database/media/failover-group-add-single-database-tutorial/failover-sql-db.png",
+  "page": "https://learn.microsoft.com/azure/azure-sql/database/failover-group-configure-sql-db",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "redis-create",
+  "service": "Azure Cache for Redis",
+  "cloud": "Azure",
+  "w": 654,
+  "h": 717,
+  "shows": "Basics tab of the New Redis Cache form.",
+  "look": [
+   "Cache SKU = tier decides performance, features and price",
+   "Cache size = memory available for your keys",
+   "DNS name = host name the application connects to"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/083cf312090d9b805ebd9defb63b7422c0431bce/articles/azure-cache-for-redis/includes/media/managed-redis-create/managed-redis-new-cache-basics.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "redis-scale",
+  "service": "Azure Cache for Redis",
+  "cloud": "Azure",
+  "w": 1159,
+  "h": 494,
+  "shows": "Scale page with cache tiers, sizes and prices.",
+  "look": [
+   "Premium = adds persistence, clustering and virtual network",
+   "Standard = two nodes with replication and an SLA",
+   "Redis Cluster = splits data over shards to grow further"
+  ],
+  "year": "2021",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/083cf312090d9b805ebd9defb63b7422c0431bce/articles/azure-cache-for-redis/media/cache-how-to-scale/select-a-tier.png",
+  "page": "https://learn.microsoft.com/azure/azure-cache-for-redis/cache-how-to-scale",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft",
+  "cut": "price removed"
+ },
+ {
+  "id": "redis-private-endpoint",
+  "service": "Azure Cache for Redis",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 709,
+  "shows": "Networking tab of the New Redis Cache form.",
+  "look": [
+   "Connectivity method = public endpoint or private endpoint",
+   "Private Endpoint = the cache gets a private IP in your network",
+   "Private DNS Zone = makes the host name resolve to that IP"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/083cf312090d9b805ebd9defb63b7422c0431bce/articles/azure-cache-for-redis/media/cache-private-link/3-add-private-endpoint.png",
+  "page": "https://learn.microsoft.com/azure/azure-cache-for-redis/cache-private-link",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "redis-metrics",
+  "service": "Azure Cache for Redis",
+  "cloud": "Azure",
+  "w": 953,
+  "h": 888,
+  "shows": "Overview of a cache with memory and server load charts.",
+  "look": [
+   "Used Memory (Max) = near the limit means keys get removed",
+   "Server Load (Max) = high load makes all commands slow",
+   "Data persistence = keeps data after a restart"
+  ],
+  "year": "2025",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/083cf312090d9b805ebd9defb63b7422c0431bce/articles/azure-cache-for-redis/media/cache-insights-overview/cache-overview-metrics.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "frontdoor-create",
+  "service": "Front Door",
+  "cloud": "Azure",
+  "w": 716,
+  "h": 966,
+  "shows": "Create a Front Door profile form.",
+  "look": [
+   "Tier = Premium adds managed WAF rules and Private Link",
+   "Origin host name = the backend that serves the requests",
+   "WAF policy = blocks attacks at the edge",
+   "Enable caching = answers from the edge, less load behind"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/frontdoor/media/create-front-door-portal/front-door-quick-create-2.png",
+  "page": "https://learn.microsoft.com/azure/frontdoor/create-front-door-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "frontdoor-route-origin-group",
+  "service": "Front Door",
+  "cloud": "Azure",
+  "w": 800,
+  "h": 629,
+  "shows": "Add a route and origin group panels side by side.",
+  "look": [
+   "Patterns to match = URL paths that use this route",
+   "Priority = lower number is used first, for failover",
+   "Weight = share of traffic between origins of equal priority",
+   "Enable health probes = stops sending traffic to a failed origin"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/frontdoor/media/create-front-door-portal/add-route-page.png",
+  "page": "https://learn.microsoft.com/azure/frontdoor/create-front-door-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "frontdoor-origin",
+  "service": "Front Door",
+  "cloud": "Azure",
+  "w": 625,
+  "h": 815,
+  "shows": "Add an origin panel.",
+  "look": [
+   "Origin host header = host name the backend sees",
+   "Priority = backup origins get a higher number",
+   "Enable private link service = reach the origin without a public address"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/frontdoor/media/how-to-configure-origin/add-origin.png",
+  "page": "https://learn.microsoft.com/azure/frontdoor/how-to-configure-origin",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "frontdoor-caching",
+  "service": "Front Door",
+  "cloud": "Azure",
+  "w": 600,
+  "h": 803,
+  "shows": "Route settings with caching turned on.",
+  "look": [
+   "Enable caching = keeps copies at the edge",
+   "Query string caching behavior = decides if the query changes the cache key",
+   "Redirect all traffic to use HTTPS = no plain HTTP reaches the app"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/frontdoor/media/how-to-configure-caching/update-route.png",
+  "page": "https://learn.microsoft.com/azure/frontdoor/how-to-configure-caching",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "appgw-create",
+  "service": "Application Gateway",
+  "cloud": "Azure",
+  "w": 1142,
+  "h": 1426,
+  "shows": "Basics tab of the Create application gateway form.",
+  "look": [
+   "Tier = Standard V2, or choose the WAF tier for protection",
+   "Enable autoscaling = number of instances follows the traffic",
+   "Availability zone = spread over zones for resilience",
+   "Virtual network = the gateway needs its own subnet"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/application-gateway/media/application-gateway-create-gateway-portal/application-gateway-create-basics.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "appgw-listener-rule",
+  "service": "Application Gateway",
+  "cloud": "Azure",
+  "w": 1265,
+  "h": 928,
+  "shows": "Add a routing rule panel with the listener.",
+  "look": [
+   "Priority = order in which rules are checked",
+   "Protocol = HTTPS here lets the gateway end TLS",
+   "Listener type = Multi site routes by host name",
+   "Backend targets = where matching requests are sent"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/application-gateway/media/application-gateway-create-gateway-portal/application-gateway-create-rule-listener.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "appgw-health-probe",
+  "service": "Application Gateway",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 841,
+  "shows": "Add health probe panel.",
+  "look": [
+   "Path = URL used to check each backend",
+   "Interval (seconds) = how often the check runs",
+   "Unhealthy threshold = failures before a server gets no traffic"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/application-gateway/media/application-gateway-create-probe-portal/figure4.png",
+  "page": "https://learn.microsoft.com/azure/application-gateway/application-gateway-create-probe-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "waf-policy-mode",
+  "service": "Web Application Firewall",
+  "cloud": "Azure",
+  "w": 800,
+  "h": 257,
+  "shows": "Overview of a Front Door WAF policy in detection mode.",
+  "look": [
+   "Policy mode = Detection only logs, it does not block",
+   "Switch to prevention mode = starts blocking after you checked the logs",
+   "Tier = the Front Door tier the policy belongs to"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/web-application-firewall/media/waf-front-door-rate-limit-configure/waf-policy-mode.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "waf-managed-rules",
+  "service": "Web Application Firewall",
+  "cloud": "Azure",
+  "w": 941,
+  "h": 632,
+  "shows": "Panel that assigns managed rule sets.",
+  "look": [
+   "Default ruleset = ready rules against common web attacks, OWASP",
+   "Bot Management ruleset = rules that spot and block bad bots"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/web-application-firewall/media/bot-protection/managed-rule-sets.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "waf-rate-limit-rule",
+  "service": "Web Application Firewall",
+  "cloud": "Azure",
+  "w": 600,
+  "h": 1182,
+  "shows": "Add custom rule panel with a rate limit.",
+  "look": [
+   "Rule type = Rate limit counts requests from a client",
+   "Rate limit threshold (requests) = calls allowed within the duration",
+   "Priority = lower number is checked first",
+   "Then = what to do, here Deny traffic"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/web-application-firewall/media/waf-front-door-rate-limit-configure/custom-rule.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "loadbalancer-create",
+  "service": "Load Balancer",
+  "cloud": "Azure",
+  "w": 914,
+  "h": 794,
+  "shows": "Basics tab of the Create load balancer form.",
+  "look": [
+   "SKU = Standard is the choice for production",
+   "Type = Public faces the internet, Internal stays in network",
+   "Tier = Global balances across regions, Regional inside one"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/load-balancer/media/quickstart-load-balancer-standard-public-portal/create-standard-load-balancer.png",
+  "page": "https://learn.microsoft.com/azure/load-balancer/quickstart-load-balancer-standard-public-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "loadbalancer-rule",
+  "service": "Load Balancer",
+  "cloud": "Azure",
+  "w": 1154,
+  "h": 1330,
+  "shows": "Add load balancing rule form.",
+  "look": [
+   "Backend port = port on the servers behind",
+   "Health probe = only healthy servers get new connections",
+   "Session persistence = keeps one client on the same server",
+   "Floating IP = needed for some database clusters"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/load-balancer/media/manage/load-balancing-rule.png",
+  "page": "https://learn.microsoft.com/azure/load-balancer/manage",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "loadbalancer-health-probe",
+  "service": "Load Balancer",
+  "cloud": "Azure",
+  "w": 1200,
+  "h": 799,
+  "shows": "Add health probe form of a load balancer.",
+  "look": [
+   "Protocol = TCP checks the port, HTTP checks an answer",
+   "Interval = number of seconds between two checks",
+   "Unhealthy threshold = failed checks before a server is removed"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/load-balancer/media/manage/health-probe.png",
+  "page": "https://learn.microsoft.com/azure/load-balancer/manage",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "nsg-add-rule",
+  "service": "Network security group",
+  "cloud": "Azure",
+  "w": 1200,
+  "h": 1181,
+  "shows": "Panel that adds an inbound security rule.",
+  "look": [
+   "Priority = lower number wins, first match ends checking",
+   "Source = who may connect, avoid Any",
+   "Destination port ranges = which ports the rule opens or blocks",
+   "Action = the rule will Allow or Deny traffic"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/virtual-network/media/manage-network-security-group/add-security-rule.png",
+  "page": "https://learn.microsoft.com/azure/virtual-network/manage-network-security-group",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "nsg-rules",
+  "service": "Network security group",
+  "cloud": "Azure",
+  "w": 1200,
+  "h": 435,
+  "shows": "Inbound security rules with the default rules.",
+  "look": [
+   "DenyAllInBound = everything else is blocked by default",
+   "AllowVnetInBound = traffic inside the virtual network is allowed",
+   "Port = 3389 open to Any is a security risk"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/virtual-network/media/manage-network-security-group/view-security-rules.png",
+  "page": "https://learn.microsoft.com/azure/virtual-network/manage-network-security-group",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "private-endpoint-subnet",
+  "service": "Private endpoint",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 1201,
+  "shows": "Virtual Network step when creating a private endpoint.",
+  "look": [
+   "Subnet = where the endpoint gets its private IP",
+   "Dynamically allocate IP address = Azure picks the address for you",
+   "DNS = next step, name must resolve to private IP"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/private-link/media/create-private-endpoint-portal/dynamic-ip-address.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "firewall-application-rule",
+  "service": "Azure Firewall",
+  "cloud": "Azure",
+  "w": 613,
+  "h": 1145,
+  "shows": "Add an application rule panel.",
+  "look": [
+   "Destination Type = allow by name or web category, not IP",
+   "TLS inspection = firewall reads encrypted traffic, Premium only",
+   "Source IP Addresses = which machines the rule covers"
+  ],
+  "year": "2021",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/firewall/media/premium-portal/premium-application-rule.png",
+  "page": "https://learn.microsoft.com/azure/firewall/premium-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "firewall-policy",
+  "service": "Azure Firewall",
+  "cloud": "Azure",
+  "w": 1196,
+  "h": 661,
+  "shows": "Overview of a Premium firewall policy.",
+  "look": [
+   "Policy tier = Premium adds TLS inspection and IDPS",
+   "IDPS = finds and can block known attacks",
+   "Parent Policy = shared base rules for many firewalls"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/firewall/media/premium-portal/premium-policy.png",
+  "page": "https://learn.microsoft.com/azure/firewall/premium-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "keyvault-create-access",
+  "service": "Key Vault",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 393,
+  "shows": "Access configuration tab when creating a key vault.",
+  "look": [
+   "Azure role-based access control (recommended) = permissions managed with Azure roles",
+   "Vault access policy = older model, set on each vault",
+   "Networking = tab to limit who can reach the vault"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/22e0ade52c247e5d306a78dc9e392d901eb9c198/articles/key-vault/media/rbac/new-vault.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "keyvault-access-control",
+  "service": "Key Vault",
+  "cloud": "Azure",
+  "w": 977,
+  "h": 519,
+  "shows": "Access control page of a key vault object.",
+  "look": [
+   "Add role assignment = give an identity a role at this scope",
+   "Check access = see what a user or identity can do",
+   "Role assignments = list of who has which role here"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/22e0ade52c247e5d306a78dc9e392d901eb9c198/articles/key-vault/media/rbac/image-8.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "keyvault-secret",
+  "service": "Key Vault",
+  "cloud": "Azure",
+  "w": 1118,
+  "h": 947,
+  "shows": "One version of a secret in a key vault.",
+  "look": [
+   "Secret Identifier = URL with version, leave version out to follow",
+   "Set expiration date? = marks when the secret must be replaced",
+   "Enabled? = switch a secret off without deleting it"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/22e0ade52c247e5d306a78dc9e392d901eb9c198/articles/key-vault/media/rbac/image-10.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "managed-identity-system",
+  "service": "Managed identity",
+  "cloud": "Azure",
+  "w": 997,
+  "h": 477,
+  "shows": "Identity page of an app with system assigned identity on.",
+  "look": [
+   "System assigned = lives and dies with this one resource",
+   "User assigned = separate identity that many resources share",
+   "Status = On creates the identity, then give it roles"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/app-service/media/app-service-managed-service-identity/system-assigned-managed-identity-in-azure-portal.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "rbac-role-assignments",
+  "service": "Role assignment",
+  "cloud": "Azure",
+  "w": 1106,
+  "h": 675,
+  "shows": "Role assignments of a resource group.",
+  "look": [
+   "Role = what the member may do",
+   "Scope = assignments from above are shown as Inherited",
+   "Type = user, group, app or managed identity"
+  ],
+  "year": "2026",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/role-based-access-control/media/shared/rg-role-assignments.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "rbac-role-definition",
+  "service": "Role assignment",
+  "cloud": "Azure",
+  "w": 1189,
+  "h": 656,
+  "shows": "Permissions inside the built-in role Storage Blob Data Reader.",
+  "look": [
+   "Actions = management operations on the resource",
+   "DataActions = operations on the data itself",
+   "Storage Blob Data Reader = read only, a least privilege role"
+  ],
+  "year": "2021",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2b343c0d3a7f0d91e6e4794313f8c995ea1a18b2/articles/role-based-access-control/media/role-assignments-portal/select-role-permissions.png",
+  "page": "https://learn.microsoft.com/azure/role-based-access-control/role-assignments-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "app-registration-expose-api",
+  "service": "App registration",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 892,
+  "shows": "Expose an API page of an app registration.",
+  "look": [
+   "Application ID URI = unique name of your API in tokens",
+   "Add a scope = a permission that client apps can ask for",
+   "Authorized client applications = clients that skip the consent question",
+   "Certificates & secrets = how the app proves who it is"
+  ],
+  "year": "2020",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/19dc440b260f50dc24f8f164a52f90034f986100/articles/active-directory/develop/media/quickstart-configure-app-expose-web-apis/portal-02-expose-api.png",
+  "page": "https://learn.microsoft.com/entra/identity-platform/quickstart-configure-app-expose-web-apis",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "openai-deploy-quota",
+  "service": "Azure OpenAI",
+  "cloud": "Azure",
+  "w": 804,
+  "h": 1004,
+  "shows": "Deploy model panel with tokens per minute limit.",
+  "look": [
+   "Tokens per Minute Rate Limit (thousands) = throughput cap of this deployment",
+   "Content Filter = blocks harmful prompts and answers",
+   "Model version = auto update can change behaviour",
+   "Enable Dynamic Quota = may use spare capacity when available"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ea545e21b9785e7ba4b5b1e5fae29cdc5aee09e6/articles/ai-services/openai/media/how-to/dynamic-quota/dynamic-quota.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "openai-deploy-provisioned",
+  "service": "Azure OpenAI",
+  "cloud": "Azure",
+  "w": 684,
+  "h": 1044,
+  "shows": "Deploy model panel with provisioned throughput units.",
+  "look": [
+   "Deployment type = Provisioned-Managed reserves capacity for steady latency",
+   "Provisioned throughput units (PTU) = reserved capacity, paid even when idle",
+   "Deployment name = the name your code calls"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ea545e21b9785e7ba4b5b1e5fae29cdc5aee09e6/articles/ai-services/openai/media/provisioned/deployment-screen.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "openai-quotas",
+  "service": "Azure OpenAI",
+  "cloud": "Azure",
+  "w": 1139,
+  "h": 843,
+  "shows": "Quotas page with tokens per minute for each model.",
+  "look": [
+   "Usage/Limit = quota already given to deployments",
+   "Region = quota is counted per region",
+   "Request quota = ask for more when the limit blocks you"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ea545e21b9785e7ba4b5b1e5fae29cdc5aee09e6/articles/ai-services/openai/media/quota/quota.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "openai-content-filter",
+  "service": "Azure OpenAI",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 1510,
+  "shows": "Edit deployment panel choosing a content filter.",
+  "look": [
+   "Content Filter = each deployment can have its own filter",
+   "Default = filter used when you choose nothing",
+   "Model name = the model behind this deployment"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ea545e21b9785e7ba4b5b1e5fae29cdc5aee09e6/articles/ai-services/openai/media/content-filters/select-filter.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "openai-playground",
+  "service": "Azure OpenAI",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 746,
+  "shows": "Chat playground with your own data connected.",
+  "look": [
+   "Add your data = answers use documents from a search index",
+   "Past messages included = history sent each time, costs tokens",
+   "Current token count = how full the context is",
+   "View code = copy the call into your application"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/ea545e21b9785e7ba4b5b1e5fae29cdc5aee09e6/articles/ai-services/openai/media/quickstarts/chat-playground.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "search-pricing-tier",
+  "service": "AI Search",
+  "cloud": "Azure",
+  "w": 1243,
+  "h": 563,
+  "shows": "Pricing tier table of a search service.",
+  "look": [
+   "Vector quota = room for vector indexes per tier",
+   "Replicas = more copies serve more queries and give SLA",
+   "Partitions = more partitions hold more data"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/d3f6cad1dc6eb96ad90d7b407b9147605435952c/articles/search/media/search-create-service-portal/select-pricing-tier.png",
+  "page": "https://learn.microsoft.com/azure/search/search-create-service-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "search-scale",
+  "service": "AI Search",
+  "cloud": "Azure",
+  "w": 1093,
+  "h": 491,
+  "shows": "Scale page with replicas and partitions.",
+  "look": [
+   "Replicas = two for read SLA, three for read and write",
+   "Partitions = add more storage and faster indexing",
+   "SEARCH UNITS = replicas times partitions, this drives cost"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/d3f6cad1dc6eb96ad90d7b407b9147605435952c/articles/search/media/search-create-service-portal/settings-scale.png",
+  "page": "https://learn.microsoft.com/azure/search/search-create-service-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft",
+  "cut": "price removed"
+ },
+ {
+  "id": "search-index-fields",
+  "service": "AI Search",
+  "cloud": "Azure",
+  "w": 1165,
+  "h": 1117,
+  "shows": "Field list of a search index with field attributes.",
+  "look": [
+   "Searchable = field is used in full text search",
+   "Filterable = field can narrow results, such as by user",
+   "Retrievable = field can be returned in results",
+   "Vector profiles = search settings used by vector fields"
+  ],
+  "year": "2023",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/d3f6cad1dc6eb96ad90d7b407b9147605435952c/articles/search/media/search-get-started-portal/index-schema-definition.png",
+  "page": "https://learn.microsoft.com/azure/search/search-get-started-portal",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "search-vectorize",
+  "service": "AI Search",
+  "cloud": "Azure",
+  "w": 1225,
+  "h": 328,
+  "shows": "Import wizard step that sets up vectorizing text.",
+  "look": [
+   "Kind = which service makes the embeddings",
+   "Subscription = where that embedding service is found",
+   "Select a multi-service account = the account that does the vector generation"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/d3f6cad1dc6eb96ad90d7b407b9147605435952c/articles/search/media/search-get-started-portal-images/vectorize-your-text.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "appinsights-application-map",
+  "service": "Application Insights",
+  "cloud": "Azure",
+  "w": 633,
+  "h": 436,
+  "shows": "Application map showing calls between parts of a system.",
+  "look": [
+   "Application map = shows every dependency and where calls fail",
+   "Transaction search = find one request and its details",
+   "Live metrics = watch traffic and errors as they happen",
+   "Failures = grouped errors and failed requests"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/azure-monitor/app/media/app-map/load-initial.png",
+  "page": "https://learn.microsoft.com/azure/azure-monitor/app/app-map",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "appinsights-transaction",
+  "service": "Application Insights",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 457,
+  "shows": "End-to-end transaction view of a failed request.",
+  "look": [
+   "End-to-end transaction = one request followed across all parts",
+   "EXCEPTION = the error behind the failed call",
+   "DURATION = shows which step is slow"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/azure-monitor/app/media/availability/end-to-end-transaction-details.png",
+  "page": "https://learn.microsoft.com/azure/azure-monitor/app/availability",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "monitor-alert-rule",
+  "service": "Azure Monitor",
+  "cloud": "Azure",
+  "w": 949,
+  "h": 486,
+  "shows": "Condition tab of a log alert rule.",
+  "look": [
+   "Search query = KQL query whose result is checked",
+   "Actions = who is told or what runs",
+   "Scope = which resource the alert watches"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/azure-monitor/alerts/media/alerts-create-new-alert-rule/alerts-logs-conditions-tab.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "loganalytics-query",
+  "service": "Log Analytics",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 986,
+  "shows": "Log query with a result chart.",
+  "look": [
+   "Time range = limits the data read, so faster and cheaper",
+   "summarize = groups rows and counts them",
+   "Chart = turns the result into a picture",
+   "New alert rule = make an alert from this query"
+  ],
+  "year": "2024",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/azure-monitor/logs/media/log-analytics-tutorial/example-query-output-chart.png",
+  "page": "https://learn.microsoft.com/azure/azure-monitor/logs/log-analytics-tutorial",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ },
+ {
+  "id": "monitor-dashboard",
+  "service": "Azure dashboard",
+  "cloud": "Azure",
+  "w": 1400,
+  "h": 601,
+  "shows": "Shared dashboard with application and server charts.",
+  "look": [
+   "Server response time = how fast the application answers",
+   "Failed requests = count of errors to alert on",
+   "AVAILABILITY = share of successful availability tests"
+  ],
+  "year": "2022",
+  "from": "https://github.com/MicrosoftDocs/azure-docs/blob/2926e3953a77bddc2f7e78d52ea9c7450350255f/articles/azure-monitor/media/visualizations/dashboard.png",
+  "licence": "CC BY 4.0",
+  "by": "Microsoft"
+ }
+]

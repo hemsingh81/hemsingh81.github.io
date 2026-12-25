@@ -1330,6 +1330,8 @@ graphrag query --root ./tenant-0042 --method drift "Which suppliers have unusual
 
 Before the first full build, run the whole pipeline on that sample. Record total tokens per million tokens of source text. Multiply by the full document set and how often you rebuild. Put that number, not a guess, into the business case.
 
+> **Why a Container Apps job, and not a function?** The weekly build is one long run of a command-line tool, with a start and an end. A job runs any container. A Flex Consumption instance has at most 4,096 MB, and a platform update leaves a running function only 10 minutes to finish. Functions is better for many short runs. **I'd change when** the build can be cut into small steps that each repeat safely. [Duel in detail](#why-functions/h-functions-or-a-container-apps-job)
+
 ### Production checklist
 
 "Which of these points stops the Norrvik answer?" Rekha asks. Three of them do: the company table, the evidence grade, and "not found" as a normal result. Find them first.

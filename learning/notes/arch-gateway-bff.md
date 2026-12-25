@@ -379,6 +379,8 @@ Also count calls per scanner certificate, so one faulty scanner cannot use up th
 | Backends | **Azure Container Apps** in `cae-melapass-prod-uks` | The BFFs and `booking-api` already run there. Services have no public address. | Azure Kubernetes Service or App Service |
 | Monitoring | **Application Insights** `appi-melapass-prod-uks` and **Log Analytics** `log-melapass-prod-uks` | One place for every call, every 429 and every 401 | Azure Monitor workbooks on the same data |
 
+> **Why API Management, and not our own gateway with YARP?** Venue partners get their own keys, limits and a portal where they read the API. API Management has all three on the first day. YARP is a good library for routing, but MelaPass would write those parts and patch them for years. **I'd change when** the only callers are our own web and mobile apps, and routing is all they need. [Duel in detail](#why-apim/h-api-management-or-our-own-gateway-with-yarp)
+
 #### Gateway, load balancer, Front Door or Application Gateway?
 
 Beginners often mix these up, because they all "sit in front". Each one reads a different amount of the request and works at a different size. Here they are as people at a large event:
@@ -919,6 +921,8 @@ Renaming or removing an existing field is what would break them.
 | Partner contract for scanners | **API Management** product "Venue Partners" | Keys, quotas and documents for outside parties | A separate partner gateway, for very large partner programmes |
 | Front door | **Azure Front Door** and **API Management** | Shared security and routing in front of both BFFs | Front Door straight to the BFFs, if you have no partners and few APIs |
 | Monitoring | **Application Insights** `appi-melapass-prod-uks` | One trace (the record of one request's path) from the phone's call, through the BFF, into each service | Azure Monitor workbooks |
+
+> **Why a cookie from `web-bff`, and not a token in the browser?** Any script on the page can read a token that the page stores. An `HttpOnly` cookie can't be read by JavaScript, so a bad script can't carry it away. The price is a server part that keeps the tokens, and MelaPass runs `web-bff` anyway. **I'd change when** there is no server part and the page shows only harmless data. [Duel in detail](#why-identity/h-token-in-the-browser-or-a-bff-with-a-cookie)
 
 ```mermaid
 flowchart LR

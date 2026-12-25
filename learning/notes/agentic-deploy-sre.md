@@ -371,6 +371,8 @@ Check this mapping for your exporter version. See [Observability](#services-obse
 
 The first row stops a lot of false alarms. For example, one error in 40 canary requests is already 2.5%, far above the 1% limit. But it's one unlucky request, and proves nothing. So the gate waits.
 
+> **Why a canary, and not a slot swap?** A swap moves all users in one moment, so a bad release hits everybody. With a canary, 10% of the requests test it first, and the gate decides. The swap is still simpler, and swapping back is quick. **I'd change when** traffic is thin. At 20 requests an hour, 10% is two requests, and the gate would wait days for its 300. [Duel in detail](#why-monitor/h-slots-rolling-blue-green-or-canary)
+
 **Why not let the LLM decide?**
 1. **Same result every time.** The same numbers must always give the same answer. A model at temperature zero (the least random setting) still does not promise that.
 2. **Can be audited.** "Promoted because 0.31% is under 1%" survives an audit (official check). "Promoted because the model thought it looked fine" does not.

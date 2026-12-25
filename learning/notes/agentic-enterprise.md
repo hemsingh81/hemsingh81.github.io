@@ -286,9 +286,13 @@ Walk through it one layer at a time:
 7. **Secrets.** A few remain, such as one outside API key that an MCP server needs. They are stored in Key Vault and read with a managed identity.
 8. **Observe and govern.** APIM logs, Claude Code's OpenTelemetry (standard app data) and the Azure DevOps audit log go into Log Analytics. Sentinel checks them for suspicious activity. Azure Policy blocks anything that moves away from this design.
 
+> **Why API Management, and not Application Gateway?** Application Gateway has a firewall and can limit requests by address. ApexBank must limit tokens for each user and each cost centre, and 650 engineers may share a few addresses. API Management reads who is calling, so it can count for that person. **I'd change when** the only job is to protect a web app and spread its traffic. [Duel in detail](#why-apim/h-api-management-or-application-gateway)
+
 > **Enterprise tip:** Draw this diagram on day 1 and ask the CISO to sign it **as a design**, before anything is built. A signed target design turns forty future arguments ("can we just open public access for a week?") into one question: "Does this match the diagram?"
 
 > **Boundary check:** this design protects the route to the model. It does not cover what developers paste in, or what the agent does with the answer on the laptop. Managed settings, sandboxes and review cover those. The gateway is now very important, so it needs copies in several zones (zone redundancy), a second region and someone on call for it.
+
+> **Why Key Vault, and not app settings?** Most parts here use managed identity and need no secret at all. One outside API key remains. Key Vault keeps its versions and can log each reader, which an auditor will ask for. App settings are encrypted too, but they don't show who read a value. **I'd change when** the value isn't secret, such as a page size or an address. [Duel in detail](#why-identity/h-key-vault-or-app-settings)
 
 **Edge cases and exceptions:**
 - **Developers at home.** An internal gateway at `ai-gw.apexbank.internal` only works from inside the network. Remote laptops need the VPN or a zero trust access tool. If not, Claude Code fails with a DNS error that looks like an outage.

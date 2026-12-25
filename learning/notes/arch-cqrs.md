@@ -656,6 +656,10 @@ Every box in the flow matches one Azure service:
 | Identity | **Microsoft Entra ID** managed identities (Azure-given logins for apps) | No keys in code. The app proves who it is to Cosmos DB, Redis and SQL. | Keys in **Key Vault** `kv-melapass-prod-uks` (only if a service cannot use Entra) |
 | Monitoring | **Application Insights** `appi-melapass-prod-uks` and **Log Analytics** `log-melapass-prod-uks` | Follows the command, the projector and the page read. Raises alerts on projector lag. | Azure Monitor dashboards on the same data |
 
+> **Why Cosmos DB for the read model, and not Azure SQL?** Fans open the event page 50,000 times a minute at a drop, and each view needs one ready document. It needs no join and no report. A separate SQL table could do this too, and the team knows SQL already. Cosmos DB wins here because its capacity follows the crowd without a planned step. **I'd change when** the page needs new filters and joins each month. [Duel in detail](#why-cosmos/h-cosmos-db-or-azure-sql)
+
+> **Why Redis, and not only the memory of each server?** Seat counts change every second during a drop. With server memory alone, each copy of the app gets old at a different moment, and a refresh can show the count jumping back. Redis gives all copies the same number. **I'd change when** the data changes only with a release, such as the list of cities. [Duel in detail](#why-redis/h-redis-or-the-memory-of-the-server)
+
 A few notes for beginners:
 
 - **Why Cosmos DB for the read model?** A **point read** fetches one document by its ID and partition key. It is the cheapest and fastest operation in Cosmos DB. The event page is exactly one document.

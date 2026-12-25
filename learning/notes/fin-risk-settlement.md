@@ -1702,6 +1702,8 @@ flowchart LR
 - **Records:** ledger tables make it possible to see if history was changed, with digests (fingerprints) stored in immutable Blob Storage or Azure confidential ledger. Immutable Blob Storage needs a **locked** time-based policy to meet SEC 17a-4(f).
 - **Identity and recovery:** services use managed identities (Azure logins with no password to store) to reach Key Vault and data ([Security track](#sec-managed-identity)). The engine's memory state must be able to be rebuilt from its journal in another zone ([Azure BCDR](#az-bcdr)).
 
+> **Why AKS for the risk engine, and not Container Apps?** The engine needs its own processor cores, because uneven delays hurt more than the average. In AKS, you can give it a special node pool. Container Apps gives no access to the Kubernetes API, so you can't set this yourself. For the post-trade workers, that's no problem, and there's no cluster to upgrade. **I'd change when** a check may take milliseconds, not microseconds. [Duel in detail](#why-container-apps/h-container-apps-or-aks)
+
 ### Production checklist
 
 - [ ] Market orders become marketable limits, rounded towards safety and limited to the LULD band.

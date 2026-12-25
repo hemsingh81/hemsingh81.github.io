@@ -111,6 +111,8 @@ flowchart LR
 
 *Two migrations with two different shapes. The warehouse changes platform but keeps its engine. Payouts changes engine, which is much more work for each row.*
 
+> **Why ExpressRoute, and not only a VPN?** The warehouse has 6 TB, and the copy must follow every change until the switch. ExpressRoute is a private line with a stable response time. A VPN runs over the internet, but it's ready in hours to days. The line takes weeks, so ShopScale needs both: the line for the work, the VPN as backup. **I'd change when** only a few megabytes move each night. Then a VPN alone is enough. [Duel in detail](#why-network/h-peering-vpn-or-expressroute)
+
 Why two different targets?
 
 - **The order warehouse** stays on the SQL Server engine. It is 6 TB and growing, runs heavy reports, and needs read scale-out (extra copies for reading).
@@ -518,6 +520,8 @@ ShopScale's choices:
 
 - **Warehouse to Hyperscale:** transactional replication. The on-premises server publishes and distributes. Hyperscale is a push subscriber. It is well tested, applies changes in commit order, and the database admins knew it. For the way back, they built a **CDC-based reverse pipeline** from Hyperscale into the old server. Check the current docs for CDC support on your tier. Both rehearsals tested it.
 - **Payouts to PostgreSQL:** CDC on the SQL Server `Payouts` database, read by a Debezium SQL Server connector. It goes through Event Hubs' Kafka-compatible endpoint (address) to a sink that upserts into PostgreSQL by primary key. The way back was the same in reverse: PostgreSQL logical decoding, a Debezium PostgreSQL connector and a sink into SQL Server.
+
+> **Why Event Hubs, and not Service Bus?** Debezium speaks the Kafka protocol, and Event Hubs understands it. The changes are a stream, not separate jobs. Event Hubs keeps them after reading, up to 7 days on Standard, so a repaired sink can read them again. Service Bus deletes a message when it's done, but it has a dead-letter queue. **I'd change when** each message is a job with its own result. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
 
 #### Worked example: the purge that made lag climb
 

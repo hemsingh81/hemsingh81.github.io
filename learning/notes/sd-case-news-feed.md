@@ -367,6 +367,8 @@ Every event has an `eventId`, so consumers (services that read events) can be id
 | Notification Hubs installations | Device push tokens, tags | Managed by the service | It handles push for each platform for you |
 | Event Hubs `delivery-events` | sent / delivered / opened / failed | By `userId` | Analytics, and feedback to ranking |
 
+> **Why Cosmos DB for followers, and not Azure SQL?** "Who follows X?" and "whom does Y follow?" each use one key, so nobody needs a join. With 100 million daily users, one SQL primary would take every follow and unfollow. Cosmos DB spreads them. The price is a second copy of each follow, and it arrives a moment later. **I'd change when** one server is enough. Then one table with two indexes is simpler. [Duel in detail](#why-sql/h-sql-or-nosql)
+
 Two data design choices matter most:
 
 1. **Followers are stored twice**, once for each way of reading them. This is denormalisation (storing copies) on purpose ([Chapter 5](#sd-storage-engines)). The change feed on one container keeps the other one updated.
@@ -505,6 +507,8 @@ flowchart TB
 - If a Drop blast blocked the notifications, the feed steps would not be affected.
 
 > **Boundary check:** separate services do not separate the shared stream. Give each service its own consumer group (its own reading position). Keep critical events (logins, payments) on Service Bus, away from the social stream.
+
+> **Why Event Hubs for the social stream, and not Service Bus?** Do the sum: 3 billion events a day are about 35,000 a second. Service Bus sends, locks and completes each message. With two readers, that's about 175,000 operations a second. Event Hubs stores each event once for all readers, and a replay is possible. **I'd change when** each event has its own result, such as the critical messages. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
 
 **Edge cases and exceptions:**
 

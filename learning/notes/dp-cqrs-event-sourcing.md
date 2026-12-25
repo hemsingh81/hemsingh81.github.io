@@ -467,6 +467,8 @@ The first way looks tempting, and Rohan said so. "An indexed view has no lag and
 - a **contribution** document per supplier, per order: what this order added to this supplier's sales (`S-1042:order:NX-40217`);
 - a **day total** document per supplier, per day: the totals the dashboard shows (`S-1042:day:2026-03-14`).
 
+> **Why a view in Cosmos DB, and not only a read replica?** The replica already protects checkout, and it's much less work. But a replica is a full copy with the same tables. So it still joins seven tables for each of 400 suppliers, every morning. The view stores the finished day totals, and one key finds them. **I'd change when** the join is quick enough on the replica. Then stop at Level 2. [Duel in detail](#why-sql/h-read-replica-or-sharding)
+
 NexusCommerce learned the hard way (see the war stories) that **adding to** totals breaks easily: a repeated event is counted twice. So the projector **saves the contribution, then calculates the day again** from that day's contributions.
 
 This is called upsert (insert, or update if it exists). Upserts are safe to repeat. Calculating again repairs mistakes by itself. A cancelled line just rewrites its contribution.

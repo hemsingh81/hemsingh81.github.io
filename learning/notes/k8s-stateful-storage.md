@@ -851,6 +851,8 @@ Azure Files works well at CloudCart for:
 - a shared folder of machine learning model files that prediction pods read at start-up;
 - old apps that expect a shared folder and can't be changed yet.
 
+> **Why Azure Files, and not Blob Storage, for product images?** Several `catalog-api` pods write into one folder, and old apps expect a path. Azure Files gives them that without new code. For a new app, I'd start with Blob Storage: each image has its own URL, and a signed link opens exactly one file. **I'd change when** `catalog-api` can write through the Blob SDK and no old program needs the folder. [Duel in detail](#why-storage/h-blob-storage-or-azure-files)
+
 It fails in exactly the case the loyalty team found. A database calls `fsync` all the time, to make each commit permanent. On a local or attached disk, `fsync` is a short trip to the disk.
 
 On a network filesystem, each `fsync` is a network round trip to a storage service, plus the service's own saving work. Multiply that by every commit, add SMB's extra messages, and the write-ahead log becomes a queue.

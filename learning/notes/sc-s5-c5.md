@@ -546,6 +546,8 @@ Money moves between cells using Chapter 4's cross-border saga, never one transac
 - When the ledger is reachable again, the advices are replayed as forced entries, using `auth_id` as the key. So replaying twice does no harm.
 - Replay speed is limited, so it never pushes out live approvals. This trap is described in [the stand-in replay question](#perf-m10/h-q464-stand-in-replay-crowds-out-live-card-authorisations).
 
+> **Why Kafka for the advices, and not Service Bus?** A replay can stop in the middle. Kafka keeps the records after reading, so the reader can go back and start again. `auth_id` makes the repeat safe. A queue such as Service Bus deletes a message when it's done. In return, it puts one bad message aside by itself. **I'd change when** each advice needs its own retry, and nobody wants a replay. [Duel in detail](#why-messaging/h-service-bus-or-kafka-and-event-hubs)
+
 ```go
 // auth-standin · decide one authorisation without the ledger
 func (s *Standin) Decide(a Auth) Decision {

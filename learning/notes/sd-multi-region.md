@@ -776,6 +776,8 @@ A JWT is a signed token that the app carries. A revocation list is the list of c
 
 "Read the row with the likes, then the row with the orders," says Nisha. "We may lose some seconds of likes. We may not lose a confirmed order. That's why there is no single answer."
 
+> **Why Cosmos DB for likes, and not Azure SQL?** Raju's like should be saved near India, and a like from Berlin near Berlin. An Azure SQL failover group has one place for writes, so half of the world would wait for the other half. Cosmos DB can take writes in several regions. The price is a rule for conflicts. **I'd change when** the data is money or stock. There, one writer is right. [Duel in detail](#why-cosmos/h-cosmos-db-or-azure-sql)
+
 ### Azure building blocks
 
 | Need | Azure service | Key settings |

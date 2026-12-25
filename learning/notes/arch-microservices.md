@@ -720,6 +720,8 @@ Sunita reads the list slowly. "How much of this is new?"
 
 "A registry, a broker, three databases, five identities, and tracing across services," says Arjun. "That's the honest cost. We swap one big, simple thing for many small things, plus the connections between them."
 
+> **Why Service Bus for `OrderPlaced`, and not Event Grid?** Each order must become a ticket, even when `tickets-worker` is down for an hour. Service Bus keeps the message until the worker takes it, at the worker's own speed. Event Grid pushes at its own speed and gives up after 24 hours. **I'd change when** the news is small and a lost one doesn't matter. "A new event picture is there" is such a case. [Duel in detail](#why-messaging/h-service-bus-or-event-grid)
+
 ### The reference architecture
 
 Pooja looks for a shortcut. "Can't the mobile app call `payments-api` directly?"

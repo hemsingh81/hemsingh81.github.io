@@ -269,6 +269,8 @@ What to cache in a food-delivery app is a business question, not a technical one
 | Rider location | No | n/a | It is a flow of events (Event Hubs), not a cache |
 | Search results for popular queries | Yes | Short | "pizza near me" is asked thousands of times |
 
+> **Why Redis for carts, and not Cosmos DB?** Both find a cart by one key in a few milliseconds. The difference is the promise. Cosmos DB says yes when several copies are on disk. Redis says yes first and copies later, so a crash can lose the last changes, even with persistence. A cart for one hungry evening can carry that. **I'd change when** people fill a cart for days, or a lost cart costs a customer. [Duel in detail](#why-redis/h-redis-or-cosmos-db)
+
 **A worked example.** At the innings break, there are ten thousand menu views for Spice Route Kitchen. The hit rates (share answered by that layer) are illustrative:
 
 | Layer | Requests arriving | Hit rate (illustrative) | Passed deeper |
@@ -369,6 +371,8 @@ Stateless services scale out easily. **Databases do not.** That is why the datab
 | **Partitioning** | The database spreads data by a partition key | Cosmos DB | Catalog by `/restaurantId`, tracking by `/orderId` |
 | **Connection pooling discipline** | Limit the total connections of all replicas | Pool size × max replicas ≤ what the database can take | Pool of 20, max 60 replicas, plus a queue in front |
 | **Autoscale throughput** | Capacity grows and shrinks with load | Cosmos DB autoscale RU/s | Catalog scales up for match night, down after |
+
+> **Why Hyperscale for Ordering, and not sharding?** One order changes several tables together, and that's easy in one database. Hyperscale grows to 128 TB, and named replicas take the reads away. After sharding, each question over all restaurants must ask every part. One limit stays: a single primary takes all writes. **I'd change when** the largest size can't take the writes, and faster queries no longer help. [Duel in detail](#why-sql/h-read-replica-or-sharding)
 
 **The everyday analogy:** a bank branch on salary day. You can add greeters at the door (app replicas) all day. But only four counters can touch the safe. Read replicas are counters that show balances but take no money in. Sharding is a second branch for surnames M to Z.
 
@@ -842,6 +846,8 @@ Read the last row first. It is the oldest problem: in Chapter 1, one report lock
 | Rider locations | **Event Hubs** → stream processor → latest position in Redis or Cosmos DB | Partitions sized for 16,000 events/second at peak, plus spare |
 | Carts | Azure Managed Redis (as state, saved to disk) | Sized for the number of users on match night |
 | Partner reports | A separate reporting store filled from events (Chapter 3) | Never runs on the Ordering database again |
+
+> **Why Event Hubs for rider locations, and not our own Kafka?** 16,000 events a second need about 16 throughput units, and a Standard namespace goes up to 40. So the size is no reason for own servers. Kafka clients can connect to Event Hubs too. Own Kafka means disks, upgrades and somebody who wakes up at night. **I'd change when** the team needs Kafka Streams in full, or runs in three clouds. [Duel in detail](#why-events/h-event-hubs-or-your-own-kafka)
 
 ### 5. Two regions: SwiftBite's multi-region design
 

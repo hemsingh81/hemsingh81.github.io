@@ -139,7 +139,7 @@ const rule = (list, t) => { for (const [re, f] of list) { const m = t.match(re),
 const LEAD = /^.{0,30}?\b(?:skip|leave|forget|ignore|drop|stop) (?:(?:every ?thing|all(?: (?:this|that|these|those))?|the rest|the others?|rest|it|this|that)(?: of (?:this|it|that|them))?(?: (?:else|now|here|part|thing|things|stuff))?)(?:,? and then|,? and|,? then|,) (?:just |please |directly |straight |now )*(?=(?:go|move|jump|skip|come|take|bring|open|read|show|start|play|get|begin|quiz|explain|give|tell)\b)/i;
 const HERE = /(\b(?:go|move|jump|skip|come|take me|bring me|get me|open|show(?: me)?|read|start|play|scroll)\b.* )(?:of|in|for|from) (?:this|the|that) (?:whole |full |current )?(?:chapter|lesson|page|tutorial|course)\b\s*[.?!]?\s*$/i;
 const trim = (raw) => { let s = raw.trim().replace(LEAD, ""); const m = HERE.exec(s), k = m && m[1].trim(); if (k && !/\b(?:top|end|start|beginning|bottom|last|first|part|rest|name|quiz|recap)$/i.test(k)) s = k; return s; };
-const named = (t) => { const m = /^(?:open|go to|take me to|jump to|move to|show(?: me)?|read|play|start|switch to)(?: the)? (.+)$/.exec(t); return m && names().some((n) => flat(n) === flat(m[1]) || flat(n) === flat("the " + m[1])) ? { do: "open", q: m[1], heard: t } : null; };
+const named = (t) => { const m = /^(?:open|go to|take me to|jump to|move to|show(?: me)?|read|play|start|switch to)(?: the)? (.+)$/.exec(t); return m && names().some((n) => flat(n) === flat(m[1]) || flat(n) === flat("the " + m[1]) || flat(clean(n)) === flat(m[1])) ? { do: "open", q: m[1], heard: t } : null; };
 // "my boss is here so stop reading": the reason hides the command, so the parts are looked at too
 const parts = (t) => { const p = t.split(/ (?:so|because|but|hence|since|therefore|as i|as my) /).map((x) => x.trim()).filter((x) => x.includes(" ") || x.length > 3); return p.length > 1 ? p.reverse() : []; };
 const mind = (raw, t) => {
@@ -170,6 +170,8 @@ const single = (t, raw = t) => {
 const topic = (t) => { const m = /(?:about|for|of|on|to|open|find|search|called|named|is|are) ((?:(?!(?:about|for|on|called|named)\b)\S+ ?){1,5})$/.exec(t); return m ? nice(m[1]) : ""; };
 // "go to the pattern map and start playing": two or three commands, when each of them is clear
 const several = (t) => {
+  // The name itself may have an "and": "take me to plan and scaling and start playing"
+  for (const m of t.matchAll(/ (?:and then|after that|then|and also|and) /g)) { const a = named(t.slice(0, m.index)), b = a && single(clean(t.slice(m.index + m[0].length))); if (b && !b.or && !/^(note|nothing|guess|open)$/.test(b.do)) return { ...a, heard: t, then: [b] }; }
   const ps = t.split(/ (?:and then|after that|then|and also|and) /).map((x) => clean(x)).filter(Boolean); if (ps.length < 2 || ps.length > 3) return null;
   const cs = ps.map((x) => single(x)); if (cs.some((c) => !c || c.or || /^(note|nothing|guess)$/.test(c.do))) return null;
   const list = cs.filter((c, k) => !k || c.do !== cs[k - 1].do || c.q !== cs[k - 1].q || c.by !== cs[k - 1].by);

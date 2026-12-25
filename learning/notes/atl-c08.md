@@ -835,6 +835,10 @@ These tools fit the shape. Check the current docs, because products change.
 | See the flow | Application Insights | OpenTelemetry with Jaeger | A page that lists all events of one parcel |
 | List of event types | Schema Registry in Event Hubs | AsyncAPI, Apicurio | A folder with examples, checked in the build |
 
+> **Why Service Bus, and not Event Grid?** Behind each event stands a parcel that somebody has paid for. Service Bus keeps the message until Pickup has finished it, and shows the ones that failed. Event Grid is quick and simple, but after 24 hours it stops trying. **I'd change when** the listener only draws the map or counts parcels. A lost point on the map is a pity, not a broken promise. [Duel in detail](#why-events/h-event-grid-or-service-bus)
+
+> **Why Durable Functions, and not Logic Apps?** The conductor handles every parcel, with deadlines and special cases. In the Consumption plan, Logic Apps counts each action, and 342,000 events a day make a long list. Code also gets tests for the strange cases. **I'd change when** the journey is rare, has few rules, and the office wants to read it as a drawing. [Duel in detail](#why-functions/h-functions-or-logic-apps)
+
 ## In plain English
 
 Think of a wedding in a large family.

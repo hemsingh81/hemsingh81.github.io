@@ -483,6 +483,8 @@ NexaCorp's first golden path covers the most common job: **"create a new backend
 | **Security by default** | Managed identity, no secrets in config, private endpoints, Defender for Cloud turned on | A security review that finds all of these in month 3 |
 | **Catalogue entry** | Owner, on-call, capability, data classification and radar technologies used | A spreadsheet nobody updates |
 
+> **Why Bicep, and not Terraform?** NexaCorp's golden path builds only Azure resources. Bicep supports new Azure functions on the first day, and it has no state file to store, lock and protect. Terraform is stronger with several providers, and its plan shows clearly what it will delete. **I'd change when** a second cloud arrives, or the platform team already knows Terraform well. Two tools for the same resources are the worst choice. [Duel in detail](#why-monitor/h-bicep-or-terraform)
+
 One of Amit's engineers described in a retrospective how creating a new service felt before and after the first golden path:
 
 ```mermaid
@@ -651,6 +653,8 @@ The "Rs" started with Gartner's five migration options around 2010. AWS made the
 | **Refactor** | Reorganise the code without changing what it does, so it is easier to maintain | Medium | Pricing engine: split into modules, add tests |
 | **Rearchitect** | Change the architecture a lot, often by taking services out | High | LedgerOne billing moved bit by bit into new services |
 | **Replace** | Swap it for a product, usually SaaS | Medium, mostly data and process | Document generation service replaced by a product; marketing microsite moved to a CMS |
+
+> **Why Managed Instance, and not Azure SQL Database?** Replatform means small code changes. Old servers often have SQL Agent jobs, linked servers and queries over several databases. Managed Instance runs them, and Azure SQL Database doesn't. Azure SQL Database starts faster, scales further and can sleep, but you pay with rewriting. **I'd change when** only a few jobs need a rewrite, or the app is new. [Duel in detail](#why-sql/h-azure-sql-database-or-managed-instance)
 
 Here is the decision tree NexaCorp's architects walk through for each "Migrate" or "Eliminate" application:
 
@@ -1051,6 +1055,8 @@ Retired this quarter: (none yet; first retirements due next quarter)
 | Techniques and tools | AI coding assistants on the paved road | Trial | Under the managed set-up in the Agentic SDLC track |
 | Techniques and tools | Internal developer portal, Backstage-style | Assess | Platform team to compare build, hosted and bought options using Chapter 4 |
 | Techniques and tools | Micro-frontends | Hold | Not by default; ADR required. The broker portal uses a strangler route instead |
+
+> **Why Container Apps as the default, and not AKS?** Most new services need HTTP, a queue and a safe release. Container Apps has scaling by queue and canary built in, and no team touches a cluster. AKS can do more, but each team would need Kubernetes knowledge. So one platform team keeps it for the special cases. **I'd change when** many services need operators, a DaemonSet or special nodes. [Duel in detail](#why-kubernetes/h-aks-or-container-apps)
 
 ### Template 2: technology strategy one-pager
 

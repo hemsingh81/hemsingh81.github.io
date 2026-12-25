@@ -366,6 +366,8 @@ Counting endpoints looks better than it is (the easy ones move first), and you c
 3. Percentages and cohort names are **named values** (settings), so changing them needs no deployment.
 4. The backends are the internal Container Apps addresses of the new service and the monolith. So API Management must be able to reach the virtual network.
 
+> **Why API Management as the facade, and not YARP?** YARP can do this routing too, and you'd write and debug it in C#. But it's one more program to patch and scale, just while an old system leaves. API Management already sees every call, checks the token, and changes a percentage without a deployment. **I'd change when** the routing needs logic that policies can't express well. [Duel in detail](#why-apim/h-api-management-or-our-own-gateway-with-yarp)
+
 **The routing policy.** This shows the shape only. Check which policy expressions and names are supported in the current docs.
 
 ```xml

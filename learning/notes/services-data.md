@@ -221,6 +221,8 @@ SwiftBite's services have very different kinds of data:
 | **Everyone** | Login session data, request-limit counters, busy cache | Reads in microseconds, automatic expiry | **Azure Managed Redis** |
 | **Catalog** images | Food photos, restaurant logos | Cheap, safe file storage, sent through a CDN | **Azure Blob Storage** + Front Door |
 
+> **Why Cosmos DB for the menus, and not Azure SQL?** Menu reads are 90% of the load, and each one asks for one restaurant. One document has the whole menu, so no join is needed. And the reads can no longer slow down a checkout. Be fair: a separate SQL database with a replica would also protect the orders. **I'd change when** the team is new to Cosmos DB and time is short. [Duel in detail](#why-cosmos/h-cosmos-db-or-azure-sql)
+
 > **Boundary check:** "the right store for each job" has a cost for every engine: skills, backups, monitoring, security settings and on-call knowledge. SwiftBite uses two databases (Azure SQL and Cosmos DB), plus Redis and Blob. It does not use a different engine for each service. Add an engine only when the shape or size of the data clearly needs it. For example, Sonu's position arrives every few seconds and fits Cosmos DB better. The coupon rules are fine in SQL.
 
 **Edge case: the cache that became a database.** Redis is listed for everyone, but only for data that you can build again. If losing Redis would lose something the business needs (an unpaid basket, a coupon use), put that data in a real store first.

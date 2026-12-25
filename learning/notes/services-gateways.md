@@ -1135,6 +1135,8 @@ Meera reads the "Cons" column twice. "Every row costs us something. Which one ha
 | **YARP in code** | Full power of .NET, testable, cheap | You handle scaling, security and operations yourself | BFFs, internal routing, custom logic |
 | **Service mesh** | mTLS and traffic control with no code changes | Hard to manage, uses extra resources | Large AKS systems with strict security |
 
+> **Why API Management for the partners, and not only YARP?** SwiftBite already writes YARP code for the Mobile BFF, so the question will come. Partners need keys, limits, versions and a portal. API Management has them on the first day. With YARP, you'd build a small product, and patch it for years. **I'd change when** the rules need special C# logic, as in a BFF for one app. [Duel in detail](#why-apim/h-api-management-or-our-own-gateway-with-yarp)
+
 ## Production war stories
 
 All three began with a change that was meant to help.

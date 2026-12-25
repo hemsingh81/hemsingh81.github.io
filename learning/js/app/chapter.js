@@ -5,6 +5,7 @@ import { esc, icon, script, kebab, bySlug, detail, status, isCv } from "lab/core
 import { isRead, setRead } from "lab/progress";
 import { filmButtons, practice } from "lab/extras";
 import { figure, openViewer } from "lab/viewer";
+import { shots } from "lab/shots";
 import { withAzureIcons } from "lab/azure-icons";
 import { searchBar } from "lab/search-marks";
 import { pageNav } from "lab/page-nav";
@@ -119,6 +120,7 @@ export const showTopic = async (x, section, y, query) => {
     fig.appendChild(img);
     img.addEventListener("click", () => openViewer(img, img.alt || "Image"));
   });
+  shots(prose);
 
   // Mermaid diagrams: loaded only when a note uses them, redrawn on theme change
   const blocks = [...prose.querySelectorAll("pre code.language-mermaid")];

@@ -516,6 +516,8 @@ Each part has to answer that kind of question. The middle column does it:
 | **Key Vault** (a safe store for secrets) | The one secret SwiftBite cannot avoid: the PayFlow API key | Azure RBAC permission model (access given by role) |
 | **Managed identity** | The app signs in to SQL, Storage and Key Vault without passwords | System-assigned on the web app |
 
+> **Why App Service, and not Container Apps?** SwiftBite has one app and four engineers. App Service takes plain code, keeps it awake and swaps slots at a release. Container Apps wants an image, which somebody must build, scan and update. Its strength is scaling many services one by one, and there's only one here. **I'd change when** several parts need their own speed, or workers must go to zero at night. [Duel in detail](#why-app-service/h-app-service-or-container-apps)
+
 > **Watch out!** See what is **not** in the connection strings (the text that says how to connect): passwords. From the first day, the app uses its **managed identity** to sign in to Azure SQL and Storage. It costs nothing extra, and it closes the most common security hole. [Chapter 10](#services-security) shows why this matters so much.
 
 **In plain English:** the design has a web host and a database that Azure manages. It has a place for files, a place for the one secret, and monitoring data from the first deploy. Azure runs each part. So four engineers can work on food delivery, not on servers.
@@ -527,6 +529,8 @@ Each part has to answer that kind of question. The middle column does it:
 Application Insights records the request, the SQL call and the PayFlow call under one operation ID. Later, Spice Route's earnings page reads the replica, so it never competes with her new order.
 
 > **Boundary check:** this design is in **one region**. Two instances can survive a bad VM or the loss of one datacentre (if the plan supports spreading across zones). They cannot survive the loss of a whole region. That is a sensible risk with 50,000 users. [Chapter 11](#services-scale) looks at it again.
+
+> **Why Blob Storage for the menu photos, and not the SQL database?** One database for everything sounds simple. But each photo would go through the log and the backups of the most expensive part. Browsers couldn't fetch it directly, and a CDN couldn't help later. The price: photo and row are no longer in one transaction. **I'd change when** the files are few and tiny, and must change together with their row. [Duel in detail](#why-storage/h-blob-storage-or-the-database)
 
 **Edge cases and exceptions:**
 

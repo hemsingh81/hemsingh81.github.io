@@ -834,6 +834,8 @@ These tools can hold the parts. Check the current docs before you choose.
 | Labelling and review | Label Studio, Azure Machine Learning data labelling |
 | Which data trained which model | MLflow, Azure Machine Learning data assets with versions |
 
+> **Why Cosmos DB for personal memory, and not Redis?** "My train leaves at 18:40" must still be there after a restart. Cosmos DB stores each write in several copies before it says yes. Redis says yes first and copies later, so the last seconds can get lost. Both can delete an entry at its end date. **I'd change when** the memory lives only for one chat, and asking again is no problem. [Duel in detail](#why-redis/h-redis-or-cosmos-db)
+
 ## In plain English
 
 Imagine a small town with one very friendly barber.

@@ -841,6 +841,8 @@ ADF with the metadata-driven pattern is worth using when:
 2. Show shop stock on the website within 30 seconds of a sale. That is streaming (the first point below). It goes to CDC and Structured Streaming in [Chapter 5](#de-delta-streaming).
 3. Load a new marketing SaaS feed into OneLake for analysts, with no private network. Use a Fabric Copy job, because it is new work and nothing stops you.
 
+> **Why Data Factory, and not Azure Functions?** 171 ERP tables load the same way every night, from behind a firewall. Data Factory brings the copy, the retries and the runtime inside the building. With Functions, you'd write each of these yourself. A long copy is also a risk there: during a platform update, a running function has only 10 minutes to finish. **I'd change when** the work is small and starts from an event. [Limits of Functions](#why-functions/h-functions-or-a-container-apps-job)
+
 ### When NOT to use it
 
 - **Heavy transformation.** Big joins, SCD2 merges and deduplication belong in Spark or SQL. Use ADF to call them, not to be them.

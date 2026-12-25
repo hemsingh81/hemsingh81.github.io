@@ -54,7 +54,7 @@ This chapter teaches you to pick the right type for each job. It also shows what
 
 **Year 2, spring. 1.8 million daily users.**
 
-Since [Chapter 4](#sd-replication-sharding), PulseStream's data has been in Azure SQL. User and post data is split across shards. Read replicas (read-only copies) handle the browsing traffic.
+Since [Chapter 4](#sd-replication-sharding), PulseStream's core data has been in Azure SQL. User and post data is split across shards. Read replicas (read-only copies) handle the browsing traffic.
 
 It works. Nisha, PulseStream's database and data engineer, even took a weekend off. On Sunday evening, she is at her cousin's wedding reception with a plate of biryani.
 
@@ -1065,6 +1065,8 @@ What changed, and why:
 3. **Posts and profiles moved to Cosmos DB for NoSQL**, split by creator, because they are read and written as whole objects.
 4. **Likes got their own design**, below.
 5. **Search is a second copy**, filled from the Cosmos DB change feed (a list of changes).
+
+> **Why Cosmos DB for posts, and not PostgreSQL?** "Posts have flexible fields" isn't enough as a reason. PostgreSQL stores JSON in a `jsonb` column and gives it an index. What decides is the write load: Cosmos DB spreads posts by creator over many machines without your help. In PostgreSQL, one server takes all writes. **I'd change when** posts need many joins, or PulseStream must be able to leave Azure. [Duel in detail](#why-cosmos/h-cosmos-db-or-postgresql)
 
 ### The like counter, three ways
 

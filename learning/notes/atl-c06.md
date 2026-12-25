@@ -820,6 +820,10 @@ These tools fit the shape. Products change, so check the current docs.
 
 For 120 jobs a day, the last column is easier to run than anything else here.
 
+> **Why Container Apps jobs, and not Azure Functions?** A film step runs up to 15 minutes and needs video tools in an image. A Container Apps job starts from the queue, does one step and ends. Functions is lovely for the small steps, but one instance on Flex Consumption has at most 4,096 MB of memory. **I'd change when** a step only moves a file or writes a line in the log. [Duel in detail](#why-container-apps/h-container-apps-or-functions)
+
+> **Why Service Bus, and not Storage queues?** Each film becomes many small jobs, and some of them will fail. Service Bus sets a job aside after 10 tries, and the lane's owner sees it. A Storage queue also works well for small work slips, but the team must count the tries itself. **I'd change when** more than 80 GB of messages could wait, or when nobody needs topics and sessions. [Duel in detail](#why-messaging/h-service-bus-or-storage-queues)
+
 ## In plain English
 
 Think of a tailor's shop before a wedding. If the tailor sews while you stand at the counter, the queue goes out into the street. So he takes your cloth, gives you a paper ticket, and says "Thursday". That's the web app, the message and the claim check.

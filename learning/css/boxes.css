@@ -6,6 +6,7 @@
 .co-plain { border-left-color: var(--h0) !important; background: color-mix(in srgb, var(--h0) 7%, transparent) !important; } .co-plain > p:first-child > strong:first-child { color: var(--h0); }
 .co-limits { border-left-color: var(--warn) !important; background: color-mix(in srgb, var(--warn) 7%, transparent) !important; } .co-limits > p:first-child > strong:first-child { color: var(--warn); }
 .co-challenge { border-left-color: var(--h5) !important; background: color-mix(in srgb, var(--h5) 8%, transparent) !important; } .co-challenge > p:first-child > strong:first-child { color: var(--h5); }
+.co-why { border-left-color: var(--h1) !important; background: color-mix(in srgb, var(--h1) 7%, transparent) !important; } .co-why > p:first-child > strong:first-child { color: var(--h1); } .prose blockquote.co-why > p:first-child > strong:first-child { font-size: .95rem; }
 .co-tip { border-left-color: var(--ok) !important; background: color-mix(in srgb, var(--ok) 7%, transparent) !important; } .co-tip > p:first-child > strong:first-child { color: var(--ok); }
 .prose p.co-line { position: relative; padding: 10px 16px 10px 46px; border-radius: 0 12px 12px 0; border-left: 3px solid; }
 .prose p.co-line::before { content: attr(data-ico); position: absolute; left: 15px; top: 10px; font-size: 1.05rem; }

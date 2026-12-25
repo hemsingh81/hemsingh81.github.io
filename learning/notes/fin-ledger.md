@@ -1043,6 +1043,8 @@ The first two rows hold the money. For every other row, ask what you would lose 
 | Outside proof that history was not changed | Database digests in Azure confidential ledger or immutable Blob | Proof kept outside the database's own control |
 | Daily proof files for auditors | Immutable Blob Storage with a locked retention policy | WORM records |
 
+> **Why Azure SQL for the money, and not Cosmos DB?** A transfer takes money from A and gives it to B. Both rows must change together, or neither. In Azure SQL, one transaction covers both accounts. In Cosmos DB, a normal transaction ends at one partition key value, and two accounts have two keys. Cosmos DB is strong for views with many reads. **I'd change when** the data is only such a copy, never the truth. [Duel in detail](#why-sql/h-sql-or-nosql)
+
 > **Boundary check:** every row after the first two is a **copy** or **proof**, never the truth. Decisions that move money read SQL under a lock. This design is for millions of entries a day. A small internal ledger needs only the first two rows until a measured problem needs more.
 
 ### Regulatory and risk boundaries

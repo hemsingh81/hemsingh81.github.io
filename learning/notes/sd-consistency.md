@@ -661,6 +661,8 @@ For example, with three copies and W = 2, one replica can be down and Raju's lik
 | Likes, views, follower counts | **Eventual** | A rough number is fine. The volume is huge. |
 | Trending list, analytics | **Eventual** | Derived data, calculated again all the time |
 
+> **Why Azure SQL for payments, and not Cosmos DB with strong reads?** Strong consistency says that everybody reads the newest value. It doesn't say that three records change together. A refund touches the payment, the order and the ledger. In Cosmos DB, a normal transaction ends at one key value, with 100 operations and 2 MB. In SQL, it covers all three. **I'd change when** everything of one payment fits under one key. [Duel in detail](#why-sql/h-sql-or-nosql)
+
 > **Aha!** See that the "Only 12 left!" banner is weak, but checkout is strong. **Showing** data and **deciding** with data can use different consistency for the same data. Show the cheap, slightly old number. At the moment of purchase, protect the rule with a strongly consistent conditional write.
 
 > **Mini-challenge:** Pick a level for each new feature. (a) Gift-card balances. (b) The "typing…" sign in DMs. (c) Whether **you** follow a creator, on your own screen. (d) A creator's weekly earnings chart.

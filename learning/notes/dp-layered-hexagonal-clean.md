@@ -1783,6 +1783,8 @@ Set up two more things outside this file. Give the app's identity the *Key Vault
 
 On **App Service**, the same idea is an app setting whose value is a Key Vault reference: `@Microsoft.KeyVault(SecretUri=https://kv-nexus-prod.vault.azure.net/secrets/PayRail--ApiKey/)`. The app's managed identity reads it. Use deployment slots to release with no downtime.
 
+> **Why Key Vault, and not a plain app setting?** App Service encrypts its settings, so a plain one isn't open to everybody. But each person who may manage the app can read the PayRail key there. Key Vault has its own rights, versions and a log of each read. Its limit is 4,000 reads in 10 seconds, so read the key once and keep it in memory. **I'd change when** the value isn't secret, such as the PayRail address. [Duel in detail](#why-identity/h-key-vault-or-app-settings)
+
 > 🔗 **Deep dive:** [Services · Ch 8 · Where do services live? — 3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) helps you choose between App Service and Container Apps. Managed identities are in [Services · Ch 10 · Security, secrets and governance — Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
 
 **What changed, in numbers.** Divya's next rule was "the first order from a new supplier gets free delivery". It took **two days**, including review. The PayRail v7 upgrade in year 1 changed **three files** in one folder.

@@ -1270,6 +1270,8 @@ flowchart LR
 | Evidence | Immutable Blob Storage with a locked retention policy | Compliance decisions and allocations retained as WORM records |
 | Risk batch | A separate Container Apps job for VaR and backtests after the close | Risk never blocks trading on compute; its limits feed tomorrow's compliance rules |
 
+> **Why a Container Apps job, and not Azure Functions?** The rebalance is one run each day, with a start, an end and a run id. It holds a whole snapshot of accounts and lots. A Flex instance of Functions has at most 4,096 MB of memory, and a platform update leaves 10 minutes to finish. Functions needs no image, which is less work. **I'd change when** the run can be cut into small steps, one for each instrument. [Duel in detail](#why-functions/h-functions-or-a-container-apps-job)
+
 Exact SKUs, properties and API versions are shape only; check the current docs.
 
 ### 1. The drift detector

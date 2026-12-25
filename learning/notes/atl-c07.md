@@ -803,6 +803,8 @@ These tools help. Check the current docs, since products change.
 | Contract tests | In the build pipeline | Pact | A shared folder with example questions and answers |
 | Guard inner walls | In the build pipeline | ArchUnitNET, NetArchTest, Packwerk | A test that searches for forbidden imports |
 
+> **Why Container Apps, and not AKS?** Eleven engineers run four programs with 45 requests a second. Container Apps gives each program its own size and its own release, without a cluster to look after. AKS would add upgrades and network plugins to a week that's already full. **I'd change when** a program needs the Kubernetes API, or when the company already has people who run clusters. [Duel in detail](#why-container-apps/h-container-apps-or-aks)
+
 ## In plain English
 
 Think of a small restaurant with five people in the kitchen.

@@ -667,6 +667,8 @@ Each has its own PgBouncer pool. So a lock problem in one service cannot use up 
 
 So "latest 20 for this video" is a cheap query on one partition. The biggest video is far below the 20 GB limit for one logical partition. It worked during the festival. It is a good decision today.
 
+> **Why Cosmos DB for comments, and not PostgreSQL?** The page always asks the same question: the latest 20 for one video. No join, one key. PostgreSQL can store comments too, but one server takes all the writes, and views and likes are there already. Cosmos DB splits the data over machines by itself. **I'd change when** reports must join comments with other tables every day. [Duel in detail](#why-cosmos/h-cosmos-db-or-postgresql)
+
 ### The architecture after the fix
 
 ```mermaid

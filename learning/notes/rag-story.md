@@ -234,6 +234,8 @@ The Azure resources you'll see in every chapter:
 | API Management | `apim-documind` | The AI gateway (the front door for AI calls): token limits, sharing load, semantic cache (reusing answers to similar questions), MCP tools (tools shared by a standard protocol) |
 | Embedding model | `text-embedding-3-large`, truncated to 1,024 dimensions | Cuts the vectors short to make the index smaller. This is called Matryoshka (MRL) truncation. |
 
+> **Why API Management, and not Application Gateway, as the AI gateway?** DocuMind must limit each customer company, not each address. Application Gateway counts by address, and two customers can share one. API Management knows the caller and can count tokens. It has no web application firewall, so that protection needs another service in front. **I'd change when** there's one web app, one team and no limits for each customer. [Duel in detail](#why-apim/h-api-management-or-application-gateway)
+
 ### Why RAG needs one engineering home
 
 Before this track, RAG on this site was spread across several places:

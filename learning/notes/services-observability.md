@@ -503,6 +503,8 @@ The main decisions Ritu made:
 4. **Business IDs as span attributes** (`swiftbite.order_id`), so support can search by order number.
 5. **Sampling, retention (how long data is kept) and table plans** chosen on purpose, with a monthly telemetry budget.
 
+> **Why Application Insights, and not Prometheus with Grafana?** The task was one checkout through twelve services. Prometheus collects numbers. It has no traces and no log texts, so it can say "errors went up", but not where one order stopped. Application Insights has the map, the failures and the trace together. **I'd change when** the services run in several clouds. OpenTelemetry in the code keeps that way open. [Duel in detail](#why-monitor/h-application-insights-or-prometheus-with-grafana)
+
 **In plain English:** every service sends standard telemetry to one place for each environment, marked with its own name. So one map and one query can see the whole system.
 
 **The everyday example:** one control tower for the whole airport, not each airline watching only its own planes. Each plane still has its own call sign: the cloud role name.

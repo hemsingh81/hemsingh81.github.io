@@ -813,6 +813,8 @@ If somebody adds a "newest wins" shortcut next year, this test fails before the 
 | List of changes | Azure SQL, Cosmos DB change feed | PostgreSQL | A table with a rising number |
 | Protection on the phone | Intune for company phones | SQLCipher | Phone encryption and a PIN |
 
+> **Why Azure SQL for the list of changes, and not Cosmos DB?** A tree and its line in the list of changes must be saved together. Azure SQL does it in one transaction, and the forest office gets its reports with joins. In Cosmos DB, that works only inside one partition key value. 4,200 guards are also no crowd for one database. **I'd change when** each guard only ever reads one plot. [Duel in detail](#why-cosmos/h-cosmos-db-or-azure-sql)
+
 One warning for web apps. A browser may delete stored data when space gets low, and background sync doesn't work in every browser. For a full day of field work, a native app is the safer house.
 
 ## In plain English

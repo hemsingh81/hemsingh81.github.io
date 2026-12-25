@@ -244,6 +244,8 @@ Now the copilot looks things up in your documents. It answers with citations and
 - **Hybrid search** (keyword + vector) with the **semantic ranker** (a model that puts the best results first), and a filter for current policies only.
 - An answer prompt that must cite chunk ids, and code that checks that every cited id was really retrieved (returned by the search).
 
+> **Why Azure AI Search, and not Cosmos DB?** The Copilot answers from manuals and policies, and customers ask with exact names such as AirPure 300. AI Search joins words, meaning and a reranker in one call. Cosmos DB can search vectors too, and it keeps them next to the document. That's its strength for data of one user or one order. **I'd change when** the text belongs to one ticket, such as a chat memory. [Duel in detail](#why-ai/h-ai-search-or-a-vector-database)
+
 **Acceptance criteria**
 - [ ] "How long is the warranty on the AirPure 300?" is answered from the **current** policy, with a citation.
 - [ ] A question that the documents cannot answer ("Does AirPure ship to Antarctica?") gets an honest "I couldn't find that", not an invented answer.
@@ -425,6 +427,8 @@ The last level makes the system ready for real users. You add security, monitori
 - An **accuracy gate** in CI (automatic tests on each change), Foundry evaluations for replies and RAG answers, and a red-team run (a friendly attack).
 - Infrastructure as code with **Bicep** and **azd**, deployed to **Container Apps** with a canary rollout (a small share of traffic first).
 - A **kill switch** (off button) and a rollback (undo) that you have practised.
+
+> **Why Container Apps, and not AKS?** The last level asks for a canary rollout, and both can do it. In Container Apps, sharing traffic between revisions is built in, and nobody upgrades a cluster. AKS supports only three minor versions at a time, so upgrades never end. **I'd change when** a needed tool comes only as a Kubernetes operator, and a team can run it. [Duel in detail](#why-container-apps/h-container-apps-or-aks)
 
 **Acceptance criteria**
 - [ ] `azd up` creates the whole environment from nothing in a clean subscription.

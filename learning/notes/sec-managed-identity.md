@@ -720,6 +720,8 @@ It needs to call an API in a large customer's tenant through a multi-tenant app.
 
 After removing and federating, VaultPay is left with **31 secrets** that must really exist. They include the card processor's API key, SMS and email provider keys, and partner webhook signing secrets. There are also a few TLS certificates and some vendor credentials that nobody can yet replace. They go into **Azure Key Vault**.
 
+> **Why Key Vault for the 31 secrets, and not app settings?** App settings are encrypted too, so encryption isn't the difference. The difference is control. Key Vault has its own rights, a version for each change, and a log of each read if you switch it on. Its limit is 4,000 reads in 10 seconds, so keep values in memory. **I'd change when** the value isn't secret, such as a page size. [Duel in detail](#why-identity/h-key-vault-or-app-settings)
+
 #### Secrets, keys and certificates
 
 Key Vault stores three kinds of object, and they are different:

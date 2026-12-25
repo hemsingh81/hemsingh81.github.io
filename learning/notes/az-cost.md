@@ -338,6 +338,8 @@ The log exporter's outgoing bytes went the same way and also paid internet egres
 
 Ritu's fix: a Premium Azure Container Registry with a private endpoint and cached base images. Downloads left the NAT path. The new private endpoint processing cost a small part of the old charge.
 
+> **Why Azure Container Registry, and not Docker Hub?** Sixty new nodes a day download the same base images, all through one NAT address. Docker Hub allows 100 downloads in six hours for one address without a login. A registry inside Azure can sit behind a private endpoint and needs no password. **I'd change when** the images are public and made for people outside the company. [Duel in detail](#why-docker/h-azure-container-registry-docker-hub-or-amazon-ecr)
+
 > **Boundary check:** processing charges are the price of controls that you usually want: a fixed outgoing IP, inspection and private access. First reduce the *volume*. Removing a control to save money is a security decision. So take it to Sanjay's team as an ADR, not as a quiet change.
 
 **Edge cases and exceptions:**

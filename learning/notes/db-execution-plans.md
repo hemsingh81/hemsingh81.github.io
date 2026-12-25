@@ -1090,6 +1090,8 @@ Plans and hints have limits, and sometimes the best thing is to leave the optimi
 - **Leave automatic plan correction on** in Azure SQL Database. It catches real regressions faster than people do.
 - **Own the statistics** of your largest and fastest-changing tables: a schedule, a sample rate and a named owner.
 
+> **Why repair the plan, and not put Redis in front?** The checkout search runs about 4,000 times a minute. A cache would hide the slow plan, but each miss would still wait 30 seconds. After a restart, all misses come together. Open orders must also be fresh, and a copy gets old. **I'd change when** the query is already good and the same answer is read thousands of times. [Duel in detail](#why-redis/h-redis-or-a-better-query)
+
 ### When NOT to use it
 
 Amit has a quick idea. "We clear the plan cache every morning at six. Then the giant's plan is gone before the shoppers come."

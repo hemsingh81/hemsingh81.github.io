@@ -212,6 +212,8 @@ Delivery slots, replacement items and the loyalty scheme make the basket the mos
 | **Data** | Azure SQL Database for orders and customers; Azure Cosmos DB for the catalog | Pods need private endpoints, identity and DNS to reach it |
 | **Loyalty** | A new squad and a new product, starting in month 1 | The team that asks if it needs Kubernetes at all |
 
+> **Why two databases, and not Azure SQL for everything?** An order changes stock, payment and customer data together, so it stays in Azure SQL with one transaction. In Cosmos DB, a transaction ends at one partition key value. A catalog page reads one product by its key, and flash sales bring sudden peaks. That fits Cosmos DB. **I'd change when** the team is new to Cosmos DB. A separate Azure SQL database for the catalog would work too. [Duel in detail](#why-cosmos/h-cosmos-db-or-azure-sql)
+
 CloudCart's numbers, all illustrative:
 
 | Measure | Value |
@@ -232,6 +234,8 @@ The decision to move to AKS was made before you joined, and it's not a bad one. 
 - planned flash sales that need fast, cheap scaling.
 
 AKS gives them one platform with full control over networking, scheduling, storage and security.
+
+> **Why AKS, and not simply better App Service plans?** App Service gives slots, certificates and scaling with little work. But apps in one plan normally scale together, and CloudCart has 30 services with different peaks. The search index also needs its own disk for each copy. AKS can do both, and costs the platform team of four real work. **I'd change when** only one or two web apps remain. [Duel in detail](#why-kubernetes/h-aks-or-app-service)
 
 But "full control" means two things. You get to choose everything. You also have to choose everything. For example, nobody at CloudCart ever decided to put DNS and a nightly batch job on the same machines. There was one node pool, so that's where both went. Each crisis in this track is a default that nobody chose, or a choice that nobody understood. The story follows these in the order a real platform team meets them.
 

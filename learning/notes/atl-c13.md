@@ -798,6 +798,8 @@ A laboratory test isn't the real world, so keep the measurement on real phones t
 | Budget | Any pipeline | Lighthouse CI, size-limit | The small script in this chapter |
 | Speed on real phones | Application Insights | web-vitals library | A short script that sends one number |
 
+> **Why Front Door, and not Redis?** The price pages are the same for every farmer. Front Door keeps ready copies near the village, so a slow line has a shorter way to go. Redis would only make our own server quicker, and the long way to it stays. **I'd change when** the page is personal, or when many pages need the same small piece of data. [Duel in detail](#why-redis/h-redis-or-a-cdn)
+
 ## In plain English
 
 Think of two ways to sell furniture.

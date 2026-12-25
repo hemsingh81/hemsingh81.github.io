@@ -706,6 +706,8 @@ With **API Management** in front of your model deployments ([Chapter 6](#azure-p
 
 Over time, the policy names changed from names only for Azure OpenAI to general LLM names. Check the API Management "AI gateway" documentation for the current names.
 
+> **Why API Management, and not Application Gateway?** The test script that runs all evening must stop at its own limit, while Pankaj keeps working. For that, the gateway must know who calls. API Management counts by key, app or user. The firewall of Application Gateway counts by address, and several apps can share one. It does stop attacks, which API Management doesn't. **I'd change when** there's one web app and no other caller. [Duel in detail](#why-apim/h-api-management-or-application-gateway)
+
 > **Boundary check:** the referee only sees traffic that goes through it. A script that calls the Foundry endpoint directly skips every limit and measure. Allow model access only from the gateway's identity and network.
 
 ### Chargeback per tenant or team

@@ -601,6 +601,8 @@ The work took two sprints (two short work cycles). It was done by **Friday 5 Jun
 | `stockbadge:{sku}` | stock count, for display only | 2 s |
 | `session:{key}` | the session | 14 days (sessions move out of Postgres) |
 
+> **Why Redis, and not the memory of the pods?** One product is 9 KB, and memory inside the pod is faster than any network. But the app runs 12 to 40 pods. That means up to 40 copies, and each one gets old at another moment. With Redis, all pods read the same copy. **I'd change when** one or two servers are enough, or the data changes only with a release. [Duel in detail](#why-redis/h-redis-or-the-memory-of-the-server)
+
 ```python
 # catalog/cache.py: cache-aside
 def get_product(product_id):

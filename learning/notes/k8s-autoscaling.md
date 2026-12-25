@@ -99,6 +99,8 @@ Meanwhile, behind the scenes, the `orders` queue in Service Bus is filling up. E
 
 At 19:12 the queue holds 30,000 messages and is still growing. Customers get "order received" e-mails, then nothing for **47 minutes**.
 
+> **Why Service Bus, and not a direct call to the payment step?** At 19:12, 30,000 orders wait. That's bad, but they are still there. With a direct call, checkout would wait for each slow payment, and a timeout would become an error on the shopper's screen. The price of the queue is delay, so the number of workers must follow its length. **I'd change when** the shopper needs the result on the same screen. [Duel in detail](#why-messaging/h-service-bus-or-a-direct-call)
+
 ```mermaid
 timeline
   title Month 8 flash sale, Friday evening
@@ -731,6 +733,8 @@ CloudCart's rule:
 
 - services driven by requests (`catalog-api`, `basket-api`, `checkout-api`) use a plain HPA on CPU plus a requests-per-second metric;
 - consumers driven by events (`order-worker`) use KEDA.
+
+> **Why KEDA on the cluster, and not Azure Functions?** Functions also follows a queue. A Flex Consumption app can go to 1,000 instances, so 500 workers aren't the problem. But CloudCart already runs its cluster, with network rules, identities and releases for `order-worker`. A second platform would need all of that again. **I'd change when** the team has no cluster, and the work is short and rare. [Duel in detail](#why-container-apps/h-container-apps-or-functions)
 
 A service never has both a plain HPA and a ScaledObject pointed at it. They would fight over the replica count.
 

@@ -433,6 +433,8 @@ public class OrderNotifications(INotificationSender sender, ILogger<OrderNotific
 
 *(Check the "Azure Functions hosting options" page for current limits, like execution time and memory per plan.)*
 
+> **Why Functions for Notifications, and not a Container App?** The dinner rush brings many messages, and then it's quiet. The work is small: read one message, send one text. Functions brings the Service Bus trigger, so nobody writes a loop or builds an image. **I'd change when** the worker is busy all day or needs a cache in memory. Then it's more a service than a function. [Duel in detail](#why-container-apps/h-container-apps-or-functions)
+
 **Scaling model.** Events drive it. A queue with 10,000 waiting messages gets many instances. An empty queue gets none (on plans that scale to zero).
 
 The problem is the **cold start**. When an instance is created from nothing, the first request waits while the runtime loads. Flex Consumption's "always ready" instances and Premium's warmed-up instances reduce this.
@@ -975,6 +977,8 @@ You give Meera one page on Friday. Here it is.
 | **Restaurant acceptance timer** | Durable Functions | Waits for a person, with a timeout |
 | **Nightly payouts** | Container Apps job (scheduled) | Runs until done, and uses the environment's network |
 | **Vivek's AKS cluster** | **Removed, with an ADR** | No current need justifies the people cost |
+
+> **Why a Container Apps job for the payouts, and not Functions?** The payouts have a start and an end, and a stop in the middle is bad. When Azure updates its platform, a running function gets only 10 minutes to finish. A job runs until it's done, with any tool in its image. **I'd change when** the payouts can be cut into small steps, one for each restaurant. Then Durable Functions is a good home. [Duel in detail](#why-functions/h-functions-or-a-container-apps-job)
 
 ```mermaid
 flowchart TB

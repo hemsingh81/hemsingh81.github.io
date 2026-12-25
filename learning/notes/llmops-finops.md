@@ -619,6 +619,8 @@ So the counting belongs in the gateway. Every request passes through it, whoever
 
 With both, the bad weekend would not have happened. The scraper gets a 429 within a minute and a 403 when the daily quota is used up. The token rate alert wakes on-call within five minutes of the retry storm.
 
+> **Why API Management, and not our own gateway with YARP?** Both token policies are ready, and no app has to count anything. With YARP, Nikhil would write the counting in C#, keep a shared counter for all copies, and patch it. YARP is strong when one app needs special logic. **I'd change when** FinPulse needs a rule that policies can't express, or the extra hop is too slow under a load test. [Duel in detail](#why-apim/h-api-management-or-our-own-gateway-with-yarp)
+
 **A real-life worked example: the scraper meets the doorman.** The scraper asked about 41,000 questions in about 48 hours. That is about 14 a minute on average, each through the full RAG pipeline. Suppose T-117's limit is set from its normal weekday peak, a few requests a minute (illustrative). From the first minute, most of the scraper's requests get a 429. The ones that get through use up the daily quota. After that, every request gets a 403 until midnight. The weekend's $37K part becomes, at worst, one day's quota for one small tenant.
 
 > **Boundary check:** a limit per tenant stops one tenant from hurting the others and the bill. It does not stop a tenant from hurting *itself* within its quota. It cannot tell a scraper from a really busy partner. Use limits together with the unusual-traffic alert, and check tenants that are always at their limit.

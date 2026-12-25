@@ -152,6 +152,8 @@ One company can stand in both columns. For example, MelaPass makes ticket PDFs o
 | **Queue-based load levelling** | Service Bus queue, KEDA scale rules on Container Apps, Azure Managed Redis for passes | Sudden bursts are much bigger than a later part can take, and people can wait | Every request needs an instant answer, or the load is steady |
 | **Deployment stamps** | Azure Front Door, one resource group for each stamp, Bicep with deployment stacks | Laws about where data is kept, a hard limit or blast radius force a second copy | One region, scaled out, still has plenty of room |
 
+> **Why Container Apps for MelaPass, and not AKS?** MelaPass has 12 developers and a handful of services. Container Apps scales them by requests or by queue length and splits traffic between versions. AKS can do more, but it brings a new Kubernetes version about every four months, and somebody must plan it. **I'd change when** a tool needs the Kubernetes API, or a platform team is there anyway. [Duel in detail](#why-container-apps/h-container-apps-or-aks)
+
 > **Watch out!** Read the two tables together. A pattern rated "Low" on cost can still be expensive in **people**. A saga costs little on Flex Consumption. But every step needs a compensation, and every receiver must be idempotent. Complexity is a cost too. You pay it in salaries and 3 a.m. alerts, not on the Azure bill.
 
 ### Part 3: each pattern up close

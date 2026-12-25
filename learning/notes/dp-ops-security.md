@@ -253,6 +253,8 @@ sequenceDiagram
 4. In APIM, check the **Front Door ID header** (a second safety check). Check tokens and content. Remove headers that can be faked. Apply limits and hide error details.
 5. In every service, keep checking tokens, limit request sizes and never return stack traces.
 
+> **Why a WAF here, and not Azure Firewall?** Finding F1 was a special search value inside a web request. A WAF reads the content of such requests, so it can stop them. Azure Firewall looks at names and addresses, mostly on the way out. The two don't replace each other. **I'd change when** an auditor asks for a list of all websites that your servers may call. Then add the firewall. [Duel in detail](#why-network/h-nsg-azure-firewall-or-waf)
+
 > 🔗 **Deep dive:** To compare Front Door, Application Gateway and similar products, see [Services · Ch 7 · Gateways, APIs and discovery — Azure Front Door and its cousins](#services-gateways/h-azure-front-door-and-its-cousins). For APIM's basics, see [Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk). In this track, [Chapter 7](#dp-gateway-bff) covers the gateway's *routing and offloading* jobs. This chapter is only about its job as a **security boundary**.
 
 **Backends with no public ingress.** *This shows only the outline: check the networking properties for your environment type. An internal environment needs a VNet and private DNS.*
@@ -1731,6 +1733,8 @@ flowchart LR
 3. Subscribe an **Azure Functions** (isolated worker) function to the scan results.
 4. The function moves harmful files to the vault and checks clean files. It copies valid files to the trusted account, deletes the incoming copy, updates the upload record and publishes `UploadReleased` to Service Bus.
 5. A **timer function** sends uploads stuck in `Scanning` for more than 30 minutes to `NeedsReview`.
+
+> **Why a function, and not a Container Apps job?** Each scan result is one small event: check the file, move it, write the new state. Functions brings the trigger for Event Grid and the timer, so there's no listener to write. A job runs any container, but you'd build and patch an image for a few lines of code. **I'd change when** you add your own scanner with special system packages, or files need more than 4,096 MB of memory. [Duel in detail](#why-functions/h-functions-or-a-container-apps-job)
 
 **Turning on scanning for the incoming account.** *This shows only the outline. The resource type, API version and property names here follow the published template. But they change between versions. Check the current docs.*
 

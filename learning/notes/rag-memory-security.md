@@ -374,6 +374,8 @@ Keys include the tenant: `conv:{tenantId}:{conversationId}:turns`, `...:summary`
 
 Sometimes DocuMind must keep chat copies (for audit or for the user's history screen). Then it also writes them to Cosmos DB in the background, under the retention rules below.
 
+> **Why Redis, and not Cosmos DB, for the running chat?** Redis copies its data a moment later, so a failure can lose the last seconds. Here, that costs one repeated question, and the key ends after 24 hours anyway. Cosmos DB saves several copies before it says yes, so it holds the long-term memory. **I'd change when** the chat itself is a record that must not lose a turn. [Duel in detail](#why-redis/h-redis-or-cosmos-db)
+
 ### Long-term memory: semantic user profiles
 
 **In plain English:** long-term memory is a short list of facts about a user, such as their role or a preference. It is saved after one conversation and brought back in later ones. It is chosen on purpose, kept with a note of where it came from, and can be deleted.
@@ -411,6 +413,8 @@ Rules that keep extraction safe:
 Cosmos DB for NoSQL suits long-term memory. It stores one document per memory item. It is partitioned (split) so that all of one user's memories are in one partition.
 
 It has a vector index for search by meaning, and a TTL per item for retention. The Databases track covers the design choices in [Embedding vs referencing](#db-cosmos-modeling/h-embedding-vs-referencing) and [Partition key design: the three tests](#db-cosmos-partitioning/h-partition-key-design-the-three-tests).
+
+> **Why Cosmos DB, and not PostgreSQL, for long-term memory?** Every read asks for one user, so one key finds everything, and one partition can be erased. Each item also carries its own end date. Flexible fields alone are no reason: PostgreSQL has `jsonb` with indexes, and pgvector for meaning. **I'd change when** reports must join memories with contracts and users, or DocuMind must be able to leave Azure. [Duel in detail](#why-cosmos/h-cosmos-db-or-postgresql)
 
 ```mermaid
 erDiagram

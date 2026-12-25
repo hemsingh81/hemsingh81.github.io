@@ -387,6 +387,8 @@ WareFlow runs three VMs with 8 vCPUs each in an availability set in UK South. It
 
 WareFlow now survives the loss of a building, with a smaller bill.
 
+> **Why more zones first, and not a second region?** WareFlow should live on when one building fails. Zones do that without losing data, because the copies are close together. A second region costs a second system, and somebody must practise the switch. **I'd change when** the contract says that the service must survive the loss of the whole region. Zones can't help there. [Duel in detail](#why-recovery/h-more-zones-or-a-second-region)
+
 > **Boundary check:** zones protect you from losing a building. They do not protect you from losing a region, or from a release that reaches all three zones at once. Space in the other zones is not reserved for you. In a real zone loss, everyone adds capacity in the same two.
 
 **Edge cases and exceptions:**

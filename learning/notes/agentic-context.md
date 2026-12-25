@@ -661,6 +661,8 @@ The parts, in plain English:
 - **The MCP server** (`apex-knowledge`) is a small connector of about 150 lines. It gives Claude Code two tools: `search_standards` and `get_standard`. It runs on **Container Apps** with a managed identity (an Azure login for the app, with no password). It sits behind **Azure API Management** (APIM), which checks Entra tokens, limits how often each engineer can call, and records every call. In some setups, Foundry IQ knowledge bases can also be reached through MCP directly; check the docs. ApexBank still builds its own small server, so it controls identity, logging and exactly what is returned.
 - **The sources** stay the true originals. Wikis, SharePoint and ADRs are indexed again on a schedule. Nobody copies them into `CLAUDE.md`.
 
+> **Why Azure AI Search, and not pgvector?** A search in `apex-knowledge` must respect the rights of the person who asks. Azure AI Search does words, meaning and a second sorting in one call, and it can hold access rules for each document. With pgvector you'd build these parts in SQL. **I'd change when** the texts already live in PostgreSQL and everybody may read all of them. [Duel in detail](#why-ai/h-ai-search-or-a-vector-database)
+
 #### Permission-aware retrieval: the leak you must never ship
 
 Some standards are restricted: the security team's attack-test runbooks, incident reports, and HSM key creation steps. Suppose the knowledge server searches with **its own** identity and returns everything. Then any engineer's agent can quote a restricted runbook into a PR description that 600 people can read.

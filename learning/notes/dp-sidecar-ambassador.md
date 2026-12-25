@@ -336,6 +336,8 @@ So: all nine services use Dapr for pub/sub, service calls with mTLS, and secrets
 4. Put rules for retry, time limits and circuit breakers in platform settings, not in code.
 5. Keep tokens and app roles to decide **what is allowed**. The sidecars' mTLS proves **which workload** is calling.
 
+> **Why Container Apps for the sidecars, and not AKS?** Kubernetes runs sidecars too, with full control. But then Kiran's team also installs Dapr and upgrades the cluster, and AKS supports only three minor versions at a time. In Container Apps, you switch Dapr on for each app. The limit: there's no access to the Kubernetes API. **I'd change when** you need one helper on each node, a DaemonSet, or your own operators. [Duel in detail](#why-container-apps/h-container-apps-or-aks)
+
 #### The components
 
 On Container Apps, you declare a Dapr component on the environment with Container Apps' own format (simpler than the Kubernetes custom resource). Apply them with `az containerapp env dapr-component set --yaml`. Check the current format and component versions before you use them.

@@ -2,6 +2,7 @@
 /* ---------- Callouts: give each kind of box its own look ----------
    Labels already used in the notes ("War story:", "Boundary check:", "Mini-challenge:"...) pick a family. */
 const CALLOUT = [
+  ["why", "⚖️", "Why this, not that", /^why .+,? (and )?not .+\?$/i],
   ["story", "🔥", "Real story", /^(production )?war story|^real[- ]world (scenario|example)|^real[- ]life example|^the setting|^lesson\b|^what actually happened|example:$/i],
   ["plain", "💬", "In plain English", /plain[- ]english|^in one line|^the idea\b|^what it is\b|^the (everyday )?analogy|analogy\b|^picture this|^think of it/i],
   ["limits", "🚧", "Limits and exceptions", /boundary|^hard boundaries|^watch out|^avoid it when|^when not to|^ivory tower|^common mistake|exception|edge case|^gotcha|^caveat|where it breaks|^the catch|^red flags|^don't use it/i],
@@ -66,7 +67,7 @@ export const callouts = (prose) => {
     const b = el.firstElementChild;
     if (!b || b.tagName !== "STRONG" || el.firstChild !== b && el.firstChild.textContent.trim()) return null;
     const label = b.textContent.trim().replace(/:$/, "");
-    if (label.length > 48) return null;
+    if (label.length > (label.endsWith("?") ? 140 : 48)) return null;
     const hit = CALLOUT.find(([, , , re]) => re.test(label));
     return hit ? { hit, label } : null;
   };

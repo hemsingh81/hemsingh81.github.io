@@ -1150,6 +1150,8 @@ Check the docs for each platform you use. The rule is the same everywhere: **a w
 6. **Return general errors.** "We couldn't fetch that image." Never send back the other server's response.
 7. **Separate the fetcher and give it very little.** Run it in its own subnet with no managed identity, or one with only the smallest role it needs. Force its outgoing traffic through **Azure Firewall** with an FQDN allow list. Even if someone gets round the code, the network says no.
 
+> **Why Azure Firewall for the fetcher, and not a NAT Gateway?** Both control the way out, but they do different jobs. A NAT Gateway gives a fixed address and many ports. It doesn't ask where the call goes. Azure Firewall compares the host name with the list, so a trick URL ends there. **I'd change when** the server calls only one known partner, and that partner wants a fixed address. [Duel in detail](#why-network/h-nat-gateway-or-no-plan-for-the-way-out)
+
 ```csharp
 public static class OutboundIpPolicy
 {

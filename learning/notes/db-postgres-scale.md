@@ -1185,6 +1185,8 @@ Every tool in this chapter has a price. Some you pay on each write, and some you
 - **Range partitioning**: data that is queried by recent time and deleted by old time, or tables too big to vacuum or reindex easily as one.
 - **Read replicas**: reports, dashboards and read-heavy APIs that accept a little delay.
 
+> **Why JSONB in PostgreSQL, and not Cosmos DB?** The events have loose fields, and many people think of Cosmos DB first. But `jsonb` has indexes too, so flexible fields alone decide nothing. Here the events live on the ledger's server, so the same SQL, backups and tools work for both. The limit: one server takes all writes. **I'd change when** reads go by one key, with sharp peaks, or several regions must write. [Duel in detail](#why-cosmos/h-cosmos-db-or-postgresql)
+
 "And if I pay for only one of these this month?" asks Vikram.
 
 "Then the pooler," says Nisha. "We change one server parameter, and the apps change one port."

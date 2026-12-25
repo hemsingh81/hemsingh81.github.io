@@ -976,6 +976,8 @@ The level-1 DFD is the diagram in [Step 2](#h-step-2-draw-the-data-flow-diagram)
 | TB4 | Staff zone to admin API | DF11 | Workforce Conditional Access, PIM, `validate-azure-ad-token` with auth context |
 | TB5 | Services to data stores | DF5, DF6, DF12, DF13 | Managed identity with data-plane roles, Private Endpoints |
 
+> **Why Application Gateway for the partner webhook, and not Front Door?** Front Door is right for the merchants, who sit everywhere. The payout partner is one caller, and it proves itself with a client certificate. This check belongs near the app, and Application Gateway does it inside VaultPay's own network. The price is a second entry with its own rules. **I'd change when** the partner signs its calls and no certificate is needed. [Duel in detail](#why-network/h-front-door-or-application-gateway)
+
 #### 7. STRIDE threat table
 
 L = likelihood, I = impact, R = risk (L × I) before mitigation. Res = residual (remaining) risk after mitigation.

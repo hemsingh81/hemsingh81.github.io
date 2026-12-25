@@ -210,6 +210,8 @@ The evidence from the meeting, in short:
 - **Cost depends on duty cycle and scale.** For small services that are mostly idle, ACA's bill was much lower. For the steady catalogue, and for the core services as they grow, well-packed AKS nodes were cheaper for each unit of compute. The `order-worker`, with its sudden peaks, came out about equal. All of these were illustrative estimates, not quotes.
 - **The real danger was that the two platforms would slowly become different**, not the platforms themselves. Two identity models, two secret patterns or two deployment pipelines would make every incident harder.
 
+> **Why Container Apps, and not App Service, for Rewards?** Rewards is four small programs with different rhythms. `partner-webhooks` gets about 200 calls a day, and `rewards-worker` follows a queue. Apps in one App Service plan normally scale together, and none follows a queue down to zero. App Service is simpler for one web app, because it takes plain code. **I'd change when** only `loyalty-api` is left and the squad doesn't want to build images. [Duel in detail](#why-container-apps/h-container-apps-or-app-service)
+
 "So who has won?" asks a developer from the loyalty squad, at the door.
 
 "Nobody," says Ritu. "But I have homework. It's a template."
@@ -435,6 +437,8 @@ flowchart LR
 | `rewards-worker` | Sudden peaks, follows orders | Consumption, min 0 | Scales on the number of waiting messages |
 | `loyalty-api` | Steady, used by checkout | Dedicated `general-d4`, min 1 instance | Always ready, cost is easy to predict |
 | `points-expiry` | 20 minutes a night | Consumption job | No servers between runs |
+
+> **Why Container Apps, and not Functions, for the worker?** Functions could do this job too, and it brings the trigger code. In a container, the squad writes that loop but controls each detail. All four Rewards parts then share one kind of image, one release path and one way to AKS later. **I'd change when** the squad has only a few small, rare events with ten lines of code each. [Duel in detail](#why-container-apps/h-container-apps-or-functions)
 
 > **Boundary check:** a Dedicated profile charges for its minimum number of instances all day and night. If you set `minimumCount` to 1 for a mostly idle app, you pay the always-on cost that you chose ACA to avoid. For example, `points-expiry` works 20 minutes a night. On such a profile, you'd also pay for the other 23 hours and 40 minutes.
 

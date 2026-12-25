@@ -339,6 +339,8 @@ Everything else travels in the company's own vans to the right depot. But each c
 
 > **Watch out!** **Azure Front Door (classic) retires on 31 March 2027.** If you still run a classic profile, plan the move to Standard or Premium now. Some older Azure CDN offerings are being retired too; check Microsoft Learn for dates. For example, classic Front Door and Azure CDN Standard from Microsoft (classic) have accepted no new profiles since 15 August 2025. That CDN offering retires on 30 September 2027.
 
+> **Why Front Door, and not Application Gateway?** QuickCart sells in several parts of the world. Front Door serves the hashed files from an edge near the shopper and can switch between regions. Application Gateway also routes by path and has a firewall, but it works in one region and has no worldwide cache. **I'd change when** only the Admin app is left, for staff inside a private network. [Duel in detail](#why-network/h-front-door-or-application-gateway)
+
 The caching rules that matter for Angular fit in one table:
 
 | What | Cache-Control | Why |
@@ -494,6 +496,8 @@ Key ideas:
 - **Environments and approvals.** GitHub environments (`storefront-staging`, `storefront-production`) have their own variables and secrets. They can require reviewers. Suresh's team approves production. Nobody approves staging.
 - **The SWA deploy action** (`Azure/static-web-apps-deploy`) uploads a folder that you already built (`skip_app_build: true`). It creates preview environments for PRs and closes them when the PR closes. It signs in with the SWA **deployment token** stored as a secret. Newer setups can use a GitHub-based deployment authorisation policy instead (check the SWA docs).
 - **Azure DevOps** works the same way. It has multi-stage YAML pipelines and **environments** with approvals and checks. Its service connections use **workload identity federation** (the same OIDC idea).
+
+> **Why GitHub Actions, and not Azure DevOps?** The frontend code is already on GitHub, so pull requests, checks and releases stay in one place. Safety doesn't decide here: both sign in to Azure without a stored password, and both can wait for a reviewer. Ready-made actions are foreign code, so fix them to one commit. **I'd change when** the company already runs 200 working pipelines in Azure DevOps. [Duel in detail](#why-monitor/h-github-actions-or-azure-devops)
 
 > **Boundary check:** OIDC is only as safe as the identity you trust. A federated credential for `repo:quickcart/frontend:*` lets any branch or workflow in the repo deploy to production. Trust specific environments, and protect them with reviewers.
 

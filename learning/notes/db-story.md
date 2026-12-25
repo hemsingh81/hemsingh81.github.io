@@ -217,6 +217,8 @@ That makes ShopScale a fintech as well as a shop. The ledger is regulated (contr
 | **Order warehouse** | Old orders, used for finance and merchant reports | SQL Server on our own servers (on-premises), in a colocation datacentre | Reads block writes. In months 9 and 10 it must move to Azure with almost no downtime. |
 | **Apps** | iOS and Android shopper apps, a merchant website, about 30 .NET services | Container Apps and AKS | These call the databases. Their connection pools and ORMs affect every query. |
 
+> **Why carts in Cosmos DB, and not all data in Azure SQL?** An order changes stock and order lines together, so it needs SQL. In Cosmos DB, a transaction ends at one partition key value. A cart needs no such rule: one shopper, one key. So the split makes sense. But each engine needs its own knowledge, and ShopScale has three database people. **I'd change when** nobody has time to learn the second engine well. [Duel in detail](#why-sql/h-sql-or-nosql)
+
 ShopScale's numbers at the start of the story. All are illustrative:
 
 | Measure | Value |

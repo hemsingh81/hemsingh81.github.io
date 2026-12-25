@@ -739,6 +739,8 @@ flowchart LR
 
 All text vectors use one embedding model and one dimension size. These are recorded in App Configuration together with the name of the active index. Every store puts the same model tag on every vector. When the 2028 retirement comes, the migration tools are already tested.
 
+> **Why AI Search, and not pgvector, for `support-kb`?** Manoj's test had a good reason: one service less. But support staff type product codes and also ask in free words. AI Search does both and reranks, in one call. With pgvector, you build that part yourself, and DocuMind plans for 40 million chunks in total. **I'd change when** a tenant has a few hundred thousand chunks and the texts are in PostgreSQL already. [Duel in detail](#why-ai/h-ai-search-or-a-vector-database)
+
 ## Boundaries, trade-offs and anti-patterns
 
 This section says when to tune these things and when the defaults are fine.

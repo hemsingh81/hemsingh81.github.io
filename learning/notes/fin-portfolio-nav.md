@@ -1440,6 +1440,8 @@ Choices, and why:
 | Evidence | Immutable Blob Storage with a **locked** time-based policy; digests to Azure confidential ledger | WORM retention for regulators; tamper evidence for auditors |
 | Identity and secrets | Managed identities; Key Vault only for vendor API keys | See [Chapter 4 of the Security track](#sec-managed-identity) |
 
+> **Why Event Hubs for prices, and not Service Bus?** Prices come all day, and two readers need them: the NAV job and the risk engine. In Event Hubs, both read the same stored event. In a Service Bus topic, each subscription gets its own copy, and each message costs several operations. A dealing order is different: it has its own result, so it stays on Service Bus. **I'd change when** there are only a few prices a day. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
+
 Exact resource properties, SKUs and API versions are shape only; check the current docs.
 
 ### 1. The dealing calendar: decide the dealing date once

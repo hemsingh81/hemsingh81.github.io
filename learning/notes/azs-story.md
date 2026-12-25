@@ -427,6 +427,8 @@ For example, follow the nightly report. In month 2, it has a whole VM for one cr
 | AI assistant | On Your Data, `o3-mini` and the Assistants API | Foundry, a current model on the Responses API, Foundry IQ with document-level access, Content Safety | [Ch 8](#azs-ai-data) |
 | Data platforms | Fabric and Databricks, each started by a different team | Fabric for Horizon Insights' BI, Databricks for Horizon Learn's recommendations team, joined by metadata mirroring so there is one copy of the data | [Ch 8](#azs-ai-data) |
 
+> **Why Service Bus for commands, and not Event Grid?** "Take the payment" is an order to one worker, and it must not get lost. Service Bus holds it until the worker says that it's done. Event Grid pushes at its own speed, so a slow payment service gets even more calls on Black Friday. **I'd change when** the message only says that something has happened, such as "the picture is ready". [Duel in detail](#why-messaging/h-service-bus-or-event-grid)
+
 ### One order, end to end
 
 The "after" diagram is easier to trust after you follow one request through it. Here a shopper places an order on Black Friday:

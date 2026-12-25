@@ -420,6 +420,8 @@ app.MapPost("/credit/holds", async (ReserveCredit cmd, ReserveCreditHandler hand
 | **Service Bus sessions** as a small state machine | Orchestration, built by hand | 3–4 steps in a line, no extra engine | You write the timers and compensations yourself |
 | **Logic Apps** | Orchestration, low-code | Flows with many connections to online services | Business logic is harder to unit-test |
 
+> **Why Durable Functions, and not Logic Apps?** Checkout has money, timeouts and undo steps, and these rules need unit tests. Logic Apps shows every run as a picture and has over 1,400 connectors. But its Consumption plan counts each action: 10,000 orders with 10 actions are 100,000 paid actions. **I'd change when** the flow runs rarely, joins foreign systems, and business people want to read it. [Duel in detail](#why-functions/h-functions-or-logic-apps)
+
 > 🔗 **Deep dive:** [Messaging · Ch 8 · Poison messages, DLQs and sagas — 8. Other orchestration options on Azure](#messaging-failures/h-8-other-orchestration-options-on-azure) compares the orchestration engines (Dapr Workflow, MassTransit state machines, NServiceBus sagas and hand-built options). Check the licence terms of commercial libraries before you use one.
 
 ## Pattern: Choreography

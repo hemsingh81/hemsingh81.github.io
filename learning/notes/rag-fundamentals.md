@@ -383,6 +383,8 @@ But a restaurant inspector visits once a year. Your monitoring must check every 
 | `retriever.invoke(question)` | A search query from the App Service API | Can filter by tenant, version and user permissions |
 | `llm.invoke(...)` | Foundry Models chat deployment, checked by Content Safety | Recorded in Application Insights |
 
+> **Why Azure Functions, and not a Container Apps job, for the splitting?** Each uploaded file is one short piece of work, and the function brings the listener for new files. No image, no loop. A job needs an image, but it runs any tool and can take hours. **I'd change when** scanned files of 600 pages arrive, or the parser needs special system packages. Then the work moves to a container behind a queue. [Duel in detail](#why-functions/h-functions-or-a-container-apps-job)
+
 > **Limits of this diagram:** it leaves out what makes a system ready for production:
 >
 > - identity and access filtering for each user;

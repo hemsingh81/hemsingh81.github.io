@@ -811,6 +811,8 @@ These tools can help you. Check the current docs, because plans and limits chang
 | Many small databases | Elastic pools in Azure SQL | One server with many databases | One database, until you have a reason |
 | Use for each tenant | Azure Monitor with a tenant field | OpenTelemetry, Grafana | A table: tenant, day, what, how much |
 
+> **Why a table with `SKIP LOCKED`, and not Service Bus?** The payslips are already in PostgreSQL, and one SQL statement can sort all waiting jobs by turn. A new pay run and its jobs are also saved in one transaction. Service Bus with sessions keeps schools apart too, but the turn number would need extra code. **I'd change when** the jobs live in several databases, or the workers' questions slow down the app. [Duel in detail](#why-messaging/h-service-bus-or-a-table-in-sql-server)
+
 ## In plain English
 
 Think of a village with one mill.

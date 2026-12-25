@@ -588,6 +588,8 @@ Dapr is not the only way to stop forty teams writing retries again and again. Fo
 
 The several languages, plus "free Kafka DLQs", made them choose Dapr for **event-style** topics. They kept the native SDK for the payment sagas and for Nisha's replayable analytics.
 
+> **Why containers with KEDA, and not Azure Functions?** Functions brings its trigger code and also goes to zero. For three small events, that's less work. QuickCart has forty consumers, written in .NET, Python and Go. A container takes each language and system package in the same way, and KEDA gives all of them the same scaling. **I'd change when** a consumer is small, rare and written in a language that Functions supports well. [Duel in detail](#why-container-apps/h-container-apps-or-functions)
+
 > **Boundary check:** the table compares how you write consumers, not how you run brokers. None of these options sets the partition count or `maxReplicas`, or protects the database. Whatever you choose, KEDA's limits and Little's Law still apply.
 
 ### When to use Dapr, and when not to

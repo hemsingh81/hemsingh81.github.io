@@ -430,6 +430,8 @@ This is mostly harmless. But the click reports are split between the two links, 
 | Expiry | Cosmos DB **per-item TTL** | The database deletes expired links for you. No cleanup job is needed. |
 | Uniqueness | `id` is unique within a partition, and partition = code | A **conditional create** (create only if it does not exist) fails with `409 Conflict` if the code is taken. No locks and no separate unique index. |
 
+> **Why Cosmos DB for the links, and not Table Storage?** Table Storage can also find one row by its key, and it's simpler. But nobody promises its response time, and one partition gives about 2,000 entities a second. A redirect has only 50 ms at the origin. Cosmos DB promises under 10 ms for the read. **I'd change when** the links are for internal use and a slow answer is fine. [Duel in detail](#why-cosmos/h-cosmos-db-or-table-storage)
+
 ### Click analytics (aggregates)
 
 Aggregates are totals. For example, one small document says how many clicks one link got from India on one day.

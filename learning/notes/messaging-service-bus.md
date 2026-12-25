@@ -536,6 +536,8 @@ The better solution is the **claim check**. Put the big file in Blob Storage (cl
 
 **QuickCart's invoice and its size.** A 2 MB PDF on Premium could be sent as a large message. Instead, the PDF creator uploads `invoices/QC-20417.pdf` to Blob Storage. Then it sends a `SendInvoice` message of about 300 bytes: the blob address, size and SHA-256 hash (a fingerprint of the file).
 
+> **Why Blob Storage, and not a column in Azure SQL, for the PDFs?** Count the sale: 40 invoices a second with 2 MB each are 80 MB a second. In a database, all of that also goes through the log and the backups. In Blob Storage, the row keeps only the address. A database does have one advantage: file and row change in one transaction. **I'd change when** the files are few and small. [Duel in detail](#why-storage/h-blob-storage-or-the-database)
+
 The email worker downloads the file with its own managed identity (an Azure login without a password). Locks stay short, dead letters stay small, and sending a failed message again costs 300 bytes.
 
 **Special cases:**

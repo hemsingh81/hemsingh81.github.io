@@ -579,6 +579,8 @@ A refund looks like one small function. Count how many services stand behind it.
 | Secrets and identity | **Managed identity** (an Azure login for the app), **Key Vault** `kv-melapass-prod-uks` | Sign-in by identity, with no keys in settings | Connection strings (avoid) |
 | Monitoring | **Application Insights** `appi-melapass-prod-uks` | Records each function run and each workflow | Any OpenTelemetry tool |
 
+> **Why Functions, and not Container Apps?** A ticket PDF takes about a second and starts from one file. Functions brings the trigger, so nobody builds an image or writes a scaling rule. Container Apps could run the same job, with more parts in the team's hands. **I'd change when** the PDF tool needs a special image, or one job needs more than 4,096 MB of memory. [Duel in detail](#why-container-apps/h-container-apps-or-functions)
+
 **Why one function app for three jobs?** A function app is the unit you release and protect. Its functions share one identity, one set of settings and one release. One small team owns all three jobs, so they live together.
 
 > **Boundary check:** one app means one release affects everything. It also means one identity with all the permissions of every function. The PDF maker could, in theory, read `sqldb-booking`, because the payout job needs to. When a job gets a different owner, security need or release timing, give it its own app.

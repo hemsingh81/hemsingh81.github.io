@@ -641,6 +641,8 @@ Kafka keeps events with the same key in one partition, and they are read in the 
 | Re-rank and assemble | Mix rules (no more than 3 per creator), filters, builds the JSON | 20 ms |
 | **Total** | | **150 ms** |
 
+> **Why Redis for the features, and not Cosmos DB?** Chitra has Cosmos DB already, so the question is fair. The features are only a copy: `feature-pipeline` fills them again from Kafka. Cosmos DB could read them in 30 ms too, but it saves each write with several copies first. Redis copies later and can lose the last seconds. Here that hurts nobody. **I'd change when** the store holds the only original. [Duel in detail](#why-redis/h-redis-or-cosmos-db)
+
 **8. The live-chat foundation.** Divya's promise needs chat.
 
 - `chat-gw` is a Java service built on Netty (a network library). It holds WebSockets (always-open connections) on `chat.chitra.app`.

@@ -218,6 +218,8 @@ Microsoft now offers two **tenant configurations**:
 | Typical apps | Microsoft 365, internal tools, admin portals | Your product's web and mobile apps |
 | Licensing | Per user (P1, P2, Governance) | Usage-based, by monthly active users (check current pricing) |
 
+> **Why Entra External ID, and not our own login?** A login page looks like a small job. Behind it are password hashing, reset, MFA and lockout, and each mistake is a security hole. VaultPay's merchants handle money, so this isn't the place to practise. **I'd change when** the company already runs another provider, such as Okta, for everything. It speaks the same standards, so the API code stays nearly the same. [Duel in detail](#why-identity/h-entra-okta-or-our-own-login)
+
 **Azure AD B2C** is the older CIAM product. Its **end of sale for new customers was 1 May 2025**. Microsoft supports it until **at least May 2030** with no new features. Existing B2C tenants keep working. New CIAM work goes to External ID.
 
 You may have B2C custom policies (the XML "Identity Experience Framework"). If so, plan the migration as a real project, not a weekend job:

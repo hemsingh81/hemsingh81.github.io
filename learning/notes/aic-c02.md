@@ -895,6 +895,8 @@ Tools that can help (check the current docs before you choose):
 - **Azure Service Bus** or another queue for the three lanes. **Azure Managed Redis** for the cache.
 - **Locust**, **k6** or **Azure Load Testing** for a load test with real prompts.
 
+> **Why Service Bus for the lanes, and not Storage queues?** The three lanes hold work with different patience, from seconds to hours. A Service Bus queue puts a message aside after 10 failed tries, so one bad prompt can't eat tokens for ever. Storage queues are simpler, but you build that rule yourself. **I'd change when** only the night lane needs a queue, and a lost caption hurts nobody. [Duel in detail](#why-messaging/h-service-bus-or-storage-queues)
+
 ## In plain English
 
 Imagine a small post office on the day before a festival.

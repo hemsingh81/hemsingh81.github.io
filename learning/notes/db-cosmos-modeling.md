@@ -588,6 +588,8 @@ flowchart LR
 
 *The `orders-view` pipeline. Azure SQL stays the source of truth. Cosmos DB holds two shapes of each order, made for fast reading, a few seconds behind.*
 
+> **Why Cosmos DB for "My orders", and not Redis?** Redis would answer fast too. But this view holds the whole order history, and Redis is paid by its size, all day. Redis also says yes first and copies later, so the last seconds can be lost. Cosmos DB saves each write with several copies. **I'd change when** the screen needs only the newest orders for an hour, and a lost copy does no harm. [Duel in detail](#why-redis/h-redis-or-cosmos-db)
+
 > 🔗 **Deep dive:** the Messaging track teaches the outbox and its relay in full: [The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write) and [6. Variant A: Cosmos DB, where the change feed is the relay](#messaging-outbox/h-6-variant-a-cosmos-db-where-the-change-feed-is-the-relay). For the wider read model pattern, see [CQRS, explained simply](#services-data/h-cqrs-explained-simply) in the Services track.
 
 These rules keep views correct:
@@ -838,6 +840,8 @@ Two extra steps make it stronger:
 
 - **Stay in one region.** Azure Front Door keeps a shopper on the same regional copy of the app while it is healthy. This means fewer jumps between regions. It improves speed, but the promise comes from the token.
 - **Use the write response.** After add-to-cart, the API returns the updated cart in the response. The next page is shown from that. So most of the time, no replica is read at all right after the write.
+
+> **Why Front Door, and not Traffic Manager?** The app runs in Central India and Southeast Asia. Traffic Manager only answers DNS, and then the phone talks directly to one region. If that region fails, the switch can take about 3 minutes with default checks and a TTL of 60 seconds. With Front Door, the shopper stays connected to the edge, and the edge changes the region. **I'd change when** the traffic isn't HTTP. [Duel in detail](#why-network/h-front-door-or-traffic-manager)
 
 > **Boundary check:** the token makes the reader wait for **this client's** writes. It cannot make a slow replica faster. If copying to Southeast Asia is minutes behind during a regional problem, reads with tokens wait or move to another region. Then the 300 ms budget is at risk. Watch the session-not-available count in script 11.
 

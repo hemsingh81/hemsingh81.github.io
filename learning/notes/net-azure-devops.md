@@ -356,6 +356,8 @@ At 03:00 there may be 300,000 lookups an hour (illustrative). The same 10 minute
 
 So `smoke.yml` compares the canary's error *rate* with the stable revision's rate. Deployments in quiet hours are watched for longer.
 
+> **Why a canary, and not blue-green?** Blue-green also goes back in seconds, but all users see a mistake at once. With 10% of the traffic, nine of ten lookups stay on the old revision. ParcelPath has the numbers for it: 150,000 requests in ten minutes show even a small error rate. **I'd change when** traffic is tiny. With 20 requests an hour, 10% proves nothing. [Duel in detail](#why-monitor/h-slots-rolling-blue-green-or-canary)
+
 > **Where this stops:** a canary limits the damage from bad *code*, not bad *data*. Both revisions share Azure SQL, Redis and Service Bus. A migration that removes a column, or a message that the stable revision cannot read, breaks 100% of traffic while the canary dashboard shows 10%. Use canaries together with expand-and-contract migrations (add the new shape first, remove the old later) and tolerant readers (code that accepts extra or unknown fields).
 
 **Special cases:**

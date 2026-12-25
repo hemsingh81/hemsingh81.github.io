@@ -695,6 +695,8 @@ Each part has a job:
 - **Azure AI Search index.** Chunks are sent with the push API (upload or merge in batches of up to 1,000 documents).
 - **Manifest in Azure Cosmos DB.** Keep one record per document version and per parse run. It says what happened, which parser version ran and how many chunks there are. It also has the quality scores and where it failed.
 
+> **Why a Service Bus queue behind Event Grid, and not Event Grid alone?** Event Grid is right for the news "a file arrived". But it pushes at its own speed and gives up after 24 hours at most. When a customer uploads 8,000 contracts, Document Intelligence can't follow. The queue holds the work, and each worker takes the next file when it's free. **I'd change when** files are few and each one takes a second. [Duel in detail](#why-events/h-event-grid-or-service-bus)
+
 #### Idempotency: the same event twice must do nothing new
 
 Event Grid and Service Bus deliver **at least once**. A worker may crash after indexing but before finishing the message, so the message comes back. Or the page is slow, and a customer clicks "Upload" twice.

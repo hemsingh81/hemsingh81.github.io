@@ -535,6 +535,8 @@ var credential = new DefaultAzureCredential();
 - Let only your app's subnet (part of the network) and API Management (section 9) reach them.
 - Use **Key Vault** (Azure's safe for secrets) for the few secrets that you still have, such as API keys from other companies. Read them with the managed identity.
 
+> **Why private endpoints, and not service endpoints?** Customer tickets and manuals sit in these services, so the public door must be closed. A service endpoint is free and simple, but the service keeps its public address. A private endpoint gets an address in your own subnet, and it also works over VPN. It needs correct DNS. **I'd change when** the data is unimportant and only one subnet reads it. [Duel in detail](#why-network/h-private-endpoint-or-service-endpoint)
+
 Here is the private layout. Only your app and the gateway can reach the AI services:
 
 ```mermaid
@@ -977,6 +979,8 @@ Changes to prompts or models can change answers. This section shows how to relea
 - The **Azure Developer CLI** gives you one command: `azd up` creates the resources and deploys. `azd deploy` releases code changes. Many Microsoft AI templates start this way.
 - Host the API on **Azure Container Apps** (can scale to zero; revisions, or versions, can share traffic) or **App Service** (deployment slots).
 - **Blue-green or canary**: send 10% of traffic to the new revision, watch the alerts from section 6, then move the rest.
+
+> **Why Container Apps, and not App Service?** The canary here sends 10% of the traffic to a new version of the prompt or model. Container Apps keeps old versions as revisions and splits traffic between them. It also goes down to zero in quiet hours. App Service is simpler, because it takes plain code. **I'd change when** it's one web app, busy all day, and the team has no container experience. [Duel in detail](#why-container-apps/h-container-apps-or-app-service)
 
 **In plain English:** give a change a small part of real traffic first, and be ready to undo it.
 

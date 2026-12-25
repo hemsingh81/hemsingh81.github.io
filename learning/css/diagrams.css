@@ -5,6 +5,18 @@
 .prose .mermaid.wide { text-align: left; padding-bottom: 6px; }
 .figure:has(> .wide)::after { content: "↔ Wide drawing: move it sideways, or use Enlarge"; display: block; margin-top: 8px; text-align: center; font-size: .82rem; color: var(--dim); }
 .prose .figure img { display: block; margin: 0 auto; border: 0; cursor: zoom-in; }
+/* Pictures of real service screens (js/app/shots.js) */
+.figure.shot { padding: 10px; background: var(--panel-2); }
+.prose .figure.shot img { max-width: 100%; height: auto; border-radius: 8px; }
+.shot-by { font-size: .78rem; color: var(--dim); margin-top: -4px; }
+.shot-by a { color: inherit; }
+.shot-test { display: inline-flex; align-items: center; gap: 7px; margin: 2px 0 10px; padding: 7px 14px; border-radius: 99px; cursor: pointer; font: 600 .86rem var(--font); color: var(--strong); background: var(--panel-2); border: 1px solid var(--line); }
+.shot-test:hover, .shot-test[aria-pressed=true] { border-color: var(--c1); }
+.shot-test svg { fill: none; stroke: currentColor; stroke-width: 2; }
+.shot-show { display: block; width: 100%; margin-top: 10px; padding: 11px; border-radius: 10px; cursor: pointer; font: 600 .92rem var(--font); color: var(--strong); background: var(--panel); border: 1px dashed var(--c1); }
+.shot-show[hidden] { display: none; }
+.shot-cover { filter: blur(9px); user-select: none; pointer-events: none; }
+
 .zoom-btn {
   position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
   font: 500 .8rem var(--font); color: var(--text); padding: 6px 11px; border-radius: 8px; cursor: pointer;

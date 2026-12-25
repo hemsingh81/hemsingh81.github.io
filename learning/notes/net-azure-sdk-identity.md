@@ -163,6 +163,8 @@ pie title Extra start-up time per new replica, illustrative
 
 The Key Vault line needs a note. The provider loads **every** secret in the vault. There were 230 (illustrative). `tracking-api` never read most of them, because over the years the vault had become a store for settings.
 
+> **Why app settings, and not Key Vault, for plain values?** Key Vault is right for a carrier's API key: it has versions, own rights and a log of each read. But one vault allows 4,000 reads of secrets in 10 seconds. Here, 18 new replicas × 230 values are 4,140 reads. A page size or a URL doesn't need that protection. **I'd change when** the value would help an attacker. [Duel in detail](#why-identity/h-key-vault-or-app-settings)
+
 ### Friday 4 December, 09:40: the identity that wasn't a service
 
 On Friday morning, Sanjay brought a second finding to your desk. Before peak, he was checking Microsoft Entra sign-in logs for the test environment for anything odd. One user account, of a developer on the carrier integrations team, signed in through the Azure CLI's application about once an hour.

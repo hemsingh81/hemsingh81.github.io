@@ -1035,6 +1035,8 @@ Live writes that pile up on a few busy keys. The cell cache handles most static 
 | Cache clearing | **Azure Functions** on the Cosmos DB change feed | Clears the affected cells when places change |
 | Monitoring | **Application Insights**, **Azure Monitor** | p95 delay per region, cache-hit ratio per cell, live-update rate, 429s |
 
+> **Why Functions for clearing the cache, and not a container?** A shop changes its place or its hours, and a few cache cells must go. That's a tiny job, and it starts from the change feed. Functions brings the trigger. In a container, you'd write the loop that reads the feed. **I'd change when** the worker is busy all day or keeps data in memory. Then a Container App fits better. [Duel in detail](#why-container-apps/h-container-apps-or-functions)
+
 ```mermaid
 flowchart TB
   FD["Azure Front Door Premium<br/>WAF + rate limits"] --> ACA["Local API<br/>Container Apps"]

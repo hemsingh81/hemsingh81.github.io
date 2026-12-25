@@ -414,6 +414,8 @@ For v1 (the ticket reader), AirPure creates exactly five things:
 | A way to see what happened | Application Insights | Rule 6: record how every request ended |
 | A spending limit you will notice | A budget alert in Cost Management | A warning before the bill |
 
+> **Why Container Apps, and not AKS?** AirPure starts with one backend that reads tickets and calls a model. Container Apps runs its image, and it can go down to zero at night. AKS would give the same backend a cluster, and nobody here needs the Kubernetes API. **I'd change when** many teams share one platform, or a tool needs an operator in the cluster. [Duel in detail](#why-container-apps/h-container-apps-or-aks)
+
 Search, agents, Foundry Tools, Content Safety and API Management come in later releases, each for a reason.
 
 > **Boundary check:** a food inspector visits a restaurant only sometimes. But Content Safety and your checks run on **every** request. They add delay and cost to every ticket. Plan the money for them from day one, even if they arrive in v5.

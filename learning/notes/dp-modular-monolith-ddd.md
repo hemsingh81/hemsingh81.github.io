@@ -706,6 +706,8 @@ Four months after the walls were built, Inventory ticks every box on the readine
 5. Move the `inventory` schema to its own Azure SQL database. Then switch over. Replace the monolith's `IInventoryModule` registration with an HTTP adapter, and remove its Service Bus subscription for Inventory handlers.
 6. Delete the old Inventory code from the monolith's module list.
 
+> **Why Container Apps for Inventory, and not App Service?** Stock data comes in waves, thousands of updates every 15 minutes. Container Apps can watch the Service Bus topic and add copies only for Inventory. In App Service, all apps in one plan normally grow together, so checkout and Inventory would share machines again. App Service needs no image, which is less work. **I'd change when** the load is flat and there are only one or two apps. [Duel in detail](#why-app-service/h-app-service-or-container-apps)
+
 ```mermaid
 timeline
   title Extracting Inventory in year 1
@@ -1683,6 +1685,8 @@ Rohan stops at the second row. "Both modules run in the same process. Why do we 
 "It is," says Amit. "But one day, that room moves to another town."
 
 > **Aha!** NexusCommerce sends integration events **through the outbox, even when everything runs in one process**. This looks like too much work until you see why. Each module has its own `DbContext`, so Credit's hold cannot be in Orders' transaction anyway. And when Inventory moved out in year 1, not one handler changed. Only the relay's transport changed, from in-process to Service Bus.
+
+> **Why Service Bus after the move, and not a direct call?** Orders doesn't need an answer from these events. With a direct call, both services must be up at the same moment. Six services in a row at 99.9% each give only about 99.4%. With a topic, a stopped Inventory just has a longer line. The price is waiting: the other side knows it a little later. **I'd change when** the buyer needs the result on the same screen. [Duel in detail](#why-messaging/h-service-bus-or-a-direct-call)
 
 > 🔗 **Deep dive:** The outbox is covered in full here:
 >

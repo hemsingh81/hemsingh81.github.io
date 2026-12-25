@@ -994,6 +994,8 @@ The queue holds the rest, which is exactly what it is for.
 | "It's ready" | Polling with `Retry-After`, and if wanted, Azure SignalR Service or a push notification for the app | Polling is simple and works everywhere. Push is nicer |
 | Large, non-urgent work | The model company's batch option, where your data rules allow it | For rewriting thousands of old descriptions at night, at lower priority. Check the current docs |
 
+> **Why Service Bus, and not a direct call to the model?** An organiser asks for a draft, and the large model needs many seconds. With a direct call, the portal waits, and a restart loses the work. The queue keeps the request and lets at most four workers use the model. **I'd change when** the answer comes quickly and a person is watching the screen, as in the help chat. [Duel in detail](#why-messaging/h-service-bus-or-a-direct-call)
+
 **Build it: accept, queue, answer 202, then check in the worker.** This is C# on .NET 10 and shows the shape only. Check the current `Microsoft.Extensions.AI` docs for the method names for structured output.
 
 ```csharp
@@ -1283,6 +1285,8 @@ These are the exact service and resource names at MelaPass:
 | Semantic cache | **Azure Managed Redis** | `redis-melapass-prod-uks` | Already there from Chapter 5 and 8, and the gateway policies support it |
 | Draft records | **Azure Cosmos DB** | container `drafts` | Status, text, prompt version, approval |
 | Monitoring | **Application Insights**, **Log Analytics** | `appi-melapass-prod-uks`, `log-melapass-prod-uks` | One trace from the tap to the token |
+
+> **Why Azure AI Search, and not fine-tuning the model?** The refund answer was wrong because the model didn't know MelaPass's rules. A policy can change on any day, and the index has the new text soon after. A fine-tuned model keeps the old rule until the next training, and it can't show its source. **I'd change when** the facts are right but the style or the format isn't. [Duel in detail](#why-ai/h-rag-or-fine-tuning)
 
 ```mermaid
 flowchart TB

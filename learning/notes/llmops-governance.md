@@ -1128,6 +1128,8 @@ def publish_lineage(record: dict) -> None:
 
 The record does not contain the answer text, only its hash. If there is a dispute, the hash proves which answer was shown. The redacted conversation, kept for its own period, gives the words.
 
+> **Why Event Hubs, and not Service Bus, for lineage records?** Speed isn't the reason: 45,000 conversations a day are less than one a second. A lineage record is a fact, not a job. If the writer has a bug, you repair it and read the stored events again. Service Bus deletes a message after "complete". Its strong side is the result of each single message. **I'd change when** every record needs its own retry and dead-letter queue. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
+
 ### 3. SQL: an append-only ledger table for lineage and audit events
 
 Azure SQL Database ledger tables make changes to history detectable. Automatic digest storage can send fingerprints of the database to unchangeable Blob Storage or Azure confidential ledger. Shape only — check the current ledger docs.

@@ -454,6 +454,8 @@ Here is every part from the flow, with the Azure service MelaPass picked, why, a
 >
 > **Suresh:** "And I go on sleeping."
 
+> **Why Azure SQL, and not Cosmos DB?** A sale changes the seat, the order and the payment together, or not at all. Azure SQL does that in one transaction. In Cosmos DB, a normal transaction ends at one partition key value. The organisers also want reports with joins, and SQL is made for them. **I'd change when** one kind of data is always read whole by one key, at a huge scale. [Duel in detail](#why-sql/h-sql-or-nosql)
+
 Here are the choices Arjun cares about most:
 
 - **App Service, not a VM (virtual machine).** With a VM you update the operating system, set up IIS or a reverse proxy, and set up TLS yourself. App Service does all of that. For a team of four, this saves weeks.
@@ -462,6 +464,8 @@ Here are the choices Arjun cares about most:
 - **Stateless web tier.** No session data is kept in the web server's memory. Sign-in uses cookies and tokens, so any instance can serve any request. For example, a fan opens the seat map on one instance and pays on the other. So adding more copies is as easy as moving a slider, not a project.
 
 > **Boundary check:** two instances protect you when **one instance** fails. They do not protect you from bad code (both run the same build) or from a region outage (both are in UK South). A slot swap swaps the **app**, never the **database**. Production and staging share `sqldb-melapass`. So any change to the database structure is live for both as soon as it runs.
+
+> **Why App Service, and not Kubernetes?** Four people have six weeks for one web app on two instances. App Service takes the plain code and gives them slots and HTTPS. With AKS, they'd first learn a cluster, and then update it about every four months. Kubernetes shows its strength with many services and people who run it. **I'd change when** there are dozens of services and a platform team. [Duel in detail](#why-app-service/h-app-service-or-kubernetes-aks)
 
 **Edge cases and exceptions:**
 

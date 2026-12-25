@@ -1059,6 +1059,8 @@ For stronger separation, run each task in its own container that can see only th
 
 They use a custom image. They can reach only two things: its Foundry Private Endpoint (a private network address) and its Azure Artifacts feed (its own package store). Container Apps dynamic sessions with custom-container pools are another choice. Check whether they are generally available now.
 
+> **Why a Container Apps job, and not Azure Functions?** ApexBank's shared suites run many tasks and need a custom image. A Container Apps job starts that image, runs to the end and stops. Functions on Flex Consumption gives a running call only 10 minutes to finish when the platform updates. **I'd change when** the work is a short piece of plain code that starts from one message. [Duel in detail](#why-functions/h-functions-or-a-container-apps-job)
+
 > **Watch out!** Old tasks meet new settings. A `CLAUDE.md` may mention a module added last month. That will confuse the agent on a task whose base commit is older than the module. Move tasks older than about six months to a newer base commit, or remove them. Record each task's age in its tags.
 
 ### 4. The LLM-as-judge rubric

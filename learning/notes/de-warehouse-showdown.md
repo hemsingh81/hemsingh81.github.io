@@ -534,6 +534,8 @@ The parts, in outline (check the current docs for exact parameters):
 
 Snowpipe records what it has loaded, so the same file is not loaded twice. It does not promise the order of files.
 
+> **Why a Storage queue, and not Service Bus?** The message says only "a new file is here". It's far below the 64 KB limit of a Storage queue, and a repeat does no harm, because Snowpipe remembers its files. Service Bus adds sessions, topics and an automatic dead-letter queue, and nobody needs them here. **I'd change when** a lost or doubled message costs money, or the order of messages matters. [Duel in detail](#why-messaging/h-service-bus-or-storage-queues)
+
 For loading row by row, **Snowpipe Streaming** writes rows through an SDK (code library) or REST API without files. Its high-performance design became GA (generally available) on Azure on 2025-11-05. Snowflake documents up to 10 GB/s per table, and data usually ready to query in under 10 seconds.
 
 It needs the new SDKs or REST API and a PIPE object.

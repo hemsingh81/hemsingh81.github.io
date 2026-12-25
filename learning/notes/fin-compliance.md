@@ -859,6 +859,8 @@ A worked example: a fraudster with a stolen phone signs in to customer D's accou
 - **Shared devices.** A family using one tablet for three cards looks like card testing. After review, put known households on an allow list. Do not raise the limit for everyone.
 - **The velocity store is down.** If Redis (a fast in-memory store) cannot answer, decide for each action. Block (fail closed) outgoing instant payments above a small amount. Allow (fail open) small incoming top-ups. Write this choice down. Do not let a timeout decide it.
 
+> **Why Redis for the counters, and not Cosmos DB?** A velocity check must answer in milliseconds, before the money moves. Redis has counters and sorted sets for a window of minutes or hours. It says yes first and copies later, so it can lose the last seconds. For a counter that lives ten minutes, that's a small risk. Cosmos DB saves each write with several copies. **I'd change when** a lost count could let a large payment through. [Duel in detail](#why-redis/h-redis-or-cosmos-db)
+
 #### Scoring and decision bands
 
 A **risk score** adds up evidence from rules, velocity counters and (later) a model into one number. Decision bands (score ranges) turn the number into an action:

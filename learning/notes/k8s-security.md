@@ -529,6 +529,8 @@ This leads to three design results.
 - **One identity per service per environment**, with data-plane roles (rights to the data itself) at the smallest scope. Not one identity for the whole namespace, and never the kubelet identity.
 - **Pod-managed identity is gone.** The old AAD Pod Identity add-on caught the IMDS calls from pods. It was deprecated, and Workload ID replaces it. Move anything that still uses it, and check the current docs for the final removal date.
 
+> **Why a user-assigned identity, and not a system-assigned one?** A system-assigned identity is born with an Azure resource, and a pod isn't one. `id-basket-api-prod` exists before the first deployment, so its roles are ready when the pod starts. It also stays when Ritu builds the cluster again. **I'd change when** the program is one VM or one app, and its rights must disappear together with it. [Duel in detail](#why-identity/h-system-assigned-or-user-assigned)
+
 > 🔗 **Deep dive:** the federated credential fields, the C# credential choice and the Bicep (Azure's infrastructure code) for the identity are in [7. AKS: Workload ID for a pod](#sec-managed-identity/h-7-aks-workload-id-for-a-pod) and [DefaultAzureCredential vs ManagedIdentityCredential](#sec-managed-identity/h-defaultazurecredential-vs-managedidentitycredential). Chapter 6 uses the same identity for Key Vault CSI in [Chapter 6 · ConfigMaps, Secrets and Key Vault integration](#k8s-secrets-config).
 
 **In plain English:** a pod proves who it is to Azure without a password.

@@ -353,6 +353,8 @@ The year-1 monolith (one single application) did the left-hand version. It worke
 4. An **import worker** on Container Apps receives the ticket and checks the reference. It streams the fixed version of the CSV. It inserts rows in large batches and saves a checkpoint (how far it got). Then it merges, tags the blob `imported`, and completes the message.
 5. **Lifecycle rules** archive imported originals. They delete pending, rejected and orphaned files on a schedule. A nightly **reconciliation** job (a job that compares and fixes) catches anything the rules cannot see.
 
+> **Why a Service Bus queue, and not only Event Grid?** Event Grid is right for the first step, because the news comes from Storage itself. But it pushes at its own speed and gives up after 24 hours at most. An import of 1.1 million rows needs a worker that takes the next ticket when it's free. Service Bus holds the ticket until then. **I'd change when** the reaction takes a second and a repeat does no harm. [Duel in detail](#why-events/h-event-grid-or-service-bus)
+
 The ticket itself is only a few hundred bytes:
 
 ```csharp
@@ -841,6 +843,8 @@ Here are the activities (single steps of the workflow), in short:
 - `PricePage` runs the pricing engine for one page and writes one CSV part.
 - `AssembleWorkbook` streams the parts into one XLSX file in the `price-lists` container.
 - `NotifyBuyer` sends the Web PubSub message.
+
+> **Why Durable Functions, and not a Container Apps job?** The price list has 180,000 lines, but it can be cut into pages of 5,000. Many short steps in parallel fit Functions, and a failed page runs again alone. A job would make one long run, in any container you like. It has no memory of single steps, so you'd write that. **I'd change when** the work can't be cut, or needs a special tool. [Duel in detail](#why-functions/h-functions-or-a-container-apps-job)
 
 ```csharp
 // Pricing/PriceListActivities.cs

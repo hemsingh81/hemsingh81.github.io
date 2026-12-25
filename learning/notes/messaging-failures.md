@@ -1557,6 +1557,8 @@ Read the last column first. Every option has a price.
 | **NServiceBus sagas** | Storage of your choice | Timeouts | .NET teams that want paid support | Commercial licence |
 | **Hand-rolled** (write your own) | Your own table | Your own scheduler | Almost never | You will rebuild half of the above, badly |
 
+> **Why Durable Functions, and not Logic Apps, for checkout?** Logic Apps on Consumption counts each action. With 200,000 orders a day and five actions each, that's a million counted actions a day. Undo steps and timeouts are also easier to test in C#. Logic Apps is strong when a flow joins foreign systems, with over 1,400 connectors. **I'd change when** a person must approve something in a rare flow, such as 50 large refunds a day. [Duel in detail](#why-functions/h-functions-or-logic-apps)
+
 "Can't the broker do it alone?" Amit asks. "Each of these is one more thing to run."
 
 "For a short chain, it can," you say. "Service Bus sessions need nothing else."

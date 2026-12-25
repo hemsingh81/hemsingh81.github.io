@@ -564,6 +564,8 @@ flowchart TB
 | **Service** | User + action, tenant (customer), concurrency (calls running at once) | Exact. Knows the real cost of the action. | The load has already reached your servers |
 | **Downstream client** | The partner's contract | Never going over a partner's limit | Extra calls must wait in a queue or be rejected |
 
+> **Why own counters in Redis, and not only API Management?** API Management can refuse a caller before your code runs, so PulseStream uses it too. But its count is never completely exact, and each regional gateway counts alone. "One user, one action" needs one shared number for all 50 servers, and Redis has it. **I'd change when** a rough limit for each partner key is enough. [Duel in detail](#why-apim/h-rate-limit-quota-throttling)
+
 **A worked example: the path of one bot request.** A bot on a home internet IP sends its fourth checkout in one minute. (WAF means web application firewall. APIM means API Management.)
 
 - The edge lets it through, because this IP sends few requests.

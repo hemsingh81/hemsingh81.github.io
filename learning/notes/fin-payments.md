@@ -1478,6 +1478,8 @@ Two Service Bus details matter:
 - **Sessions** (session ID = payment ID) keep messages of one payment in order (FIFO, first in first out). You must turn them on when you create the entity.
 - **Duplicate detection** on `MessageId` catches repeated sends. The default window is 10 minutes, up to 7 days. Receivers must still be idempotent.
 
+> **Why Service Bus for payment events, and not Event Grid?** An authorisation and a capture of one payment must stay in order. Service Bus sessions do that. Event Grid has no order, no sessions and no lock, and it gives up after 24 hours at most. It's simpler and has no base price, so it's fine for small news. **I'd change when** the event only says "a settlement file has arrived", and a repeat does no harm. [Duel in detail](#why-events/h-event-grid-or-service-bus)
+
 Settlement files go to a Storage Account with a **locked** time-based retention policy. Webhook secrets are in Key Vault, read with a [managed identity](#sec-managed-identity).
 
 ### 1. The auth/capture state machine

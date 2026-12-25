@@ -629,6 +629,8 @@ The Azure Infrastructure track covers them in [chaining Front Door to Applicatio
 
 CloudCart puts Front Door in front of its **app routing Istio** public Gateway. It keeps AGC for the partner API.
 
+> **Why Front Door, and not Application Gateway, for the shop?** Shoppers sit in the UK and the EU. Front Door answers near them, caches product images and stays up when one region fails. Application Gateway also reads paths and has a firewall, but it lives in one region and fails with it. **I'd change when** the site is only for staff in the private network, like the back-office tools. [Duel in detail](#why-network/h-front-door-or-application-gateway)
+
 "One WAF is good," a developer from the checkout team says. "Aren't two better?"
 
 "If you read both logs every day," Sanjay says. "Do you?"

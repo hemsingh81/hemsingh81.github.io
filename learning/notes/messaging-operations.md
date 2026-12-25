@@ -417,6 +417,8 @@ Then comes the bigger design choice:
 | RPO | Replication lag at the moment of failure | Same, per region |
 | QuickCart uses it for | (Before tonight) payments | (After tonight) everything critical: separate namespaces and clusters per region, each user's orders owned by their home region, outbox for recovery |
 
+> **Why a second region, and not only more zones?** Zones come first: they're close together, so no data is lost, and it's mostly a setting. But tonight the network of the whole region has trouble, and zones don't help against that. A second region does, and its copy is always a bit late. **I'd change when** an hour without payments costs less than running the second region for a year. [Duel in detail](#why-recovery/h-more-zones-or-a-second-region)
+
 > **Aha!** **With asynchronous replication (copying a little later), the RPO is never zero.** Say it out loud in design reviews. Zero RPO across regions needs synchronous replication (wait for the copy) and the delay it brings. That is usually too slow to accept. What saves you is an **outbox** in the main database and **idempotent consumers** after it.
 
 The 04:52 failover shows both halves of that sentence:

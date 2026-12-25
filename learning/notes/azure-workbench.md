@@ -514,6 +514,8 @@ Some things still need a secret, such as another company's API key or a password
 
 For the Foundry resource itself, you can do more. **Turn off sign-in by key** completely (`disableLocalAuth: true` in Bicep). Then a leaked key is useless, because no keys work.
 
+> **Why a managed identity, and not a client secret?** Both give the app a token from Entra ID. A client secret must be stored, changed and remembered before its end date, and somebody can copy it. With a managed identity, Azure looks after the credential, and your code never sees it. **I'd change when** the program runs outside Azure. Then a federated credential comes first, and a secret last. [Duel in detail](#why-identity/h-managed-identity-or-service-principal-with-a-secret)
+
 > **Boundary check:** Key Vault protects the secret while it is stored. After your app reads it, the secret is in memory and can leak through logs. So change it regularly anyway. A reference fixed to one version of a secret never changes by itself.
 
 ## Step 6: your local developer setup

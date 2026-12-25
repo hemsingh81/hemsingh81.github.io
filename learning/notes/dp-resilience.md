@@ -589,6 +589,8 @@ The distributed side has four places that **could** retry. The design decision i
 4. Set the retry settings of **Azure SDK clients** once, and never wrap them in a second Polly retry.
 5. Record a metric (a counted number) for every retry, so dashboards show the effort, not only the result.
 
+> **Why Service Bus for the booking, and not a direct call?** A buyer must see the order, not the pickup of the parcel. So the booking can wait while ShipWise has a bad morning. Service Bus keeps the message, tries 10 times by default, and then puts it into the dead-letter queue. The shipping price stays a direct call, because the page needs that answer. **I'd change when** the buyer must see the pickup time before paying. [Duel in detail](#why-messaging/h-service-bus-or-a-direct-call)
+
 The budget:
 
 ```csharp

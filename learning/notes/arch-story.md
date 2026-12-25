@@ -202,6 +202,8 @@ Here is the same journey as a table. In the middle column, look for the thing th
 
 > **In plain English:** architecture is a series of small decisions. You make each one when you have enough evidence. It is not one big drawing made on day one. For example, the refund workflow came in month 13, after refunds had stopped halfway. In months 0 to 2, a monolith was the cheapest way to find out if anyone wanted the product.
 
+> **Why Service Bus, and not a direct call to each service?** One `OrderPlaced` goes to tickets, email, loyalty points and analytics. With direct calls, checkout waits for all four, and one sleeping service stops a sale. The topic stores a copy for each of them, and checkout goes on. **I'd change when** the caller needs the answer now. "Is this seat free?" stays a direct call. [Duel in detail](#why-messaging/h-service-bus-or-a-direct-call)
+
 ## The pattern map
 
 A **pattern** is a known way to solve a common problem. You don't need to learn the 22 names now.

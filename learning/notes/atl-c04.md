@@ -720,6 +720,10 @@ These tools do parts of the job. Check the current docs before you decide.
 | Guard the data walls | Azure Database for PostgreSQL with a role per module | PostgreSQL schemas and roles | A naming rule and the script above |
 | Talk to the part that moved out | Azure Service Bus | RabbitMQ | A table that a job reads each minute |
 
+> **Why App Service, and not Kubernetes?** The answer of this chapter is one program with good walls inside. One program needs one plan and a slot for the two releases a week. AKS is made for many services, and its upgrades alone would take time from 14 developers. **I'd change when** many parts have moved out and each one needs its own size and its own release day. [Duel in detail](#why-app-service/h-app-service-or-kubernetes-aks)
+
+> **Why Service Bus, and not a table in SQL Server?** The part for the 90 wholesalers has its own tables now. A shared job table would be a new hole in the wall. Service Bus stands between the two, and it puts an order aside after 10 failed tries. The table is honest and cheap, though. **I'd change when** sender and worker share one database and handle some thousand jobs a day. [Duel in detail](#why-messaging/h-service-bus-or-a-table-in-sql-server)
+
 ## In plain English
 
 Think of a house with four families and one kitchen. Everybody is friendly, so nobody has a shelf. You need salt, you take salt.

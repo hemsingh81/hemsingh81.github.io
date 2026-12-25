@@ -1100,6 +1100,8 @@ The fix has two halves:
 5. In **product** rules (for a group of APIs): quotas per supplier for the supplier API.
 6. In each service: the standard check profile plus data-level checks.
 
+> **Why Front Door at the edge, and not Application Gateway?** Buyers sit in shops all over the country, on mobile networks. Front Door has entry points near them and a cache for the images. It also stays up when the region fails. An Application Gateway lives in one region and fails with it. Its strength is that TLS can end inside your own network. **I'd change when** only staff in a private network use the app. [Duel in detail](#why-network/h-front-door-or-application-gateway)
+
 The Front Door custom domain, with a certificate that nobody ever touches again. This is Bicep and shows the shape only. Check property names against the current `Microsoft.Cdn` API version:
 
 ```bicep

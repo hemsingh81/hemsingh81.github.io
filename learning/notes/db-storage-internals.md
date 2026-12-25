@@ -1044,6 +1044,8 @@ Knowing the storage engine helps when a problem is about **IO, memory or the log
 - **Do not make fragmentation the goal.** On modern storage, a fragmented index with full pages that fits in memory is usually fine. Low **page density** (half-empty pages) is the expensive part. Rebuilding every index every night "because fragmentation" uses a lot of log, IO and maintenance time for little gain.
 - **Do not pick Hyperscale for a small, steady database** just because it sounds modern. General Purpose is cheaper and simpler when you do not need Hyperscale's size, replicas or fast scaling.
 
+> **Why Azure SQL Database, and not SQL Server on a VM?** On a VM, you could place the files and size the log yourself. For a team that studies pages, that sounds good. But you'd also patch Windows and SQL Server, and build the availability group. A shop that is six weeks old needs that time for other work. **I'd change when** a vendor needs one certain version, or software on the same machine. [Duel in detail](#why-sql/h-a-managed-service-or-sql-server-on-a-vm)
+
 ### Hard boundaries and costs
 
 | Boundary | Value or behaviour | Why it matters |

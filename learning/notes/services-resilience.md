@@ -1024,6 +1024,8 @@ Other options, and how to choose:
 | **Choreography with Service Bus topics** | The flow is short (2–3 steps) and rarely changes |
 | **Logic Apps** | The flow mostly connects SaaS (online software) tools, and low-code is welcome |
 
+> **Why Durable Functions for the checkout, and not Logic Apps?** Checkout has five steps and an undo for almost each one. In code, you can test every path. Logic Apps on the Consumption plan counts each action. At 100,000 orders a day, five steps are already 500,000 actions. **I'd change when** the flow joins foreign systems and runs rarely. Logic Apps has over 1,400 ready connectors. [Duel in detail](#why-functions/h-functions-or-logic-apps)
+
 ### Step 8: the transactional outbox with EF Core
 
 ```csharp

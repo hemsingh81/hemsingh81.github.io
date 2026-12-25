@@ -592,6 +592,8 @@ Check the current Service Bus docs for the limits on both.
 | "It's your turn" messages | `notify-worker` (email and push) | Fans can leave the page and still be told | — |
 | Watching it | **Application Insights** and **Azure Monitor**: queue length, admissions per minute, booking error rate | Shows the queue taking the peak | — |
 
+> **Why Service Bus for the line, and not Event Hubs?** Each fan in the waiting room is one job: let this person in, once. Service Bus locks a message for one worker and deletes it when it's done. Event Hubs is built for huge streams, and a reader only remembers a place in the stream. **I'd change when** many programs want to read the same clicks, or read last week again. [Duel in detail](#why-messaging/h-service-bus-or-kafka-and-event-hubs)
+
 ```mermaid
 flowchart LR
   fans["40,000 fans"] --> afd["Azure Front Door<br/>static waiting page"]
@@ -891,6 +893,8 @@ Every stamp has this fixed base cost. If it is much bigger than the stamp's sale
 | Stamp logs | **Log Analytics** `log-melapass-prod-weu` | Logs often contain personal data, so they follow the residency rule too | One central workspace (only if your residency rules allow it) |
 | Template | **Bicep**, one `main.bicep` and a `.bicepparam` file per stamp | Stamps keep the same shape | Terraform |
 | Guard against changes | **Deployment stacks** with deny settings | Blocks manual changes to managed resources | Azure Policy |
+
+> **Why Front Door, and not Traffic Manager?** EU events have `/eu/` in their address, so the router must read the path. Traffic Manager only answers a DNS question and never sees the path. After a failure, phones can also keep the old address for about three minutes. **I'd change when** the traffic isn't web traffic. Traffic Manager works with any protocol. [Duel in detail](#why-network/h-front-door-or-traffic-manager)
 
 Storage copies also matter for residency. Geo-redundant storage (GRS) copies data to the region's **paired region**. West Europe's pair is North Europe, which is also in the EU. Always check the pair before you choose GRS for a stamp.
 

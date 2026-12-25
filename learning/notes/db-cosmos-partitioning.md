@@ -1064,6 +1064,8 @@ Cosmos DB for NoSQL, with good partitioning, is an excellent choice when:
 - **The structure differs between items.** Headphones and sofas have very different attributes. JSON with indexing that needs no fixed schema handles this well.
 - **You want change events for free.** The change feed turns every write into a stream for copies, caches and search indexes (Chapter 8).
 
+> **Why Cosmos DB for the carts, and not Azure SQL?** A cart is always read whole and by one shopper, without joins. In a flash sale, autoscale follows the peak, and the carts take no CPU from checkout. The price is the key: a wrong one costs a data move. Azure SQL can carry thousands of small requests a second too. **I'd change when** the team is new to Cosmos DB and the sale is close. [Duel in detail](#why-cosmos/h-cosmos-db-or-azure-sql)
+
 ### When NOT to use it
 
 Use something else, or put Cosmos DB next to something else, when:

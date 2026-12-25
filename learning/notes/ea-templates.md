@@ -970,6 +970,8 @@ Outcome: Accept | Accept with changes | Revisit   SLA met: Yes/No
 | Cost | Estimated £0.004 per quote, illustrative; autoscale maximum set; budget alert added |
 | Outcome | Accept with changes: partition key `/quoteId` confirmed; add the TTL to the data catalogue entry |
 
+> **Why Cosmos DB for quotes, and not Azure SQL?** A quote is read whole, by one ID, and nobody joins it with other tables. Cosmos DB also deletes it after 30 days by itself. Azure SQL could carry this load too, and it answers new questions with joins. Here, reports need an extra path through the change feed. **I'd change when** the business wants reports over all quotes every day. [Duel in detail](#why-cosmos/h-cosmos-db-or-azure-sql)
+
 > 🔗 **Deep dive:** A review checklist for patterns is in [Design Patterns · Ch 13 · The pattern selection matrix — The review checklist](#dp-selection-matrix/h-the-review-checklist). The Well-Architected review is in [Services · Ch 11 · Scale, reliability and cost — 11. The Well-Architected review](#services-scale/h-11-the-well-architected-review).
 
 ## Communication

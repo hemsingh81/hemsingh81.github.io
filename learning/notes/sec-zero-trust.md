@@ -451,6 +451,8 @@ A **Private Endpoint** is a network interface in *your* subnet, with a private I
 
 Traffic never goes over the public internet. Once you set the resource's **public network access** to Disabled, the public endpoint stops accepting connections.
 
+> **Why a Private Endpoint for SQL, and not a service endpoint?** The first finding was a payments database on the internet. A service endpoint costs nothing and needs no DNS, but the public address stays. A Private Endpoint puts an address of your subnet in front of this one server. Then you can close the public door. **I'd change when** the data is unimportant and only one subnet reads it. [Duel in detail](#why-network/h-private-endpoint-or-service-endpoint)
+
 The key part is DNS. Your connection string still says `vaultpay-sql.database.windows.net`, and the TLS certificate is still issued for that name. Azure makes this work with a CNAME chain (name aliases) and a **private DNS zone**:
 
 ```mermaid

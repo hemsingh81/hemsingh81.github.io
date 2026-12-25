@@ -801,6 +801,8 @@ flowchart TB
 
 For a more detailed comparison of these platforms, see [Services, Chapter 8](#services-compute).
 
+> **Why Container Apps for the APIs, and not AKS?** PulseStream needs scaling by requests or queue length, and a job for the digest email. Container Apps has both. With AKS, somebody must upgrade the cluster: a new version comes about every four months, and only three are supported. **I'd change when** a tool needs the Kubernetes API, or when a platform team has time for a cluster. [Duel in detail](#why-kubernetes/h-aks-or-container-apps)
+
 ### App Service: affinity off, health check on, autoscale that scales out fast
 
 This shows the shape only. Check names and API versions against the current Bicep reference.

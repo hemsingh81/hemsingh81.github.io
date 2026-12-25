@@ -779,6 +779,8 @@ Signing does not help if the build machine leaks its keys. VaultPay's new build 
 - **Control of outgoing traffic.** The build network allows the internal package feed, ACR and Entra. Azure Firewall denies everything else. On Monday, it would have blocked and logged the sending of data to the attacker's server.
 - **The job access token is not given to every step.** In Azure Pipelines, `System.AccessToken` is only given to scripts that ask for it by name. VaultPay reviews every pipeline that does.
 
+> **Why Azure Firewall for the build network, and not only an NSG?** The rule is "this feed, ACR and Entra, nothing else". These are names, and their addresses can change. An NSG checks address, port and protocol. Azure Firewall also checks names, and it logs each refusal for the on-call team. **I'd change when** the builds call only private addresses. Then an NSG on the subnet does the job at no extra cost. [Duel in detail](#why-network/h-nsg-azure-firewall-or-waf)
+
 ```mermaid
 flowchart TB
   TRIG["Pull request merged to main"] --> J1["Job 1 · Restore and test<br/>no Azure identity, no secrets"]

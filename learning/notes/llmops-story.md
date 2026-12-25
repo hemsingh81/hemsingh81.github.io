@@ -254,6 +254,8 @@ So read the last column first. It says where each part can hurt somebody.
 | **Platform** | Container Apps for the APIs, Application Insights `appi-finpulse` and, later, the APIM AI gateway `apim-finpulse` in front of Foundry project `finpulse-prod` | Telemetry (monitoring data), guardrails, token limits and caching (saved answers) live here |
 | **Customers** | Card users, plus small-business accounts and a few large partner companies that build FinPulse cards into their products | Cost, misuse and proof are needed for each tenant (separate customer organisation) |
 
+> **Why Azure AI Search, and not a separate vector database?** Customers ask in their own words, but fee lists and agreements are full of exact names. AI Search looks for words and meaning and reranks the result, in one call. A pure vector search often misses codes and names. **I'd change when** the policy texts are in PostgreSQL already, with a few hundred thousand chunks. Then pgvector saves one service. [Duel in detail](#why-ai/h-ai-search-or-a-vector-database)
+
 These are FinPulse's numbers. They are all illustrative (examples):
 
 | Measure | Value |

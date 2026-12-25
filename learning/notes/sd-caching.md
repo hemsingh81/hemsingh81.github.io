@@ -195,6 +195,8 @@ The rule: **cache as close to the user as privacy and freshness allow.** Public 
 - The comment count comes from Redis in about a millisecond.
 - Only "have I liked this?" reaches Cosmos DB, because it belongs only to him.
 
+> **Why Front Door for thumbnails, and not Redis?** A thumbnail is the same for everybody. At the edge near Pune, the request ends there and never reaches PulseStream's servers. Redis stands behind the servers, so each picture would still pass through them. But Front Door can't count, sort or lock. Counters stay in Redis. **I'd change when** the answer belongs to one user only. [Duel in detail](#why-redis/h-redis-or-a-cdn)
+
 > **Boundary check:** old data **adds up** across layers. Say the edge keeps it 60 seconds, Redis 60 and L1 5. Then a caption edit can take about 125 seconds to reach everyone, unless invalidation reaches every layer. Each layer is one more place to clear.
 
 **Edge cases and exceptions:**

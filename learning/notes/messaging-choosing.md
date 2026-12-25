@@ -729,6 +729,8 @@ flowchart TB
 - **The queue is Service Bus Premium** for every command that has an owner, retries or a time limit.
 - **RabbitMQ stays only until NorthStar's command traffic moves** to Service Bus after Black Friday ([Chapter 10](#messaging-schemas) tells that story). Nothing new goes onto it. So the answer to the board is **from three to two, on purpose**.
 
+> **Why Service Bus, and not Event Grid, for the commands?** `AllocateShipment` must wait until the warehouse is ready. Event Grid pushes at its own speed and gives up after 24 hours at most. It has no lock and no sessions. In Service Bus, the worker takes the next command when it's free, and you choose how long a message lives. **I'd change when** the message is only small news and a repeat does no harm. [Duel in detail](#why-events/h-event-grid-or-service-bus)
+
 **The boundary rule**, one sentence that any engineer can use without asking:
 
 > **Is it an event that many services watch, and that someone may replay? → the log (Event Hubs).**

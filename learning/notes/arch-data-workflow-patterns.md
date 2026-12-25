@@ -306,6 +306,8 @@ That is why MelaPass holds the seat **before** charging the card. A declined car
 | Choreographed events | **Service Bus** namespace `sb-melapass-prod-uks`, topic `orders` | Does not lose messages, has dead-letter queues (for failed messages) and duplicate detection | Event Grid (lighter, push-only) |
 | Watching sagas | **Application Insights** `appi-melapass-prod-uks` and **Log Analytics** `log-melapass-prod-uks` | One trace per booking across all services | — |
 
+> **Why Durable Functions, and not Logic Apps?** The booking saga has undo steps, timers and a payment check that must be tested. In code, each path gets a unit test and a review. Logic Apps counts every action in its Consumption plan, and a busy drop has many bookings with several steps each. **I'd change when** a venue manager must approve steps, and only some fifty times a day. [Duel in detail](#why-functions/h-functions-or-logic-apps)
+
 ```mermaid
 flowchart LR
   bff["web-bff and mobile-bff"] --> book["booking-api<br/>Azure Container Apps"]
@@ -1174,6 +1176,8 @@ You can send your own Service Bus message instead of using Event Grid. Then the 
 | Receiver 2 | **Azure Functions** `func-melapass-tickets-prod-uks`, Event Grid trigger | Work that comes in bursts, only when a venue uploads; cheap at low volume on Flex Consumption | A Container Apps job |
 | Delivery to phones | **Azure Front Door** `afd-melapass` caching the small tiles | Pooja's app downloads a 180 KB tile instead of 14 MB | — |
 | Access control | **Managed identity** with Storage Blob Data Reader / Contributor roles | No account keys anywhere | — |
+
+> **Why Event Grid for the uploads, and not Service Bus?** "A seat map has arrived" is news that Azure Storage can tell by itself. Event Grid pushes it to both receivers, and no code has to send anything. A Service Bus message needs a sender, and the upload could work while the message fails. **I'd change when** an import takes long or must run in order. Then I'd put a queue behind the event. [Duel in detail](#why-events/h-event-grid-or-service-bus)
 
 ```mermaid
 flowchart LR

@@ -592,6 +592,8 @@ flowchart LR
 
 *Three sources of telemetry (the app, the agent service and the gateway), one store, two ways to read it. The Collector is used only for the app that FinPulse fully controls.*
 
+> **Why Application Insights, and not Prometheus with Grafana?** Suresh must open one conversation and see each model call and tool call as a tree. Prometheus collects numbers, but it has no traces and no log texts. It would show that answers are slow, not which step was slow. **I'd change when** FinPulse works in several clouds and wants one view. OpenTelemetry in the code makes that move easier. [Duel in detail](#why-monitor/h-application-insights-or-prometheus-with-grafana)
+
 **The everyday analogy:** one security camera recording, two screens. Security watches the whole car park. A store manager replays one customer's visit. Where the analogy breaks: if you delete a clip on one screen, it is deleted for both, and the same is true for redaction. Controls belong on the recording, not the screen.
 
 > **Boundary check:** spans that Foundry Agent Service sends straight to Application Insights skip FinPulse's Collector. So the second redaction step never sees them. On that path, the only layers are content recording turned off in the app, and the workspace rule that changes data on arrival. Count your layers for each path, not for the whole platform.

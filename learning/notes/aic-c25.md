@@ -819,6 +819,8 @@ Start with this table before you draw little hats.
 - **OpenTelemetry** with **Application Insights** connects the steps of all helpers in one trace.
 - **Azure API Management** can guard MCP servers with login, limits and logs.
 
+> **Why Durable Functions, and not Logic Apps?** The travel plan has holds, waiting times, undo steps and many rules. Rules like these are easier to test and review as code. Logic Apps brings more than 1,400 connectors and a drawing that the office can read. **I'd change when** the flow is mostly mail, Teams and an approval, with hardly any rules. For 100 plans a day, that's a fair choice. [Duel in detail](#why-functions/h-functions-or-logic-apps)
+
 ## In plain English
 
 An old aunt needs new glasses. Six relatives help.

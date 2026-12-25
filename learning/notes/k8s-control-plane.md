@@ -1197,6 +1197,8 @@ These files and commands build the cluster CloudCart wants. They cover pools, pr
 
 CloudCart defines the cluster and its pools in Terraform, in the platform repository. The pipeline signs in with OIDC (no stored password). See [Terraform: a plan, a state and a lock](#az-iac/h-terraform-a-plan-a-state-and-a-lock). The matching `az` commands below show every decision in one place. Chapter 4 explains the networking flags, and Chapter 8 explains the identity flags.
 
+> **Why Terraform, and not Bicep, for the cluster?** A small change can replace a whole node pool. Terraform's plan shows clearly what it will delete, before anything happens. The price is a state file that the platform team must store, lock and protect. Bicep has no such file and supports new Azure functions on the first day. **I'd change when** everything stays on Azure and nobody in the team knows Terraform. [Duel in detail](#why-monitor/h-bicep-or-terraform)
+
 ```bash
 RG=rg-cloudcart-prod-uks
 AKS=aks-cloudcart-prod-uks

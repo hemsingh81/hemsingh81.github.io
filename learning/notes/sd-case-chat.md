@@ -324,6 +324,8 @@ One question decides this whole step: what do people read together? In chat, it 
 | Azure Managed Redis `presence:{userId}` | Status and last-seen | By key, TTL | Presence (Deep dive 6) |
 | Blob Storage | Media files, old message archives (compressed, per conversation per month) | Container per tier | Moves automatically to cheaper cool, cold and archive tiers |
 
+> **Why Cosmos DB for messages, and not Azure SQL?** At peak, 55,000 messages a second arrive, and people read them by conversation. In Azure SQL, one primary takes all these writes, until you build shards yourself. Cosmos DB spreads them by `/conv` and month. A transaction ends at one key value, but message and counter have the same key. **I'd change when** the chat is small and the team knows only SQL. [Duel in detail](#why-cosmos/h-cosmos-db-or-azure-sql)
+
 > **Watch out!** Do not put "all messages of all chats" in one container partitioned by `messageId`. Then every conversation read would query many partitions. **Partition by the thing you read together**: the conversation. Then add time buckets, so no conversation partition grows without limit ([Chapter 4](#sd-replication-sharding)).
 
 **Worked example: how big is one bucket?**
@@ -1110,6 +1112,8 @@ One choice here is bigger than all others: rent the WebSocket servers, or run th
 A smaller company (under a few million connections at the same time) should usually **start with Web PubSub or SignalR Service**. Move only if cost, protocol or routing needs force you.
 
 > **Boundary check:** "self-managed" is more than servers. It means being on call for drains, operating system limits, load tests and reconnect storms, for ever. PulseStream accepts this because Ritu's team already runs the edge. A team of five should not.
+
+> **Why AKS for the gateways, and not Container Apps?** A gateway holds about 50,000 connections, so Ritu's team tunes the operating system and chooses the nodes. Container Apps gives no access to nodes or to the Kubernetes API. For a normal API, that's a relief. Here it's a wall. **I'd change when** the gateways need no special node settings, or nobody has time for cluster upgrades. [Duel in detail](#why-container-apps/h-container-apps-or-aks)
 
 | Need | Azure service | Why |
 |---|---|---|

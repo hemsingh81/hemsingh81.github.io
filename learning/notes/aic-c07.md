@@ -852,6 +852,10 @@ On the way out, Lisa takes down the calendar with the red tractor. She looks at 
 | Fine-tuning, when you really need it | Microsoft Foundry fine-tuning | Hugging Face PEFT |
 | Test runs and tracing | Foundry evaluation, Application Insights | OpenTelemetry with your own test runner |
 
+> **Why Azure AI Search, and not pgvector?** A farmer may type a sheet number, W-14, or describe yellow leaves. The first needs word search, the second needs meaning. Azure AI Search does both in one call. But 412 sheets are few, and pgvector carries a few hundred thousand pieces of text easily. **I'd change when** the sheets are already in PostgreSQL and the team knows SQL well. [Duel in detail](#why-ai/h-ai-search-or-a-vector-database)
+
+> **Why Event Grid, and not Service Bus?** "Sheet W-14 has changed" is small news, about 20 times a month. Event Grid pushes it to the function, and nobody has to ask again and again. It gives up after 24 hours, so a nightly check must compare the sheets with the index. **I'd change when** thousands of sheets change at once and the indexing needs its own speed. [Duel in detail](#why-events/h-event-grid-or-service-bus)
+
 ## In plain English
 
 Your aunt runs a small medicine shop. She has a very good helper, Gopal, and he has a wonderful memory.

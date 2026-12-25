@@ -591,6 +591,8 @@ Some details worth knowing, all from the current Aspire docs:
 - **The Service Bus emulator needs SQL Server.** Aspire starts a second SQL Server container for it. Since Aspire 17, you can pass your existing SQL Server resource to `WithSqlServer`, which saves one container on each laptop.
 - **Some Azure calls create real resources.** Calling `AddAzureManagedRedis` adds Azure resource creation to the AppHost. Without `RunAsContainer`, a local run will try to create a real Azure Managed Redis in the subscription set up for local creation. That is useful for resources with no emulator (Key Vault, for example), and an unpleasant surprise otherwise.
 
+> **Why a managed identity, and not a key in the settings?** The wiki had 23 environment variables, and three held connection strings with shared keys. Anyone with the pinned message could copy them. With a managed identity, Azure looks after the credential, and nobody can copy it or forget its end date. **I'd change when** the program runs outside Azure, such as on a partner's server. Then I'd use a federated credential. [Duel in detail](#why-identity/h-managed-identity-or-service-principal-with-a-secret)
+
 **Special cases:**
 
 - **`RunAsContainer` and `RunAsEmulator` change only local runs.** In publish and deploy mode, the same lines describe real Azure SQL, Azure Managed Redis and a Service Bus namespace. That is the design. It is also why a review environment for each pull request costs money for each pull request.

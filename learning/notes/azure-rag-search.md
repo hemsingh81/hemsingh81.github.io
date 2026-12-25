@@ -114,6 +114,8 @@ Many RAG tutorials do not say this clearly: **RAG is two separate programs**. On
 1. **Ingestion** (offline, on a schedule): the **librarian**. It collects documents and cleans them. It cuts them into chunks and labels them. It turns them into vectors (lists of numbers) and puts them in the index.
 2. **Query** (online, for every question): the **reader**. It takes a question and finds the best chunks. It gives them to the model and checks the answer.
 
+> **Why Azure AI Search, and not PostgreSQL with pgvector?** A question about a part number needs exact words, and vectors often miss codes. AI Search finds words and meaning in one call, and the reranker comes with it. With pgvector, you build the joining and the reranking yourself. In return, you run one system less. **I'd change when** the manuals already live in PostgreSQL, with only a few hundred thousand chunks. [Duel in detail](#why-ai/h-ai-search-or-a-vector-database)
+
 ```mermaid
 flowchart TB
   subgraph ING["Ingestion: offline, on a schedule"]

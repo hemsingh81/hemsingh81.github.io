@@ -256,6 +256,8 @@ flowchart LR
   ACA -.-> AI["Application Insights"]
 ```
 
+> **Why Container Apps, and not AKS, for PulseStream Web?** PulseStream Web is one container that needs revisions, a traffic split and a scale rule. Container Apps has all three. AKS would add node pools, network rules and a new Kubernetes version about every four months. The same image runs on both, so a later move is possible. **I'd change when** the team needs operators or special nodes, and has people to run a cluster. [Duel in detail](#why-kubernetes/h-aks-or-container-apps)
+
 > **Limits:** this list is not complete (AKS and Functions also exist). Often the best host is the one your team can already run at 03:00. Choose by what the app needs and what the team knows, not by feature lists.
 
 > **Small challenge:** Rajesh wants a public "Mega Drop countdown" page. It has no sign-in. The content changes once a day. It must survive a sudden rush of visitors. Which host?

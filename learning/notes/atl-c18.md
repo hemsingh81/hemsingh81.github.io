@@ -823,6 +823,8 @@ These tools can help. Names and features change, so check the current docs.
 | Compare two answers | Your own code with Application Insights | Scientist and its ports to other languages | Two files and a compare script |
 | Copy data all the time | Data Factory, change feeds | Debezium | A job every minute, with a count check |
 
+> **Why Front Door, and not Traffic Manager?** The first slice is only `/status/`, so the door must read the path. Traffic Manager works with DNS names and sees no path. It also takes about three minutes until browsers use another address. Front Door sends each request on its own, so the way back is one changed route. **I'd change when** whole systems switch under one name, and not page by page. [Duel in detail](#why-network/h-front-door-or-traffic-manager)
+
 ## In plain English
 
 A family runs a small tea shop at the bus station, and the old kitchen must go. The son has a plan: close for one day, tear it out, put the new one in, open again at six.

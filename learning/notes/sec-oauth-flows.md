@@ -652,6 +652,8 @@ The Angular track covers Angular's `HttpClient` XSRF support and the Angular int
 - **Must not** become a second layer of business logic. It is a layer for security and shaping data. [The BFF pattern](#dp-gateway-bff/h-pattern-backends-for-frontends) explains what belongs in it.
 - **Must not** offer a general "pass anything through" route. Each route goes to one downstream API with one set of scopes.
 
+> **Why Redis for the token cache, and not Cosmos DB?** Every call through the BFF needs the token, so the store must be fast. Cosmos DB saves each write with several copies first. Redis copies later and can lose the last seconds. For tokens, that's fine: the merchant gets a `401` and signs in again. **I'd change when** a lost entry costs more than a new sign-in, for example a half-filled payout form. [Duel in detail](#why-redis/h-redis-or-cosmos-db)
+
 ```mermaid
 flowchart LR
     U["Merchant browser<br/>Angular SPA"] -->|"cookie only"| FD["Azure Front Door<br/>WAF"]

@@ -794,6 +794,8 @@ These tools can help. Names and limits change, so check the current docs.
 | Snapshot store | Cosmos DB, Table Storage | Cassandra, PostgreSQL split by key | One table, one row for each thing |
 | Data pump | Event Hubs, Service Bus | Kafka, RabbitMQ | An outbox table and a small loop |
 
+> **Why Cosmos DB for the snapshots, and not Azure SQL?** 50,000 skies save themselves every five seconds. That's 10,000 writes a second, and each one is a whole document with its own key. Cosmos DB spreads the keys over many partitions by itself. In one SQL database, one server takes all of them. **I'd change when** a snapshot every minute is enough, or the results need joins and reports. [Duel in detail](#why-cosmos/h-cosmos-db-or-azure-sql)
+
 Redis is fast, but it isn't magic. With its change log on and the usual setting, a crash can lose about one second of writes. With snapshots only, it can be minutes.
 
 ## In plain English

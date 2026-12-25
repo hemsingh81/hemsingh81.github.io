@@ -764,6 +764,8 @@ Plus three settings that are not about retries but matter at peak:
 - **`Encrypt=Strict`**: TDS 8.0, encryption before login, and certificate checking that is always on. Azure SQL Database supports it.
 - **Read scale-out**: some tiers offer a readable replica (copy of the database). `ApplicationIntent=ReadOnly` sends read-only traffic there. Replicas are slightly behind. That is fine for a tracking page and wrong for "did my booking save?" ([Azure SQL: replicas for reads, failover for safety](#sd-replication-sharding/h-azure-sql-replicas-for-reads-failover-for-safety)).
 
+> **Why a read replica, and not sharding, for more lookups?** Tracking is mostly reading. A replica is a full copy that takes reads away from the main database, and one connection setting sends them there. It doesn't help writes, because every copy must repeat every write. Sharding helps writes, but each query must then find the right database. **I'd change when** the carrier scans are the limit and a bigger server isn't enough. [Duel in detail](#why-sql/h-read-replica-or-sharding)
+
 > **Boundary check:** these layers keep one database reachable during reconfiguration. Surviving the loss of a region needs failover groups and an application that can accept the replica's delay. That is a design decision, not a connection string setting.
 
 **Edge cases and exceptions:**

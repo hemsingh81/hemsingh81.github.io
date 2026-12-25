@@ -206,7 +206,8 @@ const DO = {
     if (!hit) { const far = c.hit && c.hit.sure ? c.hit : await elsewhere(c.said || `what is ${q}`), best = far && far.sure ? far : c.hit || (far && far.maybe ? far : null); if (best) return DO.tell({ hit: best, unsure: !best.sure, meant: c.meant, yes: c.yes }, on); }
     if (!hit) return c && c.or ? DO.guess({ c: c.or }) : offer(q);
     tell({ e: { k: "k", h: "", q: [`what is ${hit.t}`], a: hit.text }, part: "a" });          // "why do we need it" belongs to this
-    const first = heard(c); return { t: hit.t, more: hit.text, say: first + hit.text, role: "K", chat: true };
+    // One word of a longer name ("budget" -> "retry budget"): say which one is explained
+    const first = heard(c) || (/^\S+$/.test(q.trim()) && /\s/.test(hit.t) && !flat(hit.t).endsWith(flat(q) + "s") && !named ? `I think you mean ${spell(hit.t)}. ` : ""); return { t: hit.t, more: hit.text, say: first + hit.text, role: "K", chat: true };
   },
   explain: ({ fig }, on) => {
     const p = detail.querySelector(".pane"); if (!p || !prose()) return no("Open a chapter first");

@@ -929,6 +929,8 @@ flowchart LR
 
 *Outgoing traffic goes through the firewall. Incoming traffic goes through an internal load balancer. Azure services use private endpoints (private addresses). DNS goes through the hub's resolver. Nothing in the cluster has a public IP.*
 
+> **Why a private endpoint, and not a service endpoint, for Azure SQL?** The warehouses come in over ExpressRoute. A private endpoint has an address in the spoke, so they can reach it too. A service endpoint is free and needs no DNS work, but the database keeps its public address. It also doesn't work from your own data centre. **I'd change when** unimportant data flows from one subnet only, and nobody outside Azure needs it. [Duel in detail](#why-network/h-private-endpoint-or-service-endpoint)
+
 Problems to avoid on this path:
 
 - **Required outgoing access.** Nodes must reach the AKS control plane, Microsoft Container Registry, node image and package servers, and Microsoft Entra ID. Azure Firewall has an **`AzureKubernetesService` FQDN tag** (a ready-made list of names) that covers most of them. Check the current AKS egress docs for the full list, which changes.
@@ -979,6 +981,8 @@ sequenceDiagram
 A `LoadBalancer` Service with the annotation (extra setting) `service.beta.kubernetes.io/azure-load-balancer-internal: "true"` gets its address from a **VNet subnet**, not a public IP. It is the standard way to offer something to the rest of your private network.
 
 Examples are the front door of the ingress or gateway, or a TCP service that warehouse scanners call over ExpressRoute.
+
+> **Why ExpressRoute, and not a VPN, for the warehouses?** Scanners wait for an answer at each scan, so a stable response time matters more than a quick start. ExpressRoute is a private line of a provider. A VPN goes over the internet, but it's encrypted by itself and ready much earlier. ExpressRoute isn't encrypted by default. **I'd change when** a warehouse only sends a few megabytes at night. [Duel in detail](#why-network/h-peering-vpn-or-expressroute)
 
 The important annotations:
 

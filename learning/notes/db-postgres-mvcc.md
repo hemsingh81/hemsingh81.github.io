@@ -230,6 +230,8 @@ You answer it in the review the next day. It is not a PostgreSQL problem. It is 
 
 Above all of this: **nothing limited how long a transaction could stay open.** The analyst's tool did what reporting tools do. The server let it.
 
+> **Why PostgreSQL for the ledger, and not Azure SQL?** Both can carry a ledger with 60 GB of real data, so size doesn't decide. Skills do: Nisha knows this engine, and a move means new procedures, tools and habits. A new engine also wouldn't repair these design choices. Azure SQL has its own strong side, with Hyperscale up to 128 TB. **I'd change when** the people who run the ledger know T-SQL better. [Duel in detail](#why-sql/h-azure-sql-or-postgresql)
+
 The fix plan you agree has three time frames:
 
 1. **Today:** release the horizon, freeze, stop the damage.

@@ -501,6 +501,8 @@ The team makes three changes:
 - Checkout's database time falls by roughly a third.
 - Mohan watches the funnel (the steps from page to payment) live. He sees that fans on one phone model leave at the seat map. Pooja fixes it before the next drop.
 
+> **Why Event Hubs for the clicks, and not Service Bus?** A drop brings about 3,000 small events a second, and several teams want to read them. One Event Hubs unit takes 1,000 events a second, and each reader keeps its own place. A Service Bus queue settles every message alone, which is right for orders and too much work for clicks. **I'd change when** each event is a job that must not fail. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
+
 **Elsewhere in industry:** most ride-booking apps do the same. The phone streams location updates into an event stream. Trip bookings, which must never be lost, go through a reliable message queue. Two kinds of data, two kinds of broker.
 
 > **Boundary check:** "rewind" has a limit. Event Hubs keeps events only for its retention period, which depends on the tier (check the current docs). To replay last year's drops, turn on **Event Hubs Capture**, which writes the stream to storage as files.
@@ -1171,6 +1173,8 @@ The first fan was told "you hold F12", but the stream no longer says so. And if 
 | Read models | Month 12: the seat map views. Month 15: `event-page-view` in Cosmos DB with **Azure Managed Redis** `redis-melapass-prod-uks` | Screens read ready answers. Nobody folds on a page view. | Azure SQL tables as read models |
 | Public events | **Azure Service Bus** topic `orders` | Other services never read `seat-events` directly | Event Grid namespace topic |
 | Identity | **Managed identity** with a Cosmos DB data-plane (data access) role | No account keys in code | Account keys (avoid) |
+
+> **Why Cosmos DB for the seat ledger, and not Azure SQL?** All events of one block share one partition key, so a write needs only that block. The change feed then tells the seat map about it. A SQL table with a unique number per stream works too, but you'd build the feed yourself. **I'd change when** one transaction must cover the seat, the order and the invoice. In Cosmos DB, it ends at one key value. [Duel in detail](#why-cosmos/h-cosmos-db-or-azure-sql)
 
 A few Cosmos DB facts from the docs that matter here:
 

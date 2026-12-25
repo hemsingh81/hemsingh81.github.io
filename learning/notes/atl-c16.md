@@ -787,6 +787,8 @@ These tools fit the rooms. Names and features change quickly here, so check the 
 | Semantic layer | Power BI semantic model | dbt metrics (MetricFlow), Cube | One view with one name |
 | Contracts and checks | Microsoft Purview, with your own tests | Data Contract CLI, Great Expectations | A YAML file and ten SQL checks |
 
+> **Why Event Hubs, and not Service Bus?** A rule may be wrong, and then the team must count old bills again. Event Hubs Standard keeps each bill for up to 7 days, and any reader can start from an earlier place. Service Bus deletes a message when the work is done. The 342,000 bills a day alone would fit both. **I'd change when** each bill is one job for one program. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
+
 ## In plain English
 
 Two brothers have a small tea stall. Both write down the day's money.

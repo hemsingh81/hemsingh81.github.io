@@ -1199,6 +1199,8 @@ That is exactly what happened on Monday at 10:05. The Catalogue service, the par
 
 > **Watch out!** `no-cache` does not mean "do not cache". It means "you may keep a copy, but **check with me** before you use it". That is just what you want for `index.html`: a cheap check every time, so a new release is picked up at once. "Do not store at all" is `no-store`.
 
+> **Why Blob Storage for the PDFs, and not the database?** The price lists had 8 MB each, and 600 downloads an hour kept SQL connections open. A blob has its own URL, so the browser fetches it without your API. Large files in SQL also go through its log and its backups. The database has one advantage: file and row change in one transaction. **I'd change when** the files are few and small, and must change with their row. [Duel in detail](#why-storage/h-blob-storage-or-the-database)
+
 **The steps in plain English.**
 
 *Publish path (once per change):*
@@ -1317,6 +1319,8 @@ This is the **Valet Key** pattern, and it has its own chapter.
 "Is that the full pattern?"
 
 "No. But on Monday it would have saved checkout."
+
+> **Why Front Door for the images, and not Redis?** Redis stands behind the app servers. So all 180,000 image requests would still reach them. Front Door keeps copies near the buyers, and most requests never arrive at the app. But it knows only whole answers: it can't count, sort or lock, and Redis can. **I'd change when** the answer is made for the app itself, such as a calculated contract price. [Duel in detail](#why-redis/h-redis-or-a-cdn)
 
 > 🔗 **Deep dive:** For Front Door caching rules for media and public pages, see [System Design · Ch 6 — Front Door caching for media and public pages](#sd-caching/h-front-door-caching-for-media-and-public-pages). For a full media delivery design, see [System Design · Case 5 — CDN delivery with Front Door](#sd-case-video/h-deep-dive-7-cdn-delivery-with-front-door). For hosting a single-page app, see [Deploying Angular to Azure](#ng-azure-deploy) or [Deploying React and Next.js to Azure](#react-azure-deploy).
 

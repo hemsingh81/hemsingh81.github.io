@@ -547,6 +547,8 @@ For each seam, Arjun's team does the same seven steps:
 6. **Shadow run, then parallel run.** A shadow run sends a copy of real traffic to the new system and ignores its answer for customers. For read-only operations, APIM's `send-one-way-request` policy can send a copy of each request to a comparator without waiting. The comparator calls the new service and records any difference. Never shadow operations that write money.
 7. **Move traffic by percentage, keep the old path running for a while, then remove it.** To go back (rollback), you change the routing. You do not deploy again.
 
+> **Why API Management as the facade, and not YARP?** The new fee quote starts with 10% of the traffic, and the way back must be a routing change. Both tools can do that. API Management already stands in front of the core services, so nobody has to build, run and patch another proxy. **I'd change when** no gateway exists yet and one small web app moves page by page. YARP is lighter there. [Duel in detail](#why-apim/h-api-management-or-our-own-gateway-with-yarp)
+
 ```mermaid
 flowchart LR
   U["Online banking<br/>and branch apps"] --> G["Azure API Management<br/>facade and routing"]

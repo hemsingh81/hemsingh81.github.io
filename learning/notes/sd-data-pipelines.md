@@ -509,6 +509,8 @@ PulseStream's apps send **clickstream events** (records of what users tap and wa
 | Typical jobs | Daily reports, ML (machine learning) training data, billing, reconciliation (checking that records match) | Live dashboards, fraud warnings, what is trending now, alerts |
 | Azure | Data Factory, Databricks jobs, Synapse or Fabric pipelines | Event Hubs plus Stream Analytics, Databricks structured streaming, Fabric Real-Time Intelligence |
 
+> **Why Event Hubs for the clicks, and not Service Bus?** Ten billion events a day are about 115,000 a second. The live job and the lake both read them. In a Service Bus topic, each reader gets its own copy, and a finished message is gone. Event Hubs stores each event once and can replay it. **I'd change when** one single event needs its own retry, for example a payment. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
+
 #### One Drop, two answers
 
 Both pipelines look at the Monsoon Runner Drop (numbers illustrative):

@@ -781,6 +781,8 @@ Azure Blob Storage has access tiers: hot, cool, cold and archive. Cheaper tiers 
 
 NexaCorp keeps policy documents for seven years because the regulator requires it. It reads almost none after year one. A **lifecycle rule** moves documents to cooler tiers as they get older, and to archive after a set time. It cut storage cost with no code change.
 
+> **Why Archive at the end, and not only the Cool tier?** Almost nobody reads a policy after year one, and Archive costs the least to store. The price is time: a document can need up to 15 hours to come back. It must also stay at least 180 days, against 30 in Cool. From Cool, it opens in milliseconds. **I'd change when** the regulator or a customer expects the document on the same day. [The tiers in detail](#why-storage/h-the-tiers)
+
 > 🔗 **Deep dive:** For a worked lifecycle rule, see [System Design · Ch 10 · Blobs, search and data pipelines — A lifecycle rule](#sd-data-pipelines/h-a-lifecycle-rule). For storage tiers at very large scale, see [System Design · Case 5 · Video upload and streaming — Deep dive 6 · Storage tiering and retention: taming 255 PB](#sd-case-video/h-deep-dive-6-storage-tiering-and-retention-taming-255-pb).
 
 #### Data egress and cross-region traffic

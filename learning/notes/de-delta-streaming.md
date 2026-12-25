@@ -852,6 +852,8 @@ In streaming, "exactly-once" means: **every input record changes the output exac
 2. The **checkpoint**, recording which offsets each batch covered.
 3. An **idempotent sink**: writing the same batch twice has the same result as writing it once.
 
+> **Why Event Hubs for the tills, and not Service Bus?** A till event is one of many in a stream, and the stream must be readable again after a failure. Event Hubs keeps events up to 7 days on Standard and 90 on Premium. Service Bus deletes each message after the work, so nothing is left to replay. Its strength is one result for each message. **I'd change when** every event is a job of its own. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
+
 **The everyday example:** paying bills by bank transfer with a reference number.
 
 - The bank can send its batch file again (replayable source).

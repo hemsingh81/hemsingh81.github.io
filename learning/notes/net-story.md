@@ -307,6 +307,8 @@ It is ten years old. It started as a monolith (one big application) and is now a
 | **Data** | Azure SQL Database, Service Bus, and Azure Cache for Redis, which is moving to Azure Managed Redis | Every place where a request can wait |
 | **Delivery** | Azure DevOps for code, work boards and pipelines. A mix of YAML pipelines and classic releases | Manoj's area, and Wednesday's unapproved fix |
 
+> **Why Azure SQL, and not Cosmos DB, for parcels?** Cosmos DB would be a good home for one lookup by tracking number. But a booking checks a slot, the parcel and other bookings together, and SQL does that in one transaction. The peak of about 2,500 small lookups a second is possible in Azure SQL too. **I'd change when** one server can't take the writes, or a second region must write. [Duel in detail](#why-cosmos/h-cosmos-db-or-azure-sql)
+
 These are ParcelPath's numbers. All are illustrative unless the table says so:
 
 | Measure | Value |
@@ -319,6 +321,8 @@ These are ParcelPath's numbers. All are illustrative unless the table says so:
 | Retailers | About 1,200, from corner shops to national chains |
 | Carriers integrated | About a dozen |
 | Engineers | About 70, in nine teams |
+
+> **Why Container Apps, and not AKS, for 37 services?** With 37 services, AKS is a serious candidate. ParcelPath needs HTTP, queues, scaling and revisions, and Container Apps has all four. Nobody has to upgrade a cluster every few months. The price: no Kubernetes API, no operators and no special nodes. **I'd change when** an important tool comes only as an operator and a platform team can run it. [Duel in detail](#why-container-apps/h-container-apps-or-aks)
 
 ### The dates that frame the story
 

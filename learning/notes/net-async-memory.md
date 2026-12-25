@@ -645,6 +645,8 @@ An example with illustrative numbers. A carrier's depot comes back online and se
 
 Nothing that was confirmed was lost, and memory never grew past 2,000 envelopes.
 
+> **Why Service Bus, and not Event Hubs, for the scans?** A "delivered" scan must never get lost. Each one has its own result: saved, failed or try again. Service Bus tracks that and moves a bad scan to a dead-letter queue. Event Hubs is better for van positions, where the next one comes soon and many readers share the stream. **I'd change when** several teams want to read a week of scans again. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
+
 **Edge cases and exceptions:**
 
 - **Giving up does not undo a write.** A carrier's request may be cancelled after its scan entered the buffer. The scan is still published, and the carrier's retry publishes it again. So `scan-ingest-worker` must handle a repeat safely, using the carrier's scan ID as the key ([Messaging · Ch 2 · Delivery, ordering and idempotency](#messaging-delivery)).

@@ -173,6 +173,8 @@ Nobody answers. So that's the question for the table: what should the platform m
 | Parallel turn failure | Missing outputs for failed call IDs | **Always return one output per call ID**, with an error object for failures |
 | Four adapters, one token passed on | No shared connection layer; no rules on who a token is for | **MCP servers** behind **API Management** (a gateway), **OAuth 2.1** with a check of who the token is for, and **no passing tokens on** |
 
+> **Why API Management, and not the same checks in each tool server?** For one tool, checks in the code are fine and save a hop. DocuMind has four adapters, and the same rule in four places soon becomes four different rules. The gateway checks tokens and limits once. Each server must still check its own rights. **I'd change when** only one agent calls one internal tool. [Duel in detail](#why-apim/h-api-management-or-no-gateway-at-all)
+
 Shweta adds one more line to the risk list. All three incidents appear in the OWASP Top 10 for LLM Applications 2025:
 
 - **LLM06 Excessive Agency** (a bot with write access it did not need);

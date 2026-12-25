@@ -600,6 +600,8 @@ What this means in practice:
 | **Classic → quorum queues** (RabbitMQ) | Not a change of broker, but the same care: you cannot convert a queue in place. Create a new one and empty the old one with a shovel (a RabbitMQ tool that moves messages). |
 | **SQL table as a queue → anything** | The table has no message IDs (make fixed ones from the row key). Order was hidden (`ORDER BY id`). Someone reads the table for reports and nobody mentioned it. |
 
+> **Why move to Service Bus, and not keep RabbitMQ?** NorthStar's cluster depends on one person who really knows it. In Service Bus, Azure looks after the servers, and the dead-letter queue, sessions and scheduled messages are built in. RabbitMQ has the richer routing, and the table shows what a move costs. **I'd change when** the messages must stay on site without internet, or the system must run on another cloud too. [Duel in detail](#why-messaging/h-service-bus-or-rabbitmq)
+
 > **Real-world scenario:** NorthStar used a topic exchange with routing keys like `shipment.eu.label.requested`. On Service Bus this becomes one `shipments` topic. The Rabbit routing key is copied into a `routing-key` application property. Subscriptions filter with `[routing-key] LIKE 'shipment.eu.%'`. The routing is the same, done in a different way.
 
 > **Boundary check:** this table lists what the brokers do differently, not what your code silently depends on. NorthStar's consumers turned out to depend on RabbitMQ's 30-second TTL retry timing (shadow bug 3 below) and on header byte arrays (bug 1). Only shadow mode finds this kind of hidden link.

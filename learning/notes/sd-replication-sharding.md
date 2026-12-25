@@ -777,7 +777,7 @@ flowchart TB
   RT -->|"writes and fresh reads"| PRI["Azure SQL Hyperscale<br/>primary"]
   RT -->|"other reads"| HA["Azure SQL Hyperscale<br/>read replicas"]
   PRI -.->|"async"| GEO["Azure SQL<br/>geo-replica in a failover group"]
-  APP --> COS["Cosmos DB<br/>posts and likes, hierarchical partition key"]
+  APP --> COS["Cosmos DB<br/>comments and likes, hierarchical partition key"]
   COS --- P1["Physical partition 1"]
   COS --- P2["Physical partition 2"]
   COS --- P3["Physical partition N"]
@@ -811,6 +811,8 @@ flowchart TB
 Rajesh reads the bill. "And this second copy? What does it do all day?"
 
 "It waits for the day when the first one fails," Nisha says. "The named replica is another one. That one works all day, for the feed."
+
+> **Why a named replica for the feed, and not more shards?** The feed only reads. A replica has all rows, so it can answer without any change to the keys. Shards also split the writes, but then you need a shard key, a router and a plan for moving data. One warning: each replica must repeat every write. **I'd change when** the writes are the limit, and a bigger server no longer helps. [Duel in detail](#why-sql/h-read-replica-or-sharding)
 
 | Feature | What it gives you | Use it for |
 |---|---|---|

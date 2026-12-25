@@ -1544,6 +1544,8 @@ quadrantChart
 
 *ApexWealth chooses dedicated VMs in a proximity placement group. It gets most of the consistency for a small part of the work of colocation.*
 
+> **Why virtual machines, and not a managed service such as App Service?** The matcher needs one fixed processor core and a journal on a local disk. That means control of the operating system, and App Service doesn't give it. The price is real: you patch the system, and you build the standby yourself. For all other parts, the managed way is better. **I'd change when** a steady response time no longer matters, for example in a prototype. [Duel in detail](#why-app-service/h-app-service-or-a-virtual-machine)
+
 ```mermaid
 flowchart LR
   OMS["OMS and SOR<br/>Azure Kubernetes Service"] -->|"FIX over private link"| GW["Engine gateways<br/>dedicated VMs"]

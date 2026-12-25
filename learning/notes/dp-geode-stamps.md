@@ -327,6 +327,8 @@ flowchart LR
 
 NexusCommerce chooses **option 2**, with discovery cached at the edge. These are one buyer's first two calls of the day:
 
+> **Why Front Door, and not Traffic Manager?** The stamp stands in the path: `/s/eu-1/`. Front Door reads the path and picks the servers. Traffic Manager only answers DNS, so it never sees a path. It's cheap and works for any protocol, but a switch waits until the old address ends in each client. **I'd change when** each stamp has its own host name and the traffic isn't HTTP. [Duel in detail](#why-network/h-front-door-or-traffic-manager)
+
 ```mermaid
 sequenceDiagram
   participant B as Buyer web app
@@ -898,6 +900,8 @@ flowchart LR
 - **Heavy writing with many conflicts**, such as orders changed by several people.
 - **All users are in one area.** One region with availability zones, plus Front Door caching for static content, is much cheaper.
 - **Most of the "slowness" is too many calls**, not distance. Fix 11 calls per screen with aggregation (combining calls, [Chapter 7](#dp-gateway-bff)) before you buy three more regions.
+
+> **Why more regions, and not only more zones?** Zones come first for every system. They're close together, so no data is lost, and it's mostly a setting. But all zones belong to one region. In month 3, that whole region was gone for 3 hours 40 minutes. Copies in other regions are always a bit late, so plan for that. **I'd change when** one hour of downtime costs less than a second region for a year. [Duel in detail](#why-recovery/h-more-zones-or-a-second-region)
 
 **Hard limits and trade-offs:**
 

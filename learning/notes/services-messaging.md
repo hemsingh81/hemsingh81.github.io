@@ -615,6 +615,8 @@ A real doorbell rings once and waits. Event Grid keeps ringing when delivery fai
 
 > **Boundary check:** Event Grid delivers events. It is not a place to store them for long. It retries for a limited time, then dead-letters or drops them. If the handler may be down for hours, push into a Service Bus queue and let the queue hold the waiting work.
 
+> **Why Service Bus for `OrderPlaced`, and not Event Grid?** A lost doorbell ring is a missing thumbnail. A lost order is a hungry customer. Event Grid tries for 24 hours at most, and it has no lock and no sessions. Service Bus keeps the order until a worker says "done", and puts a broken one aside. **I'd change when** the event is small news from Azure itself, such as the menu photo. [Duel in detail](#why-events/h-event-grid-or-service-bus)
+
 **Special cases:**
 
 - **Webhook endpoints must prove they want events.** Event Grid checks a new webhook subscription with a handshake (a first test exchange). A handler that does not answer never receives anything.

@@ -328,6 +328,8 @@ The hard boundary is the moment of checkout. The price a buyer *pays* must be ca
 
 </details>
 
+> **Why Redis for these prices, and not only server memory?** Server memory is faster and free. But with several copies of the service, each one keeps its own price, and each gets old at another moment. After a contract change, a buyer could see two prices in turn. Redis is one shared place, so one delete is enough. Keep the hottest prices in memory too, for a few seconds. **I'd change when** there are one or two servers. [Duel in detail](#why-redis/h-redis-or-the-memory-of-the-server)
+
 ## How real architectures combine patterns
 
 Choosing a pattern is half of the work. The other half is the place where two patterns meet.

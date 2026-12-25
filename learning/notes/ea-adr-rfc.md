@@ -309,6 +309,8 @@ A plain queue with several consumers working at once does not promise that. Here
 
 How the ordering itself works is in [Messaging · Service Bus — Sessions: a personal banker per customer](#messaging-service-bus/h-sessions-a-personal-banker-per-customer).
 
+> **Why Service Bus sessions, and not Event Hubs?** Event Hubs also keeps order for each customer, inside a partition. But a payment command is a job: it's done, it failed, or it must run again. Service Bus tracks that for each message and puts bad ones into a dead-letter queue. In a partition, your reader must decide if it stops or skips. **I'd change when** several teams want to read the same history again. [Duel in detail](#why-messaging/h-service-bus-or-kafka-and-event-hubs)
+
 > **Boundary check:** the lifecycle tells you what the organisation *decided*, not what the systems *do*. An Accepted ADR that nobody built looks exactly like one that is live. For example, on the day ADR-0013 was accepted, both payment services were still running. That is why the Confirmation section and the link to delivery work matter, and why "accepted but not delivered" gets a monthly check.
 
 **Edge cases and exceptions:**

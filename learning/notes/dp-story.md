@@ -325,6 +325,8 @@ These are four moments in NexusCommerce's life. Each change answers a crisis. No
 
 This is one ASP.NET Core app on App Service with one Azure SQL database. Business rules are spread across controllers, EF Core entities and stored procedures. It is fast to build. For the first two months, that is exactly right.
 
+> **Why App Service, and not Kubernetes?** One app and one database need a web server, a certificate and a simple release. App Service has these on the first day. Kubernetes gives you building blocks, and somebody must put them together and upgrade them. It gives more control and packs many services tightly on few machines. **I'd change when** something exists only for Kubernetes, and a team can run it. [Duel in detail](#why-app-service/h-app-service-or-kubernetes-aks)
+
 ```mermaid
 flowchart TB
   subgraph who1["Who calls it"]

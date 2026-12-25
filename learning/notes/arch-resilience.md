@@ -1234,6 +1234,8 @@ The app and the Dapr sidecar share one replica and talk over `localhost`. The si
 | Plain sidecar containers | Extra containers in the same container app | Any helper you build, such as the ambassador | Init containers for one-time setup |
 | Monitoring data | **Application Insights** through OpenTelemetry | Traces (records of each request) from sidecar and app in one place | Log Analytics |
 
+> **Why Container Apps for the sidecars, and not AKS?** MelaPass wants Dapr beside `payments-api`, nothing more exotic. Container Apps has it built in, so Suresh has no extra control system to update. AKS gives full access to the Kubernetes API, and every upgrade comes with it. **I'd change when** the team needs its own operators or a program on every node. Container Apps doesn't allow those. [Duel in detail](#why-container-apps/h-container-apps-or-aks)
+
 ```mermaid
 flowchart LR
   subgraph cae["Azure Container Apps environment cae-melapass-prod-uks"]

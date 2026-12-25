@@ -875,6 +875,10 @@ These tools can help. Products change, so check the current docs.
 | Contract tests | Any pipeline | Pact | A sample file that both sides test |
 | Identity | Microsoft Entra managed identities | Keycloak | One key for each system, changed on a fixed day |
 
+> **Why API Management for the ask door, and not Application Gateway?** Twelve systems ask for a customer, and the bank must know who asked and for which version. API Management has a key, a limit and a log for each caller. Application Gateway checks web attacks and spreads traffic, but it doesn't know a contract. **I'd change when** one web app needs protection and has no other systems as callers. [Duel in detail](#why-apim/h-api-management-or-application-gateway)
+
+> **Why Service Bus for the tell door, and not Event Hubs?** Thirteen systems keep a small copy of the customer, and each one works at its own speed. A Service Bus topic gives each of them its own line and sets bad messages aside. Event Hubs keeps a history, but every reader must look after its own place in it. **I'd change when** new systems often need to read last week's changes again. [Duel in detail](#why-events/h-event-hubs-or-service-bus)
+
 ## In plain English
 
 Think of a street with twelve neighbours, before there was a post office.

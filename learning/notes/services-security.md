@@ -747,6 +747,8 @@ Not every system understands Entra ID. SwiftBite still has:
 
 These go into **Azure Key Vault**. And Key Vault is opened with... a managed identity. The chain of trust ends at an identity, never at a password.
 
+> **Why Key Vault for the PayFlow key, and not app settings?** Everybody who may manage the app can read its settings. SwiftBite's database password was in the settings of three apps. With Key Vault, only the identity of Payments gets the role, and each change is a new version. **I'd change when** the value isn't a secret, for example a feature flag. App Configuration is the simpler place for that. [Duel in detail](#why-identity/h-key-vault-or-app-settings)
+
 #### Access policies or RBAC?
 
 | | Access policies (legacy) | Azure RBAC (recommended) |

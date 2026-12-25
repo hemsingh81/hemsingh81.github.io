@@ -803,6 +803,8 @@ Sanjay approved it on one condition: a test that proves two retailers never get 
 - **Anything that sets a cookie turns caching off.** An authentication method may refresh a cookie on the way out. This quietly gives a 0% hit rate, just like the API key trap.
 - **Random query values.** Tracking links with random marketing parameters make a new cache key for every click. Vary only by the query keys you use, as the policy does with `lang`.
 
+> **Why output caching, and not the cache of Front Door?** One tracking answer differs for each retailer, and it must disappear when the parcel's status changes. The output cache sees the retailer ID and deletes by tag at once. Removing a file from a worldwide edge takes a while. Front Door is better for logos, scripts and public pages. **I'd change when** the answer is the same for everybody and may be a minute old. [Duel in detail](#why-redis/h-redis-or-a-cdn)
+
 > 🔗 **Deep dive:** output caching, Front Door and API Management caching as layers: [ASP.NET Core output caching](#sd-caching/h-asp-net-core-output-caching), [Front Door caching for media and public pages](#sd-caching/h-front-door-caching-for-media-and-public-pages) and [Q483. Random query parameters bust the output cache](#sa-m10/h-q483-random-query-parameters-bust-the-output-cache).
 
 ### Redis underneath: Azure Managed Redis

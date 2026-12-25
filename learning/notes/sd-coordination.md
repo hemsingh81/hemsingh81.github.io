@@ -450,6 +450,8 @@ The rules that prevent split brain:
 
 These are four separate layers. Any one of them would have stopped Wednesday.
 
+> **Why a Blob lease, and not a lock in Redis?** A Redis lock is one command, and it's fast. But Redis copies to its replica later. After a failover, the lock can be missing, and two schedulers may start. A payout runs once a week, so speed doesn't matter. The epoch and the unique rule still stay. **I'd change when** the lock only saves double work, such as rebuilding a cache. [Duel in detail](#why-redis/h-sessions-locks-and-services)
+
 **A worked example: Wednesday again, with the fix.**
 
 - At 02:00:03, scheduler B loses its connection for 40 seconds. Leader A can still reach Blob Storage, so it keeps renewing.

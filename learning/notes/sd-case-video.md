@@ -538,6 +538,8 @@ The three boxes **scale separately**:
 | 38 s | Package; frame moderation passes; status changes to `ready` with an ETag check |
 | 40 s+ | Followers tap the notification; each edge fetches the segments once |
 
+> **Why a Service Bus queue behind Event Grid, and not Event Grid alone?** Event Grid sees the new file at once. But it pushes, also when all encoders are busy, and it gives up after 24 hours at most. In the queue, 1,000 uploads simply wait, and workers take them one by one. **I'd change when** the reaction is small, such as one thumbnail, and a repeat does no harm. [Duel in detail](#why-messaging/h-service-bus-or-event-grid)
+
 > **Boundary check:** "scale separately" stops at the joins. If Event Grid cannot deliver to Service Bus, processing gets no work, but uploads still look healthy. Watch the hand-offs, not only the three boxes.
 
 ## Step 6 · Deep dives
@@ -1442,6 +1444,8 @@ A bottleneck is the part that limits the whole system.
 | Delivery | **Azure Front Door Premium** (caching rules, WAF web firewall, Private Link to storage) | Servers close to viewers worldwide, with a protected origin |
 | View data | **Event Hubs** → **Stream Analytics** or **Databricks** → **Azure Managed Redis** + **Azure Data Explorer** | Adds up events as they arrive, counts uniques roughly, keeps the true record |
 | Monitoring | **Application Insights**, **Azure Monitor** (queue age, encode time p95, cache-hit ratio, rebuffer ratio from beacons) | You cannot tune quality or costs you cannot see |
+
+> **Why Container Apps jobs for encoding, and not Functions?** The encoder is FFmpeg, a program that must be in the image. A job runs any container, and one job is one chunk with a start and an end. A Flex instance of Functions has at most 4,096 MB of memory, and code-only apps bring no system packages. **I'd change when** the step is a few lines of code, such as saving a status. [Duel in detail](#why-functions/h-functions-or-a-container-apps-job)
 
 ```mermaid
 flowchart TB
