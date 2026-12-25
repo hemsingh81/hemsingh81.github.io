@@ -9,7 +9,7 @@ import { LabStudy } from "lab/lesson-page";
 
 /* ---------- 2. The page → a list of things to say ----------
    Each item: { say, gap: silence after it (seconds), el, s, e: where it sits in el's text (none = all of el) } */
-const NOT_TEXT = "button, svg, .shot-by, .shot-cover, .sec-ask, .mermaid, .fig-bar, script, style, .pick-msg, .mode-bar, .skipped, .spoil[hidden], details.ending:not([open]), .story-mode .prose > .long-only, .prose > .st-off";
+const NOT_TEXT = "button, svg, .stage, .shot-by, .shot-cover, .sec-ask, .mermaid, .fig-bar, script, style, .pick-msg, .mode-bar, .skipped, .spoil[hidden], details.ending:not([open]), .story-mode .prose > .long-only, .prose > .st-off";
 export const nodesOf = (el) => {
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest(NOT_TEXT) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
   const out = []; while (w.nextNode()) out.push(w.currentNode); return out;

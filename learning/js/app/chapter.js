@@ -1,5 +1,6 @@
 /* Opens one chapter */
 import { placeFigures } from "lab/wide";
+import { stagesOf, placeStages } from "lab/stage";
 import { app } from "lab/state";
 import { esc, icon, script, kebab, bySlug, detail, status, isCv } from "lab/core";
 import { isRead, setRead } from "lab/progress";
@@ -83,7 +84,7 @@ export const showTopic = async (x, section, y, query) => {
   }
   if (id !== app.loadId) return;
 
-  const plan = isCv(x) ? null : await lessonsOf(x.slug);
+  const [plan, stages] = isCv(x) ? [null] : await Promise.all([lessonsOf(x.slug), stagesOf(x.slug)]);
   if (id !== app.loadId) return;
 
   // Front matter (title / date / summary override the list entry)
@@ -147,6 +148,7 @@ export const showTopic = async (x, section, y, query) => {
   }
   searchBar(pane, prose, query, section);
   colourSections(prose);
+  placeStages(prose, stages);                          // moving 3D pictures, so far only in the MelaPass story
   callouts(prose);
   learnLayer(x, pane, prose);
   storyTools(x, pane, prose, meta, mins, section || query);

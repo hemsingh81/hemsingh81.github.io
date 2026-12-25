@@ -1,0 +1,43 @@
+/* The moving 3D pictures (js/app/stage.js). This sheet is used inside their own small world (shadow root) */
+:host { display: block; margin: 18px 0 24px; }
+:host([hidden]) { display: none; }
+:host(.off) { margin: 10px 0; }
+:host(.held) { position: sticky; top: var(--stage-top, 0px); z-index: 6; }
+[hidden] { display: none !important; }
+.wrap { --fade: #1d282a; --well: linear-gradient(#22302f, #1b2628); position: relative; height: clamp(270px, 44vh, 460px); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--well); box-shadow: var(--shadow); font-family: var(--font); color: var(--text); container-type: inline-size; }
+:host(.light) .wrap { --fade: #eaf1f0; --well: linear-gradient(#f4f9f9, #e3ecec); }
+:host(.held) .wrap { border-radius: 0 0 16px 16px; }
+:host(:fullscreen) .wrap { height: 100vh; border: 0; border-radius: 0; }
+.box { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; background-size: 100% 100%; }
+.box:active { cursor: grabbing; }
+canvas { display: block; position: absolute; inset: 0; }
+.names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.names > div { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; transition: opacity .25s; opacity: 0; }
+.lab { text-align: center; line-height: 1.15; font-size: .82rem; color: var(--strong); text-shadow: 0 0 4px var(--fade), 0 0 4px var(--fade), 0 0 6px var(--fade); }
+.lab b { display: block; font-weight: 650; } .lab i { display: block; font-style: normal; font-size: .72rem; color: var(--muted); } .lab.far { color: var(--muted); } .lab.far i { display: none; }
+.small .lab { font-size: .72rem; } .small .lab i { display: none; }
+.flow, .tag { font-size: .78rem; font-weight: 650; padding: 2px 9px; border-radius: 99px; color: #fff; background: #2a64b4; box-shadow: 0 2px 8px #0003; }
+.flow.res { background: #1f7a49; } .flow.err { background: #b93632; } .flow.evt { background: #965b0c; } .flow.file { background: #6f4bab; }
+.tag { background: #33464f; border-radius: 7px; } .tag[data-s="slow"], .tag[data-s="hot"] { background: #8f560b; } .tag[data-s="down"] { background: #a5302c; }
+.small .flow, .small .tag { font-size: .7rem; padding: 1px 7px; }
+.head { position: absolute; left: 0; right: 0; top: 0; z-index: 2; display: flex; justify-content: space-between; gap: 14px; padding: 8px 14px; font-size: .84rem; pointer-events: none; }
+.head b { font-weight: 650; color: var(--strong); text-shadow: 0 0 5px var(--fade), 0 0 5px var(--fade), 0 0 8px var(--fade); }
+.legend { color: var(--muted); font-size: .76rem; white-space: nowrap; }
+.legend i { display: inline-block; width: 9px; height: 9px; margin: 0 3px 0 9px; background: #2f74d0; border-radius: 50%; }
+.legend .res { background: #2b9a5e; border-radius: 2px; } .legend .evt { background: #d98a1f; clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); border-radius: 0; } .legend .file { background: #8a63c9; border-radius: 1px; width: 7px; } .legend .err { background: #d64541; border-radius: 0; transform: rotate(45deg) scale(.85); }
+.foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 7px 10px 7px 14px; background: color-mix(in srgb, var(--fade) 82%, transparent); border-top: 1px solid var(--line); }
+.cap { flex: 1; margin: 0; font-size: .98rem; line-height: 1.32; color: var(--strong); min-height: 2.64em; display: flex; align-items: center; }
+.keys { display: flex; align-items: center; gap: 2px; }
+.keys .n { font-size: .78rem; color: var(--muted); min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
+button { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--soft); cursor: pointer; font: inherit; }
+button:hover:not(:disabled) { background: var(--panel-2); color: var(--strong); } button:focus-visible { outline: 2px solid var(--c1); outline-offset: 1px; } button:disabled { opacity: .35; cursor: default; }
+[data-g="play"] { background: var(--pri); color: var(--on); } [data-g="play"]:hover:not(:disabled) { background: var(--pri-2); color: var(--on); }
+.show { padding: 0 14px; border: 1px solid var(--line); background: var(--panel); font-size: .88rem; }
+@container (max-width: 640px) {
+  .legend { display: none; } .foot { flex-direction: column; align-items: stretch; gap: 2px; padding: 5px 10px; } .cap { font-size: .88rem; min-height: 2.5em; } .keys { justify-content: center; } button { height: 30px; } .head { padding: 6px 10px; font-size: .78rem; }
+}
+/* On a phone, while the voice reads: lower, so that enough text stays visible. The player has its own buttons for the way */
+@media (max-width: 640px) {
+  :host(.held) .wrap { height: clamp(196px, 29vh, 250px); } :host(.held:fullscreen) .wrap { height: 100vh; }
+  :host(.held:not(:fullscreen)) .foot { flex-direction: row; align-items: center; } :host(.held:not(:fullscreen)) :is([data-g="back"], [data-g="on"], [data-g="voice"], .n) { display: none; }
+}

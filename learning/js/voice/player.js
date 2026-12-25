@@ -255,7 +255,7 @@ const go = (k) => {
   gapT = setTimeout(begin, ms);
 };
 const pause = () => { if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
-const stop = () => { cut(); quiet(); sleep(); state = "stop"; unlight(); shade(null); note = ""; draw(); };
+const stop = () => { cut(); quiet(); sleep(); state = "stop"; unlight(); shade(null); if (shared.stageAt) shared.stageAt(null); note = ""; draw(); };
 const onScreen = () => {
   if (detail.scrollTop < 150) return 0;
   const top = detail.getBoundingClientRect().top + 70;
@@ -288,7 +288,7 @@ export let solo = false, startEx = null, movie = null, startFilm = null, fresh =
 const load = (p) => {
   if (movie) { const m = movie; movie = null; m.closed(); }
   cut(); quiet(); forget(); shade(null); shared.moved = null; pane = p; solo = fresh = false; after = null; state = "stop"; i = 0;
-  items = build(p).filter((x) => (x.kw ? cfg.key !== false : x.st || (cfg.ex !== false ? !x.plain : !x.ex))); if (shared.mark) shared.mark(items); regroup();
+  items = build(p).filter((x) => (x.kw ? cfg.key !== false : x.st || (cfg.ex !== false ? !x.plain : !x.ex))); if (shared.mark) shared.mark(items); if (shared.stageMark) shared.stageMark(items, (it) => rangeOf(it).toString()); regroup();
 };
 // Explanations were switched on or off (or have just arrived): keep the place
 const sync = () => {

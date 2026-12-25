@@ -116,10 +116,12 @@ const find = (it) => {
   });
   return hosts.sort((a, b) => b.w - a.w)[0] || null;
 };
+// A moving picture (js/app/stage.js) stays at the top while its part is read
+const cover = () => (shared.stageTop ? shared.stageTop() : 0);
 // The part of the window where the page can be read: under the bar of the topics, above the player
 const zone = () => {
   const box = detail.getBoundingClientRect(), pl = player.getBoundingClientRect(), mid = box.top + box.height * 0.45;
-  return { top: box.top + (pane.classList.contains("has-sbar") ? 104 : 34), bottom: Math.min(box.bottom, pl.height && pl.top > mid && pl.left < box.right ? pl.top : Infinity) - 14 };
+  return { top: box.top + (pane.classList.contains("has-sbar") ? 104 : 34) + cover(), bottom: Math.min(box.bottom, pl.height && pl.top > mid && pl.left < box.right ? pl.top : Infinity) - 14 };
 };
 // Bring it into view, and only when it's not there already. Something taller than the window: from its top, or stay when it fills the window
 // box: tells where it is now. A drawing that appears on the way can stop the scrolling, so look again a second later
@@ -183,7 +185,7 @@ export const shade = (it) => {
 };
 const calm = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 export const light = (it) => {
-  unlight();
+  unlight(); if (shared.stageAt) shared.stageAt(it);
   if (it.step != null) return movie.show(it.step);
   if (it.demo) return shade(null);
   for (let d = it.el.closest("details"); d; d = d.parentElement.closest("details")) if (it.el.tagName !== "SUMMARY" || d !== it.el.parentElement) d.open = true;
@@ -207,7 +209,7 @@ export const light = (it) => {
   if (it.move) {
     // The explanation of a whole topic, table or list: show it from its start, once. After that you can look around in it
     if (shared.moved === it.el) return;
-    const a = areaRect(it), top = box.top + (pane.classList.contains("has-sbar") ? 104 : 34); shared.moved = it.el;
+    const a = areaRect(it), top = zone().top; shared.moved = it.el;
     if (a.top < top - 20 || a.bottom > box.bottom - 10) {
       detail.scrollBy({ top: a.top - top, behavior: calm() });
       // Pictures that are drawn on the way push the page down: look once more
@@ -217,7 +219,7 @@ export const light = (it) => {
   }
   // The lowest line that is comfortable to read, and not hidden behind the player
   const pl = player.getBoundingClientRect(), mid = box.top + box.height * 0.45;
-  const low = Math.min(box.top + box.height * 0.68, pl.top > mid && pl.left < b.right ? pl.top - 12 : Infinity);
-  if (b.top < box.top + 90 || b.bottom > low)
-    detail.scrollBy({ top: b.top - box.top - box.height * 0.28, behavior: calm() });
+  const low = Math.min(box.top + box.height * 0.68 + cover() * 0.3, pl.top > mid && pl.left < b.right ? pl.top - 12 : Infinity);
+  if (b.top < box.top + Math.max(90, cover() + 16) || b.bottom > low)
+    detail.scrollBy({ top: b.top - box.top - Math.max(box.height * 0.28, cover() ? cover() + 34 : 0), behavior: calm() });
 };
