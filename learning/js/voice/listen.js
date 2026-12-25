@@ -219,7 +219,7 @@ const attend = (word, label = "I'm listening…", ms = LISTEN) => {
   if (!on) return; job++; named = word; lastUse = Date.now(); unlock(); if (word) soft = false;
   hush();
   if (mood !== "hear") beep([660, 880]);
-  show("hear", dictate === "note" ? "Your note…" : dictate === "search" ? "Search for…" : label); listen();
+  show("hear", dictate === "note" ? "Your note…" : dictate === "search" ? "Search for…" : dictate === "teach" ? "Which topic?" : label); listen();
   clearTimeout(wakeT); wakeT = setTimeout(() => { if (mood !== "hear") return; if (waiter) return answer(""); idle(); goOn(); }, ms);
 };
 // A command that can't get longer is done sooner; after "search for" more words may come
@@ -280,10 +280,10 @@ const work = async (cmd, others = [], hey = true) => {
   else if (offer && /^(no|nope|nahi)\b/i.test(cmd) && cmd.split(" ").length < 4) c = { do: "nothing" };
   offer = "";
   if (c && c.q) c.also = others.map((o) => understand(o)).filter((o) => o && o.do === c.do && o.q !== c.q).map((o) => o.q);
-  if (d && !(c && /^(nothing|micoff)$/.test(c.do))) c = d === "note" ? { do: "note", text: cmd } : { do: "search", q: cmd.toLowerCase() };
+  if (d && !(c && /^(nothing|micoff)$/.test(c.do))) c = d === "note" ? { do: "note", text: cmd } : d === "teach" ? await route(cmd, { do: "teach", q: cmd.toLowerCase().replace(/^(?:(?:please )?(?:teach me|tell me|explain)(?: about)?|about|i want to (?:learn|know)(?: about)?) /, ""), also: others }) : { do: "search", q: cmd.toLowerCase() };
   dictate = ""; deaf();
   if (!d && !answered) { show("work", "Thinking…", cmd); c = await route(cmd, c, others.filter((x) => x.split(" ").length > 2).slice(0, 3)); if (my !== job) return; }
-  if (quietly && (!c || c.do === "guess")) { idle(); return goOn(); }       // perhaps it wasn't said to the page
+  if (quietly && (!c || /^(?:guess|mean)$/.test(c.do))) { idle(); return goOn(); }       // perhaps it wasn't said to the page
   if (!c) return unknown(cmd);
   show("work", LABEL[c.do] || "Working on it…", cmd);
   const was = held, [r] = await Promise.all([act(c, was), new Promise((ok) => setTimeout(ok, 750))]);

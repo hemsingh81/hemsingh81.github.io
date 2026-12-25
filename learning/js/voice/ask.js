@@ -5,6 +5,7 @@
 import { V, store } from "lab/core";
 import { makeBook, words, bare, pointsBack, pieces, told, hits } from "lab/ask-find";
 import { make, sentences } from "lab/ask-make";
+import { makeSounds } from "lab/ask-sound";
 
 const HAND = new Set(["arch-story"]);                 // chapters with answers written by hand
 let worker = null, ready = false, asleep = 0, n = 0; const waits = new Map();
@@ -75,8 +76,9 @@ export const follow = (said) => {
   return null;
 };
 // "who are you", "how are you doing": nearly the same words as one of the written questions
+const strange = (s, q) => { const b = new Set(tokens(q)); return words(s).some((w) => ![...b].some((y) => y.startsWith(w.slice(0, 4)))); };
 const tokens = (x) => x.toLowerCase().replace(/['’]/g, "").match(/[a-z0-9]+/g) || [];
-const smallTalk = (s, list) => { const a = tokens(s); return list.find((e) => e.q.some((q) => { const b = tokens(q); return 2 * a.filter((w) => b.includes(w)).length / (a.length + b.length) >= 0.8; })); };
+const smallTalk = (s, list) => { const a = tokens(s); return list.find((e) => e.q.some((q) => { const b = tokens(q); return 2 * a.filter((w) => b.includes(w)).length / (a.length + b.length) >= (strange(s, q) ? 0.85 : 0.8); })); };
 const HANDY = 0.15;                                    // an answer written for the question is better than a piece of the text
 const line = (e) => `${nameOf(e)}. ${e.a}`;
 // "why do we need it" -> "dead-letter queue, why do we need it"
@@ -109,12 +111,30 @@ export const elsewhere = async (said, fits = () => true, most = 6) => {
 };
 // Heard in more than one way: the first one that gives a sure answer
 export const anywhere = async (...all) => { let top = null; for (const x of [...new Set(all.map((y) => y.toLowerCase()))].slice(0, 3)) { const hit = await elsewhere(x); if (hit && (!top || hit.s > top.s)) top = hit; if (top && top.sure) break; } return top; };
+// A technical name that was heard wrongly ("our back" -> RBAC), found by its sound. What you said yes to once is remembered
+let namesP = null; const byName = () => (namesP = namesP || fetch(`explain/ask/names.txt?v=${V}`).then(async (r) => (r.ok ? makeSounds(await r.text()) : null)).catch(() => (namesP = null)));
+// Heard like this from a real learner, and too far away to be found by the sound
+const HEARD = { "voltage ground injection": "prompt injection", malapar: "MelaPass" };
+const low = (x) => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export const CLOSE = 0.12;
+// sentence: a whole sentence, where ordinary words are more likely than after "what is ..."
+export const meant = async (said, sentence = false) => {
+  const S = await byName(); if (!S || !said[0]) return []; const mine = { ...HEARD, ...store.get("lab-heard", {}) }, t = ` ${low(said[0])} `, old = Object.keys(mine).filter((k) => t.includes(` ${k} `)).sort((a, b) => b.length - a.length)[0];
+  return [...(old ? [{ name: mine[old], by: old, d: -1, rest: 0, text: t.replace(` ${old} `, ` ${mine[old]} `).trim() }] : []), ...S.fix(said, sentence ? 0.2 : 0.06)].map((x) => (sentence ? x : { ...x, first: said[0] }));
+};
+// Do these words really stand in the answer?
+export const says = (e, q) => ` ${low(`${nameOf(e)} ${e.a}`)}`.includes(` ${low(q)}`);
+export const isName = async (q) => { const S = await byName(); return !!S && S.known(q); };
+export const learn = ({ by, first, name }) => { const mine = store.get("lab-heard", {}); for (const x of [first, by]) if (x) { delete mine[low(x)]; mine[low(x)] = name; } store.set("lab-heard", Object.fromEntries(Object.entries(mine).slice(-99))); };
+// The question again with the names that sound alike: the first one that a chapter answers for sure
+const again_ = async (l) => { for (const m of l.slice(0, 3)) for (const x of m.rest ? [m.text, `what is ${m.name}`] : [m.text]) { let hit = await find(x); if (!(hit && hit.sure && !hit.e.c)) hit = await elsewhere(x); if (hit && hit.sure && !hit.e.c) return { m, hit }; } return null; };
 // The words of an answer; they are what we talk about from now on
 export const tell = (hit) => { about(hit.e, hit.part); if (!hit.e.c) remember(nameOf(hit.e), null, hit.e.slug); topic.other = hit.other || null; return hit.e[hit.part] || ""; };
 
 // A sentence for the page (c = the command that was understood, or null): is it a question? Gives the command to do
 const ASKS = /^(?:what|why|who|whom|whose|when|where|which|how|is|are|was|were|do|does|did|can|could|should|will|would|has|have|had|am|describe|explain|difference|define|and|but|teach|give|tell)\b/i, GO = /\b(?:show|take|bring|go)(?: me)?(?: to)? (?:it|that|this|there|the place|that place|that part)(?: (?:on|in) the (?:page|chapter|screen))?$|\bwhere (?:is|does) (?:it|that|this) (?:stand|written|come|on the page|in the chapter)\b/i;
 export const route = async (said, c, others = []) => {
+  if (c && /^(?:teach|chap)$/.test(c.do) && c.q) return { ...c, near: await isName(c.q) ? [] : await meant([c.q, ...(c.also || [])]) };
   if (c && /^(?:teach|interview|review|missed|chap)$/.test(c.do)) return c;
   const s = bare(said), t = fresh(), soft = !c || c.do === "guess" || c.own || c.or, many = s.split(/\s+/).length;
   // Just now you heard an answer: "explain it", "an example" belong to it, not to the lesson
@@ -123,19 +143,23 @@ export const route = async (said, c, others = []) => {
   if (now && t.other && /^(?:no|nope|not that|wrong|that's wrong|i didn't (?:mean|ask) that|(?:no )?(?:not that )?(?:tell me )?the other(?: one)?|other one|something else)$/i.test(s.replace(/[,.]/g, ""))) return { do: "tell", hit: t.other };
   if (now && !t.e.c && GO.test(s) && t.e.h) return t.e.slug && t.e.slug !== slug ? { do: "goto", slug: t.e.slug, id: t.e.id } : { do: "open", q: t.e.h, heard: s };
   if (t && !t.e.c && (soft || now && /^(?:explain|example|what|search)$/.test(c.do) && !c.fig)) { const f = follow(said); if (f) return { do: "tell", hit: f }; }
-  const asks = ASKS.test(s) && many > 2;
+  const asks = ASKS.test(s) && many > 2 || !c && many < 8 && !!(await byName().then((S) => S && S.inside(s)));          // or only a name: "SQL injection"
   if (!(soft || c.do === "what" || c.do === "search" && asks || many > 3 && asks)) return c;
   if (!pointsBack(s) || !t) asked = thing(s);
   const hit = await find(said, ...others);
   // A command that was understood wins, unless the sentence is clearly a question that stands in the book. Small talk never wins against a command
   const cmd = c && c.do !== "guess" ? c.do : "", clear = !cmd ? 0 : /^(?:what|search)$/.test(cmd) ? 0.17 : /^(?:explain|example)$/.test(cmd) && !c.fig && names(s) ? 0.05 : many > 7 && /^(?:where|left)$/.test(cmd) ? 0.12 : asks && many > 5 ? 0.2 : cmd === "explain" ? 0.35 : 0.5;
-  if (hit && hit.s >= SURE[ready ? 0 : 1] + clear && !(clear && hit.e.c)) return { do: "tell", hit };
-  if (cmd === "what") return { ...c, hit: hit && hit.maybe && !hit.e.c ? hit : null, said };       // no keyword with this name: then this answer
-  if (cmd) return c;
-  if (!asks && !(hit && hit.maybe)) return c;
+  const near = cmd === "what" && !await isName(c.q) ? await meant([c.q, ...(c.also || [])]) : [];
+  if (hit && !(near.length && near[0].d < 0.24 && !says(hit.e, c.q)) && hit.s >= SURE[ready ? 0 : 1] + clear && !(clear && hit.e.c)) return { do: "tell", hit };
+  if (cmd === "what") return { ...c, hit: hit && hit.maybe && !hit.e.c ? hit : null, said, near };       // no keyword with this name: then this answer
+  const like = asks || !cmd && many > 2 ? await meant([s, ...others], true) : [], other = like.length && like[0].d < CLOSE ? await again_(like.filter((m) => m.d < CLOSE)) : null;
+  if (other) return { do: "tell", hit: other.hit, meant: other.m };
+  if (cmd) { const x = asks && like.length ? await again_(like) : null; return x ? { do: "mean", m: x.m, to: { do: "tell", hit: x.hit } } : c; }
+  if (!asks && !(hit && hit.maybe)) { const x = like.length ? await again_(like) : null; return x ? { do: "mean", m: x.m, to: { do: "tell", hit: x.hit } } : c; }
   // Not in this chapter, or not sure: what do the others say?
   const far = asks ? await anywhere(said, ...others) : null, best = far && far.sure && !(hit && hit.s >= far.s - 0.15) ? far : hit && hit.maybe && !hit.e.c ? hit : far && far.maybe ? far : null;
   if (best && best.sure) return { do: "tell", hit: best };
+  const x = like.length ? await again_(like) : null; if (x) return { do: "mean", m: x.m, to: { do: "tell", hit: x.hit } };
   if (asks && t && !t.e.c && pointsBack(s) && (t.e.more || t.e.next)) return { do: "tell", hit: t.e.more && t.part !== "more" ? { e: t.e, part: "more" } : t.e.next ? { e: t.e.next, part: "a" } : best, unsure: true };
   if (best) return { do: "tell", hit: best, unsure: true };
   if (asks) missing(s);
