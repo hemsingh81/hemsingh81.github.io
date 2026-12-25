@@ -45,6 +45,7 @@ def questions():
         for n, m in enumerate(re.finditer(r"^## (Q\d+ · .+)$", s, re.M)):
             pts = re.search(r"### Points\s*([\s\S]*?)\n### ", s[m.end():m.end() + 6000]); yield dict(p=os.path.basename(f)[:-3], id=str(n + 1), h=m[1], q=cl(re.sub(r"^Q\d+ · ", "", m[1])), i=" ".join(cl(pts[1]).split()[:90]) if pts else "", near=near)
 
+VAGUE = re.compile(r"(?i)^(rules of thumb|formulas|numbers|summary|check your understanding|say it in an interview|interview corner|non-functional|under the hood|the verdict|find the cause)$")      # says little as a link
 def main():
     os.makedirs(OUT, exist_ok=True); C = list(sections()); Q = list(questions()); real = {(p, "h-" + key(h)) for p, h, _ in C}
     hints = json.load(open(sys.argv[sys.argv.index("--hints") + 1])) if "--hints" in sys.argv else {}; old = {}
@@ -83,13 +84,13 @@ def main():
                 if not links and (good(v) or (hint(x) is True and v[2] > .42) or (topic(x) and v[1] > 1)): links.append((k, v))
                 elif links and good(v) and v[0] > links[0][1][0] - .25 and k[0] != links[0][0][0]: links.append((k, v)); break
                 elif not links and hint(x) in (None, False): break
-            old[x["p"], x["id"]] = [[k[0], "h-" + key(k[1]), k[1], round(float(v[0]) * 10) if good(v) else 0] for k, v in links]      # the last number: how sure (0: only by a hint)
+            old[x["p"], x["id"]] = [[k[0], "h-" + key(k[1]), k[1], round(float(v[0]) * 10)] for k, v in links if good(v)]      # the last number: how sure. Links only by a hint were often wrong: they go to TEACH_WEAK, not on the page
             if links and not good(links[0][1]): weak.append(f"{x['p']}|{x['h']}\t{x['q']} ({x['i'][:260]})\t{links[0][0][0]} / {links[0][0][1]}\t{next(t for p, h, t in C if (p, h) == links[0][0])[:300]}")
             if not links: none.append(f"{x['p']} | {x['h'][:90]} | nearest: {r[0][0][0]} / {r[0][0][1][:60]} {r[0][1][1]:.1f} {r[0][1][2]:.2f}")
         print(len(none), "questions without a good section"); open(os.environ.get("TEACH_NONE", os.devnull), "w").write("\n".join(none)); open(os.environ.get("TEACH_WEAK", os.devnull), "w").write("\n".join(weak)); print(len(weak), "links only by a hint"); print("\n".join(none[:12]))
     pages = defaultdict(lambda: {"q": {}, "a": []})
     for x in Q:
-        l = old[x["p"], x["id"]]; pages[x["p"]]["q"][x["id"]] = l; mock = os.path.exists(L + f"mock/{x['p']}.md")
+        l = old[x["p"], x["id"]]; l = [a for a in l if not VAGUE.match(a[2])] or l[:1]; pages[x["p"]]["q"][x["id"]] = l; mock = os.path.exists(L + f"mock/{x['p']}.md")
         if l and l[0][3] >= 14: pages[l[0][0]]["a"].append([("mock/" if mock else "") + x["p"], "" if mock else x["id"], cut(x["q"], 120), l[0][3]])
     for f in glob.glob(OUT + "*.json"):
         if os.path.basename(f)[:-5] not in pages: os.remove(f)
