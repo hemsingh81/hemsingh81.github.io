@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Divya
 role: Product manager
-read: sc-s1-c1, sd-case-flash-sale
+read: sc-s1-c1, sd-case-flash-sale, why-architecture, fin-payments
 summary: Which price counts, one order in two parcels, refunds that get lost, stock in many places, and vouchers after a return.
 ---
 

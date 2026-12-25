@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Vikram
 role: CTO
-read: ea-governance, k8s-gitops, services-deployments
+read: ea-governance, k8s-gitops, services-deployments, ea-tech-strategy
 summary: When a platform team makes sense, how it stops being a ticket desk, what to do when teams stay away, and how to see its value.
 ---
 

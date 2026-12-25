@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Sandeep
 role: Head of department
-read: daily-client-ideas-to-projects, daily-stakeholder-management, daily-influence-negotiation, daily-case-studies-architect
+read: daily-client-ideas-to-projects, daily-stakeholder-management, daily-influence-negotiation, daily-case-studies-architect, daily-difficult-conversations
 summary: First meeting, unclear needs, honest estimates and saying no in a full room. Shows if a client can trust you.
 ---
 

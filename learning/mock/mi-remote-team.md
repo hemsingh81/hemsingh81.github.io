@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Mohan
 role: Product manager
-read: daily-meetings-updates, daily-speaking-clearly
+read: daily-meetings-updates, daily-speaking-clearly, dl-distributed
 summary: A client on the other side of the world, with few shared hours, fast English, a silent call, a bad evening and a handover that should save time.
 ---
 

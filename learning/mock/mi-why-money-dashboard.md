@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Rahul
 role: Data engineer
-read: why-scenarios, why-sql
+read: why-scenarios, why-sql, services-resilience
 summary: Slow totals, a batch counted twice, a refund before its payment, two workers and one number, and a replay that changes nothing.
 ---
 

@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Rekha
 role: Risk and compliance lead
-read: sec-owasp-llm, llmops-guardrails, llmops-governance, agentic-security
+read: sec-owasp-llm, llmops-guardrails, llmops-governance, agentic-security, azure-production
 summary: Defence against prompt injection, care for private data, clear rules and fair AI decisions.
 ---
 

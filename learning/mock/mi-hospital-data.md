@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Kavita
 role: Architect
-read: sec-entra-authz, de-quality-governance
+read: sec-entra-authz, de-quality-governance, hc-journey
 summary: Double and wrongly merged patient records, access in an emergency, old message formats, and a log of who looked.
 ---
 

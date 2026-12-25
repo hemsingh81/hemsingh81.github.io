@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Rahul
 role: Data engineer
-read: de-quality-governance, de-elt-medallion
+read: de-quality-governance, de-elt-medallion, atl-c16
 summary: One story in five steps. The sales report is lower than finance, and you search, repair and explain it.
 ---
 

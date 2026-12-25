@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Nisha
 role: Data architect
-read: sd-replication-sharding, sd-consistency, sc-s1-c2, sd-coordination
+read: sd-replication-sharding, sd-consistency, sc-s1-c2, sd-coordination, why-sql
 summary: How to grow a database step by step, and what "correct" means when there are many copies.
 ---
 

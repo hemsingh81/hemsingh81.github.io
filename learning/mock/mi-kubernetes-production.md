@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Kiran
 role: SRE
-read: k8s-security, k8s-autoscaling, k8s-aks-vs-aca
+read: k8s-security, k8s-autoscaling, k8s-aks-vs-aca, k8s-control-plane
 summary: Sharing Kubernetes between many teams, with requests and quotas, a late upgrade, and the one part that everybody shares.
 ---
 

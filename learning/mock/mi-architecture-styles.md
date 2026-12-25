@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Vikram
 role: CTO
-read: arch-monolith-layered, arch-microservices, arch-change-scale-patterns, atl-c07
+read: arch-monolith-layered, arch-microservices, arch-change-scale-patterns, atl-c07, services-breaking-monolith
 summary: How to choose a style for the team you have, and how to repair a choice that was wrong.
 ---
 

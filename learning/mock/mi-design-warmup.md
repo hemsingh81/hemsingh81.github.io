@@ -5,7 +5,7 @@ level: Junior
 minutes: 25
 interviewer: Anjali
 role: Senior developer
-read: sd-scaling, sd-load-balancing, sd-interview-framework, sd-numbers
+read: sd-scaling, sd-load-balancing, sd-interview-framework, sd-numbers, why-architecture
 summary: How to start a design, what stateless means, and why more servers do not always help.
 ---
 

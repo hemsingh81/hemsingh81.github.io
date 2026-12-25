@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Shweta
 role: Security engineer
-read: why-identity, why-apim
+read: why-identity, why-apim, sec-tokens
 summary: Choose the right login flow, keep tokens away from bad hands, live without secrets, and know what you can't do after a theft.
 ---
 

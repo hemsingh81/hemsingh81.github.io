@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Arjun
 role: Architect
-read: azure-agents, agentic-what-is, llmops-agent-eval
+read: azure-agents, agentic-what-is, llmops-agent-eval, aic-c25
 summary: When to split an agent, what gets lost in a handover, how loops end, and how to test and own the whole.
 ---
 

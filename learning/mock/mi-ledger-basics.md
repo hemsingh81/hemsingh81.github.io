@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Ashok
 role: Finance
-read: fin-ledger
+read: fin-ledger, fin-cheatsheet
 summary: Whose money is it, how to correct a closed month, where the last paisa goes, and why balanced books can still be wrong.
 ---
 

@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Ritu
 role: Platform engineer
-read: why-short, why-kubernetes
+read: why-short, why-kubernetes, k8s-pod-lifecycle
 summary: A container that ends without an error, one health check for three questions, machines counted by CPU only, cheap machines that disappear, and a cluster for each service.
 ---
 

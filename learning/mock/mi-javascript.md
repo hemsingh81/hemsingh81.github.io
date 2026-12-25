@@ -5,7 +5,7 @@ level: Junior
 minutes: 25
 interviewer: Karan
 role: Frontend developer
-read: react-how-it-works, ng-mental-model
+read: react-how-it-works, ng-mental-model, react-state
 summary: Five real bugs about waiting, copying, "this" and comparing, and what they teach about JavaScript.
 ---
 

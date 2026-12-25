@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Anjali
 role: Senior developer
-read: dp-strangler-acl, arch-change-scale-patterns
+read: dp-strangler-acl, arch-change-scale-patterns, atl-c12
 summary: Work with an old system that you can't change - no API, night files, strange codes, few connections and wrong data.
 ---
 

@@ -5,7 +5,7 @@ level: Architect
 minutes: 30
 interviewer: Pooja
 role: Frontend developer
-read: ng-state, ng-migration, ng-routing, ng-forms
+read: ng-state, ng-migration, ng-routing, ng-forms, ng-mental-model
 summary: Structure, state, giant forms, upgrades without a stop, and a first download that stays too big.
 ---
 

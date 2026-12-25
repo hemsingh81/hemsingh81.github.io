@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Vivek
 role: API developer
-read: sd-coordination, sa-m04, dp-gateway-bff
+read: sd-coordination, sa-m04, dp-gateway-bff, sd-resilience
 summary: Whom you count, how you count on many servers, and what happens when the limiter itself is in trouble.
 ---
 

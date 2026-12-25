@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Arjun
 role: Architect
-read: dp-saga, arch-data-workflow-patterns, arch-serverless
+read: dp-saga, arch-data-workflow-patterns, arch-serverless, why-functions
 summary: Build business processes that run for weeks - waiting safely, reminders, engine or own code, and new rules while cases are open.
 ---
 

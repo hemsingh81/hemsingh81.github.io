@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Anjali
 role: Senior developer
-read: net-interview-tier2, agentic-testing-review
+read: net-interview-tier2, agentic-testing-review, dl-code-review
 summary: Which comments to write, money and rounding, a shared dictionary, a very large pull request and one small "improvement" that breaks.
 ---
 

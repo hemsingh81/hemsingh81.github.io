@@ -5,6 +5,7 @@
   .claude/meaning-venv/bin/pip install torch transformers numpy          (once, about 500 MB)
   .claude/meaning-venv/bin/python learning/tools/build-teach.py          new questions, and questions whose section is gone
   ... build-teach.py --all                                               every question again (about 5 minutes)
+  python3 learning/tools/build-teach.py                                  only the chosen sections of tools/teach-hints.json, no model needed
   ... build-teach.py --hints FILE                                        { "page|heading": true (its best section is good), "words of the topic", ["page", "heading"] or false (none) }
 
 Needed after new questions, new chapters or changed headings; tools/check-paths.py names broken links. A question with no good section
@@ -46,17 +47,28 @@ def questions():
             pts = re.search(r"### Points\s*([\s\S]*?)\n### ", s[m.end():m.end() + 6000]); yield dict(p=os.path.basename(f)[:-3], id=str(n + 1), h=m[1], q=cl(re.sub(r"^Q\d+ · ", "", m[1])), i=" ".join(cl(pts[1]).split()[:90]) if pts else "", near=near)
 
 VAGUE = re.compile(r"(?i)^(rules of thumb|formulas|numbers|summary|check your understanding|say it in an interview|interview corner|non-functional|under the hood|the verdict|find the cause)$")      # says little as a link
+CHOICE = L + "tools/teach-hints.json"                    # sections chosen by a reader (skill subject-gaps, MATCH.md): "page|heading of the question": [[page, heading], ...]
 def main():
     os.makedirs(OUT, exist_ok=True); C = list(sections()); Q = list(questions()); real = {(p, "h-" + key(h)) for p, h, _ in C}
-    hints = json.load(open(sys.argv[sys.argv.index("--hints") + 1])) if "--hints" in sys.argv else {}; old = {}
+    hints = json.load(open(CHOICE)) if os.path.exists(CHOICE) else {}; old = {}
+    if "--hints" in sys.argv: hints.update(json.load(open(sys.argv[sys.argv.index("--hints") + 1])))
     if "--all" not in sys.argv:
         for f in glob.glob(OUT + "*.json"):
             for i, l in json.load(open(f)).get("q", {}).items():
                 if l and all((p, h) in real for p, h, *_ in l): old[os.path.basename(f)[:-5], i] = l
+    gone = []
+    for x in Q:                                          # a chosen section wins over everything
+        h = hints.get(f"{x['p']}|{x['h']}"); h = [h] if isinstance(h, list) and h and isinstance(h[0], str) else h
+        if isinstance(h, list):
+            l = [[p, "h-" + key(t), t, 30 - 10 * n] for n, (p, t) in enumerate(h) if (p, "h-" + key(t)) in real]
+            if l: old[x["p"], x["id"]] = l
+            else: old.pop((x["p"], x["id"]), None); gone.append(f"{x['p']} | {x['h'][:80]} -> {h}")
+    if gone: print(len(gone), "chosen sections are gone (heading changed?), choose again:", *gone[:20], sep="\n  ")
     new = [x for x in Q if (x["p"], x["id"]) not in old]; print(len(Q), "questions,", len(new), "to do,", len(C), "pieces of teaching")
     if new:
         try: import numpy as np, torch; from transformers import AutoModel, AutoModelForSequenceClassification, AutoTokenizer
-        except ImportError: print("torch and transformers are missing: see the top of build-teach.py"); return
+        except ImportError: print("torch and transformers are missing: these questions stay without a link (or choose with .claude/skills/subject-gaps/match.py)"); old.update({(x["p"], x["id"]): [] for x in new}); new = []
+    if new:
         dev = "mps" if torch.backends.mps.is_available() else "cpu"; n = "sentence-transformers/all-MiniLM-L6-v2"; tk = AutoTokenizer.from_pretrained(n); mo = AutoModel.from_pretrained(n).to(dev).eval()
         def enc(T):
             o = np.zeros((len(T), 384), np.float32); by = sorted(range(len(T)), key=lambda i: len(T[i]))
@@ -78,7 +90,6 @@ def main():
                 r = s / 10 + sim[i] * 2 + (.15 if C[i][0] in x["near"] else 0); k = C[i][:2]
                 if k not in best or r > best[k][0]: best[k] = (r, s, sim[i])
             r = sorted(best.items(), key=lambda a: -a[1][0]); good = lambda v: (v[1] > 1.5 and v[2] > .52) or (v[1] > -.5 and v[2] > .64); links = []
-            if isinstance(hint(x), list): old[x["p"], x["id"]] = [[hint(x)[0], "h-" + key(hint(x)[1]), hint(x)[1], 30]]; continue
             if hint(x) is False: r = r[:1]; good = lambda v: False
             for k, v in r:
                 if not links and (good(v) or (hint(x) is True and v[2] > .42) or (topic(x) and v[1] > 1)): links.append((k, v))

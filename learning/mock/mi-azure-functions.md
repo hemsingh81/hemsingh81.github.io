@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Vivek
 role: Integration developer
-read: arch-serverless, azs-compute
+read: arch-serverless, azs-compute, why-functions
 summary: Slow first calls, workflows that repeat their steps, a growing queue, and a night job that runs twice.
 ---
 

@@ -5,7 +5,7 @@ level: Architect
 minutes: 30
 interviewer: Ritu
 role: Platform engineer
-read: az-hierarchy-alz, az-governance-policy, az-hub-spoke, az-private-endpoints-dns
+read: az-hierarchy-alz, az-governance-policy, az-hub-spoke, az-private-endpoints-dns, ea-governance
 summary: Landing zones, hub and spoke networks, private endpoints and Azure Policy, for a company where many teams share one cloud.
 ---
 

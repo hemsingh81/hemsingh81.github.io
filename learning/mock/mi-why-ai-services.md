@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Nikhil
 role: AI engineer
-read: why-ai, why-sql
+read: why-ai, why-sql, azure-models
 summary: Search, SQL or a model. AI Search or your own database, fine-tuning or a better prompt, quota on a busy day, and where the text is processed.
 ---
 

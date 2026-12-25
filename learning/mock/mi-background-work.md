@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Manoj
 role: Cloud engineer
-read: net-aspire, net-aspnetcore, messaging-failures
+read: net-aspire, net-aspnetcore, messaging-failures, why-app-service
 summary: Where background work should live, a queue in memory, a clean stop, three servers with one job and a small worker that stops the whole app.
 ---
 

@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Ashok
 role: Finance
-read: fin-risk-settlement, fin-ledger
+read: fin-risk-settlement, fin-ledger, fin-payments
 summary: Matching our books with the bank when references are missing, amounts are bundled, and open items get old.
 ---
 

@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Sanjay
 role: Identity and security engineer
-read: sec-oauth-flows, sec-tokens, sec-entra-authz, sec-managed-identity
+read: sec-oauth-flows, sec-tokens, sec-entra-authz, sec-managed-identity, why-identity
 summary: How users and services log in, what each token is for, and how to work without passwords in Azure.
 ---
 

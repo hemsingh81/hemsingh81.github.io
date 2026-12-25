@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Amit
 role: Backend developer
-read: messaging-service-bus, messaging-operations
+read: messaging-service-bus, messaging-operations, why-messaging
 summary: Locks that end too early, a busy session, messages for later, and orders that disappear without an error.
 ---
 
