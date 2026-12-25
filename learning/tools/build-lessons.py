@@ -6,7 +6,7 @@ Run it after adding or changing a note or its spoken explanations:
     python3 learning/tools/build-lessons.py win-radar  show the lessons of one chapter, write nothing
 
 A lesson starts at a heading, never in the middle of a topic, so nothing is lost: the lessons together are the whole
-chapter. The minutes are for listening with all explanations. Of all ways to cut a chapter it takes the one where the
+chapter. The minutes are for listening with all explanations, code and keywords. Of all ways to cut a chapter it takes the one where the
 lessons are closest to 12 minutes and start at the biggest headings.
 
 <page>.json: [[start, title, minutes to listen, minutes to read], ...]
@@ -18,8 +18,13 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))         # the
 CHARS, WPM = 14.7, 190                    # characters a second of the voice (with its pauses), words a minute of a reader
 LOW, GOAL, HIGH = 10, 12, 15              # minutes in a lesson
 DULL = re.compile(r"^(learning objectives|in short|words you need|check your|check yourself|summary|sources|references|key takeaways|next steps|where to go next|what next|learning path|previously on|on this page|related|how to use|further reading)", re.I)
+QUIET = re.compile(r"^(learning objectives|check yourself|check your (understanding|knowledge)|key takeaways|sources|references|next steps)$", re.I)
 END = re.compile(r"^(sources|references|next steps|where to go next|what next|further reading)", re.I)
 FENCE = re.compile(r"^ {0,3}(```+|~~~+)\s*([\w-]*)")
+def fnv(t):                               # the name of a block of code in explain/code/<page>.json, as in js/app/code-walk.js
+    h = 0x811c9dc5
+    for c in re.sub(r"\s+", "", t).encode("utf-16-le")[::2]: h = ((h ^ c) * 0x01000193) & 0xffffffff
+    return f"{h:08x}"
 kebab = lambda s: re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", s.lower()))
 def plain(t):
     t = re.sub(r"`[^`]*`", lambda c: re.sub(r"[<>]", " ", c[0]), t)
@@ -30,6 +35,18 @@ spoken = lambda t: len(t) + 4 * len(re.findall(r"\d", t))       # a number takes
 def load(name):
     f = os.path.join(HERE, "explain", name)
     return json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
+
+WORDS = {}
+def finder(track):
+    """The keywords that the voice explains once in every lesson (js/voice/keywords.js): the pattern, name → minutes"""
+    if track not in WORDS:
+        D = {**load("keywords/common.json"), **load("keywords/" + track + ".json")}; F = []
+        names = sorted(((n.strip(), k) for k in D for n in k.split("|") if n.strip()), key=lambda x: -len(x[0]))
+        for big in (True, False):
+            N = [n for n, _ in names if bool(re.search("[A-Z]", n)) == big]
+            if N: F.append(re.compile(r"(?<![\w-])(" + "|".join(map(re.escape, N)) + r")(?:e?s)?(?![\w-])", 0 if big else re.I))
+        WORDS[track] = F, dict(names), {k: (spoken(t) + 20) / CHARS / 60 for k, t in D.items()}
+    return WORDS[track]
 
 def blocks(slug):
     """The page as pieces, each from one heading to the next: dict(lv, id, name, say, read)"""
@@ -42,28 +59,32 @@ def blocks(slug):
         key = re.sub(r"^(pre|chat):", "", k); extra[key] = extra.get(key, 0) + spoken(re.sub(r"^[SET]: ", "", v, flags=re.M))
     for k, t in talk.items():
         key = k.split(":")[1]; extra[key] = extra.get(key, 0) + spoken(t["b"] + t["a"] + "".join((t.get("s") or {}).values()))
-    out = [dict(lv=1, id="", name="", say=0, read=0)]; seen, above, n4 = {}, "", 0; fence = ""
+    code = {k: spoken(" ".join([c["i"], *(x[2] for x in c["s"]), c.get("r") or "", *(c.get("q") or [])])) for k, c in load("code/" + slug + ".json").items()}
+    out = [dict(lv=1, id="", name="", say=0, text=[], read=0)]; seen, above, n4 = {}, "", 0; fence = ""; body = []
     for l in s.split("\n"):
         b = out[-1]; f = FENCE.match(l)
         if fence:
-            if l.strip().startswith(fence) and not l.strip().strip(fence[0]): fence = ""
-            else: b["read"] += len(l.split()) * 0.5
+            if l.strip().startswith(fence) and not l.strip().strip(fence[0]): fence = ""; b["say"] += code.get(fnv("".join(body)), 0)
+            else: b["read"] += len(l.split()) * 0.5; body.append(l)
             continue
-        if f: fence = f[1]; b["say"] += 100; continue               # code and diagrams: one sentence and time to look
+        if f: fence = f[1]; body = []; b["say"] += 100; continue    # code and diagrams: one sentence and time to look, then the explanation of the code
         h = re.match(r"^(#{1,4}) (.+?)\s*#*$", l)
         if h and len(h[1]) > 1:
             t = plain(h[2]); lv = len(h[1])
             if lv < 4:
                 k = kebab(t) or "section"; seen[k] = seen.get(k, 0) + 1; above = k + (f"~{seen[k]}" if seen[k] > 1 else ""); n4 = 0
-                out.append(dict(lv=lv, id="h-" + above, name=t, say=spoken(t) + 20 + extra.get(above, 0), read=len(t.split())))
-            else: n4 += 1; out.append(dict(lv=4, id=f"h-{above}/{n4}", name=t, say=spoken(t) + 10, read=len(t.split())))
+                out.append(dict(lv=lv, id="h-" + above, name=t, say=spoken(t) + 20 + extra.get(above, 0), text=[], read=len(t.split())))
+            else: n4 += 1; out.append(dict(lv=4, id=f"h-{above}/{n4}", name=t, say=spoken(t) + 10, text=[], read=len(t.split())))
             continue
         t = plain(re.sub(r"^\s*(>\s*)?([-*+]|\d+[.)])?\s*", "", l)).replace("|", " ")
         if re.match(r"^[\s:-]*$", t): continue
-        b["say"] += spoken(t) + 8; b["read"] += len(t.split())
+        b["text"].append(t); b["say"] += spoken(t) + 8; b["read"] += len(t.split())
     out[0]["say"] += extra.get("top", 0) + 300                       # hello, and what the chapter is about
     out[-1]["say"] += spoken(why.get("recap:page", ""))
-    for b in out: b["min"] = b["say"] / CHARS / 60
+    F, key, mins = finder(slug.split("-")[0])
+    for b in out:
+        b["min"] = b["say"] / CHARS / 60; t = "\n".join(b.pop("text")); quiet = QUIET.match(b["name"])
+        b["kw"] = {} if quiet else {k: mins[k] for f in F for m in f.finditer(t) if (k := key.get(m[1]) or key.get(m[1].lower()))}
     return out
 
 def cut(B):
@@ -82,9 +103,9 @@ def cut(B):
         if m < LOW: return (GOAL - m) * 2 + (LOW - m) ** 2 * 0.9
         return abs(m - GOAL)
     for i in range(n - 1, -1, -1):
-        m = 0
+        m = 0; told = set()
         for j in range(i + 1, n + 1):
-            m += B[j - 1]["min"]
+            m += B[j - 1]["min"] + sum(v for k, v in B[j - 1]["kw"].items() if k not in told); told |= B[j - 1]["kw"].keys()
             if j < n and start(j) >= INF: continue
             c = size(m) + (start(j) if j < n else 0) + best[j]
             if c < best[i]: best[i], go[i] = c, j
@@ -112,7 +133,7 @@ def title(B, i, j, k, n):
 def lessons(slug):
     B = blocks(slug); C = cut(B); out = []
     for k, (i, j) in enumerate(C):
-        m = sum(b["min"] for b in B[i:j]); r = sum(b["read"] for b in B[i:j]) / WPM
+        m = sum(b["min"] for b in B[i:j]) + sum({k: v for b in B[i:j] for k, v in b["kw"].items()}.values()); r = sum(b["read"] for b in B[i:j]) / WPM
         out.append([B[i]["id"], title(B, i, j, k, len(C)), max(1, round(m)), max(1, round(r))])
     seen = {}
     for x in out:                                                    # the same name twice: number them
