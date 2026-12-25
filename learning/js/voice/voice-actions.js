@@ -15,7 +15,7 @@ import { enc } from "lab/search";
 import * as P from "lab/player";
 import { shared } from "lab/voice-state";
 import { reveal } from "lab/follow";
-import { tell, entryFor, elsewhere, anywhere, learn, says, CLOSE, interviewItems, nameOf, pickQuiz, again, missed } from "lab/ask";
+import { tell, entryFor, elsewhere, anywhere, learn, says, isName, CLOSE, interviewItems, nameOf, pickQuiz, again, missed } from "lab/ask";
 import * as Talks from "lab/talks";
 
 const $ = (s) => document.querySelector(s), press = (s) => { const b = $(s); if (!b || b.disabled) return false; b.click(); return true; };
@@ -199,7 +199,9 @@ const DO = {
   what: async (c, on) => {
     const { q, also = [], near = [] } = c, m = near[0], sure = c.hit && c.hit.sure && says(c.hit.e, q), same = m && m.d < CLOSE && !(sure && m.d > 0.08), ask_ = m && { do: "mean", m, to: { do: "what", q: m.name } };
     if (same) return DO.what({ do: "what", q: m.name, meant: m }, on); if (ask_ && !sure && m.d < 0.24) return DO.mean(ask_);
-    const list = Object.entries(await keywords()).flatMap(([k, text]) => k.split("|").map((t) => ({ t, text }))), qs = [q, ...also], hit = qs.map((x) => bestOf(x, list, 1)).find(Boolean) || !ask_ && qs.map((x) => nearest(x, list)).find(Boolean);
+    const list = Object.entries(await keywords()).flatMap(([k, text]) => k.split("|").map((t) => ({ t, text }))), qs = [q, ...also], flat = (x) => x.toLowerCase().replace(/[^a-z0-9]+/g, "").replace(/s$/, ""), named = await isName(q);
+    // A name that this track doesn't explain ("error budget") is not the next best one here ("retry budget"): then another chapter answers
+    const hit = named ? list.find((x) => flat(x.t) === flat(q)) : qs.map((x) => bestOf(x, list, 1)).find(Boolean) || !ask_ && qs.map((x) => nearest(x, list)).find(Boolean);
     if (ask_ && !sure) { const far = await elsewhere(c.said || `what is ${q}`); return far && far.sure ? DO.tell({ hit: far }, on) : DO.mean(ask_); }
     if (!hit) { const far = c.hit && c.hit.sure ? c.hit : await elsewhere(c.said || `what is ${q}`), best = far && far.sure ? far : c.hit || (far && far.maybe ? far : null); if (best) return DO.tell({ hit: best, unsure: !best.sure, meant: c.meant, yes: c.yes }, on); }
     if (!hit) return c && c.or ? DO.guess({ c: c.or }) : offer(q);
