@@ -3,7 +3,7 @@
    each one), and for some chapters answers that were written by hand (explain/ask/<chapter>.json). ask-find.js looks for the same words, then a
    small open model reads the best ones (ask-worker.js). Until that is loaded, or without a connection, the words alone decide */
 import { V, store } from "lab/core";
-import { makeBook, words, bare, heart, tidy, same, pointsBack, pieces, told, hits } from "lab/ask-find";
+import { makeBook, words, bare, heart, tidy, same, lost, namesIn, pointsBack, pieces, told, hits } from "lab/ask-find";
 import { make, sentences } from "lab/ask-make";
 import { makeSounds } from "lab/ask-sound";
 
@@ -86,7 +86,9 @@ const line = (e, s) => { const w = wording(e, s), n = nameOf(e); return `${w ===
 // "why do we need it" -> "dead-letter queue, why do we need it"
 const withTopic = (s) => { const t = fresh(); return t && !t.e.c && pointsBack(s) ? `${t.name}, ${s}` : s; };
 // The best of some answers for a question: [{ e, s }], the best first
-const judge = async (s, list) => { const fit = await read(list.map(() => s), list.map((x) => line(x.e, s))); return (fit ? list.map((x, k) => ({ e: x.e, s: Math.max(scale(fit[k]) + (x.e.hand ? HANDY : 0), x.e.k === "q" && x.e.q.some((q) => same(s, q)) ? 0.95 : 0) })) : list).sort((a, b) => b.s - a.s); };
+// Word for word the same question comes before one that is only nearly the same
+const sameWords = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const judge = async (s, list) => { const names = namesIn(s), fit = await read(list.map(() => s), list.map((x) => line(x.e, s))); return (fit ? list.map((x, k) => ({ e: x.e, s: x.e.k === "q" && x.e.q.some((q) => same(s, q) || sameWords(q) === sameWords(s)) ? Math.max(x.e.q.some((q) => sameWords(q) === sameWords(s)) ? 0.99 : 0.95, scale(fit[k])) : scale(fit[k]) + (x.e.hand ? HANDY : 0) - lost(s, names, x.e) })) : list).sort((a, b) => b.s - a.s); };
 const level = (hit) => { const k = ready ? 0 : 1; return { ...hit, sure: hit.s >= SURE[k], maybe: hit.s >= MAYBE[k] }; };
 // The best answer of this chapter, how sure it is (s), and the second best (other). all = the sentence and other ways it may have been heard
 export const find = async (...all) => {

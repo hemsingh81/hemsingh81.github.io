@@ -454,6 +454,71 @@ The pairs are close, but the limits differ. All numbers are defaults, and AWS ca
 
 ### Which service?
 
+**A new picture in Blob Storage must start a job. Which Azure service do you use?**
+<details><summary>Answer</summary>
+
+Event Grid. Blob Storage tells it about each new file, and Event Grid calls the program that should do the work.
+
+For a small job, that's an Azure Function with the Event Grid based blob trigger. It makes the preview pictures and writes them to another container. If it wrote to the same container, each new picture would start the job again.
+
+For long work or a big peak, I put a queue between them. Event Grid writes to the queue, and the workers take one picture after the other. An event can come twice, so the result has a fixed name and is simply written again.
+
+*Also asked as: "A file is uploaded to Blob Storage and image processing must start. Which Azure service would you use?" · "When an image is uploaded to Blob Storage, automatically start image processing. Which service?"*
+
+</details>
+
+**Why shouldn't I always use Event Grid and not Service Bus?**
+<details><summary>Answer</summary>
+
+Because Event Grid brings news, and Service Bus keeps work until it's done. An order is work.
+
+Event Grid pushes at the speed of the events, so a peak hits my service at full force. In the Basic tier, it stops trying after 24 hours at most. It gives no order, and a pushed event has no lock.
+
+With Service Bus, the worker takes the next message when it's free. The message waits, and a bad one goes to the dead-letter queue. Sessions keep the order for one customer. So I take Event Grid for "a file is there", and Service Bus for "ship this order".
+
+*Also asked as: "Why shouldn't I always use Event Grid?"*
+
+</details>
+
+**When would you use Event Grid?**
+<details><summary>Answer</summary>
+
+I use Event Grid when something has happened and other programs should hear about it at once. A typical case is a new file in Blob Storage that starts a function.
+
+The events are small, and each one stands alone. Azure services such as Blob Storage send them by themselves, so nobody has to ask again and again. Event Grid filters them and pushes them to a function, a web address or a queue.
+
+I don't use it alone for heavy work. Then a Service Bus queue stands behind it, and the workers choose the speed. I also don't use it for a stream that I want to read again, because it doesn't keep delivered events.
+
+*Also asked as: "In which scenario do you use Event Grid?"*
+
+</details>
+
+**When would you use Event Hubs?**
+<details><summary>Answer</summary>
+
+I use Event Hubs for a stream: very many small events that come all the time, such as sensor values, clicks or positions. It keeps them for some days, and several applications can read them at their own speed.
+
+It's fast because the stream is split into partitions, and readers work in parallel. Each application has its own consumer group and its own bookmark. So a report can be two hours behind, and the live map doesn't notice.
+
+I don't use it for single jobs, such as an order. Event Hubs has no lock and no dead-letter queue for one event, but Service Bus has both. For devices, IoT Hub is usually the better choice.
+
+*Also asked as: "In which scenario do you use Event Hubs?"*
+
+</details>
+
+**Event Hubs or Service Bus: when would you choose each?**
+<details><summary>Answer</summary>
+
+I choose Event Hubs for a large stream that several applications read, maybe more than once. I choose Service Bus for business messages such as orders, where each one is a job that must be finished.
+
+In Service Bus, each message has its own state: locked, completed or dead-lettered. When the job is done, the message is gone. In Event Hubs, the events stay for a set time, and a reader only moves its bookmark. So I must build the place for bad events myself.
+
+One question decides: is it a measurement or a job? 1,800 rider positions a second go to Event Hubs. "This rider has stopped for 10 minutes" is a job for Service Bus.
+
+*Also asked as: "Event Hubs vs Service Bus"*
+
+</details>
+
 **Millions of log lines a minute. Where do you send them?**
 
 <details><summary>Answer</summary>
@@ -476,6 +541,8 @@ It depends on what they do with it. For jobs that must be done: a Service Bus to
 
 Service Bus. An order is a job, and I need a lock, retries at the speed of the worker, and a DLQ for each service. Event Grid stops after 24 hours at most, and it pushes, so a slow service gets even more calls. It's possible to make Event Grid safe with dead letters. But then I build a queue around something that isn't one.
 
+*Also asked as: "Why not Event Grid?" · "Why not Event Grid for orders?"*
+
 </details>
 
 **A file arrives in Blob Storage and an image must be processed. What do you use?**
@@ -492,6 +559,8 @@ Event Grid tells me about the file, so nobody has to search. If the work takes a
 
 None of them, for the whole way. Each broker can deliver twice, and my worker can crash after calling the bank. So I say "at least once, with one effect". I take Service Bus, save a key for each payment, and send the same key to the bank with each try. The unique key in the database makes the second run harmless.
 
+*Also asked as: "You design a payment system, and for the business perspective each payment is processed exactly once. Which service do you choose?" · "Which service do you use when payment requests must be processed exactly once?"*
+
 </details>
 
 **Queue or stream: what's the difference?**
@@ -499,6 +568,21 @@ None of them, for the whole way. Each broker can deliver twice, and my worker ca
 <details><summary>Answer</summary>
 
 A queue holds work. When it's done, the message goes away, and each message has its own state. A stream holds history. Events stay for a set time, and each reader has a bookmark. For "send this invoice" I use a queue. For "what did all riders do today?" I use a stream. A new reader can start at the beginning of a stream, but not of a queue.
+
+*Also asked as: "Queue vs stream?" · "What is the difference between a queue and a stream?"*
+
+</details>
+
+**Can I use Event Grid and Event Hubs together?**
+<details><summary>Answer</summary>
+
+Yes. Event Hubs Capture writes the stream as files to storage, and Event Grid reports each new file.
+
+So the import starts at once. Without Event Grid, it must look for new files again and again. The other direction works too. Event Grid can send the events of many Azure services into one event hub. There, the history stays, and an analysis tool can read it later.
+
+So each service has its own job: Event Hubs stores the stream, and Event Grid tells others that something is new. The limit: two services need more care than one. For a few events a day, Event Grid with a function is enough.
+
+*Also asked as: "Are Event Grid and Event Hubs used together?"*
 
 </details>
 
@@ -509,6 +593,8 @@ A queue holds work. When it's done, the message goes away, and each message has 
 <details><summary>Answer</summary>
 
 It's a rule on a topic. It says which events I want and where they go. For photos: only "blob created", only paths that begin with the container `photos`, to a Service Bus queue. Each subscription has its own retries and its own dead-letter setting. So a new team can add its own rule, and the sender doesn't notice.
+
+*Also asked as: "How do I say which events I want, and where Event Grid should send them?"*
 
 </details>
 
@@ -541,6 +627,8 @@ First I ask: order of what? Usually only inside one order or one rider. Then I c
 <details><summary>Answer</summary>
 
 Often I don't need to. If the work is "set the position to X", twice is the same as once. If the work adds something, for example money, I save the event ID with a unique key in the same transaction. The ID must come from the sender and stay the same in each try. A new ID for each send doesn't help.
+
+*Also asked as: "How do you handle duplicate events?"*
 
 </details>
 
@@ -580,11 +668,63 @@ Each does what the other can't. Blob Storage talks to Event Grid by itself, so I
 
 </details>
 
+**How do you combine Event Grid, Service Bus and Event Hubs in one architecture?**
+<details><summary>Answer</summary>
+
+Event Hubs takes the stream, Event Grid reports the news, and Service Bus holds the jobs. In a shop, these are the positions of the riders, the new product photos, and the paid orders.
+
+The services meet where one kind becomes another. Blob Storage tells Event Grid about a new photo, and Event Grid puts a job into a Service Bus queue. A program reads the positions from Event Hubs. If a rider has stopped for too long, it sends one job to Service Bus.
+
+The limit is the effort. Three services need three kinds of monitoring and knowledge. For a small shop, I start with Service Bus for the orders and add the others when I need them.
+
+*Also asked as: "One design with Event Grid + Service Bus + Event Hubs"*
+
+</details>
+
 **How do you design retries and dead letters?**
 
 <details><summary>Answer</summary>
 
 I sort the errors. A timeout gets some tries with longer and longer pauses. Wrong data gets none and goes aside at once, with the reason. Each service has its own place for dead letters, an owner and an alert at the first one. And a small tool sends them back slowly. In Event Hubs I must build this place myself, because a partition has no DLQ.
+
+</details>
+
+**How do you make an Event Grid architecture resilient?**
+<details><summary>Answer</summary>
+
+I put a Service Bus queue behind Event Grid, and I switch on dead-lettering to a storage container. So my service can be down for days, and the events wait for it.
+
+By itself, Event Grid tries for up to 24 hours or 30 times. After that, it drops the event if there's no dead-letter container. Some answers, such as 400, end the tries at once. So I set an alert on new dead-letter files.
+
+The handlers must accept the same event twice and in the wrong order. Once a day, a job looks for gaps, for example photos without a small version. The limit: Event Grid can't save an event that was never sent.
+
+*Also asked as: "How does Event Grid survive a failure?"*
+
+</details>
+
+**How do you guarantee that no business event is lost?**
+<details><summary>Answer</summary>
+
+I save the event in an outbox table, in the same transaction as the business data. A relay sends it to Service Bus. The consumer completes the message only after its own work is saved.
+
+This closes the two dangerous gaps: a crash before the send, and a crash during the work. A message that fails too often goes to the dead-letter queue, and an alert calls a person. I also watch the age of the oldest unsent row.
+
+A daily check finds the rest, for example paid orders without an invoice. The price is duplicates, because each step can repeat. So each consumer saves the event ID with a unique key.
+
+*Also asked as: "What do you do so that business events aren't lost?"*
+
+</details>
+
+**How do you secure Event Grid?**
+<details><summary>Answer</summary>
+
+Senders sign in with Microsoft Entra ID, and Event Grid delivers to a queue with its own managed identity, so no keys are needed. Each identity gets only the role it needs, for example Event Grid Data Sender on one topic.
+
+A web address that receives events must use HTTPS. It must prove once that it wants the events, and it should check an Entra token. A private endpoint or an IP firewall limits who can send to my topic.
+
+The limit: Event Grid can't push into a private endpoint. For a closed network, I let it deliver to a Service Bus queue, and my service fetches the events there. And the event holds only an ID, no personal data.
+
+*Also asked as: "Which security does Event Grid need?"*
 
 </details>
 

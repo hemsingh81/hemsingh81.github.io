@@ -861,7 +861,7 @@ First I write a test from the real error. Then the new version calculates withou
 
 ## The same 27 as direct questions
 
-In an interview, you often don't get the whole situation. You get one sentence. Here are 30 of them, each with an answer that you can say in half a minute. Say yours first, then open it.
+In an interview, you often don't get the whole situation. You get one sentence. Here are 31 of them, each with an answer that you can say in half a minute. Say yours first, then open it.
 
 ### Asked directly: slow queries and fresh totals
 
@@ -977,6 +977,19 @@ I group them by reason and by version of the app, and read some of each group. T
 
 </details>
 
+**How do you replay failed messages safely, with the database load under control, until the dashboard catches up?**
+<details><summary>Answer</summary>
+
+I replay in small batches with a speed limit, and the event number stops a payment from counting twice. I raise the speed only while the database stays healthy.
+
+New payments go first, and the replay gets only the power that's left. I start with 10 messages and compare the totals. Then I go up in steps. I watch the CPU, the locks and the age of the newest live message. If one of them gets worse, the replay slows down or stops.
+
+The dashboard has caught up when the dead-letter queue is empty and the totals fit the payments. Until then, the screen says that some payments are still missing. (Situations 7, 9 and 12)
+
+*Also asked as: "Replaying messages safely: how are you keeping the load on the database under control and ensuring that the dashboard catches up?"*
+
+</details>
+
 **The consumer needs 2 seconds, but the dashboard is 25 seconds behind. What do you measure, and how do you find where the time goes?**
 <details><summary>Answer</summary>
 
@@ -988,6 +1001,8 @@ I measure freshness from start to end: the time now, minus the time of the newes
 <details><summary>Answer</summary>
 
 Often a short life is enough: 5 seconds, and only one caller loads the new value. If that's too old, the writer updates Redis after the commit, with a version number. A small script in Redis accepts a value only if its version is higher. So a slow reader can't write an old total over a new one. The short life stays as a safety net. (Situation 14)
+
+*Also asked as: "How do you fix stale dashboard data, without entirely removing the caching and without increasing the load on SQL Server?"*
 
 </details>
 
@@ -1094,7 +1109,7 @@ No product can solve this for free. My first choice is one home region for each 
 
 First stabilise, then scale. I accept only what the database can do and answer the rest with 429 or 503. I retry in one layer only. The slow service gets a short timeout, a small limit of open calls and a circuit breaker. So it can't take all threads. The shop still takes orders, as "payment pending". More servers come after that. (Situation 26)
 
-*Also asked as: "How do you stop a failure from spreading across the system?"*
+*Also asked as: "How do you stop a failure from spreading across the system?" · "The API gets 2,000 requests per second and not 500, the CPU of SQL Server reaches 95%, requests are timing out, and retries increase the load. What do you do?" · "How do you stabilize and scale the system when the traffic increases?"*
 
 </details>
 

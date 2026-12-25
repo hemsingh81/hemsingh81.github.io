@@ -247,7 +247,7 @@ A managed identity belongs to the Azure resource that runs the application, for 
 
 The limit: it works for programs that run in Azure. My laptop uses my own sign-in, and a system outside needs another way, such as federation. And a program with too many rights stays dangerous, also without a key.
 
-*Also asked as: "Why is this better?" · "Why is a managed identity better than an API key?"*
+*Also asked as: "Why is this better?" · "Why is a managed identity better than an API key?" · "Why use a managed identity with Azure Functions?"*
 
 </details>
 

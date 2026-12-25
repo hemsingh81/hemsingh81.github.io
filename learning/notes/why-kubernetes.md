@@ -429,6 +429,32 @@ You send a manifest to the API server. It checks your rights and stores the wish
 
 </details>
 
+**What is the desired state in Kubernetes?**
+<details><summary>Answer</summary>
+
+The desired state is what you want to run, written down in a manifest, for example three copies of version 1.8. Kubernetes compares it with the real state again and again, and repairs each difference.
+
+The wish is stored in etcd, the database of the cluster. Controllers do the repair. If one of three pods dies, the controller sees two and creates a new one. So I don't start pods by hand. I change the manifest, and the cluster follows.
+
+The limit: Kubernetes trusts the wish, also when it's wrong. If the image has a bug, it keeps three broken copies alive.
+
+*Also asked as: "What is the desired state?"*
+
+</details>
+
+**What happens if a Kubernetes pod crashes?**
+<details><summary>Answer</summary>
+
+The kubelet, the agent on the node, starts the crashed container again in the same pod. If the whole pod or its node is gone, the Deployment creates a new pod, often on another node.
+
+While the container is down, the Service sends it no traffic, and the other copies do the work. If it crashes again and again, the kubelet waits longer before each start, by default up to five minutes. This state is called CrashLoopBackOff.
+
+The limit: a restart doesn't repair a bug or a missing setting. I read `kubectl logs --previous` to find the reason. And a pod without a Deployment isn't replaced when its node dies.
+
+*Also asked as: "What happens if a Pod crashes?"*
+
+</details>
+
 **Pod, Deployment and Service: what is the difference?**
 
 <details><summary>Answer</summary>
@@ -437,13 +463,37 @@ A pod is one running copy. It can disappear at any time and comes back with anot
 
 </details>
 
+**What is a Kubernetes Deployment?**
+<details><summary>Answer</summary>
+
+A Deployment is the Kubernetes object that keeps a wanted number of equal pods running. It also replaces them step by step when a new version comes, and it can go back to the old one.
+
+I write how many copies I want and which image they use. The Deployment creates a ReplicaSet, and this one watches the number of pods. If a pod or its node dies, a new pod starts. For a new image, a second ReplicaSet grows while the old one gets smaller.
+
+The limit: all copies are the same and have no fixed name or disk. A database cluster needs a StatefulSet.
+
+*Also asked as: "What is Kubernetes Deployment?" · "What is a Deployment in Kubernetes?" · "What is a Deployment?"*
+
+</details>
+
+**What is a Kubernetes Service, and why do you need it?**
+<details><summary>Answer</summary>
+
+A Kubernetes Service is a fixed name and address in front of a group of pods. You need it because pods come and go, and each new pod gets another IP address.
+
+The Service finds its pods by their labels. It spreads the calls over the pods that are ready, and other pods just call a name such as `http://stock`. The type ClusterIP works only inside the cluster. The type LoadBalancer gives an address for calls from outside.
+
+The limit: a Service works with addresses and ports, and knows nothing about web paths. To choose by host or path, I put an Ingress or the Gateway API in front.
+
+*Also asked as: "What is a Kubernetes Service?" · "What is Kubernetes Service?" · "Why do we need a Kubernetes Service?"*
+
+</details>
+
 **Deployment, StatefulSet or DaemonSet?**
 
 <details><summary>Answer</summary>
 
 Deployment for copies that are all the same, such as an API. StatefulSet if each copy needs a fixed name, a fixed order and its own disk, such as a search or database cluster. DaemonSet for one pod on each node, such as a log agent. When a new node joins, it gets this pod automatically.
-
-*Also asked as: "What is a Deployment in Kubernetes?" · "What is a Deployment?"*
 
 </details>
 
@@ -471,6 +521,69 @@ ConfigMap holds normal settings, so one image runs in all environments. Secret h
 
 </details>
 
+**Where do you keep application configuration in Kubernetes?**
+<details><summary>Answer</summary>
+
+Normal settings go into a ConfigMap outside the image, and passwords stay in a vault such as Key Vault or Secrets Manager. So the same image runs in test and in production, and only the settings differ.
+
+The pod gets the values as environment variables or as a mounted file. When many services share settings, Azure App Configuration keeps them in one central place. The manifests live in Git, so each change has a review and a history.
+
+The limit: environment variables are read only at the start. If a ConfigMap changes, I restart the Deployment, or the app reads the mounted file again.
+
+*Also asked as: "Where would you keep application configuration?"*
+
+</details>
+
+**What is a Kubernetes namespace, and why use one?**
+<details><summary>Answer</summary>
+
+A namespace is a named area inside a Kubernetes cluster that groups the objects of one team or one app. I use it to give each team its own rights, limits and network rules in a shared cluster.
+
+Names must be unique only inside a namespace, so two teams can both have a service called `api`. Roles say who may change what in it. A quota limits its CPU and memory, so one team can't take everything.
+
+The limit: a namespace isn't a strong wall. Pods of different namespaces can share a node, and they can talk to each other until a network policy forbids it. So production gets its own cluster.
+
+*Also asked as: "What is Kubernetes Namespace?" · "Why use namespaces?"*
+
+</details>
+
+**What is a node pool in AKS?**
+<details><summary>Answer</summary>
+
+A node pool is a group of virtual machines of the same kind in an AKS cluster. Each pool scales alone, so one cluster can have different machines for different work.
+
+A system pool runs the parts that the cluster itself needs, such as its DNS. User pools run my apps. I add a pool for a special need, for example GPU machines, Windows or cheap Spot nodes. Taints and labels decide which pods go there. On EKS, it's called a node group.
+
+The limit: every pool needs its own spare room and upgrades. So I start with one system pool and one user pool, not with ten.
+
+</details>
+
+**What is Kubernetes, and why do we need it?**
+<details><summary>Answer</summary>
+
+Kubernetes runs containers on many machines. I tell it what I want, for example three copies of the order API, and it keeps it that way.
+
+With two containers on one server, nobody needs it. With fifty on ten servers, somebody must place them, restart the dead ones and find room for new ones. Kubernetes does that all day. It also gives services a fixed name, changes versions step by step and adds copies when the load grows.
+
+The price is a system that a team must learn and look after. So for a few services I take Container Apps or App Service.
+
+*Also asked as: "What is Kubernetes and why do we need it?" · "Why do we need Kubernetes?" · "Why use Kubernetes and not simply run Docker containers?"*
+
+</details>
+
+**Why would you choose AKS and not App Service?**
+<details><summary>Answer</summary>
+
+I choose AKS when many containers must run, scale and work together, and when we need the control of Kubernetes itself. App Service is made for single web apps, and it hides everything below them.
+
+AKS gives me things that App Service doesn't have: operators, an agent on each node, different node types and network rules between services. It also places the containers on the machines by itself.
+
+The price is work. Somebody must plan versions, nodes and add-ons. For one website or API, I'd stay with App Service. And before I take AKS, I ask if Container Apps is already enough.
+
+*Also asked as: "AKS instead of Azure App Service: why choose it?"*
+
+</details>
+
 ### Traffic and network
 
 **How does traffic from the internet reach a pod?**
@@ -487,6 +600,47 @@ DNS, then Front Door or CloudFront with WAF. Then a load balancer on layer 7, fo
 
 A Service connects to a group of pods, mostly inside the cluster. An Ingress brings HTTP from outside and chooses by host and path. The Gateway API is the newer standard. It can split traffic by weight and separates the work of platform team and app team. The Ingress API gets no new features. The Ingress NGINX project ended in March 2026, and support in the AKS add-on ran until November 2026.
 
+*Also asked as: "What is the difference between a Kubernetes Service and an Ingress?" · "What is the difference between Service and Ingress?"*
+
+</details>
+
+**Blue-green or canary deployment in AKS?**
+<details><summary>Answer</summary>
+
+Blue-green has two complete versions, and all users change at one moment. Canary gives the new version a small part of the traffic first, for example 5%, and then more.
+
+In AKS, blue-green can be two Deployments behind one Service. I test the green one, then change the label in the Service. The way back is the same change again. For canary, a gateway or a service mesh splits the traffic by weight, and a tool such as Argo Rollouts can raise it step by step.
+
+I take blue-green for a fast and simple switch. I take canary when an error is expensive and there's enough traffic to compare. The price of blue-green is double the pods for a while. In both, the database must work with the old and the new version.
+
+*Also asked as: "Blue-Green vs Canary deployment in AKS?" · "What is the difference between blue-green and canary deployment in Kubernetes?"*
+
+</details>
+
+**What is Kubernetes Ingress?**
+<details><summary>Answer</summary>
+
+Kubernetes Ingress is a set of rules that brings HTTP traffic from outside to the right Service in the cluster. It chooses by host name and path, for example `/api/orders` to the order service.
+
+The rules alone do nothing. An ingress controller must run in the cluster, read them and do the work, for example the AWS Load Balancer Controller. One entry then serves many services, and the TLS certificates sit in one place.
+
+The limit: Ingress is only for HTTP and HTTPS, and it gets no new features. For new clusters, I take the Gateway API. It can also split traffic by weight.
+
+*Also asked as: "What is Ingress?"*
+
+</details>
+
+**How does Kubernetes decide if a pod can receive traffic?**
+<details><summary>Answer</summary>
+
+The readiness probe decides: a pod receives traffic from a Service only when this probe passes. If it fails, Kubernetes takes the pod out of the Service, but doesn't restart it.
+
+So a new pod gets no customers before it's really ready. When the probe passes again, the calls come back by themselves. The liveness probe has another job: it restarts a frozen container. I see the state in `kubectl get pods`, in the column READY.
+
+The limit: without a readiness probe, a pod counts as ready as soon as its containers run. Then customers can reach an app that hasn't finished its start.
+
+*Also asked as: "Can this Pod receive traffic?" · "Does readiness mean that the pod may receive traffic?"*
+
 </details>
 
 **How do microservices in AKS talk to each other inside the cluster?**
@@ -494,6 +648,8 @@ A Service connects to a group of pods, mostly inside the cluster. An Ingress bri
 <details><summary>Answer</summary>
 
 By the DNS name of a Service, for example `http://stock.orders`. Never by a pod address, because it changes. If the caller doesn't need the answer now, use Service Bus or SQS instead. Each direct call needs a timeout, a small number of retries and a circuit breaker. gRPC keeps connections open, so a normal Service doesn't spread its calls evenly.
+
+*Also asked as: "How does Kubernetes enable reliable communication when pod IP addresses are changing?" · "Reliable communication between frontend and backend pods in Kubernetes, despite changing pod IPs: how?"*
 
 </details>
 
@@ -520,6 +676,32 @@ Through the VNet of the cluster, a VPN Gateway or ExpressRoute, and private DNS.
 <details><summary>Answer</summary>
 
 The API server has only a private address. Attackers on the internet can't even try to sign in. But your pipeline can't either. So you need a build agent in the network, or another allowed way. Note: a private cluster says nothing about your app. The app can still have a public address.
+
+*Also asked as: "What is an AKS private cluster?"*
+
+</details>
+
+**How do you design the network for AKS?**
+<details><summary>Answer</summary>
+
+I start with Azure CNI Overlay, a private API server, one way in and one controlled way out. Inside the cluster, network policies first close everything and then open only the needed ways.
+
+Overlay gives pods their own address space, so the cluster uses few addresses of the VNet. I still plan the node subnet for the biggest size and for upgrades. Traffic comes in through Front Door with WAF and then a gateway. It goes out through a NAT gateway or a firewall with a known address. Databases and the registry get private endpoints.
+
+What decides first: must other systems call pods directly by IP? Then I need Azure CNI Pod Subnet and many more addresses.
+
+*Also asked as: "How would you design AKS networking?"*
+
+</details>
+
+**What is the AWS VPC CNI plugin?**
+<details><summary>Answer</summary>
+
+The AWS VPC CNI is the network plugin of EKS that gives each pod a real IP address from your VPC. It attaches network interfaces to the nodes and hands their addresses to the pods.
+
+So a pod can talk to other systems in the VPC, such as a database, like any normal server. There's no extra network layer between them. The plugin runs on each EC2 node. With EKS Auto Mode, you don't install it yourself.
+
+The limit is the number of addresses. 500 pods take 500 addresses, and each machine type carries only a certain number. So I plan large subnets, or give the nodes whole blocks of addresses.
 
 </details>
 
@@ -559,11 +741,61 @@ HPA changes the number of pods. VPA suggests or sets better requests for a pod. 
 
 </details>
 
+**How does AKS handle autoscaling?**
+<details><summary>Answer</summary>
+
+AKS scales on two levels: pods and nodes. The HPA or KEDA changes the number of pods, and the cluster autoscaler or node auto-provisioning changes the number of nodes.
+
+The HPA follows CPU, memory or another metric. KEDA follows events, such as the length of a queue, and can go down to zero. If new pods find no room, they wait as Pending, and that brings a new node. Node auto-provisioning uses Karpenter and also chooses the machine size.
+
+The limit: new nodes need minutes, so a sudden peak needs spare room. And without CPU requests in the pod, scaling by CPU percent doesn't work.
+
+</details>
+
+**What happens when the cluster has no capacity for new pods?**
+<details><summary>Answer</summary>
+
+The new pods stay in the state Pending, and the running pods go on working. A node autoscaler, such as the cluster autoscaler or Karpenter, sees them and adds a node where they fit.
+
+The scheduler counts the requests of the pods, not the real CPU use. So a cluster can count as full while its machines have little to do. Without a node autoscaler, the pods wait until somebody adds nodes or other pods leave.
+
+The limit: a new machine needs minutes, and a quota or a full subnet can stop it. For a planned peak, I raise the minimum before. Important pods get a higher priority, so less important ones leave first.
+
+*Also asked as: "No capacity for new Pods: what happens?"*
+
+</details>
+
+**A workload suddenly grows from 20 to 500 pods. How do you handle it?**
+<details><summary>Answer</summary>
+
+Two scalers must work together: HPA or KEDA adds the pods, and the cluster autoscaler or Karpenter adds the nodes. New nodes need minutes, so I keep spare room and raise the minimum before a planned peak.
+
+Then I check what can stop the growth. The cloud account needs enough quota for machines, and the subnet needs enough addresses, above all on EKS. Small images make the start quicker. With half a CPU for each pod, 500 pods need about 36 nodes with 8 CPUs.
+
+The limit is usually behind the pods. 500 pods with 20 connections each are 10,000 connections for the database. So I set a maximum and put slow work in a queue.
+
+*Also asked as: "How to handle a workload that scales suddenly to 500 Pods from 20?"*
+
+</details>
+
 **What if you set no requests, or limits that are too low?**
 
 <details><summary>Answer</summary>
 
 Without requests, the scheduler thinks the pod needs nothing. It puts too many on one node, and they hurt each other. If memory goes above its limit, the container is killed. If CPU goes above its limit, it's slowed down, and requests get slow without an error. I always set requests and a memory limit. A CPU limit only with a good reason.
+
+</details>
+
+**How do you configure CPU and memory requests and limits in Kubernetes?**
+<details><summary>Answer</summary>
+
+I set them for each container in the manifest, under `resources`. The request is what the pod reserves, and the limit is the most that the container may use.
+
+For example, an API gets a request of `500m` CPU, which is half a core, and `512Mi` of memory. The scheduler uses the requests to find a node. Above the memory limit, the container is killed. Above the CPU limit, it only gets slower.
+
+The values come from real measurements, not from a guess. I always set both requests and a memory limit. A CPU limit can slow an app while the machine is idle, so I set it only with a good reason.
+
+*Also asked as: "How do you set CPU/Memory requests and limits?"*
 
 </details>
 
@@ -583,6 +815,34 @@ Not in the web request. The API writes a message, answers 202 and gives a status
 
 Nodes in three zones, and at least three copies of each important service. Topology spread rules put the copies on different zones and nodes. Readiness probes and a disruption budget protect releases and upgrades. The database and the registry must cover zones too. Then test: drain all nodes of one zone at midday and watch the error rate.
 
+*Also asked as: "Highly available Kubernetes application on AWS: how would you design it?"*
+
+</details>
+
+**What happens if an AKS node goes down?**
+<details><summary>Answer</summary>
+
+The pods on this node are lost, and the copies on other nodes must do the work. Kubernetes marks the node as not ready after about 50 seconds, and replaces its pods after about five more minutes.
+
+As soon as the node counts as not ready, the Service sends no more calls to its pods. AKS also tries to repair a sick node by itself. On EKS, a managed node group replaces a lost EC2 machine with a new one. So the danger is an app with only one copy, or with all copies on one node.
+
+I prevent that with at least three copies and spread rules over nodes and zones. The other nodes need spare room, or the new pods stay Pending.
+
+*Also asked as: "An EC2 node that runs Kubernetes pods fails. What happens?" · "If an EC2 node running Kubernetes Pods fails, what happens?"*
+
+</details>
+
+**One microservice takes down the others. How do you prevent this?**
+<details><summary>Answer</summary>
+
+Each call gets a short timeout and a circuit breaker, so a sick service can't block its callers. Each service also gets its own CPU and memory limits, so it can't take the resources of the others.
+
+The usual cause is waiting. Callers wait for the slow service until all their connections are used, and then they fail too. A small, separate pool of connections for each target stops this. That's the bulkhead pattern. Work that needs no answer at once goes through a queue.
+
+The limit: retries can make it worse, so I allow only a few with growing waits. A shared database is another weak point, so each service has its own.
+
+*Also asked as: "How to prevent one microservice from taking down other microservices?"*
+
 </details>
 
 **And if the whole region fails?**
@@ -590,6 +850,8 @@ Nodes in three zones, and at least three copies of each important service. Topol
 <details><summary>Answer</summary>
 
 A cluster lives in one region. So I build a second cluster from the same code, with GitOps or a pipeline. Images are copied to the second region. Front Door or Route 53 moves the users. The cluster is the easy part. The data decides how much we lose. See [Staying up](#why-recovery).
+
+*Also asked as: "How would you design AKS for disaster recovery?"*
 
 </details>
 
@@ -601,11 +863,85 @@ Read the notes and check for removed APIs. Upgrade test first. Then the control 
 
 </details>
 
+**How does a rolling update work in Kubernetes?**
+<details><summary>Answer</summary>
+
+Kubernetes starts a few pods of the new version, waits until they're ready, and then removes a few old ones. It repeats this until all pods run the new version, so customers see no break.
+
+Two settings give the speed. `maxSurge` says how many extra pods may start, and `maxUnavailable` says how many may be missing. Both are 25% by default. For an API, I set `maxUnavailable` to 0. The readiness probe is the signal for the next step.
+
+The limit: for some minutes, both versions serve customers. So the API and the database must fit both.
+
+</details>
+
+**How do you deploy .NET microservices to EKS without downtime?**
+<details><summary>Answer</summary>
+
+I use a rolling update: new pods start first, and old ones stop only when the new ones are ready. The readiness probe must check the app well, and the .NET app must finish its open requests before it ends.
+
+On EKS, two details decide. Pod readiness gates let Kubernetes wait until the load balancer also sees the new pod as healthy. A short wait before the stop gives everybody time to send no new requests to the old pod. For risky changes, I add a canary with a small share of the traffic.
+
+The limit is the database. Each change must work with the old and the new version.
+
+*Also asked as: "Zero downtime for .NET microservices on EKS: how would you deploy?"*
+
+</details>
+
+**What happens if the new Kubernetes deployment is broken?**
+<details><summary>Answer</summary>
+
+With a readiness probe, the rolling update stops. The new pods never become ready, so the old pods keep serving the customers, and `kubectl rollout undo` brings the previous version back.
+
+Kubernetes doesn't go back by itself. After ten minutes without progress, it only marks the rollout as failed. So my pipeline waits for `kubectl rollout status` and starts the way back when it fails.
+
+The limit: the probe sees only a version that doesn't start or answer. A wrong price looks healthy. For such bugs, I use a canary and compare the numbers of both versions.
+
+*Also asked as: "What happens if the new deployment is broken?"*
+
+</details>
+
+**How do you roll back a Kubernetes deployment after a critical bug?**
+<details><summary>Answer</summary>
+
+I run `kubectl rollout undo` for the Deployment, and Kubernetes brings back the previous version with a rolling update. Then I check `kubectl rollout status`, the error rate and one real customer action.
+
+If I need an older version, `kubectl rollout history` shows the list, and I name the number. By default, Kubernetes keeps ten old ones. If a tool copies the state from Git, I take the change back in Git. Otherwise the tool brings the bug back.
+
+The limit is data. The rollback changes only the pods, not the database. If the new version changed a table, the old code must still understand it.
+
+*Also asked as: "Critical bug in your new release: how would you roll back the deployment?"*
+
+</details>
+
 **How do you secure a cluster?**
 
 <details><summary>Answer</summary>
 
 Who may enter: Entra ID or IAM plus Kubernetes RBAC, and a private API server. What may run: signed images from our registry, not as root. What may talk: network policies. How pods sign in: workload identity, no keys. Secrets come from Key Vault or Secrets Manager. Then patched nodes, and Defender for Containers or GuardDuty for alarms. More in [cluster security](#k8s-security).
+
+</details>
+
+**How do you secure a Kubernetes application on AWS?**
+<details><summary>Answer</summary>
+
+On EKS, each pod gets its own IAM role through EKS Pod Identity, so no keys are in the cluster. Nodes sit in private subnets, network policies limit the traffic, and only the load balancer with WAF is public.
+
+People sign in with IAM and get small Kubernetes roles. The API server is private or open only for known addresses. Passwords stay in Secrets Manager. Images come from ECR, are scanned at the push and don't run as root. GuardDuty watches for strange behaviour.
+
+The limit: AWS looks after the control plane. With normal node groups, I start the updates of nodes and versions myself, and an old version loses its standard support.
+
+</details>
+
+**How does a pod in AKS access Azure resources securely?**
+<details><summary>Answer</summary>
+
+The pod signs in with Microsoft Entra Workload ID, so no password or key is stored in the cluster. The identity gets only the roles it needs, and private endpoints keep the traffic off the internet.
+
+It works like this. The pod uses a Kubernetes service account that is linked to a managed identity. Entra ID trusts the token of this account and gives back a token for Azure. In .NET, `DefaultAzureCredential` does this for me. Each app gets its own identity, not one for the whole cluster.
+
+The limit: some old systems accept only passwords. Those go to Key Vault, and the pod reads them with the same identity.
+
+*Also asked as: "How do you access Azure resources securely from AKS?"*
 
 </details>
 
@@ -617,6 +953,17 @@ Never in the image. Everybody who can pull it can read all layers. The pod gets 
 
 </details>
 
+**How do you manage Secrets securely in Kubernetes?**
+<details><summary>Answer</summary>
+
+The real secrets stay in a vault, such as Key Vault or AWS Secrets Manager, and the pod reads them with its workload identity. A Kubernetes Secret alone is only encoded, so everybody with read rights sees the value.
+
+The app asks the vault directly, or a driver mounts the secret as a file. If Secrets stay in the cluster, I give read rights to few people and apps. I also encrypt them with a key of my own, and I never put them in Git or in an image.
+
+What decides is the day when a password changes. With a vault, I change it in one place. But the app must read the new value, or the pod needs a restart.
+
+</details>
+
 **A pod restarts again and again. Which kubectl commands do you use?**
 
 <details><summary>Answer</summary>
@@ -625,11 +972,63 @@ First `kubectl get pods` for the state and the number of restarts. Then `kubectl
 
 </details>
 
+**A pod is stuck in Pending. What do you check?**
+<details><summary>Answer</summary>
+
+I run `kubectl describe pod` and read the events, because the scheduler writes there why no node fits. Usually, no node has enough free CPU or memory for the requests of the pod.
+
+Then I check the other reasons in order. A taint keeps the pod away, or a node selector asks for a label that no node has. A volume waits for its disk, or the disk is in another zone. The node autoscaler is at its maximum, or the subnet has no free addresses for new nodes.
+
+The repair follows the reason: lower requests that are too high, add nodes or correct the label. The app's logs don't help here, because the container hasn't started yet.
+
+*Also asked as: "Pending state: what would you check when a pod is stuck?"*
+
+</details>
+
+**How do you troubleshoot a pod in Pending or CrashLoopBackOff?**
+<details><summary>Answer</summary>
+
+I start with `kubectl describe pod`, because its events name the reason. Pending means that no node can take the pod, and CrashLoopBackOff means that the container starts and dies again and again.
+
+For Pending, I check requests, taints, labels and volumes, and if the cluster may add nodes. For CrashLoopBackOff, I read `kubectl logs --previous` and the exit code. Code 137 often means too little memory. Other usual causes are a missing setting, a wrong secret or a liveness probe that asks too early.
+
+If it began with a release, I roll back first and search later. One question decides the way: did the container ever start?
+
+*Also asked as: "Pod stuck in CrashLoopBackOff or Pending: how would you troubleshoot it?"*
+
+</details>
+
+**What is kubectl, and which commands help with troubleshooting?**
+<details><summary>Answer</summary>
+
+`kubectl` is the command line tool that talks to the API server of a Kubernetes cluster. For troubleshooting, I use `get` for the state, `describe` for the events and `logs` for the messages of the app.
+
+I go from wide to narrow. `kubectl get pods` shows which pod isn't ready. `kubectl describe pod` shows why, for example a failed probe. `kubectl logs --previous` shows the last messages of a crashed container. With `kubectl exec`, I look around inside a running one.
+
+The limit: a repair by hand is lost with the next release. So I change the manifest in Git, not the pod.
+
+*Also asked as: "How do you use kubectl for troubleshooting?"*
+
+</details>
+
 **Is my Kubernetes healthy? What do you monitor?**
 
 <details><summary>Answer</summary>
 
 Four levels. The user: error rate and slow requests. The pods: restarts, ready copies against wanted copies, memory near the limit. The nodes: free requests, disk, nodes that aren't ready. The cluster: `Pending` pods, HPA at its maximum, days until the version loses support. On Azure, managed Prometheus and Container insights collect this.
+
+</details>
+
+**How do you monitor AKS?**
+<details><summary>Answer</summary>
+
+I collect metrics with managed Prometheus from Azure Monitor and logs with Container insights, and I show them in Grafana. The first alerts are on what users feel: error rate and slow answers.
+
+Below that, I watch pods that restart or stay Pending, nodes that aren't ready, and memory near its limit. Application Insights follows one request through all services. The logs of the control plane are a separate switch, the diagnostic settings of the cluster.
+
+The limit is cost, because logs grow quickly. So I keep errors and important events, and drop noisy lines. On AKS Automatic, metrics and container logs are on by default.
+
+*Also asked as: "How would you monitor AKS?"*
 
 </details>
 

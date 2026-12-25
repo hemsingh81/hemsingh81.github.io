@@ -190,6 +190,8 @@ const quiet = () => {
 };
 const next = () => {
   if (items[i] && items[i].ask) { pause(); note = "Your turn: choose A, B or C"; draw(); return movie.ask(); }     // a film waits for your answer
+  // "Keep me awake" (awake.js): a short question between two sentences, then the lesson goes on
+  const c = items[i] && items[i].chk; if (c && i + 1 < items.length && !solo && !movie && !after && shared.due(c)) { i++; pause(); return shared.ask(c, items[i].el); }
   if (i + 1 < items.length) return go(i + 1);
   if (after) { const f = after.end; home(!!f); if (f) f(); return; }
   const m = movie; stop(); note = m ? "The end" : items[i] && items[i].demo ? (items.length > 1 ? "Those were the voices" : "That was the voice") : solo ? (items[i] && items[i].part ? "That was the recap." : "That was the explanation.") : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter.";
@@ -245,7 +247,7 @@ const go = (k) => {
     };
     synth.speak(utter);
   };
-  light(it); draw();
+  light(it); draw(); if (it.snd && !solo) shared.sound(it.snd);
   // A device voice loses its first word when it starts right after being cut off
   const ms = Math.max(wake(), mode === "device" && performance.now() - cutAt < 200 ? 200 : 0) + (it.wait || 0) * 1000 / cfg.speed;
   if (!ms) return begin();
@@ -286,7 +288,7 @@ export let solo = false, startEx = null, movie = null, startFilm = null, fresh =
 const load = (p) => {
   if (movie) { const m = movie; movie = null; m.closed(); }
   cut(); quiet(); forget(); shade(null); shared.moved = null; pane = p; solo = fresh = false; after = null; state = "stop"; i = 0;
-  items = build(p).filter((x) => (x.kw ? cfg.key !== false : x.st || (cfg.ex !== false ? !x.plain : !x.ex))); regroup();
+  items = build(p).filter((x) => (x.kw ? cfg.key !== false : x.st || (cfg.ex !== false ? !x.plain : !x.ex))); if (shared.mark) shared.mark(items); regroup();
 };
 // Explanations were switched on or off (or have just arrived): keep the place
 const sync = () => {
@@ -299,6 +301,7 @@ const sync = () => {
   if (i < 0) i = Math.max(0, items.findIndex((x) => x.el === cur.el || cur.el.compareDocumentPosition(x.el) & 4));
   if (was === "play") go(i); else { state = "pause"; draw(); }
 };
+shared.sync = () => sync();
 // The player is there from the start, with the length of the chapter; one press starts it
 const held = {
   get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -446,7 +449,7 @@ box.innerHTML = `
     <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button>
     <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button></div></div>
     <div class="pl-grp g-voice" role="group" aria-label="Speed and voice"><div class="pl-opts"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><select data-s="voice" aria-label="Voice"></select></div></div>
-    <div class="pl-grp g-learn" role="group" aria-label="Who helps you"><div class="pl-opts"><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="key" aria-label="Explain the keywords">🔑<span> Keywords</span></button><button type="button" data-p="talk" aria-label="A student asks questions">🙋<span> Student</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices: who speaks, and the tone">🎭<span> Voices</span></button></div></div></div>`;
+    <div class="pl-grp g-learn" role="group" aria-label="Who helps you"><div class="pl-opts"><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="key" aria-label="Explain the keywords">🔑<span> Keywords</span></button><button type="button" data-p="talk" aria-label="A student asks questions">🙋<span> Student</span></button><button type="button" data-p="awake" aria-label="Keep me awake" hidden>⏰<span> Keep me awake</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices: who speaks, and the tone">🎭<span> Voices</span></button></div></div></div>`;
 document.body.append(box);
 const panel = document.createElement("div");
 panel.className = "pl-cast"; panel.id = "pl-cast"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Voices and tone");
@@ -455,6 +458,7 @@ panel.innerHTML = `<p><b>Voices and tone</b><button type="button" data-c="close"
   <label class="on"><input type="checkbox" data-c="people"> People in the stories have their own voices</label>
   <label class="on"><input type="checkbox" data-c="tone"> The tone changes with the topic</label>
   <label class="on"><input type="checkbox" data-c="live"> Livelier and a little faster, to keep you awake</label>
+  <label class="on"><input type="checkbox" data-c="sounds"> Small sounds, when “Keep me awake” is on</label>
   <button type="button" data-c="try" class="try">▶ Hear all voices and tones</button>`;
 document.body.append(panel);
 const gauge = document.createElement("div");
@@ -503,6 +507,7 @@ const draw = () => {
   const key = $('[data-p="key"]'), stud = $('[data-p="talk"]'), known = !!(pr && pr.words), chats = !!(pr && pr.why);
   key.disabled = !known || !!movie; key.setAttribute("aria-pressed", known && cfg.key !== false); key.title = known ? "Keywords: explains names like Azure Front Door, where they come up first" : "This page has no keywords yet";
   stud.disabled = !chats || !!movie; stud.setAttribute("aria-pressed", chats && cfg.talk !== false); stud.title = chats ? "Student: asks questions while we learn" : "The student is not on this page";
+  const aw = $('[data-p="awake"]'); aw.hidden = !shared.awakeHere || !shared.awakeHere() || !!movie; aw.setAttribute("aria-pressed", !!cfg.awake); aw.title = `Keep me awake: a short question every 2 to 3 minutes, and small sounds. Now ${cfg.awake ? "on" : "off"}`;
   ex.title = some ? "Explain: each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
   $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
   ["stop", "back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
@@ -528,7 +533,7 @@ const fillVoices = () => {
   const at = (c) => panel.querySelector(`[data-c="${c}"]`);
   fill(at("read"), all, cfg.voice); fill(at("teach"), auto("teach", teachN) + opt(["same", "Same as the page"]) + all, cfg.teach || "");
   fill(at("keyVoice"), auto("keyVoice", keyN) + opt(["same", "Same as Explain"]) + all, cfg.keyVoice || ""); fill(at("student"), young + all, studentN());
-  panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false; panel.querySelector('[data-c="live"]').checked = cfg.live !== false;
+  panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false; panel.querySelector('[data-c="live"]').checked = cfg.live !== false; panel.querySelector('[data-c="sounds"]').checked = cfg.sounds !== false;
 };
 // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
 const place = (x, y) => {
@@ -643,6 +648,7 @@ box.addEventListener("click", (e) => {
   else if (p === "left") { cfg.total = !cfg.total; save(); times(); }
   else if (p === "close") { cfg.shut = true; save(); close(); }
   else if (p === "ex") { cfg.ex = cfg.ex === false; save(); sync(); }
+  else if (p === "awake") shared.toggleAwake();
   else if (p === "key" || p === "talk") { cfg[p] = cfg[p] === false; save(); sync(); }
   else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); }
   else if (p === "speed") showSpeed(gauge.hidden);

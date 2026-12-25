@@ -488,6 +488,70 @@ First, where the time goes: DNS, connection, first byte or download. Then where 
 
 </details>
 
+**Which AWS service provides DNS?**
+<details><summary>Answer</summary>
+
+Amazon Route 53; on Azure it's Azure DNS. It turns a name into an address, and its health checks can send users to a healthy Region. Remember: it only answers "where is it?", the request itself never passes through it.
+
+</details>
+
+**Which AWS service provides a CDN?**
+<details><summary>Answer</summary>
+
+Amazon CloudFront; on Azure it's Front Door. It keeps copies of pictures, scripts and pages near the users, so far users don't wait. Remember: personal pages shouldn't go into a shared cache.
+
+</details>
+
+**Which AWS service provides a WAF?**
+<details><summary>Answer</summary>
+
+AWS WAF; on Azure it's Azure WAF. It checks web requests against rules, for example for SQL injection or too many calls. Remember: you attach it to CloudFront, an Application Load Balancer or an API Gateway REST API.
+
+</details>
+
+**Which AWS service provides load balancing?**
+<details><summary>Answer</summary>
+
+Elastic Load Balancing; on Azure it's Application Gateway and Azure Load Balancer. Take the Application Load Balancer for HTTP, because it routes by path or host. Take the Network Load Balancer for TCP, UDP or a fixed IP address.
+
+</details>
+
+**Which AWS service provides API management?**
+<details><summary>Answer</summary>
+
+Amazon API Gateway; on Azure it's API Management. It checks logins, limits calls and gives each customer a usage plan with an API key. Remember: usage plans and keys belong to REST APIs, and HTTP APIs don't have them.
+
+</details>
+
+**Which AWS service provides private networking?**
+<details><summary>Answer</summary>
+
+Amazon VPC, your own private network; on Azure it's a virtual network. Apps and databases sit in private subnets without a route to the internet gateway. Remember: VPC endpoints and PrivateLink reach AWS services without the internet.
+
+</details>
+
+**Why use an Application Load Balancer on AWS?**
+<details><summary>Answer</summary>
+
+I use it to spread HTTP requests over many servers or containers and to send traffic only to healthy ones. It works on layer 7, so it can also choose the target by path or host name.
+
+For example, `/api` goes to the API containers, and `/images` goes to another group. The targets can be EC2 servers, IP addresses or a Lambda function. It runs in several Availability Zones, so the address still works when one zone fails. It also ends the HTTPS connection, so the certificate lives in one place.
+
+The limit: it's for HTTP and gRPC only. For plain TCP, UDP or a fixed IP address, I take a Network Load Balancer. On Azure, the twin is Application Gateway.
+
+</details>
+
+**How does a service communicate with other services on AWS?**
+<details><summary>Answer</summary>
+
+If the caller needs the answer now, it makes a direct call over HTTPS or gRPC. If the work can wait, it sends a message through SQS, SNS or EventBridge.
+
+A direct call is simple, but both services must be up at the same time. So I set a short timeout, retry only safe calls and stop calling a sick service. A message makes the two sides independent. If the receiver is down, the message waits in its queue.
+
+What decides is one question: must the user wait for this result? A price check is a direct call. An invoice or an email is a message. The price of messages: they can arrive twice, so the receiver must handle a repeat safely.
+
+</details>
+
 **How do you secure CloudFront?**
 
 <details><summary>Answer</summary>
@@ -514,11 +578,70 @@ No single part may live in only one zone. The ALB uses three zones, and tasks ru
 
 </details>
 
+**What happens if an AWS Availability Zone goes down?**
+<details><summary>Answer</summary>
+
+The load balancer stops sending requests to the failed zone, and the healthy zones take the traffic. A Multi-AZ database switches to its standby in another zone, usually within one or two minutes.
+
+This works only if I prepared it. The tasks already run in at least two zones, better three, and they keep no user data in memory. Then Auto Scaling starts new tasks in the zones that are left. S3 and SQS cover several zones by themselves.
+
+The limit is spare capacity. If three zones run at 90%, the other two can't carry the load of the third. So I plan enough reserve, and I switch one zone off in a test.
+
+*Also asked as: "What happens when an entire Availability Zone goes down?" · "What if one Availability Zone goes down?" · "What happens if an Availability Zone fails?"*
+
+</details>
+
+**What if an entire AWS Region goes down?**
+<details><summary>Answer</summary>
+
+Only a second Region helps, with a copy of the app and the data. Route 53 health checks see the failure, and DNS sends the users to the second Region.
+
+The data is the hard part. S3 can copy files to another Region, Aurora has a global database, and DynamoDB has global tables. These copies are normally a little behind, so the last changes can be lost. Then I promote the second database.
+
+Two numbers decide how much I build. RTO says how fast we must be back, and RPO says how much data we may lose. If hours are fine, backups in a second Region are enough. If minutes are needed, a small copy always runs there.
+
+*Also asked as: "What if the entire region goes down on AWS?"*
+
+</details>
+
+**In a system design, what happens when something fails?**
+<details><summary>Answer</summary>
+
+Each part has a second copy, and health checks take the sick one out. Calls have a timeout, and work that can wait stays in a queue until the receiver is back.
+
+I go through the design box by box and ask what the user sees if this box is gone. A server: the load balancer uses the others. A zone: the other zones take over, and the database fails over. A slow partner: a timeout, a few retries with growing pauses, then a circuit breaker. A bad message: it goes to a dead-letter queue.
+
+Copies don't help against a wrong delete, because the delete is copied too. For that, I need backups and a restore that somebody has tested.
+
+*Also asked as: "Step 6: what happens when something fails?" · "What happens when something fails?"*
+
+</details>
+
 **How does AWS Auto Scaling work?**
 
 <details><summary>Answer</summary>
 
 You set a minimum, a maximum and a target, for example 50% CPU or 1,000 requests per target. CloudWatch measures. If the value is above the target, Auto Scaling adds servers or tasks. If it's below, it removes some, more slowly. It also replaces sick servers. It needs minutes, so a sudden sale needs a planned minimum. For workers, scale on the queue length, not on CPU.
+
+</details>
+
+**Which AWS service automatically scales EC2?**
+<details><summary>Answer</summary>
+
+Amazon EC2 Auto Scaling; on Azure it's Virtual Machine Scale Sets. An Auto Scaling group has a minimum, a maximum and a target, such as 50% CPU. Remember: a new server needs minutes, so scale before a known peak.
+
+</details>
+
+**How do you design a highly scalable application on AWS?**
+<details><summary>Answer</summary>
+
+I keep the app stateless, so Auto Scaling can add copies behind a load balancer. Then I take work away from the database with a cache, a queue and read replicas.
+
+The steps follow the request. CloudFront answers pictures and scripts near the user. An Application Load Balancer spreads the rest over ECS tasks in three zones. Sessions live in ElastiCache or DynamoDB, not in the memory of a task. Repeated reads come from ElastiCache. Slow work goes to SQS, and workers scale with the queue.
+
+The limit is nearly always the database, because one primary takes all writes. So I check its connections and slow queries first, and a load test shows which part stops first.
+
+*Also asked as: "How would you design an AWS application that is highly scalable?"*
 
 </details>
 
@@ -538,11 +661,77 @@ When the work is short, starts from an event and comes irregularly. For example,
 
 </details>
 
+**EC2 vs ECS vs Lambda: which one do you choose?**
+<details><summary>Answer</summary>
+
+EC2 is a full virtual server, ECS runs containers, and Lambda runs short code after an event. I start with ECS on Fargate for an API that is busy all day, and with Lambda for short jobs.
+
+EC2 is right when the software needs its own operating system settings, a driver or a special server type. But I patch it myself. ECS on Fargate has no servers for me to patch and no time limit. Lambda starts by itself, scales to zero and suits traffic that comes and goes.
+
+What decides is the shape of the load. Steady load fits containers, and rare or short work fits Lambda. The limit to remember: a normal Lambda run ends after 30 minutes at most.
+
+*Also asked as: "EC2 vs ECS vs Lambda?"*
+
+</details>
+
+**ECS Fargate vs EC2: what is the difference?**
+<details><summary>Answer</summary>
+
+With Fargate, AWS runs and patches the servers below my containers. With EC2, I own the servers, so I have more control, but also more work.
+
+I start with Fargate. I only say how much CPU and memory a task needs, and I pay while it runs. A small team doesn't lose time with server images and updates.
+
+I take EC2 when a container needs a GPU, a special server type or its own system settings. It can also be cheaper for a high load that never stops, if the servers are well filled. A half-empty server costs the same as a full one. The middle way is ECS Managed Instances: EC2 types, but AWS patches them.
+
+*Also asked as: "ECS Fargate vs EC2?" · "Fargate or EC2 for containers?"*
+
+</details>
+
+**Which AWS service runs containers?**
+<details><summary>Answer</summary>
+
+Amazon ECS, or Amazon EKS if you need Kubernetes; on Azure it's Container Apps and AKS. Both can run on Fargate, so you don't look after servers, or on EC2. Lambda can also start from a container image, but only for short work.
+
+</details>
+
+**Which AWS service runs serverless code?**
+<details><summary>Answer</summary>
+
+AWS Lambda; on Azure it's Azure Functions. It runs your code after an event, such as a new file or a message, and scales to zero. Remember: one normal run may take 30 minutes at most.
+
+</details>
+
+**Where do you store Docker images on AWS?**
+<details><summary>Answer</summary>
+
+In Amazon ECR, the private image store of AWS. The pipeline pushes each image there, and ECS or EKS pulls it with an IAM role, so no registry password is needed.
+
+I switch on scanning, so each new image is checked for known weak spots. I give every build its own tag, for example the number of the commit, and I don't let anybody overwrite a tag. Then I always know which code runs, and I can go back to the last good image.
+
+One thing is easy to forget: old images stay until somebody removes them. A lifecycle policy deletes them by a rule. On Azure, the twin is Azure Container Registry.
+
+*Also asked as: "Which AWS service stores Docker images?"*
+
+</details>
+
 **How do you prevent Lambda from being overwhelmed, or from overwhelming the database?**
 
 <details><summary>Answer</summary>
 
 Put SQS in front, so the work waits safely. Set maximum concurrency on the queue trigger, for example 50. Reserved concurrency guarantees and limits copies for one function. Provisioned concurrency keeps copies warm against cold starts. RDS Proxy shares database connections. Failed messages go to a dead-letter queue. Without a limit, one queue can start up to 1,250 copies, and each opens a connection.
+
+</details>
+
+**How do you handle Lambda concurrency?**
+<details><summary>Answer</summary>
+
+Concurrency is the number of requests that Lambda works on at the same moment, and all functions in one account and Region share a limit. I give important functions reserved concurrency and put SQS in front of work that can wait.
+
+First I calculate: requests a second times seconds for each request. 100 a second with 2 seconds each need 200 copies. The default limit is 1,000. Reserved concurrency keeps a part for one function and is also its maximum. Provisioned concurrency keeps copies warm against cold starts and costs extra.
+
+The usual weak point is the database, because each copy can open a connection. So I set a maximum on the queue trigger and use RDS Proxy.
+
+*Also asked as: "How would you handle Lambda concurrency?"*
 
 </details>
 
@@ -582,6 +771,28 @@ S3 supports at least 3,500 writes and 11,000 reads a second per partitioned pref
 
 </details>
 
+**Why use Amazon S3?**
+<details><summary>Answer</summary>
+
+S3 is a place for files of any kind, without a size to plan and without servers to look after. It keeps copies in at least three zones in the standard class, so losing a file is very unlikely.
+
+I use it for photos, invoices, backups and logs. Every app reaches it over HTTPS, and a role decides who may read or write. Old files can move to a cheaper class by a rule, and versioning brings back a file that somebody replaced by mistake.
+
+The limit: it's no normal disk. A program can't change a few bytes in the middle of a file; it writes the whole object again. On Azure, the twin is Blob Storage.
+
+</details>
+
+**Why S3 instead of an EC2 disk?**
+<details><summary>Answer</summary>
+
+Files in S3 don't belong to one server, so every server can read them, and they stay when a server dies. A disk on EC2, called an EBS volume, normally lives in one zone and belongs to one server.
+
+This matters as soon as I have two servers. A user uploads a photo to server 1, and the next request goes to server 2, which doesn't have it. With S3, both see the same photo. I also don't plan a disk size.
+
+The EC2 disk is still right for the operating system, for a database on the server and for programs that change small parts of a file quickly. If many Linux servers need one shared folder, I take EFS.
+
+</details>
+
 **A file arrives in S3, and three things must happen. How?**
 
 <details><summary>Answer</summary>
@@ -590,11 +801,92 @@ S3 sends an event to EventBridge or SNS, and each receiver has its own SQS queue
 
 </details>
 
+**How do you design an application using S3 events?**
+<details><summary>Answer</summary>
+
+The user uploads a file to S3, S3 sends an event to an SQS queue, and Lambda reads the queue and does the work. The result goes to a second bucket, and the status goes to a database.
+
+The queue in the middle protects us. If a thousand files arrive, they wait, and I limit the Lambda copies. A file that fails several times goes to a dead-letter queue. For work over 30 minutes, the queue feeds a Fargate task.
+
+Two rules decide if it's safe. S3 can send the same event twice, so the worker checks first if this file version is already done. And the result never goes back to the same folder, or it runs forever.
+
+</details>
+
 **The database gets too many reads. How do you scale it, and what if one replica fails?**
 
 <details><summary>Answer</summary>
 
 First the slow queries and indexes. Then ElastiCache for repeated reads. Then read replicas, which are a bit behind. So read your own new order from the primary. If one of three replicas fails, Aurora's reader endpoint sends new connections to the others. With plain RDS, your app or a proxy must do that. CloudWatch shows the failure, but it doesn't route queries. Can two replicas carry the load of three? Test it.
+
+</details>
+
+**What if one read replica goes down on AWS?**
+<details><summary>Answer</summary>
+
+The primary database keeps working, so writes aren't touched. With Aurora, the reader endpoint sends new connections to the replicas that are left; with plain RDS, my app or a proxy must do that.
+
+Open connections to the lost replica break, so the app must connect again and repeat the read. Then I look at the load: can the other replicas carry it? If not, I send less traffic, for example with a cache, and add a new replica. If no Aurora replica is left, the reader endpoint uses the primary.
+
+The danger is the second failure. The remaining replicas get slow, users retry, and the load grows. So I plan one replica more than I need.
+
+</details>
+
+**Which AWS service provides a relational database, such as SQL Server, PostgreSQL or MySQL?**
+<details><summary>Answer</summary>
+
+Amazon RDS runs all three; on Azure it's Azure SQL and Azure Database for PostgreSQL or MySQL. For PostgreSQL and MySQL, I also look at Amazon Aurora, which speaks the same language and fails over faster.
+
+AWS makes the backups, installs updates and can keep a standby in another zone. My team still owns the tables, the indexes and the slow queries.
+
+What decides is the engine. SQL Server means RDS, because Aurora doesn't offer it. For PostgreSQL with many reads, Aurora is my first look, because one reader endpoint covers all replicas. I install a database on EC2 myself only when I need control of the operating system.
+
+*Also asked as: "An application needs SQL Server, PostgreSQL or MySQL. Which AWS service would you choose?"*
+
+</details>
+
+**Which AWS service provides a NoSQL database?**
+<details><summary>Answer</summary>
+
+Amazon DynamoDB; on Azure it's Cosmos DB. It finds an item by its key in a few milliseconds, also with very much data. Remember: it has no joins, so list your queries before you design the table.
+
+</details>
+
+**Which AWS service provides caching?**
+<details><summary>Answer</summary>
+
+Amazon ElastiCache; on Azure it's Azure Managed Redis. It keeps repeated answers in memory, with Valkey, Redis or Memcached. Remember: CloudFront is the cache near the user for files and pages, and ElastiCache is the cache near the database.
+
+</details>
+
+**Which AWS service provides queues?**
+<details><summary>Answer</summary>
+
+Amazon SQS; on Azure it's a Service Bus queue. A message waits until one worker takes it, does the job and deletes it. Remember: a standard queue can deliver a message twice, so the worker must handle repeats.
+
+</details>
+
+**Which AWS service provides pub/sub?**
+<details><summary>Answer</summary>
+
+Amazon SNS; on Azure it's a Service Bus topic or Event Grid. One message goes to all subscribers at once. Remember: a normal topic doesn't store messages, so put one SQS queue behind it for each receiver.
+
+</details>
+
+**Which AWS service provides event routing?**
+<details><summary>Answer</summary>
+
+Amazon EventBridge; on Azure it's Event Grid. Rules look at the content of each event and send it to the right target. Remember: SNS tells many receivers the same thing, and EventBridge chooses who gets what.
+
+</details>
+
+**When would you use Amazon EventBridge?**
+<details><summary>Answer</summary>
+
+I use EventBridge when events must go to different receivers because of their content. It's also my choice when events come from AWS services or from other companies' software, because those connections are ready.
+
+For example, a rule sends only orders above a certain value to the fraud check, and all orders to the reports. The sender knows none of the receivers. A new team adds its own rule, and nobody changes the order service.
+
+I don't use it for everything. One job for one group of workers is SQS. The same message for a few receivers with high speed is SNS. EventBridge can deliver an event more than once, so receivers must handle repeats. On Azure, the twin is Event Grid.
 
 </details>
 
@@ -632,6 +924,41 @@ Layer by layer. Who may act: IAM roles with few rights, MFA for people. Who can 
 
 </details>
 
+**Why use AWS IAM?**
+<details><summary>Answer</summary>
+
+IAM decides who may do what on which AWS resource. Without it, every person and every program with access to the account could read or delete everything.
+
+I give rights to roles, not to single people. A developer signs in and takes a role for a short time. A program gets a role too, so there's no access key in the code. Each role gets only the rights that its job needs. That's called least privilege.
+
+One rule to remember: nothing is allowed until a policy allows it, and one deny is stronger than any allow. The common mistake is a role with full rights "for now" that nobody makes smaller. On Azure, this is Entra ID with Azure RBAC.
+
+</details>
+
+**What if someone gets access to your S3 storage?**
+<details><summary>Answer</summary>
+
+One mistake shouldn't open everything: the buckets block public access, each role reaches only its own bucket path, and the data is encrypted with a KMS key. Versioning brings back files that somebody changed or deleted.
+
+If it happens, I first stop the access: I take the rights away from the role or key. Then CloudTrail shows who did what and from which address. After that, I restore the files and change every secret that was stored there.
+
+Two things must be ready before. CloudTrail doesn't record reads of single files by default, so I switch on data events for important buckets. And a backup lives in a second account, because a person with full rights can also delete old versions.
+
+*Also asked as: "What if someone gets access to storage with your data?"*
+
+</details>
+
+**How would you encrypt sensitive data on AWS?**
+<details><summary>Answer</summary>
+
+Stored data is encrypted with keys from AWS KMS: S3, RDS, EBS disks and the backups. Data on the way uses TLS, from the browser to the load balancer and from the app to the database.
+
+S3 encrypts new files by itself, but with a key that Amazon manages. For sensitive data, I choose my own KMS key, because then I decide who may use it. Very sensitive fields can be encrypted in the app before they're stored.
+
+The limit: encryption doesn't stop a role that may read the data and use the key. So keep the rights on the key small. For RDS, switch it on when you create the database, because later you need a new instance.
+
+</details>
+
 **IAM user or IAM role? And why not access keys?**
 
 <details><summary>Answer</summary>
@@ -653,6 +980,15 @@ With a role, not with a key. EC2 gets an instance role, and an ECS task gets a t
 <details><summary>Answer</summary>
 
 KMS manages keys and encrypts with them. The main key never leaves its protected hardware. Secrets Manager stores a secret, such as a password, and uses a KMS key to encrypt it. So "where is the password?" is Secrets Manager. "Who can read the encrypted data?" is KMS. On Azure, Key Vault does both.
+
+</details>
+
+**Which AWS service keeps secrets?**
+<details><summary>Answer</summary>
+
+AWS Secrets Manager; on Azure it's Key Vault. It stores passwords and keys in encrypted form and can change them by a timetable. Remember: Parameter Store is fine for normal settings, but it doesn't rotate a password.
+
+*Also asked as: "Which AWS service provides secrets?"*
 
 </details>
 
@@ -687,6 +1023,20 @@ Open the CloudTrail event history. It's on by default and keeps 90 days of manag
 <details><summary>Answer</summary>
 
 Start with the user: error rate and slow requests on the ALB. Then the parts: CPU, connections and ReplicaLag for the database, and the age of the oldest message for SQS. For Lambda, watch errors, throttles and duration. Memory of an EC2 server needs the CloudWatch agent. Each alarm needs one person and one next step. More in [Monitoring](#why-monitor).
+
+</details>
+
+**Which AWS service monitors AWS resources?**
+<details><summary>Answer</summary>
+
+Amazon CloudWatch; on Azure it's Azure Monitor. It collects metrics and logs and sends an alarm when a value passes your limit. Remember: CloudWatch says what is happening, and CloudTrail says who changed something.
+
+</details>
+
+**Which AWS service monitors RDS metrics?**
+<details><summary>Answer</summary>
+
+Amazon CloudWatch, with CPU, connections and free storage; on Azure it's Azure Monitor. For slow queries, open CloudWatch Database Insights, which replaced Performance Insights in 2026. Enhanced Monitoring adds the values of the operating system.
 
 </details>
 

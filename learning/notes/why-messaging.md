@@ -482,6 +482,19 @@ It's a message broker. It keeps a message until a worker has finished it. With a
 
 </details>
 
+**Why not simply call the payment API from the order service?**
+<details><summary>Answer</summary>
+
+Because then an order only works when the payment service is up and fast. With a message in Service Bus, the order is saved at once. The payment service does its work when it can.
+
+A direct call ties the two programs together. If payment is slow, the customer must wait. If it's down, the order fails. The queue keeps the message, repeats it after an error, and puts it aside after too many tries.
+
+What I give up is the immediate answer. If the page must show "paid" at once, a direct call with a timeout and a fixed key is simpler. So the question that decides is: must somebody wait for this answer?
+
+*Also asked as: "Suppose the order service needs to notify the payment service. Why no direct call?"*
+
+</details>
+
 **Queue or topic?**
 
 <details><summary>Answer</summary>
@@ -506,6 +519,19 @@ The worker tells the broker how it ended. *Complete* means done, delete it. *Aba
 
 </details>
 
+**What is message deferral in Service Bus?**
+<details><summary>Answer</summary>
+
+Deferral means that a worker puts a message aside, because it can't be processed yet. The message stays in the queue, but from then on it can only be received with its sequence number.
+
+I use it when messages arrive in the wrong order, for example step 3 before step 2. The worker defers step 3 and saves its sequence number in the database. When step 2 is done, it asks for exactly this message.
+
+The limit: Service Bus never brings a deferred message back by itself. If I lose the number, I must search the queue for the message. If I only want to wait some minutes, a scheduled message is simpler.
+
+*Also asked as: "What is message deferral?" · "What does it mean to defer a message?"*
+
+</details>
+
 **What is the claim check pattern?**
 
 <details><summary>Answer</summary>
@@ -516,11 +542,26 @@ The large file goes to Blob Storage, and the message only has its address. Messa
 
 ### Failure and duplicates
 
+**Can Service Bus deliver the same message more than once?**
+<details><summary>Answer</summary>
+
+Yes. In the normal mode, peek-lock, Service Bus promises at least once, not exactly once.
+
+It happens when a worker did the job but couldn't say "complete". Perhaps it crashed, or the lock ended because the work took too long. Service Bus can't know that the work is done, so it gives the message to the next worker.
+
+So the consumer must be idempotent: a second run changes nothing. I save the message ID in the same transaction as the result, with a unique key. Duplicate detection doesn't solve this. It only stops a sender that sends the same `MessageId` twice.
+
+*Also asked as: "Can Azure Service Bus deliver the same message more than once?" · "Does Service Bus guarantee exactly-once delivery?"*
+
+</details>
+
 **A worker crashes in the middle. What happens to the message?**
 
 <details><summary>Answer</summary>
 
-Nothing is lost in peek-lock mode. The lock ends after a minute at the latest, if nobody renews it. Then the message is visible again and its delivery count is one higher. Another worker takes it. If the first worker had saved something already, the second one must notice that. That's why I save the message ID in the same transaction as the result.
+Nothing is lost in peek-lock mode. The lock ends after one minute by default, if nobody renews it. Then the message is visible again and its delivery count is one higher. Another worker takes it. If the first worker had saved something already, the second one must notice that. That's why I save the message ID in the same transaction as the result.
+
+*Also asked as: "What happens to a message if the Azure Service Bus consumer crashes while processing it?"*
 
 </details>
 
@@ -529,6 +570,19 @@ Nothing is lost in peek-lock mode. The lock ends after a minute at the latest, i
 <details><summary>Answer</summary>
 
 Only if I built it badly. The message comes again. The worker first looks for the message ID in its own table. It's there, because it was committed with the result. So the worker does nothing and completes the message. For a call to a payment partner, I send a fixed key with each try, so the partner can see the repeat too.
+
+</details>
+
+**The database is updated, but the consumer crashes before it completes the Service Bus message. What happens next?**
+<details><summary>Answer</summary>
+
+The lock ends, and Service Bus delivers the same message again. The consumer sees in the database that the work is done, so it skips the work and only completes the message.
+
+For this, the first run saves the message ID and the result in one transaction. The ID has a unique key, so a second run can't save it again.
+
+A status can help too. If the order is already `Completed`, there's nothing left to do. But the check and the change must be one step, such as an update that works only while the status is `Open`. The limit: a call to a bank isn't in this transaction. So the bank gets the same key with each try.
+
+*Also asked as: "What if a consumer updates the database successfully and then crashes before completing the message in Service Bus?" · "A consumer processes a message from Azure Service Bus and sets the status to Completed. After a crash, the message is delivered again. What do you do?"*
 
 </details>
 
@@ -556,11 +610,52 @@ A retry is for problems that go away: a timeout, a lock, a busy partner. A dead 
 
 </details>
 
+**How do you handle retries with Service Bus?**
+<details><summary>Answer</summary>
+
+If a worker fails, Service Bus delivers the message again. After 10 tries by default, it goes to the dead-letter queue. I add pauses between the tries, and I make the consumer safe to repeat.
+
+The pause is my own work, because an abandoned message comes back at once. So I send a copy with a later time, complete the old message, and count the tries in a property. Wrong data gets no retry at all. It goes to the dead-letter queue at once, with a reason.
+
+The trap: retries multiply. 3 tries in my code and 10 deliveries are 30 calls to a partner that's already weak. So only one place does the retries.
+
+*Also asked as: "What is your retry strategy for messages in Service Bus?"*
+
+</details>
+
 **SQL Server saved the order, but Service Bus isn't available. How do you save the event?**
 
 <details><summary>Answer</summary>
 
 The event is already safe, because I wrote it into the outbox table in the same transaction as the order. The relay tries to send, waits longer after each failure, and marks the row after success. If it crashes after sending, it sends twice, with the same `MessageId`. I alert on the age of the oldest unsent row.
+
+*Also asked as: "What happens if the SQL Server update succeeds, but publishing the message to Service Bus fails?" · "Your application updates the database, and then it publishes to Service Bus. What if the database succeeds and the publishing fails?"*
+
+</details>
+
+**What is the outbox pattern, and why do I need it with Service Bus?**
+<details><summary>Answer</summary>
+
+With the outbox pattern, I save the business data and the message in one database transaction. A relay reads the message from this table later and sends it to Service Bus.
+
+Without it, there's a gap. The order is saved, and then the program dies before it sends the message. The other services never hear about the order. One transaction over SQL Server and Service Bus isn't possible, so the table closes the gap.
+
+The limit: the relay can crash after sending and send the same message again. So each consumer must accept duplicates. I also set an alert on the age of the oldest unsent row.
+
+*Also asked as: "What is the outbox pattern?"*
+
+</details>
+
+**What should the application do when Azure Service Bus is temporarily unavailable?**
+<details><summary>Answer</summary>
+
+It should go on taking orders and save the events in an outbox table. A relay tries again with longer and longer pauses, and it sends the events when Service Bus answers.
+
+The SDK repeats short failures by itself. For a longer failure, a circuit breaker stops the useless tries, so no request hangs. A list in memory isn't enough, because the next restart empties it. The consumers simply wait and connect again. Their messages are still in the queue.
+
+The limit is the age of the outbox, so I set an alert on it. If a whole region fails, Premium can copy the messages to a second region. We decide when to switch.
+
+*Also asked as: "What does your application do if Service Bus becomes unavailable for some minutes?"*
 
 </details>
 
@@ -572,6 +667,8 @@ The event is already safe, because I wrote it into the outbox table in the same 
 
 A plain queue hands messages out in order, but two workers can finish in another order. So I use sessions with the customer number as session ID. All five go to one worker at a time, one after the other. Customer 102 has another session and runs in parallel. A good session ID has many values. If I used the city, 11 cities would mean 11 parallel lines.
 
+*Also asked as: "Does Azure Service Bus guarantee message ordering?"*
+
 </details>
 
 **What is prefetch, and when does it hurt?**
@@ -579,6 +676,32 @@ A plain queue hands messages out in order, but two workers can finish in another
 <details><summary>Answer</summary>
 
 The client loads more messages than it asks for, so the next one is already in memory. That's good for work that takes some milliseconds. It hurts with slow work, because the locks of the waiting messages are running. Then they come twice. My rule is: the worker must finish everything it has loaded well before the lock ends.
+
+</details>
+
+**A Service Bus queue has 500,000 messages waiting. How do you process them faster?**
+<details><summary>Answer</summary>
+
+I make the work for one message cheaper, and then I add parallel workers up to the limit of the database. Before that, I check that new messages don't arrive faster than we finish them.
+
+Cheaper means: write to the database in batches, and remove calls to other services. Parallel means more instances and more concurrent calls. For very short work, prefetch helps too. For example, 80 calls at the same time with 0.4 seconds each finish 200 a second. So 500,000 messages need about 42 minutes.
+
+The limit is usually behind the workers, in the database or at a partner. If Service Bus itself answers "server busy", I use Premium or more messaging units.
+
+*Also asked as: "How would you improve the processing speed when your queue has a long backlog?"*
+
+</details>
+
+**What happens if you scale a Service Bus consumer from 5 to 50 instances?**
+<details><summary>Answer</summary>
+
+The queue empties up to ten times faster, but only if the workers were the slow part. Often the database or a partner is the next limit, and then each message takes longer.
+
+50 instances with 16 calls each are 800 parallel transactions. The database can run out of connections, or the payment partner answers 429. Then locks end, messages come again, and good ones can land in the dead-letter queue.
+
+Order changes too. Without sessions, more messages overtake each other. With sessions, only as many workers are busy as there are active sessions. So I scale in steps, 5, 10, 20. If the finished messages per second don't grow, I stop.
+
+*Also asked as: "What happens when you add many more consumers to a queue?"*
 
 </details>
 
@@ -606,6 +729,8 @@ Service Bus has no priority inside a queue. So I use two queues, or two subscrip
 
 Each service signs in with its managed identity, so there is no connection string that can leak. The order service gets the role Data Sender on one topic, the stock service gets Data Receiver on its subscription. Then I turn off the old access keys for the whole namespace. On Premium I add a private endpoint. And no card data goes into a message, only an ID.
 
+*Also asked as: "How do you secure Azure Service Bus?"*
+
 </details>
 
 **What do you monitor?**
@@ -613,6 +738,21 @@ Each service signs in with its managed identity, so there is no connection strin
 <details><summary>Answer</summary>
 
 Active, dead-lettered and scheduled messages for each queue, plus throttled requests and server errors. On Premium also CPU and memory. Azure gives the number of messages, but the user feels the time. So the consumer reports how old a message was when the work ended. My alerts are: one message in the DLQ, age above the promise, and no completed messages while some are waiting.
+
+*Also asked as: "How do you monitor Azure Service Bus?"*
+
+</details>
+
+**The queue depth in Service Bus keeps increasing. What do you investigate?**
+<details><summary>Answer</summary>
+
+I compare how many messages arrive with how many are completed each minute. Then I look at the consumers: do they run, are they slower than yesterday, or do they fail?
+
+Four causes are usual. More messages arrive than before. One message takes longer, often because of the database or a partner. Messages fail and come again, which I see in the delivery count and in the dead-letter queue. Or fewer workers are running after a release.
+
+Each cause has another repair, so I don't add workers at once. If the database is the slow part, more workers make it worse. The age of the oldest message tells me how urgent it is.
+
+*Also asked as: "Your queue depth is increasing. What do you check?"*
 
 </details>
 

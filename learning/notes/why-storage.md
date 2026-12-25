@@ -537,6 +537,8 @@ First look, first action, then the repair that lasts.
 
 It's the top resource with one name, one address and shared settings for its blobs, files, queues and tables. One app can use several, and it's often right: different copies, different networks, different rules for keeping data. Capacity isn't a reason any more, because one account scales very far. Each extra account is more to watch, so I need a reason.
 
+*Also asked as: "What is an Azure Storage account?"*
+
 </details>
 
 **What are blob containers for?**
@@ -544,6 +546,71 @@ It's the top resource with one name, one address and shared settings for its blo
 <details><summary>Answer</summary>
 
 They group blobs inside the account, for example `photos` and `invoices`. They are also a good border for rights: I give an app its role on one container. Containers can't sit inside other containers. Folders in a normal account are only part of the blob name.
+
+*Also asked as: "What is a blob container?"*
+
+</details>
+
+**Which different types of Blob Storage are there?**
+<details><summary>Answer</summary>
+
+Three: block blobs for normal files, append blobs for logs, and page blobs for random reads and writes. The right one is nearly always the block blob.
+
+A block blob is uploaded in pieces, also in parallel, so it fits photos, PDFs, videos and backups. To an append blob, I can only add at the end. Page blobs were the old base for the disks of virtual machines. Today I take managed disks for that.
+
+Some people mean the access tiers with this question: hot, cool, cold and archive. They change the price and the speed, not the type. And there are two kinds of accounts, Standard and Premium on SSD.
+
+*Also asked as: "What types of blobs exist in Azure Blob Storage?"*
+
+</details>
+
+**Which access tiers does Azure Blob Storage have?**
+<details><summary>Answer</summary>
+
+Four: hot, cool, cold and archive. From hot to archive, storing gets cheaper, and reading gets more expensive.
+
+Hot is for files that people open every day. Cool has a minimum stay of 30 days, and cold of 90. All three answer in milliseconds. Archive is offline, with a minimum stay of 180 days. It can take hours until I can read a file again.
+
+The number that decides is how often a file is read, not how old it is. A file in cool that a job reads every night can cost more than in hot. If I move or delete a blob too early, I still pay for the rest of the minimum time. If I don't know how often files are read, the smart tier moves them between hot, cool and cold for me.
+
+*Also asked as: "What are the tiers of Azure Blob Storage?"*
+
+</details>
+
+**What is Azure Blob lifecycle management?**
+<details><summary>Answer</summary>
+
+Rules that move blobs to a cheaper tier or delete them, by age or by last access. I write the rule once for the storage account, and Azure applies it again and again.
+
+An example: invoices go to cool after 30 days and to cold after 120. A rule can also remove old versions, so that versioning doesn't fill the account. With a prefix or a tag, it touches only one group of files.
+
+Two limits. A new rule can take up to 24 hours until it starts. And a rule can't bring a blob back from archive. So I test it on a small prefix before it may delete anything.
+
+</details>
+
+**Blob Storage or Azure Data Lake Storage Gen2: what's the difference?**
+<details><summary>Answer</summary>
+
+Data Lake Storage Gen2 is Blob Storage with real folders, called the hierarchical namespace. It's made for analytics, and normal Blob Storage is made for the files of an app.
+
+Real folders bring two things. A job can rename a folder with a million files in one step. Spark does this all the time. And each folder can have its own access list, for example only for the finance team.
+
+So photos and invoices go to normal Blob Storage, and data for Databricks or Fabric goes to the lake. What decides is the reader. The limit: some blob features, such as point-in-time restore, don't work there. And once it's on, I can't switch it off.
+
+*Also asked as: "Azure Blob Storage vs ADLS Gen2?"*
+
+</details>
+
+**What is a hierarchical namespace?**
+<details><summary>Answer</summary>
+
+It gives a storage account real folders. Without it, a blob name such as `2026/12/a.csv` is only one long name with slashes in it.
+
+With real folders, renaming or deleting a whole folder is one step. It happens fully or not at all. Without them, each file must be copied and deleted one by one. Folders can also have their own access lists.
+
+This setting turns Blob Storage into Azure Data Lake Storage Gen2. I switch it on for analytics with Spark, and leave it off for photos and documents. The limit: there's no way back. I can upgrade an old account, but I can't switch the folders off again.
+
+*Also asked as: "What is hierarchical namespace in Azure Storage?"*
 
 </details>
 
@@ -555,11 +622,76 @@ Soft delete brings back what was deleted, for 1 to 365 days. Versioning keeps th
 
 </details>
 
+**What is a managed identity, and why would you use it with Azure Storage?**
+<details><summary>Answer</summary>
+
+It's an account in Microsoft Entra ID that Azure gives to my app. The app opens Blob Storage with it, and there's no key in the code or in the settings.
+
+An account key opens the whole storage account, and anybody who copies it can use it. With the identity, I give one role on one container, for example Storage Blob Data Reader. Azure handles the secret behind it, so nobody has to change it.
+
+Then I switch off the access with account keys. The limit: a managed identity works only for programs that run in Azure or are connected to it. For a browser upload, the server makes a short SAS, signed with a user delegation key.
+
+*Also asked as: "What is Managed Identity and why would you use it with Azure Storage?"*
+
+</details>
+
+**How do you protect files in Azure Storage from being deleted by mistake?**
+<details><summary>Answer</summary>
+
+I switch on soft delete for blobs and containers, so a deleted file can come back for some weeks. Versioning also keeps the old content when somebody overwrites a file.
+
+For invoices and records, I add immutability. Once this rule is locked, nobody can change or delete them before a set date, not even an admin. Then I give fewer rights. Most apps need to read and write in one container, and only one clean-up job may delete. A lock on the storage account stops somebody from deleting the account itself.
+
+Extra copies such as GRS don't protect against this, because the delete is copied too. And I practise the way back once, before I need it.
+
+*Also asked as: "How would you protect stored data against this, a wrong delete?"*
+
+</details>
+
 **What's the difference between GRS and RA-GRS?**
 
 <details><summary>Answer</summary>
 
 Both copy the data to a second region, a little later. With GRS I can't touch that copy until a failover. With RA-GRS I can read it at any time, at an address that ends in `-secondary`. My code must try that address, and it must accept data that is some minutes old.
+
+</details>
+
+**LRS, ZRS and GRS: what's the difference?**
+<details><summary>Answer</summary>
+
+LRS keeps three copies in one datacentre, and ZRS spreads three copies over three zones of a region. GRS keeps three copies here and three more in a second region far away.
+
+So each one survives another accident. LRS survives a broken disk or rack. ZRS also survives a lost datacentre, and I don't have to do anything. GRS survives a lost region, but only after a failover. The far copy comes a little later, so the last minutes can be missing.
+
+GRS has only LRS at home. If I want zones and a second region, I take GZRS. The limit of all: a file that's deleted by mistake is deleted in every copy.
+
+*Also asked as: "How do LRS, ZRS and GRS differ in Azure Storage?"*
+
+</details>
+
+**Which redundancy option do you choose for Azure Storage?**
+<details><summary>Answer</summary>
+
+ZRS for most production data, because a lost zone then needs no action. GZRS if the data must also survive the loss of a whole region.
+
+I ask three questions. Can we make the data again, like small preview pictures? Then LRS is enough, and it's the cheapest. Must it survive a region? Then GZRS. Must people read during such an outage, before any failover? Then RA-GZRS, and the app must know the second address.
+
+The cost grows with each step, so invoices and previews may get different accounts. One limit surprises many: archive doesn't work with ZRS or GZRS. And no option replaces soft delete, because copies follow a wrong delete.
+
+*Also asked as: "Which storage redundancy would you choose: LRS, ZRS, GRS or RA-GRS?" · "Which redundancy option would you choose?"*
+
+</details>
+
+**Is a single zone enough for the availability of storage?**
+<details><summary>Answer</summary>
+
+Not for production data. With LRS, all copies stand in one datacentre. If it fails, nobody can read the files until it's back.
+
+ZRS spreads the copies over at least three zones, and a lost zone needs no action from me. A single zone is fine only for data that I can build again, such as preview pictures.
+
+I also look at the rest of the system. If the app and the database run in three zones, storage in one zone is the weak part. And ZRS doesn't survive the loss of a region. For that I take GZRS. Redundancy is set for the whole account, so different needs mean two accounts.
+
+*Also asked as: "Storage availability: single zone or several zones?" · "Single zone?"*
 
 </details>
 
@@ -572,6 +704,8 @@ Both copy the data to a second region, a little later. With GRS I can't touch th
 Identity: managed identity, data roles per container, shared key off. Network: private endpoint, public access off. Data: HTTPS with TLS 1.2 or newer, encryption at rest, customer-managed keys only if a rule needs them.
 
 Recovery: soft delete, versions, immutability for records. Watching: logs to Log Analytics and Defender for Storage. And I enforce it with Azure Policy, so nobody forgets it.
+
+*Also asked as: "How do you secure Azure Storage?"*
 
 </details>
 
@@ -595,11 +729,50 @@ Is the account private only? Then a phone can't reach it. In that case, uploads 
 
 </details>
 
+**How do you handle duplicate file processing?**
+<details><summary>Answer</summary>
+
+I write down which files are done, and I check that before the work starts. The key is the blob name with its ETag, and the database allows each key only once.
+
+Duplicates are normal, because events are delivered at least once. The worker first inserts a row with the status "started". If the insert fails, another worker has the file, and this one stops. After the work, the status becomes "done". If a worker dies, the row is free again after some minutes.
+
+I also give the result a fixed name, so a second run writes the same file again. If the same picture comes with another name, only a hash of the content finds it.
+
+*Also asked as: "How would you handle a file that is processed twice, a duplicate?"*
+
+</details>
+
 **Is a SAS safe? It's only a link.**
 
 <details><summary>Answer</summary>
 
 Whoever has the link has the right, so treat it like a key with an end time. That's fine for one blob and fifteen minutes. It isn't fine for a whole container and two years. Also keep links out of logs and emails. A user delegation SAS is better than one signed with the account key, because I can revoke it without breaking other systems.
+
+</details>
+
+**SAS or storage account key: what's the difference?**
+<details><summary>Answer</summary>
+
+The account key opens everything in the storage account, for as long as nobody changes it. A SAS is a link with few rights and an end time, such as 15 minutes for one file.
+
+So a leaked key is a disaster, and a leaked SAS is a small problem. The key belongs in no app and no phone. For a customer who uploads a photo, my API makes a SAS for this one blob.
+
+The best kind is the user delegation SAS. It's signed with an Entra identity and not with the key, so I can switch the key off. For my own services I need neither of them. They use a managed identity with a role.
+
+*Also asked as: "Azure SAS vs storage account key?"*
+
+</details>
+
+**Should an app use a connection string for Azure Storage?**
+<details><summary>Answer</summary>
+
+No, not if I can avoid it. The app uses a managed identity with a data role, such as Storage Blob Data Reader on one container.
+
+A connection string usually contains the account key, so whoever finds it can read and delete everything. It ends up in settings, logs and Git, and changing it breaks every app that uses it. With a managed identity, the code needs only the address of the account, and there's no secret.
+
+When all apps have moved, I switch off the shared key for the account. The exception is an old tool that can only work with a connection string. Then the string goes into Key Vault, and I change the key regularly.
+
+*Also asked as: "Do you use connection strings for Azure Storage?"*
 
 </details>
 
@@ -641,6 +814,8 @@ First I ask: must both regions write? If one writes, RA-GZRS plus Front Door is 
 
 New files get unique names, so two regions never write the same blob. App failover and storage failover must be one plan. An app in region two that writes to storage in region one doesn't help anybody.
 
+*Also asked as: "How do you design Azure Storage for an application in more than one region, a multi-region setup?"*
+
 </details>
 
 **Is Blob Storage highly available by default?**
@@ -648,6 +823,32 @@ New files get unique names, so two regions never write the same blob. App failov
 <details><summary>Answer</summary>
 
 It has copies by default, but the smallest plan keeps them in one datacentre. For production I start with ZRS, so a lost zone needs no action. For a lost region I add GZRS. Then come retries in the SDK, soft delete, versions and a failover that we practise. Copies alone are only one part.
+
+</details>
+
+**How do you improve the performance of Azure Blob Storage?**
+<details><summary>Answer</summary>
+
+I put a CDN in front for reads, and I upload large files in parallel blocks. App and storage stand in the same region, so the way is short.
+
+Then I look at the names. If all blobs of today start with the same date, one part of the storage gets all the traffic. A short hash or an ID at the start spreads it. AzCopy and the SDK already work in parallel, so I don't build that myself.
+
+Premium on SSD comes last, for many small reads that a CDN can't answer. I measure first. If the server latency is low but the total time is high, the storage isn't the problem.
+
+*Also asked as: "How would you improve storage performance?"*
+
+</details>
+
+**The access pattern is read-heavy. How do you design the storage?**
+<details><summary>Answer</summary>
+
+Most reads should never reach the storage: a CDN such as Azure Front Door answers them near the user. The files stay in the hot tier, because there reading is cheapest.
+
+A changed photo gets a new name, so old copies can stay in the CDN for a long time. Small pictures for small screens save even more. Facts that people read again and again, such as names and prices, go into Redis.
+
+With RA-GRS or RA-GZRS, the app can also read from the second region. That copy is a little old. The number to know: one blob can serve about 5,500 reads a second. A very popular file without a CDN reaches this limit.
+
+*Also asked as: "Is the access pattern of the storage read-heavy or write-heavy?"*
 
 </details>
 
@@ -660,6 +861,19 @@ It has copies by default, but the smallest plan keeps them in one datacentre. Fo
 Availability, latency end to end against latency on the server, errors by type (403, 404, 503), traffic in and out, and capacity by tier. A large gap between the two latencies points to the network or the client.
 
 For geo copies, I watch the Last Sync Time. Azure Monitor has the metrics, Log Analytics has the logs of each request, and Application Insights shows the calls from the app. I set alerts on availability and on 403 peaks.
+
+</details>
+
+**Which monitoring tools are available for Azure Storage?**
+<details><summary>Answer</summary>
+
+Azure Monitor is the main tool: it has the metrics, the alerts and ready charts called Storage insights. For single requests, I send the resource logs to Log Analytics and search them there.
+
+The metrics come without any setup: availability, latency, errors, traffic and capacity. The logs don't. I must switch them on with a diagnostic setting, and they cost money for each gigabyte. They show who read or deleted which file, and with which kind of sign-in.
+
+Application Insights shows the same calls from the side of my app. Defender for Storage warns about strange access and malware. If I may switch on only one thing today, it's an alert on availability.
+
+*Also asked as: "What tools do you use to monitor a storage account?"*
 
 </details>
 
@@ -676,6 +890,19 @@ Account keys in settings. A public container that nobody remembers. Everything i
 <details><summary>Answer</summary>
 
 Eight things. What is it: file, folder, disk, message or row? Who reads it, and how often? How big, how many? How fast must it be? What may we lose, and how long may we be down? Who is allowed in? How long must we keep it? And what do we pay for: storing, reading or traffic? Usually the first two decide the service, and the rest decides the settings.
+
+</details>
+
+**SQL Server, Cosmos DB, Blob Storage or Azure Files: what would you choose?**
+<details><summary>Answer</summary>
+
+Files that an app reads by URL go to Blob Storage, and shared folders go to Azure Files. Rows with relations go to SQL Server, and huge numbers of documents with a known key go to Cosmos DB.
+
+The question behind it: who reads the data, and how? A browser wants a whole file. An old program wants a drive letter. The finance team wants joins and reports. A cart is always read by its customer.
+
+Often I use two of them together. The PDF of an invoice lies in Blob Storage, and SQL Server keeps its name, date and owner. If the load is small, I stay with SQL and don't add Cosmos DB.
+
+*Also asked as: "What would you choose for storage in Azure?"*
 
 </details>
 

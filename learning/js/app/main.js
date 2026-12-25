@@ -14,6 +14,7 @@ import { showMe } from "lab/my-learning";
 import { showPractise } from "lab/practise-today";
 import "lab/tooltip";
 import "lab/mic";
+import "lab/awake";
 
 /* ---------- Routing: /learning/#<slug> ---------- */
 const route = () => {

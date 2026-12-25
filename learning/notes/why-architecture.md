@@ -495,6 +495,212 @@ OpenTelemetry in each service, one correlation ID through all calls and messages
 
 </details>
 
+**When do you choose microservices over a monolith?**
+<details><summary>Answer</summary>
+
+When several teams block each other, because they must release together, or when one part needs a very different size. The borders must also be clear: each service has one business task and its own data.
+
+The reason is independence. The search can grow to 40 copies while the invoices stay at 2, and one team can release without asking the others. In all other cases I start with a modular monolith, one application with clear parts inside.
+
+The limit: each split costs network errors, more monitoring and no common transaction. If two services always change together, the border is wrong.
+
+*Also asked as: "Microservices or a monolith: when would you take which?"*
+
+</details>
+
+**How do microservices communicate?**
+<details><summary>Answer</summary>
+
+Directly, with an HTTP or gRPC call that waits for the answer, or with messages and events through a broker such as Service Bus. I call directly only if the next step needs the answer now.
+
+A price or a login needs an answer at once. An email or an invoice doesn't, so it gets a message. Then the receiver may be down for a while, and nothing is lost.
+
+The limit of direct calls is the chain. If A waits for B and B waits for C, the slowest one decides for all. The limit of messages: data is a bit old, and a message can come twice.
+
+*Also asked as: "How do services talk to each other in a microservice design?"*
+
+</details>
+
+**REST or gRPC: when do you use which?**
+<details><summary>Answer</summary>
+
+REST for browsers, partners and public APIs, because every client can use it and people can read it. gRPC for many fast calls between our own services, and for streams in both directions.
+
+gRPC sends small binary messages over HTTP/2, and both sides get their code from one contract file. That saves time when services call each other very often. With REST, testing and caching are easier.
+
+What decides is the caller. A browser can't call a gRPC service directly, it needs gRPC-Web in between. So I often have both: REST for callers from outside and gRPC inside. If nobody has measured a problem, REST everywhere is fine.
+
+*Also asked as: "REST vs gRPC: when do you use each of them?"*
+
+</details>
+
+**How would you version microservice APIs?**
+<details><summary>Answer</summary>
+
+I avoid a new version as long as I can: I only add optional fields, and clients ignore fields that they don't know. For a breaking change, I run a new version next to the old one, for example `/v2/orders`.
+
+The version can be in the path or in a header. The path is easier to see in logs and to test, so I take it for public APIs. Then I tell the clients an end date, measure who still calls v1, and switch it off when nobody does.
+
+The limit: each old version costs tests and repairs. So I keep two at most. Events need the same care, because old ones can still wait in a queue.
+
+</details>
+
+**How do you handle duplicate messages?**
+<details><summary>Answer</summary>
+
+I make the receiver safe to repeat: it saves the ID of each message with a unique key, in the same transaction as the result. If the same message comes again, the key already exists, and nothing happens twice.
+
+Duplicates are normal. Most brokers deliver at least once, so a worker that dies before it confirms gets the message again. The ID must come from the sender and stay the same for each try.
+
+Service Bus can also drop doubles by `MessageId`, in the Standard and Premium tiers. The limit: it only sees doubles that were sent twice, and only inside a time window. A second delivery to my worker still happens, so I need the table anyway.
+
+*Also asked as: "What do you do when the same message arrives twice?"*
+
+</details>
+
+**How do you make a microservice idempotent?**
+<details><summary>Answer</summary>
+
+The caller sends a unique key with each request, and the service saves this key together with the result. If the same key comes again, the service does no new work and returns the saved result.
+
+A unique constraint in the database protects the key, and the key is saved in the same transaction as the change. Checking first and writing later isn't enough, because two requests can check at the same moment.
+
+Some work is safe without a key: "set the status to Paid" can run twice, "add 100" can't. The limit is a system outside, such as a payment provider. It isn't part of my transaction, so I send it the same key.
+
+*Also asked as: "What makes a microservice safe to call twice?"*
+
+</details>
+
+**How do you prevent cascading failures, when one slow service pulls the whole application down?**
+<details><summary>Answer</summary>
+
+Each call gets a short timeout and its own limit of parallel calls, so one slow service can't hold all threads. A circuit breaker stops the calls after many errors, and the user gets a simpler answer.
+
+The reason: a slow service is worse than a dead one. Callers wait, their threads and connections run out, and then they fail too. So I retry only two or three times, with growing pauses, because retries add load. Work that can wait goes to a queue.
+
+If there's still too much load, I refuse the unimportant requests early and keep the orders. The limit: the numbers must fit. A timeout of 100 seconds protects nobody, so I test with a slow service on purpose.
+
+*Also asked as: "How do you prevent that one slow service is bringing the whole application down?" · "How do you stop a cascading failure?"*
+
+</details>
+
+**How would you design a notification system?**
+<details><summary>Answer</summary>
+
+One service takes the events, checks which channel the customer wants, and puts a message into a separate queue for email, SMS or push. Workers for each channel send it through a provider and save the result.
+
+Separate queues mean that a broken email provider doesn't stop the SMS messages. Short errors get a few retries with pauses. What still fails goes to a dead-letter queue, and an alert tells us.
+
+A unique key for each event and channel stops doubles. Urgent messages, such as a login code, have their own queue in front of advertising. The limit: the provider can only accept so many a second, so the workers get a maximum. Each message also gets an end time.
+
+*Also asked as: "Design a system that sends notifications by email, SMS and push."*
+
+</details>
+
+**How would you implement autoscaling?**
+<details><summary>Answer</summary>
+
+I choose a metric that shows the real load, such as CPU, requests or queue length, and set a minimum and a maximum. Then I add instances fast and remove them slowly.
+
+For example: above 70% CPU for five minutes, add two. Below 35% for ten minutes, remove one. The gap between the two rules is important, otherwise the number jumps up and down. For known peaks, such as a sale, I add a schedule.
+
+The application must be stateless, and a load test checks the rules. The limit: new instances need minutes, so I keep a reserve. And if the database is full already, more servers make it worse. That's why the maximum matters.
+
+*Also asked as: "How do you set up autoscaling?"*
+
+</details>
+
+**How would you secure an Azure application?**
+<details><summary>Answer</summary>
+
+People sign in with Microsoft Entra ID, and the application uses a managed identity with small rights, so there's no password in it. The data is reachable only through private endpoints, and a web application firewall stands at the only public entry.
+
+The API checks the token on each call, and also if this customer may see this order. The few secrets that remain are in Key Vault. Data is encrypted on the way and on the disk.
+
+Then I watch: logs in one place, Defender for Cloud for weak settings, alerts for strange sign-ins. The limit: a closed network doesn't stop a valid user with too many rights. So identity comes first and network second.
+
+*Also asked as: "How do you make an application on Azure secure?"*
+
+</details>
+
+**Where should connection strings and secrets be stored, and how do you manage them with Azure Key Vault?**
+<details><summary>Answer</summary>
+
+In Key Vault, never in code, in Git or in a settings file. The application reads them with its managed identity and a role that can only read secrets, so it needs no password for the vault.
+
+Each application gets its own vault for each environment. A private endpoint closes the public way, and logs show who read what. Event Grid can tell us 30 days before a secret expires, so we change it in time.
+
+The best secret is none: Azure SQL and Storage accept the managed identity directly, and then the connection string holds no password. The limit: an application that keeps a secret in memory must load it again after a change. On AWS, Secrets Manager has this job.
+
+*Also asked as: "How do you manage secrets using Azure Key Vault?" · "Where do connection strings and secrets belong?"*
+
+</details>
+
+**How do you connect Azure with an on-premises data center?**
+<details><summary>Answer</summary>
+
+With a site-to-site VPN over the internet, or with ExpressRoute, a private line through a partner. I start with the VPN and take ExpressRoute when large amounts of data or a steady response time decide.
+
+The connection ends in a hub, one central virtual network, and the networks of the applications are joined to it. So we need one gateway, not one for each application. The address ranges on both sides must not overlap.
+
+DNS must work in both directions, or names of private endpoints aren't found in the office. The limit: ExpressRoute isn't encrypted by default. If a rule asks for encryption, I add it. For one single address, Hybrid Connections of App Service can be enough.
+
+*Also asked as: "How do you connect Azure to your own data centre?"*
+
+</details>
+
+**An on-premises .NET application must go to Azure. How do you migrate it?**
+<details><summary>Answer</summary>
+
+I check what it depends on, and move it with the smallest change: the site to App Service, SQL Server to Azure SQL. I copy the data early, test in Azure, and switch over in one short night.
+
+An old .NET Framework application on IIS needs App Service on Windows. Modern .NET can also run on Linux or in containers. Files, scheduled jobs, Windows sign-in and settings each need a new home before the switch.
+
+The old system stays ready until a fixed time, so we can go back. I modernise after the move, one part after the other. The limit: if the application needs special parts of Windows, a virtual machine may be the first step.
+
+*Also asked as: "An old .NET Framework application is running on IIS. How do you migrate it to Azure?" · "On-prem .NET application to Azure: how do you migrate it?"*
+
+</details>
+
+**Which Azure services would you choose to deploy microservices, and how?**
+<details><summary>Answer</summary>
+
+Azure Container Apps for most teams, and AKS when we need full control of Kubernetes and have people to run it. Each service is an image in Azure Container Registry, and its own pipeline releases it alone.
+
+The pipeline builds the image once, tests it, and brings the same image to each environment. The new version first gets a small share of the traffic. If errors stay normal, it gets everything, else we go back to the old version.
+
+Around it I take Service Bus for messages, Key Vault for secrets and Application Insights for traces. The limit: independent releases work only if a new version still fits the old callers and the old database.
+
+*Also asked as: "How would you deploy microservices on Azure?"*
+
+</details>
+
+**What is Azure Application Insights, and how do you use it for a .NET API or a function in production?**
+<details><summary>Answer</summary>
+
+It's the part of Azure Monitor that watches a running application: requests, calls to other systems, exceptions and traces. I use it to see a problem early with alerts, and to follow one slow or failed request to its cause.
+
+In .NET, I add the OpenTelemetry package from Microsoft and a connection string. For a function, I also log the message ID. An alert goes out when failed requests or response times rise.
+
+Then I open Failures or Performance, choose one bad request, and see which call took the time. For special questions I write a query in KQL. The limit: sampling can keep only a part of the requests, so a single one may be missing. More in [Monitoring and releases](#why-monitor).
+
+*Also asked as: "Application Insights: how do you use it to troubleshoot and monitor a .NET Core API or an Azure Function in production?" · "What is Application Insights?"*
+
+</details>
+
+**Which Azure services have you used, and what did they do in the project?**
+<details><summary>Answer</summary>
+
+I name four or five services from one real project, and for each one the job that it did there. For example: App Service ran the API, Azure SQL kept the orders, and Service Bus carried the slow work.
+
+Then I go deeper into one of them: why we chose it, what went wrong, and what I'd do differently today. This is the part that shows real work. A long list of names shows nothing.
+
+I also say what I only know from learning, and not from production. The limit: each name that I say can bring three more questions. So I name only services that I can explain.
+
+*Also asked as: "Which Azure services have you used, and in which project have you worked with them?"*
+
+</details>
+
 **What is a reverse proxy, and do you need one?**
 
 <details><summary>Answer</summary>

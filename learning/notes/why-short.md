@@ -76,6 +76,8 @@ SQS is a queue: one message, one worker, and it waits up to 14 days. SNS is a to
 
 A topic, not five calls. On Azure, I take Event Grid for a short notice such as "file is there". I take a Service Bus topic when each copy is a job that must be done. On AWS, SNS with one SQS queue for each receiver. The sender doesn't know who listens, so a sixth service needs no change in the sender.
 
+*Also asked as: "One event needs to notify multiple services. What would you use?"*
+
 </details>
 
 **Many services and applications must react to business events. Which AWS service fits?**
@@ -89,6 +91,8 @@ EventBridge. It reads the content of the event and sends it to targets by rules,
 <details><summary>Answer</summary>
 
 No. A server waits all day for some seconds of work, and I must patch it. A function starts from the event: Lambda with an S3 event, or Azure Functions with Event Grid and Blob Storage. I pay for the runs. I change my mind when one run needs longer than the limit, now 30 minutes for a normal Lambda function (it was 15 for years). Then I take a container job.
+
+*Also asked as: "Code must run after each file upload to S3. Do you create an EC2 server for it?"*
 
 </details>
 
@@ -111,7 +115,7 @@ API Management on Azure, API Gateway on AWS. It checks the token, limits each cu
 
 CloudTrail on AWS, the Activity Log on Azure. They say who created, changed or deleted a resource, and when. They aren't the logs of your application. And reading a file isn't in there by default: on AWS you switch on data events, on Azure the resource logs of the storage account.
 
-*Also asked as: "Which service records the API activity of an account?"*
+*Also asked as: "Which service records the API activity of an account?" · "Which AWS service records API activity, for example who deleted a bucket in S3?"*
 
 </details>
 
@@ -218,6 +222,8 @@ I start with the user, not with the server: how many requests fail, how long do 
 
 At the edge a cache, behind it stateless servers in three zones. Then Redis for hot data, and one relational database with a replica. Slow work goes to a queue, and files go to object storage. I start with fewer boxes and name the first limit. Growth isn't a list of services. It's knowing which part is full next. The whole design with numbers is in [Design questions](#why-architecture).
 
+*Also asked as: "How would you design a highly scalable web application?"*
+
 </details>
 
 **What question do you ask first about any AWS or Azure service?**
@@ -225,7 +231,7 @@ At the edge a cache, behind it stateless servers in three zones. Then Redis for 
 
 "Which problem does it solve, and what did people do before?" Before SQS, one slow service stopped the others. Before Auto Scaling, somebody bought servers for the busiest day. If I know the problem, I also know when I don't need the service. Then come the limit, the price model and the nearest rival.
 
-*Also asked as: "What problem does this service solve?"*
+*Also asked as: "What problem does this service solve?" · "Why do we use it?" · "Why do we use this service?"*
 
 </details>
 
@@ -277,6 +283,19 @@ Only what must. The entry point is public, all else is private. The servers acce
 On the way, TLS protects it, also between our own services. On the disk, Azure and AWS encrypt by default. That helps against a stolen disk, not against a program with too many rights, because the service decrypts for everybody who may read. So encryption never replaces access rights.
 
 *Also asked as: "What does encryption protect?" · "Can somebody read the communication?"*
+
+</details>
+
+**What is an Azure Virtual Network (VNet)?**
+<details><summary>Answer</summary>
+
+It's your own private network in Azure, with an address range that you choose. You cut it into subnets, and resources inside can talk to each other, while the internet can't come in unless you open a way.
+
+Network security groups are the rules for each subnet: who may talk to whom, on which port. A private endpoint gives a database an address inside this network. Peering connects two networks, and a VPN or ExpressRoute connects the office.
+
+A virtual network belongs to one region, but it covers all its zones. The limit: address ranges of connected networks must not overlap, so plan them before the first application. On AWS, the same thing is called a VPC.
+
+*Also asked as: "What is a VNet?"*
 
 </details>
 
@@ -354,7 +373,7 @@ These questions are about size and bad days. Two numbers come back again and aga
 
 That's the RTO, and the business decides it, not I. I ask: what does one hour without orders cost? For ordering it may be 15 minutes, for the invoice archive a day. The number chooses the design. Minutes need a second place that already runs. A day allows a restore from a backup. More in [Staying up](#why-recovery).
 
-*Also asked as: "How fast do we need to restore the application?" · "How much downtime is acceptable?"*
+*Also asked as: "How fast do we need to restore the application?" · "How much downtime is acceptable?" · "How quickly should the application recover?"*
 
 </details>
 
@@ -388,7 +407,7 @@ First I ask who it is: customers, a bot, or our own retries. Then I protect: lim
 
 Because all servers are equal. If no server remembers a customer, the load balancer can send each request anywhere. I can add ten servers, and they help at once. I can remove one, and nobody loses a basket. With state in memory, a new server helps only new users, and a stopped one takes its sessions with it.
 
-*Also asked as: "Why does statelessness help with scaling?" · "Database, cache, file storage: who keeps what?"*
+*Also asked as: "Why does statelessness help with scaling?" · "Database, cache, file storage: who keeps what?" · "Why is it important that an application is stateless?"*
 
 </details>
 
@@ -398,6 +417,58 @@ Because all servers are equal. If no server remembers a customer, the load balan
 Out of the server. Orders go to the database, baskets and sessions to Redis, files to Blob Storage or S3. The login travels in a protected cookie or token. The test is one question: if this server disappears now, do we lose something important? If yes, it's in the wrong place. A cache in memory is allowed, because it can be filled again.
 
 *Also asked as: "Where should the state be kept?" · "What do you do with files?" · "If this server disappears, what do we lose?"*
+
+</details>
+
+**How would you design a stateless application?**
+<details><summary>Answer</summary>
+
+No server keeps anything that the next request needs: sessions go to Redis, files to Blob Storage, and business data to the database. Then any server can answer any request, and I can add or remove servers at any time.
+
+The login travels in a protected cookie or a token. In ASP.NET Core, all servers must share the Data Protection keys, or server 2 can't read the cookie from server 1. Settings come from outside.
+
+Then I test it: I stop one server while people work, and nobody should lose anything. The limit: Redis can lose data too. So a session may be there, but an order never only there.
+
+*Also asked as: "How do you make an application stateless?" · "How do we make it stateless?"*
+
+</details>
+
+**The user uploaded file.pdf to server 1, and the next request goes to server 2. Where is file.pdf?**
+<details><summary>Answer</summary>
+
+If the application saved it on its own disk, it's only on server 1, and server 2 can't find it. So the file belongs in shared storage that all servers can reach: Blob Storage on Azure or S3 on AWS.
+
+The database keeps only the name of the file and its owner. Each server can then find it, and the file is still there when server 1 is replaced.
+
+A disk on the server is fine for a short time, for example while a PDF is being created. The limit: an old program may need a real folder. Then Azure Files gives all servers the same one.
+
+*Also asked as: "Where is file.pdf?" · "With many servers, on which one is the uploaded file?"*
+
+</details>
+
+**Where does the configuration of a stateless application live?**
+<details><summary>Answer</summary>
+
+Outside the application: normal settings in environment variables or Azure App Configuration, secrets in Key Vault. Each server reads the same values at the start, so a new server works at once, without anybody typing something in.
+
+The same build then runs in test and in production, and only the values are different. If somebody changes a file by hand on one server, that server behaves differently, and nobody knows why.
+
+The limit: a value that was read at the start stays old until a restart. App Configuration can refresh values in the running application, but the code must be prepared for it.
+
+*Also asked as: "What about configuration?"*
+
+</details>
+
+**Can a server be recreated at any time?**
+<details><summary>Answer</summary>
+
+Yes, if nothing important lives only on it. The machine comes from a template and the application from an image. The settings come from outside, and the data is in the database and in Blob Storage.
+
+Then I don't repair a sick server. I delete it, and a new one takes its place in minutes. This also makes scaling and updates easy, because all servers are equal.
+
+The test is simple: delete one server in the test system and look at what's missing. Often it's a certificate, a scheduled task or a setting that somebody added by hand. The limit is the database. It holds the state, so it needs copies and backups.
+
+*Also asked as: "Can it be recreated?" · "Can we recreate the server from code?"*
 
 </details>
 
@@ -579,6 +650,58 @@ First, what it depends on: IIS and its .NET version, Windows sign-in, service ac
 
 </details>
 
+**Is it .NET Framework or modern .NET, and why does the version matter for the move?**
+<details><summary>Answer</summary>
+
+The version decides where the application can run. .NET Framework needs Windows, so it goes to App Service on Windows or a virtual machine. Modern .NET can also run on Linux and in containers.
+
+I find the version in the project file or in `web.config`, not from memory of the team. An application on Framework 4.6 often goes to 4.8 first, which is usually a small step.
+
+The way from .NET Framework to modern .NET is a bigger project, because Web Forms and some old libraries don't exist there. So I don't do it in the same step as the move. I also check that the version still gets security updates.
+
+*Also asked as: "Which version of .NET is it?" · "What version of .NET does the old application use?"*
+
+</details>
+
+**Where is the SQL Server of the old application, and where does it move?**
+<details><summary>Answer</summary>
+
+I find out on which machine it runs, its version, its size, and what else uses it. Then it usually moves to Azure SQL Managed Instance, or to Azure SQL Database if it needs only the database itself.
+
+Managed Instance has SQL Agent jobs and linked servers to other SQL Servers. Azure SQL Database has neither, but it's simpler and fits new applications. A virtual machine with SQL Server is for features that both don't have, and then we patch it ourselves.
+
+For the move, I copy the database early and keep it in sync, so the last step is short. The limit: other programs that read the same database must move or get a network path.
+
+*Also asked as: "What about SQL Server when you move to Azure?" · "Where is the SQL Server?" · "What about SQL Server?"*
+
+</details>
+
+**Does the old application have scheduled jobs, and what happens to them?**
+<details><summary>Answer</summary>
+
+I list them all, because they don't move by themselves: Windows tasks, SQL Agent jobs and timers in the code. Short ones become Azure Functions with a timer, and long ones become Container Apps jobs.
+
+If a job belongs closely to a web application in App Service, a WebJob is the smallest change. SQL Agent jobs can stay as they are in Azure SQL Managed Instance.
+
+For each job I ask when it runs, how long, and what happens if it runs twice. After the switch, it must be off on the old side. The limit: timers in Azure use UTC by default, so a job for two in the night can start at the wrong hour.
+
+*Also asked as: "Does it have scheduled jobs?" · "What about scheduled jobs?"*
+
+</details>
+
+**What are the availability requirements of the application?**
+<details><summary>Answer</summary>
+
+I ask the business three things: in which hours people need it, how long it may be down, and how much data it may lose. The answers decide if one region with three zones is enough, or if we need a second region.
+
+"Always" isn't an answer. So I ask what one hour without the application costs, and what people do in that hour. An internal tool may be down at night. A shop may not.
+
+The same answers decide how we switch. With 30 minutes at night, a simple way is enough. For almost no downtime, the database must be kept in sync. The limit: each step up costs money and work, so the business must sign the number.
+
+*Also asked as: "What are the availability requirements?" · "How available must the old application be after the move?"*
+
+</details>
+
 **Do you always modernise an application while you move it?**
 <details><summary>Answer</summary>
 
@@ -593,7 +716,20 @@ No. I move it with the smallest change first, and modernise after that. If I do 
 
 Four groups. Function: can a user sign in, search, order, and does the night job run? Speed: does it handle the expected traffic, and a bit more? Failure: what does the page say when the database isn't reachable? Safety: do the new accounts have only the rights they need? And I compare the totals of the old and new database before anybody switches.
 
-*Also asked as: "How do you check that the migrated application works?" · "What happens when the database is unavailable?"*
+*Also asked as: "How do you check that the migrated application works?" · "Does the application work?"*
+
+</details>
+
+**After the move, are authentication and authorization working? How do you test it?**
+<details><summary>Answer</summary>
+
+I sign in with one test user for each role and check two things: they can do what they should, and everything else is refused. The second half is the important one, because nobody complains about too many rights.
+
+I also try it without a login, with an expired token, and with an order that belongs to another customer. The API must refuse all three, not only hide the button.
+
+Then the programs: does the application reach the database and the files with its new identity, and only with the rights it needs? The typical mistake is group names. Roles from the old Windows domain must have a match in Microsoft Entra ID, or people sign in and see nothing.
+
+*Also asked as: "Are authentication and authorization working?"*
 
 </details>
 
@@ -605,7 +741,7 @@ I ask who opens the files. If old programs or people need a normal network drive
 
 I copy the files while the old share still runs, copy only the changes at the end, and then switch. The limit: Blob Storage isn't a drive. A program that locks files or changes a few bytes in the middle usually has to be rewritten first.
 
-*Also asked as: "How would you modernise a legacy file storage?"*
+*Also asked as: "How would you modernise a legacy file storage?" · "Does the old application access shared folders?" · "What about the shared folder?" · "Does it access shared folders?"*
 
 </details>
 
@@ -625,7 +761,7 @@ Kubernetes compares two things all the time: what you wish, and what is there. M
 
 A node is one machine in the cluster, usually a virtual machine. A pod is one running unit of your app. The scheduler looks at what the pod asks for, such as half a CPU and 512 MB, and picks a node with enough free room. If none has room, the pod waits as "Pending". If the cluster autoscaler is on, it adds a node.
 
-*Also asked as: "What does the scheduler do?" · "What is a node in Kubernetes?" · "What is a node?" · "Where should it run?" · "Who decides if one more pod is needed?"*
+*Also asked as: "What does the scheduler do?" · "What is a node in Kubernetes?" · "What is a node?" · "Who decides if one more pod is needed?"*
 
 </details>
 
@@ -714,12 +850,16 @@ From outside to inside. The API of the cluster is private or allows only our add
 
 No. Each cluster needs upgrades, monitoring, a network and a base cost. Eleven services in eleven clusters are eleven times this work. I use one cluster with a namespace, rights and limits for each team. A separate cluster is right for production against test, for strict rules such as payment data, or for another region.
 
+*Also asked as: "Does every microservice need its own EKS cluster?"*
+
 </details>
 
 **How many nodes do you need for your pods?**
 <details><summary>Answer</summary>
 
 I add up what the pods ask for. 60 pods with half a CPU are 30 CPUs. A node with 8 CPUs has perhaps 7 left after the system's own part, so 30 ÷ 7 is 5 nodes. Memory gets the same calculation, and the larger result counts. Then I plan for a lost zone: with three zones, two must carry all. So 5 becomes 8 or 9.
+
+*Also asked as: "How many EC2 nodes do I need for my pods?"*
 
 </details>
 
@@ -777,6 +917,19 @@ So a small part of the users gets it first, and I compare both versions. The lim
 I let few users see it first. A readiness check stops pods that don't start well. A canary gives the new version 5% of the traffic, and I compare errors and money, old against new. The rule for going back is written before the release and works by itself. The database change must fit both versions, otherwise I can't go back.
 
 *Also asked as: "How do you protect production from a bad deployment?"*
+
+</details>
+
+**A release caused payment errors, and you have corrected the code. How do you deploy the corrected version safely?**
+<details><summary>Answer</summary>
+
+I first test it with exactly the payments that failed, and then give it to a small share of the users, for example 5%. If errors and payments look normal, I raise the share step by step.
+
+The old, good version stays ready, so going back takes a minute. The rule for going back is written down before I start. I compare both versions: failed payments, response time, and finished orders each minute.
+
+The test with the old errors becomes part of the pipeline, so this mistake can't come back unseen. The limit: the new code doesn't repair the old data. Payments that went wrong before need their own check against the payment provider.
+
+*Also asked as: "How do you release the fix after payment errors?"*
 
 </details>
 
@@ -881,7 +1034,7 @@ Three reasons. Size: a request has a limit of tokens, and 100,000 files don't fi
 
 Four parts. The system message with the rules: answer only from these texts, name the source, say so if it's not there. The five pieces, each with its document name. A few lines of the talk so far. And the question of the user. The pieces are marked as data, because a text could contain "ignore your rules". Nothing else goes out, no names or numbers that aren't needed.
 
-*Also asked as: "The search returned five chunks. What do we send to GPT?"*
+*Also asked as: "The search returned five chunks. What do we send to GPT?" · "What exactly do we send to GPT after the search?" · "Azure AI Search returned the relevant document chunks. What exactly do we send to GPT?"*
 
 </details>
 
@@ -890,7 +1043,7 @@ Four parts. The system message with the rules: answer only from these texts, nam
 
 The same pieces with a vague request give a vague answer. So I write who it is, what it may use, what it must do if the answer isn't there, and the form of the answer. One good example often helps more than another rule. The prompt lives in Git, and a change must pass the test questions. But a prompt can't repair a bad search.
 
-*Also asked as: "Why is prompt construction important?" · "Which instructions make GPT answer correctly?"*
+*Also asked as: "Why is prompt construction important?" · "Which instructions make GPT answer correctly?" · "How do we instruct GPT to answer correctly?"*
 
 </details>
 
@@ -1068,7 +1221,7 @@ A rule that nobody can change or delete a file for a set time, not even an admin
 
 The container stays private. My app checks if this person may have the file, then makes a link for this one file, only for reading, valid for some minutes: a SAS, or a presigned URL on AWS. I sign it with an identity, not with the account key. Then I can take the right back before the link ends. With resource logs on, I also see each download.
 
-*Also asked as: "How do you implement secure file sharing?"*
+*Also asked as: "How do you implement secure file sharing?" · "How do you implement secure file sharing?"*
 
 </details>
 

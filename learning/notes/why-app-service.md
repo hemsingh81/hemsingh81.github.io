@@ -477,10 +477,49 @@ The plan is the group of machines. The app is your code. Yes, many apps can shar
 
 </details>
 
+**What are the main components of App Service on Azure?**
+<details><summary>Answer</summary>
+
+The App Service plan is the group of machines that you pay for, and the web app is your code that runs on it. Around the app are deployment slots, app settings, scaling, network rules and logs.
+
+A slot is a second live copy for testing a release. App settings hold values such as an address, without a new build. A managed identity signs the app in to a database without a password. A WebJob can run small background work next to the app.
+
+The plan is the part to remember. It decides the price, the size and which features work. All apps and slots in one plan share its CPU and memory, so a busy app can slow down its neighbours.
+
+*Also asked as: "What does Azure App Service consist of?"*
+
+</details>
+
 **Scale up or scale out?**
 <details><summary>Answer</summary>
 
 Scale up means bigger machines, scale out means more of them. For web traffic, I scale out: it helps with load and with failures. I scale up when one request needs more memory than an instance has. Scaling up can restart the app, so I don't do it in the evening rush.
+
+</details>
+
+**Can Azure App Service scale automatically?**
+<details><summary>Answer</summary>
+
+Yes, in two ways. Autoscale follows my rules, such as CPU over 70% or a timetable, and automatic scaling follows the web traffic without any rules.
+
+Autoscale starts with the Standard tier. I use it for a sale with a known time, because I can raise the minimum before the customers come. Automatic scaling needs Premium v2, v3 or v4. It keeps some instances ready and adds more when requests grow. I choose one of the two for a plan.
+
+The limits: both need time to add an instance, so the minimum must carry the first minutes. Neither goes down to zero. And I always set a maximum, because more instances open more connections to the same database.
+
+*Also asked as: "Can Azure App Service automatically scale?"*
+
+</details>
+
+**How does App Service handle load balancing, and what do layer 4 and layer 7 mean?**
+<details><summary>Answer</summary>
+
+App Service has a built-in load balancer that shares the HTTP requests between the instances of your app. It works on layer 7, so it reads the request; a layer 4 load balancer sees only addresses, ports and connections.
+
+I don't set anything up for this. If I scale from two to five instances, the new ones get traffic too. With a health check, a sick instance gets no more requests.
+
+Layer 7 can choose by path or host name and end HTTPS, for example Application Gateway. Layer 4 is fast and also carries other TCP or UDP traffic, for example Azure Load Balancer. For several regions, I put Front Door in front.
+
+*Also asked as: "What is the difference between a layer 4 and a layer 7 load balancer for App Service?" · "How does Azure App Service balance the load?"*
 
 </details>
 
@@ -495,6 +534,19 @@ Autoscale changes the **number of machines** in one region. Front Door decides *
 <details><summary>Answer</summary>
 
 Yes. You pay for each instance in the plan, also at night. Stopping the app doesn't stop the bill, because the plan is still there. If long quiet times are normal for your app, compare it with Functions or Container Apps.
+
+</details>
+
+**What is Always On in Azure App Service?**
+<details><summary>Answer</summary>
+
+Always On is a setting that keeps your app loaded, even when nobody visits it. Without it, App Service unloads the app after 20 minutes without requests, and the next visitor waits while it starts again.
+
+It works in a simple way: the platform calls the start page of the app every five minutes. It's off by default, so I switch it on for every production app. WebJobs that run all the time or by a timetable need it too.
+
+The limit: it isn't there in the Free and Shared tiers. It also doesn't make a new instance start faster after scaling or a release. For that, I use a slot that is warmed up before the swap.
+
+*Also asked as: "What does Always On do in App Service?"*
 
 </details>
 
@@ -521,10 +573,55 @@ It's a cookie that brings a user back to the same instance. It helps an old app 
 
 </details>
 
+**What is an Azure VM Scale Set?**
+<details><summary>Answer</summary>
+
+A VM Scale Set is a group of virtual machines that Azure makes from one model and handles together. A load balancer spreads the traffic over them, and rules add or remove machines.
+
+I use it when I need many machines with full control of the operating system, for example for a special driver or a licensed product. The machines can stand in three zones. AKS uses scale sets for its nodes too. On AWS, it's an EC2 Auto Scaling group.
+
+The limit: the machines come and go, so nothing important may stay on their disks. And we patch the operating system image ourselves or switch on automatic image upgrades. For a normal web app, App Service is less work.
+
+*Also asked as: "What is Azure VM Scale Set?" · "What is VMSS?"*
+
+</details>
+
+**Why would you choose Azure App Service and not an Azure VM?**
+<details><summary>Answer</summary>
+
+Because Azure then does the work around the machine. It patches the operating system and the web server, and it scales the app. We only bring our code.
+
+With a VM, that work is ours: updates, certificates, a load balancer, scaling rules. App Service also gives deployment slots and a health check from the first day.
+
+I take a VM when the software needs control of the operating system. Examples are a driver, a special port, or a product with its own installer. The limit of App Service is the same thing seen from the other side: what the platform hides, I can't change.
+
+*Also asked as: "Why would you choose Azure App Service instead of an Azure VM?" · "Azure App Service vs Azure VM?"*
+
+</details>
+
+**How would you design a highly available App Service?**
+<details><summary>Answer</summary>
+
+I run several instances in more than one zone, and I keep no state in their memory. Then one instance or one zone can go away, and users don't notice it.
+
+- The plan is zone-redundant. That needs at least two instances, and a tier that supports it, such as Premium v3.
+- A health check path takes a sick instance out.
+- Sessions are in Redis, and files are in Blob Storage.
+- The database is zone-redundant too, or it's the weak part.
+- New versions go through a slot, because bad releases cause many failures.
+
+If a whole region may fail, I add a second region with Front Door before both. The limit is the cost: a second region needs its own data copy and regular tests.
+
+*Also asked as: "How would you design a highly available App Service architecture?" · "How do you make App Service highly available?"*
+
+</details>
+
 **Where do you keep the session?**
 <details><summary>Answer</summary>
 
 In Redis, through the distributed cache of ASP.NET Core. The sign-in cookie also needs shared Data Protection keys, or instance 2 can't read the cookie of instance 1. If losing a session is really bad, keep the data in a database and use Redis only for speed. More in [distributed caching](#sd-caching).
+
+*Also asked as: "How do you handle session state in App Service?"*
 
 </details>
 
@@ -562,6 +659,8 @@ Only for a short time. The home folder is shared storage with a limit for each p
 
 I go from outside to inside. Front Door with a web application firewall takes the traffic. The app has a private endpoint, and public access is off. Users sign in with Microsoft Entra ID or our customer login. The app uses a managed identity for SQL, storage and Key Vault. HTTPS only, FTP off, and logs go to one workspace.
 
+*Also asked as: "How do you secure Azure App Service?"*
+
 </details>
 
 **Should a database password be in the app settings?**
@@ -570,6 +669,8 @@ I go from outside to inside. Front Door with a web application firewall takes th
 Best is **no password at all**: a managed identity signs in to Azure SQL. App settings are encrypted at rest, but everybody with write rights to the app can read them.
 
 If a partner gives you a real secret, keep it in Key Vault and put only a reference in the app setting. If the reference names no version, the app gets a new value within 24 hours. A change of the app's configuration loads it at once.
+
+*Also asked as: "Should database passwords be stored in the App Service configuration?"*
 
 </details>
 
@@ -587,6 +688,19 @@ With three things together. A private endpoint for SQL, with public access off. 
 
 </details>
 
+**How do you make an App Service accessible only through a private network?**
+<details><summary>Answer</summary>
+
+Create a private endpoint for the app and switch off public network access. The app then gets a private address in your network, and nobody on the internet can call it.
+
+Next comes DNS. The private zone `privatelink.azurewebsites.net` must turn the name of the app into the private address, or your own people still get the public one. Users in the office reach it over a VPN or ExpressRoute. The staging slot needs its own private endpoint, and many teams forget it.
+
+VNet integration is the usual wrong answer here. It's only for calls that go out of the app, and it doesn't hide the app. Access restrictions limit who may come in, but the public door stays there.
+
+*Also asked as: "Which feature makes an App Service privately accessible from a VNet?" · "An App Service must be accessible only inside my private network. What do you use?"*
+
+</details>
+
 **How do you protect the API against a DDoS attack?**
 <details><summary>Answer</summary>
 
@@ -599,6 +713,8 @@ I keep the attack away from the app. Front Door takes the traffic at the edge, a
 
 When there are partners or many APIs: keys, quotas, versions, a developer portal, one place for rules. For one website with its own API, I don't need it. It's one more hop and one more thing to pay and run. See [API Management](#why-apim).
 
+*Also asked as: "When do you put Azure API Management (APIM) in front of App Service?"*
+
 </details>
 
 ### Release and operations
@@ -607,6 +723,21 @@ When there are partners or many APIs: keys, quotas, versions, a developer portal
 <details><summary>Answer</summary>
 
 Build once, test, scan, and store the package. Deploy it to the staging slot and run smoke tests there. After an approval, swap. Watch errors and response time for 15 minutes, and swap back if they rise. The pipeline is in GitHub Actions or Azure DevOps, and it signs in to Azure with a federated identity, not with a stored password.
+
+*Also asked as: "How do you implement CI/CD for App Service?"*
+
+</details>
+
+**How do you deploy a new App Service version without impacting users?**
+<details><summary>Answer</summary>
+
+Deploy it to a staging slot, test it there, and then swap staging with production. The swap warms up the new version first, so users get no downtime, and a second swap brings the old version back.
+
+The details matter. The staging slot gets settings of its own, such as the test database, marked as slot settings. The warm-up path answers 200 only when the app is really ready. By default, a swap accepts any answer, so I set 200 as the only good one. For a risky change, I send 5% or 10% of the users to the slot first and compare the errors.
+
+The limit is the database. A swap doesn't undo a deleted column. So I add new columns first and remove old ones in a later release. Slots need the Standard tier or higher.
+
+*Also asked as: "How do you design zero-downtime deployment for App Service?" · "You must deploy a new version without impacting users. How?"*
 
 </details>
 
@@ -628,6 +759,32 @@ That this instance can do its work. Microsoft recommends to include critical par
 <details><summary>Answer</summary>
 
 Application logs from your code, web server logs, detailed errors, failed request tracing and deployment logs. On Linux, you get application and deployment logs in this list. The others are for Windows. I send them to Log Analytics with diagnostic settings, because log files on the machine are hard to search. For daily work, Application Insights is the first place.
+
+</details>
+
+**How do you monitor an App Service application?**
+<details><summary>Answer</summary>
+
+Application Insights shows what users feel: slow requests, errors and calls to the database. Azure Monitor shows the machines, such as CPU, memory and the number of instances, and it sends the alerts.
+
+I start with four alerts: many 5xx errors, slow answers, high CPU for some minutes, and a failed health check. Then I send the logs to one Log Analytics workspace, so I can search them together. A test from outside calls the website every few minutes, because a dead app sends no errors.
+
+An alert needs an owner and a next step, or people stop reading it. And averages hide problems. So I look at the slowest 5% of the requests, because that's where the unhappy customers are.
+
+*Also asked as: "How do you monitor an Azure App Service app?"*
+
+</details>
+
+**How do you check whether App Service is running?**
+<details><summary>Answer</summary>
+
+Look at the status on the overview page of the app, then call its health path yourself. "Running" only means that the app is switched on, not that it answers correctly.
+
+If the call fails, I go from outside to inside. Azure Service Health and Resource Health tell me if Azure itself has a problem. The log stream shows if the app starts or stops again and again. The metrics show 5xx errors, CPU and memory for each instance. "Diagnose and solve problems" puts the common causes in one place.
+
+One question saves the most time: what changed last? If the trouble began with a release, I swap back first and look for the reason afterwards.
+
+*Also asked as: "Is App Service running?"*
 
 </details>
 
@@ -654,6 +811,17 @@ First I ask what 99.99% covers. It means about 4 minutes of downtime in 30 days.
 
 </details>
 
+**What is your approach when an App Service application needs 99.99% availability?**
+<details><summary>Answer</summary>
+
+I run the app in two regions behind Front Door, and in each region the plan covers several zones. The data is copied to the second region, because an app without its data isn't available.
+
+Then I check each part that a request needs. Every part lowers the total, so four parts with 99.99% each don't reach 99.99% together. What isn't needed for the answer goes behind a queue.
+
+99.99% means about 4 minutes of downtime in 30 days. A person can't wake up and repair something in that time. So the failover runs by itself, releases go through slots, and we test the loss of a region on purpose. I also ask if the business wants to pay for it.
+
+</details>
+
 **Design App Service for high availability in one region.**
 <details><summary>Answer</summary>
 
@@ -666,12 +834,16 @@ Premium plan with zone redundancy, and enough instances that the rest can carry 
 
 App Service lives in one region. So I create the same plan in a second region from the same Bicep files, with Front Door in front. The hard part is the data: how much may be lost (RPO), and how fast must we be back (RTO)? With a small second plan that is always on, we're back in minutes. Details are in [staying up](#why-recovery).
 
+*Also asked as: "How do you design disaster recovery for App Service?" · "How do you design App Service for several regions?" · "How do you build multi-region disaster recovery with App Service?"*
+
 </details>
 
 **Design it for a very large application.**
 <details><summary>Answer</summary>
 
 I split by load, not by team wishes. The website, the product API and the order API get their own plans. Front Door caches pages and pictures. Redis takes the reads, and Service Bus takes the slow jobs. When one plan comes near 30 instances, I add a second equal copy, called a stamp, behind Front Door. And I check that the database can take all connections.
+
+*Also asked as: "How do you design an App Service application for production?"*
 
 </details>
 
@@ -686,6 +858,19 @@ Because scaling out multiplies them. The .NET connection pool allows 100 connect
 <details><summary>Answer</summary>
 
 In five cases. The software needs full control of the OS. The work comes from a queue and pauses for hours. Many services must scale alone. We need the Kubernetes API. Or the traffic isn't HTTP, for example raw TCP from devices. In each case, I name the better home: a VM, Functions, Container Apps or AKS.
+
+</details>
+
+**App Service vs AKS: which would you choose?**
+<details><summary>Answer</summary>
+
+I choose App Service for a few web apps and APIs, because Azure looks after the servers and a small team can run it. I choose AKS when we need the Kubernetes API or run many services that need the same platform.
+
+With App Service, I bring code and get slots, scaling and HTTPS on the first day. With AKS, I get more control: own network rules, operators, many containers packed on few machines. The price is people. Somebody must know Kubernetes, plan upgrades and look after add-ons.
+
+What decides is the team, not the size of the traffic. Without a platform team, AKS costs more time than it saves. For several containers without the Kubernetes API, I take Container Apps.
+
+*Also asked as: "App Service or Kubernetes (AKS)?"*
 
 </details>
 

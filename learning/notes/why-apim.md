@@ -345,7 +345,7 @@ This table puts the candidates side by side.
 
 **Choice for the partner API:** API Management.
 
-Rohan's three wishes were a name on each request, a limit for each partner and a switch for one of them. Application Gateway is a load balancer for web traffic with a firewall. It sees addresses, paths and headers. It doesn't know what a partner is.
+Rohan's three wishes were a name on each request, a limit for each partner and a switch for one of them. Application Gateway is a load balancer for web traffic with a firewall. It sends requests on by host name and path, and it blocks known attacks. It doesn't know what a partner is.
 
 - A firewall limit counts by address. Three partners behind one cloud provider can share an address, and one partner can have fifty.
 - Versions, products, keys and a portal don't exist there.
@@ -464,6 +464,71 @@ Gateway, management plane and developer portal. The gateway carries the traffic 
 
 </details>
 
+**What are APIM policies, and how do they work?**
+<details><summary>Answer</summary>
+
+Policies are small XML rules that the gateway runs on each request and each answer. They work from top to bottom in four sections: inbound, backend, outbound and on-error.
+
+A policy can check a token, limit calls, change a header, read from the cache or send the call to another backend. I don't change the code of the API for that. I can set a policy for all APIs, for a product, for one API or for one operation. The line `<base />` says where the rules of the wider level run.
+
+The limit: policies are for traffic, not for business logic. A discount rule in XML has no good tests. And if somebody removes `<base />`, the company-wide rules don't run.
+
+*Also asked as: "What are APIM policies?" · "How do APIM policies work?" · "What are policies in Azure API Management?"*
+
+</details>
+
+**What are the different policy sections in APIM?**
+<details><summary>Answer</summary>
+
+There are four: inbound, backend, outbound and on-error. Inbound runs before the call leaves, backend around the call itself, outbound on the way back, and on-error when something fails.
+
+In inbound, I check the token, limit the caller and look in the cache. In backend, I set the timeout and the retry. In outbound, I remove internal headers and store the answer in the cache. In on-error, I write a log and return a clean error with a request number.
+
+The order inside a section matters too. The token check comes before the cache lookup, or a stranger can get the stored answer of somebody else. When a rule fails, the gateway jumps straight to on-error.
+
+*Also asked as: "What are the different policy sections?"*
+
+</details>
+
+**What are APIM products?**
+<details><summary>Answer</summary>
+
+A product is a package of one or more APIs with its own rules, for example "Partner Basic" and "Partner Premium". A caller subscribes to the product, gets a key and can then use all APIs in it.
+
+The rules sit on the product: how many calls a minute, how many a month, and if a person must approve a new subscriber. So I set the limit once for a group of partners, not for each API.
+
+One setting decides the safety. A product can be open, so that it needs no key at all. I use that only for harmless public data, and I check it early. An unpublished product is only hidden in the portal; the gateway already accepts calls to its APIs.
+
+*Also asked as: "What are products in Azure API Management?"*
+
+</details>
+
+**What is a subscription key in APIM?**
+<details><summary>Answer</summary>
+
+A subscription key is a long string that tells the gateway which app is calling. It belongs to a subscription, usually for one product, and it decides which APIs and which limits this caller gets.
+
+The app sends it in the header `Ocp-Apim-Subscription-Key`. Each subscription has two keys, so I can change one while the app still uses the other. If a partner makes trouble, I switch off only its subscription, and the others don't notice.
+
+The limit: a key names an app, not a person, and it doesn't end by itself. Anybody who copies it can use it. So for real security I add a token. It isn't the Azure subscription that you pay for.
+
+*Also asked as: "What is a subscription key?" · "What is an APIM subscription key?"*
+
+</details>
+
+**What is the difference between APIM and Application Gateway?**
+<details><summary>Answer</summary>
+
+API Management manages APIs: it knows the callers, their limits, tokens and versions. Application Gateway is a load balancer for web traffic with a firewall, and it routes by host name and path.
+
+I take API Management when partners or many teams call my APIs. I take Application Gateway when a website needs HTTPS, routing by path and protection against attacks such as SQL injection. They don't replace each other. API Management has no web application firewall, and Application Gateway has no products or keys.
+
+In a larger system, I use both. The one with the firewall comes first and stops bad requests. API Management comes second and checks who may do what. For one web app, Application Gateway alone is enough.
+
+*Also asked as: "Difference between APIM and Application Gateway?"*
+
+</details>
+
 **What is the difference between authentication and authorization in APIM?**
 <details><summary>Answer</summary>
 
@@ -496,6 +561,19 @@ Yes. `cache-lookup` stands in inbound and `cache-store` in outbound. The first c
 
 The built-in cache is shared by the units of one region and can lose its content at any time. For a larger or longer cache, connect an external Redis-compatible one. One answer can have up to 2 MiB.
 
+*Also asked as: "How does APIM caching work?"*
+
+</details>
+
+**Can read-heavy APIs be cached?**
+<details><summary>Answer</summary>
+
+Yes, they're the best case for a cache, because many callers ask for the same answer. Keep it in the gateway or in Redis for a short time, and the database gets far fewer reads.
+
+First I choose what may be a little old: product texts, a list of cities, a price for one minute. Then I set how long an answer lives. The cache key must contain everything that changes the answer, such as the language, the page number or the customer.
+
+That key is also the danger. If the customer is missing in it, one customer sees the data of another. Orders, payment status and stock at checkout aren't cached at all.
+
 </details>
 
 **When should you NOT cache an API response?**
@@ -516,6 +594,19 @@ Log a sample, not each body. Compress large answers. Add units before a known pe
 
 </details>
 
+**What happens in APIM if the backend API is slow?**
+<details><summary>Answer</summary>
+
+The callers wait, open requests pile up in the gateway, and at the end of the timeout they get an error. So I set a short timeout, cache repeated reads and let a circuit breaker stop calls to a sick backend.
+
+Then I look for the reason, because the gateway can't make a slow API fast. APIM shows gateway time and backend time as separate numbers. If the backend is slow, the cause is often a query, a missing index or a partner service behind it.
+
+If the work is slow by nature, nobody should wait for it. The API takes the job, answers 202 and works from a queue. Retries only give a busy backend more work.
+
+*Also asked as: "What do you do in API Management when the backend API is slow?"*
+
+</details>
+
 ### Security
 
 **How would you design a secure API architecture using Azure APIM?**
@@ -524,6 +615,45 @@ Log a sample, not each body. Compress large answers. Add units before a known pe
 Four layers. Edge: Front Door with a firewall and DDoS protection. Gateway: APIM checks the token, limits each caller, checks the size and the schema of requests, and hides internal headers.
 
 Backend: private, accepts only the identity of the gateway, and checks the owner of the data itself. Watching: logs with a request number, alerts for many 401 and 403. Each layer assumes that the one before can fail.
+
+</details>
+
+**How do you validate JWT tokens in APIM?**
+<details><summary>Answer</summary>
+
+Use the policy `validate-jwt` in the inbound section. It checks the signature, the issuer, the audience and the end time of the token, and it answers 401 if something is wrong.
+
+I give the policy the OpenID configuration address of the identity provider, such as Microsoft Entra ID. From there it loads the public keys. Then I name the audience, so a token for another API isn't accepted. I can also ask for a claim, for example the scope `Orders.Write`.
+
+It belongs near the top, before the cache lookup and before any expensive step. For Entra ID there's also a simpler policy, `validate-azure-ad-token`. The limit: APIM can't know if an order belongs to this caller. The API checks that.
+
+*Also asked as: "How can APIM validate JWT tokens?" · "How do you check a JWT in API Management?"*
+
+</details>
+
+**Should APIM subscription keys replace OAuth/JWT?**
+<details><summary>Answer</summary>
+
+No. A key only says which app is calling, but a token proves who the caller is and what this caller may do.
+
+A key is a fixed string. It has no user, no list of rights and no end date by itself. If it lands in a log or in the code of a website, anybody can use it until somebody changes it. A token from Microsoft Entra ID is signed, names the API it's for and ends after a short time.
+
+For partners, I use both. The token is the security, and the key is the contract: which product, which limit, how many calls this month. For orders or personal data, a key alone is never enough.
+
+*Also asked as: "Can a subscription key replace OAuth and JWT?"*
+
+</details>
+
+**The API suddenly gets ten times the traffic. Is it a DDoS attack?**
+<details><summary>Answer</summary>
+
+Look at who calls and what they ask for. Real customers use many different pages and also log in and buy; an attack often repeats one path, brings many errors or comes from strange places.
+
+I compare callers, countries, paths and error codes with a normal day. I also ask the business: is there a sale or a campaign? A third case is common: a partner's program has a bug and repeats the same call without a pause.
+
+Then the answer differs. An attack is stopped at the edge, with DDoS protection, firewall rules and a rate limit in Front Door. A broken partner gets a lower limit and a phone call. Real customers get more capacity and a cache.
+
+*Also asked as: "Is it a DDoS attack?" · "How do you tell a DDoS attack from real customers?"*
 
 </details>
 
@@ -552,12 +682,38 @@ Business rules and the check of data owners stay in the services. If one screen 
 
 </details>
 
+**Why use an API gateway in microservices, and when do you choose Azure API Management?**
+<details><summary>Answer</summary>
+
+The gateway gives callers one address, and rules such as login and limits live in one place. I choose Azure API Management when partners or many teams use the APIs and need keys, versions and a portal.
+
+Without a gateway, every service repeats the same checks, and every change behind it breaks a client. A simple gateway, such as YARP or an ingress in the cluster, is enough when only our own website calls the services.
+
+The deciding fact is who calls. Outside callers need a contract, a limit and somebody who can switch them off. Calls between services inside the cluster stay away from the gateway.
+
+*Also asked as: "Why do you need an API gateway in microservices?" · "When is Azure API Management the better API gateway?"*
+
+</details>
+
 **How would you make an APIM-based architecture resilient?**
 <details><summary>Answer</summary>
 
 At least two units, spread over zones. Short timeouts, a circuit breaker and few retries for each backend. A queue for work that can wait. Cached answers for reads, so that prices still show when the stock API is down.
 
 All settings in Git, so that a second instance is ready in a short time. And one test each quarter: we switch a backend off and look at what callers see.
+
+</details>
+
+**How should APIM handle a backend that is failing intermittently?**
+<details><summary>Answer</summary>
+
+Retry once or twice with a growing pause, but only for calls that are safe to repeat. If the errors go on, a circuit breaker stops the calls for some time, so the backend can recover.
+
+Safe means reads, or writes with an idempotency key. I also set a short timeout, so waiting calls don't pile up. If there are two or more backends, I put them into a pool, and the traffic goes to the healthy one.
+
+This hides the problem, but it doesn't repair it. So I look for a pattern, such as always the same server. The limit: the circuit breaker doesn't exist in the Consumption tier, and each gateway instance decides for itself.
+
+*Also asked as: "The backend is failing intermittently. What should APIM do?"*
 
 </details>
 
@@ -597,12 +753,38 @@ The price: the partner must ask for the result, or we send a webhook. So I use i
 
 </details>
 
+**Can APIM integrate with Azure Service Bus for asynchronous processing?**
+<details><summary>Answer</summary>
+
+Yes. The policy `send-service-bus-message` puts the request into a queue or topic with a managed identity, the caller gets 202 Accepted, and a worker does the job later.
+
+The steps: give the identity of APIM the role Azure Service Bus Data Sender, add the policy, and return 202 with an address for the status. The worker reads the queue at its own speed, so a peak only makes the queue longer. A message that fails several times goes to the dead-letter queue.
+
+The limit: the policy exists only in the classic tiers Developer, Basic, Standard and Premium, not in v2 or Consumption. There, I put a small API between the gateway and the queue, which can also check the content.
+
+*Also asked as: "Can APIM integrate with Azure Service Bus?" · "How do you integrate APIM and Service Bus for asynchronous processing?"*
+
+</details>
+
 **What do you check before you change an API that other teams already use?**
 <details><summary>Answer</summary>
 
 One question first: does the change break an old program? A new optional field usually doesn't. A renamed field, a new required field or another meaning of a value does.
 
 For a harmless change, I use a revision and test it first. For a breaking change, I publish a new version next to the old one, tell each consumer a date, and measure who still calls the old one. I also check whether the new answer shows more personal data than before. I switch the old version off only when nobody uses it.
+
+</details>
+
+**How do you handle versioning of an API in APIM?**
+<details><summary>Answer</summary>
+
+I put the versions of an API into a version set, and the caller chooses one by path, header or query string. `/v1` and `/v2` then run side by side, so old programs keep working.
+
+I like the version in the path best, because everybody sees it in a log. A new version is only for changes that break a caller, such as a renamed field. For a harmless change, I use a revision. I test it under its own address, make it current, and go back if something fails.
+
+The hard part is the end of the old version. I measure who still calls it, tell these callers a date and switch it off when nobody is left.
+
+*Also asked as: "How do you do API versioning in APIM?" · "How does Azure API Management handle API versions?"*
 
 </details>
 

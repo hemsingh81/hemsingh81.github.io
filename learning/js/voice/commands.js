@@ -111,6 +111,8 @@ const RULES = [
   [/^(show|open|hide|close)(?: me)?(?: the)?(?: left)? (?:menu|lessons|list of lessons|all lessons|side ?bar)$|^(?:(menu))$/, (m) => ["menu", { on: !/hide|close/.test(m[1] || "") }]],
   [/^(?:focus(?: view| mode)?(?: on)?|full page)$/, () => ["focus", { on: true }]], [/^(?:focus(?: view| mode)? off|(?:leave|exit|close|stop)(?: the)? focus(?: view| mode)?)$/, () => ["focus", { on: false }]],
   // Breaks
+  [/^(?:please )?(?:keep me awake|don't let me sleep|(?:turn |switch )?(?:on )?(?:the )?(?:keep me )?awake(?: mode)?(?: on)?)$/, () => ["awake", { on: true }]],
+  [/^(?:(?:turn|switch) off (?:the )?(?:keep me )?awake(?: mode)?|(?:keep me )?awake(?: mode)? off|stop asking(?: me)?(?: questions)?|(?:stop|no)(?: more| the)? questions)$/, () => ["awake", { on: false }]],
   [/^(?:i(?:'m| am) (?:so |very |a bit |feeling )*(?:sleepy|tired|bored)|wake me up)$/, () => ["sleepy"]],
   [/^(?:(?:i need |take |start |have |time for )?a (?:short )?(?:break|walk)|break|break time)$/, () => ["rest"]],
   // Other pages

@@ -434,11 +434,35 @@ For one question, SQL is fine. The reason is repetition. If 6,000 customers a se
 
 </details>
 
+**Why do we use caching?**
+<details><summary>Answer</summary>
+
+To give the same answer faster, and to take work away from the database. The finished answer lies in memory, so nobody has to calculate or read it again.
+
+The second reason is often the bigger one. With 6,000 product reads a second and 95% hits, only 300 reach the database. So it has room for orders, and I don't need a larger and more expensive server.
+
+The price is old data: a copy can be behind the original. So I cache what's read often, changes seldom and may be a few seconds old. A balance that decides about a payment isn't cached. And a slow query gets repaired first, because a cache only hides it.
+
+</details>
+
 **Is Redis a database?**
 
 <details><summary>Answer</summary>
 
 It can be used as one, but I treat it as a fast, forgetful helper. A database saves first and answers then, checks rules, and finds rows by any column. Redis answers from memory, copies later, and finds things by key. My test question is: "If it's empty in one minute, what have we lost?" If the answer is "only time", it's in the right place.
+
+</details>
+
+**When should Redis not be used?**
+<details><summary>Answer</summary>
+
+When the data must never be lost or old, or when people search by many fields. Also when nearly every request asks for something new. A database does these jobs better.
+
+Redis answers from memory and copies later, so the last writes can disappear in a failure. Orders, payments and the stock count belong in a database. Joins and reports do too. For work that must be done, I take a real queue such as Service Bus.
+
+I also don't add Redis to hide a slow query. An index is cheaper. My test: if Redis is empty in one minute, do we lose only time? If we lose data, it's the wrong place.
+
+*Also asked as: "When would you not use Redis?"*
 
 </details>
 
@@ -456,6 +480,8 @@ It can be used as one, but I treat it as a fast, forgetful helper. A database sa
 
 Choosing the right one saves work. A ranking with a sorted set needs one command, not a load, sort and save.
 
+*Also asked as: "What kind of data can Redis store?" · "Which data types does Redis have?"*
+
 </details>
 
 **What happens to a request when the key isn't there?**
@@ -463,6 +489,71 @@ Choosing the right one saves work. A ranking with a sorted set needs one command
 <details><summary>Answer</summary>
 
 It's a miss. The app reads the database, puts the result into Redis with a TTL and returns it. This request is a bit slower than without a cache. If the database doesn't have it either, I store a short "not found", so that the next hundred requests don't ask again.
+
+</details>
+
+**Can Redis be used for sessions?**
+<details><summary>Answer</summary>
+
+Yes, and it's one of the most common uses. All instances of the app read the same session, so a user can land on any of them.
+
+Each session is one key with an end time, for example 30 minutes. Each request moves the end time forward. In ASP.NET Core, the session uses the distributed cache, and Redis sits behind it.
+
+I keep sessions small, and I plan for a restart of Redis. A user who must sign in again is fine. A lost basket isn't, so the basket goes into the database too.
+
+*Also asked as: "Can Redis be used for session management?" · "Can we store the user session in Redis?"*
+
+</details>
+
+**What is TTL in Redis?**
+<details><summary>Answer</summary>
+
+TTL means time to live: the lifetime of a key. After that, the key is gone, and the next request loads a fresh value.
+
+I set it when I write the key, for example `EX 300` for five minutes. It's useful for two reasons. Old values disappear by themselves, even if my code forgets to delete them. And the memory doesn't fill up with things that nobody needs any more.
+
+I choose the time by asking how old the value may be. Prices get minutes, a list of countries gets a day. The limit: until the time is over, a reader can still see the old value.
+
+*Also asked as: "Why is a TTL useful in Redis?" · "Why is this useful for a cache?"*
+
+</details>
+
+**How do you handle cache expiration?**
+<details><summary>Answer</summary>
+
+Every key gets a TTL when it's written, and the length follows how old the value may be. I add a small random time, so that many keys don't expire together.
+
+Then I choose the kind. With absolute expiry, the key ends after a fixed time, which is right for prices. With sliding expiry, each read gives it new time, which is right for sessions. A popular price with sliding expiry would never be renewed.
+
+For a very popular key, only one request loads the new value. The others wait or get the old one. The limit: a TTL alone is slow to notice changes. So after a write I also delete the key.
+
+*Also asked as: "How does cache expiration work in Redis?"*
+
+</details>
+
+**Cache-aside vs write-through: what's the difference?**
+<details><summary>Answer</summary>
+
+With cache-aside, the app fills the cache only when a read finds nothing. With write-through, every write updates the cache and the database together, before the user gets an answer.
+
+Cache-aside keeps only what people really read, and it survives a dead Redis. Its price: the first reader waits, and after a write I must delete the key. Write-through has a fresh value right after each write. Its price: slower writes, and a cache full of things that nobody reads.
+
+I take cache-aside for nearly everything. Write-through fits when a value is read directly after it's written, again and again. In both, the database stays the original.
+
+*Also asked as: "What is cache-aside vs write-through?"*
+
+</details>
+
+**How can you prevent a cache stampede?**
+<details><summary>Answer</summary>
+
+Only one request may rebuild a missing key, and the others wait a moment or get the old value. In .NET, `HybridCache` does this inside each server.
+
+A stampede happens when a popular key expires and hundreds of requests ask the database together. For all servers together, I use a short lock in Redis: `SET` with `NX` and an end time. I can also renew very popular keys before they expire. A random extra time in the TTL stops many keys from ending in the same minute.
+
+The limit: a lock can fail too. So the database also gets a hard limit on how many of these queries run at the same time.
+
+*Also asked as: "How can you prevent it, the stampede in Redis?"*
 
 </details>
 
@@ -500,6 +591,19 @@ Up: more memory, or a tier with more cores. Out: more shards. A cluster has 16,3
 
 </details>
 
+**What is Redis clustering, or sharding?**
+<details><summary>Answer</summary>
+
+The keys are split over several shards, and each shard holds and serves only its own part. So the cache can hold more data and answer more requests than one shard could.
+
+Redis calculates a number from the key, the hash slot. There are 16,384 slots, and each shard owns some of them. A client that knows the cluster goes directly to the right shard. Azure Managed Redis works this way inside by default.
+
+Two limits. A command over several keys needs them in the same slot. I force that with a hash tag, such as `cart:{42}`. And one very popular key still lives on one shard. More shards don't help there.
+
+*Also asked as: "What is sharding in Redis?" · "How does a Redis cluster work?"*
+
+</details>
+
 **Ten million users. How does Redis help?**
 
 <details><summary>Answer</summary>
@@ -507,6 +611,45 @@ Up: more memory, or a tier with more cores. Out: more shards. A cluster has 16,3
 Users aren't requests, so I count first. If 5% are active at once and each asks every ten seconds, that's 50,000 requests a second.
 
 Then layers: photos and public pages from the CDN, hot items for some seconds in server memory, the rest from a Redis cluster. With 95% hits, 2,500 reads a second reach the database, and read replicas can carry that. Sessions for 500,000 people at 2 KB are about 1 GB.
+
+</details>
+
+**How do you handle high read traffic with Redis?**
+<details><summary>Answer</summary>
+
+I use cache-aside, so repeated reads come from Redis and only misses go to the database. If one shard isn't enough, I add shards, because each one answers a part of the keys.
+
+Then I stop requests even earlier. Photos and public pages come from a CDN. The few hottest products stay some seconds in the memory of each server. That also helps when one key gets most of the reads, because more shards don't.
+
+The hit rate decides if it works. At 6,000 reads a second, 95% hits leave 300 for the database, and 99% leave 60. If the rate is low, more Redis isn't the repair. Then I look at the keys and the TTL.
+
+*Also asked as: "Redis and high read traffic: what helps?"*
+
+</details>
+
+**Redis has too many connections. What do you do?**
+<details><summary>Answer</summary>
+
+I look for code that opens a new connection for each request. In .NET, the whole app should share one `ConnectionMultiplexer`, registered as a singleton.
+
+One such object carries many requests at the same time, so one or a few are enough. The usual mistake is a `Connect` call inside a controller or a function. Under load, that opens thousands, and each one costs time and work on the Redis side.
+
+Then I count: servers times connections for each server. The metric for connected clients must fit this number. If it grows and never falls, old connections aren't closed. Only when the code is right do I think about a bigger size.
+
+*Also asked as: "Too many connections to Redis?"*
+
+</details>
+
+**Redis latency is high. What do you check?**
+<details><summary>Answer</summary>
+
+First I check which side is slow: Redis with its server load, or my app with its threads. If Redis is busy, `SLOWLOG` shows which commands take so long.
+
+Each shard works on one command after the other. So one `KEYS *` makes all others wait, and I replace it with `SCAN`. Next I look for big values. Two megabytes of JSON fill the connection, so I keep values under 100 KB.
+
+If Redis has little to do, the delay is outside. Perhaps the app has too few threads or opens a new connection for each request. Or the cache stands in another region. A bigger size comes last, because it doesn't repair any of these.
+
+*Also asked as: "Is the latency of Redis high?"*
 
 </details>
 
@@ -540,6 +683,32 @@ One warning: services must not exchange data through a common Redis. Then all of
 
 </details>
 
+**When is Redis the better choice instead of Azure Service Bus?**
+<details><summary>Answer</summary>
+
+Redis is for data that must be read very fast, such as a cache or a counter. Service Bus is for messages that must arrive and be worked on, such as an order.
+
+Redis can send messages too. But Pub/Sub reaches only those who listen at that moment, and then the message is gone. Service Bus stores it, tries again after an error and puts broken messages aside.
+
+So I use Redis for messages only if a lost one hurts nobody, such as "refresh the screen". One question decides: what happens if this message disappears? If a customer notices, it goes through Service Bus. Many systems use both.
+
+*Also asked as: "When would you use Redis and not Service Bus?"*
+
+</details>
+
+**Cached data in Redis is stale. What do you do?**
+<details><summary>Answer</summary>
+
+Now, I delete the wrong key, and the next read loads the fresh value. For the future, the code deletes the key after each write, and a short TTL is the safety net.
+
+Then I look for the reason. Did a writer forget the cache, for example an import job or a manual change in SQL? Did the code delete the key before it saved the new value? Or does each server keep its own copy? With several services, an event such as "price changed" tells all of them.
+
+For files and pages, I put a version into the key. The limit: a small delay always stays. So the checkout reads the price from the database.
+
+*Also asked as: "The cached data is stale. How do you repair it?"*
+
+</details>
+
 ### Security and trust
 
 **You start a new system. How do you plan the caching, from start to end?**
@@ -564,6 +733,19 @@ No. Only our own servers need it. So a private endpoint, and public access switc
 
 </details>
 
+**How do you secure Azure Managed Redis?**
+<details><summary>Answer</summary>
+
+Apps sign in with Microsoft Entra ID and a managed identity, and the access keys are switched off. The cache has a private endpoint, public access is off, and all traffic is encrypted with TLS.
+
+Without keys, there's no secret that could leak from a settings file. Without a public address, only our own network can reach the cache. A firewall controls who gets into this network.
+
+Then I look at the data itself: no passwords, no card numbers, and a short TTL for everything personal. Each system gets its own cache, so one broken app can't read the sessions of another. I log the connections and set an alert on strange ones.
+
+*Also asked as: "How would you secure Azure Redis?" · "How do you secure Azure Cache for Redis?"*
+
+</details>
+
 **What do you watch?**
 
 <details><summary>Answer</summary>
@@ -579,6 +761,52 @@ Hits and misses, memory in percent, server load, evicted keys, connected clients
 For everything around the money, and not for the money. Yes: branch list, exchange rates for display, limits for login attempts, short sessions. No: the balance that decides about a payment. That one comes from the database, inside the transaction.
 
 A balance on the start page may come from a cache with some seconds, if the page shows the time. Then a private network, encryption, no card numbers, a short TTL, and a record of who has access.
+
+</details>
+
+**How do you design a highly available Redis for an application?**
+<details><summary>Answer</summary>
+
+Two nodes in two zones, so that a copy takes over when one fails. And an application that still works when Redis is gone, because that day will come.
+
+In Azure Managed Redis, I switch on high availability. The change to the copy typically takes 10 to 15 seconds. The app shares one connection, uses short timeouts and tries again with growing pauses. If Redis stays away, a circuit breaker stops asking. Then a limit protects the database from all the reads.
+
+For a lost region, there's active geo-replication, or an empty cache in the second region that fills itself. For a pure cache, the empty one is often enough. I test the failure before the big sale.
+
+*Also asked as: "How would you design Redis for high availability?"*
+
+</details>
+
+**What is Redis replication?**
+<details><summary>Answer</summary>
+
+Redis copies the data of a primary to a second node, the replica. If the primary fails, the replica takes over, and the app continues after a short break.
+
+The copy is asynchronous: Redis says "done" first and copies a moment later. So the last writes before a crash can be lost. For a cache, nobody notices. For an order, it would be a disaster.
+
+In Azure Managed Redis, high availability switches this on. The two nodes stand in different zones, where the region has them. Active geo-replication is another thing: caches in several regions, and all of them accept writes. Neither is a backup, because a wrong delete is copied too.
+
+</details>
+
+**What is Redis persistence?**
+<details><summary>Answer</summary>
+
+Redis works in memory, and persistence also saves the data to a disk. RDB saves a snapshot from time to time, and AOF writes each change to a log.
+
+After a crash of all nodes, Redis loads the data again and doesn't start empty. In Azure Managed Redis, a snapshot comes every 1, 6 or 12 hours, so I can lose hours. AOF writes every second, so I lose about one second, but it costs some speed.
+
+For product pages I leave it off, because the database has the original. For sessions it can make sense. The limit: it isn't a backup. Wrong values are saved too, and for a real backup I use export.
+
+</details>
+
+**Redis is unavailable during peak traffic. What do you do?**
+<details><summary>Answer</summary>
+
+I protect the database first, because all the reads now go there. A circuit breaker stops asking Redis, and a limit lets through only what the database can take.
+
+Orders and payments go first. The hottest products come from the memory of the servers, for some seconds each. Extras such as recommendations are switched off. Who is over the limit gets a simple page or "please try again", and not an endless wait.
+
+When Redis is back, it may be empty. So I load the most wanted keys first and let the traffic back in steps. All this must be built and tested before the peak. In the middle of the outage, it's too late.
 
 </details>
 

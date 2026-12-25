@@ -9,6 +9,7 @@ import { act, speakIt } from "lab/voice-actions";
 import { loadBrain, think } from "lab/brain";
 import { loadBook, wake as wakeModel, sleep as sleepModel, route, status, due, offered, missed, clearMissed } from "lab/ask";
 import { review } from "lab/talks";
+import { shared } from "lab/voice-state";
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const LOCAL = !!(SR && SR.available && SR.install && "processLocally" in SR.prototype);
@@ -51,7 +52,7 @@ const HELP = [
   ["Understand", ["explain this", "give me an example", "what is CQRS", "recap"]],
   ["Remember", ["highlight this", "take a note: check the outbox"]],
   ["Picture and colours", ["enlarge the picture", "zoom in", "close", "dark mode", "focus mode"]],
-  ["You", ["where am I", "how much time is left", "I'm sleepy", "student off", "stop listening"]],
+  ["You", ["where am I", "how much time is left", "I'm sleepy", "student off", "keep me awake", "stop listening"]],
 ];
 const ask = $(".ear-ask");
 const shut = () => { ask.hidden = true; ask.dataset.is = ""; ask.innerHTML = ""; };
@@ -269,6 +270,8 @@ const converse = async (run) => {
   try { await run(io); } catch (e) { console.error(e); }
   if (chat === me) { chat = null; ear.classList.remove("more"); idle(); goOn(); }
 };
+// "Keep me awake" asks its questions here when the microphone is on (awake.js). goes(): the lesson goes on afterwards
+shared.ear = { on: () => on && mood === "wait" && !chat, talk: (run, goes) => { held = true; job++; return converse(async (io) => { await run(io); if (!goes()) held = false; }); } };
 const FINE = /^(?:no|nope|nahi|no thanks?|no thank you|nothing|thanks?|thank you|that's (?:all|it|enough|fine)|ok(?:ay)?|fine|i'm (?:fine|good)|all clear|clear|got it|i understand|understood|(?:please )?(?:go on|continue|carry on))[.! ]*$/i;
 const work = async (cmd, others = [], hey = true) => {
   if (waiter && !hey) return answer(cmd);

@@ -432,9 +432,9 @@ stateDiagram-v2
 ```
 
 - **Reads** go on at once, if the SDK has a list of preferred regions.
-- **Writes** need a failover. A forced failover, started by you, usually takes seconds. The service-managed one can take an hour or more, because Microsoft must first declare the outage. **Per-partition automatic failover** is the newer way: only the broken partitions move.
+- **Writes** need a failover. A forced failover, started by you, usually takes seconds. The service-managed one can take an hour or more, because Microsoft must first declare the outage. **Per-partition automatic failover** is the newer way: only the broken partitions move. It belongs to the Business Critical tier.
 - **Data loss:** with session, consistent prefix or eventual, up to 15 minutes in the documents, usually far less. With strong, zero.
-- **Multi-region write** lets every region write. Users in each place get fast writes, and no failover is needed. But two regions can change the same item at the same time. By default the **last write wins**, and the other change is gone. You can write your own merge rule, only when you create the container.
+- **Multi-region write** lets every region write. An account like this is in the Business Critical tier. Users in each place get fast writes, and no failover is needed. But two regions can change the same item at the same time. By default the **last write wins**, and the other change is gone. You can write your own merge rule, only when you create the container.
 
 Mango Basket sells in one country. One write region and one read region are enough. For a shop on three continents, I'd choose multi-region write and a design where each customer's data is written near home, so conflicts are rare.
 
@@ -481,6 +481,30 @@ A container is like a table without fixed columns. An item is one JSON document,
 
 </details>
 
+**What is a container in Cosmos DB?**
+<details><summary>Answer</summary>
+
+A container holds the items of Cosmos DB, like a table holds rows. It has a partition key, which decides where each item is stored.
+
+The items don't need the same fields, so an order and its invoice can sit side by side. Most settings belong to the container: the indexes, the time to live and usually the request units per second.
+
+I don't make one container for each type of data, as I'd do with tables. Things that are read together by the same key go into one container. The limit: the partition key can't be changed in place. A new key means a new container and a copy of the data.
+
+</details>
+
+**What is an item in Cosmos DB?**
+<details><summary>Answer</summary>
+
+An item is one JSON document in a container, for example one order with its lines. It has an `id` and a partition key value, and both together make it unique.
+
+In a SQL table, the order would be one row and its lines would be more rows. Here they can live in one item, so one read brings everything. If I know the id and the key, that read is the cheapest one.
+
+The limit is 2 MB for each item. So I don't put a list inside that grows forever, such as all reviews of a product. And even a small change costs about as much as writing the whole item.
+
+*Also asked as: "What is an item?"*
+
+</details>
+
 **What's a point read, and why does everybody talk about it?**
 
 <details><summary>Answer</summary>
@@ -516,6 +540,30 @@ It has no partition key in the filter, so every physical partition gets the ques
 
 </details>
 
+**What consistency levels does Cosmos DB provide?**
+<details><summary>Answer</summary>
+
+Five, from strict to relaxed: strong, bounded staleness, session, consistent prefix and eventual. The stricter the level, the fresher the data, but reads cost more or writes take longer.
+
+Strong always shows the last written value. Bounded staleness may be old, but only up to a limit that I set. With session, users see their own writes at once. Consistent prefix never shows a transaction in half. Eventual promises only that all copies agree at some time.
+
+I start with session, because it's right for most apps and reads cost the normal price. Reads with strong or bounded staleness cost double. And strong can't be combined with several write regions.
+
+</details>
+
+**Which consistency level of Cosmos DB fits a banking application?**
+<details><summary>Answer</summary>
+
+Strong consistency for balances and payments, with one write region. Everybody then reads the last written value, and an old balance can't approve a payment.
+
+The price is time and money. Reads cost double, and with several regions each write waits for the others. So the list of old bookings or the branch finder can use session.
+
+But strong alone isn't enough. Two payments can read the same fresh balance at the same moment. So the account and its bookings get one partition key. I write them in one batch with an ETag check. If a booking must cover many accounts, I'd keep the ledger in a SQL database.
+
+*Also asked as: "Which Cosmos DB consistency level do you use for a bank?"*
+
+</details>
+
 ### Design
 
 **Design an online shop with Cosmos DB.**
@@ -525,6 +573,8 @@ It has no partition key in the filter, so every physical partition gets the ques
 I start with the questions. "My cart" and "my orders": one container with key `customerId`, items of type cart and order. An order holds its lines inside, because they're always read together. "One product page": a products container with key `productId`. Search goes to Azure AI Search, not to the database.
 
 For "all orders of a seller today", I use the change feed to fill a second container with key `sellerId`. Payments stay in SQL. Then I calculate RUs for the peak and choose autoscale.
+
+*Also asked as: "How do you design a Cosmos DB database for an e-commerce application?"*
 
 </details>
 
@@ -540,9 +590,48 @@ Embed what is read together, belongs to one parent and has a natural limit: the 
 
 <details><summary>Answer</summary>
 
-Regions near the users, zone redundancy where it exists, and the SDK's list of preferred regions. Then the main question: must users write fast everywhere? If no, one write region with automatic failover is simpler. If yes, multi-region write with session consistency.
+Regions near the users, zone redundancy where it exists, and the SDK's list of preferred regions. Then the main question: must users write fast everywhere? If no, one write region with automatic failover is simpler. If yes, multi-region write with session consistency, which belongs to the Business Critical tier.
 
 Then I design against conflicts: each user is written in one home region, and shared counters become separate items per region. RU/s are paid in every region, so I tell the customer the price of the third one.
+
+*Also asked as: "How do you design Cosmos DB for an application that is globally distributed?"*
+
+</details>
+
+**How does Cosmos DB provide high availability?**
+<details><summary>Answer</summary>
+
+It keeps four copies of the data in each region, and it can copy everything to more regions. If a server, a zone or a whole region fails, another copy goes on.
+
+A broken server needs no action from me. For a lost zone, I switch on zone redundancy, so the copies stand in different zones. For a lost region, I add a second one. Reads go on there at once, if the SDK knows the preferred regions. Writes need a failover, or several write regions.
+
+With several regions, Microsoft promises 99.999% availability. The limit: copies don't help against a wrong delete. For that I need the continuous backup.
+
+</details>
+
+**What is multi-region write in Cosmos DB?**
+<details><summary>Answer</summary>
+
+Every region of the account accepts writes, not only one. Users write to the region near them, so writes are fast, and a lost region doesn't stop the others.
+
+Cosmos DB copies each write to the other regions a moment later. That's why two regions can change the same item at the same time. By default the last write wins, and the other change is gone. I can set my own merge rule, but only when I create the container.
+
+I avoid most conflicts with one home region for each user. The limit: strong consistency isn't possible with this. It also needs the Business Critical tier. If users in one place write and the others mostly read, one write region is simpler.
+
+*Also asked as: "What is multi-region write?"*
+
+</details>
+
+**What is automatic failover in Cosmos DB?**
+<details><summary>Answer</summary>
+
+When the write region is lost, Cosmos DB makes another region the write region, and nobody has to press a button. I must switch this on before and set the order of the regions.
+
+Microsoft calls this service-managed failover. It isn't quick: Microsoft must first declare the outage, and that can take an hour or more. If I can't wait, I start a forced failover myself. The newer way is per-partition automatic failover, which moves only the broken partitions. It belongs to the Business Critical tier.
+
+One point decides the data loss. With session consistency, the last writes may not have reached the second region yet. With strong consistency, nothing is lost. If all regions write, no failover is needed.
+
+*Also asked as: "What is automatic failover?"*
 
 </details>
 
@@ -564,6 +653,8 @@ One: is the partition key in the filter? Two: could it be a point read? Three: t
 
 Five: size. Select only the fields I need, page the result, and move big text to blobs. Six: how often does it run? A cache may help. I measure the request charge before and after each step.
 
+*Also asked as: "A query in Cosmos DB is consuming too many RUs. What do you check?"*
+
 </details>
 
 **How do you lower RU costs in general?**
@@ -581,6 +672,8 @@ After that: smaller documents, session and not strong, time to live for old data
 <details><summary>Answer</summary>
 
 Today: find the hot key in the metrics and logs. Raise the RU/s, if that key is still under 10,000. Mark background jobs as low priority, and cache the hot item. Next month: a new key. For writes, a suffix spreads one value over, say, 16. For one big tenant, a hierarchical key. For reading by a second field, a global secondary index. Then I move the data to the new container.
+
+*Also asked as: "Cosmos DB has a hot partition. How do you fix it?"*
 
 </details>
 
@@ -609,6 +702,19 @@ First I ask why, because table by table copying gives the worst of both. Then:
 7. Keep the old database for a way back.
 
 What needs joins or reports stays in SQL, or goes to an analytics copy.
+
+</details>
+
+**Why would you choose Cosmos DB and not SQL Server?**
+<details><summary>Answer</summary>
+
+When the app always reads and writes small documents by a known key, in very large numbers. Cosmos DB spreads them over many servers by itself, and it can write near the users in several regions.
+
+Three more reasons: the fields can differ from item to item. Autoscale follows sharp peaks. And reads by key stay under 10 milliseconds for 99 of 100 requests. In SQL Server, one server takes all the writes, or I build the sharding myself.
+
+The limit is new questions. Joins over many tables, free reports and wide transactions stay in SQL Server. If I can't name the partition key and the five most common reads, I don't choose Cosmos DB.
+
+*Also asked as: "When is Cosmos DB the better choice over SQL Server?"*
 
 </details>
 

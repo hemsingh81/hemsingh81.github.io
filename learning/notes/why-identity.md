@@ -544,6 +544,19 @@ They aren't alternatives. Entra ID is the service that checks people. OIDC is th
 
 </details>
 
+**What does PKCE check, and who can redeem an authorization code?**
+<details><summary>Answer</summary>
+
+Only the app that started the login can redeem the code. It must send a secret, the code verifier, and the provider compares it with the value from the start of the login.
+
+PKCE works in two steps. Before the login, the app creates a random secret and sends only its hash, the code challenge. Later, it sends the code together with the secret itself. The provider calculates the hash again. If both are equal, it gives the tokens.
+
+So a thief who copies the code from an address or a log can't use it. The limit: PKCE protects the code, not the tokens after it. A bad script in the browser can still steal tokens that are stored there.
+
+*Also asked as: "PKCE: can I redeem this authorization code?" · "What is PKCE?"*
+
+</details>
+
 **How does SSO work, also across completely different domains?**
 <details><summary>Answer</summary>
 
@@ -583,9 +596,37 @@ They're if-then rules. If finance staff open the money dashboard, then ask for M
 
 Signals are user, app, place, device and risk. They don't run on each call of your own API. First run a new rule in report-only mode, and keep two emergency accounts outside of it.
 
+*Also asked as: "How do Conditional Access policies work in Microsoft Entra ID?"*
+
 </details>
 
 ### Tokens in real life
+
+**How is a JWT token generated, who creates it and who validates it?**
+<details><summary>Answer</summary>
+
+The identity provider, for example Entra ID, creates the JWT after a successful login and signs it with its private key. The API that receives the token validates it with the public key.
+
+The token has three parts. The header names the signing method and the key. The payload holds the claims: who the user is, who made the token, for which API and until when. The signature covers both parts, so a changed letter makes the token invalid.
+
+The app doesn't create the token. It only asks for it and sends it with each call. The limit: a JWT is signed, but normally not encrypted. Everybody who holds it can read it, so no secrets go into it.
+
+*Also asked as: "Who generates the JWT?" · "How is the JWT token being generated?" · "Who creates the JWT and who validates it?"*
+
+</details>
+
+**How does an application validate an incoming JWT or OIDC token?**
+<details><summary>Answer</summary>
+
+It checks the signature with the public key of the issuer, and then the issuer, the audience and the end time. Only after that, it looks at scopes and roles to decide what the caller may do.
+
+The public keys come from an address of the identity provider, and the library keeps them for some time. The audience must be my own API. For an ID token from a login, it must be the app itself, and the app also compares the nonce.
+
+In ASP.NET Core, the library does these checks, and I set the tenant and the audience. The limit: a valid token doesn't mean that this order belongs to this user. My own code must check that.
+
+*Also asked as: "How do you validate a JWT?" · "Which checks does an API make on a token?"*
+
+</details>
 
 **How would you build JWT authentication from scratch?**
 <details><summary>Answer</summary>
@@ -593,6 +634,32 @@ Signals are user, app, place, device and risk. They don't run on each call of yo
 For a real product I wouldn't, I'd use an identity provider. But the steps are clear. Check the password against a slow, salted hash. Build claims with user, issuer, audience and a short end time.
 
 Sign with a private key from a vault and publish the public key. The API checks signature, issuer, audience and time. A shared secret (HS256) also works, but then each API that can check tokens can also create them.
+
+</details>
+
+**How would you implement JWT authentication and authorization in ASP.NET Core?**
+<details><summary>Answer</summary>
+
+I register the JWT bearer check with `AddAuthentication` and set the tenant and the audience. Then I define policies for the rights and put `[Authorize]` with the policy name on each endpoint.
+
+With Entra ID, I use the package Microsoft.Identity.Web, because it finds the keys and the issuer of the tenant. In the pipeline, `UseAuthentication` comes before `UseAuthorization`, because the app must first know the user. A policy can ask for a role or for a scope such as Orders.Read.
+
+I also set a fallback policy, so an endpoint without a rule still needs a login. The limit: an attribute can't know if this order belongs to this user. So I load the order first and then ask `IAuthorizationService`.
+
+*Also asked as: "How would you implement token authentication in ASP.NET Core?"*
+
+</details>
+
+**Where should you store the tokens of a web application?**
+<details><summary>Answer</summary>
+
+On the server, not in the browser. A small server part, the BFF, keeps the tokens, and the browser gets only a session cookie with `HttpOnly`, `Secure` and `SameSite`.
+
+The reason is bad scripts. JavaScript can read `localStorage`, so one bad script on the page can copy a token and use it from another place. It can't read an HttpOnly cookie. With several servers, the tokens are in a shared, encrypted store such as Redis.
+
+A phone app uses the protected storage of the phone. A small internal tool without a server part can keep the access token in memory. The limit: the browser sends cookies by itself, so I need protection against CSRF.
+
+*Also asked as: "Where should you store the tokens?" · "Is localStorage a good place for an access token?"*
 
 </details>
 
@@ -623,6 +690,32 @@ Keep a deny list of token numbers (`jti`) in Redis until they expire: exact, but
 
 </details>
 
+**What is token replay, and how is the risk reduced by OIDC and Entra ID?**
+<details><summary>Answer</summary>
+
+Token replay means that somebody copies a real token and uses it again. OIDC protects the login with state, nonce and PKCE, and Entra ID keeps access tokens short.
+
+The state shows that the answer belongs to my login. The nonce shows that the ID token was made for this login. PKCE makes a stolen login code useless.
+
+The limit: these three protect the login, not a stolen access token. That one works until it ends, by default after 60 to 90 minutes. So I keep tokens on the server and ask for few scopes. For supported apps and devices, Token Protection in Entra ID also binds the sign-in token to the device.
+
+*Also asked as: "What is Token Replay, and how do you mitigate it with OIDC and Entra ID?"*
+
+</details>
+
+**An attacker steals an ID token and sends it directly to an API. What happens?**
+<details><summary>Answer</summary>
+
+The API must refuse it with 401. An ID token is made for the app that asked for the login, so it has the wrong audience.
+
+State and nonce don't help here, because no new login takes place. The audience check in the API helps: it accepts only access tokens that were made for this API. I also check the scope, because an ID token has none.
+
+The danger is an app and an API that share one registration, because then both tokens can have the same audience. So each gets its own. The limit: a stolen access token passes this check. Against that, I need short lifetimes, safe storage or bound tokens.
+
+*Also asked as: "What if somebody replays a stolen ID token in a way that bypasses the login, and no new transaction starts?"*
+
+</details>
+
 **What if an attacker steals an access token?**
 <details><summary>Answer</summary>
 
@@ -642,6 +735,45 @@ Use client credentials when no user is there, for example the job that creates 1
 </details>
 
 ### Programs, pipelines and secrets
+
+**What types of managed identities are there in Azure?**
+<details><summary>Answer</summary>
+
+There are two types: system-assigned and user-assigned. The first belongs to one resource and is deleted with it, and the second lives alone and can be shared.
+
+I choose system-assigned when one resource needs its own rights, and these rights should end with it. I choose user-assigned when several copies need the same rights, or when the rights must exist before the first deployment.
+
+In both cases, Azure creates and changes the credential, so I never see a password. The limit: if many services share one identity, it gets too many rights. Then one hacked service can use all of them. So I give each service its own identity.
+
+*Also asked as: "Which different types of managed identity are available in Azure?" · "System-assigned or user-assigned managed identity: what's the difference?"*
+
+</details>
+
+**How does Azure RBAC (role-based access control) work?**
+<details><summary>Answer</summary>
+
+A role assignment joins three things: who, which role and where. The role lists the allowed actions, and the place is called the scope, for example one resource group.
+
+"Who" can be a user, a group or a managed identity. The scope has four levels: management group, subscription, resource group and resource. Everything below inherits a right from above. Several assignments add up. When a call comes, Azure collects them and allows the action if one of them contains it.
+
+I give roles to groups, not to single people, and I choose the smallest scope. The limit: a small role on one resource can't take away a large right from above. So very few people should be Owner of a subscription.
+
+*Also asked as: "How does access control with RBAC work in Azure?" · "How does Azure-based access control work?"*
+
+</details>
+
+**How do you implement RBAC and ABAC in an application?**
+<details><summary>Answer</summary>
+
+For RBAC, I define app roles in Entra ID, assign them to groups, and the API checks the role in the token. For ABAC, a policy in my code compares facts, such as the city of the user and of the order.
+
+In ASP.NET Core, the role check is one attribute on the method. The ABAC check comes later, because the order must be loaded first. Then `IAuthorizationService` gets the user and the order, and a handler says yes or no. In Azure itself, a role assignment for blobs or queues can have a condition, such as a tag.
+
+I start with RBAC, because it's easy to explain and to audit. The limit of ABAC: after a while, nobody sees quickly who may do what. So each rule gets a test.
+
+*Also asked as: "How do you implement RBAC?" · "How do you implement ABAC?"*
+
+</details>
 
 **What are Key Vault secrets, and what else can Key Vault store?**
 <details><summary>Answer</summary>

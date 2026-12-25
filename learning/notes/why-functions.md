@@ -493,6 +493,19 @@ AppExceptions
 
 ### Basics
 
+**How would you explain Azure Functions as an architect?**
+<details><summary>Answer</summary>
+
+Azure Functions is event-driven compute: a message, a file, a timer or an HTTP call starts a small piece of code. Azure adds and removes copies, and on the serverless plan I pay for the work, not for waiting machines.
+
+I choose it for short work that comes in waves, such as invoices or photos. I don't choose it for an API with steady traffic all day.
+
+I also say what I give up. There can be cold starts. An HTTP answer must come within 230 seconds. Many small functions are harder to follow than one program. The fact that decides is the load behind it: instances times concurrency. The database must survive this number.
+
+*Also asked as: "What would an architect say about Azure Functions?"*
+
+</details>
+
 **What is the difference between a function and a function app?**
 <details><summary>Answer</summary>
 
@@ -504,6 +517,32 @@ The function is the code with its trigger. The function app is the box in Azure 
 <details><summary>Answer</summary>
 
 One trigger, always exactly one. Bindings: none, one or many, for reading and writing. If two events should start the same work, I write two small functions that call the same class.
+
+</details>
+
+**What are the different triggers in Azure Functions?**
+<details><summary>Answer</summary>
+
+The main ones are HTTP, timer, Service Bus, Queue Storage, Blob Storage, Event Grid, Event Hubs, Kafka and Cosmos DB. Each function has exactly one trigger, and the trigger starts the code.
+
+HTTP starts on a request, and the timer on a schedule. Service Bus and Queue Storage start when a message waits. Blob Storage and Event Grid react when something is new, for example a file. Event Hubs and Kafka bring a stream of events. Cosmos DB starts when a document changes.
+
+The trigger also decides what happens after an error. A failed queue message comes again by itself. A failed HTTP call doesn't, so the caller must try again.
+
+*Also asked as: "Which trigger types does Azure Functions have?"*
+
+</details>
+
+**Which trigger do you use for scheduled jobs in Azure Functions?**
+<details><summary>Answer</summary>
+
+The timer trigger. I give it a CRON expression, for example for every night at 2 o'clock. Azure starts the function at that time.
+
+Azure Functions uses a form with an extra field for the seconds, called NCRONTAB. The time is UTC by default. With many copies of the app, the timer still runs only once. The host takes a lock in its storage account.
+
+The limit: by default, a failed timer run isn't repeated. The next run comes at the next time in the schedule, unless I add a retry policy. So the job must be able to catch up a missed day, and an alert tells me when it fails.
+
+*Also asked as: "What trigger is used for scheduled jobs?" · "How do you run a function every night?"*
 
 </details>
 
@@ -521,10 +560,51 @@ The **isolated worker model**. My code runs in its own process, so I choose the 
 
 </details>
 
+**Where do tools fit in with Azure Functions?**
+<details><summary>Answer</summary>
+
+I use Visual Studio or VS Code with Core Tools to write and test a function on my machine. A pipeline and Bicep bring it to Azure, and Application Insights watches it in production.
+
+So the tools stand around the function, and none of them is part of my code. Core Tools runs the real Functions host locally. Azurite plays the storage account there. GitHub Actions or Azure DevOps builds and deploys one package.
+
+The limit: a local test doesn't show everything. Scaling, the private network and the rights of the managed identity exist only in Azure. So I also need a test environment there, before production.
+
+*Also asked as: "Which tools do you use for Azure Functions?"*
+
+</details>
+
 **Can you build a REST API with functions? Should you?**
 <details><summary>Answer</summary>
 
 You can: an HTTP trigger has methods and routes, such as `GET /orders/{id}`. I do it for small, quiet or uneven APIs. I don't do it for a big API with steady traffic and many shared rules. The cost advantage is gone then, and ASP.NET Core gives more order.
+
+*Also asked as: "Can Azure Functions be used as REST APIs?"*
+
+</details>
+
+**Azure Functions or ASP.NET Core: when would you choose each?**
+<details><summary>Answer</summary>
+
+I choose Azure Functions for short work that an event starts, or for a small API with long quiet times. I choose ASP.NET Core for a large API with steady traffic.
+
+An API that's busy all day never sleeps, so paying for each run saves nothing there. ASP.NET Core also keeps login rules, middleware and 60 endpoints in one project. Functions brings the listener for queues, files and timers, so I write less code for these.
+
+Both work well together: the ASP.NET Core API takes the order, and a function makes the invoice. Two facts decide: the traffic over the day, and whether a person waits for the answer.
+
+*Also asked as: "Azure Functions vs ASP.NET Core"*
+
+</details>
+
+**Azure Functions or Logic Apps: what is the difference?**
+<details><summary>Answer</summary>
+
+In Azure Functions, I write code. In Logic Apps, I build a workflow in a designer, with more than 1,400 ready connectors.
+
+The connectors reach systems such as SAP, SharePoint and Teams. I take Logic Apps to connect systems and to wait for an approval. Business people can read the flow, and the history shows each step of each run. I take Functions for complex rules, because code has unit tests and reviews.
+
+The number of runs decides too. In the Consumption plan, Logic Apps counts each action, so a busy flow with many actions gets expensive. Both can work together: the flow calls a function for the hard part.
+
+*Also asked as: "Azure Functions vs Logic Apps" · "When do you use Logic Apps, and when Functions?"*
 
 </details>
 
@@ -558,10 +638,36 @@ It's the time to get a machine, start the host and load my code. It hurts only w
 
 </details>
 
+**Which Azure Functions plan reduces cold starts?**
+<details><summary>Answer</summary>
+
+Flex Consumption with always-ready instances, or the Premium plan. Both keep some copies warm, so the first caller doesn't wait for a new machine.
+
+On Flex Consumption, the number of always-ready instances is 0 by default. So I must set it, for example to 2 for the HTTP functions. Premium always has at least one warm instance, and I pay for it also when nothing happens. A Dedicated plan with Always On runs all the time, so a cold start is hardly a topic there.
+
+The limit: if a peak is larger than the warm copies, new ones still need time to start. For a queue function, I keep the number at 0, because nobody waits.
+
+*Also asked as: "Which plan reduces cold start?"*
+
+</details>
+
 **Can a function connect directly to a database?**
 <details><summary>Answer</summary>
 
 Yes, with the normal SQL client or EF Core. Three rules keep it healthy. Sign in with the managed identity. Let the client manage its pool, and never build a new pool for each run. And calculate the most connections: instances × concurrency. In our story, 1,600 without limits, and 80 with limits.
+
+</details>
+
+**How do you stop Azure Functions from overwhelming the database?**
+<details><summary>Answer</summary>
+
+I put a queue in front, and I limit how many runs work at the same time. This number is the maximum instance count times the concurrency of one instance.
+
+For example, 20 instances with 4 messages each are at most 80 runs. With the default settings, it can be 1,600. So I first ask how many calls the database can take, and then I set both limits. I also make each run cheaper: one shared connection pool, writes in batches, and the right index.
+
+The price is time, because the queue gets longer in a peak. For invoices, that's fine. If a person waits for the answer, I add a cache and refuse too many calls.
+
+*Also asked as: "How can I prevent Azure Functions from overwhelming a database?" · "How do you protect the database when functions scale out?"*
 
 </details>
 
@@ -578,6 +684,21 @@ Three questions. Is there quiet time? Then Flex Consumption. Do I need Windows w
 <details><summary>Answer</summary>
 
 A queue in front, so that work isn't lost. Retries for short problems. A dead-letter queue for bad messages, with an alert. Idempotent code, because every retry can repeat work. A limit for the scale-out. And I watch the age of the oldest message, not only the errors.
+
+*Also asked as: "How do you make Azure Functions reliable?"*
+
+</details>
+
+**What does idempotency mean in Azure Functions, and why is it important?**
+<details><summary>Answer</summary>
+
+Idempotency means that doing the same work twice has the same result as doing it once. It's important because triggers such as Service Bus deliver at least once, so my function can get the same message twice.
+
+This happens, for example, when the function crashes after the work, but before the message is completed. Without protection, the customer pays twice or gets two invoices.
+
+So each job has a key, such as the order ID. I save it with a unique index, in the same transaction as the result. A file gets a fixed name, so a second run only writes it again. The limit: a payment partner isn't in my transaction, so I send it the same key.
+
+*Also asked as: "Why must an Azure Function be idempotent?"*
 
 </details>
 
@@ -597,12 +718,16 @@ Checking first and writing later isn't enough: two runs can check at the same ti
 
 The seller uploads the price list straight to Blob Storage. Event Grid reports the new file. The function checks type and size, reads it in parts and writes good rows in batches. Bad rows go into an error file. The status is in a table, so the seller sees the progress. A file with the same hash isn't read twice.
 
+*Also asked as: "How would you design a file-processing system using Azure Functions?"*
+
 </details>
 
 **How do you design order processing with functions?**
 <details><summary>Answer</summary>
 
 The API stores the order and answers. An outbox sends "order paid" to a Service Bus topic. Stock, picking, delivery slot, invoice and message are five functions with own subscriptions. Each can fail and repeat alone. If payment and stock must succeed together, I use Durable Functions as a saga, with a refund as the way back.
+
+*Also asked as: "How do you design a system for order processing using Azure Functions?" · "An order-processing system with Azure Functions"*
 
 </details>
 
@@ -619,6 +744,8 @@ No. For Service Bus, the message returns to the queue and is counted, up to the 
 <details><summary>Answer</summary>
 
 For HTTP: users and apps show a token from Microsoft Entra ID, and API Management or the app checks it. For the way out: a managed identity with small rights. The network: private endpoint and VNet integration. A timer or queue function has no public address of its own, but the app has one. So I switch off public access there too.
+
+*Also asked as: "How do you secure Azure Functions?"*
 
 </details>
 
@@ -641,6 +768,8 @@ Normal settings are app settings, one set for each environment. .NET reads `Bus_
 
 Own resources, own identities and own data for each, best in separate subscriptions. The code package is built **once** and moves from test to production. Only settings differ. If I build again for production, I ship something that nobody has tested. Rollback means: deploy the last good package. So database changes must fit both versions.
 
+*Also asked as: "What should be separated between Dev, QA and production?" · "What should be separated?"*
+
 </details>
 
 ### Release and operations
@@ -658,6 +787,8 @@ Premium has slots for a swap. Flex Consumption has no slots. There, a rolling up
 <details><summary>Answer</summary>
 
 Application Insights shows runs, errors, duration and calls to SQL. For queue work, the best number is the **age of the oldest message**. It tells me if customers wait, also when there are no errors. Alerts: this age, dead letters above zero, and the error rate. I use sampling for logs, or a busy function fills the workspace.
+
+*Also asked as: "How do you monitor Azure Functions?"*
 
 </details>
 
@@ -686,6 +817,8 @@ To see a function as "a small API without a server" and to forget what is behind
 <details><summary>Answer</summary>
 
 In one region: zone redundancy, and zone-redundant storage for the host account. Service Bus and SQL must survive a zone as well. For a region failure, the same app exists in a second region, but its queue functions are switched off until we move. If both regions read, each message must belong to one region only. Front Door sends the HTTP calls to the healthy side.
+
+*Also asked as: "How do you design highly available Azure Functions, and which architecture do you use?"*
 
 </details>
 

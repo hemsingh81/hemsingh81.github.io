@@ -439,6 +439,8 @@ Zone-redundant when the service offers it. Azure spreads the copies and switches
 
 Start with the target number. Then: Front Door in front, the app in three zones with at least three instances and no state in memory. A zone-redundant database, cache and Service Bus. Timeouts, retries and circuit breakers for each call. Health checks that find a sick instance. Releases that can go back fast, because releases cause many failures. Then test by switching a zone off.
 
+*Also asked as: "How would you design an Azure application for high availability?"*
+
 </details>
 
 **And on AWS?**
@@ -454,6 +456,19 @@ The same picture with other names. Route 53 and CloudFront, a load balancer over
 <details><summary>Answer</summary>
 
 In five steps. First, RTO and RPO for each part, signed by the business. Second, the cheapest recovery style that fits. Third, copies: database, files, secrets, images and the code for the infrastructure. Fourth, the switch: who decides, which script, how users get there. Fifth, a drill twice a year with a clock. The measured time is the real RTO.
+
+</details>
+
+**How do you design disaster recovery in Azure across two regions?**
+<details><summary>Answer</summary>
+
+I get the RTO and RPO from the business first, and then run a small copy of the application in a second region. An Azure SQL failover group copies the data there, and Front Door sends the users to the healthy region.
+
+This is active-passive. Active-active means that both regions work all the time. It's faster, but two places that write need rules for conflicts. So I take it only when the RTO is near zero.
+
+Files, secrets, images and network must be in the second region too, built from the same code. The limit: the copy is some seconds behind, so the last orders can be missing. We practise the switch twice a year with a clock.
+
+*Also asked as: "How do you design multi-region disaster recovery?"*
 
 </details>
 
@@ -512,6 +527,45 @@ Ask what changed: release, setting, certificate, traffic. If a release was in th
 <details><summary>Answer</summary>
 
 Fail fast and keep the rest alive. Short timeout, two or three retries with growing breaks, then a circuit breaker. If the work can wait, put it into a queue with a long enough lifetime. If it can't, show a simple answer: an old price list, or "pay on delivery". When the service returns, send slowly. The customer should lose a feature, not the shop.
+
+</details>
+
+**How do you handle a service failure, so that the system continues working?**
+<details><summary>Answer</summary>
+
+Each service runs in at least two copies, so a health check can take a dead one out. If the whole service is down, callers stop after a short timeout, a circuit breaker ends the calls, and users get a simpler answer.
+
+Short errors get two or three retries with growing pauses. Work that can wait goes to a queue, and the service does it when it's back. For the rest I plan what the user sees: the last known price, or a page without recommendations.
+
+For each service I ask before: what does the customer lose if it's gone? The limit: some parts can't be replaced, such as the order database. Those need copies in other zones.
+
+*Also asked as: "One service goes down, and the system must continue working. How do you design it?" · "How do you handle service failure?" · "What do you do if a service fails?" · "A service fails. What happens?" · "What if a service fails?"*
+
+</details>
+
+**What happens when the database is unavailable?**
+<details><summary>Answer</summary>
+
+The application waits only a short time, tries again a few times, and then shows a clear message, not a white page. Meanwhile the database switches to its copy in another zone, and the application connects again by itself.
+
+Such a switch usually takes seconds, so retries hide most of it. If it takes longer, product pages can come from the cache. New orders wait in a queue only if the business agrees, and the customer reads "received", not "confirmed".
+
+I test this before going live: I start a failover in the test system and watch what users see. The limit: a copy doesn't help if somebody deleted the data. For that I need a backup.
+
+*Also asked as: "What if the database is unavailable during the test of a moved application?"*
+
+</details>
+
+**What happens if a network connection fails between two parts?**
+<details><summary>Answer</summary>
+
+The caller stops after a short timeout and tries again two or three times, with growing pauses. If it still fails, a circuit breaker stops the calls for a while, and work that can wait stays in a queue.
+
+The hard case is a lost answer. The other side may have done the work, but I don't know it. So each request carries a unique key, and a second try doesn't take the money twice.
+
+If the line to the office breaks, the queue holds the work until it's back. The limit: retries only help against short errors. A wrong firewall rule or a wrong DNS entry stays wrong, so an alert must go to a person.
+
+*Also asked as: "What if the network connection fails?"*
 
 </details>
 

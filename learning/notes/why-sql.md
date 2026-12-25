@@ -530,11 +530,50 @@ Sharding is one kind of horizontal partitioning: the parts live on different ser
 
 </details>
 
+**When would you use partitioning?**
+<details><summary>Answer</summary>
+
+For a very large table with a clear order in time, when I load or delete whole blocks. For example, payments with one partition for each month, where the oldest month must go.
+
+Deleting a month then takes seconds and not hours. A query with the month in its filter reads only that part. So the partition column must be in most of the queries.
+
+Partitioning doesn't repair a slow query: without the month in the filter, the database looks into every part. An index comes first. If one server can't take the writes any more, I split the data over several servers. That's sharding, or a store such as Cosmos DB, where the key must be in nearly every request.
+
+*Also asked as: "When do you partition a table?"*
+
+</details>
+
 **How do you find the bottleneck of a database?**
 
 <details><summary>Answer</summary>
 
 I look at four resources: CPU, data reads, log writes, and workers or connections. Azure shows each as a percentage. Then the waits: what do sessions wait for, disk, lock or log? Then Query Store for the queries behind it. And I check from outside: does the app call the database 200 times for one page? Then the problem is in the app.
+
+</details>
+
+**SQL vs NoSQL: when do you use each?**
+<details><summary>Answer</summary>
+
+SQL when the data has relations, transactions and new questions every week, such as orders and payments. NoSQL when the app reads and writes by one known key, in very large numbers, such as sensor values.
+
+SQL keeps the rules in the database, for example "no order without a customer". And joins answer questions that nobody planned. NoSQL spreads the data over many servers by itself, but my code must keep the rules.
+
+I start with SQL if there's no clear reason against it. Flexible fields alone are no reason, because Azure SQL and PostgreSQL also store JSON. What decides: can I name the key that every request knows? If not, it's SQL.
+
+*Also asked as: "When would you use SQL and when NoSQL?"*
+
+</details>
+
+**Can you give an example where you'd choose NoSQL and not SQL?**
+<details><summary>Answer</summary>
+
+Electricity meters: a million of them, and each sends one value every 10 seconds. That's 100,000 small writes a second, always read by the number of the meter.
+
+There are no joins and no transactions over several meters, and each request knows its key. So Cosmos DB or DynamoDB can spread the meters over many servers. One SQL server would have to take all these writes alone.
+
+The bills for the same meters stay in SQL. A bill joins customer, tariff and payment, and it must be right in one transaction. So one system can have both. The limit: a question over all meters, such as the average of a city, needs its own summary.
+
+*Also asked as: "Give me an example for choosing NoSQL over SQL."*
 
 </details>
 
@@ -545,6 +584,8 @@ I look at four resources: CPU, data reads, log writes, and workers or connection
 Not with a distributed lock over both. Each service commits its own data and tells the other one. The message is written in the same transaction as the data, in an outbox table. If a later step fails, a compensating step puts it right: refund, release stock. That's a saga. If two things must always change together, perhaps they belong in one service.
 
 More in [the outbox](#messaging-outbox).
+
+*Also asked as: "How do you handle database transactions in microservices?"*
 
 </details>
 

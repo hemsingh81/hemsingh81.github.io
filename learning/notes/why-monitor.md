@@ -550,11 +550,39 @@ CI means that each change is built and tested, many times a day. It finds mistak
 
 </details>
 
+**What is a CI/CD pipeline?**
+<details><summary>Answer</summary>
+
+A CI/CD pipeline is a list of automatic steps that every code change goes through, always in the same way. It builds the code, tests it, and deploys it to a test environment and then to production.
+
+The first part answers: is this change good? It builds, runs the tests, checks the packages and makes one artifact. The second part takes this artifact through each environment. So nobody copies files by hand, and each release leaves a record.
+
+I write the pipeline as a YAML file in GitHub Actions or Azure DevOps. The file lives beside the code. The limit: a pipeline is only as good as its tests. With weak tests, it brings mistakes to the customers faster.
+
+*Also asked as: "How does a CI/CD pipeline work?"*
+
+</details>
+
+**Should you build separately for every environment?**
+<details><summary>Answer</summary>
+
+No. I build once and deploy the same artifact to test, staging and production, and only the configuration changes.
+
+If I build again for production, I ship something that nobody has tested. A package can have a newer version than yesterday, or the build machine can be different. So the pipeline stores one artifact with a version number, for example a zip file or a container image.
+
+What differs stays outside the artifact: addresses, sizes, feature flags and secrets. They come from app settings and Key Vault. One case needs care: a front end often gets its settings while it's built. Then I load them from a small file when the app starts.
+
+*Also asked as: "Do you build once, or again for each environment?"*
+
+</details>
+
 **How do you deploy without downtime on App Service or AKS?**
 
 <details><summary>Answer</summary>
 
 App Service: deploy to a staging slot, warm up, test, send 10% of the traffic, then swap. AKS: a rolling update with a readiness probe, so a pod gets traffic only when it's ready. For canary, use a gateway with weights. In both cases: at least two instances, database changes that fit both versions, sessions outside the app, and an automatic way back if errors rise.
+
+*Also asked as: "How would you deploy a new version without downtime?"*
 
 </details>
 
@@ -563,6 +591,19 @@ App Service: deploy to a staging slot, warm up, test, send 10% of the traffic, t
 <details><summary>Answer</summary>
 
 Four things. Settings that belong to one place, such as the test database, must be marked as slot settings. Otherwise they travel with the swap. The slot shares CPU with production, so a load test there hurts customers. Functions with a queue trigger also run in the slot and take real messages. And a swap back doesn't undo a database change. Slots need the Standard tier or higher.
+
+</details>
+
+**How does rollback work when a release is bad?**
+<details><summary>Answer</summary>
+
+I swap the deployment slots back, or I deploy the last good artifact again. I don't build the old version a second time, because the stored artifact is the one that was tested.
+
+For Azure Functions, the plan decides. Premium and Dedicated have slots, so a swap brings the old version back. Flex Consumption has no slots, so the pipeline deploys the previous package again. In AKS, the Deployment goes back to its previous revision.
+
+The limit is the database. A rollback of the code doesn't undo a change of a table. So I first add the new column and let both versions work. I delete the old column some releases later.
+
+*Also asked as: "What about rollback?" · "How do you roll back an Azure Functions deployment?" · "What is your rollback plan?" · "What about rollback?"*
 
 </details>
 
@@ -588,6 +629,8 @@ Ready actions that sign in and deploy to Azure from a GitHub workflow, for examp
 
 Build, test, publish one zip file, sign in with OpenID Connect, deploy, then call a health path and watch the errors. Ways to deploy: a zip package is the normal one. A container image, if you need special libraries. Direct from Visual Studio only for learning. On Premium and Dedicated, I use slots. Flex Consumption has no slots, but rolling updates, which are still in preview.
 
+*Also asked as: "Which Azure Functions deployment methods are there, and why?" · "Azure function deployment methods"*
+
 </details>
 
 **What are release gates?**
@@ -603,6 +646,19 @@ Automatic checks before the next stage. For example: no open critical alarm, sec
 <details><summary>Answer</summary>
 
 From files, never by hand in production. Bicep or Terraform files live beside the code. A pull request shows the planned changes, with `what-if` or `plan`. After the review, a pipeline applies them, first to test, then to production. People have only read access there. So we can build the second region from the same files, and each change has an author.
+
+</details>
+
+**How do you set environment variables for an app in Azure App Service?**
+<details><summary>Answer</summary>
+
+I add them as app settings, in the portal under "Environment variables", or better with Bicep or the Azure CLI. App Service gives them to the app as environment variables when it starts.
+
+In .NET, an app setting wins over the same value in `appsettings.json`. For a nested name I write two underscores, such as `Bus__Queue`, because that works on Linux too. A value that belongs to one slot is marked as a slot setting.
+
+A secret isn't there as plain text. It's in Key Vault, and the app setting holds only a reference. The app reads it with its managed identity. The limit: each change restarts the app, so I don't do it at a busy time.
+
+*Also asked as: "How can I configure App Service environment variables?" · "Where do app settings go in App Service?"*
 
 </details>
 

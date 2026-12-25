@@ -27,6 +27,22 @@ export const heart = (s) => {
 const tokens = (x) => x.toLowerCase().replace(/['’]/g, "").match(/[a-z0-9]+/g) || [];
 export const same = (s, q) => { const a = tokens(s), b = tokens(q), w = new Set(words(q)); return a.length > 2 && b.length > 2 && words(s).every((x) => w.has(x)) && 2 * a.filter((x) => b.includes(x)).length / (a.length + b.length) >= 0.9; };
 
+// The products and names a question is about. An answer that never says them is about something else ("Lambda concurrency" isn't EF Core).
+// Each: how it is said, and what counts as the same in the answer
+const NAMES = [["lambda"], ["s3"], ["ec2"], ["rds"], ["ecs"], ["eks", "eks|kubernetes"], ["aks", "aks|kubernetes"], ["fargate"], ["sns"], ["sqs"], ["eventbridge"], ["kinesis"], ["dynamodb"], ["elasticache"], ["cloudfront"], ["route 53"], ["cloudwatch"], ["cloudtrail"], ["guardduty"], ["kms"], ["iam"], ["cni"],
+  ["apim|api management"], ["app service"], ["container apps?"], ["functions", "functions?"], ["service bus"], ["event grid"], ["event hubs?"], ["cosmos"], ["redis"], ["blob"], ["key vault"], ["front door"], ["application gateway"], ["ai search", "ai search|foundry iq"], ["openai", "openai|gpt|foundry"], ["pinecone"], ["logic apps?"], ["data lake"],
+  ["kubernetes|k8s", "kubernetes|k8s|aks|eks|pods?"], ["pods?"], ["docker", "docker|containers?|images?"], ["keda"], ["helm"], ["jwt", "jwt|tokens?"], ["rbac"], ["abac"], ["saga"], ["grpc"], ["kafka"], ["rag"], ["embeddings?"], ["idempoten\\w*"], ["on prem\\w*|on premises", "on prem\\w*|own servers?|own data cent\\w+|office|old|move[sd]?|migrat\\w*"], ["net framework"], ["ef core"], ["graphql"], ["signalr"], ["terraform"]]
+  .map(([a, b]) => [new RegExp(`\\b(?:${a})\\b`), new RegExp(`\\b(?:${b || a})\\b`)]);
+const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ");
+export const namesIn = (s) => { const t = flat(s); return NAMES.filter(([a]) => a.test(t)); };
+// How much an answer loses because it never says the names of the question, or speaks of the other cloud only: 0 to 0.3
+const AWS = /\b(?:aws|amazon)\b/, AZURE = /\b(?:azure|entra)\b/;
+export const lost = (said, names, e) => {
+  if (e.k === "k") return 0;                             // a definition: "deployment slot" needn't say App Service
+  const q = flat(said), t = flat(`${e.slug || ""} ${e.h || ""} ${e.q.join(" ")} ${e.a} ${e.more || ""}`), other = AWS.test(q) && !AZURE.test(q) && AZURE.test(t) && !AWS.test(t) || AZURE.test(q) && !AWS.test(q) && AWS.test(t) && !AZURE.test(t);
+  const n = names.filter(([, b]) => !b.test(t)).length; return Math.min(0.3, (other ? 0.2 : 0) + (n ? 0.08 + 0.17 * n / names.length : 0));
+};
+
 // A short question that points back: "why is that", "who uses it", "and retry"
 const BACK = /\b(?:it|its|that|this|he|she|they|them|him|her|his|their|those|these)\b/i;
 export const pointsBack = (s) => { const n = s.trim().split(/\s+/).length; return n < 10 && BACK.test(s) || n < 6 && /^(?:and|but|or|what about|how about)\b/i.test(s.trim()) || n < 5 && !words(s).length; };

@@ -182,3 +182,7 @@ dark mode and focus mode
 # Nothing to do: people talk, or a word of the lesson
 [-]
 the customers buy tickets at ten o'clock | I had lunch with my brother | the service returns an error message | can you bring some water to the table for me | it was raining yesterday evening | he sends the order to the kitchen | | my brother is playing football outside
+[awake on]
+keep me awake | please keep me awake | awake mode on | turn on awake mode | don't let me sleep
+[awake off]
+awake mode off | turn off awake mode | stop asking me questions | no more questions

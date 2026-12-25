@@ -24,7 +24,7 @@ const dot = (t) => (!t || /[.!?:"”]$/.test(t) ? t : t.replace(/[;,]$/, "") + "
 export const make = (md, why = {}, words = {}) => {
   const out = [], push = (e) => { e.a = e.a && e.a.replace(/^[\s.,;:]+/, ""); if (e.a && count(e.a) > 3) out.push(e); };
   let text = md.replace(/^---\n[\s\S]*?\n---\n/, "").replace(/<!--[\s\S]*?-->/g, "").replace(/^```[\s\S]*?^```/gm, "\n\n").replace(/^~~~[\s\S]*?^~~~/gm, "\n\n").replace(/<svg[\s\S]*?<\/svg>/gi, "").replace(/<style[\s\S]*?<\/style>/gi, "");
-  let h = "", id = "", dull = false, up = "", before = "", rest = null; const seen = new Set();
+  let h = "", id = "", dull = false, up = "", before = "", rest = null, was = -1; const seen = new Set();
   // Short paragraphs of one part are put together, or an answer would be half a thought
   const flush = () => {
     if (rest && rest.ask && rest.l.length) { const l = pack(rest.l, 60); push({ k: "q", h: rest.h, id: rest.id, q: [rest.ask], a: l[0], more: l.slice(1, 3).join(" "), full: l.slice(0, 4).join(" ") }); rest.l = l.slice(4); }
@@ -44,7 +44,8 @@ export const make = (md, why = {}, words = {}) => {
       const w = why[id]; if (!w || seen.has(id)) continue; seen.add(id);
       const [idea, eg, eg2] = w.split("\n"); push({ k: "h", h, id, q: [plainTitle(m[2])], a: idea, eg, more: eg2 || "" }); continue;
     }
-    if (b.startsWith("@@Q")) { let [q, a, also] = JSON.parse(b.slice(3)); if (count(q) < 4) q = before; if (!q) continue; flush(); push({ k: "q", h, id, q: [q, ...also], also: also.length, a: a[0], more: a.slice(1, 3).join(" "), full: a.join(" ") }); continue; }
+    if (b.startsWith("@@Q")) { let [q, a, also] = JSON.parse(b.slice(3)); if (count(q) < 4) { q = before; if (rest && was >= 0 && /\?["”)]?$/.test(q)) rest.l.length = Math.min(rest.l.length, was); } if (!q) continue; flush();   // the question itself is no answer
+      push({ k: "q", h, id, q: [q, ...also], also: also.length, a: a[0], more: a.slice(1, 3).join(" "), full: a.join(" ") }); continue; }
     // A question in bold with an open answer under it: "**What if the disk is full?** ...". With a hidden answer after it, it is handled above
     const open = !dull && ASK.exec(b); if (open && !blocks.slice(n + 1, n + 3).some((x) => x.startsWith("@@Q"))) { flush(); rest = { h, id, l: [], bad: "", ask: clean(open[1]).replace(/^(?:Q?\d+[.):]?|Q:|Question \d+[.:]?)\s*/i, "") }; b = open[2].trim().replace(/^A: /, ""); if (!b) continue; }
     before = clean(b).replace(/^(?:Q?\d+[.):]?|Question \d+[.:]?)\s*/i, ""); if (count(before) > 60) before = sentences(before).slice(-2).join(" ");
@@ -56,7 +57,7 @@ export const make = (md, why = {}, words = {}) => {
     const list = b.split(/\n(?=\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s)/).flatMap((x) => { const mark = /^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+(?:\[[ x]\]\s*)?/, c = clean(x.replace(mark, "")); return !c ? [] : mark.test(x) ? [dot(c)] : sentences(dot(c)); });
     // "Red flags: ..." and the list after it stay apart from the good advice around them
     const label = BAD.exec(clean(b)), bad = label ? clean(b).split(/[:.]/)[0].slice(0, 40) : rest && rest.open ? rest.bad : BAD_PART.test(h) ? h : ""; if (rest && rest.bad !== bad) flush();
-    rest = rest || { h, id, l: [], bad }; rest.open = !!label && count(clean(b)) < 9; rest.l.push(...list.filter((x) => /\p{L}/u.test(x)));
+    rest = rest || { h, id, l: [], bad }; was = rest.l.length; rest.open = !!label && count(clean(b)) < 9; rest.l.push(...list.filter((x) => /\p{L}/u.test(x)));
   }
   flush();
   // The keywords the chapter uses

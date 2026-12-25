@@ -440,6 +440,8 @@ docker inspect slots --format '{{.State.ExitCode}} {{.State.OOMKilled}}'
 
 An image is the package, and it never changes. A container is one running copy of it. From one image, I can start a hundred containers. Each one gets a thin writable layer of its own. When I delete the container, this layer is gone, and the image is still there. For a new version, I build a new image. I don't change a running container.
 
+*Also asked as: "Docker container versus Docker image: what is the difference?" · "What is the difference between a Docker container and a Docker image?"*
+
 </details>
 
 **What does the Dockerfile do, and why does its order matter?**
@@ -456,6 +458,30 @@ No. It survives a stop and a start of the same container. It doesn't survive whe
 
 </details>
 
+**What are Docker volumes?**
+<details><summary>Answer</summary>
+
+A Docker volume is storage that Docker manages outside the container. The data stays when the container is deleted, and a new container can use the same volume.
+
+That's needed because the container's own layer is deleted together with it. I create a volume with a name and mount it to a folder in the container, for example for a local test database. Several containers can also share one volume.
+
+The limit: a normal volume lives on one machine. If the disk of this machine is lost, the data is lost too, unless I have a backup. So in production, important data goes to a managed database or Blob Storage.
+
+</details>
+
+**What is the difference between a stateful and a stateless container?**
+<details><summary>Answer</summary>
+
+A stateless container keeps nothing important inside, so I can delete it and start another copy at any time. A stateful container has data that must survive, such as a database, so it needs storage outside the container.
+
+Stateless copies are all the same. Each one can answer each request, so scaling is easy. An API is stateless when sessions live in Redis and files in Blob Storage. Stateful copies need a fixed place for their data, backups and a careful order at the start.
+
+My rule: my own services are stateless, and the state goes to managed services. In Kubernetes, a StatefulSet is for the cases where that isn't possible.
+
+*Also asked as: "What is a Stateful vs Stateless container?"*
+
+</details>
+
 **Do I need a Dockerfile for .NET?**
 <details><summary>Answer</summary>
 
@@ -467,6 +493,32 @@ Not always. `dotnet publish /t:PublishContainer` builds an image directly from t
 <details><summary>Answer</summary>
 
 No, they're neighbours. Docker builds images and runs containers on one machine. Kubernetes runs containers on many machines: it restarts, spreads, scales and updates them. Kubernetes can run Docker-built images, but it doesn't need Docker itself on the machines. For a few containers, I need neither a cluster nor my own machine: Container Apps is enough.
+
+</details>
+
+**Where should a container run?**
+<details><summary>Answer</summary>
+
+For most containers, a managed platform is the right place: Container Apps on Azure, or ECS with Fargate on AWS. I take Kubernetes only when we need its API and have people who run a cluster.
+
+For one simple web app, App Service is enough. On a laptop or a small test server, Docker with Compose does the job. A single machine isn't enough for real customers, because everything stops when it fails.
+
+What decides: how many services there are, how they scale, and who looks after the machines. The image stays the same everywhere. So I can start simple and move later, but the settings around the image must be written again.
+
+*Also asked as: "Where should it run?" · "Where should the container run, on which platform?"*
+
+</details>
+
+**Docker bridge, host and none networking: what does each do, and when do you use host networking?**
+<details><summary>Answer</summary>
+
+Bridge gives containers a private network on one machine, host uses the network of the machine directly, and none gives no network at all. I use host only for special cases, such as a monitoring agent or very many ports.
+
+Bridge is the default. With a port mapping such as `-p 8000:8080`, others can reach the container. On a bridge that I create myself, containers find each other by name. None fits a job that must not talk to anybody.
+
+The limit of host: the network wall is gone, port mapping has no effect, and two containers can't use the same port. So a normal web API stays on bridge.
+
+*Also asked as: "Explain Docker networking: bridge, host and none"*
 
 </details>
 
@@ -509,6 +561,17 @@ Our images contain our code. So only our people and machines may pull them. A pr
 
 </details>
 
+**What is a private Docker registry?**
+<details><summary>Answer</summary>
+
+A private Docker registry is a store for images that only signed-in people and machines can use. Azure Container Registry and Amazon ECR are examples, and the pipeline pushes each new image there.
+
+The servers pull the image from it when they start a container. They sign in with a managed identity or an IAM role, so no password is needed. The registry also keeps the old versions, which makes the way back easy.
+
+The limit: private doesn't mean clean. An image that nobody changes still gets known holes over time. So I scan again and rebuild regularly.
+
+</details>
+
 **What is ECR, and where do you store images on AWS?**
 <details><summary>Answer</summary>
 
@@ -529,6 +592,19 @@ An image that was clean in March has known holes in June, although nobody change
 <details><summary>Answer</summary>
 
 From outside to inside. `docker ps` for the state, `docker logs -f` for the messages, `docker stats` for CPU and memory. `docker inspect` shows settings, networks and mounts. Then `docker exec -it slots sh` opens a shell inside. If the image has no shell, I start a helper container in the same network. I only look. A repair by hand is lost with the next container.
+
+</details>
+
+**How do you check if the containers are running?**
+<details><summary>Answer</summary>
+
+I run `docker ps -a`, which shows all containers with their state, also the stopped ones. If one says "Exited", its exit code and `docker logs` tell me why.
+
+The state "Up" only means that the process is alive. So I also call the health address of the app, because it can hang or listen on the wrong port. With Compose, `docker compose ps` shows the services of one project. A container in the state "Restarting" fails again and again.
+
+In Kubernetes, the same first look is `kubectl get pods`. There, I read the column READY, not only the state Running.
+
+*Also asked as: "Are containers running?"*
 
 </details>
 

@@ -534,6 +534,58 @@ For fixed questions, yes, and then it should. An order status needs a query and 
 
 </details>
 
+**Which Azure services are used in a RAG solution?**
+<details><summary>Answer</summary>
+
+The core is Azure OpenAI for the model and the embeddings, and Foundry IQ (Azure AI Search) for finding the right text. Blob Storage keeps the documents, and a .NET API on App Service or Container Apps connects everything.
+
+Around this core come helpers. Document Intelligence reads scans and tables. A queue in Service Bus and a worker prepare new documents. Microsoft Entra ID checks the users, and Application Insights shows speed and errors.
+
+The limit: each service is one more thing to pay for and to watch. For one small handbook, I'd need only the model and my API.
+
+*Also asked as: "What are the Azure services used in RAG?"*
+
+</details>
+
+**How does Azure OpenAI work, and what happens inside Azure during a call?**
+<details><summary>Answer</summary>
+
+I deploy a model and get an address for it. My app sends a prompt there, Azure checks identity, quota and content, and the model writes the answer token by token.
+
+The order inside is simple. First Azure checks the token from Entra ID or the key. Then it checks the limit of this deployment, and too many calls get HTTP 429. A content filter reads the prompt, the model works, and the filter also reads the answer. The text comes back with the number of tokens used.
+
+The limit: the model doesn't learn from my calls, and it can't see my documents or my database. My app must send the needed facts each time.
+
+*Also asked as: "How does Azure OpenAI work?" · "What happens inside Azure?"*
+
+</details>
+
+**How does a .NET application communicate with Azure OpenAI?**
+<details><summary>Answer</summary>
+
+It sends HTTPS requests to the endpoint of my Azure resource, usually with the `OpenAI` package for .NET. The request names the deployment and carries the prompt, and the answer comes back as text or as a stream.
+
+The app signs in with a managed identity, so no API key is stored. This identity needs a role, for example Cognitive Services OpenAI User. For a chat window I use the stream, so the user sees the first words early. The call always comes from the server, never from the browser.
+
+The limit: a call can take several seconds, and it can fail with 429. So I set a time limit, retry only a few times, and hide the call behind my own small interface.
+
+*Also asked as: "How does .NET communicate with Azure OpenAI?"*
+
+</details>
+
+**Why do you separate the Azure OpenAI part from the rest of the application?**
+<details><summary>Answer</summary>
+
+Because the AI part changes for other reasons and at another speed than the business code. When it's separate, I can change the model, the prompt or the search without touching orders and payments.
+
+I'd make three parts. A worker prepares the documents in the background. An AI service searches, builds the prompt and calls the model. The business API checks the rights and owns the data. Each part can grow alone, and orders still work when the model is down.
+
+The limit: more parts mean more calls, more releases and more to watch. In a small application, I'd start with one interface inside the same program. I'd split it only when load or teams need it.
+
+*Also asked as: "Why separate the model from the business code?" · "Azure OpenAI: why separate it?" · "Why separate it?"*
+
+</details>
+
 **Why not use Azure OpenAI alone?**
 <details><summary>Answer</summary>
 
@@ -577,7 +629,98 @@ How many tokens at the peak? And what does the user see when the model is down? 
 
 </details>
 
+**What should a Technical Architect consider for a solution with Azure OpenAI?**
+<details><summary>Answer</summary>
+
+Six things: security, data, limits, cost, quality, and a plan for the day when the model fails. The model itself is the easy part, because one setting can change it.
+
+Security: who may see which document, and does the sign-in work without keys? Data: in which region is it processed, and how fresh is it? Limits: how many tokens per minute do we need at the peak? Cost: how many tokens does one question use? Quality: which test must pass before a release? Failure: does the user get a second model, a friendly message or a person?
+
+What decides is the damage of a wrong answer. If it's high, a person checks the answer before anything happens.
+
+*Also asked as: "As a Technical Architect, what should we consider with Azure OpenAI?"*
+
+</details>
+
+**How would you choose between two AI services or models as a Technical Architect?**
+<details><summary>Answer</summary>
+
+I start with the requirements and remove every option that breaks a fixed rule. Then I compare the rest by quality, cost, risk and work, and test the best two with our own data.
+
+Fixed rules are, for example, the region of the data, the way to sign in, or the skills of the team. The test is small: the same real questions, the same documents, measured in the same way. I write down the decision, the reason, and the fact that would change it.
+
+The limit: a perfect comparison takes too long, because models change quickly. So I keep the chosen service behind one interface. Then a wrong choice is easy to repair.
+
+*Also asked as: "As a Technical Architect, how would I choose an AI service?"*
+
+</details>
+
 ### Chunks, vectors and search
+
+**Where does Azure AI Search fit in a RAG application?**
+<details><summary>Answer</summary>
+
+It sits between the documents and the model. It finds the right pieces of text, and my application puts them into the prompt for the model.
+
+Its full name is now Foundry IQ (Azure AI Search), and it works at two moments. Before any question, it gets the prepared chunks and builds an index. At question time, my API sends the question with a filter for the user's rights. It gets the best few chunks back, and then it calls the model.
+
+The limit: the index is a copy, not the original. The real documents stay in Blob Storage or another system. So I need a process that brings each change and each deletion into the index.
+
+*Also asked as: "Where does Azure AI Search fit?"*
+
+</details>
+
+**How does Azure AI Search store information?**
+<details><summary>Answer</summary>
+
+It stores information in a search index. Each entry is a small document with fields, for example the text of a chunk, its title, its source and its vector.
+
+For text, it builds an inverted index. That's like the last pages of a book: for each word, it knows where the word stands. For vectors, it builds a second structure that finds near neighbours quickly. A field can also be filterable, for example the seller number, so a search looks only at allowed entries.
+
+The limit: I must plan the fields before the data comes. I can add a new field later. But if I change the type of an old field, I need to build the index again.
+
+*Also asked as: "How is information stored in Azure AI Search?"*
+
+</details>
+
+**How does Azure AI Search find relevant information?**
+<details><summary>Answer</summary>
+
+It searches in two ways at once: by words and by meaning. Then it joins both lists, and a semantic ranker can sort the best results again.
+
+The word search is good with names and codes. The vector search compares the numbers of the question with the numbers of the chunks. So it also finds other words with the same meaning. Both lists are joined by place, because their points can't be compared. This is called hybrid search.
+
+I also send a filter, for example only documents that this user may read. The limit: relevant isn't the same as correct. An old contract can look very relevant, so I store the date and filter by it.
+
+*Also asked as: "How does Azure AI Search find the relevant documents?"*
+
+</details>
+
+**What is an ingestion pipeline in RAG?**
+<details><summary>Answer</summary>
+
+It's the process that brings documents into the search index. It reads each file, takes out the text, cuts it into chunks, makes an embedding for each chunk and saves everything.
+
+It runs in the background, before anybody asks. A new or changed file starts it, a queue holds the work, and workers do it. With each chunk I also save the source, the date and the groups that may read it.
+
+The first run is the easy part. Keeping the index fresh is harder: a changed file must replace its old chunks, and a deleted file must disappear. If this process is bad, a better model doesn't help, because the right text is never found.
+
+*Also asked as: "What does the RAG ingestion pipeline do?"*
+
+</details>
+
+**Why do we divide documents into chunks?**
+<details><summary>Answer</summary>
+
+Because a whole document is too long and has too many topics for one search result. With small chunks, the search finds the exact part, and the model reads only what it needs.
+
+There are three reasons. An embedding model accepts only a limited length of text. One vector for 50 pages mixes all topics, so it fits no question well. And each token that goes to the model costs money and time.
+
+The limit: a chunk that's too small loses its context. "This doesn't apply on holidays" is useless if nobody knows what "this" is. So I cut at headings or clauses, keep the title with each chunk, and test the size with real questions.
+
+*Also asked as: "Why are documents split into chunks?"*
+
+</details>
 
 **How would you decide chunk size and overlap?**
 <details><summary>Answer</summary>
@@ -597,10 +740,62 @@ With overlap, the end of one chunk repeats at the start of the next, so one of t
 
 </details>
 
+**What are dimensions in embeddings?**
+<details><summary>Answer</summary>
+
+Dimensions are how many numbers the vector of a text has. The model `text-embedding-3-small`, for example, makes up to 1,536 numbers for each text.
+
+More numbers can hold finer differences in meaning. But they need more storage, and the search has more to calculate. One number alone has no meaning that a person could read.
+
+Two rules matter. The vector field in the index must have the same number of dimensions as the vectors. And vectors from two different models can't be compared, even if the length is the same. The limit: more isn't always better. I test a short and a long vector with real questions before I pay for double size.
+
+*Also asked as: "What are embedding dimensions?"*
+
+</details>
+
+**What is Top-K in RAG?**
+<details><summary>Answer</summary>
+
+Top-K is the number of chunks that the search returns for one question. With a top-K of 5, the model gets the five best chunks.
+
+A small number is cheap and fast, but the right chunk may be missing. A large number finds more, but it brings weak text, costs more tokens and can distract the model. So I often use two steps: the search finds 50, a reranker sorts them, and about 5 go to the model.
+
+I choose the number with a test. I try 3, 5 and 10 with the same real questions and take the smallest one with good answers. The limit: for "count all contracts", no top-K is right. That's a database query.
+
+*Also asked as: "What does Top-K mean?"*
+
+</details>
+
+**What is the difference between Azure AI Search and Pinecone?**
+<details><summary>Answer</summary>
+
+Azure AI Search is a full search service inside Azure, with words, vectors, filters and ranking in one place. Pinecone is a managed database made for vectors, and it doesn't belong to one cloud.
+
+I choose Azure AI Search when the application already lives in Azure. It works with Entra ID, managed identity and private endpoints, and it can check rights for each document. I choose Pinecone when the company uses several clouds and wants the same vector service everywhere.
+
+Both can search by words and by meaning today, so this point alone doesn't decide. The limit is the same for both: they hold a copy of the data, and I must keep it fresh. I test both with our own questions first.
+
+*Also asked as: "Azure AI Search or Pinecone?"*
+
+</details>
+
 **How would you handle poor retrieval results?**
 <details><summary>Answer</summary>
 
 First find the kind of failure. The text isn't in the index: repair the import. It's there but not found: use hybrid search, better chunks, synonyms, or let a small model rewrite the question. It's found but on place 30: add the reranker. It's a wrong version: filter by date. I change one thing, run the same 100 questions and compare.
+
+</details>
+
+**What do you do if Azure AI Search returns irrelevant chunks, but GPT still answers?**
+<details><summary>Answer</summary>
+
+The model then writes a fluent answer from the wrong text, and nobody sees the mistake. I stop it with a lowest score, and below that score the assistant says "I didn't find it".
+
+I use the points of the semantic ranker for this, because they have a fixed scale from 0 to 4. The prompt also says: if the sources don't answer the question, say so. A second check can compare the answer with the sources before the user sees it.
+
+Then I repair the search with better chunks, hybrid search and filters for date and document kind. The limit: a lowest score that's too strict also blocks good answers. So I set it with real examples.
+
+*Also asked as: "What happens if Azure AI Search retrieves irrelevant chunks?" · "Azure AI Search retrieves irrelevant documents, and GPT generates an answer from them. What would you do?"*
 
 </details>
 
@@ -640,12 +835,51 @@ Keep temperature low where the model allows it. Then measure groundedness on a f
 
 </details>
 
+**How do you reduce hallucinations in RAG?**
+<details><summary>Answer</summary>
+
+Give the model the right text, and allow it to use only this text. If the text has no answer, the model must say so, and each statement needs a source.
+
+Many wrong answers begin in the search. So I look there first: better chunks, hybrid search, a reranker, and a filter for old versions. Then come the rules in the prompt. After the answer, my code checks that each named source was really in the prompt.
+
+I measure it with a fixed set of real questions, also with some that the documents can't answer. The limit: the number never reaches zero. When money or health depends on it, a person confirms the answer.
+
+*Also asked as: "How would you mitigate hallucinations in RAG?"*
+
+</details>
+
+**What are guardrails in GenAI?**
+<details><summary>Answer</summary>
+
+Guardrails are checks before and after the model that stop unsafe or unwanted content. They look at the question, the found documents, the answer, and each action that the model asks for.
+
+Before the model, they can find an attack or personal data. After the model, they can block harmful text, a wrong format or a statement without a source. In Azure, content filters and Prompt Shields do a part of this. My own code does the rest, for example the rule that a refund needs a person.
+
+The limit: guardrails make mistakes too. They let some bad text through and block some good text. So they never replace the check of the user's rights.
+
+*Also asked as: "What are guardrails?" · "What are guardrails in generative AI?"*
+
+</details>
+
 **What is prompt injection, and how do we protect the application?**
 <details><summary>Answer</summary>
 
 Somebody writes text that the model takes as an order. It comes directly from the user, or hidden in a document that the search finds. No filter stops all of it, so I limit the damage.
 
 Text from documents is marked as data. Filters such as Prompt Shields check input and documents. The model has few tools, and each tool checks the user's rights in code. Refunds need a click by a person. Details in [guardrails](#llmops-guardrails).
+
+</details>
+
+**How do we protect our Azure OpenAI application from attacks?**
+<details><summary>Answer</summary>
+
+Treat every text from outside as data, never as an order, and give the model as few rights as possible. My own code checks who the user is and what the answer may do.
+
+Users sign in with Microsoft Entra ID. The app uses a managed identity, so there's no key to steal. The search returns only text that this user may read. Filters such as Prompt Shields look for attacks in the question and in the documents. My code checks the output before anybody sees or uses it.
+
+The limit: no filter finds every attack. So I plan for the day when one gets through. Then it can do little harm, because risky actions need a person.
+
+*Also asked as: "How do we protect the application when it uses Azure OpenAI?" · "How do we protect the application?"*
 
 </details>
 
@@ -662,6 +896,19 @@ What the model never gets, it can't tell. So the rights are checked before the p
 Each chunk has a tenant ID. The API takes the tenant from the token and adds the filter itself. It must fail closed: no tenant, no search. For a few large tenants, use one index each.
 
 For many small sellers, use one index with a filter, because the number of indexes is limited, for example 50 on S1. Inside a tenant, use group rights for each document. A test tries to break this at each release. More in [memory and security](#rag-memory-security).
+
+</details>
+
+**How do you secure an enterprise RAG application with .NET, Azure OpenAI and Azure AI Search?**
+<details><summary>Answer</summary>
+
+I secure it in layers: the login, the network, the search and the output of the model. The most important layer is the search, because the model can't tell what it never got.
+
+Users sign in with Microsoft Entra ID, and the .NET API checks the token. The API calls both services with a managed identity and small roles. Private endpoints keep them away from the internet. Each chunk carries the groups that may read it, and the API adds the filter from the token. Content filters and a check of the answer come last.
+
+The limit: the identity of the API can read the whole index. So one missing filter is a data leak. I test this with two different users at each release.
+
+*Also asked as: "A RAG application is built using Azure AI Search, Azure OpenAI and .NET. How would you secure it for an enterprise?"*
 
 </details>
 
@@ -685,6 +932,32 @@ Keep the fixed rules at the start of the prompt for prompt caching. Answer very 
 
 </details>
 
+**How do we optimize Azure OpenAI costs?**
+<details><summary>Answer</summary>
+
+Send fewer tokens, and use the smallest model that passes the test. After that, use the cheaper ways to pay: prompt caching, Batch for work at night, and reserved capacity for a steady load.
+
+First I measure the tokens for each function. Often the found documents and the old chat are the biggest part, not the question. So I send fewer chunks, shorten the history and limit the answer. The fixed rules stand at the start of the prompt, so the service can reuse them.
+
+The limit: too few tokens make the answers worse. So I run the same test questions after each change. And reserved capacity (PTU) is only worth it when it's busy for most hours.
+
+*Also asked as: "How do you reduce the cost of Azure OpenAI?"*
+
+</details>
+
+**What are RPM and TPM in Azure OpenAI, and how many requests may we send?**
+<details><summary>Answer</summary>
+
+RPM means requests per minute, and TPM means tokens per minute. Both are limits of a deployment, and the first one that you reach stops you with HTTP 429.
+
+There's no single number for everybody. I give a deployment a part of my TPM quota, and Azure sets the RPM from it. The ratio depends on the model. For older chat models, 1,000 TPM bring 6 RPM.
+
+An example: 100 questions a minute with 3,000 tokens each need 300,000 TPM. Many tiny requests can reach RPM first, while many tokens are still free. The limit to know: the service also looks at very short windows. So a sudden group of requests can fail, although the whole minute is fine.
+
+*Also asked as: "What are RPM and TPM?" · "How many requests can Azure OpenAI take?" · "How many requests?"*
+
+</details>
+
 **How would you evaluate the quality of answers?**
 <details><summary>Answer</summary>
 
@@ -694,12 +967,38 @@ For the answer: is it supported by the sources (groundedness), does it answer th
 
 </details>
 
+**How do you check the accuracy of an AI answer: is it factually correct?**
+<details><summary>Answer</summary>
+
+Accuracy means that the answer is factually correct. I check it against a golden set: real questions with the right answers, written by people who know the topic.
+
+Accuracy isn't the same as groundedness. Groundedness asks if the sources support the answer. If the source itself is old, an answer can be grounded and still wrong. So I test both.
+
+A second model can compare many answers quickly, and a person checks a sample. Code compares exact values, such as an amount or a date. The limit: a golden set gets old. When a rule changes, the right answer in the set must change too.
+
+*Also asked as: "What does accuracy mean for AI answers?" · "Accuracy: is the answer factually correct?"*
+
+</details>
+
 **How would you monitor Azure OpenAI in production?**
 <details><summary>Answer</summary>
 
 Four groups. Speed: time to the first token and the total time. Errors: 429, timeouts, filter blocks. Cost: input, cached and output tokens for each function and tenant.
 
 Quality: thumbs down, "not found" answers, and a daily sample with groundedness. Trace one question through search and model with the same ID in Application Insights. Don't log full prompts without a decision about personal data.
+
+</details>
+
+**An assistant with Azure OpenAI is slow, too expensive or often wrong. How would you solve these problems as an architect?**
+<details><summary>Answer</summary>
+
+I'd first make the problem exact and measurable, and then find the step that causes it. After that I compare two or three repairs and start with the smallest one that's good enough.
+
+The trace of one bad question shows a lot. If the model is slow, a shorter answer or a smaller model helps. If it's expensive, I count the tokens and send fewer chunks. If it's wrong, I check if the right text was found at all.
+
+I change one thing at a time and run the same test questions again. The limit: a gain in speed or cost can make the quality worse. So the business must say which one matters most.
+
+*Also asked as: "As a Technical Solutions Architect, how would you solve problems with Azure OpenAI?"*
 
 </details>
 
@@ -725,6 +1024,8 @@ When a PDF is a scan, has tables or has two columns. A simple library reads the 
 Temperature says how freely the model picks the next word. A low value gives nearly the same answer each time. A high value gives more variety.
 
 For a financial chatbot I choose 0 or a value near it, if the model has this setting. Some reasoning models don't. But a low value doesn't make an answer true. It can repeat the same mistake each time. The truth comes from the documents that we send, the rule "say that you don't know", the source next to each answer, and tests. Numbers such as a balance come from the database, never from the model.
+
+*Also asked as: "What is temperature in GPT?"*
 
 </details>
 

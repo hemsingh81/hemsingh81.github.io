@@ -486,6 +486,19 @@ It's the fence around apps: one network and one place for logs. Apps inside can 
 
 </details>
 
+**Can several Container Apps run in the same environment?**
+<details><summary>Answer</summary>
+
+Yes, many container apps can share one environment, and that's the normal way. They use the same network and the same place for logs, and they call each other by name.
+
+Each app still has its own image, identity, scale rule and revisions. So one team can release its app without touching the others. An app with internal ingress can be called by its neighbours, but not from the internet.
+
+The limit: the environment is also the border. Systems that must never reach each other need two environments. I separate test and production in the same way.
+
+*Also asked as: "Can multiple Container Apps run in one environment?"*
+
+</details>
+
 **How do the apps find each other?**
 <details><summary>Answer</summary>
 
@@ -493,10 +506,34 @@ By name. Inside the environment, `orders-api` calls `http://slots-api`, and the 
 
 </details>
 
+**What is internal ingress in Container Apps?**
+<details><summary>Answer</summary>
+
+Internal ingress means that only apps in the same Container Apps environment can call this app. It has no address that works from the internet.
+
+I use it for services that only other services need, such as stock or prices. The setting belongs to each app, so I can open one and hide ten. It isn't a login, so each service still checks who calls.
+
+Don't mix it up with an internal environment. There, the whole environment has no public address. An app with external ingress in it can be reached from the private network, but still not from the internet.
+
+</details>
+
 **What is KEDA, and why do I care?**
 <details><summary>Answer</summary>
 
-KEDA scales containers from events. CPU is a late signal: a worker that waits for SQL has a low CPU, and 10,000 messages can still wait. KEDA looks at the queue itself. In AKS, you add it. In Container Apps, it's built in, and you only write the rule.
+KEDA scales containers from events. CPU is a late signal: a worker that waits for SQL has a low CPU, and 10,000 messages can still wait. KEDA looks at the queue itself. In AKS Standard, you add it; AKS Automatic has it already. In Container Apps, it's built in, and you only write the rule.
+
+*Also asked as: "How is KEDA related to Container Apps, and what is it?"*
+
+</details>
+
+**How does scaling work in Azure Container Apps?**
+<details><summary>Answer</summary>
+
+Container Apps adds and removes copies by a scale rule, between a minimum and a maximum that I set. The rule follows HTTP requests, TCP connections, CPU, memory or events such as a queue, with KEDA inside.
+
+The platform divides the current number by the target for one copy. With 500 waiting messages and a target of 50, it wants 10 copies. With an HTTP or event rule, an app can go down to zero.
+
+The limit: the default maximum is 10 copies, and the first request after zero must wait for the start. So my customer APIs keep at least two copies.
 
 </details>
 
@@ -511,6 +548,101 @@ Apps with an HTTP rule or an event rule can. With a CPU or memory rule only, the
 <details><summary>Answer</summary>
 
 The messages wait in Service Bus, and the shop goes on taking orders. When copies come back, they work through the queue. That's why the queue is there. I watch the age of the oldest message, and I know how long messages may live. A queue protects us from a break, but not from a break that nobody sees.
+
+*Also asked as: "What happens if the worker is unavailable?"*
+
+</details>
+
+**App Service, Container Apps or AKS: how do you decide, and when would you use each?**
+<details><summary>Answer</summary>
+
+App Service is for a normal web app or API. Container Apps is for several containers without cluster work, and AKS is for teams that need full control of Kubernetes.
+
+I start with the smallest one that meets the needs. One website with two copies gains nothing from a cluster. When services must scale alone, follow a queue or go to zero, I move to Container Apps. I take AKS when a tool needs the Kubernetes API, such as an operator or a DaemonSet.
+
+What decides is often the team. AKS needs people for versions, nodes and add-ons. The limit of the two simpler ones: you can't change what the platform hides.
+
+*Also asked as: "Azure Container Apps vs AKS vs Azure App Service: when to use which?" · "How would you decide between AKS, App Service and Container Apps?"*
+
+</details>
+
+**Azure Container Apps or Azure App Service: what's the difference?**
+<details><summary>Answer</summary>
+
+Container Apps runs containers that scale by events and can go down to zero. App Service runs web apps and APIs, from plain code or an image, on machines that you pay per hour.
+
+I take Container Apps for several services and for queue workers. Each one gets its own scale rule, and revisions split the traffic by percent. I take App Service for one or two web apps. The team uploads code, and Azure patches the runtime.
+
+What decides: does something need to scale alone, or follow a queue down to zero? Then it's Container Apps. The price is that we build and patch images.
+
+*Also asked as: "Azure Container Apps vs Azure App Service?"*
+
+</details>
+
+**Why would you choose Azure Container Apps and not AKS?**
+<details><summary>Answer</summary>
+
+Because we want to run containers, and nobody wants to look after a cluster. Azure runs the Kubernetes below, and we bring the image and the scale rule.
+
+HTTPS, revisions, traffic split and scaling to zero are there from the start. With AKS, a team plans versions, nodes, add-ons and spare room for upgrades.
+
+I change to AKS when a tool needs the Kubernetes API, for example an operator or a DaemonSet. The limit of Container Apps: there is no `kubectl` for our own Kubernetes objects.
+
+*Also asked as: "Why would you choose Azure Container Apps instead of AKS?"*
+
+</details>
+
+**How does networking work in Azure Container Apps?**
+<details><summary>Answer</summary>
+
+The apps live in an environment, and the environment stands in a virtual network. Apps in the same environment call each other by name.
+
+Each app has an ingress setting. External means that callers from outside the environment can reach it. Internal means that only apps in the same environment can. A worker that reads a queue needs no ingress at all.
+
+For a private system, I create the environment in my own network and make it internal. Then it has no public address, and it reaches databases through private endpoints. Front Door or API Management stands in front.
+
+The limit: I choose the network when I create the environment. To change it later, I build a new environment.
+
+*Also asked as: "How does networking work in Container Apps?"*
+
+</details>
+
+**AKS and Azure Container Apps: what is the difference?**
+<details><summary>Answer</summary>
+
+AKS gives you a whole Kubernetes cluster with its API, and you look after it. Container Apps also runs on Kubernetes, but Azure hides the cluster, and you only bring the image and the scale rule.
+
+With AKS, I can use operators, DaemonSets, special nodes and my own network rules. I also plan upgrades and add-ons, and AKS Automatic takes only a part of this work. With Container Apps, HTTPS, scaling to zero and traffic split are there from the start. In the Consumption plan, I pay for running copies, not for nodes.
+
+What decides: a real need for the Kubernetes API, and people who run a cluster. Without both, I take Container Apps.
+
+*Also asked as: "What is the difference between AKS and Container Apps?"*
+
+</details>
+
+**Azure Container Apps or Azure Functions?**
+<details><summary>Answer</summary>
+
+Container Apps runs whole services in containers, such as an API or a worker that is always busy. Functions runs small pieces of code when an event comes, with ready triggers and bindings.
+
+I take Functions for a timer, a new file or a few lines for each message. Azure connects the event, and I write only the code. I take Container Apps when the service needs special system packages, or when I want full control of the process.
+
+Both can scale from a queue and go to zero, so that doesn't decide. What decides is the shape: small event code or a complete service. You can also have both, because Functions can run inside Container Apps.
+
+*Also asked as: "Container Apps vs Functions?"*
+
+</details>
+
+**What is AWS Fargate?**
+<details><summary>Answer</summary>
+
+AWS Fargate runs containers without servers that you manage. You give the image, CPU and memory to ECS or EKS, and AWS brings the machine and patches it.
+
+So nobody chooses server types or adds nodes to a cluster. You pay for the CPU and memory of running tasks, not for empty machines. Each task has its own wall and shares no kernel with others. On Azure, Container Apps is the nearest thing.
+
+The limit: you can't touch the machine below. On EKS, Fargate has no DaemonSets, no GPU and no privileged containers. For these needs, I take EC2 machines.
+
+*Also asked as: "What is Fargate?"*
 
 </details>
 
@@ -527,6 +659,8 @@ I cut by business task, not by table: orders, stock, delivery, messages. Each ha
 <details><summary>Answer</summary>
 
 Four layers. Copies: at least two or three, with correct probes. Zones: zone redundancy when the environment is created. Dependencies: SQL, Service Bus and the registry must survive a zone as well. Region: a second environment from the same Bicep, with Front Door in front. Then I test it: stop copies, block SQL, and look at what the customer sees.
+
+*Also asked as: "A highly available Container Apps solution: how do you design it?" · "How would you design highly available Container Apps?"*
 
 </details>
 
@@ -569,6 +703,8 @@ Then the inside. Each app has its own managed identity with few rights, and real
 
 Images come only from our own registry, and are scanned for known weaknesses. The user's token is still checked in the code, because a private network doesn't know who may see which order. The point to remember: internal or external is fixed when you create the environment.
 
+*Also asked as: "How do you secure an Azure Container Apps architecture?"*
+
 </details>
 
 **Where do secrets live?**
@@ -576,12 +712,55 @@ Images come only from our own registry, and are scanned for known weaknesses. Th
 
 The best secret is none, so managed identity first. Real secrets are in Key Vault. The app has a reference, and the container sees an environment variable. If the reference has no version, a new value arrives within 30 minutes, and the revision restarts. A secret that you typed directly into the app needs a new revision or a restart.
 
+*Also asked as: "How would you store secrets in Azure Container Apps?"*
+
 </details>
 
 **How do you deploy with a pipeline?**
 <details><summary>Answer</summary>
 
 Build the image once, scan it, push it with a unique tag such as the commit number. Never `latest`, because then nobody knows what runs. Bicep creates the environment. The pipeline updates the image, which makes a new revision with 0% traffic. After a test it gets 10%, then all. The same image goes through test and production.
+
+*Also asked as: "How would you deploy Container Apps using CI/CD?"*
+
+</details>
+
+**What is traffic splitting in Container Apps?**
+<details><summary>Answer</summary>
+
+Traffic splitting sends a part of the requests to one version and the rest to another, by percent. In Container Apps, the versions are revisions, for example 90% to the old one and 10% to the new one.
+
+I use it for a canary release, where few customers see the new version first. It's also the quick way back, because I only set the old revision to 100% again. The app must be in multiple revision mode, and all shares together must be 100%.
+
+The limit: it works only for requests that come through the ingress. A worker that reads a queue has no share, so both versions read the same messages.
+
+*Also asked as: "What is traffic splitting?"*
+
+</details>
+
+**Blue-green deployment using Container Apps: how do you implement it?**
+<details><summary>Answer</summary>
+
+I run two versions side by side: blue serves all customers, and green is the new one without traffic. I test green, then switch all traffic to it, and blue stays ready for the way back.
+
+In Container Apps, each version is a revision. I switch on multiple revision mode and deploy green with 0%. A label gives green its own address, so the pipeline can test it there. Then I move the traffic from blue to green. If errors rise, one command moves it back.
+
+The limit is the database. A change must work with both versions, or the way back is closed.
+
+*Also asked as: "How do you implement blue-green deployment?"*
+
+</details>
+
+**How do you implement a canary deployment in Container Apps?**
+<details><summary>Answer</summary>
+
+I send a small part of the traffic to the new version, for example 10%, and compare it with the old one. If it's as good, I raise the share step by step, and if not, I go back to 0%.
+
+In Container Apps, both versions are revisions in multiple revision mode, and traffic weights set the shares. I compare errors and response times in the same minutes, because the load changes over the day. The rule for going back is written before the release, and the pipeline follows it.
+
+The limit: a canary needs enough traffic. With a few requests an hour, 10% says nothing. Then blue-green with a good test is better.
+
+*Also asked as: "How would you implement a canary deployment?"*
 
 </details>
 
@@ -603,6 +782,8 @@ With zero copies: nothing for CPU and memory. With a minimum of one or more: a l
 <details><summary>Answer</summary>
 
 When something needs the Kubernetes API, an operator, a DaemonSet or a privileged container. When the company has a good AKS platform already, because a second home only adds work. When it's one simple web app without a container. And when a call must stay open for more than 240 seconds.
+
+*Also asked as: "When would you not choose Azure Container Apps?"*
 
 </details>
 
