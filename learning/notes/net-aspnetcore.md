@@ -524,6 +524,38 @@ This table shows the three layers for a booking.
 
 You have three repairs. Mark fields in the PUT body as `required`, so a forgotten field gets a 400. Or offer PATCH, which changes only the fields that were sent. Your code must then keep "not sent" apart from "sent as empty". Or add a small clear action, such as "change phone number". That one is often best, because the reason for the change is obvious. To check your design, send a body with one field left out, then read the record back.
 
+### PUT replaces the whole thing, PATCH changes part
+
+**PUT** means "make the resource exactly this". The body is the complete new state. **PATCH** means "change only what I send".
+
+Think of a form. PUT hands in a fresh form that replaces the old one, so an empty box is empty. PATCH is a note that says "new phone number", and nothing else moves.
+
+The trouble starts in C#. If a PUT body has no `email`, the property is simply `null`. The server can't see whether the client forgot it or wanted to clear it. If it saves the object as it is, the email is gone.
+
+You have three good options:
+
+| Option | How it behaves |
+|---|---|
+| Strict PUT | Every field must be present, or the call gets a 400 |
+| A small endpoint | `PUT /retailers/{id}/phone` changes one value |
+| PATCH | Only the fields sent are changed |
+
+For strict PUT, mark fields with `required`. `System.Text.Json` then rejects a body that leaves one out. A client can still send `null`, so validate that too.
+
+```csharp
+public sealed record RetailerContact
+{
+    public required string Phone { get; init; }
+    public required string? Email { get; init; }   // must be sent, may be null
+}
+```
+
+For PATCH, say which format you accept. In **JSON Merge Patch**, a missing field means "keep it" and `null` means "remove it". A plain C# class loses that difference, so use a patch type that keeps it.
+
+Also protect against two clients writing at once. Send an `ETag` (a version tag) and ask for it back in `If-Match`.
+
+**The common mistake** is to call an endpoint PUT and treat missing fields as "keep". Clients can't guess your private rule. Follow the normal meaning, and write it in the API description.
+
 ### JSON settings that your clients depend on
 
 JSON is a contract. A small change in how you read or write it can break a caller, often without any error.
@@ -745,6 +777,42 @@ builder.Services.AddOptionsWithValidateOnStart<TrackingOptions>()
 - **A missing section gives default values.** If `RetailerRules` is missing, binding still succeeds, with every property at its default. A refresh `TimeSpan` of zero then means a loop that never pauses. Add `[Range]` to any property where the default is dangerous.
 
 > **Boundary check:** validation on start proves the settings are well formed when the process starts. It cannot prove that a connection string points at the right database. It cannot prove a key will still work tomorrow. Readiness checks and alerts cover those.
+
+### One unhandled error in a background worker
+
+A `BackgroundService` runs beside your endpoints, **inside the same process**. It feels like a separate job, but it shares the fate of the app.
+
+Think of one fuse box for the whole house. A fault in the garage can put the kitchen in the dark.
+
+Since .NET 6, if an exception escapes `ExecuteAsync`, the host logs it and then **stops**, by default. This is on purpose. Before, the worker died quietly and the app looked healthy while the work was never done.
+
+So handle errors **inside the loop**, one item at a time. Don't skip every `OperationCanceledException`, because a timeout can throw one too. Check the stop token instead.
+
+```csharp
+protected override async Task ExecuteAsync(CancellationToken stop)
+{
+    using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
+    while (await timer.WaitForNextTickAsync(stop))
+    {
+        foreach (var id in await _store.ExpiredDraftIdsAsync(stop))
+        {
+            try { await _store.RemoveDraftAsync(id, stop); }
+            catch (Exception ex) when (!stop.IsCancellationRequested)
+            {
+                _log.LogError(ex, "Could not remove draft {DraftId}", id);
+            }
+        }
+    }
+}
+```
+
+This example also needs care around the list call, because a database error there escapes too.
+
+For one bad item that fails every time, count the failures. After a few tries, mark it and skip it, and raise an alert.
+
+You can set `BackgroundServiceExceptionBehavior.Ignore`, but then you're back to silent death. If you use it, watch a "last successful run" time.
+
+If the job is heavy or risky, run it as a separate worker or a scheduled job. Then a crash can't take the API down.
 
 ### ProblemDetails and exception handling
 

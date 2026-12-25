@@ -1057,6 +1057,54 @@ If the damage is done, work from both ends. Limit who can read the log tables, s
 
 To see that it works, send some requests for a test shopper. Then search the log workspace, the alert messages and the ticket system for the email. You should find nothing.
 
+### Isolating one busy tenant at every shared layer
+
+A **tenant** is one customer of a shared system. A **hot tenant** uses far more than the others. A good partition key spreads data, but it can't protect a tenant from a neighbour in every other shared part.
+
+Think of a block of flats. A wall between kitchens doesn't help if everyone shares one small water pipe.
+
+Follow one request and mark each thing it shares. Then give each shared thing a limit or a separate share.
+
+This table shows the layers and one control for each.
+
+| Layer | What goes wrong | Control |
+|---|---|---|
+| Entry | One tenant fills the request queue | A rate limit for each tenant |
+| Compute | All threads serve one tenant | A separate pool for very large tenants |
+| Database | One shard or partition is full | A key that spreads the tenant, or its own database |
+| Cache | Its keys push out everyone else's | A separate cache or a size budget |
+| Background work | Its jobs delay all other jobs | A queue for each tenant, taken in turns |
+| Common services | Stock or identity slows down | A limit on calls from each tenant |
+
+In Azure SQL Database, you can't divide one database's resources between tenants with your own Resource Governor rules. So the usual step is to move a heavy tenant to its own database or elastic pool. In Cosmos DB, a hierarchical partition key can spread one tenant over several physical partitions as it grows.
+
+Don't give every tenant separate everything. It costs much more and takes more work. Share by default, and move only the tenants whose size you can show in the numbers.
+
+Then test it. Send heavy load for one tenant and measure the others. If their delay rises, one shared part is still open.
+
+### Checking how far one transaction can reach
+
+A **transaction** is a group of changes that all happen or none happen. A ledger, a list of money or points movements, needs this. It also needs a unique key, so that a repeated request can't add the same movement twice.
+
+Think of signing two forms at one desk. It is easy at one desk and hard when the desks are in two towns.
+
+Before you choose a store, write down what must change together. Then ask where each database allows it.
+
+The table shows the usual reach.
+
+| Store | A transaction can cover |
+|---|---|
+| Azure SQL Database | Rows and tables in one database |
+| PostgreSQL | Rows and tables in one database on one server |
+| Sharded PostgreSQL | Easy on one shard; across shards, check the product's promises |
+| Cosmos DB for NoSQL | Items in one logical partition of one container |
+
+In Cosmos DB, a **transactional batch** holds up to 100 operations with the same partition key. It also has a 2 MB size limit and a 5 second time limit. A unique key is also checked only inside one logical partition. So the key must hold everything that changes together, such as a member's entry and balance.
+
+Here is a small example, for illustration. A member spends 500 points. You add one entry and lower the balance. With the member ID as the partition key, both sit together. A transfer between two members does not. It needs a different design, such as two entries joined by your own repair process.
+
+The mistake is to test only the happy path. Kill the process between two writes and look at what remains.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Some of these limits cannot be moved with money. So read them before you promise anything.
@@ -1720,3 +1768,4 @@ Next, [Chapter 8](#db-cosmos-modeling) takes the three new containers and goes d
 - Shukla et al., "Schema-Agnostic Indexing with Azure DocumentDB", *Proceedings of the VLDB Endowment*, 2015 (the original design of Cosmos DB's indexing; the current engine may differ)
 - Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly), chapter 6 on partitioning
 - Alex Petrov, *Database Internals* (O'Reilly), part II on distributed systems
+- Microsoft Learn: [Transactional batch operations](https://learn.microsoft.com/azure/cosmos-db/transactional-batch)

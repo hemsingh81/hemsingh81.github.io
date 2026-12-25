@@ -816,6 +816,38 @@ To check it, add a test that signs in, requests a private route with a false end
 
 **Slim the payload first.** A large JSON reply is slow twice on a cheap phone: to download and to read. Most of its weight is often repetition and unused fields. Send each author once and refer to them by ID. Send only the image size this screen needs. Return fewer items per page, and load comment previews when the user scrolls to them. Let the client ask for the fields it needs, or make a lighter endpoint for mobile. Keep compression on, but remember that the phone still has to unpack and parse everything. A new data format comes last, since it saves only on what is left. Measure raw and compressed size, download time and parse time, split by network and phone class.
 
+### A local read copy for data that lives far away
+
+One screen can need many facts from a system far away. Each call pays for the trip and adds load on that system. A **local read copy** is a small copy of just those facts, kept close to the screen.
+
+Think of a shop that keeps a printed price list at the till. Staff don't phone head office for every price, but someone must update the list.
+
+This flow shows how the copy stays up to date and who reads it.
+
+```mermaid
+flowchart LR
+  A[Core system] -->|change events| B[Queue]
+  B --> C[Copy updater]
+  C --> D[(Local read copy)]
+  E[Mobile screen] --> D
+```
+
+1. The core system stays the owner. All writes still go there.
+2. Each change is published as an event, and an updater applies it to the copy.
+3. Screens read the copy in one short trip.
+4. Each record carries a version number, so an older event can't overwrite a newer one.
+
+The price is that **writes are multiplied**. Suppose, for illustration, 40 services each keep a copy of customer names. One changed name means 40 writes. A bulk correction of 2 million customers means 80 million writes. That can fill queues and slow the normal changes behind it.
+
+So plan the copy with care:
+
+- Copy only the fields you read, and only into services that read them often.
+- Give bulk changes their own slower lane, with a rate limit, so urgent changes don't wait.
+- Show how old the copy is, and alert when it falls behind.
+- Keep a way to rebuild the copy from the owner.
+
+Don't use a copy when the answer must be exactly current, such as a balance check before a payment. Ask the owner then. The common mistake is to count only the fast reads, and never the writes that keep every copy fresh.
+
 ## Trade-offs and alternatives
 
 Every method in the next four tables is right somewhere. So read the row "When NOT to use" first.

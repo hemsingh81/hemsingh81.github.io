@@ -278,6 +278,26 @@ Do this instead:
 
 Compare the servers automatically, for example each night, and alert on a difference. Then run a planned failover. Sign in with the application's account, and check that each job runs once, on the new primary.
 
+## Is backup and restore enough for a move?
+
+The plan "back up on Saturday, restore on Sunday" sounds too simple. It can still be the right plan. Simple plans have few parts that can fail. The question is whether the business can stop writing long enough.
+
+Add up every step, with real measurements.
+
+1. Make the backup.
+2. Copy it over the network.
+3. Restore it.
+4. Check row counts, totals and the main screens.
+5. Point the applications to the new server.
+
+Then add time for one failed try and for going back. For illustration, 4 TB over a steady 1 Gbit/s line needs about 9 hours only for the copy. A slower or shared line needs much longer.
+
+Say yes when the business agrees to stop for that time, plus a margin. Test the whole run before the real night, with a clock, on a copy of the real size. A test with a small database tells you little.
+
+Also write the way back. Keep the old server unchanged until the checks pass. Once users write into the new database, going back means moving those new rows too. So decide the last moment to return.
+
+If the stop is too long, copy early and send only the changes afterwards. Replication or an online migration tool can do this. The final stop is then short, but there is more to set up and watch. Choose that extra work only when the business needs it.
+
 ## Why this one, and not that one
 
 First the four recovery styles side by side. The names come from AWS, but they fit Azure too.

@@ -216,6 +216,29 @@ You don't need this for small things. Asking five checking questions about a lun
 
 The mistake people make is to change nothing but the volume. They repeat the same question, louder or slower. Change the question instead. Also say your own style openly: "I speak very directly. Please do the same with me, or write to me."
 
+## When you understand only half of a call
+
+A fast speaker and a bad line happen to everybody. The danger isn't that you missed words. It's that you agree to something you didn't understand.
+
+If you take a phone order in a noisy shop, you read it back. Nobody thinks you're slow. They think you're careful.
+
+Act early, because the gap grows with each minute:
+
+1. **Stop at a natural pause.** "Sorry to stop you, the line is bad."
+2. **Say what you did get.** "I understood that the release moves."
+3. **Say what you missed.** "I didn't get the new date, or who decides it."
+4. **Read it back.** "So the date is the 12th, and you confirm on Monday. Is that right?"
+5. **Ask for it in writing,** most of all for numbers, dates, money and names.
+
+If the line stays bad, suggest chat for the key points, or a new call. After the call, send a short note and ask the other person to correct it.
+
+These sentences name a clear gap. "Can you repeat everything?" doesn't, and you may get the same speed again.
+
+Don't apologise for your English or your hearing. Ask in the same calm way that you'd ask about any detail. Don't promise to "find out later" either, because later the others believe you already agreed.
+
+The mistake people make is to wait for a better moment. After ten minutes it feels too late, so they say yes.
+
+
 ## Before you speak: the 10-second check
 
 Ask yourself: **"What is the one thing I want them to remember?"** Say that first.

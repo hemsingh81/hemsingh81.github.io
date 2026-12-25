@@ -1104,6 +1104,58 @@ Call *k* reads 30,000 + 1,060 × (*k* − 1). Over *n* calls the turn reads:
 
 The base part grows in a straight line. The growth part grows with *n*². At 41 calls it is already 41% of the total, and every extra loop costs more than the one before.
 
+### Check what an empty setting really allows
+
+An empty list can mean "allow nothing" or "allow everything". Products differ, and a guess can be costly.
+
+**The everyday analogy:** a guest list with no names. One doorman lets nobody in. Another thinks there's no list today and lets everybody in.
+
+For every safety setting, find out what happens when it's empty, missing or misspelt. Read the docs, then **try it**: ask the agent to call a tool that should be blocked.
+
+Then build so that the safe result is the default:
+
+- Name each allowed tool. Refuse to start if the list is empty.
+- Keep delete and other risky tools out of the agent altogether where you can.
+- Require a person's approval for actions you can't undo, and check that it's switched on.
+- Give the agent's identity no right to do what it shouldn't. This holds even if a setting is wrong.
+
+A start-up check can be short. Shape only, in Python:
+
+```python
+if not allowed_tools:
+    raise SystemExit("Allowed tool list is empty. Refusing to start.")
+```
+
+Add a test that runs in the pipeline: the list of tools the agent sees must match the list you expect.
+
+**The mistake:** two safety layers are both off, and each owner trusts the other one.
+
+### Design tools around tasks, not endpoints
+
+A generator can turn every API endpoint into a tool in an hour. That's a fine experiment, but a weak product.
+
+**The everyday analogy:** a kitchen with ninety unlabelled gadgets. You want the five that make dinner.
+
+Every tool's name, description and fields go into the model's context. Ninety of them use many tokens and make the choice harder, especially when several sound alike.
+
+Design from the user's tasks:
+
+- Pick what people ask for, such as "where is my order?".
+- Join calls that always go together into one tool, such as find customer, then order, then delivery.
+- Return only the fields the model needs.
+- Offer only the tools that fit the situation and the user's rights.
+- Leave out dangerous actions, such as delete.
+
+The table shows the difference.
+
+| Generated from endpoints | Designed for the task |
+|---|---|
+| `get_customer`, `list_orders`, `get_shipment` | `find_order_status` |
+
+Then test with real questions. Did the model choose the right tool with the right values? Change names and descriptions, and test again.
+
+**The mistake:** you judge by "it works" on three easy questions.
+
 ## Boundaries, trade-offs and anti-patterns
 
 A tool is a key. Before you hand out one more, ask which door it opens.

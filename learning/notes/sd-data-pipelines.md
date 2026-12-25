@@ -305,6 +305,47 @@ A file sync tool keeps a laptop and a server equal while sending as little as po
 
 **Don't trust a fingerprint as proof.** Skipping an upload because "we already have this fingerprint" turns the fingerprint into a key. Anyone who learns it could get the file, and the instant upload reveals that someone else stores it. So share chunks only inside one customer, and ask the sender to prove possession, for example by returning random parts of the data. Count the references to each chunk before you delete it.
 
+### Why a list in memory isn't a queue
+
+It's tempting to put uploads into a list inside the API, answer at once, and let a background worker handle them. It works in a demo.
+
+It's like a waiter who keeps orders only in his head. If he goes home, the orders are gone, and the guests are still waiting.
+
+On a normal day, a deployment, crash or scale-in restarts the process. Everything in the list is lost, although users already saw "thank you". With several instances, each has its own list, and nobody sees the total.
+
+On a busy day, work arrives faster than the worker finishes it. An unlimited list grows until the memory is full. Then the API fails too.
+
+Choose by asking what a lost item costs:
+
+| Work | Good choice |
+|---|---|
+| Losing it is fine, such as a usage hint | A **bounded channel** (a list with a maximum size) in .NET |
+| Losing it is not acceptable | A stored queue, such as Service Bus, with separate workers |
+
+With a bounded channel, decide what happens when it is full: wait, drop, or refuse the request. With a stored queue, a message stays until a worker finishes it. After repeated failures it moves to a dead-letter queue for a person to check. So the work must be safe to repeat.
+
+Watch the age of the oldest item, not only the count. Also plan the gap between saving a file and sending the message. An event from storage, or a check for stuck records, closes it.
+
+### Long imports: accept first, then report
+
+A file with thousands of rows may need minutes. Connections are often cut before that. The client then sends the file again, and you risk a double import.
+
+A tailor doesn't make you wait in the shop. You get a ticket, come back, and hear what is ready.
+
+Design it like this:
+
+1. Receive the file and store it.
+2. Answer `202 Accepted` (I got it, not finished) with a status address for this job.
+3. A worker takes the job from a queue and processes rows in small batches.
+4. The status shows the state and counts of rows done and failed.
+5. At the end, the client gets an error report with row number, field and reason.
+
+Agree one rule before you build: what happens to good rows when others are wrong? "All or nothing" is easy to explain and repair. "Import the good rows" is faster for the client, but the report must say exactly which rows are in.
+
+Repeats must be safe. Ask the client for an **idempotency key** (a name for this one request), or compare a hash (fingerprint) of the file. If the same file comes again, return the existing job. Also give each row a stable business key, such as a part number, so a rerun updates it and adds no copy.
+
+The mistake is to check the whole file while the client waits, and to report only "import failed".
+
 ### Part B: search, and the inverted index
 
 **In plain English:** search is a different job from storage. A database finds a row by its key and keeps it correct. A search engine finds the **best** twenty documents for a few unclear words. It does this in milliseconds, out of hundreds of millions of documents. It uses a word list built in advance. It does not read the documents at search time.
@@ -665,6 +706,28 @@ Logic changes. Bugs happen. Keep raw events in the lake unchanged (immutable), s
 Then you can calculate any day again. This is a backfill: filling in past data. For example, one Friday counted refunds as sales, so you calculate only that Friday again. Batch jobs should be **safe to run again**: write to a temporary place first, then swap it in.
 
 Then a second run replaces the results instead of adding duplicates.
+
+### Protect the source system from many readers
+
+One source system often feeds many copies: search indexes, read models, reports and apps. Each copy and each reader adds load that the source may never have been sized for.
+
+Think of one clerk with the only stock book. If every shopper asks the clerk, the queue blocks the real work. A board on the wall serves most of them.
+
+Start with a list. For each important value, note who writes it, who reads it, how often, and how old it may be. Look in logs, because some readers are old jobs that nobody remembers.
+
+Then reduce the work:
+
+1. Serve browsing from a copy or cache near the readers, not from the source.
+2. Fill the copy from change events. Then the load follows changes, not page views.
+3. Put a fast-changing value, such as stock, only in views that truly need it. Others can fetch it when the user opens one item.
+4. Send only real changes, and merge several changes to one item.
+5. Limit the request rate of each reader, so one can't starve the rest.
+
+For illustration, one price change copied into 11 views means 11 writes. A thousand changes a second become 11,000. If only three views must show the price at once, you save most of that.
+
+Before you move to a new core system, repeat the list. A habit like "ask every few seconds" may have been harmless before and too heavy now. Offer events or a read copy, then switch readers gradually.
+
+The mistake is to count users and forget the programs that ask all day.
 
 ### Web crawler design: URL frontier and politeness
 

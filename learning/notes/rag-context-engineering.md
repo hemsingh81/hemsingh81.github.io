@@ -1003,6 +1003,52 @@ Then the answer route still has no write tools.
 
 </details>
 
+### Not every source belongs in the search index
+
+It's tempting to put all knowledge into one search index. Different facts need different paths.
+
+**The everyday analogy:** at work, you read the handbook on the shelf, open your own file in a locked cabinet and look at the live departure board.
+
+Ask two questions of each source: how old may it be, and who may see it? The table shows the result.
+
+| Source | Nature | How to get it |
+|---|---|---|
+| Handbook | Long text, changes slowly | Search index |
+| One customer's contract | Private, exact | Load by customer ID, in code |
+| Current outage list | Changes by the minute | Call the live system |
+
+A similarity search picks what **looks** alike. Another customer's contract looks very alike. So your code, not the model, takes the customer ID from the signed-in user and fetches that record.
+
+For live facts, call the system at question time and show the time of the answer. An indexed copy is out of date as soon as something changes. If the live call fails, say so, and don't fall back to an old copy silently.
+
+Then place each result in the prompt with its source and time, so the model can cite it.
+
+**When the index is right:** many documents, free-text questions and changes you can wait for.
+
+**The mistake:** "one search for everything", and a filter that somebody forgets.
+
+### Fix the wrong source, not only the prompt
+
+The bot gave an old fact. Somebody adds the right fact to the prompt, and the tests pass. The cause is still there.
+
+**The everyday analogy:** a shop has an old price on one shelf label. Telling one worker the right price doesn't change the label.
+
+A fact written into a prompt is a second copy. One day the rule changes, and the prompt still says the old one.
+
+Fix it at the root:
+
+1. Find the system that **owns** the fact, and read the value from there.
+2. Find the old page the answer came from. Remove it, or mark its end date and filter it out.
+3. Search for other pages that say the same old thing.
+4. Add tests where old and new pages both exist, and ask in several ways.
+5. Switch the feature back on for a small group first, and watch this topic.
+
+For illustration: the return period is 30 days, but an old help page says 14. The fix reads the period from the order system and retires the page.
+
+A short prompt line can be a brake for one evening. Give it an owner and an end date.
+
+**The mistake:** green tests that ask the one question that failed, in the same words.
+
 ## Boundaries, trade-offs and anti-patterns
 
 All these checks cost work and some time. Are they worth it? That depends on what happens when an answer is wrong.

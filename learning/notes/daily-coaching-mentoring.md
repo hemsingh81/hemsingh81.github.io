@@ -214,6 +214,50 @@ quadrantChart
 
 > **Limit:** stories quickly become long "when I was young" speeches. Tell one story per meeting, then ask what they learn from it.
 
+### Reviewing work that you would do differently
+
+When you give a task to someone, you also give them some freedom in the how. In a review, the question isn't "is this my design?" It's "does this work, and is it safe to run and change?"
+
+A friend cooks your recipe and cuts the onions another way. You only speak up if the food will be raw or someone can't eat it.
+
+Sort each difference before you comment:
+
+| Kind of difference | What you do |
+|---|---|
+| Wrong result | Say so clearly, with a case that fails |
+| Risk: security, data, speed, hard to change | Explain the risk, and let them repair it |
+| Your taste | Leave it, or share it as an idea they may ignore |
+
+For example, for illustration: a junior builds a report with a long query, and you would use three small steps. Test it with a large month. If it's correct and fast enough, keep it. If it times out, show the test and ask how they'd fix it.
+
+Don't rewrite it yourself at night. The person learns that their work doesn't count, and you now own the code. If time is very short, fix it together and say why.
+
+Next time, move the talk earlier. Agree at the start what must be true, such as the size of data it must handle. Then look at a rough version after a day, when a change is still cheap.
+
+The mistake people make is to praise the work and then quietly replace it.
+
+### When a junior stays stuck and says nothing
+
+Long silent struggle usually isn't laziness. The person may fear looking weak, or may have met a short answer once. If you only say "just ask", little changes, because the cost of asking still feels high.
+
+Think of a new driver who is lost. With a passenger who sighs at questions, they drive on in the wrong direction.
+
+Change the conditions, not the person:
+
+1. Thank them for telling you. Don't ask "why didn't you ask?" in a sharp voice.
+2. Ask what made asking hard. Listen, also if the answer is about you.
+3. Agree a time box, for example 45 minutes alone, then ask. The number is for illustration.
+4. Give a small form for the question: the goal, what I tried, where I'm stuck.
+5. Open a daily slot or a chat channel where questions are expected.
+6. Ask your own questions there, so that seniors are seen not knowing things.
+
+The time box matters because it moves the decision. Asking is no longer a sign of weakness; it's the agreed next step.
+
+Don't answer every question at once with the solution. First ask what they think, or they'll stop trying.
+
+The mistake people make is to fix the single problem and feel done. The next one will hide in the same way.
+
+
 ## Knowledge sharing across teams
 
 | Format | Good for | Tip |

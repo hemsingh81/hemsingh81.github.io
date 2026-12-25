@@ -606,6 +606,29 @@ Give every switch three measured numbers: capacity freed, sales or service lost,
 
 To get them, flip each switch during a load test at peak levels. Compare database reads, CPU and calls to other services before and after. Then order your list by capacity freed for each unit of harm. Repeat the test after major releases, because code changes can quietly break a switch.
 
+### A change to a setting is a release too
+
+A setting can change behaviour as much as code can. A rollout percentage, a timeout or a limit can reach every user in seconds.
+
+**The everyday analogy:** turning one wrong dial on an oven ruins the food, although the oven itself is fine.
+
+A common fault is the **unit**. One tool reads `5` as 5 per cent. Another reads a weight as a fraction, so `5` means "more than all". Seconds and milliseconds get mixed in the same way.
+
+Treat settings like code:
+
+1. Keep them in source control, and let a second person read each change.
+2. Put the unit in the name, such as `rolloutPercent` or `timeoutMs`.
+3. Check the range with a schema (a rule file), and reject values outside it.
+4. Apply in steps: a small share, watch, then more.
+5. Keep the last good value, and make return to it one command.
+6. After the change, check the real effect, such as the share of traffic on the new version.
+
+For illustration: SwiftBite wants 5 per cent of orders on a new fee service. The pipeline rejects `rolloutPercent: 500`. It also stops if more than 10 per cent of traffic reaches the new version in the first five minutes.
+
+Step 6 is the one that saves you. The file can look right while the system reads it in another way.
+
+**The mistake:** a settings screen with no review, because "it's not a deployment".
+
 ### The database: where zero downtime goes to die
 
 Every method above runs **two versions of code** against **one database** for some time. So every change to the database structure (schema) must work for **both** versions. The pattern that makes this possible is **expand and contract** (also called **parallel change**): first add, later remove.
@@ -1141,6 +1164,55 @@ Keep the fixed limit as a safety net, and add a second check against a baseline.
 A rolling baseline can drift. Ten small slowdowns can each pass. So also compare with a fixed reference, such as the last major release.
 
 To check the gate, add a deliberate delay to checkout in a test branch. The gate should catch it. Then run unchanged code many times, and count the false failures.
+
+### Plan speed tests from the first design
+
+Speed problems found just before launch are costly, because the design is already fixed. A diagram can't show whether a design is fast enough. Numbers can.
+
+**The everyday analogy:** a builder checks the weight a floor must carry before building it, not on moving day.
+
+At design time, ask for three things:
+
+- **The load:** users, requests per second, data size and the busiest hour.
+- **The targets:** for example, 95 in 100 orders finish within one second (for illustration).
+- **A capacity model:** a rough sum of how many instances and database units that load needs.
+
+Then agree what each measure means **before** you choose tools. Say where the clock starts and stops, which percentile you report, the load, the test data and how long you run. Without this, one tool's "p95" may mean server time and another's the whole page. You can't compare them.
+
+Don't run one large test on every change. It's slow, so people skip it. Use stages, as the table shows.
+
+| When | Test | Time |
+|---|---|---|
+| Every pull request | Small checks: query count, payload size, one hot path | Minutes |
+| Every night | Load test of key journeys, compared with recent runs | Under an hour |
+| Before big events | Full peak, spike and long soak tests | Hours |
+
+A pull request check catches a new slow query. Only the big test finds what happens at peak. You need both.
+
+**The mistake:** the first load test is two weeks before launch, with no target. Then every result starts an argument.
+
+### Turn a pile of scripts into one tool
+
+Teams often collect scripts in folders. Nobody knows which are old, which are safe or which version a colleague runs.
+
+**The everyday analogy:** a drawer of unmarked keys. One labelled key ring solves most of it, and you don't need a new lock system.
+
+Start from the real problem. If the users are a small group who like a terminal, one command-line program with subcommands is often enough. A web platform needs its own care, logins and on-call. The same small team would have to run it.
+
+Work in this order:
+
+1. Remove or lock any script that can destroy data, such as one that deletes backups. Do this today.
+2. Find which scripts people really run, from shell history or by asking.
+3. Move those few into one repository, with one version number.
+4. Give commands clear names, such as `ops backup restore`.
+5. Add `--help`, a dry run (show, don't do) and a log line for each run.
+6. Archive the rest, and say when you'll delete them.
+
+For illustration: of 60 scripts, 10 are used weekly. Move those 10 first.
+
+Choose a server platform later if you need rights for each user, scheduled runs or a full audit trail.
+
+**The mistake:** you move all the scripts at once, unchanged. You get the same mess with one front door.
 
 ### Measuring delivery: the DORA metrics
 

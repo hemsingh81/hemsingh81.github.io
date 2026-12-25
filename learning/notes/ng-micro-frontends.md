@@ -720,6 +720,38 @@ Better options, in order:
 
 </details>
 
+### When one part breaks the whole page
+
+Micro-frontends let teams release alone. So one team's fault can reach everybody, unless the host page protects itself.
+
+**The everyday analogy:** a food court. If one stall catches fire, you close that stall, not the whole hall.
+
+**During the fault:** put back the last good version of that one part. With a manifest (a file that says where each remote lives), this can be a change of one address. Whoever is on call must be allowed to do it, without waiting for the owning team.
+
+**Afterwards, design for failure:**
+
+- Load each part with a time limit and a fallback, so a fault leaves a gap, not a white page.
+- Keep the last good versions online.
+- Let the host owner own the whole page, while each team owns its part.
+- Practise the rollback in working hours.
+
+Shape only, for a lazy route with a fallback:
+
+```typescript
+{
+  path: 'recommendations',
+  loadComponent: () => loadRemoteModule('recs', './Panel')
+    .then(m => m.Panel)
+    .catch(() => GapComponent),
+}
+```
+
+This catches a failed load. It doesn't catch every error inside a loaded part, so test those too, and watch errors for each part.
+
+Avoid risky releases when nobody will watch them.
+
+**The mistake:** "it's not our part", with no one who's allowed to act.
+
 ## Modern vs legacy, and the trade-offs
 
 Every option here has a price. If you read only one table, take the last one: it says when one app is enough.

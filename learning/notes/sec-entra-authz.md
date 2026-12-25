@@ -1102,6 +1102,33 @@ mindmap
 
 *The whole chapter on one page.*
 
+### Trusting another tenant's MFA and device checks
+
+When a guest from another company opens your app, your Conditional Access policies apply. Your tenant doesn't have to believe the checks that the guest already passed at home.
+
+**An everyday example:** you show a work badge at your own office. At a partner's office, they decide whether that badge is enough or you must sign in again.
+
+**Cross-tenant access settings** hold this decision. The **inbound trust** settings say whether your policies accept three claims (facts in the token) from the other tenant:
+
+- the user completed MFA;
+- the device is marked compliant (it meets that company's rules);
+- the device is Microsoft Entra hybrid joined (joined to both on-premises and cloud directories).
+
+You can set a default for all other tenants and different settings for one named partner.
+
+This table shows what a guest meets in each case.
+
+| Your policy asks for | Trust off | Trust on |
+|---|---|---|
+| MFA | The guest sets up and does MFA for your tenant | The home tenant's MFA counts |
+| Compliant device | The guest is blocked, because you don't manage the device | The home tenant's device claim counts |
+
+Trust is a risk decision. When you accept a partner's claim, you rely on how that partner runs its rules. So trust named partners whose controls you've checked, rather than everyone. Agree with them what happens after a security incident.
+
+Test with a real guest account, and read the sign-in logs to see which tenant met each requirement.
+
+**The mistake people make:** requiring a compliant device for all users without thinking about suppliers. All of them are locked out at once.
+
 ## Boundaries, trade-offs and traps
 
 Each model costs something. So first ask what you really need, then what it costs.
@@ -1930,3 +1957,4 @@ On its service principal (the enterprise application), which your tenant owns. T
 - Microsoft: [Threat Modeling Tool](https://learn.microsoft.com/azure/security/develop/threat-modeling-tool); Adam Shostack, *Threat Modeling: Designing for Security* (Wiley, 2014)
 - Microsoft Learn: [ID token claims reference](https://learn.microsoft.com/entra/identity-platform/id-token-claims-reference)
 - Microsoft Learn: [Accidental deletions prevention in provisioning](https://learn.microsoft.com/entra/identity/app-provisioning/accidental-deletions)
+- Microsoft Learn: [Cross-tenant access overview](https://learn.microsoft.com/entra/external-id/cross-tenant-access-overview)

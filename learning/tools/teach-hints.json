@@ -23,6 +23,18 @@
 "Headless and CI"
 ]
 ],
+"agentic-interview-tier2|Q33. How do you use agents to hunt for edge cases in requirements?": [
+[
+"agentic-requirements",
+"The edge-case hunter"
+]
+],
+"agentic-interview-tier3|Q43. How do humans, pipelines and autonomous agents authenticate, and how do you stop an agent becoming a confused deputy?": [
+[
+"agentic-security",
+"Each person, pipeline and agent signs in differently"
+]
+],
 "agentic-interview-tier3|Q44. Prompts and tool results may contain customer data. Design the PII controls.": [
 [
 "llmops-governance",
@@ -57,6 +69,18 @@
 "Incident response for an agent that misbehaved"
 ]
 ],
+"atl-scenarios-1|1 · One clinic, one parrot": [
+[
+"ea-build-buy",
+"Core vs context: you cook the food, you rent the electricity"
+]
+],
+"atl-scenarios-1|10 · Yoga videos and unpaid cards": [
+[
+"ea-build-buy",
+"Core vs context: you cook the food, you rent the electricity"
+]
+],
 "atl-scenarios-1|11 · The last evening of tax season": [
 [
 "atl-c06",
@@ -87,6 +111,12 @@
 "Event-driven architecture: How It Works (The Flow)"
 ]
 ],
+"atl-scenarios-1|16 · Sixty hotels and 22 boxes": [
+[
+"arch-monolith-layered",
+"Why the modular monolith is the stepping stone"
+]
+],
 "atl-scenarios-1|18 · Seven windows on one desk": [
 [
 "ng-micro-frontends",
@@ -105,6 +135,18 @@
 "Trade-offs (Pros & Cons)"
 ]
 ],
+"atl-scenarios-1|20 · Two companies, two of everything": [
+[
+"arch-change-scale-patterns",
+"Two systems after a merger: keep one or build"
+]
+],
+"atl-scenarios-1|21 · The three corners without Wi-Fi": [
+[
+"atl-c14",
+"When to choose it, and when not"
+]
+],
 "atl-scenarios-1|22 · A hundred and forty small changes": [
 [
 "atl-cards",
@@ -121,6 +163,12 @@
 [
 "arch-change-scale-patterns",
 "Strangler fig: The Simple Concept"
+]
+],
+"atl-scenarios-1|3 · Four sweet shops and a nephew": [
+[
+"atl-c01",
+"Scenario 4 · Internal tool: a lunch list for twelve people"
 ]
 ],
 "atl-scenarios-1|4 · Fifty-five screens for forty people": [
@@ -195,10 +243,34 @@
 "Lakehouse with one path"
 ]
 ],
+"atl-scenarios-2|31 · Fifty thousand quiet meters": [
+[
+"sd-numbers",
+"The back-of-the-envelope method, step by step"
+]
+],
+"atl-scenarios-2|33 · Where are the vans?": [
+[
+"ea-build-buy",
+"Core vs context: you cook the food, you rent the electricity"
+]
+],
 "atl-scenarios-2|34 · The lift that thinks ahead": [
 [
 "atl-c03",
 "Scenario 4 · Embedded: the washing machine"
+]
+],
+"atl-scenarios-2|35 · The band that knows how you slept": [
+[
+"atl-c14",
+"When to choose it, and when not"
+]
+],
+"atl-scenarios-2|36 · The phone that reads aloud": [
+[
+"azure-models",
+"4.3 On the device or at the edge"
 ]
 ],
 "atl-scenarios-2|37 · Ninety thousand games of ludo": [
@@ -225,6 +297,12 @@
 "2 · The shape, drawn slowly"
 ]
 ],
+"atl-scenarios-2|41 · The right page on the second device": [
+[
+"atl-c14",
+"Its family"
+]
+],
 "atl-scenarios-2|42 · Fifty million messages, one code": [
 [
 "sd-case-news-feed",
@@ -235,6 +313,12 @@
 [
 "atl-cards",
 "Plug-in (microkernel)"
+]
+],
+"atl-scenarios-2|44 · Sixty scripts and one tired folder": [
+[
+"services-deployments",
+"Turn a pile of scripts into one tool"
 ]
 ],
 "atl-scenarios-2|46 · Readers who bought this": [
@@ -299,6 +383,12 @@
 [
 "az-bcdr",
 "The hidden regional dependencies"
+]
+],
+"az-interview-tier3|Q53. A new product line needs its own Azure footprint. How do you choose the region or regions?": [
+[
+"az-bcdr",
+"Choosing a region: filter first, then rank"
 ]
 ],
 "az-interview-tier3|Q54. A German manufacturing customer requires that its data stays in the EU, under EU-controlled keys, with no operator access without approval. Design for it.": [
@@ -419,10 +509,22 @@
 "Resharding without downtime"
 ]
 ],
+"db-interview-tier3|Q42. Merchant 40017 runs a flash sale and degrades checkout for every other merchant on its shard and in the shared services. Design hot-tenant isolation.": [
+[
+"db-cosmos-partitioning",
+"Isolating one busy tenant at every shared layer"
+]
+],
 "db-interview-tier3|Q50. Move the on-premises SQL Server order warehouse, 6 TB plus a 400 GB staging database, to Azure SQL Hyperscale with near-zero downtime and an instant rollback.": [
 [
 "db-cloud-migrations",
 "Step 4: change capture and replication"
+]
+],
+"db-interview-tier3|Q54. Product wants a new \"split payouts\" feature: one customer payment is split between several merchants, with fees, refunds and daily settlement. Azure SQL, PostgreSQL or Cosmos DB?": [
+[
+"azs-databases",
+"Choosing a database family"
 ]
 ],
 "db-interview-tier3|Q56. Ashok wants the data-tier bill down 30%. Vikram wants checkout under 300 ms. Design ShopScale's read path with replicas and caches, and show the trade-off.": [
@@ -519,6 +621,12 @@
 "A worked example"
 ]
 ],
+"dl-interview|Q25. A release went wrong. What are your first steps?": [
+[
+"sre-incident-command",
+"The first 15 minutes"
+]
+],
 "dl-interview|Q28. The client asks for many small extras. How do you handle this?": [
 [
 "dl-governance",
@@ -571,6 +679,12 @@
 [
 "dl-backlog",
 "Ready is a talk, done is a rule"
+]
+],
+"dp-interview-junior|Q1. What is a design pattern, and how is it different from an architecture pattern?": [
+[
+"dp-layered-hexagonal-clean",
+"Design patterns and architecture patterns differ in size"
 ]
 ],
 "dp-interview-junior|Q3. Explain ports and adapters with a C# example.": [
@@ -627,6 +741,12 @@
 "EA operating models: centralised, federated, embedded"
 ]
 ],
+"ea-interview-tier1|Q18. What are architecture fitness functions, and how would you measure architecture health?": [
+[
+"ea-what-is",
+"Checking architecture health with fitness functions"
+]
+],
 "ea-interview-tier1|Q4. What is BDAT, and why does it matter?": [
 [
 "ea-cheatsheet",
@@ -663,10 +783,22 @@
 "Data and AI governance in one picture"
 ]
 ],
+"ea-interview-tier2|Q40. How do you measure modernisation progress, and report it to executives?": [
+[
+"ea-tech-strategy",
+"Showing executives that modernisation is moving"
+]
+],
 "ea-interview-tier3|Q41. You've just been made enterprise architect in a chaotic organisation: shadow IT, a ballooning cloud bill, duplicate services and an architecture document nobody reads. What do you do in your first 90 days?": [
 [
 "ea-cheatsheet",
 "A 30-60-90 day plan for a new enterprise architect"
+]
+],
+"ea-interview-tier3|Q43. Two teams have accidentally built the same payment service. Both are in production. Walk me through the politics and the fix.": [
+[
+"ea-capabilities",
+"When two teams build the same service"
 ]
 ],
 "ea-interview-tier3|Q48. When do you say no to the CEO, and how do you do it?": [
@@ -681,6 +813,18 @@
 "The architectural cost levers"
 ]
 ],
+"ea-interview-tier3|Q52. The modernisation of LedgerOne will take three years and about £6M (illustrative). How do you get it funded, and keep it funded?": [
+[
+"ea-exec-communication",
+"The decision ask: three options, always"
+]
+],
+"ea-interview-tier3|Q54. NexaCorp acquires a 120-person competitor with a completely different stack: AWS, a Python monolith, MongoDB and its own identity system. The board wants \"synergies\" within a year. How do you approach the technology integration?": [
+[
+"ea-tech-strategy",
+"Joining systems after the company buys another"
+]
+],
 "ea-interview-tier3|Q56. Vikram asks you to help restructure 22 engineering teams around value streams instead of technology layers. How do you do it without breaking delivery?": [
 [
 "ea-capabilities",
@@ -691,6 +835,12 @@
 [
 "dl-team",
 "Spread the knowledge before you need it"
+]
+],
+"fin-interview-tier2|Q22. How do you record a cross-currency transfer in a double-entry ledger?": [
+[
+"fin-ledger",
+"Every money movement as balanced entries"
 ]
 ],
 "fin-interview-tier2|Q24. How do you handle splits and dividends when computing historical returns?": [
@@ -739,6 +889,12 @@
 "4. The market data staleness guard"
 ]
 ],
+"fin-interview-tier3|Q44. The ledger must post 50,000 transfers a second at peak. A handful of accounts (fees, settlement, the omnibus) touch almost every transfer. Design it.": [
+[
+"fin-ledger",
+"Concurrency: why two $400 transfers can't both pass"
+]
+],
 "fin-interview-tier3|Q46. Design exactly-once money movement between ApexWealth's ledger and an external payment provider.": [
 [
 "fin-payments",
@@ -761,6 +917,12 @@
 [
 "fin-risk-settlement",
 "Part A: pre-trade risk"
+]
+],
+"hc-interview|Q1. You come from another industry. Why should a hospital trust you?": [
+[
+"daily-introduce-yourself",
+"Earning trust when their field is new"
 ]
 ],
 "hc-interview|Q10. We need 20 interfaces. How long will it take?": [
@@ -805,10 +967,40 @@
 "Why good software fails here"
 ]
 ],
+"hc-interview|Q19. Two weeks before go-live, a nurse finds a serious problem. The date is public. What now?": [
+[
+"hc-golive",
+"Late findings and late wishes before go-live"
+]
+],
+"hc-interview|Q2. You have one hour with our CIO. What do you ask first?": [
+[
+"win-architect",
+"One hour with a senior leader: what to ask first"
+]
+],
+"hc-interview|Q20. A patient nearly got the wrong medicine, and people say that the software did it. What do you do on the first day?": [
+[
+"hc-medication",
+"When software may have played a part"
+]
+],
+"hc-interview|Q21. We want to add one more question to the order screen. How do you judge that?": [
+[
+"hc-system",
+"Why good software fails here"
+]
+],
 "hc-interview|Q22. Everything is down. What do you bring back first?": [
 [
 "hc-golive",
 "Recovery: first what protects patients"
+]
+],
+"hc-interview|Q24. How much data do 200 monitored beds produce, and what do you keep?": [
+[
+"hc-devices",
+"How much data a monitored bed makes"
 ]
 ],
 "hc-interview|Q25. Patients say that the home device shows other values than the clinic. What do you check?": [
@@ -823,10 +1015,34 @@
 "The rules in simple words"
 ]
 ],
+"hc-interview|Q28. A developer copied real patient data to a laptop to find a defect. What do you do today?": [
+[
+"hc-privacy",
+"When patient data lands in the wrong place"
+]
+],
+"hc-interview|Q29. A doctor says: \"Your privacy rules slow me down.\" What do you answer?": [
+[
+"hc-privacy",
+"Break-glass must stay rare"
+]
+],
 "hc-interview|Q3. Our new programme keeps patients out of hospital, and the finance director is against it. What is going on?": [
 [
 "hc-system",
 "Paid for work, or paid for results"
+]
+],
+"hc-interview|Q33. The doctors love the AI tool, and the safety officer wants to stop it. What do you do?": [
+[
+"hc-ai",
+"When users love a tool that worries others"
+]
+],
+"hc-interview|Q34. Since Monday, the AI writes different summaries, and nobody changed anything. Where do you look?": [
+[
+"llmops-cicd-gates",
+"The release unit: the AI configuration bundle"
 ]
 ],
 "hc-interview|Q35. Design an assistant that answers nurses' questions from our own guidelines. How would it work?": [
@@ -853,10 +1069,22 @@
 "Where software must stop"
 ]
 ],
+"hc-interview|Q4. When do you build something next to the record system, and when do you use what it already has?": [
+[
+"hc-interop",
+"Use the record system or build beside it"
+]
+],
 "hc-interview|Q40. A payer has one million members. How many claims a second must the system handle?": [
 [
 "hc-claims",
 "A worked example"
+]
+],
+"hc-interview|Q6. The doctors want free text, and your analysts want fields. Who wins?": [
+[
+"dl-backlog",
+"Decide which facts need their own field"
 ]
 ],
 "hc-interview|Q7. A doctor calls: there is a document of another person in this patient's record. What do you do in the first hour?": [
@@ -883,16 +1111,46 @@
 "Services: a stable name in front of moving pods"
 ]
 ],
+"k8s-interview-tier2|Q36. Kustomize vs Helm: what's the difference, and when do you use each?": [
+[
+"k8s-gitops",
+"Repository structure: apps, infra and environments"
+]
+],
 "k8s-interview-tier3|Q41. During the month 8 flash sale, two `apps` nodes go `NotReady` and 40 pods are stuck. What happened inside the node, and what do you do in the first 15 minutes?": [
 [
 "k8s-cheatsheet",
 "When a node shows NotReady"
 ]
 ],
+"k8s-interview-tier3|Q46. When would you replace a cluster instead of upgrading it in place, and how do you do a blue-green cluster cutover with no downtime?": [
+[
+"k8s-control-plane",
+"Replacing a whole cluster instead of upgrading"
+]
+],
+"k8s-interview-tier3|Q50. \"If `aks-cloudcart-prod-uks` disappeared right now, how long until checkout works again?\" Design the GitOps-driven rebuild and prove the number.": [
+[
+"k8s-gitops",
+"Rebuilding a lost cluster from Git, timed"
+]
+],
+"k8s-interview-tier3|Q53. The finance partner forwards an invoice: AKS-related spend went from about £42,000 to about £79,000 (illustrative) in one month. Find the money.": [
+[
+"k8s-aks-vs-aca",
+"Finding why the cluster bill suddenly jumped"
+]
+],
 "k8s-interview-tier3|Q54. Five product squads, a data team and the platform team share CloudCart's clusters. Namespaces or separate clusters per team? Design the tenancy model.": [
 [
 "why-kubernetes",
 "One cluster for each service, or one for all?"
+]
+],
+"k8s-interview-tier3|Q56. You have 45 minutes and a whiteboard. CloudCart will triple to 120 engineers, launch in two EU countries and add an AI recommendations product over three years. Design the container platform.": [
+[
+"k8s-aks-vs-aca",
+"Designing a whole platform starts with its limits"
 ]
 ],
 "llmops-interview-tier1|Q16. What basic guardrails would you put around a customer-facing LLM assistant?": [
@@ -931,10 +1189,22 @@
 "What gets versioned: the release manifest"
 ]
 ],
+"llmops-interview-tier3|Q42. FinPulse teams now use six model families from three providers. Design multi-model governance.": [
+[
+"llmops-governance",
+"One approved list for many models"
+]
+],
 "llmops-interview-tier3|Q44. Pulse Agent handles 1.5 million conversations a month. How do you score trajectories at that scale without bankrupting the eval budget?": [
 [
 "llmops-llm-judge",
 "What a judge costs"
+]
+],
+"llmops-interview-tier3|Q45. FinPulse splits Pulse Agent into an orchestrator and three specialist agents: disputes, limits and card servicing. How do you evaluate a multi-agent system?": [
+[
+"llmops-agent-eval",
+"Evaluate several agents and their handoffs"
 ]
 ],
 "llmops-interview-tier3|Q46. Design safe autonomy levels for Pulse Agent, with human approval gates. How does an action earn more autonomy?": [
@@ -1015,6 +1285,36 @@
 "The backup that was deleted first"
 ]
 ],
+"lock-scenarios|2 · Nine minutes in public": [
+[
+"sec-managed-identity",
+"Template 5: leaked-secret runbook"
+]
+],
+"lock-scenarios|20 · A certificate for five people": [
+[
+"win-architect",
+"Ask what the buyer really needs from you"
+]
+],
+"lock-scenarios|21 · The man who knows all passwords": [
+[
+"sec-zero-trust",
+"Just-in-time access and PIM"
+]
+],
+"lock-scenarios|23 · Glue in the USB ports": [
+[
+"lock-c09",
+"What the story left out: a rumour that files are leaving"
+]
+],
+"lock-scenarios|24 · The server under the stairs": [
+[
+"lock-c07",
+"What the story left out: the old server that nobody needs"
+]
+],
 "lock-scenarios|3 · Friday, 16:10, and the tulips are paid": [
 [
 "lock-cards",
@@ -1027,6 +1327,12 @@
 "Forensics basics: don't wipe the crime scene"
 ]
 ],
+"lock-scenarios|5 · The emergency key at 02:40": [
+[
+"fin-risk-settlement",
+"Before you press a drastic stop button"
+]
+],
 "lock-scenarios|6 · A polite mail from a stranger": [
 [
 "lock-c12",
@@ -1037,6 +1343,12 @@
 [
 "lock-c04",
 "Which guard, when"
+]
+],
+"lock-scenarios|8 · A radio programme behind a wall": [
+[
+"lock-c04",
+"What the story left out: sharing less, and other doors"
 ]
 ],
 "lock-scenarios|9 · Twelve thousand pumps, one key": [
@@ -1085,6 +1397,12 @@
 "The rules for idempotency keys"
 ]
 ],
+"messaging-interview-principal|Q55. Design real-time inventory sync between 300 stores and the website.": [
+[
+"messaging-delivery",
+"A safety net: make consumers tolerant of disorder"
+]
+],
 "messaging-interview-principal|Q56. Design a notification platform (email, SMS, push) with per-user ordering, rate limits and retries.": [
 [
 "sd-case-news-feed",
@@ -1119,6 +1437,24 @@
 [
 "sec-oauth-flows",
 "Scopes, roles and consent"
+]
+],
+"mi-access-rules|Q3 · On our marketplace, every page checks the rights, and we tested all of them. Still, one seller saw the sales numbers of a competitor. Where do you look?": [
+[
+"lock-c04",
+"What the story left out: sharing less, and other doors"
+]
+],
+"mi-access-rules|Q4 · Kavya from support wants to see exactly what a customer sees. A developer builds a button: \"Log in as this customer\". Under which conditions do you agree?": [
+[
+"lock-c04",
+"What the story left out: sharing less, and other doors"
+]
+],
+"mi-access-rules|Q5 · We have nine hundred tests, and all are green. In each one, a user with the correct role logs in and gets the correct page. The team says our access rules are well tested. What do you think?": [
+[
+"ng-testing",
+"Test that the wrong people are turned away"
 ]
 ],
 "mi-accessibility|Q1 · You have thirty minutes and no special tools. Tell me how you check if people with a disability can buy a ticket on our page.": [
@@ -1169,6 +1505,12 @@
 "Action items that actually close"
 ]
 ],
+"mi-after-incident|Q4 · In March, a certificate expired and all ticket machines stopped. The action was \"check certificates every month\", and it is marked as done. Today the same thing happened again. You lead the review. What do you ask?": [
+[
+"sre-postmortems-chaos",
+"Actions that really close the gap"
+]
+],
 "mi-after-incident|Q5 · The client, John, wants the root cause in writing by tomorrow noon. You don't know it yet. Your sales manager says: write that it was the cloud provider, then we have peace. What do you do?": [
 [
 "daily-difficult-conversations",
@@ -1187,10 +1529,22 @@
 "Part 11: Safe actions, the non-negotiables"
 ]
 ],
+"mi-agents|Q4 · Your refund agent worked well for a month. This morning, finance found thirty customers who were refunded twice last night. What do you do?": [
+[
+"rag-tool-calling",
+"Idempotent tools: making retries harmless"
+]
+],
 "mi-ai-cost-speed|Q4 · It is the tenth of the month, and the AI budget for the full month is already used. The product manager asks if we must switch the feature off. What do you do?": [
 [
 "llmops-finops",
 "Budgets and alerts that fire in minutes"
+]
+],
+"mi-ai-cost-speed|Q5 · We expect ten times more users next month. The developers say, \"No problem, our app scales automatically.\" What are they forgetting?": [
+[
+"sd-scaling",
+"Ten times more users: find the next limit"
 ]
 ],
 "mi-ai-engineering|Q2 · A team gave a coding agent access to a large old repository. The results are poor. What do you change?": [
@@ -1215,6 +1569,12 @@
 [
 "agentic-change-roi",
 "Measuring what actually matters"
+]
+],
+"mi-ai-governance|Q1 · The board wants a list of all AI in our company. We sent a form to forty departments, and eleven uses came back. Do you believe this list?": [
+[
+"llmops-governance",
+"Build an honest list of your AI use"
 ]
 ],
 "mi-ai-governance|Q2 · Two requests are on your desk. One tool writes texts for our web shop. The other one sorts job applications. Both use the same model from the same provider. Do they need the same check?": [
@@ -1253,10 +1613,22 @@
 "Thresholds and gates"
 ]
 ],
+"mi-ai-release|Q3 · A letter from the provider: the model that you use will be switched off in four months. You have thirty-one prompts in nine products. How do you plan these four months?": [
+[
+"llmops-cicd-gates",
+"Plan the move when a model is retiring"
+]
+],
 "mi-ai-release|Q4 · The new version is live for five percent of the visitors. After two days, chats are shorter, and there are fewer bad ratings. The team wants to go to everybody. But the phone support says that more people are calling. What do you think?": [
 [
 "aic-c18",
 "Step 2 · Count people who come back"
+]
+],
+"mi-ai-release|Q5 · Another model scores our answers, and it agrees with our experts in ninety-two of a hundred cases. Last week all our products got four points better, on the same day. Nobody has released anything. What happened, and was the judge ever good?": [
+[
+"llmops-llm-judge",
+"When every score moves on the same day"
 ]
 ],
 "mi-ai-safety|Q3 · A team wants to send customer conversations to an AI model from outside. What must be clear before you say yes?": [
@@ -1271,6 +1643,30 @@
 "The use-case canvas"
 ]
 ],
+"mi-ai-system-design|Q2 · Now the second task, finding the right answer during the call. The customer is waiting on the line. Search, sorting and the model together need nine seconds. The support person can wait three. What do you design?": [
+[
+"why-ai",
+"When the answer must come in three seconds"
+]
+],
+"mi-ai-system-design|Q3 · For good answers, we need the handbook, the customer's contract and the list of network faults right now. A developer wants to put all three into the vector index. \"One search for everything.\" What do you think?": [
+[
+"rag-context-engineering",
+"Not every source belongs in the search index"
+]
+],
+"mi-ai-system-design|Q4 · Monday at ten, our busiest hour. The model provider returns only errors, for forty minutes. Five thousand people have a customer on the phone. What do they see on the screen, and what did you prepare?": [
+[
+"azure-production",
+"When the model provider is down"
+]
+],
+"mi-ai-system-design|Q5 · After three months, support people accept ninety percent of the suggested answers without a change. The director says, \"Then let it talk to the customers directly.\" What do you tell them?": [
+[
+"aic-c20",
+"The root cause"
+]
+],
 "mi-ai-wrong-answer|Q1 · Monday morning. A customer, Raju, sent back a mattress after forty days. Our assistant had promised him sixty, but the rule is fourteen. He has a screenshot, and he is angry. What do you do in the first hour?": [
 [
 "azure-agents",
@@ -1283,10 +1679,34 @@
 "When two current sources disagree"
 ]
 ],
+"mi-ai-wrong-answer|Q3 · The head of support asks, \"How many other customers heard this wrong number?\" We have two hundred thousand stored conversations, and the answer is needed tomorrow. How do you find them?": [
+[
+"azure-production",
+"When the assistant has told people something wrong"
+]
+],
+"mi-ai-wrong-answer|Q4 · On Wednesday the team is ready. The prompt now says, \"The return time is always fourteen days,\" and all tests are green. They want to switch returns on again. Do you say yes?": [
+[
+"rag-context-engineering",
+"Fix the wrong source, not only the prompt"
+]
+],
+"mi-ai-wrong-answer|Q5 · In the final meeting somebody proposes one line below each answer: \"AI can make mistakes. Please check.\" \"Then this can't happen again,\" they say. What is your answer?": [
+[
+"azure-production",
+"When the assistant has told people something wrong"
+]
+],
 "mi-alerts|Q1 · An alert says: the disk of the database server is eighty-five percent full. Should it wake a person at night?": [
 [
 "why-monitor",
 "What to wake people for"
+]
+],
+"mi-alerts|Q2 · Your week on call ends today at nine. A colleague takes the phone. What do you give them, apart from the phone?": [
+[
+"sre-incident-command",
+"Handovers: never lose state"
 ]
 ],
 "mi-alerts|Q3 · On Sunday, customers of a small bank couldn't log in for two hours. No alert came. Afterwards we checked the alert rules, and all of them were correct. How is this possible?": [
@@ -1319,6 +1739,12 @@
 "Server state is a cache, not your state"
 ]
 ],
+"mi-angular-large|Q3 · A form for an insurance claim has two hundred fields. People lose an hour of work when the browser closes, and typing feels slow. How do you design this form?": [
+[
+"ng-forms",
+"Long forms that must not lose work"
+]
+],
 "mi-angular-large|Q5 · All our routes are lazy, so each page should load only when it is needed. But the first download is still three megabytes. The team checked every route. How can that be?": [
 [
 "ng-routing",
@@ -1343,6 +1769,12 @@
 "12. You might not need an effect"
 ]
 ],
+"mi-api-design|Q1 · A partner wants to create and track orders in our system. You have an empty page. How do you begin the API?": [
+[
+"why-apim",
+"Design a new API from what the caller needs"
+]
+],
 "mi-api-design|Q2 · We have five million orders, and clients want to read them all in a list. How does your paging work?": [
 [
 "sd-case-news-feed",
@@ -1365,6 +1797,18 @@
 [
 "ea-adr-rfc",
 "What deserves an ADR: one-way and two-way doors"
+]
+],
+"mi-architecture-decisions|Q3 · We must choose a message broker this week. Real traffic numbers will come only in six months. The team says, \"Without data we can't decide.\" What do you do?": [
+[
+"messaging-choosing",
+"Choosing with a small, fair trial"
+]
+],
+"mi-architecture-decisions|Q4 · Three years ago, our architects wrote, \"No customer data in the cloud.\" Today, teams send this data around in spreadsheets, because the old system can't do what they need. The author of the rule is now your boss. What do you do?": [
+[
+"ea-adr-rfc",
+"When an old rule now does harm"
 ]
 ],
 "mi-architecture-decisions|Q5 · Two senior developers fight about GraphQL or REST for a month. You let the team vote, and it ends nine to seven. Was this a good solution?": [
@@ -1419,6 +1863,12 @@
 "Cancellation, timeouts and budgets"
 ]
 ],
+"mi-async-dotnet|Q3 · We must send fifty thousand invitations through a mail provider. A developer starts one task per invitation and waits for all of them. With one hundred it worked well. What happens with fifty thousand, and what do you write?": [
+[
+"net-async-memory",
+"Concurrency limits inside a process"
+]
+],
 "mi-async-dotnet|Q4 · After every release, our bank API almost stops for two minutes, then it is fine. The CPU is low. A colleague wants to set the minimum number of threads to five hundred. Do you approve?": [
 [
 "net-async-memory",
@@ -1459,6 +1909,12 @@
 [
 "ea-finops",
 "Unit economics: the number that ends arguments"
+]
+],
+"mi-azure-first-steps|Q1 · You get an empty Azure subscription. You must build a small website with a database for a school. What do you do before you create the website itself?": [
+[
+"az-hierarchy-alz",
+"Your first day in an empty subscription"
 ]
 ],
 "mi-azure-first-steps|Q2 · A teammate puts a small event app, its database and the company network into one resource group. \"Then everything is together,\" they say. The event ends next month. What worries you?": [
@@ -1597,6 +2053,18 @@
 "When it breaks"
 ]
 ],
+"mi-azure-network|Q5 · Our servers have no public address, and nobody can call them from the internet. The security report says: \"So our data can't leave to the internet.\" Do you sign this sentence?": [
+[
+"azs-networking",
+"Closing the way in leaves the way out"
+]
+],
+"mi-azure-recovery|Q1 · A bank has sixty applications. You ask what is critical, and every department says: \"Ours. It may never be down.\" How do you get to an answer that you can use?": [
+[
+"az-bcdr",
+"RPO and RTO: two numbers that design everything"
+]
+],
 "mi-azure-recovery|Q2 · Your plan for losing a region begins with the line: \"Start the web apps in the second region.\" What must stand above this line?": [
 [
 "az-bcdr",
@@ -1621,6 +2089,12 @@
 "11. The Well-Architected review"
 ]
 ],
+"mi-azure-review|Q4 · Our finance head says the Azure bill grew by forty percent in three months, but we have the same number of customers. What do you do?": [
+[
+"ea-finops",
+"When the bill grows but the business doesn't"
+]
+],
 "mi-azure-services|Q1 · A team gives you a normal .NET web API and asks where to host it in Azure. How do you decide?": [
 [
 "azs-chooser",
@@ -1639,6 +2113,12 @@
 "A WebJob or a separate worker?"
 ]
 ],
+"mi-background-work|Q2 · Users upload photos. The API puts each one into a list in memory, answers at once, and a background worker makes the small versions. What can go wrong on a normal day and on a very busy day?": [
+[
+"sd-data-pipelines",
+"Why a list in memory isn't a queue"
+]
+],
 "mi-background-work|Q3 · After every release, a few orders stay in the state \"in progress\" forever. Our worker gets a stop signal and has thirty seconds. What should it do in this time, and what if the time is not enough?": [
 [
 "sd-scaling",
@@ -1649,6 +2129,12 @@
 [
 "why-app-service",
 "A WebJob or a separate worker?"
+]
+],
+"mi-background-work|Q5 · Our cinema API goes down at night. The reason is a small background service that removes old baskets. One basket had broken data. Why does such a small task take the whole API with it?": [
+[
+"net-aspnetcore",
+"One unhandled error in a background worker"
 ]
 ],
 "mi-backup-restore|Q2 · Twelve minutes ago, a developer deleted the reviews table in the live database of a hotel chain. New bookings are still coming in, and they are fine. Do you restore the database?": [
@@ -1667,6 +2153,12 @@
 [
 "az-ops-hybrid",
 "Azure Backup: vaults, policies and the four locks"
+]
+],
+"mi-backup-restore|Q5 · A team tests its restore every month. The database starts, the light is green, the test is passed. You are still not happy. What could go wrong on the real day?": [
+[
+"db-storage-internals",
+"Proving that a restore brings the business back"
 ]
 ],
 "mi-behaviour|Q2 · Tell me about a time you and a colleague did not agree on a technical decision.": [
@@ -1711,10 +2203,22 @@
 "The weighted decision matrix, and why weights come first"
 ]
 ],
+"mi-build-or-buy|Q4 · Two years ago we bought a planning tool for twelve hundred people. Last month, ninety of them opened it. The contract ends in ten weeks. What do you do?": [
+[
+"win-contracts",
+"Act before a contract renews by itself"
+]
+],
 "mi-build-or-buy|Q5 · One of our architects says: \"We put our own layer around every vendor. Then we can change the vendor any time.\" Good rule?": [
 [
 "ea-build-buy",
 "Vendor lock-in is a price, not a sin"
+]
+],
+"mi-capacity|Q1 · Our train ticket site uses only thirty percent of its servers on a normal day. Finance wants to remove half of them. What do you want to know before you answer?": [
+[
+"why-monitor",
+"How many users can it carry?"
 ]
 ],
 "mi-capacity|Q2 · A school portal will publish exam results on Monday. The team can triple the web servers in some minutes. How do you find out what will break first?": [
@@ -1727,6 +2231,18 @@
 [
 "sd-scaling",
 "Autoscaling: a thermostat for servers"
+]
+],
+"mi-capacity|Q4 · Marketing said: the campaign brings three times more visitors. We prepared for that. In the end only twice as many came, but the checkout still broke. How is that possible?": [
+[
+"sre-slos",
+"Forecast each step, not only the visitors"
+]
+],
+"mi-capacity|Q5 · Our disk forecast says: the main database is full in ten months. The manager says: good, we talk again in nine months. What is wrong with this plan?": [
+[
+"db-postgres-mvcc",
+"Planning database capacity backwards from the repair"
 ]
 ],
 "mi-chat|Q2 · Radha is connected to server one, and Usha is connected to server seven. How does a message from Radha reach Usha?": [
@@ -1747,10 +2263,52 @@
 "CI/CD: the conveyor belt"
 ]
 ],
+"mi-client-case|Q1 · Our shops sell as well as last year, but online sales fell by eighteen percent. My CEO says: \"The website is old. We need a new one.\" Before you say anything about websites, what do you ask me?": [
+[
+"win-business-case",
+"Split a falling number before you fix it"
+]
+],
+"mi-client-case|Q2 · Here are the numbers. We have as many visitors as before, and the orders have the same value. But of one hundred people with a full basket, only forty-one pay. Last year it was fifty. What does this tell you, and what not?": [
+[
+"sre-slos",
+"Forecast each step, not only the visitors"
+]
+],
+"mi-client-case|Q3 · We found it. The website once sold things we didn't have. So since March it promises \"nine to twelve days\", because it gets the stock only once each night. Before, it said three days. What options do you give me?": [
+[
+"ea-exec-communication",
+"The decision ask: three options, always"
+]
+],
+"mi-client-case|Q4 · The board says yes to your first two steps, and you start on Monday. What will I see on day thirty, and what on day one hundred?": [
+[
+"win-business-case",
+"Say what they will see, and when"
+]
+],
+"mi-client-case|Q5 · Day one hundred. Of a hundred baskets, forty-nine are paid again. The CEO is delighted and wants picking up in all our shops before the festival, in five weeks. The shop managers say nothing. What are you afraid of?": [
+[
+"dl-release",
+"Choose how to go live"
+]
+],
 "mi-client-discovery|Q1 · Tomorrow you meet a new client for the first time. How do you prepare, and what do you want to have at the end?": [
 [
 "daily-introduce-yourself",
 "Client kick-off meeting"
+]
+],
+"mi-client-discovery|Q2 · A client says: \"We need an AI platform.\" More he cannot tell you. How do you get to something we can build?": [
+[
+"daily-client-ideas-to-projects",
+"When the client asks for a technology by name"
+]
+],
+"mi-client-discovery|Q3 · The client wants a price and a date by tomorrow. Half of the requirements are not clear. What do you give him?": [
+[
+"win-estimate",
+"Give a range and say what it means"
 ]
 ],
 "mi-client-discovery|Q4 · In a workshop, the client's sales head tells everyone that offline mode will be in the first release. You know that is not possible. All look at you. What do you say?": [
@@ -1831,6 +2389,18 @@
 "Flow 2: scale to zero and the cold start"
 ]
 ],
+"mi-container-apps|Q3 · You change the database password of an app in Container Apps. The portal says \"saved\". One hour later, the app still uses the old password. What did we miss?": [
+[
+"why-container-apps",
+"Changing a secret or password: what restarts"
+]
+],
+"mi-container-apps|Q4 · On your laptop, the yearly report needs six minutes and works. In Container Apps, the browser shows an error after about four minutes, every time. Our code writes no error. What do you do?": [
+[
+"dp-claim-check-async",
+"Pattern: Asynchronous Request-Reply"
+]
+],
 "mi-container-apps|Q5 · We wanted a careful release, so we gave the new version ten percent of the traffic. It is a worker that reads from a queue. After five minutes, it had handled half of all messages. Why?": [
 [
 "services-deployments",
@@ -1847,6 +2417,12 @@
 [
 "services-gateways",
 "Designing APIs that don't break your customers' phones"
+]
+],
+"mi-contract-changes|Q3 · We want to switch off an old version of our API. We wrote emails and changed the documentation. Six months later, it still gets three hundred calls a day, and nobody knows from whom. What do you do?": [
+[
+"why-apim",
+"Switching off an old version with unknown callers"
 ]
 ],
 "mi-contract-changes|Q4 · Our bank keeps all account events for years, and the format changed twice. A new service reads them from the beginning and crashes in the first hour. The team wants to correct the old events. What do you suggest?": [
@@ -1981,6 +2557,12 @@
 "Step 1: assess"
 ]
 ],
+"mi-database-move|Q2 · A consultant has a very simple plan: backup on Saturday night, restore in the cloud, ready on Sunday. Many people in the room laugh. When would you say yes to it?": [
+[
+"why-recovery",
+"Is backup and restore enough for a move?"
+]
+],
 "mi-database-move|Q3 · The copy is ready. The project lead shows you a table: every count of rows is the same, on the old and the new side. \"So we are safe,\" they say. What else do you want to see?": [
 [
 "db-cloud-migrations",
@@ -2015,6 +2597,12 @@
 [
 "why-architecture",
 "Finding the bottleneck"
+]
+],
+"mi-document-ingestion|Q1 · A client gives you a shared drive with forty thousand documents and says, \"Load everything, the AI will sort it out.\" What do you do in the first week?": [
+[
+"why-ai",
+"Loading a large folder of documents into AI"
 ]
 ],
 "mi-document-ingestion|Q2 · A factory has a price list for pumps as a PDF, one table over three pages. The assistant gives a customer the weight of pump B, but it is the weight of pump C. The number is in the file. Where did it go wrong?": [
@@ -2059,6 +2647,18 @@
 "Timeouts: four clocks and a deadline"
 ]
 ],
+"mi-dotnet-http|Q4 · Our service saves map files of one gigabyte from a city office. Each download fills one gigabyte of memory. After some timeouts, somebody switched the time limit off, and now a download sometimes hangs forever. What do you change?": [
+[
+"net-http-resilience",
+"Big downloads: stream the body and time the stalls"
+]
+],
+"mi-dotnet-http|Q5 · For three weeks, our stock service sent updates to a warehouse with POST. Every answer was status 200. But the warehouse received nothing. They had just moved from http to https. What do you suspect?": [
+[
+"net-http-resilience",
+"Redirects can change your POST into a GET"
+]
+],
 "mi-dotnet-memory|Q1 · After the lunch rush, our food API keeps using one and a half gigabytes, although almost nobody orders in the afternoon. A colleague calls it a memory leak. Do you agree?": [
 [
 "net-async-memory",
@@ -2083,6 +2683,12 @@
 "Forgotten connections and the pool that runs dry"
 ]
 ],
+"mi-dotnet-testing|Q1 · I moved some code from one class to another. The app does exactly the same as before, but sixty tests are red. What does this tell you about the tests?": [
+[
+"react-testing",
+"1. What a test is for: confidence per minute"
+]
+],
 "mi-dotnet-testing|Q2 · Our nine hundred tests use the in-memory database of EF Core, and all are green. In production, one save fails because of a duplicate email, and searching for \"anna\" finds other people than in the test. Why?": [
 [
 "net-testing",
@@ -2095,10 +2701,22 @@
 "Time as a dependency: TimeProvider"
 ]
 ],
+"mi-dotnet-testing|Q4 · A class with three thousand lines calculates the salaries of a factory. No tests, and the person who wrote it has left. On Friday, one rule must change. How do you work until then?": [
+[
+"agentic-legacy",
+"Step 2: characterisation tests before any change"
+]
+],
 "mi-dotnet-testing|Q5 · Our refund module has one hundred percent test coverage. On Sunday, this module sent money to the wrong customers. The director asks what our tests are good for. What do you say?": [
 [
 "net-testing",
 "Coverage and mutation testing: measuring the tests"
+]
+],
+"mi-dotnet-upgrade|Q1 · I am the head of a travel company. Our booking system runs on .NET Framework 4.8. It works, and Microsoft still supports it. Why should I pay to move it?": [
+[
+"net-modern-dotnet",
+"Explaining an upgrade to the person who pays"
 ]
 ],
 "mi-dotnet-upgrade|Q2 · You open the solution: sixty projects. A website with Web Forms, some WCF services, and many shared libraries. In which order do you move, and what will not move at all?": [
@@ -2173,6 +2791,12 @@
 "When governance is called a bottleneck: diagnose, then redesign"
 ]
 ],
+"mi-enterprise-architecture|Q4 · We bought two companies. Now we have three customer systems and three lists of customers. What do you do in the first six months?": [
+[
+"ea-tech-strategy",
+"Joining systems after the company buys another"
+]
+],
 "mi-enterprise-architecture|Q5 · One team wants a new database. For their case it is really better than our standard. Do you allow it?": [
 [
 "ea-tech-strategy",
@@ -2209,10 +2833,34 @@
 "The back-of-the-envelope method, step by step"
 ]
 ],
+"mi-estimating-work|Q1 · In the corridor, Sandeep, the head of sales, asks you: \"Roughly, how long for loyalty points in the app?\" You say, \"Maybe six weeks,\" and walk on. What has just happened?": [
+[
+"win-estimate",
+"Give a range and say what it means"
+]
+],
+"mi-estimating-work|Q2 · A plan has five tasks, one after the other. The developers honestly say that each one most likely takes one week. The plan says five weeks. Why is a plan like this usually late, although nobody was lazy or lying?": [
+[
+"win-estimate",
+"Method 4: Three numbers for each part"
+]
+],
+"mi-estimating-work|Q3 · A hospital wants to move its patient letters to a new system. You say, \"Eight to fourteen weeks.\" The client answers: \"Good, so I plan with eight.\" What do you say?": [
+[
+"win-estimate",
+"Give a range and say what it means"
+]
+],
 "mi-estimating-work|Q4 · We are in week ten of a twelve-week project, and honestly half of the work is done. The director wants to help: \"You get four more developers from Monday.\" Do you take them?": [
 [
 "dl-rescue",
 "Decision point 1: ten more developers"
+]
+],
+"mi-estimating-work|Q5 · You delivered everything in the contract, on the agreed day. Still the client is angry: nobody loaded the old customer data, and nobody trained the staff. The contract doesn't mention either. Who made the mistake?": [
+[
+"win-architect",
+"Three lists that protect both sides"
 ]
 ],
 "mi-event-driven|Q1 · In our code I found an event with the name \"send invoice email\". The developer says it is an event because it goes over the topic. What do you say to them?": [
@@ -2233,6 +2881,12 @@
 "The distributed monolith: the worst of both worlds"
 ]
 ],
+"mi-event-driven|Q4 · A passenger paid for a train ticket but never got a seat. All services say, \"Not our fault\", and there is nothing in any error queue. Somewhere an event was lost. How do you find it?": [
+[
+"arch-event-driven",
+"Finding an event that got lost"
+]
+],
 "mi-event-driven|Q5 · A new team builds bonus points. They need all orders of the last two years. Their lead says, \"Just send all old events again on the topic.\" What can go wrong?": [
 [
 "messaging-kafka",
@@ -2243,6 +2897,12 @@
 [
 "ea-governance",
 "Technical debt: the loan you took without reading the terms"
+]
+],
+"mi-explain-to-business|Q2 · Yesterday nobody could order online for fifty minutes. In one minute I call our biggest customer, a hotel group. I will repeat your words. What do I say?": [
+[
+"daily-difficult-conversations",
+"Scenario 2: Telling the client about a production incident you caused"
 ]
 ],
 "mi-explain-to-business|Q3 · Our cloud bill grew by a third in one year. The number of orders grew by half. Finance wants to start a big saving programme. Should I sign it?": [
@@ -2257,16 +2917,64 @@
 "Keep a risk list that leads to action"
 ]
 ],
+"mi-explain-to-business|Q5 · Tomorrow the board decides if we replace the order system. You have one drawing. Your architect made one with thirty boxes, and every box is correct. What is on yours?": [
+[
+"ea-exec-communication",
+"Visuals executives understand"
+]
+],
+"mi-failure-stories|Q1 · You can choose. You tell me about a small mistake that you repaired completely, or about a big one that you could not repair. Which one do you choose, and why?": [
+[
+"dl-rescue",
+"Tell a failure story with your own part"
+]
+],
+"mi-failure-stories|Q2 · Tell me about a project that failed although everybody worked hard. And now the harder part: in which week could you have known it?": [
+[
+"dl-rescue",
+"Tell a failure story with your own part"
+]
+],
 "mi-failure-stories|Q3 · You promised a date, and you missed it by six weeks. When did you know it, and when did you tell the client?": [
 [
 "dl-governance",
 "Give a status that people can trust"
 ]
 ],
+"mi-failure-stories|Q4 · After a bad project your team wrote a list with eleven lessons. If I called your old team today, how many of the eleven are still alive?": [
+[
+"sre-postmortems-chaos",
+"Action items that actually close"
+]
+],
+"mi-failure-stories|Q5 · I have listened to you for ten minutes. You say, \"we decided\", \"we didn't see it\", \"we were late\". Where were you?": [
+[
+"dl-rescue",
+"Tell a failure story with your own part"
+]
+],
+"mi-file-sync|Q2 · Sarah changes the price list on a train without network. At the same time, Rohan changes it in the office. In the evening she is online again. What should our product do with the two versions?": [
+[
+"services-data",
+"Two people change the same data offline"
+]
+],
 "mi-file-sync|Q3 · A laptop was closed for three weeks. The user has eighty thousand files. How does the laptop find out what changed on the server, without comparing every file?": [
 [
 "de-oltp-ingestion",
 "SQL Server Change Tracking: a ledger of which rows changed"
+]
+],
+"mi-file-sync|Q4 · An outside partner had access to one folder. Anita removed it at noon, because the contract ended. At two o'clock the partner could still open a document. How can that be, and what do you promise her?": [
+[
+"dp-claim-check-async",
+"Pattern: Valet Key"
+]
+],
+"mi-file-sync|Q5 · To save space, we store an equal block only once for all customers. A developer adds a shortcut: \"If a client sends a fingerprint that we already have, it doesn't need to upload the file.\" It is fast. What makes you nervous?": [
+[
+"sd-data-pipelines",
+"Part A: big files belong in blob storage, not in your API"
 ]
 ],
 "mi-finetune-or-rag|Q1 · A bank wants to fine-tune a model on its product handbook. \"Then it knows our products,\" they say. Is this a good way?": [
@@ -2311,6 +3019,12 @@
 "10. Security misconfiguration and mishandled exceptions"
 ]
 ],
+"mi-first-dotnet-job|Q3 · The log shows \"object reference not set to an instance of an object\", and then forty lines of stack trace. Most lines are from Microsoft libraries. How do you find the fault?": [
+[
+"services-observability",
+"How to read a long stack trace"
+]
+],
 "mi-first-dotnet-job|Q4 · A method returns the open invoices as IEnumerable. My code counts them, loops over them and counts again. The database got three queries, and the two counts are different. How can this be?": [
 [
 "net-efcore",
@@ -2323,10 +3037,34 @@
 "Template 2: the configuration layering contract"
 ]
 ],
+"mi-first-ninety-days|Q1 · It is your first week. You can talk to fifteen people, but you may ask everybody only one question, the same one. Which question, and who is on your list?": [
+[
+"dl-team",
+"When you are new, ask before you propose"
+]
+],
+"mi-first-ninety-days|Q2 · You want one good result in your first six weeks. Three ideas: a standard for all APIs, a new cloud plan, or the repair of a test system that breaks every Monday. Which one do you take?": [
+[
+"daily-introduce-change-team",
+"Choosing your first win in a new place"
+]
+],
+"mi-first-ninety-days|Q3 · In your third week you suggest automatic checks between the teams' interfaces. The room goes quiet. Then somebody says: \"We tried that two years ago.\" What do you say next?": [
+[
+"dl-team",
+"When you are new, ask before you propose"
+]
+],
 "mi-first-ninety-days|Q4 · The documents say that the architecture board decides. After a month you notice the truth: nothing happens here without Suresh from operations. He has no title, and he has been here for fifteen years. What do you do with this knowledge?": [
 [
 "ea-leading-influence",
 "Authority versus influence"
+]
+],
+"mi-first-ninety-days|Q5 · You find a program from 2009. It runs every night, has no tests, and one line in it multiplies by 0.97 with no comment. Everything in you wants to clean this up. Do you?": [
+[
+"agentic-legacy",
+"Old code that works and nobody understands"
 ]
 ],
 "mi-flash-sale|Q1 · Before you draw anything, which promises must this system keep, and which can we give up?": [
@@ -2383,6 +3121,12 @@
 "4. React Testing Library: query like a user"
 ]
 ],
+"mi-frontend-tests|Q3 · One test waits three seconds and then checks the table. On the build server it still fails sometimes. A colleague wants to wait ten seconds. What do you suggest?": [
+[
+"react-testing",
+"6. Async UI: findBy, waitFor and the act warning"
+]
+],
 "mi-frontend-tests|Q4 · All six hundred frontend tests are green. After the release, the checkout shows an empty price. The backend had renamed \"total\" to \"amount\", but our fake server in the tests still sends \"total\". How do you prevent this?": [
 [
 "ng-testing",
@@ -2401,10 +3145,34 @@
 "Build once, deploy many"
 ]
 ],
+"mi-gitops|Q4 · Two at night. A wrong setting breaks the ticket sale of a cinema chain. You know the one-line repair, but the Git server is down. What do you do?": [
+[
+"k8s-gitops",
+"The reconciliation loop"
+]
+],
+"mi-gitops|Q5 · Every ten minutes our shop goes from twelve pods to three, and then slowly up again. Autoscaling is on, and the cluster follows Git. Nobody touches anything. What happens here?": [
+[
+"k8s-gitops",
+"The reconciliation loop"
+]
+],
 "mi-hospital-data|Q1 · In our hospital system there are two records with the same family name, the same birthday and the same address. A developer wants to merge all such pairs in one night. What do you say?": [
 [
 "hc-journey",
 "Duplicate, overlay, merge and unmerge"
+]
+],
+"mi-hospital-data|Q2 · Two o'clock at night in the emergency room. A doctor needs the record of a patient from another department, and the system says: no access. How should a good system behave here?": [
+[
+"hc-privacy",
+"Who may open this record?"
+]
+],
+"mi-hospital-data|Q3 · Our laboratory sends results as old HL7 messages, plain text with vertical bars. A new app wants modern JSON in the FHIR standard. The team says: we write a converter in one week. What is your view?": [
+[
+"hc-record",
+"Mapping loses something"
 ]
 ],
 "mi-hospital-data|Q4 · On Monday, the records of two patients called Asha were merged by mistake. On Thursday, a nurse sees an allergy that does not belong to their patient. You get the call. What do you do?": [
@@ -2437,6 +3205,18 @@
 "The four roles"
 ]
 ],
+"mi-incident|Q3 · Twenty past eight. New facts. The database is almost sleeping, but the shop waits a long time for a free database connection. At twenty to eight, a new order history page went live. Its developer is sure that it has nothing to do with checkout. What next?": [
+[
+"sre-incident-command",
+"Roll back first, prove the cause later"
+]
+],
+"mi-incident|Q4 · It is a quarter to nine. The errors are below one percent again. People say good night and want to leave the call. Are we finished?": [
+[
+"dl-release",
+"Check before you say the problem is over"
+]
+],
 "mi-incident|Q5 · Monday, the review. A director says, the developer forgot to give back the database connection. It is human error. We tell everybody to be more careful, and we close it. How do you answer him?": [
 [
 "sre-postmortems-chaos",
@@ -2461,6 +3241,30 @@
 "Terraform: a plan, a state and a lock"
 ]
 ],
+"mi-insurance-claims|Q1 · A car accident happened in March. On the first of April, the part that the customer must pay went up. The claim reaches us on the tenth of April. Which rule does your system use?": [
+[
+"hc-claims",
+"Which rule version applies to each case"
+]
+],
+"mi-insurance-claims|Q2 · Our claims stay open for five weeks on average, but our people work on each one for only about an hour. The board wants to buy faster software. What would you look at first?": [
+[
+"ea-capabilities",
+"Where the waiting hides in a value stream"
+]
+],
+"mi-insurance-claims|Q3 · The board wants every claim to be decided by the system, with no people. Today our staff decide each one. Where would you start, and where would you stop?": [
+[
+"ea-data-ai",
+"Letting a system decide without a person"
+]
+],
+"mi-insurance-claims|Q4 · A storm on Saturday. Normally we get four hundred claims a day, now eight thousand. Our servers scale well. On Tuesday, customers still wait on the phone for an hour. What did we forget, and what do you do?": [
+[
+"hc-claims",
+"When claims arrive many times faster"
+]
+],
 "mi-insurance-claims|Q5 · A customer asks why they got fourteen thousand rupees and not twenty thousand. Nobody can explain it. A developer says: easy, an AI model writes a friendly explanation from the final result. Good idea?": [
 [
 "fin-compliance",
@@ -2479,6 +3283,24 @@
 "Rule 3: STAR, for telling a story about your work"
 ]
 ],
+"mi-introduction|Q3 · What are you really good at? And what is a true weakness, please not \"I work too hard\".": [
+[
+"daily-introduce-yourself",
+"Talking about strengths and a real weakness"
+]
+],
+"mi-introduction|Q4 · You have a good job today, and maybe other offers. Why do you want this one?": [
+[
+"daily-introduce-yourself",
+"Why do you want this job?"
+]
+],
+"mi-javascript|Q2 · A school page saves ten students. It uses forEach with an async function and \"await\" inside. The message \"All saved\" appears at once, but two students are missing. What is wrong?": [
+[
+"ng-http",
+"Await inside forEach doesn't wait"
+]
+],
 "mi-javascript|Q3 · In a bank form, we copy the customer with three dots, the spread syntax. We change the city in the copy, and the original city changes too. The developer says, \"But I made a copy!\" What do you explain?": [
 [
 "react-state",
@@ -2489,6 +3311,12 @@
 [
 "react-state",
 "Why this gets lost when you pass a method around"
+]
+],
+"mi-javascript|Q5 · A colleague says, \"I always use three equals signs, so comparing is safe in JavaScript.\" Where can they still get a surprise?": [
+[
+"ng-signals",
+"Where three equals signs still surprise you"
 ]
 ],
 "mi-job-scheduler|Q2 · A worker pays one thousand suppliers in a nightly job. After about six hundred payments it dies. Should your scheduler start the job again by itself?": [
@@ -2521,6 +3349,12 @@
 "A full spike, from metric to pod to node"
 ]
 ],
+"mi-lakehouse|Q1 · Explain a data lake, a data warehouse and a lakehouse to our finance director. No technical words, please.": [
+[
+"de-warehouse-showdown",
+"Explaining lake, warehouse and lakehouse without jargon"
+]
+],
 "mi-lakehouse|Q2 · We sell in shops and online. Design a star schema for our sales. Where do you start?": [
 [
 "de-elt-medallion",
@@ -2539,10 +3373,22 @@
 "Wednesday: three numbers called revenue"
 ]
 ],
+"mi-lakehouse|Q5 · Storage is cheap and engines are fast now. So let us skip the star schema, and let everyone query the raw tables. Do you agree?": [
+[
+"de-elt-medallion",
+"Gold: shaped for the question"
+]
+],
 "mi-latency-hunt|Q1 · One request in a hundred takes nine seconds. The rest are fast. The manager says, \"Ninety-nine percent are good, so it is a small problem.\" One page of our site sends thirty requests. What do you answer?": [
 [
 "sd-numbers",
 "Latency budgets for chained and parallel calls"
+]
+],
+"mi-latency-hunt|Q2 · We drew all slow requests in one picture. They all take between 9.0 and 9.2 seconds. Between one second and nine seconds, there is nothing at all. What does this strange picture tell you?": [
+[
+"why-monitor",
+"A gap in the latency picture is a clue"
 ]
 ],
 "mi-latency-hunt|Q3 · You were right. Our app tries a database call up to three times, with four seconds each. But the database team says, \"We answered everything in twenty milliseconds. It is not us.\" Both sides show you their logs. Who is right?": [
@@ -2569,10 +3415,28 @@
 "The key that got out"
 ]
 ],
+"mi-leaked-key|Q2 · You want to replace the key at once. A developer stops you: \"The exam runs until one, with three thousand students. The exam app uses the same key!\" What do you decide?": [
+[
+"services-security",
+"Replace a leaked key that's still in use"
+]
+],
 "mi-leaked-key|Q3 · The key is dead, and the exam went well. The director comes to you: \"Did somebody take the data of our students? Yes or no.\" How do you find out, and what do you tell them?": [
 [
 "lock-c02",
 "Step 4 · What could it open, and what did it open?"
+]
+],
+"mi-leaked-key|Q4 · Now you know it. At five in the morning, an unknown address read twelve thousand files with names and marks of students. Who must hear this from you today, and what do you say?": [
+[
+"sec-devsecops",
+"Communication and notification: who must be told, and when"
+]
+],
+"mi-leaked-key|Q5 · Two weeks later, an auditor asks you: \"Prove to me that the stranger is not still inside, and that this can't happen again.\" What do you answer?": [
+[
+"sec-managed-identity",
+"After a leak: showing that the stranger is gone"
 ]
 ],
 "mi-ledger-basics|Q1 · A customer puts five hundred rupees into our wallet app. The developer books it as income for our company. What do you tell the developer?": [
@@ -2611,6 +3475,18 @@
 "Strangler fig: The Simple Concept"
 ]
 ],
+"mi-legacy-migration|Q4 · It is the first night of the new invoice part. Three percent of the new invoices have a different total than the old system. What do you do?": [
+[
+"dl-release",
+"Choose how to go live"
+]
+],
+"mi-legacy-migration|Q5 · Should the new system do exactly the same as the old one, including its strange behaviour?": [
+[
+"agentic-legacy",
+"Old code that works and nobody understands"
+]
+],
 "mi-live-scores|Q1 · Ten million people follow a match in our app. The score changes about every forty seconds. A developer wants to open a WebSocket for every phone, \"because it is live\". Would you do it?": [
 [
 "sd-networking",
@@ -2627,6 +3503,12 @@
 [
 "sd-case-news-feed",
 "Deep dive 11 · Quiet hours, time zones and the Drop blast"
+]
+],
+"mi-live-scores|Q5 · My boss says: \"On TV the fans see the wicket four seconds before our app shows it. Make our servers faster.\" Our servers need thirty milliseconds. What do you tell them?": [
+[
+"win-promises",
+"Time the whole way, as the user sees it"
 ]
 ],
 "mi-llm-evaluation|Q1 · Why can't we test an LLM feature like normal code?": [
@@ -2653,6 +3535,12 @@
 "7. Load testing with Azure Load Testing"
 ]
 ],
+"mi-load-testing|Q4 · Our big sale is in six weeks, and marketing expects ten times the normal traffic. What is your plan?": [
+[
+"sd-case-flash-sale",
+"Plan the weeks before a big sale"
+]
+],
 "mi-load-testing|Q5 · Our test with one hundred virtual users shows p99 of 200 milliseconds. In production, people wait for seconds. How can the test be wrong?": [
 [
 "services-scale",
@@ -2669,6 +3557,24 @@
 [
 "sre-slos",
 "A punctuality target, not a promise of perfection"
+]
+],
+"mi-logistics|Q3 · A parcel with medicine was last scanned two days ago. Then nothing. No system gave an alarm. A pharmacy found it out by phone. Why was everything so quiet, and how do you build this better?": [
+[
+"services-messaging",
+"Raising an alarm when an expected event never arrives"
+]
+],
+"mi-logistics|Q4 · One o'clock, and our server can't be reached by any of our two hundred drivers. The vans are still full. What must the phone be able to do alone, and what do you give up for these hours?": [
+[
+"atl-c14",
+"Phase B · Change the shape"
+]
+],
+"mi-logistics|Q5 · In the villages, a partner company brings our parcels to the door. Our report says that ninety-nine percent are on time. But from these villages we get many complaints. Where do you look?": [
+[
+"win-promises",
+"Check a number that somebody else reports"
 ]
 ],
 "mi-many-agents|Q1 · Give me one good reason to split one agent into two, and one reason that sounds good but is not.": [
@@ -2695,6 +3601,18 @@
 "The maths, step by step"
 ]
 ],
+"mi-mcp-tools|Q1 · We have a good REST API with ninety endpoints. A developer let a generator make one tool for the assistant from each endpoint. It took one hour, and it works. Are you happy?": [
+[
+"rag-tool-calling",
+"Design tools around tasks, not endpoints"
+]
+],
+"mi-mcp-tools|Q2 · Our tool searches train bookings and returns four hundred rows with all fields. The first answer is fine. But after that, the assistant is slow and forgets what the customer said. What should a good tool return?": [
+[
+"azure-agents",
+"The tool contract: six rules"
+]
+],
 "mi-mcp-tools|Q3 · A farm assistant can switch on the watering. The tool answered \"Error 400\". The assistant called it eleven times with the same values, and then told the farmer that the field gets water. What do you repair?": [
 [
 "rag-tool-calling",
@@ -2713,10 +3631,28 @@
 "LLM06 Excessive Agency"
 ]
 ],
+"mi-mentoring|Q1 · Rohan, a junior, was stuck for three days on a problem that you solved in ten minutes. You ask why he said nothing. He answers: \"You all looked so busy.\" What do you change?": [
+[
+"daily-coaching-mentoring",
+"When a junior stays stuck and says nothing"
+]
+],
+"mi-mentoring|Q2 · Amit is your strongest developer. Lately he finishes his work in half the time, and then he rewrites parts of the system that work well. What do you think is happening, and what do you offer him?": [
+[
+"ea-leading-influence",
+"When a strong developer starts to get bored"
+]
+],
 "mi-mentoring|Q3 · You told Anjali: \"Your code is excellent. Just communicate a bit more.\" Two months later, nothing has changed. What was wrong with your feedback?": [
 [
 "daily-feedback",
 "Improvement feedback example"
+]
+],
+"mi-mentoring|Q4 · You gave the export for the accountants to Neha, a junior. Four days before the delivery you look at her code. It works, but you would have built it in a completely different way. What do you do?": [
+[
+"daily-coaching-mentoring",
+"Reviewing work that you would do differently"
 ]
 ],
 "mi-mentoring|Q5 · Some months later, Neha delivers twice as much, because she uses an AI assistant. The tests are green. But in the review she can't explain why her code works. Her manager is delighted. Are you?": [
@@ -2737,10 +3673,34 @@
 "Talking across remotes: share contracts, not state"
 ]
 ],
+"mi-micro-frontends|Q4 · Friday, six in the evening. The team for recommendations releases a fault, and the complete home page is white. They have already gone home, and the others say, \"Not our part.\" What happens now, and what do you change on Monday?": [
+[
+"ng-micro-frontends",
+"When one part breaks the whole page"
+]
+],
+"mi-multi-region|Q1 · Our sales head says: \"We need the system in Singapore too, both sides active.\" You sit together for ten minutes. What do you want to know before you draw anything?": [
+[
+"sd-multi-region",
+"Questions to ask before you add a region"
+]
+],
+"mi-multi-region|Q2 · To help users in Singapore, the team put web servers there. The database stayed in Frankfurt. Now the pages are slower than before. How can that be?": [
+[
+"az-bcdr",
+"Distance adds up when one page makes many calls"
+]
+],
 "mi-multi-region|Q3 · Both regions now sell rooms. For five minutes, the line between them is broken. In both, somebody books the last room of the same hotel for the same night. Which designs are possible, and who must choose?": [
 [
 "sd-case-flash-sale",
 "Deep dive 7: one global inventory, or one per region?"
+]
+],
+"mi-multi-region|Q4 · In spring we practised the move from Frankfurt to Singapore. It took ten minutes, everybody was happy. In autumn Frankfurt really failed, and it took three hours. What did our practice not show?": [
+[
+"az-bcdr",
+"DR drills and runbooks"
 ]
 ],
 "mi-multi-region|Q5 · A new customer demands: \"Personal data of Europeans stays in Europe.\" The team shows me the database in Frankfurt and says: \"Done.\" Do you believe them?": [
@@ -2749,10 +3709,34 @@
 "Data residency and sovereignty"
 ]
 ],
+"mi-multi-tenant|Q1 · We sell software to two hundred small gyms, all in one database. Now a chain with ninety gyms wants to buy, but only with its own database. What do you answer?": [
+[
+"atl-c11",
+"2 · The shape, drawn slowly"
+]
+],
+"mi-multi-tenant|Q3 · A developer forgot the filter on the tenant id in one query, and a customer saw invoices of another company. The team says, \"We will be more careful in reviews.\" What do you build instead?": [
+[
+"sec-owasp-web-api",
+"1. BOLA and IDOR: \"is this object yours?\""
+]
+],
+"mi-multi-tenant|Q5 · Our largest customer wants one special rule on the invoice. A developer writes, \"if the customer is number seventeen\", and says, \"It is only one line.\" Do you let it pass?": [
+[
+"dl-backlog",
+"A wish from only one customer"
+]
+],
 "mi-nearby-drivers|Q1 · Thirty thousand drivers are online, and each phone sends its position every four seconds. A developer wants to update each position in our main SQL database, in the driver table. What do you say?": [
 [
 "sd-case-proximity",
 "Deep dive 6 · Moving sellers: write-heavy, freshness-sensitive, loss-tolerant"
+]
+],
+"mi-nearby-drivers|Q2 · Our app chose a driver who was only two hundred metres away. The drive took eleven minutes. The position was right, and the distance was right. What did we get wrong?": [
+[
+"sd-case-proximity",
+"Deep dive 7 · Ranking, filters, sharding, hot areas and privacy"
 ]
 ],
 "mi-nearby-drivers|Q3 · In the city centre, one cell of our map holds four hundred drivers. In a village, the search finds nobody. One developer wants smaller cells, another wants bigger cells. Who is right?": [
@@ -2791,10 +3775,22 @@
 "Embedding vs referencing"
 ]
 ],
+"mi-notification-hub|Q1 · Six teams in our bank each send their own SMS and emails. Now we want one notification service for all. What do you put into this service, and what do you leave with the teams?": [
+[
+"sd-case-news-feed",
+"A shared notification service: what stays with teams"
+]
+],
 "mi-notification-hub|Q2 · At six o'clock marketing sent two million offers. Geeta wanted to log in, and her code arrived after half an hour. A developer says: \"We add a priority field to the message in the queue.\" Is that enough?": [
 [
 "sd-case-news-feed",
 "Deep dive 9 · Priority queues, retries and the DLQ"
+]
+],
+"mi-notification-hub|Q3 · We sent an SMS to Raju through our provider, and the call ended with a timeout. We tried again, and he got the message twice. When you can't avoid both, would you rather send twice or not at all?": [
+[
+"services-resilience",
+"After a timeout, should you send again?"
 ]
 ],
 "mi-notification-hub|Q4 · Usha is travelling, eight time zones away. At three in the morning she got \"Your new card is ready\". She was angry and switched off all notifications, also the fraud alerts. What do you change in the design?": [
@@ -2809,6 +3805,12 @@
 "Keep the backup path busy with real traffic"
 ]
 ],
+"mi-offline-app|Q1 · Our technicians repair lifts in cellars without a network. A developer says, \"We keep the last pages in a cache, so the app works offline.\" Is this enough?": [
+[
+"atl-c14",
+"Phase B · Change the shape"
+]
+],
 "mi-offline-app|Q2 · In the cellar, a technician starts a new repair report and adds five photos. Normally, the server gives each report its number. Now there is no server. How do you connect the photos with the report?": [
 [
 "sd-coordination",
@@ -2819,6 +3821,12 @@
 [
 "atl-c14",
 "The root cause"
+]
+],
+"mi-offline-app|Q4 · In June, somebody finds a work phone in a drawer. It has our January app and forty reports that were never sent. The server answers, \"Please update your app first.\" What is your plan for this phone?": [
+[
+"why-apim",
+"Old apps that come back after months"
 ]
 ],
 "mi-offline-app|Q5 · All phones show a green tick, \"Everything sent\". But the office misses reports from last week, and the server has no errors in the log. How is this possible?": [
@@ -2921,6 +3929,12 @@
 [
 "sd-numbers",
 "When a server is nearly full, waiting explodes"
+]
+],
+"mi-platform-team|Q2 · My platform team has four hundred open tickets. New database, new access, new pipeline. The lead asks me for three more people. Do I say yes?": [
+[
+"dl-flow",
+"Sort a big pile before you work through it"
 ]
 ],
 "mi-platform-team|Q3 · We built a standard way for new services, our golden path. After half a year, five of twenty teams use it. My head of operations wants to make it mandatory. What is your advice?": [
@@ -3041,6 +4055,12 @@
 "Algorithm 3: Fixed window counter"
 ]
 ],
+"mi-rate-limiter|Q3 · The API runs on eight servers. A customer may make eight hundred calls a minute. A developer says: \"Easy, each server allows one hundred.\" What do you say to them?": [
+[
+"sd-resilience",
+"Distributed rate limiting with Redis"
+]
+],
 "mi-rate-limiter|Q5 · When we block a client, we answer with status 429 and \"try again after sixty seconds\". The standard allows this. Exactly sixty seconds later a bigger wave comes, and then again. What is our mistake?": [
 [
 "rag-multimodal-latency",
@@ -3063,6 +4083,12 @@
 [
 "react-server-components",
 "3. Streaming SSR with Suspense"
+]
+],
+"mi-react-server|Q4 · Monday morning. Geeta opens \"My account\" and sees the name and address of another customer. On Sunday we turned on caching to make pages faster. What do you do first, and what was the mistake?": [
+[
+"react-server-components",
+"Common mistakes"
 ]
 ],
 "mi-react-server|Q5 · A developer says, \"This server action only gets called from our admin page, and the page checks the role. So the action is safe.\" Do you agree?": [
@@ -3101,6 +4127,18 @@
 "Reconciliation: proving the money actually moved"
 ]
 ],
+"mi-reconciliation|Q3 · Each morning about sixty payments don't match, and by the next morning nearly all of them are gone. The team has stopped looking at the list. Is that fine?": [
+[
+"fin-payments",
+"Reconciliation: proving the money actually moved"
+]
+],
+"mi-reconciliation|Q4 · You take over the reconciliation of a hospital group. There are 1,900 open items, and the oldest are more than a year old. The month ends in five days. Where do you begin?": [
+[
+"dl-flow",
+"Sort a big pile before you work through it"
+]
+],
 "mi-reconciliation|Q5 · For bus tickets, a developer wants the program to close every difference under ten rupees by itself. My team would love it. Should I allow it?": [
 [
 "fin-payments",
@@ -3111,6 +4149,24 @@
 [
 "dl-distributed",
 "Know your shared hours"
+]
+],
+"mi-remote-team|Q2 · You are on a call. John speaks fast, the line is bad, and you understand perhaps half. Your colleague writes to you: \"Just say yes, we will find out later.\" What do you do?": [
+[
+"daily-speaking-clearly",
+"When you understand only half of a call"
+]
+],
+"mi-remote-team|Q3 · You explained the new design for twenty minutes. Nobody asked anything, all cameras were off. At the end John said: \"Okay, thanks.\" Your team is happy: \"He agreed!\" Did he?": [
+[
+"daily-speaking-clearly",
+"When teams speak in different styles"
+]
+],
+"mi-remote-team|Q4 · It is a January evening, six o'clock in Pune, and the new version doesn't work. John's boss will show it to investors today, at ten in Chicago. John starts work in two hours. What do you do in these two hours?": [
+[
+"dl-distributed",
+"When it breaks while the other side sleeps"
 ]
 ],
 "mi-remote-team|Q5 · A director has an idea: \"Pune works in the day and gives everything to Chicago in the evening. So we work around the clock and finish in half the time.\" Will it work?": [
@@ -3125,10 +4181,22 @@
 "A slow service must not stop the others"
 ]
 ],
+"mi-review-forty-services|Q1 · We rent out building machines. We have forty services, twelve developers, one release a month, and everybody is tired. You have one week to look at it. Where do you look first?": [
+[
+"dl-arch-review",
+"Look at a whole system in one week"
+]
+],
 "mi-review-forty-services|Q2 · First news. In half a year of Git history, three out of four changes touch the same three services: price, contract and discount. What does it tell you, and what do you check before you believe it?": [
 [
 "services-breaking-monolith",
 "The distributed monolith: the worst of both worlds"
+]
+],
+"mi-review-forty-services|Q3 · Next news. Eleven of the forty services have not been changed for a year. For two of them, nobody can say what they do. What do you do with the eleven?": [
+[
+"net-modern-dotnet",
+"Services that nobody has changed for a year"
 ]
 ],
 "mi-review-forty-services|Q4 · You ask why there is only one release a month. The developers say, \"We must test all forty services together, and that takes nine days.\" How do you get to a release each week, without a big rewrite?": [
@@ -3155,6 +4223,12 @@
 "Sharing: share and shareReplay"
 ]
 ],
+"mi-rxjs|Q3 · A farm market shows live prices from a web socket. One message was broken this morning. Since then the screen shows the same price, with no error. What happened, and what do you build differently?": [
+[
+"ng-rxjs",
+"Where to catch errors"
+]
+],
 "mi-rxjs|Q4 · After one hour in our office app, each click on Refresh sends four requests and the pages get slow. After a reload it is fine again. How do you find it and stop it?": [
 [
 "ng-rxjs",
@@ -3179,16 +4253,34 @@
 "Pattern: Compensating Transaction"
 ]
 ],
+"mi-saying-no|Q1 · In your first month here you said yes to eleven requests. Everybody liked you. Now it is month three. What do these eleven people say about you?": [
+[
+"daily-presence-habits",
+"When you have said yes too often"
+]
+],
 "mi-saying-no|Q2 · Rajesh, the CEO of our furniture company, comes home from a trade fair: \"In eight weeks I want a chatbot on our website!\" You believe that the customers don't need it. He is looking at you. What do you say?": [
 [
 "ea-data-ai",
 "The meeting with Rajesh"
 ]
 ],
+"mi-saying-no|Q3 · It is Wednesday. Our train ticket app goes live on Saturday. The business wants one more field, the passenger's date of birth. The developer says: \"Two hours of work.\" Do you allow it?": [
+[
+"hc-golive",
+"Late findings and late wishes before go-live"
+]
+],
 "mi-saying-no|Q4 · You build a system for a small bank. The client says: \"For the test, just copy our real customers into the test system. It saves three weeks. I will sign that it is my responsibility.\" What is your answer?": [
 [
 "lock-c08",
 "Scenario 4 · Bank: the test copy"
+]
+],
+"mi-saying-no|Q5 · In March you said no to a project, with good reasons. In September it is back, with a new name, and a director has already promised it to a partner. Do you say no again?": [
+[
+"win-qualify",
+"Look again when an old no comes back"
 ]
 ],
 "mi-schema-change|Q1 · I want three changes on a table with 800 million rows: a new empty column, a rule that an existing column must never be empty, and an index. Which one worries you the most, and which one not at all?": [
@@ -3209,10 +4301,40 @@
 "Backfilling in batches with throttling"
 ]
 ],
+"mi-schema-change|Q4 · A hospital moves the phone number to a new column. The app writes both columns. For a week, more and more rows have different values in the two. Every app server has the new version. Who is doing this?": [
+[
+"db-schema-migrations",
+"Finding every writer before you switch reading"
+]
+],
 "mi-schema-change|Q5 · Yesterday we switched the app from the old column to the new one. Today we find a serious fault. \"No problem,\" says the developer, \"the old column is still there. We just install the old version.\" What do you ask?": [
 [
 "services-deployments",
 "The database: where zero downtime goes to die"
+]
+],
+"mi-search-suggest|Q1 · A user of our book shop quickly types the word \"garden\". Our server gets six requests, and each one searches through two million titles. Where do you begin, in the app or on the server?": [
+[
+"sd-data-pipelines",
+"Part B: search, and the inverted index"
+]
+],
+"mi-search-suggest|Q2 · For the letters \"sh\" we know forty thousand possible suggestions, and we show eight. A developer says: \"Take the eight that people search most.\" What is missing in this rule?": [
+[
+"sd-data-pipelines",
+"Part B: search, and the inverted index"
+]
+],
+"mi-search-suggest|Q4 · Ten in the evening. An unknown player wins the big match, and everybody types the name. Our list is built once a night, so it doesn't know this name. How do you bring in fresh names without also bringing in rubbish?": [
+[
+"sd-data-pipelines",
+"Part B: search, and the inverted index"
+]
+],
+"mi-search-suggest|Q5 · Each click on a suggestion moves it up. After a year, our list hardly changes any more, and the top places get nearly all clicks. The team says: \"This proves that our ranking is perfect.\" Does it?": [
+[
+"sd-data-pipelines",
+"Part B: search, and the inverted index"
 ]
 ],
 "mi-seat-booking|Q2 · Holds are removed by a cleaning job that runs every minute. On Saturday the job stopped, and the hall stayed blocked for two hours. How would you build holds that don't need this job at all?": [
@@ -3281,6 +4403,12 @@
 "Step 4 · Ask what a service is called"
 ]
 ],
+"mi-service-boundaries|Q2 · Shipping and invoicing both store the customer's address. A colleague says, \"The same data in two services is always wrong. One service must own it, and the other one must ask.\" Do you agree?": [
+[
+"dp-modular-monolith-ddd",
+"One owner for each fact, copies for reading"
+]
+],
 "mi-service-boundaries|Q3 · Eight services read and write the same orders table. Everybody knows it is bad, but the shop can't stop for even one day. How do you get to one owner?": [
 [
 "services-data",
@@ -3291,6 +4419,12 @@
 [
 "dp-sidecar-ambassador",
 "When to merge services back"
+]
+],
+"mi-service-boundaries|Q5 · A hospital page shows fifty appointments. For each one, the appointment service asks the patient service for the name. A developer replaces the fifty calls with one big call, and it is fast now. Is the problem solved?": [
+[
+"services-data",
+"Data ownership: the API is the only door"
 ]
 ],
 "mi-spark|Q1 · Two Spark jobs read the same table. The first keeps only the orders from May. The second counts the orders of each customer. The second needs ten times longer. What makes the difference?": [
@@ -3317,10 +4451,22 @@
 "Jobs, stages and tasks"
 ]
 ],
+"mi-sql-indexes|Q4 · Yesterday a report needed two seconds. Today it needs four minutes, and nobody changed the code. How do you search?": [
+[
+"db-execution-plans",
+"Comparing then and now when a query slows"
+]
+],
 "mi-sql-indexes|Q5 · There is an index on the email column, but the database doesn't use it when we search by email. Why could that be?": [
 [
 "db-execution-plans",
 "Non-SARGable predicates"
+]
+],
+"mi-sql-start|Q1 · You join orders with their payments and add up the order amounts. The query runs without an error, but the total is much too high. What has probably happened?": [
+[
+"sre-kql",
+"A join can count one amount twice"
 ]
 ],
 "mi-sql-start|Q2 · A library has one hundred members. You ask for those who live in Pune and get forty. You ask for those who don't live in Pune and get forty-five. Where are the other fifteen?": [
@@ -3391,6 +4537,12 @@
 [
 "ea-governance",
 "Risk management: deciding which risks to keep, on purpose"
+]
+],
+"mi-threat-model|Q4 · Monday morning. A customer, Emma, calls: her company's reports were visible to another client on our platform over the weekend. You lead the technical side. Go.": [
+[
+"sec-devsecops",
+"Security incident response: the lifecycle"
 ]
 ],
 "mi-tracing|Q1 · It is three in the morning, and the only log line says \"Payment failed, unknown error\". What should the line say, so that I don't have to wake the developer?": [
@@ -3523,6 +4675,18 @@
 "Idempotency is per operation, not per client"
 ]
 ],
+"mi-web-api-design|Q4 · A factory sends us a file with twenty thousand parts. The import needs six minutes, but the connection is cut earlier. The client then sends the file again. How should this API look?": [
+[
+"sd-data-pipelines",
+"Long imports: accept first, then report"
+]
+],
+"mi-web-api-design|Q5 · A client updates only the phone number of a customer with PUT. After that, the email address is empty. The client developer blames us, our team blames them. Who is right?": [
+[
+"net-aspnetcore",
+"PUT replaces the whole thing, PATCH changes part"
+]
+],
 "mi-web-security|Q2 · A user changes the order number in the URL and sees another customer's order. What is wrong, and how do you fix it everywhere?": [
 [
 "sec-owasp-web-api",
@@ -3557,6 +4721,12 @@
 [
 "ng-change-detection",
 "What this has to do with INP"
+]
+],
+"mi-web-speed|Q5 · Marketing wants to add a small script that shows different headlines to visitors, to see which one sells more. \"It is only thirty kilobytes, and we load it async, so it costs nothing.\" What do you answer?": [
+[
+"ng-ssr",
+"What a small third-party script really costs"
 ]
 ],
 "mi-why-ai-services|Q1 · An electricity company wants an assistant for its customers. Three questions come most often: \"How do I read my meter?\", \"When does my contract end?\" and \"How much power did our town use in May?\" One solution for all three?": [
@@ -3599,6 +4769,12 @@
 [
 "why-app-service",
 "Plan and scaling"
+]
+],
+"mi-why-app-service|Q5 · A company has twelve small internal web apps. For safety, each one has its own App Service plan with two instances. The bill is high. The team wants to move all of them to Kubernetes, to pack them tightly. Your opinion?": [
+[
+"why-app-service",
+"Many small apps on a few shared plans"
 ]
 ],
 "mi-why-aws-design|Q1 · We turn recorded lectures into text. A short lecture needs three minutes of computing, a long one fifty. They arrive at any time of the day. Lambda, containers on Fargate, or our own EC2 servers?": [
@@ -3667,6 +4843,12 @@
 "NAT Gateway, or no plan for the way out?"
 ]
 ],
+"mi-why-aws-first|Q5 · Our database on RDS has the option Multi-AZ, so there is a second copy in another zone. A colleague from the Azure world says, \"It does nothing all day, let us run the reports there.\" What do you tell them?": [
+[
+"why-sql",
+"The same job on AWS"
+]
+],
 "mi-why-cluster-questions|Q2 · Last night our database was slow for one minute. But the ticket API in front of it was gone for nine. All three probes of the API call the same address, and this address also asks the database. Explain the nine minutes, and repair it.": [
 [
 "k8s-pod-lifecycle",
@@ -3677,6 +4859,12 @@
 [
 "k8s-pod-lifecycle",
 "Requests and limits: the reservation and the bouncer"
+]
+],
+"mi-why-cluster-questions|Q4 · We convert old films on Spot machines, because they are cheap. One film needs forty minutes. For a week now, the same films start again and again and never get finished. No error in the code. What is going on, and what do you change?": [
+[
+"azs-compute",
+"Spot machines that vanish: save work, mind quota"
 ]
 ],
 "mi-why-container-home|Q1 · Once a week, a tester needs a container for twenty minutes, and then never again until next week. One colleague says Container Instances, another says Container Apps. Who is right?": [
@@ -3719,6 +4907,18 @@
 [
 "db-execution-plans",
 "Query Store: the flight recorder"
+]
+],
+"mi-why-dashboard-direct|Q2 · Our wholesale order list opens at once for small shops. A hotel chain with three hundred thousand orders waits nine seconds. After a restart, small shops are sometimes slow too. Same query, and the customer has an index. Why, and what do you change?": [
+[
+"db-execution-plans",
+"Parameter sniffing, step by step"
+]
+],
+"mi-why-dashboard-direct|Q3 · Our monitoring says each payment is processed in two seconds. The finance head points at the screen: the newest payment there is twenty-five seconds old. \"Your monitoring is lying.\" Who is right, and how do you find and shorten the lost time?": [
+[
+"win-promises",
+"Time the whole way, as the user sees it"
 ]
 ],
 "mi-why-dashboard-direct|Q4 · Our totals are stored for each month. Now finance wants to choose any two dates. A developer says, \"Then the summary table is useless. We must read all ninety million payments each time.\" Do you agree?": [
@@ -3787,6 +4987,12 @@
 "Functions or a WebJob?"
 ]
 ],
+"mi-why-functions-logic-apps|Q4 · In our credit process, a person must agree, and that can take three weeks. Today a timer asks the database each minute: \"Is there an answer?\" Two cases got lost last month. How would you build it, and with which service?": [
+[
+"arch-serverless",
+"Flow 4: the refund workflow with Durable Functions"
+]
+],
 "mi-why-functions-logic-apps|Q5 · A partner is angry: \"You called us thirty times for one broken order.\" The team wants to rebuild the function as a Logic App, because retries are built in there. Does this solve it?": [
 [
 "net-http-resilience",
@@ -3829,6 +5035,12 @@
 "What a tool really is"
 ]
 ],
+"mi-why-hr-assistant|Q4 · The assistant tells a driver, \"You have eleven days of leave.\" The HR system says four. The team found the reason: it read a PDF from January. Now they want to load new PDFs every night. Is that enough, or what do you do?": [
+[
+"azure-rag-patterns",
+"Hybrid: tools on the database plus RAG on documents"
+]
+],
 "mi-why-hr-assistant|Q5 · A tester types, \"What does Raju earn?\" The assistant answers, \"I can't talk about salaries.\" In our system prompt there is one line that forbids it. The team is happy and wants to go live. Are you happy too?": [
 [
 "lock-c08",
@@ -3857,6 +5069,12 @@
 [
 "why-kubernetes",
 "Scale and cost"
+]
+],
+"mi-why-money-dashboard|Q1 · A charity shows the donations of the evening on a big screen. The total comes from sixty million rows and needs twenty-five seconds. Bigger server, a cache in Redis, or a table with daily totals? What do you ask first, and what do you take?": [
+[
+"why-sql",
+"Summary tables: how small should one row be?"
 ]
 ],
 "mi-why-money-dashboard|Q2 · On our toll road, a worker takes two hundred passages from the queue, adds them to the total, saves, and crashes before telling Service Bus \"done\". Now the total is too high. The team switches on duplicate detection. Is this the right tool?": [
@@ -3943,6 +5161,12 @@
 "What Suresh does when Redis is unavailable at peak"
 ]
 ],
+"mi-why-size-and-bad-days|Q1 · Our site for train times suddenly has ten times more requests. It is a normal Tuesday, and we don't sell more tickets than usual. A colleague is already starting more servers. What do you want to know first, and what do you do?": [
+[
+"sd-case-flash-sale",
+"When traffic jumps but sales do not"
+]
+],
 "mi-why-size-and-bad-days|Q4 · A trainee asks you, \"We can read from five copies of our database. That is great. Why don't we also write to all five, then writing is five times faster?\" What do you explain?": [
 [
 "sd-replication-sharding",
@@ -4003,10 +5227,22 @@
 "Approvals: status column or workflow engine"
 ]
 ],
+"mi-workflow-approval|Q3 · From Monday, every purchase also needs an approval by the security team. Two hundred purchases are already on their way. What do you do with them?": [
+[
+"hc-claims",
+"Which rule version applies to each case"
+]
+],
 "mi-workflow-approval|Q4 · Managers get a reminder when they haven't answered for three days. On Monday morning, six hundred reminders go out at once, many for purchases that were already approved. What happened, and how do you repair it?": [
 [
 "messaging-service-bus",
 "Time-based features: post-dated letters and expiry dates"
+]
+],
+"mi-workflow-approval|Q5 · A manager approves a purchase of one machine. An hour later, the buyer changes it to three machines. The status is still \"approved\", and the order goes out. Everybody followed the process. Where is the mistake?": [
+[
+"why-functions",
+"Approvals: status column or workflow engine"
 ]
 ],
 "mi-wrong-report|Q1 · It is nine o'clock. Our sales report for November shows eight percent less than the number from finance. The sales head says your report is broken. What do you do in the first hour?": [
@@ -4071,6 +5307,18 @@
 [
 "atl-cards",
 "Modular monolith, service-based or microservices"
+]
+],
+"net-interview-tier3|Q45. Divya reports that ParcelPath's largest retailer wants its data in a dedicated database with its own encryption key and guaranteed capacity at peak. How do you offer that without forking the code?": [
+[
+"dp-geode-stamps",
+"One customer wants its own database"
+]
+],
+"net-interview-tier3|Q48. How would you set and enforce cost and performance budgets across ParcelPath's .NET estate?": [
+[
+"az-cost",
+"Turn cost and speed hopes into checked numbers"
 ]
 ],
 "net-interview-tier3|Q52. It's Tuesday of peak week. The tracking API needs an urgent fix, and the full pipeline takes 50 minutes. Manoj asks for a way to bypass it. What's your emergency change path?": [
@@ -4191,6 +5439,12 @@
 "QuickCart's decision"
 ]
 ],
+"og-interview|Q1. You are an IT person. Why should we trust you near our plant?": [
+[
+"daily-introduce-yourself",
+"Earning trust when their field is new"
+]
+],
 "og-interview|Q10. A certificate was signed yesterday. Today someone finds an open safety item. What must happen?": [
 [
 "og-completions",
@@ -4209,10 +5463,22 @@
 "Handover of information"
 ]
 ],
+"og-interview|Q13. Would you replace our completions system in the middle of the project?": [
+[
+"og-projects",
+"Changing tools in the middle of a project"
+]
+],
 "og-interview|Q14. Your dashboard says that a pump runs. The operator says it stopped. What do you do?": [
 [
 "og-ot",
 "Quality flags"
+]
+],
+"og-interview|Q15. The control system vendor says that your data connection ends their support. What now?": [
+[
+"og-ot",
+"When a vendor says your connection breaks support"
 ]
 ],
 "og-interview|Q17. Our data scientists want to send set points directly to the plant. How do you answer?": [
@@ -4221,10 +5487,28 @@
 "Decisions and when the other option is better"
 ]
 ],
+"og-interview|Q18. Ransomware is found in the office network at night. What happens to the plant connection?": [
+[
+"og-ot",
+"Cutting the link between office and plant"
+]
+],
+"og-interview|Q2. You may ask us only five questions in the first meeting. Which ones?": [
+[
+"dl-lifecycle",
+"Discovery and inception: agree before you build"
+]
+],
 "og-interview|Q21. The allocation factor falls from 0.96 to 0.88 within a week. Where do you look?": [
 [
 "og-production",
 "What the factor tells you"
+]
+],
+"og-interview|Q22. One person has kept our production accounting in a spreadsheet for 15 years. How do you replace it?": [
+[
+"og-production",
+"Replacing a spreadsheet that holds hidden rules"
 ]
 ],
 "og-interview|Q23. How would you calculate the value of a tool that finds production losses faster?": [
@@ -4245,10 +5529,28 @@
 "Handovers: never lose state"
 ]
 ],
+"og-interview|Q26. Your release changed how an alarm is shown, and nobody told operations. What do you do?": [
+[
+"og-safety",
+"Management of change"
+]
+],
+"og-interview|Q28. The main contractor refuses to share its data with us. How do you solve this?": [
+[
+"og-projects",
+"One shared picture from several companies"
+]
+],
 "og-interview|Q29. The report says that the project is 47% complete. Which questions do you ask?": [
 [
 "og-projects",
 "Progress that you can trust"
+]
+],
+"og-interview|Q3. The oil price falls sharply. What happens to our project, and how do you prepare for it?": [
+[
+"og-chain",
+"When the oil price falls sharply"
 ]
 ],
 "og-interview|Q30. Our maintenance history is mostly free text. What can you do with it?": [
@@ -4293,6 +5595,18 @@
 "Plan the first 90 days"
 ]
 ],
+"og-interview|Q38. What does a data platform for one gas plant cost, roughly?": [
+[
+"win-estimate",
+"Give a range and say what it means"
+]
+],
+"og-interview|Q39. The owner and the main contractor want different things from your system, and both are your users. What do you do?": [
+[
+"og-projects",
+"One shared picture from several companies"
+]
+],
 "og-interview|Q4. Who owns the data of a field that has three partners?": [
 [
 "og-chain",
@@ -4315,6 +5629,12 @@
 [
 "og-completions",
 "The data behind it"
+]
+],
+"og-interview|Q9. Three contractors use three completions tools. How do you get one picture of readiness?": [
+[
+"og-projects",
+"One shared picture from several companies"
 ]
 ],
 "perf-m01|Q1. Celebrity go-live melts one follower partition": [
@@ -4377,10 +5697,22 @@
 "The like counter, three ways"
 ]
 ],
+"perf-m01|Q27. Live-stream gifts flood one streamer wallet": [
+[
+"sd-replication-sharding",
+"Hotspots and the celebrity problem"
+]
+],
 "perf-m01|Q3. Account history query fans out to 32 shards": [
 [
 "sd-replication-sharding",
 "Cross-shard queries and transactions"
+]
+],
+"perf-m01|Q30. Stock change fans out to 11 read models": [
+[
+"sd-data-pipelines",
+"Protect the source system from many readers"
 ]
 ],
 "perf-m01|Q31. Global sequence column caps event appends": [
@@ -4389,10 +5721,28 @@
 "Choose the smallest unit that needs ordering"
 ]
 ],
+"perf-m01|Q32. Simultaneous replays starve live payment projections": [
+[
+"messaging-operations",
+"Replaying old events without starving live work"
+]
+],
+"perf-m01|Q33. Twenty-three catalogue read models cost four times more": [
+[
+"arch-cqrs",
+"Trade-offs (Pros & Cons)"
+]
+],
 "perf-m01|Q34. Per-event dedupe cuts projector throughput fourfold": [
 [
 "arch-cqrs",
 "Build it: the projector"
+]
+],
+"perf-m01|Q35. One-hour takedown across 14 read models": [
+[
+"sd-case-video",
+"Separate lanes for long, short and urgent work"
 ]
 ],
 "perf-m01|Q36. Faceted search on the checkout database": [
@@ -4401,10 +5751,22 @@
 "Search"
 ]
 ],
+"perf-m01|Q37. Fraud features spread across three stores": [
+[
+"sd-numbers",
+"Latency budgets for chained and parallel calls"
+]
+],
 "perf-m01|Q38. Recursive SQL for people-you-may-know times out": [
 [
 "sd-case-news-feed",
 "Precompute friend-of-friend suggestions before anyone asks"
+]
+],
+"perf-m01|Q39. Audit records eat a third of Hyperscale": [
+[
+"db-storage-internals",
+"Keeping write-once records out of the busy database"
 ]
 ],
 "perf-m01|Q40. Fourteen database engines and too few experts": [
@@ -4441,6 +5803,12 @@
 [
 "services-data",
 "Sending prices early so they start on time"
+]
+],
+"perf-m01|Q51. Every mobile screen crosses ExpressRoute twelve times": [
+[
+"sd-networking",
+"A local read copy for data that lives far away"
 ]
 ],
 "perf-m01|Q52. Writing every clip to seven regions": [
@@ -4521,10 +5889,34 @@
 "2. Where to cache: the layers"
 ]
 ],
+"perf-m02|Q60. Checkout waits on an on-premises ERP six times": [
+[
+"sre-pillars",
+"Read a trace to find where time goes"
+]
+],
+"perf-m02|Q61. Overnight post-trade batch meets a T+1 cutoff": [
+[
+"fin-risk-settlement",
+"One deadline, shared out between the steps"
+]
+],
 "perf-m02|Q62. Two overlapping flash sales on one shared checkout": [
 [
 "sd-case-flash-sale",
 "Deep dive 3: the inventory gate and the slot claim"
+]
+],
+"perf-m02|Q63. Queue-depth autoscaling overruns a core banking ceiling": [
+[
+"k8s-autoscaling",
+"When more pods meet a fixed limit downstream"
+]
+],
+"perf-m02|Q64. Forty thousand chat comments a second nobody can read": [
+[
+"sd-case-chat",
+"Live comments: drop early and group close to viewers"
 ]
 ],
 "perf-m02|Q65. Fraud workers at 92 percent utilisation and a 2-second queue": [
@@ -4552,6 +5944,12 @@
 ]
 ],
 "perf-m02|Q75. Seventy services and four resilience libraries disagree": [
+[
+"net-http-resilience",
+"Timeouts: four clocks and a deadline"
+]
+],
+"perf-m02|Q79. Mobile send timeouts below server p99 double write load": [
 [
 "net-http-resilience",
 "Timeouts: four clocks and a deadline"
@@ -4587,10 +5985,28 @@
 "Q1. Why pay for an origin shield on top of a CDN we already pay for?"
 ]
 ],
+"perf-m02|Q85. Blocked cards still approved from a 15-minute cache": [
+[
+"services-data",
+"Give every kind of data a maximum age"
+]
+],
 "perf-m02|Q86. Personalisation drops the edge hit ratio to 31 percent": [
 [
 "sd-networking",
 "CDNs and the edge: bringing the far end closer"
+]
+],
+"perf-m02|Q88. Balance cache meant to cut mainframe MIPS": [
+[
+"why-redis",
+"A fed copy can fall behind: show its age"
+]
+],
+"perf-m02|Q89. JSON price ticks burn 62 percent of gateway CPU": [
+[
+"services-observability",
+"When CPU climbs and nothing returns errors"
 ]
 ],
 "perf-m02|Q90. Six cold TLS connections per mobile checkout": [
@@ -4621,6 +6037,12 @@
 [
 "messaging-schemas",
 "Serialisation formats"
+]
+],
+"perf-m02|Q95. Copybook to JSON conversion caps mainframe throughput": [
+[
+"services-scale",
+"Find the step that sets your speed"
 ]
 ],
 "perf-m02|Q96. One central gateway for 900 APIs including gRPC": [
@@ -4665,6 +6087,12 @@
 "Front Door caching for media and public pages"
 ]
 ],
+"perf-m03|Q109. Four million live viewers on one region": [
+[
+"sd-case-chat",
+"Live comments: drop early and group close to viewers"
+]
+],
 "perf-m03|Q110. Instant payments choose active-active or cells": [
 [
 "why-recovery",
@@ -4679,6 +6107,12 @@
 [
 "dp-cheatsheet",
 "Geode vs deployment stamps vs active-active"
+]
+],
+"perf-m03|Q113. Product images vary by device and split the cache": [
+[
+"sd-caching",
+"Choose the cache key: who may share an answer?"
 ]
 ],
 "perf-m03|Q114. Fraud model load outruns the lunchtime burst": [
@@ -4705,6 +6139,12 @@
 "KEDA: 0 to 500 order workers on queue depth"
 ]
 ],
+"perf-m03|Q119. One hosting standard for 200 retail APIs": [
+[
+"net-hosting-aot",
+"Where .NET runs on Azure"
+]
+],
 "perf-m03|Q120. Cold start is mostly dependency handshakes": [
 [
 "arch-serverless",
@@ -4729,16 +6169,40 @@
 "Autoscaling modes"
 ]
 ],
+"perf-m03|Q126. Every scale step pauses fan-out for a rebalance": [
+[
+"messaging-dapr-keda",
+"When adding consumers makes the delay worse"
+]
+],
+"perf-m03|Q127. Salary-day pods outscale the ledger database": [
+[
+"k8s-autoscaling",
+"When more pods meet a fixed limit downstream"
+]
+],
 "perf-m03|Q129. Autoscaler quietly absorbs a search regression": [
 [
 "sd-scaling",
 "CPU targets and CPU per request as warning signals"
 ]
 ],
+"perf-m03|Q131. Four firewall hops eat a fraud latency budget": [
+[
+"az-hub-spoke",
+"Inspect where trust changes, not on every hop"
+]
+],
 "perf-m03|Q132. Fourteen hops zigzag across availability zones": [
 [
 "sd-numbers",
 "Four rules hiding in that table"
+]
+],
+"perf-m03|Q134. Card APIs call another cloud on the hot path": [
+[
+"dp-geode-stamps",
+"Distance adds up on calls made in a row"
 ]
 ],
 "perf-m03|Q135. Eleven sequential mainframe calls per authorisation": [
@@ -4751,6 +6215,18 @@
 [
 "sd-case-video",
 "Deep dive 1 · Resumable, chunked uploads straight to Blob Storage"
+]
+],
+"perf-m03|Q137. Inspection mandate doubles east-west processing cost": [
+[
+"az-hub-spoke",
+"Inspect where trust changes, not on every hop"
+]
+],
+"perf-m03|Q138. Silent cross-region reads after a missed fail-back": [
+[
+"az-bcdr",
+"Distance adds up when one page makes many calls"
 ]
 ],
 "perf-m03|Q140. Cloud bill outgrows orders four to one": [
@@ -4783,10 +6259,22 @@
 "Quantifying: three numbers that win arguments"
 ]
 ],
+"perf-m03|Q150. Strangler facade adds 140 ms for 18 months": [
+[
+"services-deployments",
+"Dark launches and shadow traffic"
+]
+],
 "perf-m03|Q151. Migration wave regresses one app in three": [
 [
 "sd-numbers",
 "Four rules hiding in that table"
+]
+],
+"perf-m03|Q152. ERP caps flash-sale reservations at 300 TPS": [
+[
+"messaging-why",
+"Shielding a slow old system from a rush"
 ]
 ],
 "perf-m03|Q153. Decomposed feed now fans out to 22 calls": [
@@ -4831,6 +6319,12 @@
 "Deep dive 1 · Connection management at 15 million sockets"
 ]
 ],
+"perf-m04|Q163. Forecasting uploads past a fixed partition count": [
+[
+"messaging-kafka",
+"Partition count — the number you can't take back"
+]
+],
 "perf-m04|Q165. Market close surge across vendor-throttled tiers": [
 [
 "messaging-dapr-keda",
@@ -4849,10 +6343,34 @@
 "Dark launches and shadow traffic"
 ]
 ],
+"perf-m04|Q169. Thirty isolated tests never cover payday": [
+[
+"sre-postmortems-chaos",
+"A test must keep the real limits"
+]
+],
 "perf-m04|Q171. Load generators saturate before the service": [
 [
 "services-scale",
 "When the load generator is the bottleneck"
+]
+],
+"perf-m04|Q172. Year-round performance environment the CFO wants gone": [
+[
+"net-testing",
+"Which test environment do you need, and when?"
+]
+],
+"perf-m04|Q173. Five tools and no comparable percentiles": [
+[
+"services-deployments",
+"Plan speed tests from the first design"
+]
+],
+"perf-m04|Q174. Rate-change rush with untestable bureau APIs": [
+[
+"sre-postmortems-chaos",
+"A test must keep the real limits"
 ]
 ],
 "perf-m04|Q175. Cold secondary region breaks the instant-payment deadline": [
@@ -4871,6 +6389,24 @@
 [
 "services-resilience",
 "Keep the backup path busy with real traffic"
+]
+],
+"perf-m04|Q180. Losing one fraud-scoring replica breaks the budget": [
+[
+"services-scale",
+"Availability zones vs regions"
+]
+],
+"perf-m04|Q181. Region evacuation capacity that was never funded": [
+[
+"sd-multi-region",
+"Back-of-the-envelope"
+]
+],
+"perf-m04|Q182. Game-day findings that never get fixed": [
+[
+"sre-postmortems-chaos",
+"Actions that really close the gap"
 ]
 ],
 "perf-m04|Q183. Nine hundred APIs with no shared definition of fast": [
@@ -4897,10 +6433,58 @@
 "Impact tolerances: proving you can recover in time"
 ]
 ],
+"perf-m04|Q187. Four hundred small regressions slow the feed": [
+[
+"sre-slos",
+"Many small slowdowns need one owner"
+]
+],
+"perf-m04|Q188. Fast servers and slow first frames": [
+[
+"sd-numbers",
+"Measure the whole wait, from tap to screen"
+]
+],
 "perf-m04|Q189. Baselines that flag Saturdays and miss Tuesdays": [
 [
 "sre-slos",
 "Baselines that allow for changes in demand"
+]
+],
+"perf-m04|Q190. Testing the latency-costs-conversion claim": [
+[
+"llmops-cicd-gates",
+"A/B testing: when the question is a business outcome"
+]
+],
+"perf-m04|Q191. Core ledger SaaS with no latency terms": [
+[
+"sd-numbers",
+"Speed promises: what to ask a supplier"
+]
+],
+"perf-m04|Q192. Eighty-shard fan-out turns p99 into p50": [
+[
+"sd-numbers",
+"Latency budgets for chained and parallel calls"
+]
+],
+"perf-m04|Q195. Cross-zone hops double chat delivery p99": [
+[
+"az-bcdr",
+"Distance adds up when one page makes many calls"
+]
+],
+"perf-m04|Q197. Fleet-wide spikes every sixty seconds": [
+[
+"sre-pillars",
+"When everything slows at the same moment"
+]
+],
+"perf-m04|Q198. Noisy neighbours on a shared platform": [
+[
+"dp-sidecar-ambassador",
+"What a shared machine doesn't divide for you"
 ]
 ],
 "perf-m04|Q199. Balance check crosses six teams and mainframe": [
@@ -4913,6 +6497,30 @@
 [
 "sd-networking",
 "Keep-alive and connection pooling"
+]
+],
+"perf-m04|Q202. Synchronous audit writes on the order path": [
+[
+"messaging-outbox",
+"The insight: make it one write"
+]
+],
+"perf-m04|Q203. Tokenisation vault calls inflate checkout p99": [
+[
+"sd-networking",
+"Keep-alive and connection pooling"
+]
+],
+"perf-m04|Q204. Residency split erodes ranking economies of scale": [
+[
+"dp-geode-stamps",
+"What you lose when you split by region"
+]
+],
+"perf-m04|Q205. Performance failures found two weeks before launch": [
+[
+"services-deployments",
+"Plan speed tests from the first design"
 ]
 ],
 "perf-m04|Q206. Mandated mesh sidecars break low-latency budgets": [
@@ -4999,6 +6607,12 @@
 "Why a client per call exhausts sockets and SNAT ports"
 ]
 ],
+"perf-m05|Q224. Virtual threads for 120 retail Java services": [
+[
+"net-async-memory",
+"Concurrency limits inside a process"
+]
+],
 "perf-m05|Q225. Mainframe session budget across 70 cloud services": [
 [
 "dp-sidecar-ambassador",
@@ -5053,6 +6667,18 @@
 "The storage account: the foundation under every service"
 ]
 ],
+"perf-m05|Q238. Zone-redundant commit standard across tier-one ledgers": [
+[
+"sd-numbers",
+"Small delays and extra bytes: storage, compression and batching"
+]
+],
+"perf-m05|Q239. Self-managed search nodes saturate disk on segment merges": [
+[
+"k8s-stateful-storage",
+"When disk work slows the whole node"
+]
+],
 "perf-m05|Q240. Compaction storms in the chat history store": [
 [
 "sd-storage-engines",
@@ -5069,6 +6695,12 @@
 [
 "k8s-stateful-storage",
 "PersistentVolume, claim and StorageClass: the cloakroom ticket"
+]
+],
+"perf-m05|Q244. Exclusive cores for an FX pricing engine on AKS": [
+[
+"fin-matching-engine",
+"Giving delay-sensitive work its own processors"
 ]
 ],
 "perf-m05|Q248. Start-time standard for 400 retail container images": [
@@ -5095,6 +6727,12 @@
 "A fair canary needs a fresh baseline"
 ]
 ],
+"perf-m05|Q252. Node OS disk throttling stalls kubelet in a sale": [
+[
+"k8s-stateful-storage",
+"When disk work slows the whole node"
+]
+],
 "perf-m05|Q253. Search units for an eightfold sale query peak": [
 [
 "azure-semantic-search",
@@ -5105,6 +6743,18 @@
 [
 "azure-semantic-search",
 "Why facets and heavy indexing slow queries"
+]
+],
+"perf-m05|Q256. Semantic ranker queue rejects month-end help queries": [
+[
+"azure-semantic-search",
+"When the semantic ranker has to queue"
+]
+],
+"perf-m05|Q258. Fourteen search engines across one banking group": [
+[
+"azure-semantic-search",
+"How many search engines should one team run?"
 ]
 ],
 "perf-m05|Q259. Reranking every query across 25 brands": [
@@ -5149,6 +6799,18 @@
 "SLOs for a messaging system"
 ]
 ],
+"perf-m06|Q267. Cross-cloud topic mirroring lags 40 seconds": [
+[
+"db-cloud-migrations",
+"Choosing what to copy, and how to copy it"
+]
+],
+"perf-m06|Q268. Four stream engines with ninefold cost spread": [
+[
+"messaging-choosing",
+"Choosing with a small, fair trial"
+]
+],
 "perf-m06|Q269. Auto-inflate ceiling throttles viral event ingress": [
 [
 "azs-integration",
@@ -5179,10 +6841,34 @@
 "Workload groups in a dedicated SQL pool"
 ]
 ],
+"perf-m06|Q274. Tripling VaR nodes buys only 1.6 times": [
+[
+"sd-scaling",
+"Vertical vs horizontal scaling: a bigger truck or more trucks"
+]
+],
 "perf-m06|Q275. Six hundred jobs and a vanishing batch window": [
 [
 "de-adf-orchestration",
 "The critical path of a nightly batch"
+]
+],
+"perf-m06|Q276. Unopened dashboards burn 70 percent of warehouse compute": [
+[
+"de-warehouse-showdown",
+"Dashboards that refresh when nobody looks"
+]
+],
+"perf-m06|Q277. Analysts and feature pipelines on one capacity": [
+[
+"azs-ai-data",
+"Microsoft Fabric"
+]
+],
+"perf-m06|Q278. Full graph feature rebuild takes seven hours": [
+[
+"de-vector-pipelines",
+"Reconciliation: trust, but count"
 ]
 ],
 "perf-m06|Q279. Compliance check holds back the first token": [
@@ -5207,6 +6893,18 @@
 [
 "arch-ai-integration",
 "AI gateway: How It Works (The Flow)"
+]
+],
+"perf-m06|Q285. Three thousand GPUs at 31 percent utilisation": [
+[
+"k8s-autoscaling",
+"Shared GPU pools or one pool each team"
+]
+],
+"perf-m06|Q286. Self-host a small model or rent a large one": [
+[
+"azure-tokens-cost",
+"Your own model or a rented one?"
 ]
 ],
 "perf-m06|Q288. Client-rendered listing pages miss LCP at 4.1 seconds": [
@@ -5269,10 +6967,22 @@
 "Deep dive 9: scaling the limiter: shards, hot keys, regions and failure"
 ]
 ],
+"perf-m06|Q302. Payment calls cross three gateways in a row": [
+[
+"arch-gateway-bff",
+"When one call passes through several gateways"
+]
+],
 "perf-m06|Q303. Gateway capacity sized for one week a year": [
 [
 "az-cost",
 "Guaranteed capacity and bills set by the peak"
+]
+],
+"perf-m06|Q304. Ninety APIs and three ways to count requests": [
+[
+"sd-resilience",
+"Where to limit: three layers"
 ]
 ],
 "perf-m06|Q305. Twelve percent benchmark noise hides pricing regressions": [
@@ -5287,10 +6997,22 @@
 "A fair canary needs a fresh baseline"
 ]
 ],
+"perf-m06|Q307. Fleet CPU creeps nine percent with no culprit": [
+[
+"sre-pillars",
+"Continuous profiling: where the code spends its time"
+]
+],
 "perf-m06|Q308. CI latency tests miss coordinated omission": [
 [
 "services-scale",
 "Load tests that hide stalls: open and closed models"
+]
+],
+"perf-m06|Q309. Performance tests add 40 minutes to every pull request": [
+[
+"services-deployments",
+"Plan speed tests from the first design"
 ]
 ],
 "perf-m06|Q310. Profiling production under banking data controls": [
@@ -5299,10 +7021,40 @@
 "Continuous profiling: where the code spends its time"
 ]
 ],
+"perf-m06|Q311. Weekly app release regresses start time for millions": [
+[
+"win-promises",
+"Time the whole way, as the user sees it"
+]
+],
+"perf-m06|Q312. Shared logging library upgrade raises fleet CPU 15 percent": [
+[
+"az-cost",
+"Turn cost and speed hopes into checked numbers"
+]
+],
+"perf-m07|Q313. Shoppers meet the p99 on every visit": [
+[
+"sre-slos",
+"Turn a percentile into people"
+]
+],
 "perf-m07|Q315. Bimodal feed latency the average describes nobody": [
 [
 "sre-slos",
 "Why averages lie: a worked example"
+]
+],
+"perf-m07|Q316. Monthly p95 SLA hides the payroll-hour peak": [
+[
+"why-monitor",
+"Look at the busy hour, not the whole month"
+]
+],
+"perf-m07|Q317. Nine declined authorisations a second at p99.9": [
+[
+"sre-slos",
+"Turn a percentile into people"
 ]
 ],
 "perf-m07|Q318. Mean latency KPI improves while complaints double": [
@@ -5335,6 +7087,18 @@
 "Step 4 · Throughput through the gate"
 ]
 ],
+"perf-m07|Q325. Ten-minute outage leaves a 90-minute backlog": [
+[
+"messaging-operations",
+"Working out how long a backlog takes to clear"
+]
+],
+"perf-m07|Q326. Video jobs stall photo processing in one queue": [
+[
+"sd-case-video",
+"Separate lanes for long, short and urgent work"
+]
+],
 "perf-m07|Q328. Correlated peaks on a shared streaming platform": [
 [
 "azs-databases",
@@ -5359,6 +7123,12 @@
 "The back-of-the-envelope method, step by step"
 ]
 ],
+"perf-m07|Q332. Category pages saturate node network before CPU": [
+[
+"sd-numbers",
+"Bytes per second: the limit that CPU graphs hide"
+]
+],
 "perf-m07|Q333. Physics floor for Sydney to London live audio": [
 [
 "sd-multi-region",
@@ -5369,6 +7139,18 @@
 [
 "db-storage-internals",
 "The buffer pool: the picking desk"
+]
+],
+"perf-m07|Q335. Design reviews that arrive without numbers": [
+[
+"az-cost",
+"Turn cost and speed hopes into checked numbers"
+]
+],
+"perf-m07|Q336. Store tills over lossy links to the cloud": [
+[
+"atl-c14",
+"2 · The shape, drawn slowly"
 ]
 ],
 "perf-m07|Q338. Six-hour TTL expires 30 million entries at once": [
@@ -5407,10 +7189,40 @@
 "Shared data: locks and thread-safe types"
 ]
 ],
+"perf-m07|Q346. Rewriting the rules engine buys 13 percent": [
+[
+"sd-scaling",
+"Vertical vs horizontal scaling: a bigger truck or more trucks"
+]
+],
+"perf-m07|Q347. Single-threaded presence service at 25 percent CPU": [
+[
+"net-async-memory",
+"When more threads stop helping"
+]
+],
 "perf-m07|Q348. Direct-debit run bound by its slowest stage": [
 [
 "dp-selection-matrix",
 "Pipes and Filters up close"
+]
+],
+"perf-m07|Q350. Parallel segment search cuts p50 but costs throughput": [
+[
+"db-execution-plans",
+"Splitting one query over threads has a price"
+]
+],
+"perf-m07|Q351. Mortgage decision time mostly spent outside the bank": [
+[
+"ea-capabilities",
+"Where the waiting hides in a value stream"
+]
+],
+"perf-m07|Q352. Vendor throughput claims measured at saturation": [
+[
+"sd-numbers",
+"Speed promises: what to ask a supplier"
 ]
 ],
 "perf-m07|Q353. Orders fall 30 percent while every dashboard is green": [
@@ -5429,6 +7241,12 @@
 [
 "sre-pillars",
 "RED and USE: two checklists for two kinds of thing"
+]
+],
+"perf-m07|Q357. Six hundred services with six hundred dashboard styles": [
+[
+"services-observability",
+"Give every service the same dashboard"
 ]
 ],
 "perf-m07|Q358. Two thousand CPU alerts a week nobody acts on": [
@@ -5461,6 +7279,18 @@
 "SignalR, Web PubSub or asking again and again?"
 ]
 ],
+"perf-m08|Q366. Nine apps run nine real-time gateways": [
+[
+"arch-gateway-bff",
+"Sharing a busy gateway fairly"
+]
+],
+"perf-m08|Q367. Stale device tokens waste 40 percent of push sends": [
+[
+"sd-case-news-feed",
+"Deep dive 9 · Priority queues, retries and the DLQ"
+]
+],
 "perf-m08|Q368. Thirty-second live delay kills audience Q&A": [
 [
 "sc-s2-c2",
@@ -5477,6 +7307,12 @@
 [
 "atl-c14",
 "What the story left out: peer-to-peer over the internet"
+]
+],
+"perf-m08|Q373. Three video vendors across twelve live-shopping brands": [
+[
+"ea-build-buy",
+"The weighted decision matrix, and why weights come first"
 ]
 ],
 "perf-m08|Q374. Town-hall video saturates 600 branch links": [
@@ -5497,6 +7333,12 @@
 "Backpressure"
 ]
 ],
+"perf-m08|Q382. Copy trading fans one order out to 400,000": [
+[
+"fin-rebalancing-risk",
+"Netting across accounts"
+]
+],
 "perf-m08|Q383. Ad auctions add 120 ms to product listings": [
 [
 "sd-numbers",
@@ -5513,6 +7355,18 @@
 [
 "sc-s3-c4",
 "Q4. Why a separate bulk topic? Isn't that just more Kafka to run?"
+]
+],
+"perf-m08|Q388. Pool or silo for 120 banks on one platform": [
+[
+"atl-c11",
+"When to choose it, and when not"
+]
+],
+"perf-m08|Q389. Fifty customers drive 45 percent of collaboration load": [
+[
+"services-scale",
+"Customers don't load your system equally"
 ]
 ],
 "perf-m08|Q390. Index per merchant or one shared index": [
@@ -5533,6 +7387,18 @@
 "Bot defence basics"
 ]
 ],
+"perf-m08|Q394. One WAF policy for 40 apps slows posting": [
+[
+"sec-zero-trust",
+"The WAF that blocked the payouts it was meant to protect"
+]
+],
+"perf-m08|Q395. Per-record key calls throttle a customer data service": [
+[
+"dp-ops-security",
+"Encrypt many records without calling the vault each time"
+]
+],
 "perf-m08|Q397. Five security layers re-inspect every checkout": [
 [
 "services-security",
@@ -5551,6 +7417,18 @@
 "9. Cryptographic failures: MD5, and the difference between hashing, encryption and encoding"
 ]
 ],
+"perf-m08|Q401. Token refreshes synchronise into hourly spikes": [
+[
+"sre-pillars",
+"When everything slows at the same moment"
+]
+],
+"perf-m08|Q403. Nine banking brands share one identity tenant": [
+[
+"az-hierarchy-alz",
+"Teams that share a platform also share limits"
+]
+],
 "perf-m08|Q404. Group claims grow tokens to 9 KB": [
 [
 "sec-entra-authz",
@@ -5567,6 +7445,24 @@
 [
 "sec-threat-modeling",
 "Protecting the sign-in page from stolen password lists"
+]
+],
+"perf-m09|Q407. Sixty-four reconciliation workers finish later than sixteen": [
+[
+"db-indexing",
+"Choosing a clustered key"
+]
+],
+"perf-m09|Q408. Four-times-larger VMs serve fewer requests per core": [
+[
+"sd-scaling",
+"Vertical vs horizontal scaling: a bigger truck or more trucks"
+]
+],
+"perf-m09|Q409. Eight times more thumbnail threads, fewer thumbnails": [
+[
+"net-async-memory",
+"When more threads stop helping"
 ]
 ],
 "perf-m09|Q411. Multithreading order validation raised p99.9 fourfold": [
@@ -5593,6 +7489,12 @@
 "10. Eviction: what to throw away when memory is full"
 ]
 ],
+"perf-m09|Q420. Local copies of customer data flood 120 services": [
+[
+"sd-networking",
+"A local read copy for data that lives far away"
+]
+],
 "perf-m09|Q421. Speculative prefetch doubles backend load at peak": [
 [
 "react-server-state",
@@ -5611,6 +7513,18 @@
 "Computing percentiles honestly: histograms and bucket boundaries"
 ]
 ],
+"perf-m09|Q427. Bimodal video start times hide a cache-miss population": [
+[
+"sre-slos",
+"One average can hide two groups of users"
+]
+],
+"perf-m09|Q428. Fast API calls but four percent slow journeys": [
+[
+"sd-numbers",
+"Latency budgets for chained and parallel calls"
+]
+],
 "perf-m09|Q429. Synthetic probes in data centres certify a slow site": [
 [
 "sre-slos",
@@ -5623,16 +7537,34 @@
 "Metrics before sampling"
 ]
 ],
+"perf-m09|Q432. Cheaper fraud nodes double database spend": [
+[
+"k8s-autoscaling",
+"When more pods meet a fixed limit downstream"
+]
+],
 "perf-m09|Q433. Per-invocation thumbnails cost four times containers": [
 [
 "az-cost",
 "Architecture-level cost design"
 ]
 ],
+"perf-m09|Q435. A cheaper region adds 1.8 seconds to chatty checkout": [
+[
+"dp-geode-stamps",
+"Distance adds up on calls made in a row"
+]
+],
 "perf-m09|Q436. Cost per request falls while cost per user rises": [
 [
 "llmops-finops",
 "Unit economics: cost per conversation and per resolved ticket"
+]
+],
+"perf-m09|Q438. Budget guardrail freezes scale-out on Black Friday": [
+[
+"k8s-autoscaling",
+"A spending limit on the path that earns money"
 ]
 ],
 "perf-m09|Q440. Asynchronous stock decrement oversells a flash sale": [
@@ -5659,10 +7591,28 @@
 "Latency numbers every engineer should know"
 ]
 ],
+"perf-m09|Q449. Benchmark says NoSQL is seven times faster": [
+[
+"sd-storage-engines",
+"Compare two databases on the same real work"
+]
+],
+"perf-m09|Q450. Pilot proves the cloud is slower than the mainframe": [
+[
+"sd-numbers",
+"Measure the whole wait, from tap to screen"
+]
+],
 "perf-m09|Q451. Running checkout at the edge to save 80 ms": [
 [
 "sd-networking",
 "CDNs and the edge: bringing the far end closer"
+]
+],
+"perf-m09|Q452. Rewriting the feed in a faster language": [
+[
+"services-scale",
+"Find the step that sets your speed"
 ]
 ],
 "perf-m09|Q453. Triple headroom everywhere after a peak-day outage": [
@@ -5689,6 +7639,12 @@
 "Hotspots and the celebrity problem"
 ]
 ],
+"perf-m10|Q457. Tax-year deadline floods a shared mainframe gateway": [
+[
+"arch-gateway-bff",
+"Sharing a busy gateway fairly"
+]
+],
 "perf-m10|Q459. Surprise album drop overwhelms the licence service": [
 [
 "sd-case-video",
@@ -5701,10 +7657,40 @@
 "Rate limiting: the nightclub bouncer"
 ]
 ],
+"perf-m10|Q461. Influencer video saturates the group ERP link": [
+[
+"sd-data-pipelines",
+"Protect the source system from many readers"
+]
+],
+"perf-m10|Q464. Stand-in replay crowds out live card authorisations": [
+[
+"messaging-operations",
+"Replaying old events without starving live work"
+]
+],
 "perf-m10|Q465. Six hundred pods fetch one snapshot and crash-loop": [
 [
 "k8s-pod-lifecycle",
 "Probes: three questions, three consequences"
+]
+],
+"perf-m10|Q466. Weekend backlog drains into a capped mainframe": [
+[
+"messaging-why",
+"Shielding a slow old system from a rush"
+]
+],
+"perf-m10|Q468. Released batch backlog misses store opening": [
+[
+"db-concurrency",
+"Releasing a backlog without slowing every job"
+]
+],
+"perf-m10|Q469. Telemetry agents flush two hours of logs at once": [
+[
+"sd-numbers",
+"Bytes per second: the limit that CPU graphs hide"
 ]
 ],
 "perf-m10|Q470. Leaking payment pods all die within five minutes": [
@@ -5743,6 +7729,18 @@
 "A slow service must not stop the others"
 ]
 ],
+"perf-m10|Q480. Slow news site stalls link previews and posting": [
+[
+"services-resilience",
+"Save first, add the extras later"
+]
+],
+"perf-m10|Q481. Twelve business lines handle a slow fraud vendor differently": [
+[
+"sre-incident-command",
+"Agree the slow-supplier plan before the incident"
+]
+],
 "perf-m10|Q482. Hosted search vendor degrades for twenty brands at once": [
 [
 "sd-resilience",
@@ -5767,10 +7765,34 @@
 "4. T-SQL: online, resumable, polite index work"
 ]
 ],
+"perf-m10|Q487. Five percent fraud model rollout goes to everyone": [
+[
+"services-deployments",
+"A change to a setting is a release too"
+]
+],
 "perf-m10|Q488. CDN cutover drops the image hit ratio to 40 percent": [
 [
 "sc-s2-c2",
 "The mistake"
+]
+],
+"perf-m10|Q489. Downstream polling swamps the new core on day one": [
+[
+"sd-data-pipelines",
+"Protect the source system from many readers"
+]
+],
+"perf-m10|Q490. Debug logging left on triples checkout latency": [
+[
+"sre-pillars",
+"Logging costs time, not only money"
+]
+],
+"perf-m10|Q491. Replatformed brand loses seven percent of conversion": [
+[
+"sd-numbers",
+"Measure the whole wait, from tap to screen"
 ]
 ],
 "perf-m10|Q492. Broker migration sized on averages throttles the evening peak": [
@@ -5785,6 +7807,12 @@
 "Refusing whole visits and surviving a faulty app release"
 ]
 ],
+"perf-m10|Q494. Pool-size fix coincides with falling evening traffic": [
+[
+"aic-c15",
+"Step 2 · Take apart the two causes"
+]
+],
 "perf-m10|Q495. Proving to a supervisor the payment slowdown cannot recur": [
 [
 "dp-resilience",
@@ -5795,6 +7823,18 @@
 [
 "sre-slos",
 "Why averages lie: a worked example"
+]
+],
+"perf-m10|Q499. Mining 180 postmortems for one shared cause": [
+[
+"sre-postmortems-chaos",
+"One cause hiding behind many incidents"
+]
+],
+"perf-m10|Q500. Proving chat holds before the next cup final": [
+[
+"sd-case-chat",
+"Prove the whole path with one load test"
 ]
 ],
 "rag-interview-tier1|Q4. What do temperature and top-p do, and what should DocuMind set them to?": [
@@ -5813,6 +7853,12 @@
 [
 "azure-rag-patterns",
 "4. Step-back prompting"
+]
+],
+"rag-interview-tier3|Q40. Design a legal contract analysis system: \"Find every supplier contract with an uncapped indemnity, and show me the clause.\"": [
+[
+"rag-chunking",
+"When the question says find every one"
 ]
 ],
 "rag-interview-tier3|Q41. Design a support copilot that can look up orders, open RMAs and escalate tickets through tools, for the 1,400 contact-centre agents at DocuMind's biggest support customer.": [
@@ -5911,6 +7957,12 @@
 "4. Composition with children and slots"
 ]
 ],
+"react-interview-tier1|Q8. How do events work in React? What is a synthetic event?": [
+[
+"react-how-it-works",
+"How React handles clicks and other events"
+]
+],
 "react-interview-tier1|Q9. How do you render conditionally and render lists? What are the traps?": [
 [
 "react-how-it-works",
@@ -5975,6 +8027,12 @@
 "8. CRA to Vite, step by step"
 ]
 ],
+"react-interview-tier3|Q58. A new enterprise programme is starting: an internal creator-operations platform with hundreds of forms and workflows. React or Angular?": [
+[
+"ng-mental-model",
+"Choose a framework from the work and people"
+]
+],
 "sa-m01|Q1. Fourteen apps on one plan with a noisy neighbour": [
 [
 "why-app-service",
@@ -5985,6 +8043,18 @@
 [
 "arch-serverless",
 "The hosting plans, in plain English"
+]
+],
+"sa-m01|Q16. Flex deployments that index no functions": [
+[
+"why-functions",
+"Moving to Flex: check where the code lands"
+]
+],
+"sa-m01|Q17. Event Hubs lag with a flat instance count": [
+[
+"messaging-dapr-keda",
+"When the scaler can't see the backlog"
 ]
 ],
 "sa-m01|Q18. Flex concurrency versus instance memory for images": [
@@ -6009,6 +8079,24 @@
 [
 "why-functions",
 "A private Functions app needs a private way to its storage"
+]
+],
+"sa-m01|Q23. Isolated worker cold start regression": [
+[
+"net-hosting-aot",
+"5. label-print: isolated worker on Flex Consumption"
+]
+],
+"sa-m01|Q25. Replay bugs that activate SIMs twice": [
+[
+"arch-serverless",
+"Flow 4: the refund workflow with Durable Functions"
+]
+],
+"sa-m01|Q26. Hierarchical fan-out for 200,000 policies": [
+[
+"sd-case-video",
+"Split a very large fan-out into batches"
 ]
 ],
 "sa-m01|Q27. Eternal monitor drowning in its own history": [
@@ -6053,10 +8141,28 @@
 "Virtual Machines and Virtual Machine Scale Sets"
 ]
 ],
+"sa-m01|Q37. Zonal allocation failure blocks a scale-out": [
+[
+"az-bcdr",
+"Plan for one zone that is full or gone"
+]
+],
 "sa-m01|Q38. Bake-off and rollout from v5 to v7": [
 [
 "azs-compute",
 "Moving VMs to a newer size generation safely"
+]
+],
+"sa-m01|Q41. Purging a contractor's SSH key from 200 VMs": [
+[
+"azs-compute",
+"Server sign-in that ends when the person leaves"
+]
+],
+"sa-m01|Q42. Zone-wide maintenance wipes the route cache": [
+[
+"az-bcdr",
+"Plan for one zone that is full or gone"
 ]
 ],
 "sa-m01|Q43. Spot eviction wave sinks a Monte Carlo deadline": [
@@ -6069,6 +8175,18 @@
 [
 "k8s-autoscaling",
 "Spot node pools"
+]
+],
+"sa-m01|Q45. Deallocated Spot instances exhausting quota": [
+[
+"azs-compute",
+"Spot machines that vanish: save work, mind quota"
+]
+],
+"sa-m01|Q47. Rebuilding a Batch pool with no public IPs": [
+[
+"azs-networking",
+"Closing the way in leaves the way out"
 ]
 ],
 "sa-m01|Q49. Choosing a scheduler for 64-node MPI": [
@@ -6117,6 +8235,12 @@
 [
 "k8s-autoscaling",
 "VPA: right-sizing the requests"
+]
+],
+"sa-m02|Q71. Consolidation 502s during peak search": [
+[
+"k8s-pod-lifecycle",
+"The termination sequence: the race behind the 15-second errors"
 ]
 ],
 "sa-m02|Q73. Windows and IPv6 where NAP falls short": [
@@ -6215,10 +8339,22 @@
 "Secrets: base64 is a costume, not a lock"
 ]
 ],
+"sa-m02|Q98. Nine-hour nightly job draining Service Bus": [
+[
+"why-messaging",
+"Do the sum before you tune a slow job"
+]
+],
 "sa-m02|Q99. Admin apps exposed by an ingress default": [
 [
 "why-container-apps",
 "Network and security"
+]
+],
+"sa-m03|Q106. Asymmetric inter-hub inspection across secured hubs": [
+[
+"az-hub-spoke",
+"Keep both directions of a connection on one firewall"
 ]
 ],
 "sa-m03|Q107. Three overlapping studio VNets in six weeks": [
@@ -6257,6 +8393,12 @@
 "A service tag allows other people's accounts too"
 ]
 ],
+"sa-m03|Q117. Recovering caller identity behind Private Link service": [
+[
+"az-private-endpoints-dns",
+"Three ways to make PaaS private, and why they're not the same thing"
+]
+],
 "sa-m03|Q122. Asymmetric return path across two ExpressRoute circuits": [
 [
 "azs-networking",
@@ -6293,6 +8435,12 @@
 "ExpressRoute"
 ]
 ],
+"sa-m03|Q129. 900 stores outgrow a single VPN Gateway": [
+[
+"az-hub-spoke",
+"Virtual WAN: when the hub becomes Microsoft's job"
+]
+],
 "sa-m03|Q131. Single on-premises tunnel on an active-active gateway": [
 [
 "azs-networking",
@@ -6321,6 +8469,18 @@
 [
 "az-hub-spoke",
 "Egress: NAT Gateway, SNAT and the end of default outbound access"
+]
+],
+"sa-m03|Q142. One tenant gets the shared egress IPs blocked": [
+[
+"azs-networking",
+"One shared outgoing address, one shared reputation"
+]
+],
+"sa-m03|Q143. Half-open sessions behind active-active NVAs": [
+[
+"az-hub-spoke",
+"Keep both directions of a connection on one firewall"
 ]
 ],
 "sa-m03|Q145. TLS inspection and IDPS with pinned partner SDKs": [
@@ -6359,10 +8519,22 @@
 "Front Door Premium with a WAF policy and a Private Link origin (Bicep)"
 ]
 ],
+"sa-m04|Q156. Migrating classic Front Door and CDN before retirement": [
+[
+"azure-models",
+"When a whole service or feature retires"
+]
+],
 "sa-m04|Q157. Apex certificate fails after a DNS provider move": [
 [
 "az-load-balancing",
 "Host headers, apex certificates and Degraded endpoints"
+]
+],
+"sa-m04|Q158. Patch downloads starve a latency-sensitive login API": [
+[
+"services-resilience",
+"Bulkheads, fallbacks and load shedding"
 ]
 ],
 "sa-m04|Q159. Slow mobile uploads time out at the edge": [
@@ -6389,6 +8561,12 @@
 "Q2. Why not autoscale through it?"
 ]
 ],
+"sa-m04|Q164. Zero-downtime move from a retired v1 gateway": [
+[
+"services-deployments",
+"Strategy 3: Blue-green"
+]
+],
 "sa-m04|Q168. Oversized SSO cookies and group overage 400s": [
 [
 "sec-entra-authz",
@@ -6399,6 +8577,12 @@
 [
 "sd-load-balancing",
 "Health checks, draining and slow start"
+]
+],
+"sa-m04|Q170. New tenant hostname lands on another tenant's pool": [
+[
+"azs-networking",
+"Which listener wins on a shared gateway"
 ]
 ],
 "sa-m04|Q171. Database-coupled probe drops new connections": [
@@ -6449,6 +8633,12 @@
 "Which tier, and why not the biggest one?"
 ]
 ],
+"sa-m04|Q186. One global policy edit takes down 30 teams": [
+[
+"azs-integration",
+"One gateway for many teams and many regions"
+]
+],
 "sa-m04|Q187. Primary region outage freezes the management plane": [
 [
 "why-apim",
@@ -6461,10 +8651,22 @@
 "Self-hosted gateway: surviving outages and token expiry"
 ]
 ],
+"sa-m04|Q193. Cached quotes leak between brokers": [
+[
+"sd-caching",
+"Choose the cache key: who may share an answer?"
+]
+],
 "sa-m04|Q195. Top-of-minute bursts under a per-minute limit": [
 [
 "sd-resilience",
 "Algorithm 1: Token bucket"
+]
+],
+"sa-m04|Q196. Three regional gateways triple a partner's limit": [
+[
+"azs-integration",
+"One gateway for many teams and many regions"
 ]
 ],
 "sa-m04|Q197. Rate-limit keys behind CGNAT and rotating proxies": [
@@ -6489,6 +8691,12 @@
 [
 "fin-payments",
 "Idempotency keys: making \"pay\" safe to retry"
+]
+],
+"sa-m05|Q205. Abandoned seat holds during an on-sale spike": [
+[
+"arch-data-workflow-patterns",
+"How long should a temporary hold last?"
 ]
 ],
 "sa-m05|Q206. Fourteen-service shipment saga with a cyclic loop": [
@@ -6573,6 +8781,12 @@
 [
 "messaging-kafka",
 "GDPR in an append-only world"
+]
+],
+"sa-m05|Q224. Versioning ItemGranted across three event shapes": [
+[
+"messaging-schemas",
+"4. An upcaster chain"
 ]
 ],
 "sa-m05|Q228. Chatty course and enrolment services": [
@@ -6665,6 +8879,12 @@
 "The retirement watchlist"
 ]
 ],
+"sa-m06|Q266. Leaked root SAS key shared by 40 apps": [
+[
+"why-messaging",
+"Security and operations"
+]
+],
 "sa-m06|Q271. CloudEvents OPTIONS handshake blocked at the gateway": [
 [
 "azs-integration",
@@ -6729,6 +8949,12 @@
 "4. Killer four: small files"
 ]
 ],
+"sa-m06|Q285. Capture hour folders mistaken for de-duplicated truth": [
+[
+"de-elt-medallion",
+"Silver: one clean version of each thing"
+]
+],
 "sa-m06|Q286. Replaying one consumer after a scoring bug": [
 [
 "messaging-kafka",
@@ -6739,6 +8965,12 @@
 [
 "sd-data-pipelines",
 "Part C: batch versus stream processing"
+]
+],
+"sa-m06|Q292. Shared Manage key lets one team delete a topic": [
+[
+"messaging-service-bus",
+"12. Security: zero passwords, smallest scopes"
 ]
 ],
 "sa-m06|Q294. Event Hubs, Confluent Cloud or AKS for 400 MB/s": [
@@ -6777,6 +9009,18 @@
 "Who asked? Identity and trust in messages"
 ]
 ],
+"sa-m07|Q304. Assistants threads to Responses and Foundry IQ": [
+[
+"azs-ai-data",
+"Moving off an API that kept your state"
+]
+],
+"sa-m07|Q305. Replacing On Your Data after its retirement": [
+[
+"azure-models",
+"When a whole service or feature retires"
+]
+],
 "sa-m07|Q309. EU residency across Global, Data Zone and regional": [
 [
 "azure-workbench",
@@ -6811,6 +9055,12 @@
 [
 "azure-api-calls",
 "Part 5: Streaming, so users see words immediately"
+]
+],
+"sa-m07|Q324. Cache breakpoints break the gpt-5.5 fallback": [
+[
+"azure-api-calls",
+"Shape each request for the model that receives it"
 ]
 ],
 "sa-m07|Q327. Loose threshold turns cancel into change": [
@@ -6867,6 +9117,12 @@
 "Query routing"
 ]
 ],
+"sa-m07|Q344. Abstention that survives reranker score drift": [
+[
+"rag-hybrid-rerank",
+"Why a fixed score cut-off can break"
+]
+],
 "sa-m07|Q346. Schema-valid invoices with invented totals": [
 [
 "rag-context-engineering",
@@ -6895,6 +9151,12 @@
 [
 "azure-agents",
 "Part 6: Semantic Kernel, the veteran still on stage"
+]
+],
+"sa-m08|Q354. Safe migration of 40 agents off Assistants": [
+[
+"agentic-legacy",
+"Moving an agent means moving more than code"
 ]
 ],
 "sa-m08|Q356. Tool selection collapses at 220 plugin functions": [
@@ -6963,6 +9225,12 @@
 "Error recovery: errors are data, retries are code"
 ]
 ],
+"sa-m08|Q371. Empty tool allow-list exposes a delete-workspace tool": [
+[
+"rag-tool-calling",
+"Check what an empty setting really allows"
+]
+],
 "sa-m08|Q376. Prompt-injected ticket scales down a production database": [
 [
 "agentic-security",
@@ -7017,6 +9285,12 @@
 "Layered guardrails: airport security for text"
 ]
 ],
+"sa-m08|Q389. Replacing English-only groundedness for Welsh members": [
+[
+"llmops-guardrails",
+"Check which languages a safety check supports"
+]
+],
 "sa-m08|Q390. One identity per agent, not a shared principal": [
 [
 "azure-agents",
@@ -7029,10 +9303,22 @@
 "Human approval gates"
 ]
 ],
+"sa-m08|Q392. Tag update deletes 14 environments": [
+[
+"az-governance-policy",
+"A small change that starts a big job"
+]
+],
 "sa-m08|Q393. Real-time spend guards for a looping agent": [
 [
 "llmops-finops",
 "Token budgets: a spending limit for every request and every run"
+]
+],
+"sa-m08|Q396. Halving legal agent cost without losing quality": [
+[
+"llmops-finops",
+"Model routing and cascading"
 ]
 ],
 "sa-m08|Q397. Per-tenant metering and pricing for agent runs": [
@@ -7045,6 +9331,12 @@
 [
 "ea-data-ai",
 "The model and agent register: your memory"
+]
+],
+"sa-m08|Q400. Release gates for a citizen-advice agent": [
+[
+"sec-devsecops",
+"Release gates and signing off what is left"
 ]
 ],
 "sa-m09|Q403. One SDK that deadlocks on Framework and starves on Core": [
@@ -7075,6 +9367,12 @@
 [
 "net-async-memory",
 "Cancellation, timeouts and budgets"
+]
+],
+"sa-m09|Q415. Fire-and-forget audit writes that vanish silently": [
+[
+"sre-async-tracing",
+"Work that nobody waits for leaves no trace"
 ]
 ],
 "sa-m09|Q417. Concurrent Dictionary writes pin four cores": [
@@ -7117,6 +9415,12 @@
 [
 "net-cheatsheet",
 "Dumps on crash and in chiseled containers"
+]
+],
+"sa-m09|Q429. Keeping a 3 GB catalogue in process": [
+[
+"net-async-memory",
+"What a big in-memory cache costs the collector"
 ]
 ],
 "sa-m09|Q430. LOH churn from buffered photo uploads": [
@@ -7215,6 +9519,12 @@
 "7. Dapper next to EF Core, on one connection"
 ]
 ],
+"sa-m10|Q475. Sensitive data logging leaks patient data": [
+[
+"net-efcore",
+"What a log line copies, and for how long"
+]
+],
 "sa-m10|Q478. Six endpoints outside the group ship anonymous": [
 [
 "net-aspnetcore",
@@ -7245,16 +9555,52 @@
 "2. APIM policy: identity, limits, metering and no passthrough"
 ]
 ],
+"sa-m10|Q486. Where gRPC pays across 40 JSON services": [
+[
+"sre-pillars",
+"Read a trace to find where time goes"
+]
+],
 "sa-m10|Q488. Slow consumers bloat a gRPC price stream": [
 [
 "sd-resilience",
 "Backpressure"
 ]
 ],
+"sa-m10|Q490. Serialiser options rebuilt on every request": [
+[
+"net-aspnetcore",
+"JSON settings that your clients depend on"
+]
+],
 "sa-m10|Q492. One new enum value crashes 40 partner apps": [
 [
 "messaging-schemas",
 "Safe changes and breaking changes"
+]
+],
+"sa-m10|Q493. Parsing 120,000 small IoT messages a second": [
+[
+"messaging-kafka",
+"Producers: keys, idempotence, batching and compression"
+]
+],
+"sa-m10|Q495. Moving driver-tracking hubs to Serverless mode": [
+[
+"arch-serverless",
+"Live connections without a server of your own"
+]
+],
+"sa-m10|Q496. Conflating bid fan-out to 80,000 watchers": [
+[
+"sd-case-news-feed",
+"Fan-out amplification"
+]
+],
+"sa-m10|Q497. SignalR access tokens leaking into logs": [
+[
+"sec-owasp-web-api",
+"Addresses and names end up in logs"
 ]
 ],
 "sa-m10|Q498. Choosing a one-way push transport for 200,000 browsers": [
@@ -7269,10 +9615,22 @@
 "Pattern: Asynchronous Request-Reply"
 ]
 ],
+"sa-m11|Q501. Sequencing 180 caches before two retirement dates": [
+[
+"why-redis",
+"Moving clients to Azure Managed Redis safely"
+]
+],
 "sa-m11|Q502. Weekend cut-over strands 40 of 70 services": [
 [
 "why-redis",
 "Moving clients to Azure Managed Redis safely"
+]
+],
+"sa-m11|Q504. Moving a 90 GB RediSearch cache in 60 seconds": [
+[
+"why-redis",
+"Moving a cache: is it a copy or the only record?"
 ]
 ],
 "sa-m11|Q505. Choosing tiers for 400 GB cold and 25 GB hot": [
@@ -7285,6 +9643,12 @@
 [
 "why-redis",
 "RDB or AOF?"
+]
+],
+"sa-m11|Q510. Shared-key flush wipes every leaderboard": [
+[
+"sd-multi-region",
+"Failure domains: what exactly are you protecting against?"
 ]
 ],
 "sa-m11|Q512. Nightly cold scan flushes the working set": [
@@ -7365,6 +9729,12 @@
 "Part B: distributed locks, and why they're harder than they look"
 ]
 ],
+"sa-m11|Q537. Spinning lock waiters saturate one shard": [
+[
+"messaging-why",
+"Asking again and again is also work"
+]
+],
 "sa-m11|Q538. Two tabs lose basket items in Redis session": [
 [
 "sd-scaling",
@@ -7375,6 +9745,30 @@
 [
 "sd-caching",
 "Big keys and large values slow down Redis"
+]
+],
+"sa-m11|Q540. Citizen emails in key names and plain sessions": [
+[
+"sec-owasp-web-api",
+"Addresses and names end up in logs"
+]
+],
+"sa-m11|Q543. What a DR cache must replicate": [
+[
+"sd-case-flash-sale",
+"What a second region must copy from the cache"
+]
+],
+"sa-m11|Q545. Unkeyed header poisons the cached homepage": [
+[
+"sd-caching",
+"Choose the cache key: who may share an answer?"
+]
+],
+"sa-m11|Q546. Empty category lists cached for a day": [
+[
+"sd-caching",
+"Cache only real answers, never failures"
 ]
 ],
 "sa-m11|Q547. Chunk-load errors after every SPA release": [
@@ -7393,6 +9787,18 @@
 [
 "sd-multi-region",
 "Data residency and sovereignty"
+]
+],
+"sa-m11|Q550. Two-second live scores at 200,000 RPS": [
+[
+"sd-caching",
+"Freshness budgets: how old may an answer be?"
+]
+],
+"sa-m12|Q556. DTU Premium to vCore sizing for IO-bound batches": [
+[
+"db-storage-internals",
+"Azure SQL deployment models: where the pages and the log actually live"
 ]
 ],
 "sa-m12|Q557. Choosing MI, SQL Database or VM for 60 databases": [
@@ -7431,6 +9837,18 @@
 "Azure SQL deployment models: where the pages and the log actually live"
 ]
 ],
+"sa-m12|Q564. Named replicas or Fabric mirroring per team": [
+[
+"de-oltp-ingestion",
+"Shared storage or a separate copy for readers"
+]
+],
+"sa-m12|Q565. Converting 40 DTU databases to Hyperscale": [
+[
+"db-storage-internals",
+"Checking the way back before you move tiers"
+]
+],
 "sa-m12|Q568. Catch-all search with twelve optional filters": [
 [
 "db-execution-plans",
@@ -7465,6 +9883,12 @@
 [
 "db-execution-plans",
 "Query Store: the flight recorder"
+]
+],
+"sa-m12|Q576. Nightly rebuild-everything job on Business Critical": [
+[
+"db-storage-internals",
+"2. Page density and fragmentation"
 ]
 ],
 "sa-m12|Q579. Ascending date key and the one-row estimate": [
@@ -7515,6 +9939,12 @@
 "Protecting the data itself: three kinds of encryption"
 ]
 ],
+"sa-m13|Q604. Growing jsonb document rewritten at every step": [
+[
+"db-postgres-scale",
+"What one small jsonb change really writes"
+]
+],
 "sa-m13|Q605. Hint bits and freezing after a nightly bulk load": [
 [
 "db-postgres-mvcc",
@@ -7561,6 +9991,12 @@
 "Entra authentication to Azure SQL, briefly"
 ]
 ],
+"sa-m13|Q624. Row-level security bypassed by the owner role": [
+[
+"azs-databases",
+"Who skips a row-level security rule"
+]
+],
 "sa-m13|Q628. Int primary key 70 days from overflow": [
 [
 "db-storage-internals",
@@ -7571,6 +10007,12 @@
 [
 "db-postgres-scale",
 "Declarative partitioning: one logical table, many physical ones"
+]
+],
+"sa-m13|Q632. Right-sizing pgaudit for a PCI DSS assessment": [
+[
+"ea-governance",
+"Audit logs: record what the assessor needs"
 ]
 ],
 "sa-m13|Q633. Governing postgres fdw and dblink on production": [
@@ -7591,6 +10033,12 @@
 "The buffer pool: the picking desk"
 ]
 ],
+"sa-m13|Q640. PostgreSQL 14 end of life under PCI": [
+[
+"db-postgres-scale",
+"Knowing when community fixes really stop"
+]
+],
 "sa-m13|Q642. Publication for all tables blocks legacy updates": [
 [
 "de-oltp-ingestion",
@@ -7601,6 +10049,12 @@
 [
 "de-oltp-ingestion",
 "PostgreSQL logical replication: WAL, publications and slots"
+]
+],
+"sa-m13|Q646. Cross-region copy of 40 tables with weekly DDL": [
+[
+"db-cloud-migrations",
+"Choosing what to copy, and how to copy it"
 ]
 ],
 "sa-m13|Q647. National insurance numbers in a 30-day CDC stream": [
@@ -7771,10 +10225,22 @@
 "Who gets in: identity, SAS or key"
 ]
 ],
+"sa-m14|Q693. Points ledger store for a 30-million-member loyalty platform": [
+[
+"db-cosmos-partitioning",
+"Checking how far one transaction can reach"
+]
+],
 "sa-m14|Q697. Minute partition key throttles impression writes": [
 [
 "db-cosmos-partitioning",
 "Partition key design: the three tests"
+]
+],
+"sa-m14|Q698. Barcode search scans two billion audit events": [
+[
+"azs-storage",
+"Azure Table Storage"
 ]
 ],
 "sa-m14|Q700. Device registry outgrows Table Storage": [
@@ -7811,6 +10277,12 @@
 [
 "de-warehouse-showdown",
 "Warehouse sizing, auto-suspend and multi-cluster policies"
+]
+],
+"sa-m15|Q706. Leaderboard API queueing on a warehouse": [
+[
+"de-warehouse-showdown",
+"Putting a serving layer in front of the warehouse"
 ]
 ],
 "sa-m15|Q707. Serverless costs that resource monitors miss": [
@@ -7861,6 +10333,18 @@
 "Snowpipe: continuous loading from Azure Blob through Event Grid"
 ]
 ],
+"sa-m15|Q722. Kafka to query in under ten seconds": [
+[
+"messaging-kafka",
+"Why new events take time to be searchable"
+]
+],
+"sa-m15|Q723. Event Hubs checkpoints versus channel offset tokens": [
+[
+"azs-integration",
+"When two saved read positions disagree"
+]
+],
 "sa-m15|Q726. Stream-aware task graph for 5-minute claims loads": [
 [
 "de-warehouse-showdown",
@@ -7873,6 +10357,12 @@
 "Dynamic tables"
 ]
 ],
+"sa-m15|Q729. Late-arriving usage billing with auditable re-runs": [
+[
+"de-delta-streaming",
+"Time travel and the two retention clocks"
+]
+],
 "sa-m15|Q730. Internal stage traffic bypasses Snowflake Private Link": [
 [
 "az-private-endpoints-dns",
@@ -7883,6 +10373,12 @@
 [
 "az-private-endpoints-dns",
 "Private DNS zones, VNet links and 168.63.129.16"
+]
+],
+"sa-m15|Q733. SCIM leavers kept local passwords and grants": [
+[
+"services-security",
+"Accounts that automatic user sync never touches"
 ]
 ],
 "sa-m15|Q736. Delivering datasets to 120 customers across clouds": [
@@ -7921,10 +10417,22 @@
 "1. Killer one: skew"
 ]
 ],
+"sa-m15|Q747. OPENROWSET bypasses curated views": [
+[
+"services-security",
+"A view doesn't protect the files underneath"
+]
+],
 "sa-m15|Q748. Synapse Spark to Fabric Runtime 2.0 order": [
 [
 "de-spark-internals",
 "Spark platforms on Azure in late 2026"
+]
+],
+"sa-m15|Q749. Dedicated pool to Fabric Warehouse cutover": [
+[
+"de-warehouse-showdown",
+"Moving a warehouse: definitions, data and the switch"
 ]
 ],
 "sa-m15|Q750. Choosing the 2027 warehouse for an airline": [
@@ -7939,10 +10447,22 @@
 "Index internals: four ways to find the nearest point"
 ]
 ],
+"sa-m16|Q754. Qdrant yellow status after a 25 million bulk load": [
+[
+"de-vector-pipelines",
+"Saved is not the same as indexed"
+]
+],
 "sa-m16|Q755. Exhaustive KNN for regulated near-duplicate detection": [
 [
 "azure-semantic-search",
 "Exact vs approximate: the big trade-off"
+]
+],
+"sa-m16|Q756. Nightly delete and re-insert decays an HNSW graph": [
+[
+"rag-embeddings-indexes",
+"Daily deletes can wear out a vector index"
 ]
 ],
 "sa-m16|Q757. Quantized flat over 30 million clause vectors": [
@@ -8023,6 +10543,12 @@
 "Part 10: RAG in many languages"
 ]
 ],
+"sa-m16|Q777. Qdrant tenant filters without payload indexes": [
+[
+"azure-semantic-search",
+"Filtered search needs indexes on the filter fields"
+]
+],
 "sa-m16|Q779. Pinecone tenant leak from a missing filter": [
 [
 "rag-memory-security",
@@ -8039,6 +10565,12 @@
 [
 "rag-memory-security",
 "Multi-tenancy: three ways to share an index"
+]
+],
+"sa-m16|Q784. Query key in a single-page app bundle": [
+[
+"sec-oauth-flows",
+"The BFF and token-handler pattern: tokens never reach the browser"
 ]
 ],
 "sa-m16|Q785. Embedding retirement with no named successor": [
@@ -8089,6 +10621,12 @@
 "Privacy traps: restored backups and hashed emails"
 ]
 ],
+"sa-m16|Q794. Engine choice for EU rail passenger search": [
+[
+"azure-semantic-search",
+"How many search engines should one team run?"
+]
+],
 "sa-m16|Q795. pgvector competing with payroll at month-end": [
 [
 "rag-embeddings-indexes",
@@ -8117,6 +10655,18 @@
 [
 "de-adf-orchestration",
 "Integration runtimes: Azure, Self-Hosted and Managed VNet"
+]
+],
+"sa-m17|Q802. Parquet sink exposes missing Java on hosts": [
+[
+"de-oltp-ingestion",
+"Self-hosted IR for the ERP behind the firewall"
+]
+],
+"sa-m17|Q804. Sixty small data flows waiting on Spark": [
+[
+"de-adf-orchestration",
+"Many small data flows and the cluster start time"
 ]
 ],
 "sa-m17|Q805. Broadcast join on a 3 GB tariff dimension": [
@@ -8179,10 +10729,28 @@
 "When a join on history multiplies your rows"
 ]
 ],
+"sa-m17|Q833. Serverless egress to on-premises SQL Server": [
+[
+"de-spark-internals",
+"How serverless jobs reach your private systems"
+]
+],
 "sa-m17|Q834. Lakeflow pipelines versus jobs and dbt by layer": [
 [
 "de-delta-streaming",
 "Lakeflow Spark Declarative Pipelines: declare the tables, not the jobs"
+]
+],
+"sa-m17|Q837. Debezium offset purged by CDC cleanup": [
+[
+"de-oltp-ingestion",
+"Retention, log growth and the cost to OLTP"
+]
+],
+"sa-m17|Q839. Ordering Debezium changes before MERGE": [
+[
+"de-oltp-ingestion",
+"SQL Server CDC: reading the transaction log"
 ]
 ],
 "sa-m17|Q841. Choosing a SQL Server CDC path into Fabric": [
@@ -8323,10 +10891,28 @@
 "Moving apps and customers to a new identity provider"
 ]
 ],
+"sa-m18|Q891. Cross-tenant trust for supplier MFA and devices": [
+[
+"sec-entra-authz",
+"Trusting another tenant's MFA and device checks"
+]
+],
+"sa-m18|Q893. Scoping filter change disables 8,000 students": [
+[
+"sec-entra-authz",
+"Finding the access that no policy or review covers"
+]
+],
 "sa-m18|Q894. SCIM group PATCH for a 50,000-member group": [
 [
 "lock-c09",
 "What the story left out: group changes in very large groups"
+]
+],
+"sa-m18|Q900. Build agents running as a departed engineer": [
+[
+"agentic-security",
+"Each person, pipeline and agent signs in differently"
 ]
 ],
 "sa-m19|Q908. Managed HSM security domain quorum lost": [
@@ -8339,6 +10925,18 @@
 [
 "k8s-secrets-config",
 "Reloading apps when a secret rotates"
+]
+],
+"sa-m19|Q910. One CMK takes down four services": [
+[
+"sec-managed-identity",
+"One encryption key per service keeps damage small"
+]
+],
+"sa-m19|Q913. Key rotation that never reached the data services": [
+[
+"sec-managed-identity",
+"Proving a rotated key reached every service"
 ]
 ],
 "sa-m19|Q918. DRS 2.2 blocks apostrophes in bet JSON": [
@@ -8437,6 +11035,12 @@
 "Blue-green with queue consumers and background workers"
 ]
 ],
+"sa-m19|Q946. Tax deadline week release strategy": [
+[
+"services-deployments",
+"The master comparison table"
+]
+],
 "sa-m19|Q947. Contract step in the same release breaks rollback": [
 [
 "db-schema-migrations",
@@ -8447,6 +11051,12 @@
 [
 "db-schema-migrations",
 "The backfill race you must design out"
+]
+],
+"sa-m19|Q950. Fleet migration halted at 1,100 of 3,000 tenants": [
+[
+"db-schema-migrations",
+"Changing thousands of databases without stopping halfway"
 ]
 ],
 "sa-m20|Q1000. Clean-up script deletes production and the request for a name": [
@@ -8503,6 +11113,12 @@
 "Getting it into Azure: the distros, SDK 3.x and direct OTLP"
 ]
 ],
+"sa-m20|Q970. KQL proves timeouts come from two un-upgraded nodes": [
+[
+"services-observability",
+"Give every service the same dashboard"
+]
+],
 "sa-m20|Q973. Stale upload route after partial failover": [
 [
 "az-load-balancing",
@@ -8529,6 +11145,24 @@
 [
 "k8s-pod-lifecycle",
 "OOMKilled: what the kernel sees"
+]
+],
+"sa-m20|Q981. Governing production dumps after a root debug container": [
+[
+"net-hosting-aot",
+"Treat a memory dump like a copy of production data"
+]
+],
+"sa-m20|Q982. Gen2 every few seconds at a low allocation rate": [
+[
+"net-async-memory",
+"Finding a memory leak with snapshots and dumps"
+]
+],
+"sa-m20|Q983. Validation refactor doubles CPU with no errors": [
+[
+"services-observability",
+"When CPU climbs and nothing returns errors"
 ]
 ],
 "sa-m20|Q988. Too many open files from Blob connections": [
@@ -8561,10 +11195,22 @@
 "Stuck readers, forgotten transactions and orphaned locks"
 ]
 ],
+"sa-m20|Q994. Arm64 fraud scoring reads half-initialised rules": [
+[
+"net-async-memory",
+"Code that works on x64 and fails on Arm64"
+]
+],
 "sa-m20|Q995. Duplicate welcome invoices from a GetOrAdd race": [
 [
 "net-async-memory",
 "Shared data: locks and thread-safe types"
+]
+],
+"sa-m20|Q996. Check-then-upload race overwrites another firm's document": [
+[
+"de-delta-streaming",
+"Creating a file only if it does not exist"
 ]
 ],
 "sa-m20|Q997. Checkout falls to 71 percent in both regions": [
@@ -8589,6 +11235,12 @@
 [
 "sd-consistency",
 "CAP, stated correctly"
+]
+],
+"sd-interview-tier3|Q43. How do you design PulseStream so it can grow 10× without a rewrite?": [
+[
+"sd-scaling",
+"Ten times more users: find the next limit"
 ]
 ],
 "sd-interview-tier3|Q44. A whole Azure region goes down in the middle of a global Drop. Walk me through the first 30 minutes.": [
@@ -8645,6 +11297,12 @@
 [
 "sd-caching",
 "11. Distributed cache topology"
+]
+],
+"sd-interview-tier3|Q57. Design typeahead (search autocomplete) for PulseStream's search box.": [
+[
+"sd-data-pipelines",
+"Part B: search, and the inverted index"
 ]
 ],
 "sd-interview-tier3|Q58. Design PulseStream's payment ledger: purchases, creator payouts, refunds and fees, with double-entry accounting and reconciliation.": [
@@ -8831,6 +11489,12 @@
 "Ordering: what goes wrong without it"
 ]
 ],
+"why-scenarios|13. The work takes 2 seconds, the screen is 25 seconds old": [
+[
+"de-vector-pipelines",
+"Freshness SLAs: promise per attribute, measure end to end"
+]
+],
 "why-scenarios|15. Two updates, one is gone": [
 [
 "db-concurrency",
@@ -8849,6 +11513,12 @@
 "Choosing the grain of a summary table"
 ]
 ],
+"why-scenarios|18. A payment of March is corrected in April": [
+[
+"fin-ledger",
+"Append-only: reversals, not edits"
+]
+],
 "why-scenarios|19. Some old totals are wrong: rebuild them": [
 [
 "db-schema-migrations",
@@ -8865,6 +11535,12 @@
 [
 "db-schema-migrations",
 "Rebuilding wrong totals while the system stays open"
+]
+],
+"why-scenarios|21. The totals are right, but it's slower now": [
+[
+"db-execution-plans",
+"Comparing then and now when a query slows"
 ]
 ],
 "why-scenarios|23. Two workers take the same job": [
@@ -8907,6 +11583,12 @@
 "What happens when you go from 5 to 50 workers?"
 ]
 ],
+"why-scenarios|8. Everybody waits for one row": [
+[
+"sd-storage-engines",
+"The like counter, three ways"
+]
+],
 "why-scenarios|9. A hundred payments, counted twice": [
 [
 "services-resilience",
@@ -8937,6 +11619,12 @@
 "Run the handover meeting"
 ]
 ],
+"win-interview|Q29. You find out that something sold in the proposal is not possible. What now?": [
+[
+"win-handover",
+"When something sold turns out to be impossible"
+]
+],
 "win-interview|Q31. Which signs of a need do you look for?": [
 [
 "win-radar",
@@ -8953,6 +11641,12 @@
 [
 "win-radar",
 "What is not allowed"
+]
+],
+"win-interview|Q5. What can you do before the RFP comes out?": [
+[
+"win-rfx",
+"What you can do before the RFP arrives"
 ]
 ],
 "win-interview|Q7. What makes a good executive summary?": [

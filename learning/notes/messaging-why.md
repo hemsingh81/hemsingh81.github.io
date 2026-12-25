@@ -446,6 +446,57 @@ The town never floods. But everybody can see a reservoir overflow. A queue can f
 >
 > </details>
 
+### Shielding a slow old system from a rush
+
+**In plain English:** some old systems can take only a fixed number of requests a second. If more arrive, they slow down or fail. So don't let the rush reach them directly.
+
+**The everyday example:** a small post counter serves one person a minute. A ticket machine at the door lets the crowd wait safely.
+
+Put a queue in front, and let one controlled sender feed the old system:
+
+1. **Measure its real limit,** and stay a little below it.
+2. **Set the rate in one shared place.** If each of ten workers has its own limit, adding workers raises the total.
+3. **Keep the old system out of the busy path.** For a sale, copy a share of the stock into a fast store beforehand. Customers reserve from that share.
+4. **Record the reservations in the old system** later, at its safe rate.
+5. **Reconcile** (compare both records and fix differences), and release reservations that were never paid.
+
+This shows the flow.
+
+```mermaid
+flowchart LR
+  C["Shoppers"] --> R["Reserved stock store"]
+  R --> Q["Queue"]
+  Q --> S["Rate-limited sender"]
+  S --> E["Old system"]
+```
+
+Sending faster than the system accepts doesn't finish sooner. It causes timeouts and retries, which add load. With numbers for illustration, 90,000 messages at 50 a second take 30 minutes. Tell people that time.
+
+**When not to use this:** if the caller needs the old system's answer at once, a queue can't hide the delay.
+
+**The mistake people make:** they protect the front of the site and forget the drain. The queue empties at full speed into the old system and stops it.
+
+### Asking again and again is also work
+
+**In plain English:** when something is busy, many callers ask "is it free yet?" in a tight loop. Every "no" still costs processor time and network traffic. This is called **spinning**.
+
+**The everyday example:** ten children ask "is dinner ready?" every five seconds. The cook now answers questions instead of cooking.
+
+The pattern is common with a shared lock. More waiters make more requests, which slow the holder, so the wait grows and they ask even more. All requests for one lock key land on the same server, so adding servers doesn't help.
+
+Choose one of these, best first:
+
+1. **Remove the wait.** Make the change in one atomic step (one that can't be interrupted), so no lock is needed.
+2. **Be told.** Put the work in a queue, or wake waiters with a notification. Keep a time limit too, in case the message is lost.
+3. **Wait longer between tries.** Double the pause each time, up to a maximum, and add a random amount so callers don't move together.
+4. **Give up.** Set a total time budget and return a clear "busy, try later".
+
+The next list shows rising pauses, with times for illustration: 20 ms, 40 ms, 80 ms, 160 ms, then stop.
+
+**When quick retries are fine:** a very short wait with few callers costs little.
+
+**The mistake people make:** they shorten the pause to make waiters react faster. That adds load exactly where the system is already stuck.
+
 ### Push or pull?
 
 "If the email worker is slow," asks Amit, "does the broker wait for it, or does it keep throwing messages?"

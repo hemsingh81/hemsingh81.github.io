@@ -996,6 +996,104 @@ Review the engagements every few months, and stop the ones that change nothing.
 
 Measure whether it helps: fewer repeat incidents, less manual work, and more teams managing their own SLOs.
 
+### Turn a percentile into people
+
+A **p99** of 2 seconds means 1 request in 100 is slower than that. It sounds rare. Count requests and visits before you believe it.
+
+**An everyday example:** a lift sticks on one trip in a hundred. You ride it eight times a day, so you meet the fault about once every two weeks.
+
+**One visit makes many requests**, so the risk adds up. Say each request has a 1 in 100 chance of being slow, on its own. For n requests, the chance of at least one slow one is 1 - 0.99^n.
+
+| Requests in a visit | Visits with at least one slow request |
+|---|---|
+| 1 | 1% |
+| 10 | about 10% |
+| 50 | about 40% |
+
+Real slow requests often cluster, so measure per visit too.
+
+**Volume turns small percentages into crowds.** For illustration, a system takes 9,000 payments a second. The slowest 0.1% is 9 payments every second. If they miss the card scheme's deadline, 9 people a second are declined.
+
+So choose the percentile from two facts:
+
+1. **The deadline.** What happens to a request that takes longer? A slow page is annoying. A missed payment deadline is a failure.
+2. **The traffic.** How many requests sit beyond the percentile each day?
+
+You can also set the objective as a share: "99.9% of payments answer within 800 ms". It states the deadline directly and is easy to count.
+
+Very high percentiles need much data. On a quiet service, p99.9 may describe two requests.
+
+**The mistake people make:** picking p95 because the dashboard offers it, without asking who the other 5% are.
+
+### One average can hide two groups of users
+
+A graph of all start times may show two hills and not one. Most videos start in half a second. A smaller group needs four seconds. The average says "about one second", and nobody has that experience.
+
+**An everyday example:** half of a family wears size 36 and half wears size 44. If you buy size 40 for everybody, nobody can walk.
+
+Two hills nearly always mean two different paths. Some requests find their data in a cache, and the rest travel to the origin. It can also be new and returning users, or two kinds of phone.
+
+1. Draw the **distribution** (how many requests took how long), not only percentiles over time.
+2. Split it by a likely cause: cache hit or miss, region, device, version.
+3. When one split gives two single hills, you've found the groups.
+4. Give each group its own number and its own fix.
+
+This table uses numbers for illustration.
+
+| Group | Share | Start time | What helps |
+|---|---|---|---|
+| Cache hit | 85% | 0.5 s | Little: it's fast enough |
+| Cache miss | 15% | 4 s | Fill the cache earlier, shorten the way to the origin |
+
+"Make everything 20% faster" sounds fair. But the slow group still waits 3.2 seconds, and the fast group doesn't notice. Moving ten of the fifteen slow points to a hit helps those people far more.
+
+Watch the miss group with its own SLI. Otherwise a growing slow group stays hidden behind a good average.
+
+### Many small slowdowns need one owner
+
+A page rarely becomes slow in one day. Four hundred changes each add two or three milliseconds. No single one looks bad, no alarm rings, and after a year the page is a second slower.
+
+**An everyday example:** you put one more small thing into your rucksack each morning. No single thing is heavy. One day you can't lift the bag.
+
+A check that compares a change with last week can't see this, because last week was already slower. So keep two comparisons:
+
+- **With the last release:** finds a sudden jump.
+- **With a fixed line**, such as the value at the start of the year: finds the slow climb.
+
+Then make the total somebody's job:
+
+1. Give the page a **latency budget**, for example 1,200 ms for the slow 5% of loads, and split it between the parts.
+2. Name one owner for the total. Each team owns its part.
+3. Record what each change adds, even when it's tiny. Write it into the pull request.
+4. A team that needs more must take it from its own part, or ask the owner.
+5. Each quarter, pay back: remove old scripts, unused fields and calls that nobody reads.
+
+For illustration, 400 changes with 2.5 ms each make 1,000 ms. A limit of "no change may add more than 50 ms" lets every one of them through.
+
+**The mistake:** you look for the one guilty change. There isn't one, so the search ends with nothing, and the climb goes on.
+
+### Forecast each step, not only the visitors
+
+"Three times more visitors" doesn't mean three times more load everywhere. A campaign can change **who** comes and **what they do**.
+
+**An everyday example:** a shop expects twice as many people. All of them come for the one item on offer, so one till queue grows tenfold.
+
+For each step of the journey, forecast visitors, the share who go on, and the peak minute:
+
+| Step | Normal per hour | Campaign per hour |
+|---|---|---|
+| Visitors | 10,000 | 20,000 |
+| Add to basket | 1,000 | 6,000 |
+| Checkout | 500 | 4,200 |
+
+In this illustration, visitors double but checkout grows more than eight times. An offer brings people who mean to buy. A message sent at noon can also bring them within minutes, so ask for the time, the channel and the offer. Plan for the forecast being wrong: a queue page, or switching off extras.
+
+The same table helps when sales fall. Suppose 50 of every 100 full baskets paid last year, and 41 pay now. That's 18% fewer. If visitors and order value are the same, the loss sits between basket and payment.
+
+The numbers show **where**, not **why**. Split that step by device, payment method, delivery choice and day. Check error logs, and watch some real customers try it.
+
+**The mistake people make:** explaining the drop from the total, such as "the market is weak", before looking at which step changed.
+
 ## Boundaries, trade-offs and anti-patterns
 
 An SLO earns its place where people argue about reliability. Where nobody would act on it, it's only one more number to look after.

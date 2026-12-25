@@ -452,6 +452,55 @@ SwiftBite uses **Session** consistency for almost everything in Cosmos DB. Each 
 
 > **Boundary check:** consistency levels work only inside one Cosmos DB account. They do not make **two services** agree with each other. Between services, data always agrees later. For example, Spice Route Kitchen's dashboard may still show an order as open just after it was delivered. Sagas and reconciliation (checking that records match) cover the gap ([Chapter 5](#services-resilience)).
 
+### Give every kind of data a maximum age
+
+A cache holds a copy, and a copy gets old. So ask of each kind of data: how old may this be before it does harm?
+
+**The everyday analogy:** yesterday's weather report is still mildly useful. Yesterday's "the bridge is open" can be dangerous.
+
+The table shows example limits, for illustration.
+
+| Data | Maximum age | How it's refreshed |
+|---|---|---|
+| Menu photo | One day | Expiry time (TTL) |
+| Menu price | One minute | Event on change, TTL as a backup |
+| Blocked payment card | Almost none | Check the source, or push at once |
+
+A **safety fact** is one that says "stop": a blocked card, a removed user or a recalled item. A 15-minute cache means 15 minutes in which the stop doesn't work.
+
+For these, push the change to every place that decides, as soon as it happens. Then check that it arrived. You can also skip the cache for this one check. Keep a short TTL too, because messages can be lost. Decide what happens if you can't get a fresh answer: refuse, allow a small amount or queue.
+
+Write the limit down with a business owner. Then test it: block something and time how long until every part refuses it.
+
+**The mistake:** one default TTL for everything, chosen to make the hit rate look good.
+
+### Two people change the same data offline
+
+A device without a network can't ask before it writes. Later, two changes meet, both made from the same old copy.
+
+**The everyday analogy:** two people edit a printed rota at home. On Monday you can't just keep whichever sheet lands on top.
+
+Send with each change the **version** it was based on. The server compares it with the current version.
+
+1. Sarah and Rohan both start from version 7.
+2. Rohan saves first. The server now has version 8.
+3. Sarah uploads "my change, based on 7".
+4. The server sees that 7 is old, and doesn't overwrite.
+
+This is **optimistic concurrency** (assume no clash, but check). In HTTP you can use an `ETag` with `If-Match`.
+
+Then choose what to do with the clash:
+
+- For files you don't understand, keep both, and name the second clearly.
+- For records with separate fields, merge changes to different fields.
+- For the same field, show both values and let a person choose.
+
+Join automatically only when you really know the format. A price list joined line by line can produce prices that nobody approved.
+
+Don't order changes by the clocks of laptops, because they can be wrong.
+
+**The mistake:** "last write wins". Somebody's work disappears without a message, and they find out weeks later.
+
 ## Monolith vs microservices
 
 "I miss my `JOIN`," Amit says. "One query, and I had the order, the rider and the rating."

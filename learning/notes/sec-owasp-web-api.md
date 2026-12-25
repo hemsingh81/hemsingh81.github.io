@@ -1605,6 +1605,29 @@ Those are logic and design bugs. Only code, configuration and architecture fix t
 
 > 🔗 **Deep dive:** the WAF rule sets (DRS 2.2, anomaly scoring and tuning exclusions) are covered in the Azure Infrastructure track's [load-balancing chapter](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score).
 
+### Addresses and names end up in logs
+
+HTTPS protects a web address while it travels. At both ends, the address is often written down: in server logs, gateway logs, traces and browser history. Names of cache keys, files and queues travel into logs, errors and backups too.
+
+**An everyday example:** you seal a letter, but you write your bank PIN on the envelope. The post office records the envelope.
+
+So treat every name and address as public inside your company:
+
+- **No personal data in names.** A cache key such as `session:anna@example.com` puts an email in every slow-command log. Use a random ID, or a keyed hash (a fingerprint that needs a secret to compute).
+- **No secrets in addresses.** Send tokens in the `Authorization` header.
+- **Limit how long values live.** Give sessions and cached personal data an expiry time.
+
+Sometimes you can't use a header. Browsers can't set one on a WebSocket or server-sent events connection, so SignalR sends the access token in the query string. ASP.NET Core can log the full address, query string included. Then:
+
+1. Remove or mask `access_token` before anything is logged, also at gateways and in traces.
+2. Accept a token from the query string only on the hub path.
+3. Make those tokens short-lived.
+4. Limit who can read the logs, and check old logs.
+
+If a token was already logged, treat it as leaked: end the sessions and clean or expire the logs.
+
+**The mistake people make:** masking the application log and forgetting the gateway in front of it, which records the same address.
+
 ## Boundaries, trade-offs and traps
 
 Every defence in this chapter has one job that it does well, and one that people wrongly expect from it.
@@ -2301,3 +2324,4 @@ Up to 30 attempts, because each instance counts separately. The attempt counter 
 - W3C, Content Security Policy Level 3: https://www.w3.org/TR/CSP3/
 - Microsoft Threat Modeling Tool: https://learn.microsoft.com/azure/security/develop/threat-modeling-tool
 - Adam Shostack, *Threat Modeling: Designing for Security* (Wiley, 2014)
+- Microsoft Learn, Security considerations in ASP.NET Core SignalR: https://learn.microsoft.com/aspnet/core/signalr/security

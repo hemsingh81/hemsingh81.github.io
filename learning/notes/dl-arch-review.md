@@ -171,6 +171,30 @@ Most sentences on the right bring a number, a question or an offer. None of them
 
 Tell the author about a big problem **before** the meeting, never for the first time in front of a client. If the design belongs to another vendor, ask first: *"What did you have to accept when you made this?"* For very hard talks, see [difficult conversations](#daily-difficult-conversations).
 
+## Look at a whole system in one week
+
+Sometimes a client says: "We have many services and everybody is tired. You have one week." That isn't a design review. You can't read everything, so you look for where it hurts.
+
+Think of a doctor who sees a new patient. First comes "Where does it hurt?", and only then the tests.
+
+Work in this order. The days are for illustration.
+
+| Day | What you do | What you learn |
+|---|---|---|
+| 1 | Ask what hurts the business | Late changes, outages, lost customers or cost |
+| 2 | Follow one real change from wish to production | Where it waits, and for whom |
+| 3 | Read the version history | Which parts always change together |
+| 4 | Look at live calls, alerts and night calls | What really depends on what |
+| 5 | Give first findings | What you know, and what you only suspect |
+
+Three signs deserve attention. If two services always change together, they may really be one. If a part has no owner, nobody will improve it. If one request passes through many services, one slow service can delay all of it.
+
+Trust the live system more than an old drawing. Ask the people too, because tired teams usually know the worst spot.
+
+At the end, don't give a final verdict or a big rewrite plan. Say: "These are the two places that cost you most. This is how I'd check them next month. This is what I didn't look at."
+
+The common mistake is to start with the technology you like, and then find reasons to use it.
+
 ## A worked example
 
 Anjali needs five hours for this page. The last two lines are the hardest: what is *not* clear?

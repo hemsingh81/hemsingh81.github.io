@@ -1122,6 +1122,34 @@ quadrantChart
   Vendor every dependency: [0.8, 0.4]
 ```
 
+### Release gates and signing off what is left
+
+A **release gate** is a test that must pass before a change goes live. It turns "we think it's safe" into a yes or a no. Some risk always remains, so someone must accept it openly.
+
+**An everyday example:** a car doesn't leave the workshop until the brakes pass. A small scratch may stay, but the owner is told and agrees.
+
+Set gates before testing starts, while nobody is under pressure:
+
+1. List the harms that matter, such as wrong advice, leaked personal data or an action the user never asked for.
+2. For each, set a measure and a pass mark.
+3. Say which failures block the release without exception.
+4. Name who can accept what remains, by role.
+5. Write what you'll watch after release, and what makes you switch the feature off.
+
+This table shows the shape of a gate list, with illustrative numbers.
+
+| Harm | Gate | If it fails |
+|---|---|---|
+| Harmful advice in attack tests | Under 1%, and none in the worst category | Block |
+| Personal data in answers | No case in the test set | Block |
+| Answer without a source | Under 5% | Owner may accept, with an end date |
+
+If the date is close and a gate fails, offer choices: a smaller audience, fewer topics, a person who checks answers, or a later date.
+
+An accepted risk needs a reason, an owner and an end date. The owner should be someone with the power to pay for the fix, not the tester.
+
+**The mistake people make:** adding a warning to the screen and calling it a control. A warning doesn't make a harmful answer less harmful.
+
 ## Boundaries, trade-offs and traps
 
 Every scan is blind somewhere, and every control costs somebody time.

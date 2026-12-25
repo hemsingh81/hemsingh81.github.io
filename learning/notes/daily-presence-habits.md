@@ -168,6 +168,29 @@ For example, a test was forgotten. In the client call you say: "We missed a test
 
 > **Limit:** changing a promise should happen only sometimes. If you change most of your promises, you have a planning problem. Promise less, or promise a later time.
 
+### When you have said yes too often
+
+A quick yes feels kind. But each one takes time from a promise you made before. If you can't keep them all, people wait, hear nothing and stop believing your next yes.
+
+A shop that takes every cake order for Saturday doesn't please more people. It disappoints most of them on Saturday.
+
+Repair it in the open:
+
+1. Write every open promise in one list: who, what, by when.
+2. Be honest about which ones you can really do, and in what order.
+3. Where priorities clash, ask your manager which should come first.
+4. Go to each person who waits. Don't let them discover it.
+5. Say one of three things: "Friday", "after the 20th" or "I won't do this". Add another route if you have one.
+
+A message could be, for illustration: "I said yes to your report and I haven't started. I can't do it this month. The finance team has a similar export. Shall I ask them?"
+
+From now on, answer a new request with your list: "I can do this. Which of these should move?" The asker then sees the cost and often solves it for you.
+
+Don't say no to everything to feel safe. Small, quick help still builds trust, when you can finish it.
+
+The mistake people make is to work evenings and hope. The truth then arrives late, when the other person has no time to find another way.
+
+
 ## Protect your thinking time
 
 A senior person gets many small requests: a quick call, a review, a "do you have five minutes?" Each one is reasonable. Together they can eat the whole week. Then the design that only you can write is done late at night, or badly.

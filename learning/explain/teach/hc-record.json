@@ -1,1 +1,1 @@
-{"a":[["mock/mi-old-system-integration","","The old system sends us the birth date first of January 1900 for eight thousand customers. A developer wants to repair …"]]}
+{"a":[["mock/mi-hospital-data","","Our laboratory sends results as old HL7 messages, plain text with vertical bars. A new app wants modern JSON in the …"],["mock/mi-old-system-integration","","The old system sends us the birth date first of January 1900 for eight thousand customers. A developer wants to repair …"]]}

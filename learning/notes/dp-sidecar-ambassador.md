@@ -1417,6 +1417,34 @@ Each handler does as little as possible: check the vendor's signature, write the
 
 > 🔗 **Deep dive:** Functions hosting, and when it is better than containers, is in [Services · Ch 8 · Azure Functions: the taxi](#services-compute/h-2-azure-functions-the-taxi). Cost per order as the number that matters is in [Services · Ch 11 · FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters).
 
+## What a shared machine doesn't divide for you
+
+When several workloads share one machine, the scheduler shares out **CPU and memory**. Much else is shared without any line in your settings.
+
+Think of flatmates who each have a room. The hot water and the internet are still one for all.
+
+Things that are often shared:
+
+- The processor's caches and memory bandwidth (how fast memory can be read).
+- Disk speed and temporary storage.
+- Network bandwidth and connection tables.
+- The operating system kernel.
+
+So one heavy job can slow a quiet, urgent one, while both stay inside their limits. This is the **noisy neighbour** problem.
+
+First prove it. Compare the slow requests with what else ran on the **same machine** at that time. Average cluster graphs hide this.
+
+| Step | Effect |
+|---|---|
+| Set honest CPU and memory requests | The scheduler places work better |
+| Keep batch jobs on their own node pool | They can't disturb urgent work |
+| Spread copies across nodes | One bad neighbour hits fewer requests |
+| Give speed-critical work dedicated nodes | Most isolation, most cost |
+
+**When not to consolidate:** work with strict response times, very different security needs, or heavy and sudden disk or network use. A cheaper bill isn't a gain if the important service misses its target.
+
+**The mistake** is to raise the CPU limit again and again. If the narrow point is disk or network, more CPU changes nothing.
+
 ## How these patterns combine
 
 "Just tell me where my retry goes," Amit says. "Orders, sidecar, gateway or ambassador?" The answer depends on who you call. So read the row "Retries and time limits" from left to right.

@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Rajesh
 role: CEO, founder
-read: daily-difficult-conversations, daily-presence-habits
+read: daily-difficult-conversations, daily-presence-habits, dl-rescue
 summary: How to talk about failure with a clear structure. All answers here are example stories, so put your own in their place.
 ---
 

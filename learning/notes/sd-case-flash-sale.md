@@ -966,6 +966,25 @@ Check this against the database's worker limit for your tier (check the current 
 
 > **Aha!** This is why you design Redis as a **speed helper**, never as the **only** place where a fact is kept. Every Redis key in this design can be built again from SQL or calculated again.
 
+### What a second region must copy from the cache
+
+A second region is there for the day the first one fails. Copying the whole cache to it costs money every day. So sort the cached data first.
+
+Think of moving house in a hurry. You carry your passport. You don't carry milk, because a shop near the new house sells it.
+
+Ask two questions about each kind of key: can we build it again, and how long would that take?
+
+| Kind of data | Example | In the other region |
+|---|---|---|
+| A copy of the database, quick to load | Product details | Load on demand or warm it first |
+| A copy that is slow to build | Large precomputed lists | Copy it, or build it on both sides |
+| Lives only in the cache, loss is acceptable | Sessions | Often let users sign in again |
+| Lives only in the cache, loss is not acceptable | A value saved nowhere else | Move it to a database, or replicate it |
+
+Then compare with your **recovery time objective (RTO)**, the longest outage the business accepts. If the RTO is 30 minutes and a rebuild takes 5, don't pay to copy it. An empty cache also sends all traffic to the database. So rehearse a cold start and limit how many requests reach the database while the cache fills.
+
+Replication isn't a backup. A wrong write or delete is copied too. And counters need care: with two-way replication, two regions can both sell the last item before they hear of each other. Keep the real count in the database, and after failover reload the Redis gate from it.
+
 ### Deep dive 9: reconciliation after the Drop
 
 **The everyday analogy:** a shop counts its cash at closing time. The receipts, the cash drawer and the card machine's report must all agree. You find out tonight, not at the end of the month.
@@ -1006,6 +1025,33 @@ WHERE DropId = @drop
 ```
 
 One changed row means success. Zero rows means nothing is left. Use the database's clock, because web servers can differ. Slots marked `PaymentUnknown` stay out, since money may have moved. The expiry job can stay to tidy rows and to clear an old `UserId`. To test it, stop the job and check that ended holds still sell.
+
+### When traffic jumps but sales do not
+
+Requests are ten times higher on an ordinary day, and sales are flat. More servers may help for a while. But you don't yet know what you're feeding.
+
+A shop with a long queue should first look who is standing in it. They may not be buyers.
+
+Requests can grow without more customers:
+
+- A **bot** (an automatic program) reads your pages again and again.
+- A new app version calls too often, or retries without waiting.
+- One service fails, and every caller repeats the request.
+- A cache stopped working, so work that was hidden now reaches your servers.
+
+So ask these questions first:
+
+1. Which paths grew? All of them, or one?
+2. Who sends them? Group by client app and version, network, account and country.
+3. Did successful actions grow too, such as sign-ins and orders?
+4. Do the same requests repeat, and after which error?
+5. What changed: a release, a setting, a partner, a campaign?
+
+Then act on the cause. Rate limit or block a bot at the edge. Switch off or roll back a bad app setting. Stop retry storms with longer waits, random delay and a retry limit. Fix the cache rule.
+
+Be careful with adding servers. Each new one may open more database connections, so a weak database falls faster. Watch the database first. Add capacity only as far as the part behind it can take.
+
+For example, suppose one app version makes 80% of the calls, all to the same status path. These numbers are for illustration. You limit that path for that version and fix the app. No new servers are needed.
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
@@ -1120,6 +1166,30 @@ To cache `state.json` for exactly 2 seconds, use a Front Door rule set with a **
 - [ ] `minReplicas` is raised before the Drop, and connection pools are warm.
 - [ ] A **kill switch** (emergency stop): phase `paused` in `state.json` stops all entry at once.
 - [ ] Reconciliation runs after every Drop. Any oversell pages (urgently alerts) Suresh's on-call person.
+
+### Plan the weeks before a big sale
+
+"Ten times more traffic" isn't yet a plan. Turn it into requests per second for each important step: browse, add to basket, claim and pay. Use the peak minute, not the daily average.
+
+A wedding cook does the same. "Many guests" becomes a number of plates for the busiest half hour.
+
+For illustration, a sale six weeks away could look like this:
+
+| When | What you do |
+|---|---|
+| Weeks 6 and 5 | Estimate the peak per step. Ask marketing about send times. Load test to find the first part that breaks |
+| Weeks 4 and 3 | Fix that part, test again, find the next one |
+| Week 2 | Rehearse with the whole team, including a failure and a rollback |
+| Week 1 | Freeze risky changes. Confirm quotas with your cloud provider |
+| The day | Scale up before the start, not after. Watch agreed numbers, with named owners |
+
+Test early because some fixes take weeks, such as a data split or a higher limit from a partner. Test through the same edge and rules that customers use.
+
+Decide what to protect. Checkout and payment come first. Write down which features you switch off under pressure, such as recommendations, and try the switches before the day.
+
+Plan for more people than expected. A **waiting room** holds visitors and lets them in at a rate you know you can serve. A clear queue page is better than a site that fails for everyone.
+
+The common mistake is to test each service alone and never the whole journey.
 
 ## The Drop day runbook
 

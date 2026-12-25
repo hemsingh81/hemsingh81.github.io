@@ -319,6 +319,29 @@ How the ordering itself works is in [Messaging · Service Bus — Sessions: a pe
 - **Two open pull requests both try to replace ADR-0007.** The second one to merge gets a conflict on ADR-0007's status line, and that is good. Make the authors talk before either one is merged.
 - **A rejected idea comes back.** Sometimes good ideas are early. Write a new ADR that points to the rejected one and says what changed. Never change the old record from Rejected to Accepted.
 
+### When an old rule now does harm
+
+**In plain English:** a decision can be right on the day you make it and wrong years later. The facts it stood on have changed, but the rule is still there.
+
+**The everyday example:** a house rule says "no phones upstairs", made when the children were six. At sixteen they do homework on their phones, so they read under the stairs and hide it.
+
+A warning sign is a **workaround** (a way around the rule that people use to get work done). The workaround is often riskier than the thing the rule forbids, because nobody watches it.
+
+Here is a way to reopen a rule without starting a fight:
+
+1. **Read why it was made.** Find the record, or ask the author. Assume the reasons were good at the time.
+2. **List what has changed.** Law, products, security features, cost and what the business needs.
+3. **Show today's real risk.** Describe what people do now, and compare it with the new option.
+4. **Talk to the author first, alone.** Ask for help with a changed situation. Don't surprise anybody in a meeting.
+5. **Bring in the people who carry the risk,** such as security and legal, early.
+6. **Write a new decision that replaces the old one.** Keep both records and link them.
+
+For example, the new record might say: "Customer data may be stored in an approved service, with these controls." That is narrower and safer than simply deleting the old rule.
+
+**When not to do this:** if the rule comes from a law or a contract, your team can't replace it. Ask what would allow a change.
+
+**The mistake people make:** they argue that the old decision was foolish. The author then defends the past, and nobody discusses today.
+
 ### What deserves an ADR: one-way and two-way doors
 
 **In plain English:** some decisions are cheap to undo and some are not. Sort them first. Then give each the amount of process it deserves: almost none for the cheap ones, real care for the expensive ones.

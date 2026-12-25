@@ -1174,6 +1174,38 @@ kubectl get nodes -L kubernetes.azure.com/node-image-version,kubernetes.io/os
 
 Alert when a pool passes your target age. If CloudCart had a Windows pool, its patch report should be a separate line, with its own owner.
 
+### Replacing a whole cluster instead of upgrading
+
+An upgrade changes a running cluster, and some changes can't be taken back. A **blue-green cluster** move builds a second cluster (green) beside the current one (blue). Then you move traffic across.
+
+**An everyday example:** you don't rebuild the floor of a shop while customers stand on it. You prepare the new shop, move them over, and keep the old key for a while.
+
+Consider a new cluster when the change touches its base, such as the network design or the identity model. It also helps when the versions are far behind, or a setting can only be chosen at creation. For a normal, small version step, an in-place upgrade is cheaper.
+
+Move in this order:
+
+1. Build green from the same code as blue, so no hand-made setting is forgotten.
+2. Deploy every app from Git and test it through a private address.
+3. Keep data outside both clusters, or plan how it moves. This is the hard part.
+4. Make sure only one side runs each background worker and scheduled job.
+5. Shift traffic in small steps at Azure Front Door, watching errors and latency.
+6. Keep blue until a full business cycle has passed, then delete it.
+
+This drawing shows the traffic moving between the two clusters.
+
+```mermaid
+flowchart LR
+  U[Shoppers] --> F[Azure Front Door]
+  F -->|most traffic| B[Blue cluster]
+  F -->|small share first| G[Green cluster]
+  B --> D[(Shared data)]
+  G --> D
+```
+
+Going back means moving the weights back. That works only while green hasn't changed the data in a way blue can't read.
+
+**The mistake people make:** moving web traffic and forgetting queue consumers. Both clusters then handle messages, often with different code.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Not every feature here is worth its work.

@@ -1012,6 +1012,29 @@ The open-source option is **Velero**. It does the same job with your own setting
 
 > 🔗 **Deep dive:** [Azure Backup vs Azure Site Recovery](#az-bcdr/h-azure-backup-vs-azure-site-recovery) covers the difference between these two services. It also covers vault types, immutability (copies that can't be changed) and restore to another region. "DR is a data problem first" is true here too (DR means disaster recovery). See [Databases and messaging: DR is a data problem first](#az-bcdr/h-databases-and-messaging-dr-is-a-data-problem-first).
 
+### When disk work slows the whole node
+
+A disk has a limit on operations per second (**IOPS**) and on data per second. Everything on that disk shares the limit. When it's full, work that looks unrelated waits too.
+
+**An everyday example:** one narrow stairway serves the whole building. A family moving furniture slows everyone, even people who carry nothing.
+
+On an AKS node, the operating system disk holds container images, logs and temporary `emptyDir` files. In a busy hour, new pods pull images while old pods write many logs. If the disk reaches its limit, the kubelet and container runtime respond slowly. The node can even show `NotReady`.
+
+Search engines are a second case. They write new files and later **merge** them in the background. Updates and large reloads cause much merging, which uses disk work that live searches need.
+
+This table gives a first response for each sign.
+
+| Sign | What to do |
+|---|---|
+| OS disk at its IOPS limit | Consider ephemeral OS disks (kept on the VM itself), or a larger VM size |
+| Heavy logging | Lower the log level and limit log size |
+| Large or many images | Make images smaller; pull them before the busy time |
+| Reloads slow live search | Load at a quiet time, limit the load speed, or build the index on separate nodes |
+
+The VM size has its own disk limit too. A faster disk doesn't help if the VM can't use it. Watch disk latency and the used share of both limits, not only CPU and memory.
+
+**The mistake people make:** adding pods. More pods mean more image pulls and more logs on the same kind of disk.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Running data on Kubernetes is possible. Ask first who gets up at 3 a.m. when it breaks.
@@ -1686,3 +1709,4 @@ Application (database) backups with point-in-time restore. A disk snapshot only 
 - Azure Database for PostgreSQL flexible server, high availability. https://learn.microsoft.com/azure/postgresql/flexible-server/
 - Azure Service Bus overview. https://learn.microsoft.com/azure/service-bus-messaging/
 - AKS engineering blog. https://blog.aks.azure.com/
+- AKS troubleshooting, node NotReady after being healthy. https://learn.microsoft.com/troubleshoot/azure/azure-kubernetes/availability-performance/node-not-ready-after-being-healthy

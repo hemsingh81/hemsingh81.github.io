@@ -409,6 +409,66 @@ Two connection faults look mysterious until you know what to measure.
 
 **Too many open files.** On Linux, every open socket uses a file handle, and each process has a limit. If connections keep rising while traffic is flat, something isn't returning them to the pool. A classic cause is a response or download stream that's never disposed. Code reads the first few bytes to check a label's file type, then stops. With HTTP/1.1, that connection is still busy and can't be reused. Only the garbage collector will close it, perhaps hours later. Put `await using` on every stream and `using` on every response. Restarting pods buys time but fixes nothing. To check the repair, watch the open connection count under steady load. It should level off and stay there.
 
+### Big downloads: stream the body and time the stalls
+
+By default, `HttpClient` reads the **whole answer into memory** before your code gets it. That's fine for a small JSON reply. It's a problem for a file of hundreds of megabytes.
+
+Think of emptying a water tank. You can fill one huge bucket first, or you can run a hose straight to where the water must go.
+
+Ask to continue as soon as the headers arrive, and then copy the body in small pieces.
+
+```csharp
+using var response = await client.GetAsync(
+    url, HttpCompletionOption.ResponseHeadersRead, ct);
+response.EnsureSuccessStatusCode();
+
+await using var source = await response.Content.ReadAsStreamAsync(ct);
+using var stall = CancellationTokenSource.CreateLinkedTokenSource(ct);
+var buffer = new byte[81920];
+while (true)
+{
+    stall.CancelAfter(TimeSpan.FromSeconds(30));   // fresh for each piece
+    int read = await source.ReadAsync(buffer, stall.Token);
+    if (read == 0) break;
+    await target.WriteAsync(buffer.AsMemory(0, read), stall.Token);
+}
+```
+
+There's a catch. With this option, `HttpClient.Timeout` covers only the wait **up to the headers**. Reading the body needs its own limit. The code above cancels when no data arrives for 30 seconds (for illustration). A slow but moving download goes on.
+
+**Before you use the file,** check its size or a checksum against what the sender promised. Write to a temporary name first, and rename it only when the check passes. Dispose the response, or the connection stays busy.
+
+**The common mistake** is to switch the timeout off after a few failures. Then a dead download can wait for ever. Set the right kind of limit instead.
+
+### Redirects can change your POST into a GET
+
+A **redirect** is an answer that says "ask at this other address". `HttpClient` follows it for you by default, so your code sees only the last answer.
+
+Think of post that's sent on to a new address. It arrives, but on the way the parcel was swapped for an empty postcard.
+
+The status code decides what happens to the request.
+
+| Status | What happens to a POST |
+|---|---|
+| 301, 302, 303 | It's sent again as a GET, without the body |
+| 307, 308 | It stays a POST with the same body |
+
+So your service can post an update, be redirected, fetch a page with a GET, and receive **200**. Everything looks green, and nothing was saved. A move from `http` to `https` is a typical cause.
+
+The `Authorization` header is also dropped on an automatic redirect.
+
+For calls that write data, turn following off. Then a redirect shows up as a failure that you can see.
+
+```csharp
+services.AddHttpClient("depot")
+    .ConfigurePrimaryHttpMessageHandler(() =>
+        new SocketsHttpHandler { AllowAutoRedirect = false });
+```
+
+**To find this fault,** log `response.RequestMessage.RequestUri` and its method after the call. Compare them with what you sent. Then fix the configured address.
+
+**Don't trust the status alone.** Check that the answer contains what a successful write returns, such as an ID. For important flows, compare counts on both sides each day.
+
 ### Timeouts: four clocks and a deadline
 
 **In plain English:** a timeout is how long you are willing to wait. Every layer of a call has one. They only work if each inner one is shorter than the one around it.

@@ -328,6 +328,23 @@ Do these four things:
 
 Then test it from outside your network. Both addresses should refuse you. Also try the old publish profile: it must fail. A policy that checks these settings on every app stops the next open door.
 
+## Many small apps on a few shared plans
+
+You pay for the machines of an App Service plan, not for each app in it. So many quiet apps with one plan each can mean many machines that mostly wait.
+
+Before you change the platform, try a simpler step. Put several quiet apps into one or two shared plans.
+
+1. **Measure each app.** Look at CPU and memory over a busy week, not one quiet day.
+2. **Group apps that fit together.** Choose the same region and similar needs. Avoid two apps with busy peaks at the same hour.
+3. **Keep test and critical apps apart.** An app that must not fail keeps its own plan.
+4. **Move a few, then watch.** Check response times before you move more.
+
+For illustration, twelve internal apps each have two instances: 24 machines. If they fit in one plan with three instances, you pay for three. The plan may need a larger size, so compare the total price.
+
+The risk is noisy neighbours. All apps in a plan share CPU and memory, so one memory leak can hurt the others. Scaling also works for the plan as a whole, unless you turn on per-app scaling.
+
+Kubernetes can pack apps tightly too. But a cluster needs nodes, upgrades and people who know it. For a dozen small web apps, that running cost can be bigger than the saving. Choose it when you need what it offers, not only to reduce a bill.
+
 ## Why this one, and not that one
 
 First, all rivals in one table. These are facts from the Microsoft documentation, as of December 2026.
@@ -991,3 +1008,4 @@ Go on with [Azure Functions](#why-functions), the home for work that starts from
 - Microsoft Learn, [Connection pooling](https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/sql-server-connection-pooling): 100 connections by default
 - AWS, [App Runner availability change](https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html), [ECS Express Mode](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-overview.html), [Elastic Beanstalk](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html), [Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html): the AWS side
 - Mango Basket, its people and its traffic are invented. The 400 requests for each instance are a number of the story.
+- Microsoft Learn, [Per-app scaling on App Service](https://learn.microsoft.com/en-us/azure/app-service/manage-scale-per-app): scaling one app apart from its plan

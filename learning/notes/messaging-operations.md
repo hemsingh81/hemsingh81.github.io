@@ -394,6 +394,60 @@ Waking someone up is costly. Do it only when a person must act **now**. P1 is th
 >
 > </details>
 
+### Working out how long a backlog takes to clear
+
+**In plain English:** after an outage, new messages keep arriving while you work through the old ones. So the backlog shrinks only by your **spare** speed, not your full speed.
+
+**The everyday example:** you bail water from a boat that still leaks. Only the water you remove beyond the leak lowers the level.
+
+Use this sum:
+
+```text
+time to clear = backlog / (processing rate - arrival rate)
+```
+
+This example uses numbers for illustration. A service receives 100 messages a second and can process 110. It was down for 10 minutes.
+
+| Item | Value |
+|---|---|
+| Backlog | 100 × 600 = 60,000 |
+| Spare speed | 110 - 100 = 10 a second |
+| Time to clear | 6,000 seconds, or 100 minutes |
+
+With a capacity of 200, the same backlog clears in 10 minutes.
+
+So plan spare capacity from the recovery time the business needs:
+
+1. Ask how late a message may be.
+2. Take the longest outage you plan for.
+3. Work out the rate needed to catch up in time.
+4. Check that every step can reach that rate, including the database behind your consumers.
+
+**When you can't add speed:** drop or summarise messages that are now useless, such as old location updates. Do the urgent ones first. Tell users how long the delay will be.
+
+**The mistake people make:** they size for the normal peak with a little extra, and learn during an outage that recovery takes hours.
+
+### Replaying old events without starving live work
+
+**In plain English:** a replay reads or resends old messages. It uses the same brokers, network, database and cache as live traffic. Without a limit, the old work can push out the new.
+
+**The everyday example:** a delivery firm re-sends last week's parcels in the morning rush. Today's parcels wait behind them.
+
+Plan a replay like a booked job:
+
+1. **Find the shared parts** that both will use, and their spare capacity.
+2. **Set a top speed** for the replay, below that spare amount. Where you can, use a separate consumer group or queue, and a throttle.
+3. **Put live work first.** Give it its own workers and connection pool.
+4. **Book the time.** Allow only as many replays at once as you can carry, and name an owner for each.
+5. **Watch live delay and errors,** and pause the replay when they cross a line.
+6. **Make handlers idempotent** (safe to run twice), and switch off side effects such as emails.
+
+For example, with numbers for illustration, a database can take 1,000 writes a second and live traffic uses 700. Give the replay 200, not all 300. At that rate, 1.4 million old messages take about two hours.
+
+**When a full-speed replay is fine:** when it writes to a separate copy that shares nothing with live work.
+
+**The mistake people make:** they start the replay during an incident, at full speed, to finish sooner. They turn one problem into two.
+
 ### Disaster recovery: know what actually gets copied
 
 The most dangerous sentence in operations is "we have DR" (disaster recovery). The right question is **"what exactly does our DR copy, and what does it lose?"**

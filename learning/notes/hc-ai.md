@@ -262,6 +262,34 @@ From 315 to 30. Both steps were needed. A better model alone (200 × 45%) would 
 
 > **Limit:** in a test, people know that errors are there. In daily work, they may find fewer. So watch real signs as well: reading time, share of changed notes, and corrections after signing.
 
+### When users love a tool that worries others
+
+Sometimes the daily users want to keep an AI tool, and the person who watches safety wants it stopped. Both can be right. One sees the time saved on most days, the other sees what can happen on a bad one.
+
+Two cooks like a fast new slicer, and one has seen the guard slip. You don't vote on it. You look at when the guard slips.
+
+Move the talk from opinions to cases:
+
+1. Ask for the worst real examples, with the input and the output.
+2. Count how often it happens, and in which kind of work.
+3. Ask who would notice the error before it reaches a patient.
+4. Choose an action that fits the risk, and not only "on" or "off".
+5. Agree a date, a measure and who decides then.
+
+The table shows middle ways, for illustration.
+
+| What you see | Possible action |
+|---|---|
+| Errors in one kind of visit | Switch it off for that kind only |
+| One kind of statement is often wrong | Remove that part from the draft |
+| Errors are rare but hard to notice | Add a required check, or stop until you can detect them |
+| Serious harm is possible and unexplained | Stop first, then study |
+
+The clinical lead and the safety officer make the decision. Your task is to bring facts and options that can be built.
+
+The mistake people make is to count happy users as proof of safety. Liking a tool says little about the errors that nobody saw.
+
+
 ## Rules in December 2026
 
 The rules moved a lot in 2026. So read this part as the state of one month, not as legal advice, and check it again before you decide.

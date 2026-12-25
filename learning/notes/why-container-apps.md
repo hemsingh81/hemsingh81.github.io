@@ -326,6 +326,28 @@ All apps in one environment are neighbours. If two systems must never see each o
 
 More about both is in [Dapr and KEDA](#messaging-dapr-keda).
 
+## Changing a secret or password: what restarts
+
+The portal says "saved", but the app still uses the old value. That is normal in Container Apps. A **secret** belongs to the whole app, not to one revision (a fixed version of the app). Changing it creates no new revision. Running copies read the value when they start, so they keep the old one. An exception: a Key Vault reference without a version is picked up later by itself, within about 30 minutes.
+
+After you change a secret, do one of these.
+
+- Restart the active revision.
+- Deploy a new revision.
+
+The same question applies to every platform: who reads the value, and when? Some read it only at start. Some read it again on a timer. Some libraries keep a connection open and use the new password only for the next connection.
+
+So change a password in this order, so nothing breaks in between.
+
+1. Make sure the old and the new one both work for a while. For a database, two users that take turns do this.
+2. Store the new value.
+3. Restart or redeploy, and check that the app really signs in with it.
+4. Only then switch the old one off.
+
+For illustration, a shop changes the password at noon and removes the old one at once. The running copies fail at their next sign-in. With two valid users, nobody notices the change.
+
+The better fix is to have no password. With a **managed identity**, an identity that Azure looks after for your app, there is nothing to copy or change. Use it where the database or service supports it.
+
 ## Why this one, and not that one
 
 All rivals next to each other, with facts as of December 2026:
@@ -866,3 +888,4 @@ If the image itself is your weak point, go on with [Docker](#why-docker). If the
 - Microsoft Learn, [AKS tiers](https://learn.microsoft.com/en-us/azure/aks/free-standard-pricing-tiers), [AKS Automatic](https://learn.microsoft.com/en-us/azure/aks/intro-aks-automatic), [App Service limits](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits), [Functions hosting](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale): the numbers of the rivals
 - AWS, [Fargate task sizes](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html), [service auto scaling](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html), [Fargate Spot](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html), [ECS Express Mode](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-overview.html), [App Runner change](https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html)
 - Mango Basket, its services and the load-test numbers are invented.
+- Microsoft Learn, [Manage secrets in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets): a secret change needs a new revision or a restart

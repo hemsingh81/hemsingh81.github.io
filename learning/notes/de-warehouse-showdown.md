@@ -1114,6 +1114,86 @@ Releasing and sharing data both depend on one idea: names, permissions and netwo
 
 **Storage behind a firewall.** Signing in isn't the same as having a network route. Snowflake can hold the right storage role and still get a 403 error, because the firewall blocks its network. Virtual network rules for Snowflake's subnets need public access set to selected networks. With public access disabled, you need a private endpoint route instead, so check what your Snowflake edition and region support. Read the storage logs to tell a network block from a missing role.
 
+### Putting a serving layer in front of the warehouse
+
+A warehouse is good at a few large questions over much data. An app often sends thousands of tiny questions at once, such as "show the top ten". These are different kinds of work.
+
+Think of a wholesale store. It is great for pallets and poor for a queue of people buying one egg.
+
+When too many small queries arrive, some wait in a queue. A bigger warehouse or more clusters can help, but you pay for that capacity and it takes time to start.
+
+Instead, prepare the answer once and serve it many times.
+
+```mermaid
+flowchart LR
+  WH["Warehouse"] -->|"refresh every minute"| Store["Serving store or cache"]
+  API["App API"] --> Store
+  Users["Many users"] --> API
+```
+
+Choose the serving store by the question:
+
+| Need | Possible store |
+|---|---|
+| The same result for everyone | A cache such as Redis |
+| Lookups by key with filters | An operational database |
+| A file that changes rarely | Storage behind a CDN |
+
+Ask how old the answer may be. If one minute is fine, compute it once a minute, not once per user. If it must include each new event at once, keep a running total in the serving store.
+
+Handle an empty or expired cache with care. Let one request refresh it, while others get the old value. Show the time of the last refresh.
+
+The mistake is to test with ten users. Test with the sudden peak you expect, such as the start of an event.
+
+### Moving a warehouse: definitions, data and the switch
+
+A migration tool can translate table definitions and code. It can't promise that every feature works the same in the new place. Treat the move as three separate pieces of work.
+
+Think of moving house. You measure the rooms, carry the boxes and then change your address.
+
+1. **Definitions.** Run the tool, such as Fabric's Migration Assistant for Fabric Data Warehouse. Read its report of failed or changed objects. Test functions, identity columns, security rules and workload settings yourself.
+2. **Data.** Copy the history first, then the daily changes. Check row counts and sums for each month.
+3. **The switch.** Move loads, then reports and users, to the new target.
+
+This table shows what to prove before the switch.
+
+| Check | Pass when |
+|---|---|
+| Numbers | Key reports match for a full close |
+| Speed | The busiest hour finishes in time |
+| Access | Each role sees only its own rows |
+| Return | You know how to go back and keep new data |
+
+Run old and new side by side for a set time. Give one system the right to be correct, so people don't argue about two answers. Set an end date, because two platforms cost twice.
+
+Don't copy old habits without thought. An index or distribution setting may have no match, and the new design may not need it.
+
+The mistake is to measure progress by converted objects. A converted object that returns a wrong total is not finished.
+
+### Explaining lake, warehouse and lakehouse without jargon
+
+A finance director doesn't need product names. They need to know where the numbers live, whether to trust them and what it costs.
+
+Use one picture, such as a company's paper records:
+
+- A **data lake** is a large, cheap storeroom. Everything goes in as it arrives: scans, lists and exports. It is easy to add to and hard to find things in.
+- A **data warehouse** is a tidy filing room. Papers are checked, sorted and labelled, so reports are quick and agree with each other. Preparing them takes work.
+- A **lakehouse** aims for both in one building. The cheap storeroom gets an index, rules about who may change what, and a tidy section for reports.
+
+The table links each idea to a finance worry.
+
+| Idea | Main benefit | Main risk |
+|---|---|---|
+| Lake | Keeps everything cheaply | Nobody knows which file is right |
+| Warehouse | Trusted monthly figures | Slower to add new kinds of data |
+| Lakehouse | Fewer copies and one set of rules | Still needs owners and checks |
+
+Then give one example from their own work. "Today sales and finance each keep a copy, so their totals differ. With one checked copy, both read the same figure."
+
+Be honest about limits. A tool doesn't create order. People must agree what "revenue" means, who owns each list and who fixes errors.
+
+End with a question, such as which two reports disagree most often. Start there. The mistake is to explain the technology when the director asked about trust and money.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Three vendors have each given Vikram a clear answer: theirs. This section is slower, and it starts with the people who do the work.
@@ -1280,6 +1360,29 @@ erDiagram
 - **Fights about charges.** If you charge teams before they can see and change their costs, you start the chargeback wars described in the Enterprise Architecture track. Show them their costs first.
 
 > 🔗 **Deep dive:** why cost per unit ends budget arguments is explained in [Unit economics: the number that ends arguments](#ea-finops/h-unit-economics-the-number-that-ends-arguments). [Chapter 8](#de-quality-governance) builds the full data FinOps chargeback on this model.
+
+### Dashboards that refresh when nobody looks
+
+A dashboard with a timer runs its queries again and again, even at night and even if its last reader left the company. On platforms where you pay for running time, it also keeps the warehouse awake.
+
+Think of a shop that bakes fresh bread every fifteen minutes, all night, for a shelf in an empty street.
+
+Do the sum for one dashboard. For illustration, it has 20 tiles and refreshes every 15 minutes. That's 96 refreshes a day and 1,920 queries. Four people open it, once each morning.
+
+Work in this order:
+
+1. **List refreshes and views side by side.** The query history shows what ran. The BI tool's usage log shows who looked.
+2. **Name an owner** for each dashboard, and show them the cost for each view.
+3. **Set the refresh by the decision it serves.** A daily meeting needs one refresh before the meeting.
+4. **Refresh on demand or after new data arrives**, not by the clock. A refresh between two loads can't show anything new.
+5. **Archive what nobody opened** for, say, 60 days. Tell the owner first, and keep a way back.
+6. **Reuse results.** Several tiles can read one small prepared table, and a repeated query can often come from a result cache.
+
+The last check is the warehouse itself. If something small runs every few minutes, the automatic pause never comes.
+
+Some boards do need a short timer, such as a screen that people watch during a sale. Then limit it to those hours.
+
+**The mistake:** you buy a larger warehouse because "the platform is busy", and never ask who reads the answers.
 
 ## Production code and pipeline blueprints
 

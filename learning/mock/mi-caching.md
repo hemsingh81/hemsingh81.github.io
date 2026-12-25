@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Kavita
 role: Architect
-read: sd-caching, arch-data-workflow-patterns, sa-m11, sc-s2-c2
+read: sd-caching, arch-data-workflow-patterns, sa-m11, sc-s2-c2, why-redis, why-architecture
 summary: Where to put a cache, how it goes wrong, and how you keep the data correct enough.
 ---
 

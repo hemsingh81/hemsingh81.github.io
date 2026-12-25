@@ -1270,6 +1270,32 @@ For OmniRetail, say the finance tables may be one hour behind, and may be down f
 
 The mistake people make is to rely on geo-redundant storage (storage that copies itself to another region). Databricks warns against it for tables: use a supported table copy instead. The other mistake is never practising the switch, or the journey back.
 
+### Creating a file only if it does not exist
+
+Many upload services first ask "does this file exist?" and then write it. Between those two steps, another request can create the same file. The second write then replaces the first one.
+
+Think of two people who both see an empty chair and both sit down.
+
+This is a **race**: the result depends on who is faster. Checking again doesn't help, because a gap always remains. The check and the write must be one step, done by the storage.
+
+In Blob Storage, a write replaces an existing blob by default. Send the condition `If-None-Match: *` and the write succeeds only if no blob has that name. Otherwise it fails, and nothing changes. In .NET it looks like this.
+
+```csharp
+var options = new BlobUploadOptions
+{
+    Conditions = new BlobRequestConditions { IfNoneMatch = ETag.All }
+};
+await blob.UploadAsync(stream, options, ct);   // throws if the blob exists
+```
+
+Catch the error and decide what it means. A retry of your own upload can be treated as success if the content matches. A different file needs a new name or a message to the user.
+
+Also design the names so that two customers can't meet. Put a tenant ID from the sign-in, not from the request body, at the start of the path. Add a unique ID for each upload.
+
+Turn on versioning or soft delete as a safety net, so an overwritten file can return. These repair harm after it happens. The condition stops it.
+
+The mistake is to test with one user. Send two uploads with the same name at the same moment.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Not every table needs a stream, and not every old version must be kept. Both cost money while nobody looks.
@@ -1797,3 +1823,4 @@ An `availableNow` job run every hour: the same checkpoints and exactly-once reco
 - OpenLineage: [documentation](https://openlineage.io/docs/)
 - Tyler Akidau and others, *Streaming Systems* (O'Reilly, 2018), for general ideas on event time, watermarks and windows
 - Microsoft Learn (Azure Databricks): [Disaster recovery](https://learn.microsoft.com/azure/databricks/admin/disaster-recovery) and [Managed disaster recovery](https://learn.microsoft.com/azure/databricks/admin/managed-disaster-recovery)
+- Microsoft Learn: [Conditional headers for Blob service operations](https://learn.microsoft.com/rest/api/storageservices/specifying-conditional-headers-for-blob-service-operations)

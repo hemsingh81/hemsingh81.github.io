@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Amit
 role: Senior developer
-read: why-scenarios
+read: why-scenarios, db-execution-plans
 summary: A page that got slow without a change, customers who wait while others don't, 25 seconds that nobody measured, free dates, and a switch to a new table.
 ---
 

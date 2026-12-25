@@ -582,6 +582,23 @@ Calculate the break-even again. About 3.4 billion tokens a month is more than th
 
 </details>
 
+### Your own model or a rented one?
+
+You can rent a model and pay for each token. Or you can host a small model and pay for its machines all day. A test at full load makes the second look cheap. Real traffic is rarely full all day.
+
+Compare the cost for each useful answer, at your real load.
+
+- **Rented:** tokens × price for each token.
+- **Hosted:** machine hours, spare machines for failures, storage, monitoring and the people who run it.
+
+For illustration, a machine can write 1,000 tokens a second. Over a day of 86,400 seconds, that is 86.4 million tokens. Your traffic needs 13 million, so the machine is used 15% of the time. Each token then costs almost seven times more than in the full-load test.
+
+Then check quality. A small model may need longer prompts, more retries or a human check. Those costs belong in the sum. Test both on the same questions and count only good answers.
+
+Hosting can still win. It suits steady, high traffic, a narrow task that a small model does well, or data that must stay on your machines. A mix also works: your model handles the steady base, and the rented one takes the peaks.
+
+Ask who updates the hosted model and who is on call. If nobody owns it, it isn't cheap.
+
 ## Part 6: Every lever that cuts the bill
 
 [Chapter 6](#azure-production) listed the top ten. Here is the full set, with what each one saves and the trap to avoid.

@@ -671,6 +671,27 @@ It has also had an automatic control since a stated date. A well-handled excepti
 
 </details>
 
+### Audit logs: record what the assessor needs
+
+**In plain English:** an audit log is a record of who did what, and when. Recording everything sounds safest, but it costs speed and storage, and buries the useful lines.
+
+**The everyday example:** a shop camera watches the till and the doors. It doesn't film every shelf from every angle all day.
+
+On a database, each logged statement is extra work on the path that writes data. So start from the question, not from the settings:
+
+1. **List what must be proved.** For example: who read card data, who changed rights, who changed the structure, and failed sign-ins (these come from PostgreSQL's own log, not from pgAudit). Agree this list with the assessor.
+2. **Log by class.** In PostgreSQL, the pgAudit extension lets you choose classes such as `role` (rights), `ddl` (structure), `write` and `read`.
+3. **Narrow by object.** pgAudit can also audit only chosen tables, through a special audit role. Sensitive tables get detail, and busy harmless ones don't.
+4. **Include the powerful accounts.** Administrators may need wider logging than applications.
+5. **Protect the log.** Send it off the server, to a store that admins of the database can't edit.
+6. **Keep proof that logging was on.** Alert when the setting changes or when logs stop arriving. A gap you can't explain is a finding.
+
+Then measure. Run your normal load before and after, and compare response time and log volume.
+
+**When to log more:** during an incident, or for a short investigation. Set an end date.
+
+**The mistake people make:** they turn on every class to pass the review. The database slows down, someone switches logging off, and now there is no proof at all.
+
 ### EU rules on resilience: NIS2, DORA and the Cyber Resilience Act
 
 The four frameworks above are not the whole list. Newer EU laws ask how you survive an attack or outage, and how fast you report it. An architect has to know which ones apply, because they change the design.
@@ -1548,3 +1569,4 @@ If no NexaCorp server gets a card number, most of the platform leaves scope. The
 - Tanya Reilly, *The Staff Engineer's Path* (O'Reilly, 2022), on making the case for technical investment.
 - European Commission, [NIS2 Directive](https://digital-strategy.ec.europa.eu/en/policies/nis2-directive) and [Cyber Resilience Act reporting](https://digital-strategy.ec.europa.eu/en/policies/cra-reporting).
 - EUR-Lex, Regulation (EU) 2022/2554 (DORA).
+- [PostgreSQL Audit Extension (pgAudit)](https://github.com/pgaudit/pgaudit)

@@ -1043,6 +1043,54 @@ Buyer–seller chats around Drops attract many scams. Controls, cheapest first:
 
 > **Boundary check:** behaviour signals also catch honest sellers. For a few minutes, a good seller looks exactly like a scammer. Give verified sellers higher limits, instead of relaxing the rules for everyone.
 
+### Live comments: drop early and group close to viewers
+
+In a huge live stream, comments arrive faster than anyone can read them. If 40,000 arrive each second and a viewer can read about 10, sending all of them is waste. The numbers are for illustration.
+
+A radio host with a thousand calls doesn't play them all. She picks a few, so listeners can follow.
+
+So decide what to drop, on purpose, and do it early:
+
+1. Block spam and repeats when they arrive.
+2. For each stream, pick only as many comments as a screen can show.
+3. Always keep important ones: the creator's, moderators', and the viewer's own.
+4. Send them in small groups, for example once or twice a second, not one packet each.
+5. Show totals, such as reactions, as one number.
+
+Distance and queues matter too. With millions of viewers, don't let one region hold every connection. End connections near the viewers. Send each group once to each region, and let gateways there copy it to their own viewers.
+
+```mermaid
+flowchart LR
+  C["Comments"] --> P["Picker for the stream"]
+  P -->|"one copy per region"| R["Regional gateway"]
+  R --> V["Viewers nearby"]
+```
+
+Dropping is fine for live comments. It is not fine for private messages or payments. Store comments separately if moderators or replays need them all.
+
+The common mistake is a queue that grows until comments arrive a minute late. Old live comments should be thrown away.
+
+### Prove the whole path with one load test
+
+Fixing gateways, storage and push one by one doesn't prove that they work together. A chat message passes through all of them, and the slowest one sets the limit.
+
+A relay team doesn't practise only alone. The handover is where the baton falls.
+
+Test like this:
+
+1. Write the target from the expected event: connected users, messages per second, the busiest minute.
+2. Write what "good" means, such as time from send to screen, and no lost saved messages.
+3. Simulate real behaviour: connect, send, read, go offline, come back.
+4. Include one very busy group, not only even traffic.
+5. Raise the load step by step, hold the peak, then cause one failure, such as a lost gateway.
+6. Watch the reconnect wave and the time until queues are empty again.
+
+Run it early enough to fix what you find and test again. Watch every step, not only the total. Put one ID on each test message, so you can see where it waits or gets lost. At the end, compare the messages sent with the messages received. A fast test that loses some has failed.
+
+Use a test environment sized like the real one, or say clearly what differs. Warn the owners of shared services, such as push providers, and replace them with a stand-in that is just as slow.
+
+The common mistake is a load generator that only sends and never receives, so fan-out is never tested.
+
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
 "What breaks first?" asks Meera. She means the **bottleneck**, the part that limits the whole system.

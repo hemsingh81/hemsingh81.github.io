@@ -342,6 +342,43 @@ A cache is allowed to forget. So trouble starts when something lives **only** in
 
 **Copies aren't backups.** A replica repeats every write within moments. An AOF log records it. So a `FLUSHALL` (delete everything), run against the wrong cache, reaches them all. Only an exported copy, or the original data in a database, brings the values back. Prevent it too: give each service and script its own identity with only the commands it needs. Use separate identities for test and production. Then try it in test: empty the cache, and see what the application can rebuild.
 
+## Moving a cache: is it a copy or the only record?
+
+Before you plan a cache move, ask one question. If all the data vanished now, could you build it again?
+
+- **It is a copy.** The real data is in a database. You can start the new cache empty or fill it ahead of time. The risk is load on the database while the new cache is cold.
+- **It is the only record.** Sessions, counters or a search index that nothing else holds. Now you must move the data, and you must decide what you may lose.
+
+For the second case, a short write stop sets a hard limit. For illustration, you have 60 seconds. A large export and import won't fit in it. So do the slow work before the stop.
+
+1. Build the new cache and copy the old data while the app keeps running.
+2. Send new writes to both places, or replay the changes.
+3. Compare counts and sample keys. For a search index, also compare the results of real queries.
+4. In the short stop, apply the last changes and switch the address.
+5. Keep the old cache until you are sure.
+
+Check the features too. Index types, modules and commands can differ between products and versions. Test your own queries, not only the data copy. Watch whether the new index has finished building before you send traffic to it.
+
+Going back needs a plan as well. Writes made after the switch exist only in the new place.
+
+## A fed copy can fall behind: show its age
+
+Some caches are filled by a stream of changes from another system, for example balances copied out of an old core system. It saves load on that system. But the copy is only as fresh as the last change it applied.
+
+If changes arrive faster than the copy can apply them, the delay grows. For illustration, 1,200 changes a second arrive and 1,000 are applied. After one minute, 12,000 changes are waiting, and it gets worse each minute. Averages can hide this until a month end or a sale.
+
+So treat age as a first-class value.
+
+- Store with each value the time of the change in the source system.
+- Measure the delay from the source to the copy, and alert when it passes your limit.
+- Show "as of 10:42" on the screen when the user should know.
+- For a risky decision, such as paying out money, read the source or refuse.
+- Say what happens when the feed stops. A silent old value looks just like a fresh one.
+
+Don't use a time-to-live alone for this. It says how long the value stays, not how old the source change is.
+
+Ask also whether the copy saves what you hope. Count which calls it can really serve. Calls that need the exact current value still go to the source system.
+
 ## Why this one, and not that one
 
 Redis has five rivals, and the cheapest one is often right.

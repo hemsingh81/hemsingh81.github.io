@@ -201,6 +201,27 @@ This happens in real hospitals. In 2023, the US health department announced a se
 
 The system knew each of these logins. **A log that nobody reads protects nobody.**
 
+### When patient data lands in the wrong place
+
+Real patient data may end up on a laptop, in an email or in a test system, often with a good aim. Act fast, but don't destroy the facts that you need.
+
+If you find a client's file on a train seat, you don't burn it. You secure it, note what happened and tell the person in charge.
+
+Do these things on the same day:
+
+1. **Stop the spread.** No new copies, no forwarding. Cut syncing to cloud folders, as the security team directs.
+2. **Tell the privacy officer and security at once.** They lead. The legal clocks may already run.
+3. **Don't delete on your own.** A deletion can remove proof of who saw what. They decide when and how.
+4. **List the facts:** which data, how many patients, since when, on which devices, encrypted or not, who had access.
+5. **Find the copies:** backups, downloads, tickets, chat.
+
+Then fix the cause. Why did the developer need real data? Perhaps test data didn't show the defect. Give people a safe way: made-up data, a masked set, or a controlled place where the data stays and access is logged and ends.
+
+Thank the person who reported it. If reporting brings blame, the next case stays hidden.
+
+The mistake people make is to say "it's deleted now, so nothing happened". You may not be able to show that, and the duty to assess it remains.
+
+
 ## Patient portals and family access
 
 A **patient portal** is a website or app where patients see their own results, notes and appointments. Very soon somebody else wants to get in: a parent, a grown-up son, a carer. This is called **proxy access** (one person acting for another). It is where many privacy mistakes start.

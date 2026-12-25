@@ -1063,6 +1063,76 @@ gantt
     UK region game day       :g1, 2027-06-22, 2d
 ```
 
+### Choosing a region: filter first, then rank
+
+A region is a place where Azure runs its datacentres. Changing it later is a migration, so choose with care. Don't start with the region that's closest or cheapest. Start with what you're not allowed to do, or can't do.
+
+It's like choosing a school for a child. First you cross out the schools that can't take them, and only then you compare the journeys.
+
+Work in this order:
+
+1. **Law and contracts.** Where may the data be stored, processed and backed up? Ask the legal team, and get it in writing.
+2. **What you need to run.** Check each service, size and feature in that region, including availability zones and any AI models.
+3. **Room to grow.** Check your quota, and ask early if the sizes you want are short.
+4. **Rank what's left.** Compare delay to users, distance to your recovery region, price and carbon impact.
+
+This table shows the idea for an invented new AetherCorp product, with results for illustration.
+
+| Candidate | Passes the filters? | Delay to users | Result |
+|---|---|---|---|
+| Region A | Yes | Low | Chosen |
+| Region B | No, one needed service is missing | Very low | Removed |
+| Region C | Yes | Medium | Second region |
+
+Write the choice down in a short decision record (an ADR): the filters, the ranking and what would make you look again.
+
+The common mistake is to rank first. A team falls in love with a near region, builds there, and then finds a missing service.
+
+### Plan for one zone that is full or gone
+
+An availability zone is a separate group of datacentres inside a region. Spreading servers over three zones protects you only if the other two can carry on alone.
+
+Two things can happen. A zone can be **gone** for a while, through a fault or maintenance. Or it can be **full**: it has no more of the VM size you ask for.
+
+A shop with three tills can lose one, if two can serve the queue. It can't, if only the third till knows today's prices.
+
+**A full zone.** A scale set (a group of identical VMs) can use strict zone balancing. Then it blocks any scaling that would leave the zones uneven, so one empty zone can stop your scale-out. The default, best effort, allows a temporary imbalance and carries on in the other zones. Choose strict only when even numbers matter more than growth. Allowing several VM sizes also helps.
+
+**A missing zone.** Look for data that lives only in a server's memory. If each server holds its own cache, losing a zone throws away a third of it together. The survivors then ask the database for everything at once. Keep shared data in a zone-redundant store, such as a cache service. Or warm a new server before it takes traffic, with a readiness check that waits.
+
+For illustration, you need nine servers at peak. With three zones, run enough that six can carry the load, or test that scaling adds them fast enough.
+
+Then prove it. Take one zone away in a test, during real load. Watch errors, delay and database load. Alert on allocation failures too.
+
+The mistake is to count instances and forget what each one remembers.
+
+### Distance adds up when one page makes many calls
+
+Every call between two servers takes a round trip: there and back. One trip is small. Many trips, one after another, are not.
+
+Imagine asking a colleague 40 short questions. At the next desk it takes minutes, but by post to another country it takes months.
+
+The sum is simple: calls in a row, multiplied by the time of one round trip. These numbers are for illustration.
+
+| Where the database is | One round trip | 40 calls in a row |
+|---|---|---|
+| Same zone | 0.5 ms | 20 ms |
+| Another zone | 2 ms | 80 ms |
+| Another continent | 150 ms | 6 seconds |
+
+So moving only the web servers closer to users can make pages slower. The user's one long trip becomes many long trips to the data. The same happens after a failover if one part stays behind in the other region. Everything still works, only slowly, and so nobody gets an alert.
+
+What to do:
+
+1. Count the calls for one page, with a distributed trace (a timeline of each step).
+2. Keep code close to the data it talks to most. Move both, or neither.
+3. If users are far away, cache content near them, or add a read copy. Writes may still travel.
+4. Make fewer calls: fetch in one query, or run independent calls in parallel.
+5. Alert on the delay of each dependency, not only on errors. After a failback, check that every part is home.
+
+No money removes the time that a signal needs to cross the world. You can only cross it less often.
+
+
 ## Boundaries and the Well-Architected lens
 
 More resilience is always possible, and somebody always pays for it. So how much is enough?
@@ -1624,3 +1694,4 @@ One drill is only one sample, run in daytime with a healthy primary. Keep a targ
 - Service Level Agreements for Online Services. https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services
 - Bicep documentation. https://learn.microsoft.com/azure/azure-resource-manager/bicep/
 - Terraform AzureRM provider. https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs
+- Zone balancing in scale sets: https://learn.microsoft.com/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-zone-balancing

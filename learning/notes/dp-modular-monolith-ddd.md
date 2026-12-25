@@ -1138,6 +1138,34 @@ Rohan wrote the Credit backfill and its checks. Later he said it was "the ticket
 - **Microsoft Entra External ID** owns the sign-in model of the Identity context for buyer staff. NexusCommerce accepts its tokens as they are. It maps the claims it needs (`buyer_id`, roles) in one place.
 - **Azure API Center** can list each context's APIs (and their versions), so teams find contracts instead of reading each other's code. Check the current docs for event message shape support. NexusCommerce keeps AsyncAPI documents for its integration events in the same repository as the contracts.
 
+### One owner for each fact, copies for reading
+
+"Data must live in one place" is only half true. Each **fact** needs one **owner**, the only part that may change it. Others may keep a **copy to read**.
+
+Think of your birth date. One office keeps the official record. Your bank has a copy, and it doesn't ring the office each time you log in.
+
+First check that it really is one fact. Two fields that look alike can mean different things.
+
+| Looks the same | Really is |
+|---|---|
+| Delivery address | Where goods should go now |
+| Invoice address | Who was billed, and where |
+
+An **issued invoice must keep the old address**. It records what was true that day. Updating it would rewrite history.
+
+When a copy does need to follow the owner, the owner publishes an event, and the others update their copy. The copy can be a little late.
+
+For each shared piece of data, ask:
+
+1. Who may change it, and by which rules?
+2. Who only reads it?
+3. How old may the copy be?
+4. Is this a current value, or a record of the past?
+
+Calling the owner every time also works, but then you can't work while it's down. Use a call when the answer must be fresh, such as a credit limit at the moment of an order.
+
+**The mistake** is to let two modules edit the same fact. Then nobody can say which value is right.
+
 ## Pattern: Aggregates
 
 An **aggregate** is a group of objects that change together and follow the same rules. It answers one question: what must be saved in one transaction?

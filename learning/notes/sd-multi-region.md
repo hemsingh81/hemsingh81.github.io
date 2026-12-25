@@ -677,6 +677,28 @@ A DR plan that has not been practised is only a **hope written down**. Practise 
 
 > **Try this yourself:** write down, without looking, the exact commands to fail over your most important database to another region. Who has permission to run them? Where is the runbook? When was it last used? If any answer is "I am not sure", that is your work for the next sprint.
 
+### Questions to ask before you add a region
+
+A request like "we need it in a second country, and both sides active" already names a design. Don't draw it yet. First find the problem behind it, because different problems need very different work.
+
+Think of someone who asks for a second kitchen. They may want hot food for a far-off table, or a backup if the cooker fails.
+
+This table shows three common reasons and the smallest first step for each.
+
+| The real problem | Ask | Smallest first step |
+|---|---|---|
+| Pages feel slow there | Which screens, and how slow, measured how? | Cache and edge delivery, then read copies nearby |
+| Fear of an outage | What does one hour without the system cost? How much data may be lost? | A tested standby that matches those targets |
+| A law or a contract | Which data, and what exactly must stay where? | Keep that data in the country, and ask legal to confirm |
+
+Then ask about writes. Which records must really be changed in both regions? If two places change the same record, someone must decide who wins. Rules such as "never sell more than we have" get much harder.
+
+Ask about the price too. You pay for more running resources and data transfer. Every release, schema change and incident now involves two places. Ask who will be on call, and who will practise the switch.
+
+For illustration, PulseStream hears that viewers in a new market complain about slow video. A check shows that most waiting is for files that an edge cache can serve. That step costs far less than two active regions.
+
+Offer the steps as a ladder, and say what would move you up a rung. The mistake is to argue for or against "active-active" before anyone has said what must get better.
+
 ## Trade-offs and alternatives
 
 Faster recovery costs more money and adds complexity. So choose for each feature, not once for the whole company.

@@ -1002,6 +1002,78 @@ Some details are important:
 - **Experiments in a shared cluster.** A fault on a server in a shared node pool affects every team's pods on it, not only the target service. Use separate node pools for experiments, or limit faults to pods and network.
 - **Budget checks with old data.** The error budget check reads data that is some minutes old. If an experiment already ran that day, check again; do not trust the morning's number.
 
+### Actions that really close the gap
+
+A ticket marked "done" shows that a task was finished. It doesn't show that the weakness is gone.
+
+**An everyday example:** you write "check the smoke alarm" on a calendar. Ticking the date doesn't prove that the alarm sounds.
+
+When an incident or a game day gives you a finding, write the action so it can be tested:
+
+| Weak action | Stronger action |
+|---|---|
+| Check certificates monthly | Renew automatically, and an outside check alerts on days left |
+| Be careful with failover | Change the setting, then rerun the failover test |
+
+Each finding needs four things:
+
+1. **A number**: how often it could happen and what it would cost, even roughly.
+2. **One owner** with time to do it.
+3. **A date**.
+4. **A retest** that proves the fix. Close the ticket only after it passes.
+
+The number matters because fixes compete with features. "Improve retries" loses. "A lost queue could stop payouts for three hours, about 60,000 pounds (illustrative)" can be compared.
+
+When the same failure returns, read the old review first. Ask what it believed and why the action didn't work. Was this item on the list at all? Did a person have to remember? Did anyone test the action? Then look for siblings: if a certificate expired, check keys, domains and licences too.
+
+Agree a share of each sprint for this work, and show open findings to the leader who owns the risk. Accepting one is allowed, but in writing.
+
+**The mistake people make:** ten actions from every review. Few, strong and tested beats many and forgotten.
+
+### One cause hiding behind many incidents
+
+Each review looks at one incident, so each gets a local fix. When many reviews are read together, a shared cause can appear.
+
+**An everyday example:** one flat tyre is bad luck. Twenty flat tyres in one car park means you sweep the car park, not buy twenty stronger tyres.
+
+Study a set of reviews like this:
+
+1. Choose a period and read what happened, not only the "root cause" box.
+2. Tag each incident with a few labels: trigger, what let it spread, how it was found and what ended it.
+3. Check the labels with a second reader, so they mean the same thing.
+4. Count, and weigh by harm (minutes and customers).
+5. Look for a condition that repeats across different teams.
+
+For illustration, 180 reviews show 180 different triggers. But in 55 of them, a call had no timeout or retried without limit. Teams fixed their own call each time.
+
+The better fix is to change the **shared default**. Give one client library or platform setting a safe timeout, limited retries and a circuit breaker (it stops calls to a failing service). New services get it without doing anything. Teams can override it, with a reason.
+
+Then measure. Count the incidents with that label in the next quarter, and check how many services use the new default.
+
+**The mistake people make:** answering a shared cause with a new checklist. Each team must then remember it, and some won't. A default works when people forget.
+
+### A test must keep the real limits
+
+Testing each service alone, with fakes for its neighbours, finds faults inside one service. It can't find a fight over something they share.
+
+**An everyday example:** each cook practises alone in an empty kitchen. On Saturday, they all need the one oven.
+
+A fake answers at once and never runs out of connections. So thirty green tests can hide one database, gateway or bank link that all thirty use. Also run the **whole path**: the real journey, the real shared parts and the expected peak mix, in a safe environment with test data.
+
+Start below the peak and rise in steps. Watch the shared limits. Agree stop rules before you begin.
+
+Sometimes you can't load a supplier's system. Then simulate it:
+
+1. Copy its real behaviour from your logs: response times, slow cases and errors.
+2. Make the simulator enforce the supplier's **rate limit** (calls allowed per second).
+3. Test what you do when it's slow, refusing or down.
+
+A simulator can't raise the real limit. Design for it with a queue, a cache of recent answers or a plan to prepare results early. Put the limit, the expected peak and the warning time for a big change in the contract, and ask the contract team to word it.
+
+For illustration, a supplier allows 50 calls a second and your peak needs 200. No test of your code fixes that. The gap must be solved in the design or the agreement.
+
+**The mistake people make:** a simulator that always answers in 20 ms. It tests your hopes, not the supplier.
+
 ## Boundaries, trade-offs and anti-patterns
 
 A long review for every small alert makes people tired. An experiment on a weak system makes an outage. So first ask whether today is the right day.

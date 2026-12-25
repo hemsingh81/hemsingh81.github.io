@@ -279,6 +279,48 @@ Each spool had earned 40 hours. So 5 × 40 = 200 earned hours go back to zero un
 
 </details>
 
+## One shared picture from several companies
+
+On a large project, the owner, the main contractor and other contractors keep their own tools. They also have different interests, set by their contracts. You rarely get one tool, so aim for one agreed picture.
+
+Three delivery firms bring parcels to one building. You don't buy their vans. You agree one address list and one way to report "delivered".
+
+Start small:
+
+1. Ask what decision the picture must support, for example "can this part start?"
+2. List the fewest fields for it: tag, system, status, open items, date.
+3. Agree common names: one tag list and one meaning for each status. Keep a mapping table from each tool.
+4. Agree how data arrives: a file or an API, how often, and what happens when it fails.
+5. Show the source and age of every value.
+
+When a company won't share, read the contract with your contract manager. Ask what it fears: extra work, blame or numbers out of context. A small list once a week is easier to accept than full access. Give something back, such as a report of errors in their data.
+
+When two sides use the same system, keep shared facts apart from private notes. A test result is a fact for both. A company's own forecast or cost comment can stay private. Write down who owns each field and who may change it.
+
+The mistake people make is to merge everything quietly. One wrong or surprising number, and each side returns to its own spreadsheet.
+
+## Changing tools in the middle of a project
+
+Someone may want to replace a working system while the project runs. The new tool may be better, and the move may still be a bad idea now.
+
+You can buy a better oven, but not while the wedding dinner is inside the old one.
+
+First ask what hurts. Is it the tool, the data, the process or the training? A new tool with the same bad tag list gives the same bad answers.
+
+Then compare both paths honestly:
+
+| Question | Why it matters |
+|---|---|
+| How much open work and signed proof is inside? | It must move and stay provable |
+| Who is under pressure in the next months? | They must learn the new tool then |
+| Can you repair the pain around the old tool? | A report or data clean-up may be enough |
+| What if you stay? | Data loss or the end of support can force a move |
+
+If you must change, move in parts. Start with work that hasn't begun, and leave nearly finished parts in the old tool. Name one home for each system at any time. Check counts and signatures after each move, and keep a way to read the old records.
+
+The mistake people make is to count licence and import cost only. The large cost is the lost attention of the team while the work can't wait.
+
+
 ## The data behind it
 
 This is the core of the model for Train 2. Look for the box RECEIPT. On Tuesday, nobody could say who had really received the drawings.

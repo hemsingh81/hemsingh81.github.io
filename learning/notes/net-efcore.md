@@ -663,6 +663,30 @@ Logs are the other leak. EF does not log parameter values unless you call `Enabl
 - **`FromSql` can only add to a plain `SELECT`.** Over a stored procedure call, EF cannot add `Where` or `OrderBy` on the server. Call `AsAsyncEnumerable()` and do the rest in .NET, or write the filter into the procedure.
 - **Column names must match.** `FromSql` into an entity type needs every mapped column in the result, with the same names. A missing column throws an error when the code runs, not when it compiles.
 
+### What a log line copies, and for how long
+
+A database row has one home, with access rules. A **log line** is a copy. It goes to a log store, often to dashboards, exports and backups, and many more people can read it.
+
+Think of a doctor's note that's photocopied into every department's folder. Locking the first cabinet no longer protects it.
+
+So a debugging switch such as `EnableSensitiveDataLogging` does more than "show a bit more". It writes real parameter values into every SQL log line while it's on.
+
+A safe way to get the detail you need:
+
+1. First use the query shape, the timing and an internal ID. This often answers the question.
+2. If you need real values, reproduce the fault with test data outside production.
+3. If it truly must be production, turn it on for one service, for a short time, with an end time that someone owns.
+4. Check the log afterwards, and delete what shouldn't be there.
+
+**Stop it from being left on.** Allow the option only in the development environment, and add a test that fails if it's on elsewhere.
+
+```csharp
+if (env.IsDevelopment())
+    options.EnableSensitiveDataLogging();
+```
+
+**If values have already leaked,** turning the switch off isn't enough. Find every place the logs went, limit who can read them, remove the data where you can, and tell the privacy team. Ask them what the law requires. Don't decide that yourself.
+
 ### Optimistic concurrency with rowversion
 
 **In plain English:** optimistic concurrency lets two writers work without locks. If the row changed, the second writer fails. It does not quietly overwrite.

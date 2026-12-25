@@ -694,6 +694,49 @@ Three C# basics cause many upgrade surprises and many interview questions.
 
 **Nullable reference types.** With nullable enabled, `string` means "should not be null" and `string?` means "may be null". The compiler warns you when you might break that. Nothing checks it while the app runs. JSON, a database or an old library can still give you a null. So check data where it enters, with validation or `required` members. In an old code base, switch it on one project or file at a time. When a project is clean, make nullable warnings errors in the build. Don't silence them with `!` unless you can say why.
 
+### Explaining an upgrade to the person who pays
+
+"It's old" isn't a business reason. A leader pays for a result: lower cost, less risk, or faster change.
+
+Think of an old van that still passes its checks. You don't replace it because of its age. You replace it when it stops you doing the work you want.
+
+First say what is true. **.NET Framework 4.8** is still supported as part of Windows, so there's no emergency. Then show what staying costs.
+
+| Question to ask | What it may show |
+|---|---|
+| Which goals are blocked? | A feature needs a library that only supports modern .NET |
+| What does hosting cost? | Framework needs Windows. Modern .NET also runs on Linux and in small containers |
+| How hard is hiring and training? | New developers learn modern .NET |
+| How slow is a release? | Old build and deploy steps slow every change |
+
+Then offer a small first step, not a rewrite. Choose one part that changes often or costs a lot. Measure before and after: release time, server cost, response time. Decide about the next part from those numbers. Some parts can stay where they are.
+
+**What to avoid:** don't frighten people with false deadlines, and don't promise a saving you haven't measured. Modern .NET also has a cost: each release has an end of support date, so you must keep upgrading.
+
+### Services that nobody has changed for a year
+
+No changes for a year doesn't mean a service is bad. It may be **finished work** that does its job well. It may also be forgotten. Find out which.
+
+Think of a door in a building that nobody opens. Before you brick it up, check whether it's the fire exit.
+
+Ask these questions for each quiet service, in this order.
+
+1. **Who owns it?** Give each one a named person or team. Without a name, nobody fixes it at night.
+2. **Is it safe?** Check the runtime version and the packages. Quiet code still needs security updates.
+3. **Who calls it?** Look at traffic, queues and scheduled jobs. Look back far enough to see yearly work, such as a tax or year-end run.
+4. **Can we still build and deploy it?** Try it now, not during an incident.
+
+Then choose one result.
+
+| What you found | What you do |
+|---|---|
+| Used and healthy | Keep it, with an owner and regular updates |
+| Used, but nobody understands it | Read the code and logs, and write a short page about it |
+| No callers seen | Switch it off for a while, and keep a quick way back |
+| Still unused after that time | Back up its data, record the decision and remove it |
+
+**The mistake** is to delete on one month of silent logs. The other mistake is to keep everything "just in case". Each service you keep costs patching, hosting and attention.
+
 ## Boundaries, trade-offs and anti-patterns
 
 An upgrade can change how working code behaves. This section covers the breaking changes, the timing, and the limits.

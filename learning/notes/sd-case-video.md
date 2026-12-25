@@ -1395,6 +1395,39 @@ Each viewer's delay is different, because of rendition, buffer and network: from
 
 First protect the urgent traffic with priority rules (quality of service) on the branch router. Then stop the repeats: a cache at the office fetches each video segment once and serves everyone, or a peer-to-peer player lets devices share segments. For a planned event, lower the top quality too, but don't rely on that alone. Test with a rehearsal, and watch link use and dropped packets per office.
 
+### Split a very large fan-out into batches
+
+**Fan-out** means starting many tasks at once. **Fan-in** means collecting all their results. Starting them is cheap. Collecting can hurt, because one orchestration keeps a history of every task it started and every result it got. It reads that history again each time it wakes up.
+
+One teacher can send 2,000 pupils to count trees. She can't easily take 2,000 reports herself. Class leaders can collect them and bring her 20 totals.
+
+Do the same with Durable Functions:
+
+1. Split the work into batches, for example 500 items each (for illustration).
+2. A parent orchestration starts one **sub-orchestration** (a child workflow) per batch.
+3. Each child runs its items, stores large results in Blob Storage or a database, and returns a short summary.
+4. The parent adds up only the summaries.
+
+Each history stays small. A failed batch can be run again alone. Make every task **idempotent** (safe to repeat), and limit how many run at once, so the database isn't flooded. For very large or simple jobs, a queue with workers may fit better than an orchestration.
+
+### Separate lanes for long, short and urgent work
+
+If all jobs share one queue and one group of workers, a two-hour video job can block a two-second photo job. An urgent takedown (removing harmful content) can wait behind thousands of ordinary updates. Urgent work is only as fast as the queue it stands in.
+
+A supermarket has a small-basket till for this reason.
+
+Give each kind of work its own queue and its own workers, with its own scaling rule:
+
+| Lane | Example | What you watch |
+|---|---|---|
+| Urgent | Remove a video | Age of the oldest message |
+| Short | Make a thumbnail | Waiting time |
+| Long | Transcode a film | Finish time and cost |
+
+Keep a little spare capacity for the urgent lane, also further down, such as in the database. For a removal, don't stop at "message sent". List every place that shows the item: feeds, search, caches, recommendations. Each one confirms, and an alarm fires if one is silent after the agreed time.
+
+The mistake is adding a priority flag to one queue that still delivers in arrival order.
+
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
 A bottleneck is the part that limits the whole system.
@@ -1667,6 +1700,7 @@ Change the status to `blocked` with an ETag check. Stop returning the manifest. 
 - Microsoft Learn: Lifecycle management policies and last access time tracking.
 - Microsoft Learn: Azure Front Door caching and rules engine.
 - Microsoft Learn: Azure Container Apps jobs and KEDA scale rules.
+- Microsoft Learn: Sub-orchestrations in Durable Task.
 - Microsoft Learn: Azure Batch spot VMs.
 - Microsoft Learn: Durable Functions fan-out/fan-in.
 - Microsoft Learn: Azure AI Content Safety.

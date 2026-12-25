@@ -1048,6 +1048,33 @@ flowchart LR
 
 > **Boundary check:** tests only prove propagation on the paths they run. The synthetic payout covers the normal path. So a dead-letter, a replay or a rare message type can still break without anyone seeing. The orphan rate covers every path, but only for the consumers listed in the query. Use an always-on sampler in unit tests, or they fail at random.
 
+### Work that nobody waits for leaves no trace
+
+**Fire-and-forget** means you start a task and move on without waiting. The request finishes and looks successful. If the task fails later, no one is told.
+
+**An everyday example:** you drop a note on a desk and leave. You don't know if it was read or fell behind the desk.
+
+Two things go wrong:
+
+1. **Errors disappear.** In .NET, a failure is stored in the task. If nothing awaits it, the request shows no error and often no useful log.
+2. **Work is lost on shutdown.** A deploy or scale in stops the process. Unfinished tasks in memory are gone.
+
+Choose by how much the work matters:
+
+| The work | Do this |
+|---|---|
+| Must happen, such as a legal record | Await it, or save it with the business change in an outbox and send it later |
+| Can be late, but not lost | Put it on a durable queue |
+| Nice to have | A background service with error logging, a failure counter and a clean stop |
+
+An **outbox** is a table where you save the message in the same database transaction as the change. A relay sends it afterwards, and retries until it succeeds.
+
+For illustration, PulsePay writes an audit record with `_ = SaveAuditAsync(payment);`. A short database problem loses 40 records, while every payment reports success. Nobody sees it until an auditor counts both.
+
+So also compare counts: payments against audit records, each day. A gap is your alarm.
+
+**The mistake people make:** wrapping the call in `Task.Run` to "make it safe". It still isn't awaited, and it's still only in memory.
+
 ## Boundaries, trade-offs and anti-patterns
 
 A context column costs a few bytes. A trace of everything costs real money. So decide first where a trail is worth it.

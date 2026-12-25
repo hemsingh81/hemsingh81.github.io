@@ -799,6 +799,30 @@ This table compares the two ways, for illustration.
 
 To see that it works, test with a group as large as your biggest. The time for one call should stay the same as the group grows. Then remove one test person at the source, and check that the access is gone.
 
+## What the story left out: a rumour that files are leaving
+
+The story is about access that stayed open too long. Sometimes the worry is about somebody who still works with you. A colleague says, "I heard that somebody sends our drawings to a private address." You have a rumour, and no fact.
+
+Think of a kitchen where spoons go missing. You could search every bag at the door. Or you could first look whether the drawer has a hole.
+
+Hard guards look like a quick answer: block every USB port, record every screen. Look at the price first.
+
+- People still have to send large files to customers. If the good way is closed, they use private mail, and then you see less than before.
+- You treat everybody as a suspect. Honest people stop telling you things.
+- Watching staff has strict legal limits in many countries. Ask the legal team and HR before you even plan it.
+
+This order works better:
+
+1. **Bring in HR and the legal team** before anybody asks or checks one person. A rumour can hurt somebody who did nothing.
+2. **Ask what the work needs.** Often a person copies files because the official way fails with large ones.
+3. **Give one good way** to send large files, with a log and an end date for each link.
+4. **Tidy up who can open what.** Most people need a few projects, not all of them.
+5. **Then close the bad ways**, for example with rules that warn or stop when marked files go outside.
+
+If you find a real sign, don't play detective. Keep the evidence, and let security, HR and the legal team lead.
+
+The mistake people make is to buy the strongest lock against a rumour. A guard that stops honest work pushes that work into the dark.
+
 ## In plain English
 
 Think of a large house where the grandfather has a chair by the window.

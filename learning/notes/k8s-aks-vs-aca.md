@@ -539,6 +539,57 @@ No, it is by design. The replicas were replaced one at a time. Each new one pass
 
 </details>
 
+### Finding why the cluster bill suddenly jumped
+
+A total on an invoice tells you that something grew, not what grew. Don't guess a cause and don't cut anything yet. Split the cost first.
+
+**An everyday example:** your electricity bill doubles. You don't sell the fridge; you check which meter moved and which room used it.
+
+Split the change in this order:
+
+1. **By meter** (the type of charge): virtual machines, disks, public IP addresses, log ingestion (the price of storing new logs) and network transfer.
+2. **By owner**: cluster, node pool, namespace and team. The AKS **cost analysis add-on** shows costs by namespace, including idle capacity. It needs the Standard or Premium tier, and some subscription types aren't supported, so check the current docs.
+3. **By date**: find the day the line bent, then list what changed that day.
+
+This table shows where to look for each pattern.
+
+| What grew | Likely cause to check |
+|---|---|
+| More nodes, low use | Resource requests set far too high |
+| Node count stuck high | An autoscaler at its maximum, or something that blocks scale down |
+| Log charges | A debug level left on, or a noisy new service |
+| Disks and IPs | Resources left behind after tests were deleted |
+| Large or GPU nodes | A special pool that never scales down |
+| Network transfer | Chatty services placed in different zones |
+
+For illustration, CloudCart's bill rises by 20,000 pounds. The split shows 14,000 pounds is virtual machines in one pool. One release there raised memory requests fourfold, although real use didn't change. Now the fix is small and clear.
+
+After the fix, give each namespace an owner who sees its cost each month, and alert on a sudden rise. **The mistake people make:** cutting node sizes across the whole cluster. That saves a little and can break the services that were never the problem.
+
+### Designing a whole platform starts with its limits
+
+A design question for a whole container platform is wide on purpose. If you draw boxes first, you guess the things that decide the shape.
+
+**An everyday example:** an architect asks how many people will live in a house before drawing rooms. The answer changes the walls.
+
+Ask about these limits first:
+
+| Ask about | What it decides |
+|---|---|
+| Where data may be stored | Which regions, and what may be copied between them |
+| Recovery time and data loss allowed, for each business function | One region or two, and active or standby |
+| Team skills and on-call size | How much Kubernetes you can safely run |
+| Budget | How much spare capacity you keep |
+| Growth and new workload types | Node pools, isolation and quotas |
+
+Then design in layers, and give a reason for each choice. Start with regions and data. Then choose where each workload runs: AKS where teams need the Kubernetes API, Container Apps where a simple service is enough. Then add how changes reach clusters (Git), who may do what, and how you see problems and costs.
+
+Say what you would **not** build in year one. For illustration, CloudCart may need checkout in a second region on day one of an EU launch, but not every internal tool.
+
+End with the risks and the first steps. A design without an order of work is only a picture.
+
+**The mistake people make:** one answer for every service. A basket page and a payment record can need very different recovery targets, so they can have different designs and costs.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Two platforms can be a sensible plan or a very expensive one. It depends on what the two share.
@@ -1712,3 +1763,4 @@ Two scaling models, two probe setups and two rollout systems would fight over on
 - Kubernetes documentation: https://kubernetes.io/docs/
 - Azure pricing calculator: https://azure.microsoft.com/pricing/calculator/
 - AKS engineering blog: https://blog.aks.azure.com/
+- AKS cost analysis. https://learn.microsoft.com/azure/aks/cost-analysis

@@ -452,6 +452,29 @@ Sticky routing hides the problem. One owner removes the cause.
 
 > 🔗 **Deep dive:** [Design Patterns: Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig) explains how it works and its limits. [Anti-Corruption Layer](#dp-strangler-acl/h-pattern-anti-corruption-layer) explains translating between old and new models. [Services: canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting) goes deeper on safe rollouts.
 
+### Two systems after a merger: keep one or build
+
+After two companies join, you often have two of every system. There are three broad choices.
+
+| Choice | Good when | The danger |
+|---|---|---|
+| Keep one and move the others into it | One system can do the job of both | The losing side feels unheard |
+| Build a new one | Neither can grow to meet the need | Three systems run for years |
+| Keep both, with a link | The businesses stay separate | Two prices, two truths, double cost |
+
+Think of two households that move into one home. Keeping the better fridge takes a weekend. Designing a new kitchen means living with two old ones until it's ready.
+
+Ask these questions first:
+
+- **What value does the merger need, and by when?** One price list? One customer view?
+- **Can either system carry the combined load and the extra countries?** Test it, don't guess.
+- **Where is the data different?** IDs, products and rules are often the hardest part.
+- **What can stay apart?** Not everything must be merged.
+
+If you keep one, move in slices, for example one region at a time. Put a small **bridge** (translation code) between old and new, and give it an **end date**. Without one, the bridge becomes a third system.
+
+**The mistake** is to promise "the best of both". That usually means copying every feature from both sides. For an example (for illustration): if MelaPass bought another ticket seller, it would keep one checkout, move one city first, and compare sales and refunds before moving the next.
+
 ## Queue-based load levelling
 
 Sometimes much more work arrives than a part of your system can do. A **queue** (a waiting line) lets the work wait and be done at a steady speed.

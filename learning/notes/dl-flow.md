@@ -217,6 +217,34 @@ Fifteen minutes are enough.
 
 Kanban or Scrum? You may mix them. [Which method fits?](#dl-method) helps you to choose.
 
+## Sort a big pile before you work through it
+
+You may take over hundreds of open items: tickets, mismatched records or old requests. Starting with the oldest one feels fair. It's usually the slowest way.
+
+Think of a room full of washing. You don't wash one sock at a time. You make heaps first.
+
+1. **Stop the inflow.** Find why new items arrive, and repair the biggest cause.
+2. **Group by cause.** Read a sample, and give each item a short label.
+3. **Look at size and risk.** Count the items, and also what each one is worth or can damage.
+4. **Choose the order.** Large or risky items come first. One repair that closes a whole group comes early.
+5. **Say what won't be done** by the deadline, early and with numbers.
+
+With money, look at both directions separately. Too much of 500 and too little of 500 give a total of zero, but they're two problems.
+
+Never delete an item to make the list shorter. Closing one without a fix needs approval from the person who owns the risk, with a written reason.
+
+This table shows ticket groups, with numbers for illustration.
+
+| Cause | Items | Action |
+|---|---|---|
+| Requests for a new test database | 160 | Build self-service with safe limits |
+| Access requests | 90 | One standard role for each job |
+| Everything else | 50 | Handle one by one |
+
+**Self-service** means that the user does it alone, with the rules built in. This also answers "Can we hire more people?" First find out which work needn't exist. Then count the items that no longer arrive.
+
+The common mistake is to celebrate items closed while the same cause creates new ones.
+
 ## A worked example
 
 Six weeks later Mohan prepares the next call with John. All figures come from the board.

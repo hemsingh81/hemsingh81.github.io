@@ -252,6 +252,48 @@ It's the instance, not the code of one page. Take it out of the traffic or resta
 
 </details>
 
+## A gap in the latency picture is a clue
+
+Look at the spread of response times, not only the average. Draw how many requests took each time. A busy, overloaded system usually gives many different slow times, because each request waits a different amount.
+
+Sometimes you see another shape: a fast group, then nothing, then a tight group at one value. A tight group far away often means that something waits for a fixed time. A person chose that number. It is a time limit, a delay or a timer.
+
+A retry explains it well. For illustration, the limit for one call is 4 seconds, with a pause of half a second. Two calls fail and the third works. The user waits 4 + 0.5 + 4 + 0.5 plus a fast call: a little over 9 seconds.
+
+To find the number:
+
+1. Open the trace of one slow request. Look for repeated calls to the same place, or an empty gap.
+2. Search the settings for time limits and retry counts. Look in your code, the libraries, the proxies and the gateway.
+3. Ask why the first try fails. A dead connection, a wrong address among several or a sleeping instance are common causes.
+
+Don't only make the time limit shorter. That hides the failure and can cut off healthy slow calls. Fix why the first try fails, and then choose limits that fit the real speed of the service. Also check that retries don't stack: three tries in each of two layers can mean nine calls.
+
+## Look at the busy hour, not the whole month
+
+A target such as "95% of requests under 2 seconds, each month" can be met while users suffer. The month contains many quiet hours. A short, busy peak is a small share of all requests, so it disappears inside the 95%.
+
+For illustration, take 1,000,000 requests in a month. A payroll or sales peak sends 40,000 of them. Even if every one of these is slow, they are 4% of the total. The monthly p95 still looks green.
+
+So measure the time that matters.
+
+- Report the peak hours as their own group.
+- Use shorter windows, such as one hour, and count how many windows missed the target.
+- Split by the action that users care about, such as paying, not only all requests together.
+- Count the users or requests that were slow, not only the percentile.
+
+In KQL, `bin(TimeGenerated, 1h)` puts requests into hourly groups.
+
+```kusto
+AppRequests
+| summarize p95 = percentilew(DurationMs, ItemCount, 95), calls = sum(ItemCount)
+  by bin(TimeGenerated, 1h)
+| order by p95 desc
+```
+
+The same rule works for capacity. An average use of 30% says little. Ask for the busiest hour, and what happens to it when a zone or some servers are lost. Size for that hour, and save money by removing instances in the quiet ones.
+
+Before you agree to a target, ask when the users need the system most. Write the target for that time.
+
 ## How many users can it carry?
 
 "How many users does your system support?" can't be answered from the size of a server. You measure it.
@@ -807,5 +849,6 @@ Take the list of the last 90 days. For each alarm, ask: did somebody do somethin
 - Microsoft Learn, [Approvals and checks](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/approvals): release gates
 - GitHub Docs, [Reusable workflows and composite actions](https://docs.github.com/en/actions/concepts/workflows-and-actions/reusing-workflow-configurations), [OpenID Connect](https://docs.github.com/en/actions/concepts/security/openid-connect)
 - Google, [Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/): burn rate 14.4, two time windows
+- Microsoft Learn, [percentilew()](https://learn.microsoft.com/en-us/azure/data-explorer/kusto/query/percentilesw-aggfunction): percentiles that count sampled rows with their weight
 - AWS, [CloudWatch concepts](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html), [CloudWatch Logs](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html), [X-Ray and OpenTelemetry](https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html), [CloudTrail](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html), [GuardDuty](https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html), [ECS blue/green](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-blue-green.html)
 - The numbers of Mango Basket are numbers of the story.

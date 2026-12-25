@@ -733,6 +733,34 @@ For illustration, NexaCorp's first view has three rows: "Take a premium payment"
 
 **The common mistake** is to model everything first and ask questions later. You get hundreds of boxes and no decision. The second is to show the raw model to executives. Turn it into one simple picture in their words.
 
+### Checking architecture health with fitness functions
+
+**In plain English:** an architecture promises qualities, such as "fast" or "modules stay separate". A **fitness function** is a fact-based check that such a quality still holds. It is automatic where possible.
+
+**The everyday example:** a car doesn't wait for the yearly service to tell you the oil is low. A light comes on when the value crosses a line.
+
+The idea comes from the book *Building Evolutionary Architectures*. To make one:
+
+1. Choose a quality that matters to the business.
+2. Turn it into a statement you can test, with a limit.
+3. Choose where to check it: in the build, or in production.
+4. Name who acts when it fails.
+
+These rows are examples, with limits for illustration.
+
+| Quality | Check | Where |
+|---|---|---|
+| Modules stay separate | No code calls the payments database except the payments module | Build |
+| Checkout is fast | 95 of 100 checkouts finish within 400 ms | Production |
+| Old system isn't growing | No new callers of the old core system | Build |
+| Systems are supported | No service runs on an unsupported runtime | Weekly scan |
+
+A handful of such checks gives you a picture of **architecture health**: how many pass, which ones are getting worse, and which exceptions have passed their end date.
+
+**When not to automate:** some qualities, such as "easy to understand", need people. Review them on a schedule and write down what you saw.
+
+**The mistake people make:** they create forty checks that nobody owns. Teams learn to ignore the red ones. Start with a few that someone will really act on.
+
 ### EA operating models: centralised, federated, embedded
 
 An **operating model** answers three questions: where do architects sit, who do they report to, and who has the final say? There are three common types.

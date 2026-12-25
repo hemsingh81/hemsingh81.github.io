@@ -259,6 +259,56 @@ Calculate amount × chance ÷ minutes. A gives 36 credits a minute, B gives 10, 
 
 </details>
 
+## Which rule version applies to each case
+
+Prices, limits and approval steps change. Cases don't finish on the same day that they start. So the system must know which version of a rule belongs to each case.
+
+A train ticket bought before a price change keeps its old price. The new price is for new tickets, and the old price list isn't thrown away.
+
+First ask which date decides. It can be the day of the event, the day the request arrived or the day of the decision. That's a business and contract question, so don't choose it in code. In claims, the day of care or of the loss often matters, but check the contract.
+
+Then build it like this:
+
+1. Give each rule a "valid from" and a "valid to" date.
+2. Never overwrite an old rule. Add a new version.
+3. Store on each case the version it used.
+4. Also store when the rule was entered, to explain late corrections.
+
+The table shows an example with illustrative numbers.
+
+| Version | Valid from | Valid to | Patient pays |
+|---|---|---|---|
+| 1 | 1 January | 31 May | 10% |
+| 2 | 1 June | open | 15% |
+
+Care on 30 May that arrives on 8 June uses version 1, if the event day decides.
+
+Work that is half done needs the same care. If a new step is added to a process, there are three choices: open cases finish on the old flow, they move to the new one, or only some move. A move is a recorded action with a reason. Some workflow engines replay a run's history through the code, so a changed flow can break running cases. Keep the old version until its runs end.
+
+The mistake people make is to read "today's rule" at the moment of calculation.
+
+## When claims arrive many times faster
+
+After a disaster, claims can arrive many times faster than on a normal day. More servers help the software. They don't add trained people, so the queue moves from the computer to the desk and the phone.
+
+A restaurant can seat 300 guests with extra tables. With the same two cooks, the guests still wait.
+
+Plan each step of the work, not only the first screen:
+
+1. **Take in little.** Ask for what you need to find and sort the case: who, where, what happened, a photo. Collect the rest later.
+2. **Sort by need.** People in danger or without a safe home come first, not the first in line.
+3. **Make a fast path** for small, clear cases, with limits agreed by the business and checks afterwards.
+4. **Tell people what happens next,** and when. Silence makes them call again.
+5. **Find double claims,** because the same loss may come by phone and by web.
+6. **Prepare extra helpers** before the season, with a short guide and limited rights.
+
+A sum shows the gap, with illustrative numbers. 40 handlers who each finish 20 cases can do 800 a day. If 6,000 arrive, the backlog grows by 5,200 on that day alone.
+
+The fast path has a price: some wrong payments and more room for fraud. The business must accept that openly.
+
+The mistake people make is to load test the servers and never the people.
+
+
 ## The data behind it
 
 "I'd make one row for each claim, with a status," says Rohan. "Paid or denied."

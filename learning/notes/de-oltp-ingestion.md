@@ -1191,6 +1191,30 @@ flowchart TB
 
 Each of the 500 tables in `etl.ingestion_control` gets a `load_pattern` column (`full`, `watermark`, `change_tracking`, `cdc`, `logical_replication`). Chapter 3 ([de-adf-orchestration](#de-adf-orchestration)) turns that table into pipelines that it controls, so nobody writes 500 pipelines by hand.
 
+### Shared storage or a separate copy for readers
+
+Teams often want their own place to query data. You can give them more **compute** over the same data, or a second **copy** of the data. These solve different problems.
+
+Think of a library. A second reading room shares the same books. A photocopy lets someone read at home, but it can be out of date.
+
+In Azure SQL Database Hyperscale, a **named replica** is a read-only compute node with its own size. It reads from the same storage service as the primary. Fabric **mirroring** copies selected tables into OneLake as Delta tables, ready for analytics engines.
+
+This table compares them.
+
+| Question | Named replica | Mirroring |
+|---|---|---|
+| Copy of the data | No, shared storage | Yes, in OneLake |
+| Delay | Usually short | Depends on change volume; measure it |
+| Query style | The same T-SQL and indexes | Analytics over large scans, joined with other data |
+| Isolation | Own compute, shared storage and log stream | Queries don't run on the source |
+| Cost | Another compute node | Fabric capacity; check what is charged |
+
+Choose from the team's need. An app that reads single orders and needs fresh data fits a replica. A team that joins years of sales with other sources fits mirroring.
+
+Check the promises that matter: how late the data may be, what happens during a fault, and who may see which columns. Permissions may not travel with a copy.
+
+The mistake is to give every team the same answer. Measure each query load first, and remove copies that nobody reads.
+
 ## Boundaries, trade-offs and anti-patterns
 
 No method fits every table. Before you choose, ask two questions about the table: can a row disappear, and does anybody need the old values?

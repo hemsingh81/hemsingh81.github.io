@@ -488,6 +488,24 @@ Run the full answer key anyway, field by field, because dashboard averages hide 
 
 </details>
 
+### When a whole service or feature retires
+
+A retirement is usually a row of dates, not one. First new customers are blocked, then some features stop, and at last the whole service ends. So something may already be broken before the final date.
+
+Plan it like this.
+
+1. **Read the official retirement page** and write down every date.
+2. **Find your use.** Search your code, templates and logs. Ask which callers still send traffic.
+3. **Find what has already stopped.** For example, Azure Front Door (classic) took no new profiles from April 2025, long before its retirement on 31 March 2027.
+4. **Move the riskiest parts first,** such as certificates, sign-in and anything customers see.
+5. **Test beside the old one,** then switch, with a way back while the old one still runs.
+
+A packaged feature needs one more step. One setting may have done many jobs for you: splitting documents, searching, filtering by user rights, adding citations. When it goes, you own each job. List them before you pick the new design.
+
+For example, a chat feature searched your files with one option in the request (for illustration). The new design needs indexing, search, a permission filter and citation code. The permission filter is the easy one to forget. Without it, people may read documents that they must not see.
+
+Test the old and new answers with the same questions, and test with two users who have different rights. After an emergency, start with a smaller working version that keeps security. Add the rest later.
+
 ## Part 7: The customisation ladder, every option
 
 When the model is not good enough, there are seven ways to make it better. **Go up only as far as your measurements force you.**
@@ -853,3 +871,4 @@ Revisit when: new mini version released, monthly volume
 - Hu et al. (2021), "LoRA: Low-Rank Adaptation of Large Language Models"
 - Rafailov et al. (2023), "Direct Preference Optimization: Your Language Model is Secretly a Reward Model"
 - Hinton, Vinyals and Dean (2015), "Distilling the Knowledge in a Neural Network"
+- Microsoft Learn: [Azure Front Door (classic) retirement FAQ](https://learn.microsoft.com/en-us/azure/frontdoor/classic-retirement-faq)

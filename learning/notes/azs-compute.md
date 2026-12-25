@@ -2045,6 +2045,48 @@ Azure Batch runs many tasks on a pool of VMs. How you handle a lost node depends
 
 **Tightly coupled jobs need a cluster, and an owner.** MPI is a way for one program to run on many servers that talk all the time. If one server fails, the whole job usually stops. These jobs need a fast network (InfiniBand on suitable sizes), with the VMs placed close together, for example in one scale set. Spot suits them badly. They also need a scheduler that handles queues, node health and retries. A home-made scheduler that only one engineer understands is a risk. Prefer a supported one, such as Azure Batch or a known HPC scheduler run through Azure CycleCloud. Write down who patches the images and who answers at night. Then measure job waiting time and failed jobs, before and after a move.
 
+### Spot machines that vanish: save work, mind quota
+
+A Spot VM is cheap because Azure can take it back at any time. The warning is very short, and you must ask for it. Plan as if there's none.
+
+Think of writing a long letter in a café that may close at any moment. You save each page, not only the finished letter.
+
+**Long jobs need pieces.** If a job takes 40 minutes and each try starts from zero, a busy day can mean it never finishes. So:
+
+1. Cut the job into small pieces, for example five minutes of work each.
+2. Save each finished piece to shared storage, under a temporary name until it's complete.
+3. On restart, skip the pieces that already exist.
+4. Allow several VM sizes, so one shortage doesn't remove all your machines.
+5. Count the attempts. After a few evictions, send the job to a normal VM.
+
+**Evicted VMs may still count.** With the **Deallocate** eviction policy, the VM stops but still exists. Its disks still cost money, and it still counts against your Spot vCPU quota. Deallocated VMs can pile up until no new one can be created. With **Delete**, the VM and its disks go away. For stateless workers, Delete is usually the better choice.
+
+For illustration, a quota of 64 vCPUs and 4-vCPU machines allows 16 VMs. If 12 are deallocated, only four new ones fit.
+
+To see that it works, evict a VM on purpose during a test. The job should continue from its last piece. Watch how many times each job restarts, and the age of the oldest unfinished job.
+
+### Server sign-in that ends when the person leaves
+
+An SSH key is a file that lets its holder into a Linux server. If the public half sits on the server, the door stays open until someone removes it. Disabling the person's work account changes nothing there.
+
+It's like a copied house key. Cancelling the person's office badge doesn't stop the key.
+
+The fix is **Microsoft Entra ID sign-in** for the VM. People sign in with their own work account. Azure roles decide who may enter: **Virtual Machine Administrator Login** or **Virtual Machine User Login**. Disable the account or remove the role, and access ends without touching each server. It may not be instant, because a sign-in certificate that was already issued lasts a short while.
+
+A safe move goes like this:
+
+1. List the keys and local accounts on every VM, with a script run through Azure.
+2. Turn on Entra sign-in with its VM extension and a system-assigned managed identity. Give roles to groups.
+3. Test with a few people, including the emergency route.
+4. Remove the old keys and unused local accounts. Turning on Entra sign-in may not remove them for you.
+5. Connect through Bastion or a private network, and remove public IPs.
+6. Keep one emergency account, locked away, watched and changed after each use.
+
+To see that it works, disable a test user and try to sign in. Then scan again for new keys, and use Azure Policy to find VMs without the extension.
+
+Sessions already open may stay open, so end them when someone leaves in a hurry. The mistake is to remove one known key and assume there are no copies.
+
+
 ## Decision matrix for this chapter
 
 Start with the one row that decides your case. The other rows can wait.
@@ -2272,3 +2314,4 @@ So the bytes you ship are exactly the bytes you tested. A rebuild can pull diffe
 - Container Registry service tiers: https://learn.microsoft.com/azure/container-registry/container-registry-skus
 - Container Registry private link: https://learn.microsoft.com/azure/container-registry/container-registry-private-link
 - Savings plans and reservations: https://learn.microsoft.com/azure/cost-management-billing/savings-plan/decide-between-savings-plan-reservation
+- Entra sign-in for Linux VMs: https://learn.microsoft.com/entra/identity/devices/howto-vm-sign-in-azure-ad-linux

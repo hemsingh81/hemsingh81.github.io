@@ -983,6 +983,32 @@ Also check that your other migration tools still exist and support your case, be
 
 To see that it works, rehearse it. Fail over a test database, start the application against the instance, and run one business day's jobs. Time each step. Then fail back and compare the data. A plan that was never rehearsed gives you no recovery time that you can promise.
 
+### Choosing what to copy, and how to copy it
+
+A copy between regions or clouds is never free. You pay for the data that moves, for the machines that move it, and for the people who watch it. So start with the reader, not with the source.
+
+Think of a friend who moves abroad. You don't post every newspaper to them. You send the pages they really read.
+
+Ask these questions for each table or topic before you choose a tool:
+
+1. Who reads it on the other side? If nobody does, don't copy it.
+2. How old may it be there? Minutes and hours allow simpler methods.
+3. How often does its shape change? A shape change is a **schema change**, such as a new column.
+4. What happens if the copy stops for a day? Can you rebuild it?
+
+The third question often decides the method. The table shows how common methods treat a new column.
+
+| Method | What a schema change needs |
+|---|---|
+| Physical copy of the whole database, such as a geo-replica | Nothing extra: the change arrives with the log |
+| SQL Server transactional replication | Many changes travel, but some need work on the publication |
+| PostgreSQL logical replication | The change doesn't travel: you apply it on both sides |
+| Your own export jobs | You change the job and the target yourself |
+
+A physical copy is simple, but it takes everything and the copy is read-only. A table-by-table copy takes less, but each weekly change becomes a task. Check the current docs for the exact rules of your tool.
+
+The mistake people make is to copy everything "in case". The bill grows quietly, and no owner knows which parts are used. Keep a short list of what you copy, its reader and its owner. Review the list twice a year.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Seven steps are a lot of work. Some moves need all of them, and some need only a quiet Sunday.

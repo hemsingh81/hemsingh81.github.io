@@ -739,6 +739,39 @@ Good doctors do not order every test at once. But a doctor can wait for results.
 >
 > </details>
 
+### A join can count one amount twice
+
+A join returns one row for **each matching pair**. If one order has two payment rows, the order appears twice. A sum of order amounts then counts it twice. The query runs without any error.
+
+**An everyday example:** you staple a copy of one receipt to each of its two card slips. If you add up the receipts, you count the shopping twice.
+
+The same trap exists in SQL and KQL. This table shows one order with two payments, in illustrative data.
+
+| Order | Order amount | Payment |
+|---|---|---|
+| A100 | 80 | 30 |
+| A100 | 80 | 50 |
+
+The sum of order amounts says 160. The truth is 80.
+
+To find it, count rows before and after the join. If the number grew, one side has several rows for a key. Then list the keys that appear more than once.
+
+To fix it, make the many side into one row per order **before** joining. This SQL adds up payments first.
+
+```sql
+SELECT o.OrderId, o.Amount, p.Paid
+FROM Orders AS o
+LEFT JOIN (
+    SELECT OrderId, SUM(Amount) AS Paid
+    FROM Payments
+    GROUP BY OrderId
+) AS p ON p.OrderId = o.OrderId;
+```
+
+In KQL, do the same with `summarize` by the key before `join`, and write `kind=inner` or `kind=leftouter`. A plain KQL `join` is `innerunique`: it keeps only one left row for each key, so rows can vanish. If you only need to know whether a payment exists, use `EXISTS` in SQL or `leftsemi` in KQL.
+
+**The mistake people make:** adding `DISTINCT` to the sum. Two different orders can both cost 80, and one of them disappears.
+
 ## Boundaries, trade-offs and anti-patterns
 
 KQL can answer nearly every question about your data. That's why people also use it in the wrong places.

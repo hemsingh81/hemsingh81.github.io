@@ -227,6 +227,28 @@ The same word can hide different rules. For example, a private company may talk 
 | **India, ministries** | IT projects are normally bought under the rules for consultants. There, the cheapest qualified bid is the default, and other methods need a reason. For IT services, the manual allows points for quality and price. States have their own rules [6] |
 | **Private company** | No public law on the method. The buyer may negotiate with one bidder, change the steps or stop |
 
+## What you can do before the RFP arrives
+
+The time before a tender is the time when people can still talk freely about their problem. An RFP often shows what the buyer already decided.
+
+Think of a kitchen fitter. It's easier to help before the drawing is finished than after the order is placed.
+
+Useful work before the RFP:
+
+- Talk to the people who do the daily work, not only to the managers.
+- Read public plans, budgets and earlier tender notices.
+- Ask what they tried before, and why it stopped.
+- Offer something useful, such as a short workshop or a list of common risks.
+- Decide early if you'd bid, and find partners for the parts you lack.
+
+There's a clear limit. Don't ask for secret information about the tender. Don't write rules that only your company can meet. Don't offer gifts.
+
+Public buyers often follow strict rules about early talks, so that no supplier gets an unfair lead. Use the open ways that the buyer offers, such as supplier days and written questions. Ask your legal team when you aren't sure.
+
+For example, you send a public water company a one-page list of risks in moving billing data. You offer the same talk openly to whoever asks on their side. This example is for illustration.
+
+The common mistake is to wait for the RFP, and then learn the client's problem in ten days. The other one is to think that early talks mean you've already won. You still have to pass the [bid or no bid](#win-qualify) check.
+
 ## A worked example: the card for Lakeview Water
 
 On Tuesday afternoon, Arjun and Neha fill in one page.

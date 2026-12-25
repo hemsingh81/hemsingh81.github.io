@@ -951,6 +951,64 @@ The mistake to avoid is a quiet loan that is never paid back. That is how the 20
 
 </details>
 
+### Showing executives that modernisation is moving
+
+**In plain English:** modernisation means replacing or improving old systems. Executives need to see what has changed for the business, not how busy the teams were.
+
+**The everyday example:** a house renovation report that says "200 hours worked" tells you little. "The new kitchen works and the old boiler is gone" tells you a lot.
+
+Pick a few measures of movement and result, and record today's value before you start:
+
+| What to show | Example measure |
+|---|---|
+| Work moved | Share of traffic, or of business capabilities, on the new design |
+| Old things gone | Applications and databases switched off, and the money saved |
+| Delivery | How often you release, and how long a change takes to reach users |
+| Cost to serve | Cost per order or per customer |
+| Risk | Unsupported parts removed, serious incidents |
+
+Then report like this:
+
+1. Put it on one page, once a quarter.
+2. Show the trend, not one number.
+3. Tie each line to the promise in the business case that pays for the work.
+4. Say what is behind plan, why, and what you need from the reader.
+
+For example, with numbers for illustration: "40% of orders now use the new service. No old application is off yet, so savings haven't started."
+
+That last sentence matters. While old and new run side by side, cost often goes up. Say so early.
+
+**When to keep it lighter:** a short, small change needs a few lines, not a scorecard.
+
+**The mistake people make:** they count tasks finished or services created. Both can rise while the old system still does all the real work.
+
+### Joining systems after the company buys another
+
+**In plain English:** after a company buys another, you often have two or three of everything. The goal isn't a tidy diagram. The goal is the value the company paid for.
+
+**The everyday example:** two families move into one house. They agree first who needs what, and they don't throw out one kitchen on the first day.
+
+Start with one question: why did we buy them? Customers, a product, people or technology? Protect that thing first. Then work in this order:
+
+1. **Make a simple map.** Business functions, the systems behind each, their owners, and contract end dates.
+2. **Secure the basics early.** Sign-in, access removal, security monitoring and legal duties.
+3. **Give an early win without a big move.** For example, a shared view that matches customers across the old lists, while each system stays in place.
+4. **Decide per system:** keep both, move to one, or replace both. Write the criteria before comparing.
+5. **Move in slices,** and give each old system a switch-off date.
+6. **Show a roadmap** with now, next and later.
+
+This table shows one possible first half year.
+
+| Months | Focus |
+|---|---|
+| 1 to 2 | Purpose, map, access and security |
+| 3 to 4 | Shared customer view, decision criteria |
+| 5 to 6 | Target choices, first slice planned |
+
+**When to leave systems apart:** if the bought business serves a different market, joining may cost more than it gives. Connect only what needs to share data.
+
+**The mistake people make:** they pick the buyer's system by default. The people who know the other one leave, and the value goes with them.
+
 ### Where TOGAF fits, briefly
 
 If you have studied TOGAF, you will know this chapter's order of steps.

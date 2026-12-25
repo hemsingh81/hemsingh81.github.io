@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Manoj
 role: Cloud engineer
-read: sd-case-video, azs-storage, sd-consistency
+read: sd-case-video, azs-storage, sd-consistency, sd-data-pipelines
 summary: Big files, small changes, offline edits and shared links that live longer than they should.
 ---
 

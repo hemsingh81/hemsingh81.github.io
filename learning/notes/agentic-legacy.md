@@ -955,6 +955,60 @@ sequenceDiagram
 - **"It's always been like that."** Do not invent a reason. Record it as **Unknown** in the quirks register, record the behaviour in a test, and name an owner.
 - **Answers with customer details.** Experts tell stories about real accounts. Remove names and numbers before a note is committed.
 
+### Old code that works and nobody understands
+
+You find an old job. It has no tests, and one line looks wrong. The urge to clean it is strong. First ask what it costs to leave it alone, and what it costs to be wrong.
+
+**The everyday analogy:** you move into an old house and find a switch that seems to do nothing. You don't cut the wire. You ask the neighbours and watch what changes.
+
+A strange line often answers a real case from long ago, such as a rounding rule or a special customer. So work in this order:
+
+1. Check that you can still build it, start it and restore it.
+2. Put the code in source control, and write down what you learn.
+3. Find who uses the output, and ask them about the odd numbers.
+4. Change it only when there's a reason: a fault, a risk or a needed feature.
+
+When you do replace it, "same as before" isn't a simple yes or no. Measure which functions people really use, because many are dead. Some odd behaviour is a rule that another team depends on.
+
+The table shows the three choices for each behaviour.
+
+| Behaviour | Choice |
+|---|---|
+| Used and understood | Keep it, and pin it with a test |
+| Used but strange | Keep it first, then change it as a separate step |
+| Not used | Drop it, after you've checked the logs |
+
+The business owner decides, not the developer or the agent, and you write the decision down. For illustration: a line multiplies a fee by 0.97. Finance says it's a discount from an old contract that still runs. A "tidy" rewrite would have billed those customers more.
+
+**The mistake:** you mix a rebuild with rule changes. Then nobody can tell a new bug from a new rule.
+
+### Moving an agent means moving more than code
+
+An agent's behaviour doesn't live in your code alone. It lives in three places, and a move must carry all three.
+
+**The everyday analogy:** when a shop moves, you move the shelves, but also the stock list and the open customer orders.
+
+The table shows the three parts.
+
+| Part | Examples | What goes wrong if you forget it |
+|---|---|---|
+| Definition | Instructions, model, settings, tools | The agent answers in a new way |
+| Search data | Files, vector stores, chunk settings | It finds other passages, or none |
+| Chat state | Open threads or conversations | Users lose their history |
+
+For example, Microsoft's Assistants API has retired. In the newer service, threads map to conversations and runs map to responses. These aren't simple copies.
+
+Plan the move like this:
+
+1. List every agent, with its owner, files, tools and open chats.
+2. Save the real source files. Don't rely on the old search store to give them back.
+3. Write test questions, and record the old answers while the old system still runs.
+4. Move a few agents, compare answers and tool calls, then move in batches.
+5. Decide what happens to old chats: copy them, summarise them or let them end.
+6. Check the safety settings again, such as which tools need approval.
+
+**The mistake:** the code runs, so the team says it's done. Nobody checked the answers.
+
 ### SwiftLaunch: the same loop, in miniature
 
 Vikram took the bank's method and made it small enough for a startup of six people. It took two days instead of twenty minutes, and it worked:
@@ -1946,6 +2000,7 @@ Not yet. Factories that use reflection, and quarter-end or year-end jobs, can hi
 
 ## Sources
 
+- Microsoft Learn: [Migrate to the new Foundry Agent Service](https://learn.microsoft.com/azure/foundry/agents/how-to/migrate)
 - Claude Code docs, https://code.claude.com/docs: memory and `CLAUDE.md` (imports, rules, nested files), settings and permissions, subagents, skills, hooks, plan mode, and the Microsoft Foundry provider setup.
 - Claude Agent SDK overview and Python reference, https://platform.claude.com/docs
 - Microsoft Learn, Azure Architecture Center: *Strangler Fig pattern*, https://learn.microsoft.com/azure/architecture/patterns/strangler-fig

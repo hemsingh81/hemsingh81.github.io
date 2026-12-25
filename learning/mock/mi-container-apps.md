@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Kiran
 role: SRE
-read: k8s-aks-vs-aca, azs-compute, messaging-dapr-keda
+read: k8s-aks-vs-aca, azs-compute, messaging-dapr-keda, why-container-apps
 summary: What Azure Container Apps takes from you, and the surprises with sleeping apps, secrets, long calls and careful releases.
 ---
 

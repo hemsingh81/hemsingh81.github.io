@@ -1718,6 +1718,35 @@ Databricks Structured Streaming can give exactly-once into Delta. But choosing a
 
 </details>
 
+### Moving off an API that kept your state
+
+Some APIs remember things for you. The retired Assistants API kept conversation threads, decided what history to send to the model, and searched uploaded files. When such an API goes, each job needs a new owner.
+
+Moving house with a cleaner who also fed the cat is similar. List every job they did, or the cat goes hungry.
+
+Start with a list:
+
+| Job | Possible new home |
+|---|---|
+| Keep the conversation | Foundry Agent Service conversations, or your own database |
+| Choose what history to send | The platform's options, or your own trimming and summaries |
+| Search files | A file search tool or a Foundry IQ knowledge base |
+| Run tools | Your code or the agent service |
+| Check who may see what | Your application, always |
+
+Then move in steps:
+
+1. Choose who owns history. Keep your own copy if users or auditors need it.
+2. Export old conversations and files. Don't expect a tool to move your data.
+3. Rebuild the search index from the original documents, with access rights.
+4. Run old and new side by side on saved test questions, if the old one still runs. Otherwise, compare with saved answers.
+5. Compare answer quality, cost and delay, then move users in groups.
+
+A new model or new history rules change the answers, even when the code works. So test meaning, not only that a reply comes back.
+
+The mistake is to translate the calls one by one and forget what the old service did quietly.
+
+
 ## Decision matrix for this chapter
 
 Read the last column before you trust the first choice. The reason matters more than the name of the service.
@@ -1959,3 +1988,4 @@ Separate capacities for workloads that must not block each other, plus an alert 
 - Predictive optimization: https://learn.microsoft.com/en-us/azure/databricks/optimizations/predictive-optimization
 - Lakebase GA announcement: https://techcommunity.microsoft.com/blog/azure-databricks/azure-databricks-lakebase-is-now-generally-available/4498779
 - OpenSharing (formerly Delta Sharing): https://learn.microsoft.com/en-us/azure/databricks/opensharing/
+- Migrate to Foundry Agent Service: https://learn.microsoft.com/azure/foundry/agents/how-to/migrate

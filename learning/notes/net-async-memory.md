@@ -334,6 +334,26 @@ These are the settings, all on Learn's threading configuration page:
 
 > **Watch out!** Raising `MinThreads` hides the problem. It does not fix it. It gives you more threads to block, and costs memory, thread switching and GC work. ParcelPath set a minimum of 16 for peak week only, *after* the code was fixed, with a dated ticket to remove it. Some teams set it to 500 and do not fix the code. That is how they end up with 900 threads and an OOMKill (the container is stopped for using too much memory).
 
+### When more threads stop helping
+
+A processor core runs one thread at a time. So the useful number of threads depends on **what the threads do**.
+
+Think of a kitchen with four cookers. Eight cooks can work if some are waiting for water to boil. Forty cooks who all need a cooker just get in each other's way.
+
+| The work | What limits it | What helps |
+|---|---|---|
+| Mostly waiting (database, HTTP) | Connections and the other system | `async`, plus a limit on calls at once |
+| Mostly calculating (images, compression) | The number of cores | About as many workers as cores, then more machines |
+| All on one main thread | One core | Move the heavy work off that thread, or run more copies |
+
+**Too many threads.** When all cores are busy, an extra thread adds no work. The processor spends time switching between threads, and each thread needs memory. Total output can even fall.
+
+**One single thread.** Some runtimes, such as Node.js, run your code on one main thread. In a .NET service you get the same effect with one consumer loop or one lock that everything needs. On a machine with four cores, one full core shows as only **25% CPU**. The graph looks calm while requests queue.
+
+So don't trust the average. Look at CPU per core or per thread, at queue length and at waiting time.
+
+**What to do first:** ask whether the work waits or calculates. Then change one number, run the same load test, and compare **items finished per second**, not the number of threads. For CPU work in .NET, start near `Environment.ProcessorCount`, which follows the container's CPU limit.
+
 ### Sync-over-async, and its cousins
 
 **In plain English:** sync-over-async means you call something that could wait without a thread, and then you force a thread to sit and wait for it anyway.
@@ -651,6 +671,38 @@ This works for a small, fixed set of keys, such as depots. For keys that come fr
 
 > **Watch out!** The common mistake is to make each single call safe, but not the whole action. "Check if the key exists, then add it" is two calls. Another thread can act between them. Use one atomic call, such as `GetOrAdd` or `TryAdd`, or lock both steps.
 
+### Code that works on x64 and fails on Arm64
+
+The compiler and the processor may change the order of memory reads and writes. One thread never notices. Another thread can. **Arm64** processors are freer to do this than x64 processors. So a weak piece of code can run well on x64 for years and then fail on Arm64.
+
+Think of two people who share a whiteboard. One writes the details and then ticks "ready". If the other can see the tick before the details, they act on half a message.
+
+The risky shape is a **home-made shortcut without a lock**: one thread fills an object, sets a flag, and another thread reads the flag and then the data.
+
+The safe tools are these:
+
+| Tool | Use it for |
+|---|---|
+| `lock` | Any group of values that must change together |
+| `Lazy<T>` | Creating something once, the first time it's needed |
+| `Interlocked` | Swapping one reference or counter in one safe step |
+| `Volatile.Write` and `Volatile.Read` | A flag with data behind it, when you know the rules |
+
+The simplest design needs no flag at all. Build the new object completely, never change it again, and then swap one reference.
+
+```csharp
+// Fill the object fully first. Then publish it in one step.
+var next = PricingRules.Load(source);   // not changed after this
+Volatile.Write(ref _current, next);
+
+// Readers take one local copy and use only that.
+var rules = Volatile.Read(ref _current);
+```
+
+`Volatile` controls **order**. It doesn't make `count++` safe. Use `Interlocked.Increment` for that.
+
+**Before you move to Arm64,** search for shared fields that are used without a lock. Run your load tests on Arm64 machines, and release to a small share of traffic first. A test that passes once proves little, because these faults are rare.
+
 ### Channels and backpressure
 
 **In plain English:** a channel is a queue inside one process. One part of the code puts items in, another takes them out, and a bounded channel (one with a size limit) decides what happens when it is full.
@@ -786,6 +838,33 @@ At 85 responses a second, that is about 10 MB of large objects every second, col
 
 - **The limit is in bytes, not characters.** A string of about 42,500 characters is already 85,000 bytes, because .NET strings use two bytes per character.
 - **`GC.Collect()` in request code makes things worse.** It forces work that the GC would plan better, and on Server GC it can stop every heap. Remove it unless a measurement says otherwise.
+
+### What a big in-memory cache costs the collector
+
+A cache inside your process is fast, because there's no network call. But every cached object lives on the same **managed heap** (the memory that the garbage collector looks after) as your request data.
+
+Think of a kitchen where half the worktop holds stored boxes. You can still cook, but you're tidying all the time.
+
+Three costs grow with the cache:
+
+- **Less room.** A container has a memory limit. A large cache leaves little space below it, so the collector runs far more often.
+- **Longer full collections.** Cached objects live long, so they end up in gen2 (the oldest group). A full collection has to look through all of them.
+- **Churn.** When you reload the whole cache, the old copy and the new copy are both in memory for a while.
+
+The table shows your choices, from smallest change to largest.
+
+| Choice | Good when |
+|---|---|
+| Keep only the fields you read | Most of the data is never used |
+| Set a size limit, and keep popular items | A small part gets most of the reads |
+| Move it to a shared cache such as Redis | Many replicas would each hold a copy |
+| Give the process more memory | You've measured, and the cost is acceptable |
+
+A size limit in `MemoryCache` needs care. You give each entry a size, in your own unit. The cache doesn't measure bytes for you.
+
+**An example (for illustration).** ParcelPath wants a 3 GB address list in a service with a 4 GB limit. By default, .NET lets its managed heap use only 75% of a container's limit. Here that is 3 GB, so the list leaves no room for requests. It's better to keep the busy postcodes inside the process and ask Redis or the database for the rest.
+
+**The common mistake** is to watch only the hit rate. Watch gen2 collections, pause time and memory under load too.
 
 ### Workstation, Server and DATAS
 

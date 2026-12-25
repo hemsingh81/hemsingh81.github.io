@@ -1904,6 +1904,33 @@ public sealed class ContentValidator : IContentValidator
 >
 > The 30-minute timer function sent them to `NeedsReview`, so nothing unsafe was released. That is exactly what fail-closed is for. Rahul added a dead-letter container to the subscription and a replay job. The timer function's alert became a tile on the dashboard.
 
+## Encrypt many records without calling the vault each time
+
+A key service such as Azure Key Vault has **limits** on how many operations it accepts in a period. If you call it for every record, you add delay and you'll be **throttled** (told to slow down). Check the current limits.
+
+Think of a bank vault with the master key inside. You don't walk there for every letter. You take out a working key, use it for a while, and put it away.
+
+This is **envelope encryption**:
+
+1. Your app creates a **data key** and encrypts records with it, inside the app.
+2. The vault **wraps** (encrypts) the data key with a master key that never leaves the vault.
+3. You store the wrapped key next to the data.
+4. To read, you ask the vault to unwrap it once, and keep it in memory for a short time.
+
+For illustration: 10,000 reads that share one data key need one unwrap call during the cache time, not 10,000.
+
+The cache time is a trade-off.
+
+| Longer | Shorter |
+|---|---|
+| Fewer vault calls, survives a short outage | Removing access takes effect sooner |
+
+Keep the plain key only in memory. Never log it or write it to disk. Use a tested library, not your own encryption code.
+
+Choose how many records share a key. With one data key per customer, destroying every copy of that key, backups too, makes only that customer's data unreadable.
+
+**Also check** that many replicas don't all ask at the same second after a restart. Retry with growing, random waits.
+
 ## How these patterns combine
 
 Each pattern closed one finding. For the board, they were six projects. For a request or a file, they are one walk with several doors. Here are a buyer's API call and a supplier's upload, side by side:

@@ -1791,6 +1791,27 @@ On **App Service**, the same idea is an app setting whose value is a Key Vault r
 
 And Seema got her answer: "The 4% discount cost three weeks because it lived in the database. Now it is nine lines of C# with tests."
 
+## Design patterns and architecture patterns differ in size
+
+A **pattern** is a known answer to a problem that keeps coming back. It's an idea with a name, not code you copy.
+
+Think of building a house. How to hang a door is one kind of answer. Where the rooms go is another. You can change a door in a morning, but not the floor plan.
+
+| Question | Design pattern | Architecture pattern |
+|---|---|---|
+| What does it shape? | A few classes and objects | A whole system or a big part |
+| Examples | Strategy, Adapter, Decorator | Layered, Hexagonal, Event-driven |
+| Who is affected? | One developer or team | Often many teams |
+| Cost to change later | Low to medium | High |
+
+**An example in NexusCommerce.** Choosing a shipping price rule with a Strategy (swap one rule object for another) is a design choice. Deciding that business code must not depend on the database is an architecture choice.
+
+The two work together. Hexagonal architecture says the core talks through **ports** (interfaces). The code that fits a payment provider to a port is often the Adapter design pattern.
+
+**How to decide if you need one:** name the problem first. If you can't say what hurts, you don't need the pattern. Ask what it costs to read, test and change.
+
+**The common mistake** is to add patterns to look professional. Three extra interfaces for one simple rule make the code harder, not better.
+
 ## How these patterns combine
 
 Vikram wants to know which of the three styles NexusCommerce has now.

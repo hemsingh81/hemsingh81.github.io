@@ -725,6 +725,25 @@ The 50 adversarial cases in `pulse-golden-v3` stay as the minimum. The fast set 
 >
 > This shows you run a programme, not just a tool.
 
+### Check which languages a safety check supports
+
+A safety check that works well in English may work poorly in another language. It may still return a score, so nothing looks broken.
+
+**The everyday analogy:** a guard who reads only English can stamp a Welsh letter. That doesn't mean they understood it.
+
+For each check, find out three things in the supplier's docs: the supported languages, the status (preview or general) and any retirement date. For example, Microsoft says its groundedness detection in Azure AI Content Safety supports English only. **Groundedness** means the answer is supported by the source text. It is set to retire on 30 April 2027, so check the current notice.
+
+If a language you serve isn't covered:
+
+1. Test the check on your own examples in that language, with good and bad answers.
+2. If it fails, replace it: a judge model tested in that language, strict quoting from sources or human review.
+3. Put the replacement's misses in the risk register, with an owner and a review date.
+4. Tell the business what's weaker, in plain words.
+
+Test attacks in that language too, including ones built up over several turns.
+
+**The mistake:** you show one overall pass rate. Most cases are English, so the weak language disappears inside the average. Report each language on its own.
+
 ## Boundaries, trade-offs and anti-patterns
 
 The new layers work, and now everybody wants more of them, everywhere. More isn't always safer.

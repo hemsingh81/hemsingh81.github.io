@@ -1336,6 +1336,32 @@ Three rules make this safe:
 
 > 🔗 **Deep dive:** [Pattern: Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing) gives the strict version with boundaries. [Event sourcing: storing the story, not just the ending](#services-data/h-event-sourcing-storing-the-story-not-just-the-ending) shows it inside a microservices data design. [Q24 on snapshots and event versioning](#dp-interview-senior/h-q24-event-sourcing-when-do-you-need-snapshots-and-how-do-you-version-events) covers the interview side.
 
+## Finding an event that got lost
+
+In an event-driven flow, each service sees only its own step. Something can vanish between two of them, and no error appears anywhere.
+
+Think of a parcel that never arrived. You don't ask everyone "did you lose it?". You follow the tracking number and find the last place that scanned it.
+
+First help the person who is affected, and count how many others are in the same state. Then follow **one ID**, such as the booking ID, through each handover.
+
+| Where to look | How an event disappears |
+|---|---|
+| Sender | The data was saved, but the event was never sent |
+| Broker | A subscription filter didn't match, or the message's lifetime ended |
+| Listener | It completed the message before the work was done, or swallowed an error |
+
+A useful habit is to log the ID, the event type and the outcome at every "sent", "received" and "done". Then the gap shows itself. On Service Bus, also check the dead-letter queue (where failed messages are kept). An expired message goes there only if you turned that on.
+
+**Stop it happening again.** Save the event with the data by using the [outbox](#arch-data-workflow-patterns). Complete a message only after the work. And add a **reconciliation** check: a job that compares the two sides and alerts you.
+
+```text
+every few minutes:
+  find bookings that are paid, older than 5 minutes, and have no seat
+  alert, or send the event again (the receiver must ignore repeats)
+```
+
+The times are for illustration. The check also catches causes you haven't thought of yet.
+
 ## Common mistakes
 
 Number 5 is the quiet one. Nothing breaks, no phone rings, and the messages wait for weeks.

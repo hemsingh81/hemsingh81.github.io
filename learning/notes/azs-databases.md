@@ -1786,6 +1786,37 @@ Some database faults don't show in a short test. They appear only after the syst
 
 **A sign-in token expires.** With Microsoft Entra authentication, your app sends a short-lived access token in place of a password. The database checks it when a connection opens. An open session carries on, but each new connection needs a valid token. So a batch that reads one token at start works for a while, then fails when its pool opens a new connection. Don't put a token into a fixed connection string. Give the driver a function that returns a fresh token, and cache it until shortly before it expires. In .NET with PostgreSQL, the data source builder has a password provider for this. Test with a run that lasts longer than the token's life, and never log the token.
 
+### Who skips a row-level security rule
+
+Row-level security (RLS) is a database rule that hides rows from users who mustn't see them. It's often used to keep customers apart. But not every user obeys it.
+
+A shop rule says staff can't open other people's lockers. The person who holds the master key isn't stopped by the rule.
+
+In PostgreSQL, superusers and roles with `BYPASSRLS` always skip the rules. The table's **owner** normally skips them too. So if your application signs in as the role that created the tables, the policy can look right and protect nothing.
+
+Set it up like this:
+
+1. One role owns the tables and runs schema changes.
+2. A different role is used by the application. It gets only read and write rights.
+3. Turn RLS on and write the policy.
+4. Add `FORCE ROW LEVEL SECURITY`, so the owner is checked too.
+
+Shape only, for an invented orders table where `tenant_id` is a text column. For other types, convert the setting to that type.
+
+```sql
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE orders FORCE ROW LEVEL SECURITY;
+CREATE POLICY one_tenant ON orders
+  USING (tenant_id = current_setting('app.tenant_id'));
+```
+
+With shared connection pools, set the tenant value inside each transaction, so it can't leak to the next request.
+
+Test as the application role, not as yourself. Ask for another tenant's row and expect none. Check `current_user` in the running application, and add this test to the pipeline.
+
+Other databases have their own rules about who bypasses, so check theirs.
+
+
 ## Decision matrix for this chapter
 
 Read the "Runner-up" column too. When a colleague disagrees with your choice, their answer is often there.
@@ -1934,3 +1965,4 @@ A relational database (Azure SQL Database or PostgreSQL), with a `json` column f
 - Azure Managed Redis overview: https://learn.microsoft.com/azure/redis/overview
 - Azure Cache for Redis retirement FAQ (updated 2026-08-18): https://learn.microsoft.com/azure/azure-cache-for-redis/retirement-faq
 - APIM AI gateway capabilities, including the semantic cache backend: https://learn.microsoft.com/azure/api-management/genai-gateway-capabilities
+- PostgreSQL row security policies: https://www.postgresql.org/docs/current/ddl-rowsecurity.html

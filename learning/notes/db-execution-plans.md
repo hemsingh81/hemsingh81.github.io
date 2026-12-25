@@ -1097,6 +1097,61 @@ Then set walls. **Resource Governor** puts sessions into groups, for example "re
 
 For example, ShopScale could give analysts their own group with a small memory share and a tempdb limit. A bad query then fails on its own, and checkout keeps running. Sort sessions by login or application name first, because a limit on the wrong group stops real work.
 
+### Comparing then and now when a query slows
+
+A query was quick, and now it is slow. The code may be the same, but something else changed. Don't guess. Compare the good time with the bad time.
+
+Think of your drive to work taking twice as long. You ask whether you are stuck in a queue or taking a new road.
+
+First ask whether the query is **working** or **waiting**.
+
+| What you see | Meaning | Next step |
+|---|---|---|
+| Much elapsed time, little CPU, lock waits | It waits for another transaction | Find the head blocker |
+| Much CPU and many reads | It does more work than before | Compare the plans |
+
+If it works harder, open Query Store and compare the old and new **execution plan**, the database's list of steps. Look for a new scan, a different join, or a large gap between estimated and actual rows.
+
+The common causes are these:
+
+- Statistics, the database's notes about the data, are old.
+- The data grew or changed its shape.
+- The cached plan was built for an unusual parameter value.
+- A new table or copy lacks an index that the old one had.
+- A new table had its statistics built when it was almost empty.
+
+So after a switch to a new table, compare the indexes of both tables one by one. Correct totals say nothing about speed.
+
+Repair in two stages. First reduce the pain: force a known good plan, update statistics or create the missing index. Build the index online if your edition allows it. Then fix the real cause and add an alert on the query's duration and reads.
+
+The mistake is to restart the server first. That clears the evidence, and the problem often returns.
+
+### Splitting one query over threads has a price
+
+A database can run one query on several processor threads at once. This is **parallelism**. One search may finish sooner, but the server has only so many processors.
+
+Think of four cooks making one soup together. That soup is ready sooner. The other tables now wait longer, and the cooks spend time talking to each other.
+
+Splitting adds extra work: sharing out the rows, joining the results and waiting for the slowest thread. So one query uses more processor time in total, even when you see less clock time.
+
+This table shows the effect, with numbers for illustration.
+
+| Threads for each query | Time of one query | Processor time used | Most queries a second on 8 processors |
+|---|---|---|---|
+| 1 | 40 ms | 40 ms | 200 |
+| 4 | 14 ms | 56 ms | about 140 |
+
+Choose by what your users need:
+
+1. Split large reports that run alone or rarely.
+2. Keep small, frequent queries on one thread.
+3. Test with real traffic, and measure both delay and queries per second.
+4. Watch the slowest requests, because queues for processors show there first.
+
+In SQL Server and Azure SQL, the setting `MAXDOP` limits the threads for one query. Other databases and search engines have similar settings.
+
+The mistake is to test with one query on a quiet server. That test shows only the good side.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Plans and hints have limits, and sometimes the best thing is to leave the optimiser alone.

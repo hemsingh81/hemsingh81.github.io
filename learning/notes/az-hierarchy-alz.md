@@ -753,6 +753,53 @@ The planned peak is 450, but the maximums total 1,020. With a quota of 600, the 
 
 **How to see that it works.** Show used vCPUs against quota on one dashboard for each subscription and region. Alert well before the limit, for example at 80%. Run a load test in which several teams scale at the same time, and check that the most important one still gets its servers.
 
+### Your first day in an empty subscription
+
+A new subscription lets you create almost anything, anywhere, at any price. So spend an hour on a few rules before the first resource.
+
+Before you furnish a new flat, you check the lease and find the fuse box. You don't start by hanging pictures.
+
+Ask first:
+
+- Who will use this, and what data will it keep?
+- Where are the users, and do rules limit where data may be stored?
+- Who pays, and who answers when it breaks?
+
+Then do these, in order:
+
+1. **Secure access.** Turn on multi-factor sign-in. Give people roles through groups, with no more rights than they need.
+2. **Pick one region** near the users that passes your data rules.
+3. **Set a budget with an email alert.** It only tells you. It doesn't stop anything or cap the bill.
+4. **Make separate resource groups** for test and production. A resource group is a folder for resources that live and end together.
+5. **Agree simple names and tags.** At least tag the owner and the environment.
+
+This example shows the idea for a small school website, with invented names: `rg-schoolweb-test` and `rg-schoolweb-prod`, each tagged `owner` and `env`.
+
+For a small site, this is enough. A large company adds management groups and policies, as in a landing zone. Don't build all of that for one website.
+
+The mistake is to click the website into being first. Its region, names and access then stay by accident.
+
+### Teams that share a platform also share limits
+
+Many things are limited per tenant, subscription or region, not per application. Examples are sign-in requests, management calls, vCPU quota and some network limits. Everyone on the platform draws from the same pool.
+
+Flats in one building share the water pipe. Each family's shower is fine alone, until all of them run at seven in the morning.
+
+So add up the peaks together:
+
+1. List the shared parts: the identity tenant, subscriptions, the API gateway, the network exit and the logging workspace.
+2. For each, write the limit that applies. Check the current limit in the docs.
+3. Ask each team for its busiest moment. Note which moments fall together, such as salary day or a holiday sale.
+4. Add the demand at those moments and leave spare room.
+5. Split what can be split, for example with separate subscriptions for busy workloads. A new subscription doesn't remove tenant-wide limits.
+
+For illustration, three brands each need 400 sign-ins a second on salary day. Each looks safe alone, but the platform must carry 1,200.
+
+Failures are shared too. One brand's faulty retry loop can use up a limit for all. So make clients wait longer after each refusal, and alert per brand, so you can see who is using what.
+
+The mistake is to test each application alone. The test passes, and the shared part fails on the first day that all peaks meet.
+
+
 ## Boundaries and the Well-Architected lens
 
 A big design has a price too: somebody must look after it. So how much of it do you need?

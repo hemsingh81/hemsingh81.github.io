@@ -2320,6 +2320,86 @@ For illustration, HorizonCloud wants its Leeds circuit first and London second. 
 
 To see that it works, compare the route tables on both circuits and run a trace in both directions. Then shut the main circuit in a planned test and bring it back. Check the routes again after every router change, because a restored template can lose one line.
 
+### Closing the way in leaves the way out
+
+Inbound means connections that start outside and come to you. Outbound means connections that your server starts. They're controlled separately.
+
+A house with a locked front door can still post letters. Anyone inside can send what they like.
+
+A server with no public IP address can't be called from the internet. It may still call out, through a NAT gateway, a load balancer, a firewall or Azure's default outbound access. So bad code on it could send data away.
+
+Removing public addresses also doesn't remove long-lived keys. That's a separate risk, with its own fix.
+
+Plan four things:
+
+1. **Way in:** no public IPs. Admins use Bastion or a private network.
+2. **Identity:** give servers a managed identity, so no keys or passwords are stored on them.
+3. **One way out:** route outbound traffic through a firewall that allows only named targets. Deny the rest.
+4. **Azure services:** reach them through private endpoints.
+
+Before you remove anything, list what the servers call today, such as package sources, storage and monitoring. Batch pools and other managed services need certain targets, so check their docs, and test a new node from empty.
+
+This drawing shows the controlled path.
+
+```mermaid
+flowchart LR
+  VM["Server with no public IP"] --> FW["Firewall with allowed list"]
+  FW --> OK["Approved service"]
+  FW --> NO["Denied and logged"]
+```
+
+To see that it works, call a harmless site that isn't on the list. The call should fail and appear in the logs.
+
+### One shared outgoing address, one shared reputation
+
+Services often leave for the internet through one public IP address. The other side sees only that address. It can't tell your customers apart.
+
+If one flat in a block sends rude letters, the post office may block the whole address. The neighbours did nothing wrong.
+
+The trouble starts when one tenant (customer) misuses a partner's service through your platform. The partner blocks your address, and every tenant loses access. The same tenant may also use up the outgoing ports.
+
+What to do, from cheap to strong:
+
+1. **Limit each tenant** before traffic leaves, so one can't flood the partner.
+2. **Log which tenant made which call.** Without this, you can't prove who did it.
+3. **Separate the risky ones.** Give trial or unknown tenants their own subnet with its own NAT gateway and public address.
+4. **Sell or assign dedicated addresses** to tenants whose work must not stop.
+5. **Agree with the partner** that they identify callers by token or key, not only by address. Then they can block one tenant.
+
+For illustration, HorizonCloud keeps paying customers on address A and free trials on address B. A block on B leaves paying customers working.
+
+A second address on the same NAT gateway doesn't separate tenants by itself, because connections can use either one. Separate subnets give the separation.
+
+Plan the reply too: who contacts the partner, how you stop the tenant, and how fast you can move others.
+
+### Which listener wins on a shared gateway
+
+One Application Gateway can serve many sites. A **listener** waits for requests on an address and port. A **routing rule** joins it to a group of back-end servers, called a pool.
+
+A **multi-site** listener takes only the host names you give it. A **basic** listener takes any host name on its address and port.
+
+At a reception desk, one rule says "parcels for Flat 3 go left". Another says "everything else goes right", and if it's read first, Flat 3 gets nothing.
+
+Each rule has a priority number, and a lower number is checked first. So a broad rule with a low number can take requests meant for another site. A new tenant's host name, not yet set up, can also fall into a basic listener and reach somebody else's pool.
+
+Do this:
+
+1. Give specific host names low numbers, such as 100 to 900.
+2. Give wildcard and basic listeners high numbers, such as 10000.
+3. Point the catch-all at a harmless page that says "site not found", never at a real tenant.
+4. Leave gaps between numbers, so you can add rules later.
+5. Test every host name after a change, including one that doesn't exist.
+
+The table shows an example.
+
+| Priority | Listener | Pool |
+|---|---|---|
+| 100 | `shop.example.com` | Shop |
+| 200 | `help.example.com` | Help |
+| 10000 | Any host name | Not-found page |
+
+The mistake is to create tenant rules by script without a priority plan. Then the order depends on who was added when.
+
 ---
 
 ## Decision matrix for this chapter
@@ -2562,3 +2642,4 @@ Next, [Chapter 3](#azs-storage) covers storage accounts and managed disks, inclu
 - ExpressRoute FastPath: https://learn.microsoft.com/en-us/azure/expressroute/about-fastpath
 - ExpressRoute Metro GA: https://techcommunity.microsoft.com/blog/azurenetworkingblog/expressroute-metro-is-now-generally-available/4260217
 - Inter-availability-zone data transfer pricing: https://azure.microsoft.com/updates/update-on-interavailability-zone-data-transfer-pricing
+- Application Gateway routing rules: https://learn.microsoft.com/azure/application-gateway/configuration-request-routing-rules

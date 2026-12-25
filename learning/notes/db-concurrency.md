@@ -1031,6 +1031,34 @@ WHERE  request_session_id = -2;
 
 Don't guess the outcome. Check the coordinator's records or the other database first. Then resolve it with `KILL 'the-id' WITH COMMIT` or `WITH ROLLBACK`. A wrong choice leaves the two databases disagreeing. To prevent it, avoid transactions across databases where you can, for example with an [outbox](#messaging-outbox).
 
+### Releasing a backlog without slowing every job
+
+Sometimes many jobs wait at once. A blocker ends, a system comes back, or someone releases held work. Starting everything together feels fast, but it often isn't.
+
+Think of a single supermarket till. If forty people push forward at once, nobody pays sooner.
+
+The jobs share processors, disk, log writing and locks. When too many run together, they queue for these things. Each job then holds its own locks longer, which makes the others wait more. All of them finish late, including the one you needed first.
+
+Work through it in this order:
+
+1. Ask what has a deadline, and what the deadline is. A morning price file matters more than a monthly report.
+2. List what each urgent job needs before it can start. This is the **critical chain**.
+3. Run that chain first, a few jobs at a time.
+4. Watch waits and run time. Add more jobs only while total work per minute still rises.
+5. Hold the rest, and tell their owners when they will run.
+
+This table shows one release plan, with numbers for illustration.
+
+| Group | Deadline | Run at once |
+|---|---|---|
+| Stock and prices | 08:00 | 4 |
+| Order summaries | Midday | 2 |
+| Archive jobs | Tonight | 0 until the others finish |
+
+Before you release, check that each job is safe to run late and safe to run twice. Some jobs use "today's date" and now work on the wrong day.
+
+The mistake is to order the queue by arrival time. The oldest job is not always the most useful one. Write the priority list in a calm week, so nobody has to invent it at night.
+
 ## Boundaries, trade-offs and anti-patterns
 
 No approach is best for everything. Ask who has to wait, and what goes wrong if nobody waits.

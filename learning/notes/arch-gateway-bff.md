@@ -1209,6 +1209,53 @@ The head start is a business decision about who may buy when. So it belongs in t
 
 > **Interview tip:** an interviewer may ask, "what are the downsides of an API gateway?". Do not stop at "single point of failure" and "extra delay". Mention the **gateway monolith**: business logic and combining of data slowly move into the gateway until every team is tied together through it. Then say how you would prevent it: only shared tasks at the gateway, rules in services, combining in BFFs, and gateway settings in Git.
 
+## When one call passes through several gateways
+
+Some calls cross a public gateway, then a team gateway, then a third one. Each adds a **network hop** (one more trip), and often repeats the same checks.
+
+Think of a building where three guards in a row ask to see the same badge. It takes longer, and when you're refused, you don't know which guard did it.
+
+The costs are more than speed:
+
+- The same rate limit set three times gives a real limit that nobody can explain.
+- Retries at several layers **multiply** the load.
+- One change needs three teams.
+
+First draw the path of one request, and write down what each gateway does. Then give **each rule one home**.
+
+| Job | A sensible home |
+|---|---|
+| Web attack filtering, global routing | The edge |
+| Checking the caller, product limits, API keys | One API gateway |
+| Shaping data for one app | Its backend-for-frontend |
+| "May this user see this order?" | The service that owns the order |
+
+A hop is fine when it has its own job, for example a network boundary that a law or a security rule needs. Remove a layer only after its checks have a new home.
+
+**Don't trust the order blindly.** A service behind a gateway must still check the token or the caller's identity, because someone may find another way in.
+
+Measure the time added by each layer before and after. Then you can show what you gained.
+
+## Sharing a busy gateway fairly
+
+Teams often share one platform for gateways or live connections. It saves money only if their **busy times differ**.
+
+Think of one car park for an office and a theatre. It works, because one is full by day and the other at night. On a bank holiday sale that fills both at once, it's too small.
+
+**Size it for the worst shared moment.** Draw each app's traffic on the same time line. Look for events that hit all of them together, such as a big sale, a public holiday or a deadline. Then plan for that sum, not the average.
+
+If the shared part, or the system behind it, clears work at a fixed rate, you must also choose **what goes first**.
+
+| Kind of work | Rule |
+|---|---|
+| Must finish before a deadline | Goes first, the nearest deadline first |
+| A person is waiting | Next |
+| Reports and copies | Later, and may wait until the peak ends |
+
+Agree these classes before the busy day, with the business. Give each team a **quota** (a fixed share), so one team can't use everything. Tell callers honestly when work is queued or refused.
+
+**Watch out!** A queue doesn't create capacity. Work out whether the whole pile can finish before the deadline: items waiting divided by items cleared per second. If it can't, say so early and ask which work may move.
+
 ## Common mistakes
 
 You've already seen number 8: it crashed the older phones. And Neha's question about one BFF for everybody leads to number 5.

@@ -289,6 +289,32 @@ Don't take a partner only to look bigger. Two firms mean more meetings, two marg
 
 The common mistake is a handshake and a slide with two logos. Nobody has agreed who fixes the join between the two parts. You find out after the signature, when it costs most.
 
+## Look again when an old no comes back
+
+You refused a project for good reasons. Months later it returns, perhaps with a new name, and a leader has already mentioned it to someone outside. Don't say yes or no from memory.
+
+Think of a shop that didn't have your size in spring. In autumn you ask again, because the stock may have changed.
+
+1. Open the old decision and list each reason.
+2. For each one, ask what has changed: people, date, money, facts or risk.
+3. Treat the outside promise as a new fact. Find out exactly what was said, and by whom.
+4. Look for the smallest thing that keeps the promise honestly, for example a short study.
+5. Decide again, and write it down.
+
+| Old reason | Today | Result |
+|---|---|---|
+| No team until winter | A team is free in October | Gone |
+| Client's data not seen | Still not seen | Ask for a sample first |
+| Open liability | Same contract | Still a stop sign |
+
+The rows are for illustration.
+
+A promise from a director changes the pressure, not the risk. Say clearly: "We can offer the study now. A full bid still needs these two points."
+
+Next time, write each no with its condition: "No, until we can see real data." Then everybody knows what would change the answer, and the next talk is shorter.
+
+The common mistake is to repeat "we already decided". The opposite one is to give in quietly, and let the old risks return without a name.
+
 ## A worked example: two bids, one hour
 
 Rajesh's team checks the stop signs first. The retailer has none that is clear. Lakeview has one open point: customer data and people outside the country. Then they give points (numbers of the story).

@@ -1003,6 +1003,34 @@ Find the row for your data, and then read its last column. That's the bill that 
 
 The answers give you the model. The model gives you the Azure service.
 
+### Compare two databases on the same real work
+
+A claim such as "seven times faster" means nothing until you know what was timed. Often one side did a simple lookup by key, and the other built a whole page from several tables.
+
+Think of a race where one runner carries a parcel and the other doesn't. The clock is right, but the result tells you little.
+
+A fair test follows these steps:
+
+1. Pick the real questions your app asks, with their share of the traffic. Include writes.
+2. Both sides must return the same answer, with the same fields.
+3. Give each side its best sensible design: indexes in one, a good partition key in the other.
+4. Use the same promises. Safe writes and fresh reads must match, or the faster side is simply doing less.
+5. Load the data you expect in two years, with busy keys too. A tiny data set sits in memory.
+6. Run long enough for background work, such as compaction (merging old files).
+7. Report slow requests as well as the average, and the cost of the resources used.
+
+This table shows why the question matters. The numbers are for illustration.
+
+| Work for PulseStream | Relational | Document store |
+|---|---|---|
+| Get one profile by ID | 3 ms | 2 ms |
+| Page built from profile, orders and offers, stored apart | 20 ms | 45 ms |
+| The same page, stored ready-made | 8 ms | 4 ms |
+
+The ready-made page reads fast, but every change must update it. So time that update too.
+
+End with the choice for your work, not a winner in general. The mistake is to copy a published number into a design decision.
+
 ## The Azure blueprint and code
 
 One evening showed that likes, clicks and orders need different homes. Here are the addresses on Azure.

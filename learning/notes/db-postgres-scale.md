@@ -1182,6 +1182,59 @@ With `events.page_views` distributed by `merchant_id`:
 
 **Plan a major upgrade as a project.** An **in-place** upgrade uses `pg_upgrade`. It may skip versions, but the server is down while it runs. **Blue-green** builds a new server beside the old one and copies changes with logical replication. The switch is short, but the preparation is long: table changes and, on most versions, sequence values aren't copied for you. First check extensions and drivers, and run the upgrade checks. Then upgrade a restored copy and time every step, including the statistics, smoke tests and the way back. Only that timing tells you whether your downtime limit is possible.
 
+### What one small jsonb change really writes
+
+`jsonb` is PostgreSQL's type for a JSON document stored in one column. It is easy to treat it like a folder, where you change one paper. The database doesn't work like that.
+
+Think of a printed contract. To change one date, you print the whole contract again.
+
+PostgreSQL never edits a row in place. An update writes a new row version. When a large value changes, the whole new value is written again, even if you changed one field. Large values are compressed and often moved to a side store called **TOAST**. The old copy stays until vacuum cleans it.
+
+So a document that grows at each step gets slower at each step. It also creates more log, more dead space and more work for copies.
+
+This statement changes one field, yet writes a new document.
+
+```sql
+UPDATE applications
+SET doc = jsonb_set(doc, '{status}', '"approved"')
+WHERE id = 42;
+```
+
+Choose the design by how each part changes:
+
+1. Fields that change often, such as status, become normal columns.
+2. A list that only grows, such as approval history, becomes its own table with one row per event.
+3. Parts that rarely change can stay in `jsonb`.
+
+Measure first. Look at the average document size, the number of updates and dead rows on the table.
+
+The mistake is to add more indexes on the document. Each index can add write work. Splitting the document means a migration, so plan it like any other schema change.
+
+### Knowing when community fixes really stop
+
+A cloud service may still run your database version, and may still list it. That doesn't mean anyone writes normal fixes for it.
+
+Think of an old phone that still switches on. The shop sells covers for it, but no updates arrive.
+
+Keep two dates for every major version:
+
+- **Community end of life.** The PostgreSQL project supports a major version for five years. After that, it releases no more fixes.
+- **Provider end dates.** Azure has its own standard support dates, and may offer extended support after them. Extended support covers mainly security and critical fixes. On Azure it starts by itself and is billed after any free period. Check the current version policy.
+
+For a system under an audit rule, such as card payments, ask the security team what counts as supported. Write their answer down.
+
+Then plan the upgrade as repeating work:
+
+1. List every server with its version and both dates.
+2. Start at least a year before the earlier date.
+3. Test extensions, drivers and slow queries on a copy.
+4. Choose in-place upgrade or a new server with data copied across.
+5. Book the next upgrade when this one ends.
+
+Don't move only one version ahead if a newer one is stable and tested. A short step brings you back to the same work soon.
+
+The mistake is to read "available" as "safe". Put the dates in a shared calendar with a named owner for each server group.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Every tool in this chapter has a price. Some you pay on each write, and some you pay when you design your queries.
@@ -1664,3 +1717,5 @@ It hides routing mistakes: rows for a missing month go there without any warning
 - Citus documentation: [Choosing the distribution column](https://docs.citusdata.com/en/stable/sharding/data_modeling.html)
 - Markus Winand, *SQL Performance Explained* and the "Use The Index, Luke" site, on index column order, partial indexes and reading plans
 - Alex Petrov, *Database Internals* (O'Reilly, 2019), and Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly, 2017), chapter 6 on partitioning
+- Microsoft Learn: [Azure Database for PostgreSQL version policy](https://learn.microsoft.com/azure/postgresql/configure-maintain/concepts-version-policy) and PostgreSQL: [Versioning policy](https://www.postgresql.org/support/versioning/)
+- Microsoft Learn: [Extended support in Azure Database for PostgreSQL](https://learn.microsoft.com/azure/postgresql/configure-maintain/extended-support)

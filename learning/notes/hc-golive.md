@@ -160,6 +160,29 @@ The ward has found a way around the system. Don't start with a warning. Go there
 
 </details>
 
+### Late findings and late wishes before go-live
+
+In the last days before a go-live, two things arrive: a serious problem, or "one small change". Both need a calm way to decide, because the public date pushes everybody towards yes.
+
+A pilot with a warning light doesn't think about the timetable first. A passenger who wants one more bag doesn't change the take-off weight by asking.
+
+**For a problem,** find out the facts first:
+
+1. See it yourself, with the person who found it.
+2. Ask: can it harm a patient or lose data?
+3. Ask: would a user notice it when it happens?
+4. Look for a safe workaround that tired staff can follow at night.
+5. Bring options to the people who decide: go, go without this part, or move the date.
+
+Write the risk and the choice in the hazard log.
+
+**For a late change,** count more than the coding time. It needs tests, training, printed guides, and checks of interfaces and reports. A field with personal data also needs an owner, a reason, access rules and a time limit for keeping it.
+
+Then answer with a date: "Not for this go-live. It can be in the first release after it." Ask what happens if it comes ten days later. A legal duty or a safety fault may justify a yes, and then you test it like any other change.
+
+The mistake people make is to judge the size of a change by the hours to type it.
+
+
 ## Downtime: what a ward needs in ten minutes
 
 Planned downtime has a date and a printed list. Unplanned downtime has neither. A third type is the most dangerous: **partial downtime**. The screens work, but the lab results stopped at 01:40. Nobody sees a grey box. So each screen needs an "as of" time, and a stopped interface needs a visible warning.

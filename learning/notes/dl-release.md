@@ -276,6 +276,27 @@ Sometimes there's no agreed line. Then don't call it the client's mistake. Say t
 
 The common mistake is to argue about the word while the harm continues. The other one is to say yes to each small change, to be kind. After four weeks, hypercare has become a second project that nobody planned.
 
+## Check before you say the problem is over
+
+The error graph is low again, and people want to leave the call. Low errors show that new requests mostly work. They don't show that the harm is repaired.
+
+Think of a kitchen after a small fire. The flames are out, but you still check the walls, the food and the alarm.
+
+Go through these points before you close:
+
+- **Stable.** Watch for an agreed time, under normal load. Know which number would open the problem again.
+- **Half-done work.** Search for orders, payments or files that started and didn't finish. For example, a customer paid, but no order exists.
+- **Waiting work.** Look at queues and automatic retries. They may still fail, or may run a step twice.
+- **People.** Tell support and the client what happened, who was affected and what to do now.
+- **Watch.** Name one person for the next hours, and how to reach them.
+- **Notes.** Save times, messages and actions while people remember them.
+
+Say it in clear words: "The service works again since 20:45. We're still checking 30 unfinished orders. Kiran watches until midnight." The numbers and names are for illustration.
+
+A temporary fix needs an owner and a date too. A switched-off feature or a changed setting is easy to forget.
+
+The common mistake is to treat "the graph is green" as "the customer is fine". How a team runs the whole event is in [incident command](#sre-incident-command).
+
 ## A worked example
 
 **The decision on Friday.** Arjun wrote one page for John with two options. Option A was Monday, with no way back in time. Option B was one week later, with two people who make the old reports in parallel every morning. They'd be finished before 5:00. Then going back would mean only sending the other set of files. The team measured that: 15 minutes. John chose option B, and Arjun helped with the message to the senior managers.

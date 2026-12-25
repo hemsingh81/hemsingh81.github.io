@@ -703,6 +703,33 @@ flowchart LR
 
 > **Boundary check:** the stages only help if a failure at any stage stops the change. A nightly simulation that emails a report nobody reads costs money and controls nothing. Decide early which stages block releases and which only inform.
 
+### Evaluate several agents and their handoffs
+
+When one agent becomes several, new places can fail: the **handoffs** (one agent passing a task to another).
+
+**The everyday analogy:** in a hospital, each doctor may be good, while the patient's note gets lost between wards.
+
+Test at three levels, as the table shows.
+
+| Level | Question | Example check |
+|---|---|---|
+| Each agent | Does it do its own job? | Its own golden set (checked test cases) |
+| Each handoff | Right agent, right facts, result back unchanged? | Expected route and fields for each case |
+| Whole job | Did the customer's task get done? | End-to-end tasks, some needing two agents |
+
+Add checks that only several agents need:
+
+- context lost or changed on the way;
+- two agents passing a task back and forth;
+- one agent doing something that only another may do;
+- total time, tokens and calls for one task.
+
+For illustration: a FinPulse customer asks to dispute a charge and freeze the card. The test expects two specialists, one freeze, and one answer that reports both. It fails if the card ID is missing from the second handoff.
+
+Record one trace (the full path of a run) with a span (one step) for each agent and handoff. Then a failed case shows where it broke.
+
+**The mistake:** you score only the final answer. A wrong route that happens to give a good reply passes, until the day it doesn't.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Grading every step costs time and tokens. So first decide where that price is worth it, and where a simpler check is enough.

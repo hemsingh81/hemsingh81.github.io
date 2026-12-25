@@ -391,6 +391,39 @@ Fixing one stage moves the whole stream by about 20 points. That is why the chap
 - **Two value streams look like one.** *Get covered* and *Stay covered* share many capabilities. But they have different triggers and different owners, so keep them apart. Merge only if trigger, stakeholder and value proposition all match.
 - **An internal value stream.** Finance's month-end close is a real value stream with an internal stakeholder. Map it if decisions depend on it. But do not let internal streams push the five customer streams off the board's page.
 
+### Where the waiting hides in a value stream
+
+**In plain English:** most of the time a customer's request takes is often spent waiting, not being worked on. So faster tools may change very little.
+
+**The everyday example:** you take a jacket to a tailor. The sewing takes twenty minutes, but the jacket hangs on a rail for two weeks. A faster sewing machine saves you almost nothing.
+
+Before anybody buys anything, split the time of each stage into two parts:
+
+- **Touch time:** somebody, or a system, is really working on the case.
+- **Waiting time:** the case is in a queue, or it waits for a document, a person or an outside company.
+
+Then work through these steps:
+
+1. Follow about 20 finished cases from start to end. Use their real time stamps, not what people remember.
+2. For each wait, write down who you're waiting for and why.
+3. Mark which waits are yours, and which belong to someone you don't control.
+4. Attack the biggest wait that is yours first. Ask for all missing items in one go. Check documents at the moment they arrive. Give every waiting step a time limit and a reminder.
+
+This table shows one application, with numbers that are for illustration.
+
+| Part | Time | Who controls it |
+|---|---|---|
+| Work by your staff | 2 hours | You |
+| Waiting in your own queues | 3 days | You |
+| Waiting for the customer's papers | 6 days | Partly you |
+| Waiting for an outside company | 8 days | Not you |
+
+Here, software that halves the staff work saves one hour out of about 17 days. Clearing your own queues can save three days. The outside 8 days stay, unless you can start that step earlier or run it beside another.
+
+**When not to bother:** if a stage is busy all day and work piles up behind it, speed at that stage does matter.
+
+**The mistake people make:** they measure how long their own system takes to answer, call it the process time, and improve the smallest part.
+
 ### Mapping capabilities to applications
 
 **In plain English:** for each specific capability, write down which systems do it today. Where two systems do the same job, you have found something to ask about.
@@ -781,6 +814,27 @@ The project joins some code. Then the two teams start adding features to "their"
 Without one team that owns the shared capability, the old communication structure grows the old architecture again. That is why the proposal creates Payments core instead.
 
 </details>
+
+### When two teams build the same service
+
+**In plain English:** two teams have solved the same problem twice, and both solutions are live. The code is the easy part. The hard part is that each team has a reason to defend its own.
+
+**The everyday example:** two neighbours each buy a lawn mower for one shared garden. Neither did anything foolish. They just never talked before shopping.
+
+Treat it as a gap in how the company shares information, not as bad behaviour. Then work in this order:
+
+1. **Put the facts on one page.** Users, volume, cost, known faults, and what each service does that the other can't.
+2. **Agree how you'll decide, before you compare.** List the criteria and their weights with both leaders. Name one owner of the decision.
+3. **Compare and decide.** Keeping both is allowed, if they serve truly different needs. Write the decision down with its reasons.
+4. **Plan the move.** Name the dates, who moves which caller, and when the old service is switched off.
+5. **Give the other team real work.** A clear new mission keeps good people. It also shows that losing a comparison isn't a punishment.
+6. **Fix the cause.** Publish a list of who owns which capability. Ask teams to share a short proposal before they build something new.
+
+For example, two services both take card payments. One handles more volume, but the other handles refunds properly. If you agreed that refunds count most, the choice isn't about who shouted louder.
+
+**When to leave it alone:** two small tools that cost little and don't share data may not be worth a merge.
+
+**The mistake people make:** they compare first and choose the criteria later. Then each team believes the rules were picked to make it lose.
 
 ### Team Topologies in one page
 

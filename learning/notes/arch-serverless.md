@@ -570,6 +570,35 @@ Sharding has a price. A request for seats in two blocks now touches two entities
 
 To see that it works, load test with one very popular show. Watch the time between a request and its result, and the length of the queue. Both should stay flat when you add buyers. Check the current limits for your storage provider before you pick the number of shards.
 
+### Live connections without a server of your own
+
+A function runs for one event and stops. A live screen needs a connection that **stays open**. So something else must hold it.
+
+Think of a phone switchboard. It keeps the lines open and calls you only when someone speaks.
+
+Azure SignalR Service can do this. In **Serverless mode**, the service holds the client connections, and you don't run a long-lived hub server (the class that normally receives SignalR calls).
+
+```mermaid
+flowchart LR
+  C["Fan app"] -->|"ask where to connect"| F["Functions app"]
+  C <-->|"open connection"| S["SignalR Service"]
+  S -->|"events and messages"| F
+  F -->|"send to users or groups"| S
+```
+
+This changes your code:
+
+- The client first calls an HTTP function, which returns the address and a token.
+- Messages from clients reach your functions through **upstream endpoints** (web calls made by the service).
+- You send with an output binding or the management SDK.
+- Don't keep state about a connection in memory. The next call may run elsewhere.
+
+The other mode, **Default**, keeps your ASP.NET Core hub servers and uses the service as a relay.
+
+**Moving from Default to Serverless is a redesign,** not a setting. Server connections are refused in Serverless mode. List what your hub does today, such as groups and calls from clients, and plan each one. Test with a second resource, move clients in steps, and make sure they reconnect cleanly.
+
+Choose Default if you have much hub logic or very frequent client messages. Choose Serverless if messages mostly go from server to client.
+
 ## The Microsoft / Azure Stack
 
 A refund looks like one small function. Count how many services stand behind it.

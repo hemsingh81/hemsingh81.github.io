@@ -483,6 +483,78 @@ Averages hide the problem. A five-minute CPU figure can look fine while some sec
 
 **Batching trades waiting for throughput.** Saving 200 records in one commit (final save) shares its cost. At a busy time the batch fills at once. At a quiet time, a single record waits for the timer to end, so a 40 ms timer adds about 40 ms to nearly every request. Make the rule "send when full, or when the previous write ends", or use a very short timer that grows with load. Check latency at the quiet hour, not only at peak, and count chains of several writes, because the waits add.
 
+## Bytes per second: the limit that CPU graphs hide
+
+A network link carries only so many bytes each second. Large replies can fill it while the CPU looks half asleep. Then requests queue, and adding CPU changes nothing.
+
+Think of a wide kitchen with one narrow door. More cooks don't get the plates out any faster.
+
+Multiply the reply size by the replies per second. For illustration, a server sends 2,000 category pages a second, each 500 KB. That is 1 GB a second, or about 8 gigabits a second. A server size with less outgoing bandwidth than that will choke. In Azure, each virtual machine size has its own expected network bandwidth, so look it up.
+
+To fix it, first send less: fewer items per page, fewer fields, compression and a cache at the edge. Then add servers or choose a size with more bandwidth.
+
+The same limit bites when saved data is sent all at once. Suppose log agents lose their connection for two hours. For illustration, each server saves 1 MB a minute, so each holds 120 MB. When the link returns, 500 servers try to send 60 GB together. That can fill disks and crowd out real user traffic.
+
+Plan for it before it happens:
+
+- Cap the send rate of each agent, so catching up takes longer but harms nobody.
+- Add a random delay, so they don't all start together.
+- Cap the saved size on disk, and decide what gets dropped first.
+- Keep errors and audit records. Sample or drop routine debug lines.
+- Send fresh data first when you need live alerts.
+
+Watch bytes sent, dropped packets and disk space beside CPU. The mistake is to size every server by CPU alone.
+
+## Measure the whole wait, from tap to screen
+
+Users don't feel your server time. They feel the time from their tap until the screen is useful. That includes name lookup, connections, network trips, downloads and the work their device does.
+
+Think of ordering food. A cook who needs two minutes is no help if the delivery takes forty.
+
+This sketch splits one page view into parts. The numbers are for illustration.
+
+| Part | Time |
+|---|---|
+| Server work | 80 ms |
+| Connecting and network trips | 600 ms |
+| Downloading images and scripts | 900 ms |
+| Reading and drawing on a cheap phone | 1,200 ms |
+
+Here, making the server twice as fast saves 40 ms out of 2,780. Nobody will notice.
+
+Use the same method each time:
+
+1. Write down where the clock starts and where it stops.
+2. Measure on real devices and networks, and look at slow users, not only the average.
+3. Split the time into parts, and work on the biggest part.
+4. Before you release a new platform, compare the same pages with the old one.
+
+The same rule makes comparisons fair. Suppose a new cloud service is timed from the user's screen. The old system is timed only inside the machine. The new one will look slow even if it isn't. Time the same journey, with the same start and end. Check where the data sits too, because a new front that calls back to an old database pays that trip every time.
+
+The mistake is to report a fast server and stop there. A page can have quick replies and still show a blank screen for seconds, because of extra files, redirects or heavy scripts.
+
+## Speed promises: what to ask a supplier
+
+A supplier's numbers can be true and still tell you little. Two kinds need care: uptime and top speed.
+
+An **uptime** promise says how often the service works. It often says nothing about how fast. A service that answers every call after ten seconds can still count as "up". Think of a shop that promises to open every day, but not how long you queue.
+
+So put speed into the agreement. Say which operation, measured where, and at which percentile (the share of calls that must be that fast). Say over which period, at what load, and what happens when it is missed. Design for a miss too: set a timeout, and decide what the user sees or what can wait in a queue.
+
+A **top throughput** claim is often measured with the system completely full. At that point, requests wait in long queues. The useful number is the throughput you get while replies stay inside your time limit.
+
+This table shows one test, with numbers for illustration.
+
+| Requests per second | p99 (99 in 100 are faster) |
+|---|---|
+| 2,000 | 90 ms |
+| 5,000 | 180 ms |
+| 8,000 | 2,500 ms |
+
+If your limit is 200 ms, this system gives you about 5,000, not 8,000.
+
+Ask for the request sizes, the mix of reads and writes, the data volume and the test length. Then run your own test with your own mix. The mistake is to size the system from the biggest number on the slide.
+
 ## The back-of-the-envelope method, step by step
 
 A **back-of-the-envelope** estimate is a quick, rough calculation.
@@ -969,3 +1041,4 @@ Say each server has 200 worker threads and there are 10 servers (2,000 total). T
 - Microsoft Learn, "Scaling with Event Hubs" and "Event Hubs quotas and limits".
 - Microsoft Learn, "Azure Web PubSub service limits".
 - Microsoft Learn, Azure Managed Redis documentation: choosing a SKU.
+- Microsoft Learn, "Virtual machine network bandwidth".

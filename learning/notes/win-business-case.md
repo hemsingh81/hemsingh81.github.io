@@ -262,6 +262,60 @@ sequenceDiagram
 
 **When several ideas compete,** a simple formula helps to put them in order. RICE comes from the software company Intercom: reach × impact × confidence ÷ effort. Impact goes from 0.25 to 3. Confidence is 100%, 80% or 50%. An idea that reaches 400 people, with impact 2, confidence 80% and effort 4, gets 160. One that reaches 100 people, with impact 3, confidence 50% and effort 2, gets 75. Use it to sort, not to prove that something is worth the money.
 
+## Say what they will see, and when
+
+A board that says yes wants to know what changes, and by when. "The project runs for six months" answers neither.
+
+Think of a builder who says "a house next year". You want to know when the roof is on and when you can cook.
+
+Pick a few dates, such as day 30 and day 100. For each one, promise something that a person can see or count.
+
+| Point | What the board sees | How you know |
+|---|---|---|
+| Day 1 | One main number, measured today | A start value and who measures it |
+| Day 30 | One small change in real use | The number, compared with a group without the change |
+| Day 100 | The larger change in a few places | A decision: go on, change or stop |
+
+The table is a pattern, so choose your own days.
+
+The start value matters most. Without it, you can't show any change later. A comparison group helps you see if the number moved because of your work, or because of the season.
+
+Include the people who do the work from the first week. A feature that staff dislike may look ready and still not be used.
+
+Say in advance what would make you stop. "If fewer than one in five staff use it by day 100, we stop and look again." This number is for illustration.
+
+Promise results that are partly in your control. You can promise that the change will be live and measured. You usually can't promise the sales figure.
+
+The common mistake is to show activities, such as workshops and designs, where the board expects results.
+
+## Split a falling number before you fix it
+
+A leader sees a number fall and already has a cure: "Sales are down, so we need a new website." The cure may be right. But a falling number is a sign, not a cause, so take it apart first.
+
+Think of a car that uses more fuel than last year. You don't buy a new engine before you have checked the tyres, the roof box and the route.
+
+Online sales are three numbers multiplied: visitors, the share of them who buy, and the value of an order. This table shows a shop where sales fell by 18%. The numbers are for illustration.
+
+| Part | Last year | This year | Change |
+|---|---|---|---|
+| Visitors a day | 10,000 | 10,100 | about the same |
+| Share who buy | 3.0% | 2.4% | down by a fifth |
+| Value of an order | 50 | 50.7 | about the same |
+
+People still come, and they still fill their baskets. Fewer of them finish. So look at what happens between the basket and the payment, not at the whole site.
+
+Then ask five things:
+
+1. **Since when?** A sudden drop points to one event. A slow one points to a habit or a competitor.
+2. **What else changed?** Ask about prices, goods in stock, delivery times, adverts and rivals.
+3. **For whom?** Split by phone and computer, by new and old customers, and by region.
+4. **What have you seen yourself?** A leader who blames the website often has one real example. Ask for it.
+5. **What must be better in one year, and who will notice?** That turns a wish into a goal.
+
+Say why you ask each question. Otherwise it sounds as if you doubt the person.
+
+The mistake people make is to answer the cure: they estimate a new website on the first day. If delivery got slower in March, a new website will show the slow delivery in nicer colours.
+
 ## A worked example: the one-page case
 
 This is the page that Linda gets the second time. The words "up to" are gone. You can copy the headings for your own case.

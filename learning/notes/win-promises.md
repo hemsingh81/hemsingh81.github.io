@@ -236,6 +236,61 @@ Every number changes how people behave. So check each KPI with these questions.
 
 **Green outside, red inside.** Sometimes all promises are kept, and the users are still unhappy. People call this the **watermelon** effect. For example, each ticket is answered in time, but the answer is "please call another number". One way out is an XLA, a target for what users feel. A simple start is one question after each solved ticket: "Did this help you?" Which numbers to use for a team is in [measure performance without harm](#dl-measures).
 
+## Time the whole way, as the user sees it
+
+Your server answers quickly, and users still say the service is slow. Both can be true. The server time is only one part of the wait.
+
+Think of a pizza order. The oven takes ten minutes, but you wait from the phone call to the doorbell.
+
+Write down every step from the real event to the user's screen. Then record a time at each step, for the same item.
+
+```mermaid
+flowchart LR
+  E["Event happens"] --> I["Somebody or something enters it"]
+  I --> S["Server saves it"]
+  S --> C["Cache or queue"]
+  C --> P["Phone asks for news"]
+  P --> V["Screen shows it"]
+```
+
+Look for waits that no server graph shows: a person typing, a cache that holds old data, or an app that asks only every few seconds. If it asks every 10 seconds, the average extra wait is about 5 seconds. Repair the largest part first, not the easiest one.
+
+The same idea protects each release. An app can pass in your test lab and start slowly on older phones. So measure on real devices too, and by group: phone type, app version and network. Release to a small share of users first. Compare with the old version, and stop if the number gets worse.
+
+State the promise with two ends: "A saved order appears on the screen within 5 seconds for 95 of 100 orders." This number is for illustration.
+
+The common mistake is to defend your own graph. Say instead: "We measure different things. Let's time the whole way together."
+
+## Check a number that somebody else reports
+
+A partner does part of your service and reports 99% success. Your users complain. Before you accuse anybody, find out what the number counts.
+
+Think of a child who says "I tidied my room". You may not mean the same thing by "tidy".
+
+Ask these questions:
+
+1. What does "done" mean in their system? It may mean "we tried once".
+2. When does the clock start and stop?
+3. Which cases are left out, for example bad addresses or holidays?
+4. Who sets the status, and does that person gain from closing it?
+5. Is the average hiding one area or one group of customers?
+
+Then take a few real cases and follow each one from start to end. Compare the partner's record with what the customer saw.
+
+Translate each partner status into your own words in one table. If a status is unknown, keep it unknown. Don't guess that it means success.
+
+| Partner status | Your meaning |
+|---|---|
+| "Closed" | Unknown until there is proof |
+| "Handed over" with a signature or code | Delivered |
+| "Attempted" | Not delivered |
+
+Agree the proof in the contract, and check a sample yourself. Short questions to customers also help. Split the result by area, because a good total can hide a bad place.
+
+The table and the 99% are for illustration.
+
+The common mistake is to copy the partner's number into your own report, as if you'd measured it.
+
 ## A worked example
 
 Two days later, NeemTree sends this page to James and Jennifer. Copy the form for your own service.

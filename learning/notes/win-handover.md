@@ -250,6 +250,29 @@ Talk about the end now, while everybody is friendly. An exit plan needs only one
 
 Small things hurt most here. For example, a developer once ordered the web address of a portal with a private account. If that person leaves, nobody can move it. The exact duties belong in the contract, so ask your legal team. This is general knowledge, not legal advice.
 
+## When something sold turns out to be impossible
+
+After signing, the team may find that one promise in the offer can't work. Waiting won't repair it, and the client may be planning around it.
+
+Think of a tailor who finds that the cloth is too short. It's better to say so before cutting.
+
+Check first, quickly:
+
+- Is it impossible, or only impossible for this price or date?
+- What exactly did the offer and the contract say?
+- Why did the author write it? There may be a way that you don't know yet.
+- What depends on it, and when will the client notice?
+
+Then tell your own leaders and the sales lead the same day, with options. Ask who may offer money or extra work, because that isn't your decision alone. Ask the contract team what the wording means.
+
+Tell the client together, early and in plain words: "We wrote this. We've found that it doesn't work, because of this. There are two ways to reach your goal." Give the effect on date and cost for each way.
+
+For example, an offer promises live balances, but the old system sends one file each night. The options could be yesterday's balance with a clear time stamp, or a new connection at extra cost and time. This example is for illustration.
+
+Don't blame the bid team in front of the client. To the client you're one company.
+
+The common mistake is to build something that looks like the promise, and hope that nobody tests it.
+
 ## A worked example: Lakeview's two hours
 
 On Friday the five sit at one table: Sandeep, Arjun, Mohan, Divya, and Anita, head of delivery. They fill in the promise register. These are eight of its lines (numbers of the story).

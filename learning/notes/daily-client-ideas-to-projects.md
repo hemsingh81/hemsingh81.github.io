@@ -102,6 +102,35 @@ Useful questions to ask clients:
 
 For example, the client says: "Finance is always late." You ask: "What can't you do while you wait?" The answer: "We can't close the month." Now you have a problem that you can size, and nobody has to feel attacked.
 
+### When the client asks for a technology by name
+
+A client may start with the answer: "We need a data platform" or "We need an app." Behind it is a problem that they haven't said yet. If you say yes, you build a guess. If you say no, you lose the talk.
+
+It's like a person who asks a chemist for a strong medicine. A good chemist first asks where it hurts.
+
+Take the request seriously, and walk backwards from it:
+
+1. Ask: "Suppose you have it next year. What is different on a normal Monday?"
+2. Ask which number should move, and who cares about that number.
+3. Watch the people who do the work. Managers know the goal, but users know the steps.
+4. Pick one small use with clear value, few users and data that you can reach.
+5. Agree how you'll measure success, and write down today's value before you build.
+6. Write what is **not** included, so the large word doesn't grow back.
+
+The result fits on one page. The example below is for illustration.
+
+| Line | Example |
+|---|---|
+| Problem | Support staff search for answers for too long |
+| First use | Answers from the product manuals only |
+| Measure | Minutes to find an answer: now and after |
+| Not included | Customer data, other languages, automatic replies |
+
+You don't need all of this when the client already brings a clear problem and a measure.
+
+The mistake people make is to spend weeks on the large platform design. Nothing gets used, and nobody can say if it worked.
+
+
 ## Step 2: Size the pain
 
 Put rough numbers on it, and agree them with the client:

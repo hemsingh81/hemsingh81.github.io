@@ -627,6 +627,65 @@ The **inbox** is the same idea on the receiving side. Save the message ID in the
 
 Show honest and exact states. This is better than a loading circle that pretends everything is instant.
 
+### Save first, add the extras later
+
+Some features only decorate the main action, such as a link preview, a thumbnail or a suggestion. If the save waits for them, a slow helper can stop the save.
+
+**The everyday analogy:** the post office takes your parcel now and sends the tracking text later. It doesn't hold the queue until the text goes out.
+
+Ask of each step: "If this fails, should the user's action fail too?" If the answer is no, take it off the save path.
+
+The drawing shows the order.
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant A as API
+  participant Q as Queue
+  participant W as Worker
+  U->>A: Post a review with a link
+  A->>A: Save the review
+  A->>Q: Ask for a preview
+  A-->>U: Saved
+  Q->>W: Take the job
+  W->>W: Fetch the preview, with a time limit
+  W->>A: Add it to the review
+```
+
+The review appears at once, without a preview. The preview arrives a moment later, or never, and that's fine. To avoid losing the job between the save and the queue, use an outbox (a table that holds messages to send).
+
+The worker needs a short timeout and a limit on retries. The screen needs a sensible look for "no preview yet".
+
+**When not to:** if the step is part of the truth, such as a payment check, it belongs on the main path.
+
+**The mistake:** you wrap the call in `try` and keep it in the request. Errors are caught, but a slow helper still makes every user wait.
+
+### After a timeout, should you send again?
+
+A timeout means you don't know what happened. The other side may have done the work and only the reply was lost.
+
+**The everyday analogy:** the phone cuts out while you give an order. Calling again may get you two dinners. Not calling may get you none.
+
+First try to remove the choice:
+
+- Send your own message ID, and use the provider's duplicate protection if it has any.
+- Ask the provider for the status of that ID before you retry.
+- Make the receiver safe, so a second copy changes nothing.
+
+If you can do none of these, choose by message type, with the business owner.
+
+| Message | Worse outcome | Choice |
+|---|---|---|
+| Fraud warning | Not arriving | Retry: twice is better than never |
+| Advert | Arriving twice | Don't retry: never is better than twice |
+| One-time code | A late or confusing code | Let the user ask again |
+
+Write the message so a second copy does no harm. "Your order 812 is on its way" is safe twice. "We've added 5 points" makes people think they got 10.
+
+Record each send with its ID and state: sent, failed or unknown. Keep "unknown" as its own state, and check it later.
+
+**The mistake:** one retry rule for every message, set by the library's default.
+
 ## Monolith vs microservices
 
 "In my first app, an order was there or it wasn't," Meera says. "There was nothing in between."

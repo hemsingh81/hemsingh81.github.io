@@ -325,6 +325,45 @@ Be careful. If someone takes over the office directory, they also have the plant
 
 </details>
 
+### When a vendor says your connection breaks support
+
+A vendor of a control system may say that your data connection ends their support. Don't connect while this is open. The plant needs that support when something fails.
+
+A car maker may refuse warranty after a home-made wiring change. You ask what is allowed before you cut a cable.
+
+Turn a general "no" into exact answers:
+
+1. Ask for the statement in writing. Is it a contract rule, a tested technical risk or a habit?
+2. Say exactly what you need: which values, how often, read only.
+3. Bring the vendor and the plant's control team to one meeting.
+4. Ask which ways are supported: the historian, an approved interface or a one-way copy to a buffer zone.
+5. Test outside the live system, and record the agreement.
+
+The supported way may be slower or cost more. Compare that with the value of the data, and let the plant owner decide. "Read only" in your software isn't proof that nothing can be written, so ask how it's enforced.
+
+The mistake people make is to connect quietly because "we only read". Extra requests can still load old equipment, and the next fault starts with a fight about blame.
+
+### Cutting the link between office and plant
+
+If attackers are in the office network, you may need to cut the way into the plant. Decide how before that night. In the middle of an attack, nobody knows what depends on the link.
+
+A building has a plan for closing the water main: who may do it, where the valve is and what stops working.
+
+Prepare it in calm weeks:
+
+1. List every path between office and plant, including remote access for vendors.
+2. For each, write what stops: reports, lab results, orders, sign-in, support.
+3. Mark what the plant needs to run safely, and make a manual way for it.
+4. Name who on duty may order the cut, without a long chain of approvals.
+5. Write the exact steps, and practise them with the control team.
+
+Operators decide if the plant keeps running or stops safely. IT doesn't decide that alone.
+
+Plan the way back too. Reconnect only when the security team has checked the office side, and open one path at a time. Watch each one before the next.
+
+The mistake people make is to assume that a firewall between the two is enough. Nobody has tried what happens when it's closed.
+
+
 ## The data behind it
 
 A tag name such as `LAG-P207-VIB-01` isn't enough to use a value. Cover the right column with your hand and guess why each field is there.

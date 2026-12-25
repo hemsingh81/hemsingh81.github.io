@@ -371,6 +371,35 @@ The database does not even notice.
 - **A jitter spread of 1.0 or more** can give a zero or negative TTL. Set a sensible minimum.
 - **Sliding expiration** (restart the TTL on every read) keeps a popular, old entry alive forever. For anything that changes, use a fixed expiry time.
 
+### Freshness budgets: how old may an answer be?
+
+A **freshness budget** is the oldest that data may be at the moment a user sees it. The business sets it, for example "a like count may be 10 seconds old". It isn't the same as one TTL.
+
+Think of a printed train timetable copied from a poster, which was copied from the office list. Each copy adds its own delay.
+
+Every step between the source and the screen spends part of the budget. Add up the worst case for each step:
+
+1. The delay until the change reaches the cache or read copy.
+2. The longest time each cache layer may keep it, including serving stale data.
+3. The gap between two requests from the app, if it polls (asks again and again).
+4. The time to send and draw the answer.
+
+This table shows a 10-second budget for a live score. The numbers are for illustration.
+
+| Step | Worst case |
+|---|---|
+| Source to Redis, by event | 1 s |
+| Edge TTL | 3 s |
+| App polls | every 5 s |
+| Network and drawing | 1 s |
+| Total | 10 s |
+
+The budget is now fully spent. If somebody adds a 5-second in-memory cache, you break the promise, although each setting looks small.
+
+If the budget is very tight, remove steps before you shorten every TTL. You can push the change to the app, so there is no polling gap. You can keep one short edge TTL, so many users still share one answer. A TTL of one second still helps when thousands ask each second.
+
+Measure it, too. Put the source time into the answer, and record the age when the app shows it. The common mistake is to check each layer alone and never the total.
+
 ### 5. Invalidation: the hard part
 
 **In plain English:** invalidation means telling every copy "you are out of date". It is hard for these reasons:
@@ -570,6 +599,30 @@ flowchart TB
 
 - **Deleted posts** stay in a standard Bloom filter, because you cannot remove from it. Requests for them go on to the tombstone cache. Rebuild the filter from time to time.
 - **Tombstones use memory.** 30,000 **different** fake IDs a second with a 60-second TTL is 1.8 million tombstones. That is about 180 MB at 100 bytes each (illustrative). Keep the TTL short, and let the edge limit do most of the work.
+
+### Cache only real answers, never failures
+
+A cache can't judge an answer. It saves what you give it. Suppose a database call times out, and your code catches the error and returns an empty list with status 200. That looks like a real answer. The cache may keep "this category has no products" for hours, long after the database is healthy again.
+
+Compare it with a shop assistant who can't reach the storeroom. "I can't check right now" is honest. "We have none" sends the customer away.
+
+Keep these cases apart:
+
+| What happened | Reply | Cache it? |
+|---|---|---|
+| Data found | 200 with data | Yes, normal TTL |
+| Truly nothing there | 200 with an empty list, or 404 | Yes, short TTL |
+| The source failed or was too slow | 503 or another error | No |
+
+Do it like this:
+
+1. Let the error travel up. Don't turn an exception into an empty result.
+2. In the code that fills the cache, store only after a successful read. A `HybridCache` factory that throws stores nothing.
+3. Send `Cache-Control: no-store` with error replies, so shared caches don't keep them.
+4. If you have an older good copy, you may serve it for a limited time and record that you did.
+5. Watch for sudden changes, such as the share of empty answers. Keep a way to purge one key or path.
+
+Test it on purpose. Stop the database in a test environment, make requests, start it again, and check what users see. The common mistake is a friendly fallback value that quietly becomes the cached truth.
 
 ### 8. Failure mode 3: cache avalanche
 
@@ -1231,6 +1284,27 @@ Amit asks Ritu, "So do we purge after every new picture?"
 Quick fix: purge the path in Front Door. But browsers that already saved it keep it for up to an hour. Real fix: a URL with a content hash, cached "forever", and the profile points to the new URL. There is nothing to clear anywhere.
 
 </details>
+
+### Choose the cache key: who may share an answer?
+
+A **cache key** is the label under which a reply is saved. Two requests with the same key get the same saved reply. So the key decides who shares an answer.
+
+Picture a cloakroom that sorts coats only by colour. Two people with a black coat will sooner or later take each other's.
+
+Ask one question for each route: what can change this reply? Every such thing must be in the key, or the server must ignore it.
+
+| Input that changes the reply | What to do |
+|---|---|
+| The caller or their organisation | Put a verified ID in the key, or don't use a shared cache |
+| A query parameter, such as image width | Include it in the key |
+| A parameter that changes nothing, such as a tracking tag | Leave it out of the key |
+| A request header the server reads | Stop reading it, remove it at the edge, or make it part of the key |
+
+The last row is a security matter. Say the server builds links from a header that isn't in the key. One stranger sends a harmful value, and the saved page gives it to everyone. This is called **cache poisoning**. Front Door's key comes from the URL and your query string setting, not from your own headers.
+
+Too much in the key costs money too. Each different key is a separate copy. If every phone asks for its exact screen width, one picture becomes hundreds of copies, and each is rarely reused. Offer a few fixed sizes, such as 320, 640 and 1280 pixels. Round each request to the nearest size, and refuse other values.
+
+Test with two different callers, one after the other, and check that the second never sees the first one's data.
 
 ### API Management response caching
 

@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Amit
 role: Senior developer
-read: sd-case-news-feed, messaging-failures
+read: sd-case-news-feed, messaging-failures, services-resilience
 summary: Login codes, card alerts and advertising in one service. What comes first, what comes twice, and what should not come at three in the morning.
 ---
 

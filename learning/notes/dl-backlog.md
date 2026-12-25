@@ -231,6 +231,58 @@ Nobody had written that on a card.
 
 **What the architect does here.** You bring the quality needs, because the product owner often doesn't think of them. Four questions are usually enough: How fast? How many at the same time? Who may see it? What do we log? Put the answers into the criteria, or into the Definition of Done if they're true for every story. For example, "no patient data in the logs" is true for every story. For the bigger decisions, use [the architecture review](#dl-arch-review).
 
+## Decide which facts need their own field
+
+Users often want a box for free text. People who report on the data want fields, which are fixed places for one value each. Both wishes are reasonable.
+
+Think of a parcel label. The postcode has its own place, because a machine reads it. "Please ring twice" can be any words.
+
+Don't settle it by who argues louder. Ask about each fact: who uses it, and for which decision or check?
+
+| If the fact | Then |
+|---|---|
+| Is checked by the system, for example a unit or a date | Make it a field |
+| Is counted or searched in a report that drives a decision | Make it a field |
+| Explains a story that people read | Leave it as text |
+| Has no named use | Don't add a field |
+
+A field has a price. Somebody must fill it in every time. If it's slow or forced, people choose any value to get past it. Then your report looks exact and is wrong.
+
+So make each needed field quicker than typing. Offer good search, a short list and a sensible default. A default is a value that's already filled in. Don't use one where a wrong guess could harm someone.
+
+Software can also suggest values from the text. A person should confirm them, and you should keep the original words.
+
+Write the result into the story: "A returned item has a reason from a list of five. A comment is optional." This example is for illustration.
+
+The common mistake is to add fields for a future report that nobody has asked for.
+
+## A wish from only one customer
+
+A large customer wants something that the others don't have. The quick way is a line in the code that asks for that customer's number. It works today, and it stays for years.
+
+Think of a restaurant that rewrites its recipe for one guest. Soon the cook must remember a different dish for each table.
+
+Each special line adds another path to test. After a few of them, nobody knows which customer gets which behaviour. A new release then breaks somebody without warning.
+
+Don't refuse the wish. First ask what problem it solves, and whether other customers have it too. Then choose a home for it:
+
+| The wish is | Put it in |
+|---|---|
+| A choice that others may want | A **setting**, a value stored for each customer |
+| A step that is special to their business | Their own system, connected through your **API** or events |
+| Useful for everyone | The product itself |
+| Costly and against the product's direction | A clear no, or a priced piece of work |
+
+An **API** is the agreed way for two programs to talk. The code then asks "Is this setting on?", never "Is this customer number 17?"
+
+A setting isn't free. Give it a safe default, an owner and a test for both values.
+
+The **Product Owner**, who decides what the product does, makes this choice with the developer's facts. The developer shouldn't settle it alone.
+
+For example, one clinic wants an extra line on a form. Make "show the referral line" a setting. This example is for illustration.
+
+The common mistake is "it's only one line". Count the tests and the years, not the lines.
+
 ## A worked example
 
 Back to CarePetal, two days after the demo. Divya, Nikhil, Swati and Lisa sit together for one hour. They throw nothing away. They write a new card.

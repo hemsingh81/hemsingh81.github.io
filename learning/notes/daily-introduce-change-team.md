@@ -132,6 +132,31 @@ flowchart TB
   stop -.->|"try a changed version"| p3
 ```
 
+### Choosing your first win in a new place
+
+When you're new, your first result teaches people what it's like to work with you. So choose it for trust, not for size. A big idea may be right and still be the wrong first step.
+
+If you move into a shared house, you don't repaint it in week one. You repair the tap that everybody complains about.
+
+Score each idea with these questions:
+
+| Question | A good first win |
+|---|---|
+| Who feels the problem? | Many people, often |
+| Can it be done in your time? | Yes, with room to spare |
+| Will people see the result? | Without a slide from you |
+| Who must agree or change habits? | Few people |
+| What happens if it fails? | Little harm, easy to undo |
+
+Before you start, ask why the problem is still there. Someone has probably tried. You may find a missing permission, a hidden dependency or an owner who feels blamed. That answer can change your choice.
+
+Then do it with the people who suffer from the problem. When it works, say their names first. You want them to ask for the next step with you.
+
+Plans that change how everybody works, such as a new standard, are easier later. By then people have seen you finish something.
+
+The mistake people make is to start three things to look busy. Three half-finished things look worse than one small finished one.
+
+
 ## Worked example: GitHub Copilot rollout (from your TCW experience)
 
 Your CV says that you brought AI-assisted development to TCW. You led the adoption of GitHub Copilot and wrote rules for using and reviewing it. Here is how to tell that story with these steps (add your real details):

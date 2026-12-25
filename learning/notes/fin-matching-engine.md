@@ -687,6 +687,36 @@ One `System.Threading.Channels` channel per book, with a single reader, gives mo
 
 **Kernel bypass.** Normally a network message passes through the operating system's network code before your program sees it. That takes time: interrupts, copying data and waking a waiting thread. Kernel bypass lets the program read the network card directly, using tools such as DPDK. It can lower the typical delay, but it costs you. Your program now does work the operating system did, cores stay busy while waiting, and usual monitoring tools may see nothing. Try the simpler steps first: keep some cores only for your threads and steer interrupts away from them. These mostly help the slowest cases. Measure the median and p99.9 (999 in 1,000 are faster) before and after each step, on the same hardware. On cloud virtual machines, check what the VM size and network support.
 
+### Giving delay-sensitive work its own processors
+
+**In plain English:** an average delay can look fine while a few requests are very slow. One cause is that the operating system moves a thread between processors, or makes it share one.
+
+**The everyday example:** a chef who must keep changing stoves loses a moment each time, to find the pan and feel the heat again.
+
+A moved thread loses the data held close to the old processor, in its **cache** (small, very fast memory). A shared processor means waiting for a turn. Both show up in the slowest requests.
+
+On Kubernetes, including AKS, you can give a container processors of its own:
+
+1. Use a separate node pool for the strict service.
+2. Set the kubelet's CPU manager policy to `static`. On AKS this is part of custom node configuration, set when you add the pool.
+3. Make the pod **Guaranteed**: requests equal limits for CPU and memory, in every container.
+4. Ask for a whole number of CPUs. A request such as 2.5 stays in the shared pool.
+5. Keep some CPU reserved for the node's own work.
+
+This shows the resource shape only, so check the current docs.
+
+```yaml
+resources:
+  requests: { cpu: "4", memory: 8Gi }
+  limits:   { cpu: "4", memory: 8Gi }
+```
+
+Measure the slowest requests, such as p99.9 (999 of 1,000 are faster), before and after under the same load.
+
+**When not to do it:** most web services don't need it. Reserved processors sit idle when the service is quiet, so you pay for them.
+
+**The mistake people make:** they pin processors before they know the cause. Garbage collection, logging or a slow network call can produce the same slow tail.
+
 ## Boundaries, compliance and anti-patterns
 
 These are the promises an engine must never break, plus the design choices and legal limits.
@@ -1712,3 +1742,5 @@ Dedicated VMs. The engine needs steady delay, not a race. Colocation pays for sp
 - Microsoft Learn: [Proximity placement groups](https://learn.microsoft.com/azure/virtual-machines/co-location), [Accelerated networking](https://learn.microsoft.com/azure/virtual-network/accelerated-networking-overview) and [Azure Dedicated Host](https://learn.microsoft.com/azure/virtual-machines/dedicated-hosts)
 - Microsoft Learn: [immutable Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/immutable-storage-overview)
 - Larry Harris, *Trading and Exchanges: Market Microstructure for Practitioners* (Oxford University Press), for order types, priority rules, spreads and market impact
+- [Customize node configuration for AKS node pools](https://learn.microsoft.com/en-us/azure/aks/custom-node-configuration)
+- [Control CPU management policies on the node](https://kubernetes.io/docs/tasks/administer-cluster/cpu-management-policies/)

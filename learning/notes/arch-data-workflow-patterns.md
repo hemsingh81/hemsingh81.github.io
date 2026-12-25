@@ -441,6 +441,28 @@ The worker's check and the status change must also be atomic (happen as one step
 
 > 🔗 **Deep dive:** [Design Patterns: Saga, choreography vs orchestration](#dp-saga/h-pattern-orchestration) explains pivots, isolation problems and when choreography becomes tangled. [Design Patterns: Compensating Transaction](#dp-saga/h-pattern-compensating-transaction) goes deeper on undo steps. [Messaging: the checkout saga with Durable Functions](#messaging-failures/h-7-the-checkout-saga-with-durable-functions) shows a full example in code.
 
+### How long should a temporary hold last?
+
+A saga often **holds** something for a while: a seat, stock, or money on a card. Others can't take it. The hold needs an **end time**, because some people just close the app.
+
+Think of a table that a restaurant keeps for you. It waits a little while. If it waited all night, the room would be full of empty tables.
+
+The end time is a trade-off.
+
+| Hold too long | Hold too short |
+|---|---|
+| Seats look sold out while nobody buys them | Real buyers lose the seat while they pay |
+
+So measure how long a real payment takes, including a bank check on the phone. Set the hold a bit longer than the slow cases. Then shorten or lengthen it from data.
+
+Three rules make it safe:
+
+1. **The server owns the clock.** Store `holdUntil` with the hold. The countdown on the screen is only a picture of it.
+2. **Expiry must really happen.** Check `holdUntil` when someone asks for the seat, and also release old holds with a job or a delayed message. Releasing twice must do no harm.
+3. **Decide about late payments.** A payment can succeed just after the hold ended. Confirm only if the seat is still free and, in one atomic step, take it. If not, cancel or refund the payment and tell the fan.
+
+**An example (for illustration).** MelaPass holds a seat for 8 minutes. During a big sale, it gives no extension, shows the countdown, and watches how many holds expire. Many expiries with few sales mean the hold is too long, or robots are holding seats.
+
 ## Transactional outbox
 
 The **outbox** solves one problem: you save an order, but the message about it gets lost. It saves both together, and sends the message later.

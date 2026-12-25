@@ -917,6 +917,35 @@ Pooja writes this rule in the README: **stay on a supported major version, upgra
 
 **An important exception:** `ng update` does not support skipping major versions. Its migrations are written for one step at a time. If you jump from v20 to v22, you skip the v21 migrations that your code needs.
 
+### Choose a framework from the work and people
+
+Neither Angular nor React wins on its own. The right choice depends on the job, the team and the rules you can keep.
+
+**The everyday analogy:** a furnished flat or an empty one. The first gets you living quickly in the owner's style. The second is free, but you must choose everything.
+
+Ask these first:
+
+- What are we building: forms and workflows, or a public site where first load matters?
+- What do the teams know, and whom can you hire?
+- How many teams will work on it, and for how many years?
+- What already exists, such as a component library?
+
+The table shows how the answers lean.
+
+| Angular fits well when | React fits well when |
+|---|---|
+| Many teams must work in one way | Teams want to pick their own libraries |
+| Forms, routing and HTTP should be built in | You already have a strong React platform |
+| You want guided upgrades | You need one of its frameworks or mobile with React Native |
+
+React has a smaller core, so **you** must set the rules: router, forms, data loading and folder shape. Without them, ten teams make ten styles.
+
+Say what would change your answer. For example: "I'd choose React if most of the teams already ship it well."
+
+Then build one real screen with the hardest form before you commit.
+
+**The mistake:** you choose by personal taste, then argue with speed charts.
+
 ## Modern vs legacy, and the trade-offs
 
 Each choice below has a price. Read the row **Cons** first, while you're still critical.

@@ -1364,6 +1364,37 @@ sequenceDiagram
   Orders-->>Code: already done, nothing new created
 ```
 
+### Shape each request for the model that receives it
+
+A gateway or your own code may send a request to one model now and to another on a fallback. A **fallback** is the second choice when the first fails. The two models may not accept the same options.
+
+One model rejects `temperature`. Another doesn't know a new caching option. The fallback then fails with a 400 error, at the moment you need it most. A 400 means "your request is wrong", so sending it again doesn't help.
+
+So build the request after you choose the model.
+
+1. Keep your own neutral request: the messages, the tools and what you want.
+2. Keep a small table for each deployment: which options it accepts.
+3. Add only the accepted options just before you send.
+4. Test every model in the pool with a real request, in your CI pipeline.
+
+This Python shape shows the idea. Check the current docs for the option names.
+
+```python
+ALLOWED = {
+    "main": {"reasoning_effort", "prompt_cache_key"},
+    "backup": {"reasoning_effort"},
+}
+
+def shape(deployment: str, request: dict) -> dict:
+    optional = {"reasoning_effort", "prompt_cache_key"}
+    drop = optional - ALLOWED[deployment]
+    return {k: v for k, v in request.items() if k not in drop} | {"model": deployment}
+```
+
+Options can also sit inside the messages, such as cache markers on a content part. Your shaping step must handle those too.
+
+Dropping an option can change cost or quality. So log which model answered and which options you removed. Test the backup path on purpose. A path that only runs during an outage is often broken.
+
 ## Part 11: Logging the right fields (and never the content)
 
 Logs help you explain problems later. This part lists what to record, without storing what people actually wrote.

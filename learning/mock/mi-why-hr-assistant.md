@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Nikhil
 role: AI engineer
-read: why-short, why-ai
+read: why-short, why-ai, azure-rag-patterns
 summary: What a company chatbot can know. The database, two languages, all documents at once, a leave balance from January, and a question about a colleague's salary.
 ---
 

@@ -1062,6 +1062,56 @@ The decision: let it help on SEV1 and SEV2, read-only, with its summaries marked
 >
 > </details>
 
+### Roll back first, prove the cause later
+
+During harm, your first job is to stop it, not to explain it. If a release went out shortly before the trouble, and rolling it back is quick and safe, do that. You don't need proof first.
+
+**An everyday example:** water drips right after you turn on a new tap. You close the tap, then look at the pipes.
+
+Ask before you roll back:
+
+- Does the start time fit the release?
+- Is the rollback safe, or did the release change data in a way old code can't read?
+- What evidence disappears, and can you save it in a minute or two?
+
+A change can harm a part that its author never touched. Services and pages often share things: one database connection pool, one thread pool or one cache. For illustration, a new report page holds each connection for two seconds. Checkout then waits for a free connection, while the database itself looks quiet. "My code doesn't call checkout" doesn't rule it out.
+
+Then work in this order: save quick evidence, say what you'll do, change **one** thing, and watch the error rate for an agreed time. If it doesn't improve, you've learned something. Move to your second idea.
+
+Don't roll back every recent change at once. You then can't tell which one mattered, and each change carries its own risk.
+
+This is different from rolling back with no link to the symptom, only to be doing something. You need a reason, such as timing or a shared resource, but not certainty.
+
+**The mistake people make:** debating the cause for thirty minutes while a two-minute rollback waits.
+
+### Agree the slow-supplier plan before the incident
+
+A supplier you call, such as a fraud check, will be slow one day. What you do then is a business decision. It shouldn't be made differently by each team at 3 a.m.
+
+**An everyday example:** a shop's card machine stops. Staff need one rule: take cash only, or accept small card sales and take the risk.
+
+The options each have a price:
+
+| While the supplier is slow | You gain | You risk |
+|---|---|---|
+| Wait longer | Full checks | Customers give up; your own services queue |
+| Fail closed (refuse) | No unchecked payments | Lost sales |
+| Fail open (allow) | Sales continue | More fraud |
+| Allow under limits, check later | A middle way | Some loss, and more work |
+
+Agree it like this:
+
+1. Name who owns the risk, usually a business leader with the risk team.
+2. Set limits for each case, such as amount or customer history.
+3. Set one time budget and one trigger for switching.
+4. Build the rule once, in a shared library or service, so teams don't each invent it.
+5. Say how to switch back, and what to recheck afterwards.
+6. Practise it.
+
+Different business lines may need different limits. That's fine if each is a written choice from the same method, and not an accident of a default timeout.
+
+**The mistake people make:** letting a developer's timeout value decide how much fraud the company accepts.
+
 ## Boundaries, trade-offs and anti-patterns
 
 The full process costs a few minutes and several people's evenings. So use it where that is a good price.

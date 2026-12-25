@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Manoj
 role: Network engineer
-read: az-hub-spoke, az-private-endpoints-dns, az-load-balancing
+read: az-hub-spoke, az-private-endpoints-dns, az-load-balancing, azs-networking
 summary: Address plans, one-way traffic, calls that fail at lunch, and a calm hunt for a blocked port.
 ---
 

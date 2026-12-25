@@ -712,6 +712,28 @@ You know it worked when the bill falls and p99 stays flat through the next peak.
 
 So first find the hours that set the bill, and list what runs in them. Then move that work to quieter hours, make it cheaper, or spread it out. Check your contract for the exact billing rule, because they differ. You know it worked when the highest billing figure of the month drops, not merely the total use.
 
+### Turn cost and speed hopes into checked numbers
+
+"Keep it fast and cheap" is a wish. A budget is a number that something checks, with a person who acts.
+
+A household that says "spend less" changes little. One that says "400 a month for food, checked every Sunday" does better.
+
+**Before you build**, ask every design for a few numbers: requests per second at peak, data per year, the delay users can accept, and cost per unit. A unit is something the business understands, such as one tracked parcel. Rough figures are fine, if the assumptions are written down. No numbers means the design isn't ready for review.
+
+**While you build**, let the pipeline check them:
+
+- Run a load test that fails the build when delay passes the limit.
+- Compare CPU and memory per request with the last release.
+
+**In production**, alert when delay or spend moves away from the target. A cost budget alerts people, but it doesn't stop resources by itself.
+
+**Shared code needs extra care.** A logging or security library runs inside every service, so a small extra cost is paid everywhere. For illustration, 15% more CPU on 200 servers is like buying 30 servers. Test the library's speed on its own, then give the new version to one service first. Compare, then continue in groups, with a way back.
+
+Give each number an owner. Review the numbers when traffic or prices change.
+
+The mistake is one big total for the whole company. Nobody can tell which team or feature moved it.
+
+
 ## Boundaries and the Well-Architected lens
 
 A discount in the wrong place can cost more than it saves.

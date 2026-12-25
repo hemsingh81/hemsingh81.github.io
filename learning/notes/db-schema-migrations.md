@@ -1151,6 +1151,64 @@ The hard part is data that arrives during the rebuild. Pick a border, such as th
 
 For example, ShopScale could rebuild daily payout totals into `PayoutTotals_New` while the old table still serves merchants. When every day matches the source, one short rename or view change switches the readers.
 
+### Changing thousands of databases without stopping halfway
+
+With one database, a migration works or fails. With thousands, some will fail while others succeed. Plan for a mixed state that lasts days.
+
+Think of changing the locks in every flat of a large estate. Some tenants are out, so old and new keys must both work for a while.
+
+Build the rollout like this:
+
+1. **Make the script safe to run again.** It checks what already exists before it changes anything.
+2. **Record each database.** Store its version, state, start time and error.
+3. **Release in waves.** Try a few test tenants, then 1%, then larger groups.
+4. **Set a stop rule.** For example, pause the wave if errors pass a small limit.
+5. **Retry only the failures**, after you read the reason.
+6. **Keep the app compatible** with the old and new shape until the last database is done.
+
+The last point is the most important. Use expand and contract: add first, switch later, remove at the end. Then a halted rollout is annoying, not an outage.
+
+This table shows a progress record, with numbers for illustration.
+
+| State | Databases | What to do |
+|---|---|---|
+| Done | 1,840 | Nothing |
+| Failed | 12 | Group by error message |
+| Waiting | 3,148 | Hold until failures are understood |
+
+Tools such as Azure SQL elastic jobs can run scripts across many databases. Check the current docs for how they handle retries and results.
+
+The mistake is to restart from the first database. That wastes hours, and unsafe steps may run twice. Don't remove the old column until your record shows every database finished.
+
+### Finding every writer before you switch reading
+
+During a move to a new column, the app writes both columns. If the two still differ, something else writes only one of them.
+
+Think of a family that keeps two calendars. One person still writes only in the old one.
+
+The app is rarely the only writer. Look for these:
+
+- imports and nightly jobs;
+- stored procedures and triggers;
+- support scripts run by hand;
+- other services and reporting tools with write rights.
+
+Start with the rows that differ. Look at the change time, the user and any pattern, such as one department or one hour. If the table doesn't record who changed it, add auditing for a short time.
+
+This query lists the rows that don't match.
+
+```sql
+SELECT PatientId, Phone, PhoneNew, ModifiedAt, ModifiedBy
+FROM dbo.Patient
+WHERE ISNULL(Phone, '') <> ISNULL(PhoneNew, '');
+```
+
+A **trigger**, code that the database runs after a change, can copy the value for every writer. Handle both directions with care, and handle many rows in one statement. Fixing each writer is cleaner, and the trigger protects you meanwhile.
+
+Then repair the old differences. Decide which column is right for each case, because the newest change may sit in either one. Compare again every day.
+
+Switch reading only after the count stays at zero through a full business cycle, such as a month-end. The mistake is to copy old over new and call it done. You may overwrite correct data.
+
 ## Boundaries, trade-offs and anti-patterns
 
 This extra care takes weeks. So first find out where it is worth it.
@@ -1703,3 +1761,4 @@ Log write percentage and replica lag first, plus user delay. The log speed limit
 - Alex Petrov, *Database Internals* (O'Reilly)
 - Brent Ozar and Erik Darling, blog posts on blocking chains, schema locks and online index operations (general reference)
 - Microsoft Learn: [DacFx and SqlPackage release notes](https://learn.microsoft.com/sql/tools/sqlpackage/release-notes-sqlpackage) (vector index support)
+- Microsoft Learn: [Elastic jobs overview](https://learn.microsoft.com/azure/azure-sql/database/elastic-jobs-overview)

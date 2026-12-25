@@ -721,6 +721,30 @@ Make `items` a signal or a signal `input()`. Change it the way the app does (`fi
 
 </details>
 
+### Test that the wrong people are turned away
+
+Tests where a correct user gets a correct page prove that allowed people get in. They don't prove that anyone is stopped. You could delete every access check, and they'd stay green.
+
+**The everyday analogy:** testing a lock only with the right key.
+
+For each protected action, test the refusals:
+
+| Caller | Expected answer |
+|---|---|
+| Not signed in | 401 |
+| Signed in, wrong role | 403 |
+| Right role, another customer's record | 404 or 403 |
+
+The third row is the one people forget. Make two customers in your test data, and ask for the other one's record by its ID. Test changes and deletes too, not only reading, and check that nothing changed.
+
+These tests belong to the **server**, because anyone can call the API without your screens.
+
+Also guard against the address nobody remembered. Make the server closed by default, so every address needs a rule that opens it. Then add a test that lists all routes and fails when one has no access rule.
+
+Check the test itself: remove a check on purpose. Something must turn red.
+
+**The mistake:** nine hundred green tests, all of them for the happy path.
+
 ## Modern vs legacy, and the trade-offs
 
 A new tool doesn't help a test that looks at the wrong thing. So if you have time for only one table, take the last one: **Where to spend effort**.

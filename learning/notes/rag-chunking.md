@@ -1075,6 +1075,32 @@ Every arrow uses managed identity (Azure signs in the service, with no password)
 
 > **Boundary check:** this pipeline fixes how a contract is cut and labelled. It cannot repair a bad parse. If Document Intelligence reads a two-column page in the wrong order, every later step gets the mix-up. Measure parsing separately, as [Chapter 4](#rag-ingestion) does.
 
+### When the question says find every one
+
+Search returns the few best passages. A question like "find **every** contract with no liability limit" needs all of them. These are different jobs.
+
+**The everyday analogy:** a librarian can hand you five good books on a topic. To know every book that lacks an index, someone must check each one once and keep a list.
+
+So pull the key facts out **when you load** each document, and put them in a database table. The table shows made-up rows.
+
+| Contract | Liability cap | Where it says so |
+|---|---|---|
+| C-101 | 100,000 | Page 7, clause 12.1 |
+| C-102 | None | Page 9, clause 11.4 |
+
+Then the question is a database query, which checks every row. The model can explain the result and quote the clause.
+
+Make it trustworthy:
+
+- Keep the exact words, page and position for each fact.
+- Allow "not found" and "unclear", and send those to a person.
+- Fix the model version and the field rules, and test them on contracts that people labelled.
+- Report coverage: "checked 4,000 of 4,000, 12 unclear".
+
+New questions may need new fields, so plan to run extraction again.
+
+**The mistake:** you raise the number of search results to 50 and call it complete. You can't know what was left out.
+
 ## Boundaries, trade-offs and anti-patterns
 
 This section says when the clever methods pay off and when a simple cut is enough.

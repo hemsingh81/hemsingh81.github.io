@@ -778,6 +778,33 @@ Show him that a blocking comment can be kind: say what is wrong, why, and how to
 
 </details>
 
+### When a strong developer starts to get bored
+
+**In plain English:** a very able person who finishes early and then rewrites working code is often telling you something. The rewriting is a signal. It isn't the whole problem.
+
+**The everyday example:** a skilled cook who only makes toast starts to rearrange the kitchen. The kitchen was fine. The cook needs a harder dish.
+
+Don't offer anything before you ask. In a private talk, find out:
+
+- What part of the work still teaches you something?
+- What would you like to be able to do in a year?
+- What did you see in that code that made you change it?
+
+Sometimes the rewrite fixes a real weakness. Sometimes home is hard, or the person wants to leave. You can't know without asking.
+
+Then offer growth, not more volume. A second hard ticket of the same kind isn't growth. Try one of these:
+
+1. An open problem with no chosen solution, such as "our releases take too long".
+2. Ownership of a design, including agreeing it with other teams.
+3. Teaching: mentoring a newer colleague or running reviews.
+4. Time for an experiment with a clear question and an end date.
+
+Be clear about the rewriting too. Say what it costs: each change to working code brings risk, review time and testing, and users may gain nothing. Agree a rule, for example "write two lines on the benefit, and get a yes, before a rewrite".
+
+**When not to add challenge:** if the person is tired or has too much on, more stretch will hurt.
+
+**The mistake people make:** they praise the speed and ignore the pattern, until a rewrite breaks something and the first talk is about blame.
+
 ### Writing culture: scaling your thinking beyond your calendar
 
 **In plain English:** if your thinking exists only in meetings, it reaches only the people in the room. If you write it down, it reaches everyone, including people who join next year.

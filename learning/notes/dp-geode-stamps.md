@@ -1540,6 +1540,84 @@ journey
 
 > 🔗 **Deep dive:** Practising all of this is covered in [System Design · Ch 11 — DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days). For comparison, SwiftBite's simpler design with two regions is in [Services · Ch 11 — Two regions: SwiftBite's multi-region design](#services-scale/h-5-two-regions-swiftbite-s-multi-region-design).
 
+## Distance adds up on calls made in a row
+
+A call to another region or another cloud takes longer, because the signal travels further. One call is barely noticed. Ten calls **one after another** pay that price ten times.
+
+Think of shopping with the shop next door, then with a shop across town. One visit is fine. Going back ten times for one item each is not.
+
+For illustration, a checkout page makes 30 database calls in a row. If each gains 40 ms, the page gains 1.2 seconds. Slow cases are usually worse than the average, so look at p95 and p99 (the slowest 5 and 1 in 100).
+
+So before you move part of a system to a cheaper region, count the **round trips** (there and back) on each busy path.
+
+| Option | What it does |
+|---|---|
+| Keep chatty parts together | Calls stay inside one region |
+| Keep a local copy | Reads stay near; accept slightly old data |
+| Combine calls | Ten trips become one |
+| Call in parallel | Helps when calls don't depend on each other |
+| A private, direct link | Steadier delay, but distance stays |
+
+**Compare the whole price.** Savings on servers must be set against data transfer charges, engineering work and lost sales from a slower page. Measure with a small share of real traffic before you decide.
+
+**Watch out!** A test with everything in one region will never show this. Add the delay in your test environment.
+
+## What you lose when you split by region
+
+Keeping data in separate regions can be required by law or contract. It also has a price, because **large systems save by sharing**.
+
+Think of one large library that becomes three small ones. Each needs its own copy of the popular books, and each shelf is used less.
+
+What gets worse after a split:
+
+- **Cache hit ratio** (the share of requests answered from the cache). Each region's cache sees fewer requests, so more of them miss.
+- **Spare capacity.** Each region needs its own room for peaks and failures.
+- **Learning from data.** Search ranking or fraud models see less data each.
+- **Operation.** Releases, monitoring and on-call work are repeated.
+
+So don't split everything by default. Sort the data first.
+
+| Kind of data | Where it can live |
+|---|---|
+| Personal data covered by the rule | Only in its region |
+| Product catalogue, public prices | Shared, copied to every region |
+| Totals without personal data | Shared, if the legal team agrees |
+
+Ask the legal or privacy team what may cross a border. "Anonymous" is a legal judgement, not a technical label.
+
+Then estimate the effect before you build. Replay a day of traffic against smaller caches, and compare the hit ratio and the database load. Show the owner of the budget what the rule costs.
+
+**The common mistake** is to plan capacity as the old total divided by the number of regions. The parts need more than that.
+
+## One customer wants its own database
+
+A large customer may ask for its own database, its own encryption key or reserved capacity. Don't answer with a **fork** (a second copy of the code). Every fix would then be done twice.
+
+Think of a block of flats. Most share the heating. One flat gets its own boiler. It's still the same building.
+
+Keep one code base, and make the difference **configuration**. A **tenant catalogue** (a list of customers and where their data lives) says which database each one uses.
+
+```mermaid
+flowchart LR
+  R["Request"] --> A["Application"]
+  A -->|"which database?"| T["Tenant catalogue"]
+  A --> S["Shared database"]
+  A --> D["Dedicated database"]
+```
+
+| Level | What the customer gets |
+|---|---|
+| Shared database | Rows marked with its tenant ID |
+| Own database in a shared pool | Separate data and restore |
+| Own database and compute | Capacity of its own |
+| Own stamp (full copy of the system) | The strongest separation |
+
+A **customer-managed key** means the customer controls the encryption key. If they disable it, their data stops being readable, so agree who does what.
+
+Work to plan for: moving an existing customer's rows, running schema changes on every database, and testing each level. Put the tenant ID in logs and metrics.
+
+**Price it.** Each level costs more to run, so it should be a product tier, not a favour. Capacity for one app doesn't help if a shared queue or service is still the narrow point. Check the whole path.
+
 ## How these patterns combine
 
 "And which of the three did we choose?" Rohan asks. All of them, because each one answers a different question:

@@ -5,7 +5,7 @@ level: Junior
 minutes: 20
 interviewer: Kavita
 role: Staff engineer
-read: k8s-containers, k8s-pod-lifecycle, k8s-networking, k8s-interview-tier1
+read: k8s-containers, k8s-pod-lifecycle, k8s-networking, k8s-interview-tier1, why-kubernetes
 summary: Pods, services, probes, requests and limits, explained simply, and what to do when a new pod does not start.
 ---
 

@@ -260,6 +260,21 @@ flowchart TB
 - **pgvector's HNSW index filters after the index scan.** It filters a list of possible results, sized by `hnsw.ef_search` (40 by default). A strict `WHERE` can give you three rows when you asked for ten. Newer pgvector versions can keep scanning the index until there are enough (iterative index scans). Check which version your server runs.
 - **A filter on a field that is not `filterable`** is rejected. That is the good kind of failure. The bad kind is filtering on the wrong field, such as a display name instead of the product id.
 
+### Filtered search needs indexes on the filter fields
+
+A vector index finds near meanings. It doesn't by itself know quickly which documents belong to one customer. For that, the engine needs a second index on the filter field, such as tenant, status or product.
+
+In Azure AI Search, you mark the field as `filterable`. You can't change this later on an existing field, so plan it early or rebuild the index. In Qdrant, you create a **payload index** on the field. A payload is the extra data stored with each vector. For a tenant field, Qdrant has an `is_tenant` setting.
+
+Why it matters: with the index, the engine can count how many points match. It can then choose a good way to search. Without it, the engine may check many points one by one. Searches get slower as the data grows, mostly for small tenants.
+
+1. List every field that your queries filter on.
+2. Index those fields before you load the data. Qdrant builds better search links when the indexes exist first.
+3. Measure with a small, a middle and a large tenant.
+4. Compare the results with an exact search, to see what you miss.
+
+Adding an index to a full collection costs CPU and memory, and the vector index may need a rebuild. Do it outside the busy hours, or build a new collection and switch to it. Don't index every field, because each index takes memory.
+
 ### Multi-vector and multi-field queries
 
 You can send **more than one vector query** in one request. For example, one against `title_vector` and one against `content_vector`, or a text query and an image query. Each can have a **weight**, and the results are joined.
@@ -950,6 +965,39 @@ Two jobs can make a fast search engine slow: counting for filters, and taking in
 
 **Indexing competes with queries.** Indexing means adding documents to the index. The engine stores them in small pieces and merges those later. This work uses the same CPU, memory and disk as searching. In Azure AI Search, indexing does not run quietly in the background with lower priority. More replicas (copies) help query load, but each copy also has to take in the new documents. So push documents in steady batches, send only changed fields, and run big rebuilds at quiet times. For a full rebuild, you can fill a second index or service and switch over. If new data must appear all day, size for both loads together. Watch query delay, throttled requests and the age of the newest searchable document.
 
+### When the semantic ranker has to queue
+
+The semantic ranker is a limited service. Each search unit (replicas times partitions) can handle only a few ranking requests at once. Extra ones wait in a short queue, and a full queue refuses them. Check the current limit for your tier.
+
+The number at once matters more than the number each day. For illustration, 30 queries a second arrive, and each one holds a ranking slot for 0.3 seconds. That is about 9 in progress at once. At month end, traffic doubles and the model slows, so slots fill up and a queue grows.
+
+You have two ways out.
+
+- **Send fewer queries to the ranker.** Skip it for exact codes and short lookups. Cache answers for repeated questions. Don't run it for every letter that a user types.
+- **Add capacity.** More replicas can serve more queries at once. They cost money all month, unless you add and remove them around the known peak.
+
+Also decide what happens when ranking fails. The plain hybrid results are still useful, so return them. Make sure your code notices that the ranking is missing, and log it.
+
+Watch throttled requests and search delay during the peak, not the daily average. Load test with the month-end pattern before month end arrives. Retrying at once makes a queue longer, so wait and retry only a few times.
+
+### How many search engines should one team run?
+
+Each separate search system needs its own spare capacity, upgrades, backups, security setup and people who understand it. Ten small clusters waste more than one larger one, because each keeps its own spare room.
+
+So start with the team, not with the benchmark. Ask who will patch it, secure it and fix it at night. A small team may be safer with a managed service, even if another engine is a little faster.
+
+To bring many engines together:
+
+1. **Write down what each one must do:** languages, delay, data size, rules on where data lives, and special features.
+2. **Group the similar ones.** Most needs are often ordinary.
+3. **Choose one default** that covers the group.
+4. **Allow exceptions with proof,** such as a test that shows the default misses a real need.
+5. **Move one at a time,** and compare results for real queries before you switch.
+
+For illustration, a company has six engines. Four only search documents and can share one service, with separate indexes and access rights. One stays apart because a law keeps its data in one country.
+
+Sharing has a price. A heavy user can slow the others, and one outage hits everyone. Set limits for each user group, and keep critical search apart when you must. Don't merge only to have fewer logos on a drawing.
+
 ## 10. Pitfalls hall of fame
 
 Read the middle column as a customer would feel it. For example, somebody with E07 on the screen reads three articles about something else, and then calls Pankaj.
@@ -1069,3 +1117,6 @@ Make the similarity threshold stricter and put the product in the cache key. Que
 - Malkov and Yashunin, "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs" (2016).
 - Subramanya et al., "DiskANN: Fast Accurate Billion-point Nearest Neighbor Search on a Single Node" (2019).
 - Cormack, Clarke and Büttcher, "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods" (2009).
+- Qdrant: [Indexing](https://qdrant.tech/documentation/manage-data/indexing/) and [multitenancy](https://qdrant.tech/documentation/manage-data/multitenancy/) (payload indexes, `is_tenant`)
+- Microsoft Learn: [Add semantic ranking](https://learn.microsoft.com/en-us/azure/search/semantic-how-to-query-request), "Expected workloads".
+- Microsoft Learn: [Service limits](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity), "Semantic ranker throttling limits"; [Create a search index](https://learn.microsoft.com/en-us/azure/search/search-how-to-create-search-index) (which field attributes need a rebuild).

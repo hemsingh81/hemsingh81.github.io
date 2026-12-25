@@ -284,6 +284,28 @@ Don't guess. Reject the message or put it into a queue for a person. Then fix th
 
 </details>
 
+## When software may have played a part
+
+A patient gets, or nearly gets, the wrong medicine, and someone says the system did it. On the first day you don't know the cause. You have two duties: stop it happening again, and keep the facts.
+
+After a near miss at a crossing, you first make the crossing safe. You don't wash away the tyre marks.
+
+Work in this order:
+
+1. Check that the patient is cared for. That's the clinicians' job.
+2. Ask if others could meet the same problem now. If so, the clinical lead chooses a safe stop or a manual check.
+3. Save evidence before changing anything: the order, the messages, logs, versions, settings and the screen as the user saw it.
+4. Report it through the hospital's safety process.
+5. Talk to the people involved, without blame.
+6. Build a timeline: what each person saw, and what each system did.
+
+Then ask why the mistake was easy to make. "Wrong click" is where the study starts. Perhaps two medicines with similar names sat side by side, the unit was hidden, or a warning was lost among many.
+
+Choose fixes that don't depend on memory. Removing a confusing option is stronger than a new warning, and a warning is often stronger than one more training slide.
+
+The mistake people make is to defend the software with "it worked as designed". The design is one of the things under study.
+
+
 ## The data behind it
 
 The most important idea: order, dispense and administration are **different facts**. For example, one order for ten days, three times a day, leads to thirty administrations. So each fact has its own box in the diagram, with its FHIR name.

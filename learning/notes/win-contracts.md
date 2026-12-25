@@ -257,6 +257,30 @@ Never stop work on your own, and never hold back code or access to force payment
 
 The common mistake is silence, because nobody wants to upset the client. Three months later the team has done much more unpaid work. Good terms help: a short acceptance time, smaller invoices and a named person for payments.
 
+## Act before a contract renews by itself
+
+Many software and service contracts continue for another term unless somebody gives **notice**. Notice is a written message that you won't continue. It must arrive by a fixed date, often weeks before the end.
+
+Think of a gym membership that you no longer use. It doesn't stop because you stay at home.
+
+When you find a paid tool that people hardly use, look at the dates before the opinions.
+
+1. Read the notice date, the way to send notice and the renewal term. Ask the contract team.
+2. Look at real use: how many people, doing what, how often.
+3. Ask the users and the others. What do they use instead, and why?
+4. Choose: end it, keep fewer licences, or keep it with a real plan to introduce it.
+5. Before access stops, export your data and test that you can read it.
+
+The money already paid doesn't count in this choice. It's gone in every option. Compare only what each option costs and gives from now on.
+
+A low number isn't proof that the tool is useless. A few users may run one important task with it. Or nobody was trained.
+
+If the date is very close, ask the supplier for a short extension in writing. Don't assume that you'll get one.
+
+Say you run 500 licences and 40 people use them. One choice is 60 licences for one year, with a review after six months. The numbers are for illustration.
+
+The common mistake is to plan a big adoption campaign, and miss the notice date while you plan.
+
 ## A worked example
 
 This is the tenth wish from SteppeStar, the second signature. Mohan and Arjun write one page, and Linda can decide in one meeting.

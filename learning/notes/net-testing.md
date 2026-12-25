@@ -960,6 +960,25 @@ Deepak ran the original pull request again against the new pipeline on Friday. B
 - **Path filters that skip the gate.** Say a pipeline starts only for changes under `src/Booking`. It does not run when someone edits `Directory.Packages.props` at the top of the repository. That file can change every dependency. Include the shared build files in the path filters.
 - **A gate that nobody can pass.** If a gate stays red for reasons outside the team's control, people find a way around it. That is why every gate in the register has a named way to get an exception.
 
+### Which test environment do you need, and when?
+
+A test environment is useful only if it matches **what you want to prove**. So start with the question, not with the size.
+
+Think of testing a bridge. To check a bolt you need a bolt and a tool. To check how it sways under traffic, you need the whole bridge.
+
+| Question | What you need | How long it must exist |
+|---|---|---|
+| Is the logic right? | Unit and container tests | Minutes |
+| Did a change make the code slower? | A small, stable setup, same every run | Minutes, on each change |
+| Will it survive the busiest day? | Production-like size, data shape and limits | Days, before the peak |
+| Does it recover from a failure? | The real topology, with faults added | A planned session |
+
+So "keep it all year" and "delete it" aren't the only choices. Define the big environment as code (for example in Bicep), create it before a test, and remove it afterwards.
+
+To agree this with finance, list the risks that each option leaves. A small environment can't show connection limits, partition hot spots or quota limits. Say that in plain words, with the cost of a failure at peak.
+
+**Watch out for** data. A large test needs realistic volume and spread, but never a plain copy of customer data. Also rehearse building the environment. A setup that's created once a year will break on the day you need it.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Every test has a cost: somebody writes it, waits for it, and repairs it one day. So each kind must earn its place.

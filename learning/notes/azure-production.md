@@ -658,6 +658,24 @@ It may be automation bias. If the second checks find errors that he approved, it
 
 > **Aha!** Responsible AI does not slow the project down. It is what gives the business the confidence to switch it on.
 
+### When the assistant has told people something wrong
+
+A line such as "AI can make mistakes" is honest, but it stops no mistake. Ask what the person should do with it. A better design shows the source rule next to the answer, so they can check it.
+
+Treat promises about money, dates and rights more strictly than general advice. Take these values from a system or an approved table, not from the model's own words. Give one person ownership of the rules and of the assistant's answers. Track one number, such as wrong promises each week, from checked samples.
+
+After a mistake, someone will ask how many others heard it. Don't search only for the wrong number. The model may have written it in other words.
+
+1. **Narrow by the cause.** Take all conversations that used the faulty source or ran in the faulty period.
+2. **Sort them.** Let a model label each one: said the wrong thing, did not, or unsure.
+3. **Check by hand.** People review a sample of each label, including the "did not" ones.
+4. **Check outside the group.** Sample conversations that your filter left out.
+5. **Report a range,** with what you checked and what you couldn't.
+
+For illustration, from 200,000 conversations, 3,000 used the old page. You might report "between 700 and 900 heard the wrong value". Contact first those who already acted on it, for example by ordering.
+
+This only works if you logged which sources each answer used. Store those identifiers from the first day, with the same privacy rules as the chats. Ask the legal team what you owe these customers. Don't decide that yourself.
+
 ## 6. Observability: see everything, log nothing private
 
 **Observability** means you can see what the system did. You need that without storing customers' words.
@@ -1004,6 +1022,34 @@ def call_model(client, **kwargs):
         return None, "OUTPUT_TRUNCATED"
     return resp, None
 ```
+
+### When the model provider is down
+
+One day the model service returns only errors, in your busiest hour. You can't repair it. What people see in that hour was decided weeks before.
+
+Think of a restaurant when the gas stops. A good one has a cold menu ready, and the waiter says so at the door.
+
+First split your feature into parts. Usually only one part needs the text model.
+
+| Part | Needs the model? | During the outage |
+|---|---|---|
+| Search for the right page | Often not | Keeps working |
+| A written answer | Yes | Off, with a clear line of text |
+| Saving the customer's case | No | Must keep working |
+
+Check each part. A search by meaning may use an embedding model, so it needs a plain word search as a reserve.
+
+Then prepare these:
+
+1. **A clear message.** "Written answers are off at the moment. Here are the pages that fit." Never an endless spinner.
+2. **A circuit breaker.** After some failures, stop calling for a short time. Otherwise every user waits for the full timeout.
+3. **A second model or region**, tested with your own questions. Another model reads the same prompt in another way.
+4. **Enough quota there.** If the second place can carry a fifth of the load, decide now which fifth goes first.
+5. **A way to work without the assistant**, and practise it. People who used it for a year may have forgotten the old way.
+
+After the outage, come back in steps. If everybody returns at once, you may fill the quota and cause the next failure.
+
+The mistake people make is to have a second region on a slide only. Nobody has checked its quota, its access rights or its answers.
 
 ## 10. Deploy and change safely
 

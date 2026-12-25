@@ -374,6 +374,27 @@ Then choose, in this order:
 
 Load test at the peak rate and watch the store: throttled requests, write delay and waiting orders. The number of waiting orders must stop growing.
 
+## Do the sum before you tune a slow job
+
+A job takes hours, and somebody wants more workers or a new product. First calculate the rate that the job really reaches. Then you know what kind of problem you have.
+
+Rate is the number of items divided by the seconds. For illustration, a night job handles 1,800,000 messages in 9 hours. That is 1,800,000 ÷ 32,400, about 56 a second.
+
+Now compare this with two other numbers.
+
+- **What you need.** To finish in 2 hours, you need 1,800,000 ÷ 7,200 = 250 a second.
+- **What one worker can do.** If one message takes 200 ms and a worker does them one by one, it does 5 a second.
+
+So about 11 such workers reach 56 a second, and 250 a second needs 50 at once. That is only possible if the slowest part allows it. Ask which part that is: the database, a partner's rate limit, a lock or the queue service itself.
+
+Then choose.
+
+1. **Tune it,** if each item wastes time, for example one database call for each row.
+2. **Split it,** if the items don't depend on each other. More workers or partitions can then share them.
+3. **Move it,** if the work is really one large set of data. A batch job or a set-based query may fit better than one message for each row.
+
+Some part often can't run side by side, such as a final total. It limits the gain, however many workers you add. Measure again after each step. A common mistake is to change the messaging product when the time is spent in the database.
+
 ## Why this one, and not that one
 
 Here are all rivals in one view. After the table, each one gets its own answer.

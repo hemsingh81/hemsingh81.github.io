@@ -321,6 +321,37 @@ For each row, ask what your own project would answer today.
 
 The difference is not cleverer people. Harbor & Pine had its bad day in a rehearsal, with the old system still on.
 
+## Tell a failure story with your own part
+
+In an interview, or after a hard project, someone may ask you about a failure. The listener wants to know one thing: do you see your own part, and do you act on it?
+
+Think of a driver who scratches a car. "The wall was in a bad place" teaches nothing. "I didn't look in the mirror" does.
+
+Choose the story first:
+
+- It's real, and it had a cost for other people.
+- It includes a decision that was yours. Bad luck alone isn't enough.
+- It's finished, so you can say what happened next.
+- It names no secrets, and it blames no person or vendor.
+
+A small mistake that you repaired well is safe, but it may show little judgment. A bigger one shows more, if you can tell it calmly and say what changed.
+
+Then tell it in this order:
+
+| Step | What you say |
+|---|---|
+| What failed | One sentence, with no excuse first |
+| The early sign | What you could see, and in which week |
+| Why nobody acted | The real reason, including yours |
+| The cost | Time, trust, money or people |
+| Now | What you look at or do today to see it earlier |
+
+Watch your words. Use "we" for the work and for success. Use "I" for your own decision: "I saw the late test data in week 3, and I didn't raise it." Don't take all the blame either. That sounds false, and it hides how the system let it happen.
+
+For example, say this about an invented report project: "We reported green while no full test had run. I accepted a count of finished reports as proof. Now I ask for one full run early." The details are for illustration.
+
+The common mistake is a story that ends well because you saved everybody. The listener asked for a failure.
+
 ## A worked example
 
 This is the recovery plan that John signed in week 3. Copy the form and fill in your own facts.

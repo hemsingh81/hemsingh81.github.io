@@ -758,6 +758,27 @@ Also, the model combines the results, and it will do that differently from case 
 
 </details>
 
+### When every score moves on the same day
+
+A **judge** is a model that scores other models' answers. If all scores jump together and nobody released anything, suspect the ruler before the thing measured.
+
+**The everyday analogy:** every child in a school grows four centimetres overnight. Check the tape measure.
+
+Look for a change in the judge model, its version, its prompt, its settings or the scoring code. A judge deployment that upgrades by itself can change without any release from you.
+
+Do this:
+
+1. Fix (pin) the judge's model version and prompt, and store both with each score.
+2. Keep a set of old answers with human labels.
+3. After any judge change, score that set again.
+4. Don't compare points that come from different judges.
+
+Then ask whether the judge was ever good. Agreement with experts can mislead. Say experts mark 90 of 100 answers as good (for illustration). A judge that says "good" every time agrees in 90 cases. It finds no bad answer at all.
+
+So count the two groups apart: of the 10 bad answers, how many did the judge catch? If it caught 3, it misses most of the ones you care about. Cohen's kappa (agreement beyond luck) also helps.
+
+**The mistake:** you report the higher number as progress before you know why it moved.
+
 ## Boundaries, trade-offs and anti-patterns
 
 A judge is not the right tool for every check. Here you learn when to use one and when to use code or people.

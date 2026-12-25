@@ -938,6 +938,28 @@ mindmap
 
 *Four actions, in this order.*
 
+### Proving a rotated key reached every service
+
+Rotating a key creates a **new version**. It doesn't change what other services use. Some move to the new version by themselves, some need a setting, and some keep the old one until you change them.
+
+**An everyday example:** you order new locks. The job is finished only when each door has its lock and the old key opens nothing.
+
+For keys that protect stored data (customer-managed keys), check each service in turn:
+
+1. **List the users of the key.** Include storage accounts, databases, disks and backups.
+2. **Check how each names the key.** An address with a version number usually stays on that version, unless the service has an auto-rotate setting. An address without one can follow new versions, if the service supports it. Check each service's documents.
+3. **Rotate, then look.** Read the key version each service reports.
+4. **Keep the old version enabled** until everything has moved, including old backups that still need it.
+5. **Alert on drift**: any service still on an old version after your allowed time.
+
+For illustration, a vault rotates a key every 90 days. Twelve resources use it. Nine follow it by themselves, and three have the version written into their templates. Without a check, those three look healthy until someone disables the old version. Then their data can't be read.
+
+Secrets need the same proof. Find which apps read the new value, and which hold the old one in memory until a restart.
+
+**Disabling is not rotating.** Disable an old version only after the usage logs show that nothing calls it.
+
+**The mistake people make:** marking the task done because the vault shows a new version.
+
 ## Boundaries, trade-offs and traps
 
 A managed identity is the first answer, but not to every question. And some habits quietly undo it.
@@ -1109,6 +1131,54 @@ The right column does the work. A setting that nobody enforces is only a wish.
 6. **Clean up the repository** (rewrite history, ask for caches to be cleared) *after* cancelling the secret.
 7. **Fix the whole kind of problem, not just this case.** Which disposition (eliminate, federate, vault) applies? Add the pattern to push protection's custom patterns. Write it in the register.
 8. **Blameless review** within five working days.
+
+### After a leak: showing that the stranger is gone
+
+Weeks after a leaked key, somebody asks: "Prove that the attacker is not still inside." Nobody can prove a "never". You can show what you checked, what you found and what would catch it next time.
+
+Think of a lost house key. Changing the lock is not enough if the visitor copied the garage key or left a window open.
+
+A changed secret ends one way in. An attacker may have made another one that lives longer. So look for these:
+
+| Look for | Because |
+|---|---|
+| New accounts, role assignments, app registrations and credentials | They work without the old key |
+| Tokens and shared access links made with the old key | Some stay valid until their own end date |
+| Other secrets inside the files that were read | One leak opens the next door |
+| Changed code, pipelines, images and scheduled jobs | They can bring the attacker back |
+| New forwarding or export rules | Data can leave quietly |
+
+Give the auditor four things:
+
+1. **A timeline:** when the key leaked, when it stopped working, and which logs cover the time between. Say openly where a log is missing.
+2. **The list above with results**, and who checked what.
+3. **What has changed for good:** no key any more, because the apps use managed identities.
+4. **A test:** put a fake test key into a repository, and show that the alarm comes within minutes.
+
+Point 4 convinces more than any document, because it shows the guard at work.
+
+**The mistake:** you say "we rotated the key, so it's over". Then nobody can say what happened between the leak and the rotation.
+
+### One encryption key per service keeps damage small
+
+With a **customer-managed key**, your data in Azure is protected by a key that you hold in Key Vault. You gain control. You also gain a new way to stop everything: when a service can't reach its key, it can't read its data.
+
+Think of one master key for a whole hotel. If it breaks in the lock, no guest gets into any room.
+
+If four services share one key, then one disabled key, one deleted access right or one wrong firewall rule on the vault stops all four. Restoring access later helps, but each service may need its own time, or manual steps, to come back.
+
+Plan the keys by damage:
+
+- **One key per service and environment.** Production never shares a key with test.
+- **Separate vaults** where different teams or rules apply. A vault setting hits every key inside.
+- **Soft delete and purge protection on**, so a deleted key can come back.
+- **Few people** may disable or delete keys, with approval and an alert on each such action.
+- **Rotation one service at a time.** Keep the old key version switched on until you've confirmed that the service uses the new one.
+- **A practice run** in test: take the access away, watch what users see, and give it back.
+
+More keys mean more work, so create them with Bicep and not by hand. For data without a special rule, keys managed by Microsoft are simpler and can't be broken by you.
+
+**The mistake:** the key plan is drawn for the auditor only. Nobody asks what stops when the key is gone.
 
 ## Microsoft Entra and Azure implementation
 
@@ -1810,3 +1880,4 @@ Key Vault, with an owner, an expiry date and two-secret checking during rotation
 - NIST: [SP 800-57 Part 1 rev 5, Recommendation for Key Management](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)
 - MITRE ATT&CK: [T1552.001 Unsecured Credentials: Credentials in Files](https://attack.mitre.org/techniques/T1552/001/) and [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/)
 - Microsoft: [Threat Modeling Tool](https://learn.microsoft.com/azure/security/develop/threat-modeling-tool); Adam Shostack, *Threat Modeling: Designing for Security* (Wiley, 2014)
+- Microsoft Learn: [Customer-managed keys for Azure Storage](https://learn.microsoft.com/azure/storage/common/customer-managed-keys-overview), [Rotate the TDE protector in Azure SQL](https://learn.microsoft.com/azure/azure-sql/database/transparent-data-encryption-byok-key-rotation) and [Disk encryption](https://learn.microsoft.com/azure/virtual-machines/disk-encryption)

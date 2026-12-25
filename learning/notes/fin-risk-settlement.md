@@ -579,6 +579,26 @@ quadrantChart
 
 *Cheap and strict checks first. Checks that change data last. Anything slow, such as a best execution review, stays off the hot path.*
 
+### Before you press a drastic stop button
+
+**In plain English:** some actions stop harm and also stop the business, such as blocking an emergency account. When the signs are unclear, ask what one missing fact would settle it, and how fast you can get it.
+
+**The everyday example:** a smoke alarm sounds while your neighbour is cooking. You knock first, but you don't wait an hour.
+
+Think through these questions, in order:
+
+1. **What breaks if I press now,** and can it be undone quickly?
+2. **What can happen while I wait?** An attacker with wide rights can do a lot in minutes.
+3. **Who can tell me the missing fact?** Use the duty list, not a chat message that may be read tomorrow.
+4. **How long will I wait?** Set the limit before you call. When it ends without a good answer, act.
+5. **Is there a smaller step?** For example, end one session or pause one kind of action.
+
+For example, an emergency admin account signs in at night. You phone the on-duty manager and give it ten minutes. A clear reason that you can check means you watch closely. No answer means you block the account.
+
+**When not to wait at all:** if data is leaving or money is moving right now, stop it first and explain afterwards.
+
+**The mistake people make:** they pick a side by character. The careful one presses at once, and the polite one waits until morning. A time limit, agreed in advance, helps both.
+
 ### Part B: market protections
 
 #### LULD: the speed bumps on every stock
@@ -1019,6 +1039,36 @@ It was the order state machine that stops orphan fills from happening. Reconcili
 - **Breaks that add up to zero.** +100 shares in one account and −100 in another for the same security is a booking mistake, not a match. Reconcile each account, not only the total.
 
 > 🔗 **Deep dive:** [Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net) is in the Services track. It explains reconciliation as the safety net behind idempotency and sagas (long processes made of several steps).
+
+### One deadline, shared out between the steps
+
+**In plain English:** when a chain of jobs must finish by a fixed time, the deadline is one budget that all the steps share. Give each step its own target, and you see trouble while you can still act.
+
+**The everyday example:** to catch an 09:00 train you don't just "hurry". You plan when to be up, dressed and out of the door.
+
+To build the budget:
+
+1. Write down every step from the trigger to the cutoff, including waits for outside parties.
+2. Measure how long each takes on a busy day, not an average day.
+3. Give each step a latest finish time, and keep some spare for one retry.
+4. Alert when a step misses its own time, not only when the last one does.
+5. Remove the waiting. A night batch starts only when everything has arrived. Processing each item as it arrives spreads the work over the day.
+
+This is an example budget, with times for illustration.
+
+| Step | Must finish by |
+|---|---|
+| Trades captured and enriched | 18:00 |
+| Allocations received and matched | 19:00 |
+| Exceptions repaired | 20:00 |
+| Instructions sent | 20:30 |
+| Spare before the cutoff | 30 minutes |
+
+If matching runs late at 19:00, there is still time to add people or capacity. Without step targets, you'd learn it at 20:45.
+
+**When a batch is still right:** some totals only make sense at the end of the day. Keep those small, and feed them work that is already checked.
+
+**The mistake people make:** they make the slow batch run faster, but leave it starting late. One late file still moves the whole night.
 
 ### Market surveillance: spotting abuse after the trade
 

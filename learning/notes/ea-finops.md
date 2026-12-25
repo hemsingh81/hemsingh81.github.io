@@ -650,6 +650,36 @@ If spend is still going up, they **contain** it with a technical limit, such as 
 
 </details>
 
+### When the bill grows but the business doesn't
+
+**In plain English:** if the cloud bill jumps while the number of customers stays flat, something changed in how you use the cloud. Find what and when before you cut anything.
+
+**The everyday example:** your water bill doubles though nobody new moved in. You don't start by taking shorter showers. You look for the leaking pipe.
+
+Work from the big picture down:
+
+1. **Find which service grew.** In Cost Management, group the cost by service, then by resource group and resource.
+2. **Find the day it started.** Switch to daily cost. A step on one day points to a change. A slow slope points to data piling up.
+3. **Match that day with changes.** Look at releases, new resources and configuration changes.
+4. **Check the usual suspects.** Verbose logging, test environments left running, unused disks and copies, data moving between regions, and scaling that never scales back.
+5. **Remove waste, then right-size** (choose a size that fits the real load).
+6. **Only then buy discounts.** A reservation bought first locks in the waste.
+7. **Stop it coming back.** Give every resource an owner tag. Set budgets and anomaly alerts, and review them monthly.
+
+This small example, with numbers for illustration, shows why you split the growth.
+
+| Source of growth | Share of the increase |
+|---|---|
+| Debug logs left on after a release | 55% |
+| A forgotten load test environment | 30% |
+| Real growth in stored data | 15% |
+
+Here two fixes, both quick and safe, remove most of the increase.
+
+**When growth is fine:** more cost can be right if each order or request now brings more value. Check the cost per unit.
+
+**The mistake people make:** they ask every team to cut the same percentage. Careful teams suffer, and the real leak stays.
+
 ### Commitment-based discounts: Reservations and savings plans
 
 **In plain English:** you promise to use a certain amount of capacity or spend for one or three years. In return you pay a lower price. It saves money only if you keep using what you promised.

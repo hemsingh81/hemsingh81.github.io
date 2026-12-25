@@ -316,6 +316,35 @@ In FHIR, the modern exchange format for health data, a value is an `Observation`
 
 `effectiveDateTime` is the measurement, and `issued` is the moment when this version became available. More about FHIR is in [HL7, FHIR and the interface engine](#hc-interop).
 
+### How much data a monitored bed makes
+
+A bedside monitor can send a signal many times each second. A short sum shows if storage is a problem, and which questions matter more.
+
+A tap that drips looks harmless. Count the drops for a year and you know which bucket you need.
+
+Multiply in this order: values each second, bytes each value, signals, beds, seconds in a day. All inputs below are for illustration.
+
+| Step | Sum | Result |
+|---|---|---|
+| One signal, one second | 125 values × 2 bytes | 250 bytes |
+| One signal, one day | 250 × 86,400 | 21.6 MB |
+| 40 beds, 3 signals | 21.6 MB × 120 | about 2.6 GB a day |
+| One year | 2.6 GB × 365 | about 950 GB |
+
+Real messages also carry names, times and codes, so measure a sample.
+
+Then ask who needs which data, and for how long:
+
+- **Live alarms** need every value at once, near the bed. They must not depend on a distant service.
+- **Review after an event** may need the full signal for a short period around it.
+- **The patient record** needs checked values at set times, not every point.
+- **Research** needs its own legal basis and its own copy.
+
+So you can keep raw data for days, keep the parts around events longer, and store summaries. Clinicians, legal staff and record rules decide the periods, not the storage team.
+
+The mistake people make is to keep everything forever because disks are cheap. The cost is also search, backup, access control and the harm of a leak.
+
+
 ## Build it
 
 "Can't we just repair our alarm code?" asks Amit. "It's nearly ready."

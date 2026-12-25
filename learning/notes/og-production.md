@@ -257,6 +257,28 @@ The minus means **overlift**: Coral Peak has taken more than its share and must 
 
 A mistake in the month's total now moves through everything: entitlement, balance, the next ship, royalty and tax. That's why a silent correction is dangerous.
 
+## Replacing a spreadsheet that holds hidden rules
+
+A spreadsheet that one person has run for years is more than a file. It holds rules, repairs and exceptions that may be written nowhere else. If you copy only the formulas, you lose the reasons.
+
+A family recipe says "bake for an hour". Only grandmother knows that it needs ten minutes less in the new oven.
+
+Learn before you replace:
+
+1. Make the owner a partner. Say what gets better for them.
+2. Sit beside them through a full month-end, and note each manual step.
+3. For each odd cell, ask why. Sort it: contract rule, repair of bad input, or old habit.
+4. Collect past inputs and final results. They're your test cases.
+5. Compare tools: buy a ready product where the need is common.
+6. Run old and new side by side for several month-ends.
+
+Agree before the parallel run what counts as a match, and explain each difference. Sometimes the old sheet is wrong. Then the business decides what to do about past numbers, not the developer.
+
+Protect the work meanwhile: a second person who can run it, a saved version for each month, and notes on the steps. That's useful even if the new system is late.
+
+The mistake people make is to ask for a written list of rules and build from that. People forget what they do without thinking.
+
+
 ## The data behind it
 
 The most important word in this model is "run". An **allocation run** is one calculation, with its inputs, its rules and its result.

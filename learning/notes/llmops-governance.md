@@ -864,6 +864,57 @@ As an illustration, the 14 minutes were as follows. It took 2 minutes to find th
 - **The 02:00 hotfix.** An emergency fix cannot wait for a full pack. Allow a small pack (gate results plus one approver), require the full pack within two working days, and track it as an open exception.
 - **A gate that was overridden.** If someone accepted a failing result, the pack must record the override, who did it and why. A pack with only passes is suspicious.
 
+### Build an honest list of your AI use
+
+You can't govern AI you don't know about. A form asking "do you use AI?" finds little. People don't know, don't think their tool counts, or fear the answer.
+
+**The everyday analogy:** ask a family "what subscriptions do you pay?" and check the bank statement. The statement knows more.
+
+Use several sources:
+
+- **Ask about tasks**, not the word AI: "What drafts, sorts, scores or summarises for you?"
+- **Check bills** and expense claims for AI services.
+- **Check sign-in and network records** for AI sites and apps.
+- **Ask your software suppliers**, because AI often arrives inside products you already bought.
+- **Check your own cloud** for model deployments and keys.
+
+Promise that an honest answer brings help, not punishment, and keep that promise. If there's a ban and no safe option, use just moves out of sight.
+
+For each entry, record the use, owner, data, model or supplier, risk level and review date.
+
+A list is true only on the day you make it. So make new uses enter it by themselves: purchase checks, a gateway for model calls and a question in the project template.
+
+Tell the board what the list covers and how you checked it. "Eleven uses replied" isn't the same as "there are eleven uses".
+
+**The mistake:** you treat a low number as good news.
+
+### One approved list for many models
+
+With several model families and suppliers, teams can pick anything. Then nobody knows what's in use or whether it was tested.
+
+**The everyday analogy:** a hospital keeps a list of approved medicines, with the uses each one is approved for.
+
+Keep a **model catalogue** (an approved list). The table shows an example entry, with made-up names.
+
+| Field | Example |
+|---|---|
+| Model and version | `model-a`, fixed version |
+| Approved for | Low-risk and medium-risk tasks |
+| Evidence | Test results, security and data review |
+| Data location | Agreed region |
+| Retirement date | From the supplier's schedule |
+| Fallback | `model-b`, tested the same way |
+
+Approval is for a risk level, not for "everything". A model that's fine for summaries may not be approved for money decisions.
+
+Then make the list real. Send all model calls through one gateway, which allows only approved entries and records who used what. A list on a wiki page is only advice.
+
+Keep the process quick: a standard test set and a clear time to answer. Slow approval sends teams around the gate.
+
+Test each fallback before you need it, because a new model can fail in different ways.
+
+**The mistake:** you approve a supplier once and treat every later model from it as approved.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Too little control, and you can't prove anything. Too much, and people walk around it.

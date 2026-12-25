@@ -989,6 +989,26 @@ If one short-form question improved and another unrelated one got worse, find ou
 
 </details>
 
+### Why a fixed score cut-off can break
+
+It's tempting to say "if the best reranker score is under 2.0, answer that we don't know". The number isn't a fixed ruler.
+
+**The everyday analogy:** a new examiner marks a bit harder. The pass mark stays at 50, and good pupils now fail.
+
+In Azure AI Search, the semantic reranker score runs from 0 to 4. Microsoft notes that the spread of scores can change with model updates and can vary a little with infrastructure. So a cut-off that worked last month may refuse good questions today.
+
+Make refusing safer:
+
+- Keep a labelled set with both kinds: questions your documents answer, and ones they don't.
+- Run it on a schedule. Track wrong refusals and wrong answers.
+- Choose the cut-off from that data, and keep it in configuration, not in code.
+- Treat the score as one signal. Then let a second step check whether the passages really answer the question.
+- Alert when the refusal rate jumps.
+
+For illustration: refusals rise from 4 to 15 per cent overnight, with no release from you. Run the labelled set first, then adjust.
+
+**The mistake:** you set very fine limits, such as 2.15, from ten examples. The precision isn't real.
+
 ## Boundaries, trade-offs and anti-patterns
 
 This section says when each extra step helps and when it only adds waiting time.
@@ -1617,6 +1637,7 @@ The model writes a believable passage with an invented or general fix, and the s
 
 ## Sources
 
+- Microsoft Learn: [Semantic ranking in Azure AI Search](https://learn.microsoft.com/azure/search/semantic-search-overview) (score range and variation)
 - Gordon V. Cormack, Charles L. A. Clarke, Stefan Büttcher: [Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods](http://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf), SIGIR 2009, pp. 758–759, DOI 10.1145/1571941.1572114
 - Luyu Gao, Xueguang Ma, Jimmy Lin, Jamie Callan: [Precise Zero-Shot Dense Retrieval without Relevance Labels](https://arxiv.org/abs/2212.10496) (HyDE), arXiv 2212.10496
 - Huaixiu Steven Zheng and others: [Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models](https://arxiv.org/abs/2310.06117), arXiv 2310.06117. (This is not part of this track's fact check. Verify the details.)

@@ -688,6 +688,44 @@ Finally, the **supply chain** (the code that you take from others). Popular npm 
 
 > **Limits:** PKCE protects the authorisation **code** on its way back to the app. It does nothing against a script that already runs on your page, which can simply use the tokens that the app receives. The BFF closes this gap.
 
+### Await inside forEach doesn't wait
+
+`forEach` calls your function for each item and ignores what it returns. An `async` function returns a promise (a result that comes later). So `forEach` moves on at once.
+
+**The everyday analogy:** you hand ten letters to ten friends and shout "all posted!" before any of them reaches a postbox.
+
+```typescript
+// Wrong: the message comes first, and errors are lost
+items.forEach(async item => await save(item));
+console.log('All saved');
+```
+
+Two problems follow. The message is early, and a failed save isn't caught by the surrounding code. If the page closes now, some items are lost.
+
+Choose one of these.
+
+```typescript
+// One after the other
+for (const item of items) {
+  await save(item);
+}
+
+// All together, then wait
+await Promise.all(items.map(item => save(item)));
+```
+
+Use the loop when order matters or the server can take only one at a time. Use `Promise.all` for a few independent calls. It rejects on the first failure, but the other calls keep running. `Promise.allSettled` waits for all and tells you which failed.
+
+For hundreds of items, limit how many run at once, or send one batch request. A simple way is to cut the list into groups of ten and await each group.
+
+Say a school page saves ten students (for illustration). Count the results, and show "8 saved, 2 failed" with the two names. The user can then try those two again. Make each save safe to repeat, so a second try doesn't create a student twice.
+
+In a component, also block the button while the save runs. Otherwise an impatient second click starts the same work again.
+
+Write a test where one save fails. The screen must not say that everything worked.
+
+**The mistake:** you show "All saved" without checking each result.
+
 ## Modern vs legacy, and the trade-offs
 
 The last column is the bill. Read it before you like the column "Pros" too much.

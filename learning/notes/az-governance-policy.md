@@ -918,6 +918,31 @@ quadrantChart
 
 > 🔗 **Workload deep dive:** The Agentic SDLC track uses the same policy ideas for AI agents that deploy infrastructure. See [Azure Policy ideas for agent platforms](#agentic-enterprise/h-8-azure-policy-ideas) and [what good agent-generated Bicep looks like](#agentic-deploy-sre/h-2-what-good-agent-generated-bicep-looks-like). For a lighter version for a small team, see [the lean governance checklist](#agentic-small-team/h-the-lean-governance-checklist).
 
+### A small change that starts a big job
+
+Some changes look harmless because the tool that makes them is harmless. A tag is only a label. But if a clean-up job deletes everything with the tag `expires` in the past, then a tag edit is a delete command.
+
+Think of a note on a box in the hall. "To the attic" is only paper, until the removal people come and read it.
+
+So ask one question before a bulk change: **who reads this value, and what do they do with it?** Readers can be a clean-up script, a policy with a remediation task, a scaling rule, a backup rule or a bill report.
+
+Protect yourself on both sides. When you **make the change**:
+
+1. Search for the tag name in scripts, policies and pipelines.
+2. Do a dry run: print which resources change, and how many.
+3. Change a small group first, and wait until the next run of the readers.
+
+When you **own the job that deletes**:
+
+1. Check more than one fact. The date has passed, and the environment is not production, and nobody has used it lately.
+2. Stop above a limit. If a normal run removes two environments, a run that wants fourteen should ask a person.
+3. Mark first and delete days later, with a message to the owner.
+4. Use resource locks on what must stay, and keep backups that the job can't reach.
+
+An AI agent or an automation with the right to edit tags needs the same care. Rate its actions by what they can cause, not by the name of the tool. "Update tags" belongs behind an approval here.
+
+**The mistake:** you give out the right to edit tags freely, because it isn't the right to delete. In this set-up it is.
+
 ## AZ-305 decision matrix
 
 Use this when a question asks you to prevent, ensure or audit something. The action word points to the answer.

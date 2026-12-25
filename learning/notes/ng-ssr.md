@@ -827,6 +827,29 @@ Six weeks later, Radha's phone shows a different shop. The numbers are illustrat
 
 > **Boundary check:** these are p75 numbers for one type of device. Desktop visitors were already fine, and the middle value was always better than p75. Say which group you measured. Do not say "the site is now 2.2 seconds".
 
+### What a small third-party script really costs
+
+A script's size is only part of its price. The browser must also **run** it, and on a cheap phone that takes time.
+
+**The everyday analogy:** a small parcel with furniture to build inside. It was light to carry, but your evening is gone.
+
+`async` means the download doesn't stop the page from being read. When it arrives, the script still runs on the main thread (the one worker that also handles taps). The page can't react while it runs.
+
+Ask these questions:
+
+- Does it hide the page until it has picked a headline? That delays what people see.
+- Does it load more scripts that nobody has reviewed?
+- What can it read, such as form fields?
+- What happens if its server is slow?
+
+Then measure. Test the same page with and without it, on a mid-range phone, several times. Compare LCP (when the main content shows), INP (delay after a tap) and layout shifts. Watch real users too.
+
+Give the business both numbers: what the test may earn and what the delay costs. Then they decide.
+
+If you keep it, load it late where you can, choose a server-side variant if possible, and set an end date.
+
+**The mistake:** "it's only thirty kilobytes", agreed without a test, and still there two years later.
+
 ## Modern vs legacy, and the trade-offs
 
 Which way is the best? Nobody can answer that without a page in mind. So think of one page of your own, and read the row **When NOT to use** first.

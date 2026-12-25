@@ -804,6 +804,36 @@ Other new things in Spark 4.x that you will meet:
 
 Spark Connect is still **not** the default (`spark.api.mode = classic`).
 
+### How serverless jobs reach your private systems
+
+**Serverless** means the provider runs the machines for you. In Azure Databricks, serverless compute runs in the provider's own network, not inside yours. So it can't reach a database in your office just because your classic clusters can.
+
+Think of a hired cleaner who works from another building. They need a door and a pass before they can enter.
+
+You need a designed path. A common one has these parts:
+
+```mermaid
+flowchart LR
+  Job["Serverless job"] --> PE["Private endpoint"]
+  PE --> PLS["Private Link service"]
+  PLS --> LB["Internal load balancer"]
+  LB --> Fwd["Forwarding machines"]
+  Fwd --> DB["On-premises SQL Server"]
+```
+
+An account administrator creates a **network connectivity configuration** (NCC) in Databricks and attaches it to the workspace. A rule in it asks for a private endpoint. Your network team approves it. From your network, traffic goes on over your private link to the office, such as ExpressRoute or VPN. This needs the Premium plan; check the current docs.
+
+Before you build, ask these questions:
+
+1. Which names and ports must the job reach?
+2. Who runs and patches the forwarding machines?
+3. What happens if one machine stops?
+4. How will you test name lookup and the firewall?
+
+The other way is to run that job on classic compute inside your network. It can be simpler if only one small job needs access.
+
+The mistake is to open wide public address ranges in the firewall. Many other customers may share those addresses, and they change. Prefer the private path and allow only the ports you need.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Spark isn't the answer to every data problem. This section shows when to use it and when to use something else.
@@ -1658,3 +1688,4 @@ When you have decided that `NULL` is the correct answer for that value, and you 
 - Microsoft Learn: [Azure Databricks release notes, January 2026](https://learn.microsoft.com/azure/databricks/release-notes/product/2026/january) and [May 2026](https://learn.microsoft.com/azure/databricks/release-notes/product/2026/may)
 - Microsoft Learn: [Apache Spark runtime in Fabric](https://learn.microsoft.com/fabric/data-engineering/runtime) and [Azure Synapse runtimes for Apache Spark](https://learn.microsoft.com/azure/synapse-analytics/spark/apache-spark-version-support)
 - Delta Lake: [Release notes](https://github.com/delta-io/delta/releases) and [Optimizations](https://docs.delta.io/latest/optimizations-oss.html)
+- Microsoft Learn: [Private connectivity from serverless compute to resources in your VNet](https://learn.microsoft.com/azure/databricks/security/network/serverless-network-security/pl-to-internal-network)

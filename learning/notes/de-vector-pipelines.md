@@ -1059,6 +1059,29 @@ The catch-up phase replays the CDF from `V0` and embeds only those changed chunk
 
 </details>
 
+### Saved is not the same as indexed
+
+A **vector index** is an extra structure that finds similar vectors quickly. Many stores save your data first and build this structure in the background. After a large load, the data is there but the index may not be.
+
+Think of books that arrive at a library. They are on the shelves before the catalogue lists them.
+
+Until indexing ends, search may scan vectors one by one, or compete with the index builder for processor and memory. So queries are slow, even though the load "succeeded".
+
+In Qdrant, check the collection status. `green` means optimising is done, and `yellow` usually means it still runs. Also compare the number of indexed vectors with the number of points. Small parts may stay unindexed on purpose, below a set **indexing threshold**.
+
+Plan a large load like this:
+
+1. Test with a smaller share and time both loading and indexing.
+2. Create the payload indexes before you load, as Qdrant advises.
+3. Load in batches. Some stores let you delay indexing until the end; check the current docs.
+4. Wait until status and counts are as you expect.
+5. Run test searches and check speed and quality.
+6. Only then send real traffic.
+
+For a live service, load a new collection beside the old one and switch when it is ready.
+
+The mistake is to report "done" when the last upload call returns. Give the job two states, "loaded" and "ready", and alert if the second takes too long.
+
 ## Boundaries, trade-offs and anti-patterns
 
 This pipeline has many parts, and somebody must look after each one. Most small indexes don't need it.
@@ -1896,3 +1919,4 @@ Between the components. The canary's times for each step show which step got slo
 - OpenAI: [tiktoken](https://github.com/openai/tiktoken)
 - AWS Architecture Blog: [Exponential backoff and jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) (the full-jitter analysis applies to any rate-limited API)
 - Qdrant and Pinecone documentation on upserts and deletes (check the current versions before relying on any detail)
+- Qdrant: [Bulk uploading data](https://qdrant.tech/documentation/operate-and-maintain/bulk-data-import/)

@@ -883,6 +883,37 @@ Sometimes there's no patch yet. Then switch the feature off, or limit who can re
 
 The mistake people make is to sort by CVSS alone. The team then spends a week on a severe flaw in a tool that nobody can reach. Meanwhile a medium one, already used by attackers, waits on the booking page.
 
+## What the story left out: the old server that nobody needs
+
+A scan finds an old machine that gets no more updates. The first ideas are a firewall in front of it, or a rewrite. Ask an easier question first: does anybody still need it?
+
+Think of an old shed with a broken lock. You can buy a better lock. If the shed is empty, you can also take the shed away, and never think about it again.
+
+A thing that no longer exists needs no updates, no alarms and no watching. So find out what it does:
+
+1. **Look at the connections** for a full business cycle. A month shows most of them, but some jobs run once a quarter or once a year.
+2. **Ask the people** who might know, and write down who said what.
+3. **Search for its name** in scripts, settings and scheduled jobs.
+
+Then switch it off in steps that you can undo:
+
+1. Save a copy of the data. Ask how long the law or a contract needs it.
+2. Cut its network connection, but leave the machine there. This is a test: does anybody call?
+3. Wait for an agreed time that includes a month-end.
+4. Remove it, and with it the accounts, the keys, the DNS name and the firewall rules. A forgotten name or key is a new hole.
+
+This table shows when each way fits.
+
+| Situation | Best way |
+|---|---|
+| Nobody needs it | Switch it off for good |
+| One small part is needed | Move that part, then switch off the rest |
+| A machine in a factory depends on it | Keep it, cut it off from other networks, and plan a date |
+
+Until you know, make sure today that the internet can't reach it.
+
+The mistake people make is to protect something for years because nobody dared to ask. A rewrite can be worse: you copy a program that perhaps nobody uses.
+
 ## In plain English
 
 Imagine a large wedding kitchen.

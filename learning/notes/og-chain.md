@@ -288,6 +288,27 @@ For your design, store each estimate with its field, date, class, level, price a
 
 The mistake people make is to show one column called "reserves" in a dashboard. Then somebody adds 1P of one field to 3P of another. Show the class and level next to every number.
 
+### When the oil price falls sharply
+
+A company earns less when the price falls, but many of its costs stay. So it often delays new spending, while it keeps running what already brings cash. A digital project with a far payback is at risk.
+
+A family with less income keeps paying for the fridge to run. The new kitchen waits.
+
+You can't predict the price, but you can shape the project for it on day one:
+
+1. Cut the work into steps of a few months, each useful alone.
+2. Put first the steps that save running cost or protect production.
+3. Measure the value of each step, and show measured numbers apart from hopes.
+4. Know your run cost: licences, cloud and the people who support it.
+5. Write a stop plan: what keeps running and who owns it.
+
+Then each budget talk has real choices: continue, slow down or stop after this step. For example, for illustration, a report that saves engineers two days each month may stay, while a large model for later is paused.
+
+Safety and legal duties don't stop with the price. Work that they need stays on the list.
+
+The mistake people make is one large delivery at the end. If it's cancelled at 70%, nobody gets anything, and the money is gone.
+
+
 ## Long-lived, remote and dangerous
 
 These three facts explain most of the technical rules that surprise software people. The table adds three more. Read the last column as your first list of requirements.

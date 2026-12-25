@@ -492,6 +492,40 @@ AWS has the same parts, collected in Amazon Bedrock.
 
 The surprise: on Bedrock, you choose who looks after the vector store. A managed knowledge base hides it. With your own knowledge base, you pick the store below it. On Azure, the search service *is* the store. So expect the question "which vector database?" in an AWS interview. More in [AWS for people who know Azure](#why-aws).
 
+## When the answer must come in three seconds
+
+Sometimes a person waits while the AI works, for example a support agent with a caller on the line. First ask what the person needs first. Often it is the right page, not a finished text.
+
+Then add up the time of each step, and see where you can change the order. For illustration, search takes 1 second, sorting 2 and the model 6. That is 9 seconds, and the person can wait 3.
+
+- **Start early.** Load the customer's data when the call begins, not when the question comes.
+- **Show results in stages.** Show the found pages as soon as search returns. The person can already start reading.
+- **Stream the answer.** Streaming means the words appear one by one. The total time stays the same, but the wait feels shorter.
+- **Do less work.** Send fewer and shorter text pieces. Try a smaller, faster model. Ask for a short answer.
+- **Prepare common questions.** Check and store answers for the most frequent ones. Refresh them when the source changes.
+- **Plan for a slow day.** After a time limit, show the pages alone. Don't leave an empty screen.
+
+Every cut can lower quality. So test the faster design with the same set of real questions as the slow one. Measure the time to the first useful thing on the screen, and also the time to the full answer. Look at the slow cases, not only the average.
+
+The common mistake is to choose a faster model first. Measure each step before you change anything.
+
+## Loading a large folder of documents into AI
+
+"Load everything, the AI will sort it out" sounds quick. It isn't. An AI search finds text that looks like the question. It can't know which of five copies is the approved one. Old drafts then appear in answers with the same confidence as the current rule.
+
+In the first week, learn before you load.
+
+1. **Collect real questions.** Ask the future users what they need to answer. These questions later become your test set.
+2. **Open a sample by hand.** Look for scans, tables, copies, drafts and private data.
+3. **Count.** Note file types, ages, languages and near-copies.
+4. **Find owners.** For each folder, ask who says what is current. A folder without an owner has nobody to fix a wrong answer.
+5. **Check who may read what.** The AI must not show a person a file that they can't open.
+6. **Start small.** Take one area with a clear owner and many real questions. Test it, then add the next.
+
+For example, a shared drive has thousands of files, but most questions are about leave and expenses (for illustration). You load the current rules for these two topics first. You learn how your parsing and search behave, and users get value early.
+
+Say no to loading everything, but give a plan and a date in the same breath. A bare "no" sounds like delay.
+
 ## When it breaks
 
 **What if the search returns irrelevant chunks, but the model still answers?**

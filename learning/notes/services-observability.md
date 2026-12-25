@@ -1029,6 +1029,85 @@ Then measure the waiting. In recent .NET versions, `HttpClient` reports how long
 
 Fix the part that the numbers name. After the change, the gap between the two spans should shrink under the same load.
 
+### Give every service the same dashboard
+
+In a large system, people often read a dashboard for a service they've never seen. If each team draws its own style, they lose time while the fault runs.
+
+**The everyday analogy:** road signs look the same in every town, so you can read them in a strange place.
+
+Set a small standard set for every service, in the same order:
+
+- requests per second;
+- error rate;
+- response time at p50, p95 and p99 (the time that 50, 95 or 99 in 100 requests beat);
+- how full it is: CPU, memory, queue length or connections;
+- the last deployment, marked on the charts.
+
+Use the same names and units, and build the dashboard from a template. Teams may add their own charts below.
+
+Also learn to split a number. An average, or one total line, can hide a few bad machines. If 2 of 20 copies fail every call, the total shows about 10 per cent errors (for illustration). Group by instance, then add where each one runs: node, zone and version. In KQL the shape is like this.
+
+```kusto
+requests
+| where timestamp > ago(1h)
+| summarize total = count(), failed = countif(tostring(success) =~ "false") by cloud_RoleInstance
+| order by failed desc
+```
+
+If the failures sit on a few instances, ask what those share. An old node image or a missed upgrade is a common answer.
+
+**The mistake:** you blame the code because the total looks bad everywhere.
+
+### When CPU climbs and nothing returns errors
+
+CPU use can jump after a change while every request still succeeds. The answers are right, but the work behind them has grown.
+
+**The everyday analogy:** a clerk who retypes the same letter for each of 500 people still sends correct letters. The day just gets much longer.
+
+Look for repeated work that nobody sees:
+
+- a check or a rule object built again for each request, instead of once;
+- the same object turned into JSON again for each receiver;
+- a list walked inside another list;
+- a setting or pattern parsed on every call.
+
+Don't guess. Take a **CPU profile** (a record of which methods use the time) before and after the change, and compare them. In .NET, `dotnet-trace` can collect one.
+
+The fix is often to do the work once and reuse the result. **Serialising** means turning an object into bytes. Say one price update goes to 1,000 screens. Make the bytes once, then send the same bytes to all. Don't make them 1,000 times. This works only when every receiver should get the same content. A message with private fields needs its own copy.
+
+Check with a load test that CPU for each request went back down. Keep that number on a chart, so the next jump shows on the day it happens.
+
+**The mistake:** you add more instances and stop there. The waste grows with your traffic.
+
+### How to read a long stack trace
+
+A **stack trace** is the list of method calls that were active when an error happened. It looks frightening, but you need only a few lines.
+
+**The everyday analogy:** a parcel's tracking history. You don't read every depot. You look for the step where your part touched it.
+
+Read in this order:
+
+1. The **exception type and message** at the top.
+2. Any **inner exception**, which is often the real cause.
+3. The first line, from the top, that names **your own code**.
+4. The lines below it, which show who called that method.
+
+The sample shows the idea, with made-up names.
+
+```text
+System.NullReferenceException: Object reference not set...
+   at SwiftBite.Orders.PriceBuilder.<>c.<Build>b__0_0(Line line)   <- start here
+   at System.Linq.Enumerable.ToDictionary(...)
+   at SwiftBite.Orders.PriceBuilder.Build(Order order)
+   at SwiftBite.Orders.OrdersController.Post(...)
+```
+
+A **null reference** means code used something that was empty. The line that fails isn't always the line that's wrong. The empty value may come from an earlier step, such as a query that found no row. Follow the value backwards.
+
+Then repeat the fault with the same input, best in a test. Fix it, and keep the test. In your logs, record the whole exception object, not only its message, with the request's trace ID.
+
+**The mistake:** you add a null check at the failing line and move on. The error goes quiet, but the data is still missing.
+
 ### Pros, cons and trade-offs
 
 "Head sampling is simple and cheap," Amit says. "Can't we take that everywhere?"

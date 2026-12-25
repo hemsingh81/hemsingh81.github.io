@@ -662,6 +662,33 @@ With immutable servers, the fix would be a new image or an App Configuration val
 - **Image tags that can change.** If instances pull `feed-api:latest`, two instances started an hour apart may run different code. Use a fixed version (like `feed-api:1.42.0` below) or an image digest (its unique fingerprint).
 - **The emergency fix.** At 2 a.m., it is very tempting to change just one machine. Make the pipeline so fast that building a new image is the quickest fix.
 
+### Ten times more users: find the next limit
+
+Autoscaling adds copies of your app. It doesn't widen the things those copies share. A database, a payment provider or an AI model service has its own limit. More app servers only reach that limit sooner.
+
+Think of adding checkout counters in a shop with one card machine. The queue moves to the machine.
+
+So before growth, walk along one request and write down each limit. This table shows an example with numbers for illustration.
+
+| Layer | Limit today | Need at ten times |
+|---|---|---|
+| App servers | Autoscale to 40 | 30 |
+| Database writes | 3,000 a second | 8,000 a second |
+| AI model calls | A fixed quota each minute | Four times the quota |
+
+The first one that breaks is your next job. Model services such as Azure OpenAI set limits per minute. Your quota is per subscription, region, model and deployment type, so ask early. When a service answers "too many requests" (429), wait as it tells you, add a random delay, and stop after a few tries. Put work that can wait in a queue. Decide what users see when you're full, such as a shorter answer or "we'll send it later".
+
+Don't build for ten times the size on day one. Do get right the choices that are costly to change later:
+
+- servers that keep no state
+- a data key that can be split later
+- slow steps that can run through a queue
+- a clear boundary around each outside service
+
+Then most growth needs settings and capacity, not a new design.
+
+Test it with realistic traffic, including long inputs and busy keys, and see what breaks first. The mistake is to say "it scales automatically" without naming what doesn't.
+
 ## Trade-offs and alternatives
 
 Everything in these tables works on a quiet Tuesday. Ask what it does on the evening when your traffic triples.
@@ -1422,3 +1449,4 @@ Readiness changes to 503 during shutdown, so traffic stops. Liveness stays healt
   "Distributed caching in ASP.NET Core"; "Session and state management in ASP.NET Core";
   "Configure ASP.NET Core Data Protection"; "ASP.NET Core SignalR hosting and scaling" and "Azure SignalR Service".
 - Azure Architecture Center: "Web application with high availability"; "Stateless design" guidance in the Well-Architected Framework (Performance Efficiency and Reliability pillars).
+- Microsoft Learn, "Manage Azure OpenAI quota".

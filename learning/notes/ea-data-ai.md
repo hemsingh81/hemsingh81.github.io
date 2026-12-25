@@ -801,6 +801,34 @@ Take a sample of accepted cases and define "accept" before you celebrate.
 
 > 🔗 **Deep dive:** For the approval pause in an agent, see [Azure AI Playbook · Ch 4 · Step 4: Run it, with the approval pause](#azure-agents/h-step-4-run-it-with-the-approval-pause). To see where people should decide for agents that act, read [Agentic SDLC · Ch 11 · Where the human-in-the-loop boundaries sit](#agentic-security/h-where-the-human-in-the-loop-boundaries-sit).
 
+### Letting a system decide without a person
+
+**In plain English:** you don't have to choose between "people decide everything" and "the machine decides everything". You give the system a small, safe part first, and widen it as the evidence grows.
+
+**The everyday example:** a new cashier may accept returns below a small amount alone. Larger ones need a manager, until trust is earned.
+
+Sort the decisions by how much a wrong answer hurts, and who it hurts. This table shows a common starting line.
+
+| Kind of case | Who decides |
+|---|---|
+| Small, frequent, clear, and the answer is "yes" | The system alone |
+| Refusals | A person |
+| Harm to people, large sums, unusual cases | A person |
+
+The line is drawn at "yes" because a wrong "no" can harm someone who has no easy way to protest. Some laws also give people rights about decisions made only by machines, so ask your legal team.
+
+Then move in steps:
+
+1. **Run silently.** The system decides, staff decide as before, and nobody acts on the system's answer. Compare the two and study the differences.
+2. **Switch on the narrowest group.** Keep a way to turn it off at once.
+3. **Check a random sample** of automatic decisions every week.
+4. **Watch the edges.** If many requests sit just below the automatic limit, someone may be shaping them to avoid a person.
+5. **Widen only when** the measured error rate stays within the limit you agreed beforehand.
+
+**Where to stop:** stop where you can't measure whether the answer was right, or can't undo it.
+
+**The mistake people make:** they report the share of cases handled automatically as success. Also count the wrong decisions, complaints and reversals.
+
 ### Evaluation evidence: prove it, don't feel it
 
 **In plain English:** evaluation evidence is a repeatable test with a pass mark set in advance. It runs every time the AI changes. The results are kept where an auditor can find them.

@@ -265,6 +265,52 @@ Read the scope before you say "we're certified". For example, a certificate for 
 
 > "I can show you what we'd have to leave out for that date. I can't write a date that our own estimate doesn't support."
 
+## Ask what the buyer really needs from you
+
+A buyer may ask for a long security form or a certificate, even for a small trial. A certificate can cost much time and money. Don't say yes or no before you know the need.
+
+Think of a friend who asks to borrow your car. Perhaps they only need one lift to the station.
+
+Ask the buyer a direct question: "For a trial at this size, what do you need to know from us?" Then ask these:
+
+1. Which data will the system hold, and is any of it personal?
+2. Is this a trial, or the real service?
+3. Who decides, and which rule do they follow?
+4. Is the certificate a must for the trial, or for the later contract?
+
+For a small trial without personal data, a short and honest paper may be enough. It can say where data is stored, who can reach it, how you back it up and what you don't have yet. Ask the buyer to confirm that in writing.
+
+Then offer a path. "We can start the trial with these controls. If you roll it out, we'll plan the certificate, and we'll price it now."
+
+Don't write "we follow best practice" or claim a certificate that's still in progress. And don't skip the question of law. Some data and some sectors have rules that a small size doesn't remove. Ask the legal team.
+
+The common mistake is to treat every standard form as a final demand. The opposite mistake is to promise the paper and hope that nobody checks.
+
+## One hour with a senior leader: what to ask first
+
+You get one hour with the person who leads IT. They have heard many product talks. Your best use of the hour is to understand what must change, and what stands in the way.
+
+Think of a doctor on a first visit. The good one asks what hurts and since when, before any talk about treatment.
+
+Start with two open questions, and let the person talk:
+
+1. **"What must be better in one year, and who will notice it?"** The answer gives you the goal and the people behind it.
+2. **"What was your last serious problem? What happened, and who found it?"** If a customer found it, watching the systems is weak. If the same person repairs everything, knowledge sits in one head. No architecture picture tells you that.
+
+Then ask short questions that change your design:
+
+- Which main systems do you have, and what can they already do?
+- How many connections between systems are there, and who owns them?
+- How does your organisation earn its money, and is that changing?
+- What do people do when the system is down?
+- Which project failed before, and what did you learn from it?
+
+The last one is worth the most. It shows what nobody will say yes to again.
+
+Keep ten minutes at the end. Repeat in three sentences what you heard, and ask what you got wrong. Then agree one next step with a date.
+
+The mistake people make is to bring forty slides. The leader learns something about you, and you learn nothing about them.
+
 ## A worked example: from a thin line to an honest promise
 
 Back to the line "integrate with billing". Here is what the team does with it (numbers of the story).

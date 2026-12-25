@@ -852,6 +852,33 @@ flowchart LR
 
 React's model is the easiest to understand ("my function runs again"). By default it also does the most repeated work. That is why memoisation and the React Compiler exist. Fine-grained frameworks do less work, but you must think about which values are reactive (tracked). The [Angular track](#ng-story) explains Angular's side.
 
+### How React handles clicks and other events
+
+You write handlers on elements, with camelCase props such as `onClick`. For most events, such as clicks, React doesn't attach a listener to each of those elements.
+
+**The everyday analogy:** one receptionist takes all calls for the building and passes each to the right person.
+
+Since React 17, React listens for most events at the **root container** (the element where your app is mounted). When an event arrives, React works out which of your handlers to call, following the React tree from the target upwards.
+
+Your handler gets a **SyntheticEvent**. This is a wrapper around the browser's event that behaves alike across browsers. It has the usual `preventDefault()` and `stopPropagation()`, and the real event is in `nativeEvent`.
+
+```tsx
+<div onClick={() => console.log('card')}>
+  <button onClick={e => { e.stopPropagation(); follow(); }}>Follow</button>
+</div>
+```
+
+Without `stopPropagation`, a click on the button also runs the card's handler.
+
+Two things surprise people:
+
+- A **portal** shows content elsewhere in the page, but its events still travel up the React tree.
+- A listener you add yourself with `addEventListener` is outside this system, so the order can differ. Remove it in your effect's cleanup.
+
+Scroll events don't bubble in React, so put `onScroll` on the element that scrolls.
+
+**The mistake:** you pass `onClick={follow()}`. That calls the function while rendering. Pass the function itself.
+
 ## Trade-offs and anti-patterns
 
 Everything in this chapter has a price. If you're in a hurry, read only the lines that start with **When NOT to use**.
@@ -1461,6 +1488,8 @@ Inputs inside it lose focus and state each time the parent renders. Each render 
 - react.dev: `useTransition`, `startTransition` and `useDeferredValue` — https://react.dev/reference/react/useTransition
 - React blog: "Introducing the New JSX Transform" (September 2020) — https://legacy.reactjs.org/blog/2020/09/22/introducing-the-new-jsx-transform.html
 - React blog: "React v19" (December 2024) — https://react.dev/blog/2024/12/05/react-19
+- React blog: "React v17.0" (event delegation to the root) — https://legacy.reactjs.org/blog/2020/10/20/react-v17.html
+- react.dev: "Common components" (the React event object, `onScroll`) — https://react.dev/reference/react-dom/components/common
 - Legacy React docs: "Reconciliation" (the two heuristics) — https://legacy.reactjs.org/docs/reconciliation.html
 - Andrew Clark: "React Fiber Architecture" — https://github.com/acdlite/react-fiber-architecture
 - Dan Abramov: "Why Do React Elements Have a $$typeof Property?" — https://overreacted.io/why-do-react-elements-have-a-typeof-property/

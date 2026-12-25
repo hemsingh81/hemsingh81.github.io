@@ -370,6 +370,26 @@ One private endpoint for blobs isn't enough. Build in this order:
 
 To check names, open the console of the app and resolve the storage addresses. Each must give a private address. Then restart the app, because a running host can hide a broken path until the next start.
 
+## Moving to Flex: check where the code lands
+
+A pipeline can show green while the new function app has no functions. The upload worked, but the code went to a place that the plan doesn't read.
+
+Linux Consumption and Flex Consumption take code in different ways. For code packages, Flex supports one method, called **one deploy**. The package ends up in a storage container that the app's deployment settings name. Old habits, such as the `WEBSITE_RUN_FROM_PACKAGE` app setting, don't belong on Flex.
+
+There is also no in-place switch. You create a new Flex app, set it up, deploy to it and then move the traffic.
+
+Check these before you trust the pipeline.
+
+1. **The deploy step.** Use a current task or command that says it supports Flex.
+2. **The package.** `host.json` must be at the root of the zip, not inside a folder.
+3. **The settings.** Runtime and version are set in `functionAppConfig`, not in the old app settings.
+4. **The list of functions.** After deploy, ask Azure which functions it found. Fail the pipeline if the list is empty or short.
+5. **The triggers.** Send one test message or request and see it handled.
+
+Step 4 matters most. "Upload succeeded" says only that a file arrived. For illustration, a team expects six functions. The pipeline counts them and stops at zero, before any traffic moves.
+
+Keep the old app until the new one has done real work. Be careful with timer and queue triggers: two running apps may both do the same job.
+
 ## Why this one, and not that one
 
 First the facts side by side, as of December 2026.
@@ -931,3 +951,4 @@ Go on with [Container Apps](#why-container-apps), the home for containers withou
 - AWS, [Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html), [concurrency](https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html), [SQS scaling](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html), [durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html): the AWS side
 - Mango Basket, its people and its numbers are invented.
 - Microsoft Learn, [Secured storage account with Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/configure-networking-how-to): private endpoints, content share routing
+- Microsoft Learn, [Migrate from the Consumption plan to Flex Consumption](https://learn.microsoft.com/en-us/azure/azure-functions/migration/migrate-plan-consumption-to-flex) and [deployment technologies](https://learn.microsoft.com/en-us/azure/azure-functions/functions-deployment-technologies): one deploy, settings, no in-place move

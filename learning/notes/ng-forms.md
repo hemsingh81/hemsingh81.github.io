@@ -649,6 +649,34 @@ The model still holds both warehouses, because hidden fields keep their values. 
 
 > **Key idea:** In Signal Forms, the question "what is the form's value?" goes away. The value is your model signal, always complete and always typed, including disabled and hidden fields. The form is only rules and state *about* your data.
 
+### Long forms that must not lose work
+
+A form with hundreds of fields has two big risks: losing work, and feeling slow.
+
+**The everyday analogy:** a long exam booklet. You hand in each part, so a spilt drink can't destroy the whole exam.
+
+Design it like this:
+
+1. **Split into sections**, each with its own form group or small component. Show progress.
+2. **Save a draft on the server** after each section, and when the user pauses. A closed browser then costs little.
+3. **Give the draft a version** of the form's shape. The form will change while old drafts still exist, so decide how to upgrade them.
+4. **Run heavy checks later.** Use `updateOn: 'blur'` (when the user leaves a field) instead of each key.
+5. **Check everything again on the server** at submit. The browser's checks only help the user.
+
+```typescript
+policyNumber = new FormControl('', {
+  nonNullable: true,
+  validators: [Validators.required],
+  updateOn: 'blur',
+});
+```
+
+Also guard against two tabs editing one draft: send the draft's version with each save.
+
+Be careful with drafts in browser storage on shared computers, because they can hold private data.
+
+**The mistake:** one giant component with every field and every check, saved only at the final button.
+
 ## Modern vs legacy, and the trade-offs
 
 One thing before the tables: a form that works is worth more than a form that is new.

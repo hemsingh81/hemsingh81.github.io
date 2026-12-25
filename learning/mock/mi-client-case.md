@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Robert
 role: Client, head of IT
-read: ea-tech-strategy, daily-case-studies-architect
+read: ea-tech-strategy, daily-case-studies-architect, win-business-case
 summary: One client case from start to end. You ask, read the numbers, give options, plan one hundred days and name the risks, all aloud.
 ---
 

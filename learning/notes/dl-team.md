@@ -273,6 +273,35 @@ A short push can be right, for example on a go-live night. Agree it early, give 
 
 The common mistake is to praise the hero who stayed until two. Others learn that this is how you get noticed. Praise the person who warned you early instead.
 
+## When you are new, ask before you propose
+
+In your first weeks you see many things that look wrong. You don't yet know why they're like that. Somebody may have tried your idea already.
+
+Think of a guest who moves the furniture on the first day. The chair may stand there because the floor is broken under it.
+
+Start by collecting. Ask many people the same open question, for example: "What wastes most of your time in a normal week?" One question for all lets you compare the answers.
+
+Choose the people widely:
+
+- developers and testers;
+- the people who run the system and answer support calls;
+- users, or the person closest to them;
+- someone who joined a few months ago and still notices strange things.
+
+Write down their words. Then give the result back to them, so they see that you listened.
+
+Sooner or later you'll suggest something and hear: "We tried that before." Don't defend your idea. Do this:
+
+1. Say: "Tell me about it." Mean it.
+2. Ask what they hoped for, and what stopped it.
+3. Check if that reason is still true today. A tool, a team or a rule may have changed.
+4. If it's still true, drop the idea and say so.
+5. If it's gone, offer one small trial that avoids the old problem, with an end date.
+
+For example, suppose automatic tests between two teams failed because nobody owned them. A new tool doesn't repair that. A trial on one connection, with one named owner, might. This example is for illustration.
+
+The common mistake is to arrive with a finished plan in week two. People then defend the old way, even when they dislike it.
+
 ## A worked example
 
 This is the skill matrix of the Harbor & Pine team in the week when Amit was away. The last column counts people who can do the task alone (2 or 3).

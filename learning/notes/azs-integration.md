@@ -1952,6 +1952,58 @@ A checkpoint is a bookmark that says how far a reader has got in each partition.
 
 **Checkpoint only what is finished.** A checkpoint means that everything up to this point is done. If HorizonCloud's consumer starts ten tasks and saves the bookmark at once, a crash loses the unfinished ones. So save it only after all earlier events have finished. With parallel work, run events with the same key in order, and different keys side by side. Track the highest point with no gaps before it. A crash then repeats some events, so make each action safe to repeat, for example with a unique event ID in the database. Test by killing the consumer during load and counting what is missing.
 
+### One gateway for many teams and many regions
+
+A shared API gateway saves work, but it shares risk. Two things surprise teams: who a policy change touches, and where limits are counted.
+
+A building has one front door and many offices. Changing the front door lock affects everyone, not only the person who asked.
+
+**Scope of a policy.** In API Management, a policy (a small rule run on each call) can apply globally, to a workspace, a product, an API or one operation. A global policy runs for every API, so one bad edit can break all teams.
+
+1. Keep the global policy very small, and let few people change it.
+2. Give teams rights only to their own APIs, for example with **workspaces** (not in every tier, so check the docs).
+3. Keep policies in Git, review them, and test in a copy before production.
+4. Release the change with a way back ready.
+
+**Where limits count.** With gateways in several regions, `rate-limit` and `rate-limit-by-key` count separately in each regional gateway. A caller who reaches three regions can get three times the allowance. A self-hosted gateway also has its own counts.
+
+So if a partner's total must hold, you have choices:
+
+- Divide the limit between regions, and accept that it isn't exact.
+- Send that partner to one region.
+- Keep one central count in your own store, and accept extra delay and one more thing that can fail.
+
+For illustration, a limit of 300 a minute in each of three regions can let through 900. Test by calling from more than one region and counting what reaches the back end.
+
+The mistake is to read a number in a policy as a promise for the whole world.
+
+### When two saved read positions disagree
+
+A pipeline often remembers its progress in two places. The reader saves a **checkpoint** (how far it has read). The destination may save an **offset token** (the last event it really accepted).
+
+You tick a list when you post each letter. The receiver ticks a list when each one arrives, and only their list shows what got there.
+
+The two can differ after a crash:
+
+| Situation | Restart from checkpoint | Result |
+|---|---|---|
+| Checkpoint is ahead of the destination | Skips events | Data is lost |
+| Checkpoint is behind the destination | Sends events again | Duplicates, unless rejected |
+
+So treat the destination's position as the truth, because it says what really arrived. On restart:
+
+1. Ask the destination for its last accepted position, for each partition.
+2. Start reading from the next event.
+3. Save your checkpoint only after the destination confirms.
+4. Make writes safe to repeat, for example with a unique event ID.
+
+This only works while the source still keeps those events. So make its retention longer than your longest likely outage, and alert when lag gets close.
+
+Keep the two positions comparable. Use one channel per partition, so one token means one place in one stream. If a channel is renamed or recreated, its saved position may be lost, so check before you resume.
+
+To test, kill the reader during load. Then compare the event numbers sent with those stored, and look for gaps and repeats.
+
+
 ## Decision matrix for this chapter
 
 The order flow worked in every test. One question at the start would have given it another home.
@@ -2192,6 +2244,8 @@ On the Monday of the next sale, Sunita's question has an answer. The orders queu
 - `validate-azure-ad-token` policy: https://learn.microsoft.com/azure/api-management/validate-azure-ad-token-policy
 - `validate-jwt` policy: https://learn.microsoft.com/azure/api-management/validate-jwt-policy
 - `rate-limit-by-key` policy: https://learn.microsoft.com/azure/api-management/rate-limit-by-key-policy
+- API Management throttling, counters by region and gateway: https://learn.microsoft.com/azure/api-management/api-management-sample-flexible-throttling
+- API Management workspaces: https://learn.microsoft.com/azure/api-management/workspaces-overview
 - API Management backends, load balancing and circuit breaker: https://learn.microsoft.com/azure/api-management/backends
 - Logic Apps single-tenant vs multitenant: https://learn.microsoft.com/azure/logic-apps/single-tenant-overview-compare
 - Logic Apps agent workflows: https://learn.microsoft.com/azure/logic-apps/agent-workflows-concepts

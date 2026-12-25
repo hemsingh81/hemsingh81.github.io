@@ -766,6 +766,29 @@ quadrantChart
 
 *Each step gives stronger evidence and exposes more customers. Releasing to everyone at once gives the least evidence for the most risk, and that was month 4.*
 
+### Plan the move when a model is retiring
+
+A retirement notice gives you a fixed end date. The work is often larger than it looks, because each prompt was tuned for the old model.
+
+**The everyday analogy:** a bus route closes in four months. You list every journey that uses it, try the new route early and don't wait for the last day.
+
+Plan it like this:
+
+1. **List** every prompt, the product that uses it, its owner and its test set. Fill the gaps first.
+2. **Start early** with two products: one hard and one simple. They show what the rest will need.
+3. **Run the old prompts unchanged** on the new model. Then you know what the model alone changes.
+4. **Compare** quality, and also length, format, speed, cost, tool calls and refusals.
+5. **Edit only where a test fails.** Some old instructions may now be unnecessary, so try removing them.
+6. **Release in steps**, with a way back while the old model still exists.
+
+For illustration: with four months, aim to finish in three. The spare month covers the product that surprises you.
+
+Watch for broken machine readers. A reply that's twice as long, or wraps JSON in other text, can break code while a person thinks it's fine.
+
+Keep the list after the move. The next notice will come, and you'll start on day one.
+
+**The mistake:** you change the model name, try five questions by hand and ship.
+
 ## Boundaries, trade-offs and anti-patterns
 
 A gate is a promise about yesterday's questions. So it matters where you put one, and what you don't expect from it.

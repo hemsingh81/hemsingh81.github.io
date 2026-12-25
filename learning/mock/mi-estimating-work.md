@@ -5,7 +5,7 @@ level: Senior
 minutes: 25
 interviewer: Mohan
 role: Product manager
-read: daily-stakeholder-management, ea-build-buy
+read: daily-stakeholder-management, ea-build-buy, win-estimate
 summary: Quick guesses that become promises, plans that are honest and still late, ranges, extra people, and the work nobody wrote down.
 ---
 

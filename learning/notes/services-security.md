@@ -1387,6 +1387,74 @@ The cheapest fixes for the first leak:
 
 But remember the lesson of this chapter: scanning is the safety net. **Having no secrets** is the real fix.
 
+### Replace a leaked key that's still in use
+
+A key leaked, and a live system uses the same key. Waiting leaves the door open. Replacing it at once stops the live system.
+
+**The everyday analogy:** your house key is lost while guests are inside. You bolt the other doors first, give the guests a new key, then change the lock.
+
+First ask what the key can do: read, change or delete, and on which data. That sets how much time you have.
+
+Then work in order:
+
+1. **Narrow the way in** now, if you can: allow only your own networks. This locks strangers out and keeps your app running.
+2. Many services give two keys. Move the app to the **second key**, and check that it works.
+3. Replace the leaked key.
+4. Read the access logs for use that wasn't yours.
+5. Later, move to a sign-in without keys, such as a managed identity.
+
+Before you start, agree the limit with the business owner, and write it down. For example: "If we see strange reads or deletes, we switch the key off at once." That holds even if the app stops.
+
+Replacing a key also cancels other things made from it, such as signed links. List them first.
+
+**The mistake:** you only remove the key from the code. It's still in the history, and it still works.
+
+### Accounts that automatic user sync never touches
+
+**SCIM** is a standard that lets your identity system create, change and switch off accounts in another product. It manages only the accounts it's linked to and that are in its scope.
+
+**The everyday analogy:** the school sends the club a list of pupils who left. The club removes them, but not the friend who joined by filling in a paper form.
+
+So these can slip past:
+
+- accounts made by hand that sync doesn't match to a person in scope;
+- a local password on a synced account, if the product still accepts it;
+- roles or group rights added inside the product;
+- API keys and tokens that the person created.
+
+Close the gap like this:
+
+1. Export all accounts from the product, and compare them with your directory.
+2. Link or delete each account that doesn't match. Give every one that stays an owner.
+3. Turn off password sign-in once single sign-on works. Keep one guarded emergency account.
+4. Grant roles through synced groups, not by hand.
+5. Test with a leaver: disable a test user, then try every way in.
+
+Repeat the comparison on a schedule, because new side doors appear.
+
+**The mistake:** the sync log is green, so the team believes every leaver is gone.
+
+### A view doesn't protect the files underneath
+
+A **view** is a saved query that shows only chosen rows or columns. It controls what that query returns. It doesn't control who can read the files behind it.
+
+**The everyday analogy:** a shop window shows a few items. If the back door is open, the window limits nothing.
+
+In a data lake, a SQL engine can query files directly, for example with `OPENROWSET`. A user who has read rights on the storage can skip your view and read the raw files. They may also use another tool that never talks to your SQL engine.
+
+So enforce the limit where the data lives:
+
+- Give analysts no direct read rights on the storage.
+- Let the query engine reach the files with its own identity, and grant users the view only.
+- Deny users the right to run open file queries. Some engines, such as Synapse serverless, still need them to have rights to reference the stored credential.
+- Put data with different rules in separate folders or containers.
+
+Then test as an ordinary user. Try the view, a direct file query, the storage browser and a script. Only the view should work.
+
+Check the current docs for your engine, because the way it passes identity to storage differs.
+
+**The mistake:** you hide a salary column in a view and call it secured.
+
 ### The new-service security checklist
 
 Every new SwiftBite service must pass all of these before its first production deploy. Anita made it part of the "production readiness review".
@@ -1565,6 +1633,8 @@ SwiftBite is now secure. Next, it has to survive the biggest night in its histor
 
 ## Sources
 
+- Microsoft Learn: [How application provisioning works](https://learn.microsoft.com/entra/identity/app-provisioning/how-provisioning-works) (scope of automatic user sync)
+- Microsoft Learn: Use serverless SQL pool to build a logical data warehouse (view and credential rights). https://learn.microsoft.com/en-us/azure/synapse-analytics/sql/tutorial-logical-data-warehouse
 - Microsoft Learn: What are managed identities for Azure resources? https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview
 - Microsoft Learn: Zero Trust guidance center. https://learn.microsoft.com/en-us/security/zero-trust/
 - Microsoft Learn: Connect to Azure SQL with Microsoft Entra authentication and SqlClient. https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/azure-active-directory-authentication

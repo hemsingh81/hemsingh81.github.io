@@ -271,6 +271,35 @@ In the US, a rule against **information blocking** applies to three groups: heal
 
 As of December 2026, these exceptions still apply without a change. A new rule of October 2026 made the certification of health software lighter, but left this part for later. For you this means: "We don't open the API, because the data is ours" is a risky sentence. Ask the legal team early, and write down each refusal with its reason. This isn't legal advice.
 
+## Use the record system or build beside it
+
+A ward asks for a new function. You can set it up inside the record system, use a tool made by its maker, or build your own beside it. Start with what's already there.
+
+You can add a shelf in your kitchen or build a second kitchen in the garden. The second one needs its own water, power and cleaning.
+
+The record system already knows the patient, the user, the rights and the audit trail. A separate app must get all of these, stay in step and be supported day and night.
+
+The table helps you choose.
+
+| Build beside it when | Stay inside when |
+|---|---|
+| The work crosses several organisations or systems | It's part of one user's normal screen |
+| The vendor can't do it, and you've tested that | A setting or a form does it |
+| It gives value that you must own and change often | It's a common need of many hospitals |
+
+If you build beside it, plan these from the start:
+
+- one sign-in, and the same patient opens in both places;
+- a clear home for each fact, so two systems don't disagree;
+- supported interfaces, such as FHIR or messages, not direct database writes;
+- what staff do when your part is down;
+- who retests it after each upgrade of the record system.
+
+A SMART on FHIR app can give a middle way: your screen, opened from the record system.
+
+The mistake people make is to compare only the build cost. Running a second clinical system for years costs far more than the first version.
+
+
 ## The data behind it
 
 An interface landscape needs its own data. Without it, nobody can answer the question of that Sunday: what breaks if this field changes? Six things are enough to answer it.

@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Swati
 role: Quality engineer
-read: llmops-telemetry, llmops-guardrails, rag-memory-security
+read: llmops-telemetry, llmops-guardrails, rag-memory-security, rag-context-engineering, azure-production
 summary: One story from the first call to the lasting repair, after an assistant told a customer a wrong return rule.
 ---
 

@@ -47,7 +47,7 @@ The fix is partly a better key and partly a better deployment model.
 
 Key facts to remember:
 
-- **Microsoft Learn recommends the vCore purchasing model.** DTU mixes CPU, memory and IO (disk reads and writes) into one number. **Hyperscale cannot move back to DTU.**
+- **Microsoft Learn recommends the vCore purchasing model.** DTU mixes CPU, memory and IO (disk reads and writes) into one number. **Hyperscale cannot move straight back to DTU.**
 - **Hyperscale** keeps compute and storage apart:
   - **page servers** hold the data pages and hand them out;
   - a **log service** receives log records and sends them to page servers and replicas (copies);
@@ -864,7 +864,7 @@ A real cook needs weeks to move. You can change between most of these kitchens i
 - **DTU** (database transaction unit) is one mixed measure of CPU, memory, data IO and log IO. It is sold in tiers: **Basic**, **Standard** (S0 to S12) and **Premium** (P1 to P15). You buy one number. When any one resource reaches its share of that number, you are slowed down (throttled), even if the others are free. On Friday, ShopScale was throttled on log IO while CPU was at 70%.
 - **vCore** lets you choose compute (the number of vCores, or virtual processors, and the hardware generation) and storage separately. It has three service tiers: **General Purpose**, **Business Critical** and **Hyperscale**. It supports **provisioned** or **serverless** compute, **Azure Hybrid Benefit** (reuse SQL Server licences) and **reservations** (pay in advance for a discount). Microsoft Learn marks vCore as the **recommended** model.
 
-Here is a useful rule from the docs: **once you move to Hyperscale, you cannot move back to the DTU model.** You can move from Hyperscale back to General Purpose only in limited cases. Check the current docs before you depend on it.
+Here is a useful rule from the docs: **once you move to Hyperscale, you cannot move straight back to the DTU model.** You can move from Hyperscale back to General Purpose only in limited cases. Check the current docs before you depend on it.
 
 #### The vCore service tiers, by where the data lives
 
@@ -1065,6 +1065,86 @@ gantt
 
 **Partition switching needs matching shapes.** `ALTER TABLE ... SWITCH` moves a whole partition by changing only metadata, so it's very fast. It works only when source and target match: columns, indexes, constraints and filegroup. Indexes must be **aligned**, which means split in the same way as their table. One new index without that stops the monthly switch. A unique aligned index must include the partition column, which changes what "unique" means. Add the index to the staging table too, and run a switch test in the deployment pipeline.
 
+### Checking the way back before you move tiers
+
+Some platform changes are easy to start and hard to undo. Before you start, learn the exact way back: whether it exists, how long it is open and how long it takes.
+
+Think of a train ticket. You check the refund rule before you pay, not after.
+
+For Azure SQL Database, the rules differ by move:
+
+| Move | Way back |
+|---|---|
+| General Purpose to Business Critical | You can change the tier back |
+| DTU to Hyperscale | No direct return to DTU. Return to General Purpose first, with the limits below, then change to DTU |
+| General Purpose to Hyperscale | Return to General Purpose only within 45 days, with conditions |
+
+A database that was created as Hyperscale can't use that reverse move. The return copies data, so it takes longer for a large database. Check the current docs for the conditions, because they change.
+
+Then prepare the move:
+
+1. Restore a copy of a real database and move the copy.
+2. Run your heaviest jobs on it, and measure time, log rate and cost.
+3. Practise the return on the copy.
+4. Move a small, less important database first.
+5. Write down the date when the return window closes.
+6. Decide before that date, using numbers you agreed at the start.
+
+The mistake is to wait for a full business cycle that is longer than the window. A yearly job may run after the door has closed, so test it on the copy.
+
+### Proving that a restore brings the business back
+
+A database that starts after a restore proves only that the files are readable. The business needs much more than one green light.
+
+Think of a spare car key. It opens the door, but you still need fuel to drive.
+
+A useful restore test asks a real user to do real work. For example, they find yesterday's order, print an invoice and add a test payment in an isolated setup.
+
+Check these parts, which a database backup often misses:
+
+- files and documents, queues and other databases, all from a similar moment;
+- logins, permissions, certificates, keys and settings;
+- jobs that must not send real email or payments during the test;
+- systems you need for the restore, which may also be down on the real day.
+
+Then make the test harder. Let a different person follow the written steps. Start a clock, and compare the time with the **recovery time** that the business expects. Compare the newest record with the **recovery point**, the amount of data they accept to lose.
+
+This table shows one result, for illustration.
+
+| Check | Target | Result |
+|---|---|---|
+| User can create an order | 2 hours | 3 hours 20 minutes |
+| Data lost | 15 minutes | 8 minutes |
+
+The first row fails, even though the restore "worked". Write the gap down, give it an owner and test again. The mistake is to let the same expert run the same small test every month.
+
+### Keeping write-once records out of the busy database
+
+Some data is written on every request and almost never read, such as an audit trail. If it sits beside live orders, it shares the same log, memory and storage.
+
+Think of keeping ten years of receipts on your kitchen table. You still cook there, but badly.
+
+In a busy database, these records use log write capacity, make indexes and backups larger, and fill memory during rare searches.
+
+First ask what the record is for:
+
+1. Must it be saved in the **same transaction** as the change? A legal proof may need this.
+2. Who reads it, how fast must the answer be, and for how long must you keep it?
+3. Must nobody be able to change it?
+
+If it must be atomic, write a small row in the database and move it out soon after. A common way is an **outbox**: a table that a background process empties into cheaper storage. Delete from it only after the target confirms the write.
+
+This table compares two homes.
+
+| Home | Good for | Watch out |
+|---|---|---|
+| Partitioned table in the database | Recent records you search often | Still uses database capacity |
+| Blob storage with an immutability policy | Long keeping, hard to change | Searching needs another tool |
+
+Keep the last weeks close and older records in cheap storage. Test that you can still find one person's history.
+
+The mistake is to send audit records to storage without checking for gaps. Count records at both ends each day.
+
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
@@ -1095,7 +1175,7 @@ Knowing the storage engine helps when a problem is about **IO, memory or the log
 | Commit | Waits for the log write, not the data page | Many tiny transactions are limited by log speed |
 | Log reuse | Blocked by open transactions, backups, replicas, CDC | One forgotten transaction can fill the log |
 | DTU | One mixed limit; the first resource to fill up slows you down | You pay for CPU you cannot use when log IO is the limit |
-| Hyperscale | No return to DTU; moving back to General Purpose is limited | A one-way door for most teams |
+| Hyperscale | No direct return to DTU; moving back to General Purpose is limited | A one-way door for most teams |
 | Hyperscale cold reads | Go to page servers over the network | Pages in heavy use must fit in compute memory and local cache |
 | GP serverless auto-pause | First connection after a pause waits for restart | Never use it where speed matters |
 | Managed Instance | Works as a whole instance, in your VNet | Management actions are slower than for a single database |
@@ -1631,3 +1711,4 @@ Fewer pages: fuller pages, shorter rows, a better clustering key, or removing un
 - Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly, 2017), chapter 3
 - Paul Randal's SQLskills posts on page splits, VLFs and log internals, and Brent Ozar's posts on wait statistics, in general terms
 - Microsoft Learn: [Automated backups in Azure SQL Database](https://learn.microsoft.com/azure/azure-sql/database/automated-backups-overview) and [Restore a database from backups](https://learn.microsoft.com/azure/azure-sql/database/recovery-using-backups)
+- Microsoft Learn: [Reverse migrate a database from Hyperscale](https://learn.microsoft.com/azure/azure-sql/database/reverse-migrate-from-hyperscale)

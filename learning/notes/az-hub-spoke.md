@@ -1030,6 +1030,58 @@ timeline
   Month 9 : Second ExpressRoute circuit in another peering location
 ```
 
+### Keep both directions of a connection on one firewall
+
+A stateful firewall remembers each connection that it allowed. If the reply arrives at a different firewall, that one has no memory of it and drops it.
+
+It's like a cloakroom with two counters that don't share tickets. You hand in your coat at one, and the other can't give it back.
+
+This happens in two common designs:
+
+- **Two hubs with a firewall each.** One side sends through its own firewall only, and the reply takes the other one.
+- **Two or more active firewall appliances (NVAs).** A load balancer may pick a different one for each direction.
+
+How you keep the path symmetric:
+
+1. Draw the path out and the path back, hop by hop. Check effective routes at both ends.
+2. In Virtual WAN, use **routing intent**. You state that private traffic goes through the hub's security solution, including traffic between hubs.
+3. In your own hubs, add routes on both sides, so both directions cross the same firewalls in reverse order.
+4. With your own appliances, put them behind one internal Standard Load Balancer with HA ports. Keep both directions on that one balancer.
+5. Where two balancers or two paths can't be avoided, let the firewall change the source address (SNAT). The reply must then come back to it. Your servers no longer see the real caller, so log it on the firewall.
+
+To test, open a long connection across the path and read both firewalls' logs. One firewall should show both directions. Repeat with one appliance stopped.
+
+The mistake is to fix only the direction that you can see.
+
+### Inspect where trust changes, not on every hop
+
+A central firewall is useful, but every pass through it costs something. It adds a little delay, and the firewall charges for the data it processes. A request that crosses it four times pays four times.
+
+An airport checks you when you enter the secure area. It doesn't check you again at every shop door.
+
+So start with the risk, not with the tool. A rule such as "all traffic goes through the firewall" often means "all traffic between different trust levels is controlled".
+
+Ask these questions for each connection:
+
+1. Do the two ends have the same owner and the same trust level?
+2. What data flows, and what would an attacker gain?
+3. What control fits: a central firewall, a network security group (simple allow and deny rules), or identity checks between services?
+4. How many bytes and how much delay does inspection add?
+
+This table shows one possible result.
+
+| Connection | Control |
+|---|---|
+| Internet to application | Web application firewall |
+| Spoke to another business unit | Central firewall |
+| Application to its own database | Network security group and identity |
+| Out to the internet | Central firewall with named targets |
+
+Count the hops for your most urgent path, and measure the delay with and without each pass. Then agree the change with the security team, and write down why each connection has its control.
+
+Don't remove inspection quietly to save money or time. Don't keep it everywhere just because nobody dares to ask.
+
+
 ## Boundaries and the Well-Architected lens
 
 A hub costs money, and not everybody needs one. AetherCorp with twelve spokes does. A public website with no internal traffic may not.
@@ -1756,3 +1808,4 @@ Check whether Leeds also prefers ExpressRoute and fails over the same way. If Le
 - HashiCorp, Terraform AzureRM provider 5.0 now generally available: https://www.hashicorp.com/blog/terraform-azurerm-provider-50-now-generally-available
 - Microsoft, Azure bandwidth pricing: https://azure.microsoft.com/pricing/details/data-transfers/
 - Microsoft Learn, Security admin rules in Azure Virtual Network Manager: https://learn.microsoft.com/azure/virtual-network-manager/concept-security-admins
+- Network virtual appliance high availability: https://learn.microsoft.com/azure/architecture/networking/guide/network-virtual-appliance-high-availability

@@ -847,6 +847,29 @@ The fix depends on what you find on the chain:
 
 **How to see that it works.** Measure the chain again after each change, because a different chain may now be the longest. Then watch the margin: the deadline minus the finish time, night by night. Raise an alert when the margin shrinks, not only when the deadline is missed.
 
+### Many small data flows and the cluster start time
+
+A Mapping Data Flow runs on a Spark cluster. By default, each data flow activity starts a new cluster, and a cold start takes a few minutes. For a small table, the start can be much longer than the work.
+
+Think of starting a lorry to carry one letter, sixty times.
+
+Here is a sum, with numbers for illustration. Sixty flows each need 4 minutes to start and 30 seconds of work. That is 270 minutes of cluster time for 30 minutes of work.
+
+You have these choices:
+
+| Choice | Fits when | Watch out |
+|---|---|---|
+| **Time to live** (TTL) keeps the cluster ready | Flows run one after another | You pay while it waits |
+| One flow handles many tables | Tables follow the same rules | One failure affects more tables |
+| Use Copy instead | No rows need to change shape | No joins or clean-up |
+| A Databricks or SQL job | Logic belongs in code | Another job to run |
+
+TTL needs your own Azure integration runtime, because the default auto-resolve runtime doesn't offer it. One warm cluster runs only one job at a time. If two flows start together, the second starts its own cluster. So TTL helps a chain much more than a wide parallel loop.
+
+Measure before you change anything. Open the monitoring view and compare cluster start time with transform time. Then try TTL on a short chain, and check both the finish time and the bill.
+
+The mistake is to buy a bigger cluster. It doesn't remove the start time.
+
 ## Boundaries, trade-offs and anti-patterns
 
 The new framework works, so everybody now wants to use it for everything. That's the right moment to say no to some of it.
@@ -2511,3 +2534,4 @@ Fabric Data Factory. Microsoft recommends it for new work, and nothing on the ga
 - Apache Airflow: [Supported versions](https://airflow.apache.org/docs/apache-airflow/stable/installation/supported-versions.html), [Airflow 3.0 is here](https://airflow.apache.org/blog/airflow-three-point-oh-is-here/), [Upgrading to Airflow 3](https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html) and [Airflow 3.4.0](https://airflow.apache.org/blog/airflow-3.4.0/)
 - Dagster: [Concepts](https://dagster.io/docs/getting-started/concepts) and [PyPI release history](https://pypi.org/project/dagster/)
 - Ralph Kimball and Margy Ross, *The Data Warehouse Toolkit*, 3rd edition (Wiley, 2013), for general ideas on ETL parts, auditing and data about processes
+- Microsoft Learn: [Integration runtime performance](https://learn.microsoft.com/azure/data-factory/concepts-integration-runtime-performance)

@@ -339,6 +339,60 @@ Plan for this before it happens. Write down which tasks you'd need during an out
 
 You see that it works in a drill. Treat the management plane as gone, and try every task on your list.
 
+## Design a new API from what the caller needs
+
+With an empty page, don't start from your database tables. Start with the caller. Ask what they want to do, in their words, and in which order. For a delivery partner that might be: create an order, ask for its state, cancel it.
+
+Then work in this order.
+
+1. **Name the things.** Use nouns for resources, such as `/orders` and `/shipments`.
+2. **Use HTTP methods as they are meant.** `GET` reads and changes nothing. `POST` creates. `PUT` replaces, and `PATCH` changes a part.
+3. **Write the contract first.** An OpenAPI file describes paths, fields and errors. Show it to the caller before you write code.
+4. **Plan the hard parts now.** Decide how callers sign in, how many calls they may send, and what an error looks like.
+5. **Plan for retries.** A caller may send the same order twice after a lost reply. An idempotency key, a unique value sent with the request, lets you store it once.
+
+This shape shows two calls and their replies, for illustration.
+
+```text
+POST /orders            -> 201 Created, Location: /orders/812
+GET  /orders/812        -> 200 OK, { "status": "packed" }
+```
+
+Table columns make a poor contract. They change for your own reasons, and each change then breaks the partner. Give the API its own names and only the fields that the caller needs. It is easier to add a field later than to take one away.
+
+## Switching off an old version with unknown callers
+
+You wrote emails, changed the documentation, and calls still arrive. The senders may never have read them. So find the callers through their traffic.
+
+1. **Read the gateway logs.** Look at the key, the source address, the user agent (the program's name) and the times. A call every night at 2:00 is probably a job.
+2. **See what they call.** A read and an order creation carry very different risks.
+3. **Ask what happens if it stops.** Does a report stay empty, or do customers lose orders?
+4. **Run short, announced brownouts.** A brownout means you switch the old version off for a planned short time. The owner of a silent job suddenly appears. Don't do this to risky calls without care.
+5. **Set a final date.** After it, return a clear error that says where to go, for example `410 Gone` with a link.
+
+For illustration, a shop finds 300 calls a day. The logs show that most come from one address each night. The finance team then remembers an old export script.
+
+While you search, send the `Sunset` and `Deprecation` response headers. They tell a program that the version is ending. Don't expect every caller to read them.
+
+Afterwards, fix the cause. Give every caller its own subscription key, with a team name and a contact. A shared key hides who is calling. Then the next retirement is a short list, not a hunt.
+
+## Old apps that come back after months
+
+A phone or desktop app can sleep for months and then call your server. You can't force it to update before it speaks. So decide early what an old app may still do.
+
+Split the calls into two kinds.
+
+- **Sending finished work.** A report written offline is real work. The server should still accept it, even from an old app.
+- **Starting new work.** Here you may refuse, and ask the person to update.
+
+To accept old data, keep the old endpoint and translate its form into the new one. A missing new field gets a safe default, or the record waits for a person to complete it. Never guess a value that matters.
+
+The update itself needs care too. Removing and installing the app can delete data that was never sent. A normal update must keep the local storage and change the waiting records into the new form. A new sign-in must not wipe them either.
+
+For example, a nurse finds a tablet with visit notes from last spring (for illustration). The server takes the notes, stores when they were written, and only then asks for the update.
+
+Plan this before the first release. Send the app version with every request, so you know which versions still live. Test each new server against the oldest version you promise to support. Say how long that is, and what happens to unsent work after it. A common mistake is one rule, "update first", for every call. It protects the server and loses the user's work.
+
 ## Why this one, and not that one
 
 This table puts the candidates side by side.

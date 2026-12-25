@@ -222,6 +222,38 @@ People help faster when they know each other. Put these habits into the plan:
 
 A silent "yes" in a call isn't an agreement. End with: *"Can each of you say in one sentence what you will do next?"* For the harder talks, see [difficult conversations](#daily-difficult-conversations).
 
+## When it breaks while the other side sleeps
+
+A new version fails, the client needs it in a few hours, and their working day hasn't started. You're the only one who knows.
+
+Think of a shop assistant who finds a water leak before the owner arrives. They stop the water, then leave a note that the owner sees first.
+
+Your first aim is a safe state, not a perfect repair.
+
+1. Write to the client now, so the message is at the top when they wake.
+2. Look for a version that worked, and check that you can show or restore it.
+3. Start the repair, but set a time when you'll stop trying.
+4. Prepare choices with a recommendation.
+5. Call when their day begins.
+
+The message must make sense on its own, without a call. Use four short parts:
+
+```text
+What is broken:  the new search page shows no results.
+What works:      sign-in, lists and reports.
+Choices:         A) show yesterday's version (recommended)
+                 B) show the new one and skip search
+Next news:       at 7:30 your time, also if nothing has changed.
+```
+
+The details are for illustration.
+
+Say what the choice costs. An older version may lack the one feature that the client wants to show. Don't hide that.
+
+Know in advance what you may do alone. A return to the old version may change data or need approval. Agree this before the first release, with names and a phone number.
+
+The common mistake is to work silently for two hours and hope. The client then learns the news at the worst moment.
+
 ## A worked example
 
 Tuesday, one day after the bad call. Robert and Linda have named Arjun integration owner. The second call takes 30 minutes. Nobody discusses who is right. One record is on the screen.

@@ -863,6 +863,40 @@ export class ZoneTile {
 - **Name your signals.** Recent versions accept a `debugName` option on `signal`, `computed` and `effect`, which DevTools can show. Check the API reference for your version.
 - **The `console.count` trick.** Put `console.count('totals')` at the top of a computed. If the number goes up on every mouse move, something writes to a dependency far too often.
 
+### Where three equals signs still surprise you
+
+`===` stops JavaScript from changing types to make a match. It doesn't make every comparison safe.
+
+**The everyday analogy:** two copies of the same ticket look alike. They're still two pieces of paper.
+
+The code shows the common surprises.
+
+```typescript
+const a = { id: 1 };
+const b = { id: 1 };
+a === b;                       // false: two different objects
+new Date(0) === new Date(0);   // false: two objects too
+0.1 + 0.2 === 0.3;             // false: binary fractions
+NaN === NaN;                   // false: NaN equals nothing
+Number.isNaN(NaN);             // true
+```
+
+What to do in each case:
+
+- **Objects:** compare an ID or the fields that matter.
+- **Dates:** compare `getTime()` values.
+- **Money:** store whole cents, and compare whole numbers.
+- **Other decimals:** check that the difference is very small.
+- **NaN** (a failed number): use `Number.isNaN`.
+
+This matters for signals. By default, a signal compares values by identity. A new object with the same content counts as a change. A changed field inside the same object doesn't. You can pass your own `equal` function when you need to.
+
+For illustration: a cart signal holds `{ items: 2, total: 40 }`. A reload creates a new object with the same values. The signal treats it as a change, so dependants run again. If that costs too much, give the signal an `equal` function that compares the two fields. Keep that function small, and include every field the screen shows. A field you leave out can change without the screen noticing.
+
+Tests have the same trap. Use a matcher that compares contents, such as `toEqual`, when you mean the same values. Use `toBe` when you mean the very same object.
+
+**The mistake:** you use a long text copy of two objects to compare them. It breaks when the keys are in another order.
+
 ## Modern vs legacy, and the trade-offs
 
 Try `computed` before anything more complex. It already replaces getters, `ngOnChanges` and most effects.

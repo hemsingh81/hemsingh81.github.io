@@ -178,6 +178,80 @@ Keep it short and friendly, with a hook.
 
 > "I'm Hem, I design enterprise systems, and lately I spend most of my time making AI trustworthy enough for regulated industries like healthcare. What brings you here?"
 
+## Talking about strengths and a real weakness
+
+Interviewers ask about strengths and weaknesses to learn two things. Do you know yourself, and can they trust what you say? A long list of good words answers neither.
+
+Think of a shop that says everything is its best product. You stop believing the labels. One clear claim with proof is worth more.
+
+For **strengths**, work in this order:
+
+1. Read the job again. What will be hard in this role?
+2. Pick a small number of strengths that help with exactly that. Two is often enough.
+3. Give each one a short proof: the situation, what you did, what changed.
+
+For a **weakness**, choose something that really costs you or your team something. Don't choose one that would stop you doing the job. Then tell four things:
+
+| Part | What you say (for illustration) |
+|---|---|
+| The habit | "I start solving before the problem is clear." |
+| The cost | "Once my team built a report that nobody needed." |
+| What you do now | "I write the problem in two lines and ask the user to correct it." |
+| Where you are | "It works in planned work. Under pressure I still jump ahead." |
+
+The last part matters. A weakness that is "completely fixed" sounds prepared, and an honest "not yet" sounds true.
+
+The mistake people make is to hide a strength inside the weakness, such as "I care too much about quality". The panel hears that you won't be open with them. Another mistake is to tell a long, sad story. Keep the weakness short, calm and factual, then stop.
+
+## Earning trust when their field is new
+
+Sometimes you join people whose work you don't know: a ward, a plant, a trading desk. They may doubt you, and they're right to be careful. You don't win by sounding like one of them.
+
+A good electrician in a bakery doesn't give advice about bread. They know the wiring, and they ask the baker which machine must never stop.
+
+Answer the doubt in this order:
+
+1. **Say what you don't know.** "I can't judge how your work should be done, and I won't try."
+2. **Say what carries over.** Name skills that work the same in many fields, for example connecting systems, checking data and releasing safely.
+3. **Say who keeps you right.** Ask for one person from their side who can tell you "no".
+4. **Name your limits as promises.** For example: "I change nothing without your approval."
+5. **Show how you'll learn.** Watch real work, ask for real cases, and repeat what you heard in your own words.
+
+A short answer could sound like this, for illustration: "You're the experts on the work. I'm good at making information arrive complete and on time. Can I watch one full shift first?"
+
+Don't use this as a way to avoid learning. After some weeks you should know their main words and their worst day.
+
+The mistake people make is to use new terms to impress. One wrong term in front of an expert costs more trust than ten honest questions.
+
+
+## Why do you want this job?
+
+Interviewers ask this near the start or the end. They want to know three things. Do you know what this job is? Will you stay? And what will you bring?
+
+Think of two guests at a door. One says, "I had to leave the other party." The other says, "I came because of the music here." You know who will enjoy the evening.
+
+Build the answer from three short parts:
+
+1. **Respect for today.** One honest good thing about your present job.
+2. **A pull, not a push.** What you want to move towards, and one real fact about this job that fits.
+3. **What you give.** One thing you've done that helps with their problem.
+
+Here is an example. The facts are invented, so use your own.
+
+> "I like my team, and I've learned a lot there. I want to work closer to the people who use the system. You wrote that your nurses test every release, and that's rare. In my last project I sat with the users every week, so I think I can help from the start."
+
+This table shows small changes with a large effect.
+
+| Weak | Better |
+|---|---|
+| "My manager is difficult." | "I'm looking for more ownership of the design." |
+| "You are a famous company." | "Your team is moving to events this year, and I've done that once." |
+| "I need a higher salary." | "The next step in responsibility matters to me." Talk about pay when pay is the topic. |
+
+If they ask about other offers, tell the truth in one sentence: "Yes, I'm in two other processes. This one is my first choice because of the work with users." Say "first choice" only if it's true. Never invent an offer.
+
+The mistake people make is to talk only about what they get. The interviewer has a problem to solve, so show that you've seen it.
+
 ## Tips that make a big difference
 
 - **Start with what matters to the listener.** Interviewer: results. Client: their problem. Team: how you will help.

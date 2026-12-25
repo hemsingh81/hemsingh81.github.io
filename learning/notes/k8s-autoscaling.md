@@ -1133,6 +1133,73 @@ The front end never waited for a VM. The queue reached 9,000 messages at most an
 
 > **Interview tip:** you may be asked to "walk through what happens when traffic spikes on AKS". Tell it in this order: signal, metric pipeline, HPA check and behaviour, scheduler, preemption or `Pending`, node autoscaler, VM start, image download, readiness. Put a rough number on each step. Most candidates skip the scheduler and readiness steps. That is where the minutes hide.
 
+### When more pods meet a fixed limit downstream
+
+Autoscaling adds pods. It doesn't add capacity to the database, the bank system or the supplier behind them. The slowest layer sets the speed of the whole system.
+
+**An everyday example:** a restaurant adds ten waiters, but the kitchen has one oven. Orders reach the kitchen faster and wait longer.
+
+So before you set a maximum replica count, find the fixed limit:
+
+1. How many calls or connections can the system behind you take?
+2. How many does one pod use at peak?
+3. Divide the first by the second, and keep a margin.
+
+For illustration, a ledger database takes 600 connections. Each pod holds a pool of 20. So 30 pods use them all, whatever the autoscaler's maximum says. With KEDA, a long queue asks for more consumers, so set `maxReplicaCount` from this sum. Let the queue hold the extra work.
+
+Slowness has the same effect as extra pods. While a step waits, it keeps holding its memory, its connection and sometimes a database lock. Suppose you move a fraud check to cheaper nodes and it takes three times longer. If it runs inside an open transaction, the database now holds each transaction three times longer. The node bill falls and the database bill can rise by more.
+
+So judge a cheaper choice by the cost of the whole path, not of one part. Load test with the real database limits, and watch time held as well as CPU.
+
+**The mistake people make:** raising the connection limit until errors stop. The database then does more work at once and every query gets slower. Limit work in progress instead, and release connections before slow calls.
+
+### Shared GPU pools or one pool each team
+
+A GPU node is expensive whether it works or waits. If every team owns a pool, each pool keeps its own spare GPUs for its own peak. Idle capacity in one pool can't help a queue in another.
+
+**An everyday example:** five families each own a van that stands still most days. One shared fleet needs fewer vans, but it needs a booking rule.
+
+A shared platform works like this:
+
+1. Put the common GPU types into a few shared pools.
+2. Give each team a quota: a share it can always get.
+3. Let teams borrow idle GPUs above their share, and take them back when the owner returns.
+4. Put jobs in a queue instead of holding a GPU while they wait. A queueing tool such as Kueue does this on Kubernetes.
+5. Use spot nodes or lower priority for work that can stop and restart.
+
+For small models, one GPU can also be split between pods. Check which sharing methods your GPU type supports.
+
+This table shows when separate pools still make sense.
+
+| Keep a separate pool when | Share when |
+|---|---|
+| A live service needs a fixed, fast response | Work can wait in a queue |
+| Rules require isolation | Teams have peaks at different times |
+| The hardware type is special | Many teams use the same hardware |
+
+**Measure first.** Low average use can mean idle pools, but it can also mean slow data loading or small batches. Sharing fixes only the first.
+
+**The mistake people make:** sharing without quotas. One large training run then takes everything, and teams go back to private pools.
+
+### A spending limit on the path that earns money
+
+A budget protects you from waste. It can't tell waste from success. On a big sales day, spending rises because orders rise.
+
+**An everyday example:** a shop caps staff hours for the week. On the busiest Saturday, the cap sends people home while the queue reaches the door.
+
+Think about each limit before the busy day:
+
+1. **What does it stop?** An Azure budget sends alerts. It stops nothing by itself. It can call an action group, which can start automation that you build. A node or replica maximum stops growth at once.
+2. **What does that path earn?** Compare the extra cost of one hour of scaling with the sales lost in one hour of errors.
+3. **Where is the limit?** Make it tight for test environments and batch work. Make it wide for checkout, with an alert to a person.
+4. **Who can lift it at 2 a.m.?** Name the role and write the step.
+
+For illustration, extra nodes for one sale evening cost 900 pounds. Checkout takes 40,000 pounds of orders an hour. Freezing scale out to save 900 pounds risks far more.
+
+You still want a hard top, so a fault or an attack can't scale without end. Set it well above the expected peak, and check your quota with Azure early, because quota is a limit too.
+
+Watch cost per order as well as total cost. A rising total with a steady cost per order is normal growth. A rising cost per order is a problem to fix.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Autoscaling has limits you can't tune away. It's better to meet them in a load test than at 19:03.
@@ -1692,3 +1759,4 @@ Not only on autoscaling. Before 19:00, raise replicas and headroom on a schedule
 - AKS engineering blog: [blog.aks.azure.com](https://blog.aks.azure.com/)
 - Microsoft Learn: [AKS-managed GPU node pools](https://learn.microsoft.com/azure/aks/aks-managed-gpu-nodes) and [AI toolchain operator add-on](https://learn.microsoft.com/azure/aks/ai-toolchain-operator)
 - Kubernetes docs: [Dynamic Resource Allocation](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)
+- Microsoft Learn: [Create and manage budgets](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets)

@@ -757,6 +757,27 @@ All text vectors use one embedding model and one dimension size. These are recor
 
 > **Why AI Search, and not pgvector, for `support-kb`?** Manoj's test had a good reason: one service less. But support staff type product codes and also ask in free words. AI Search does both and reranks, in one call. With pgvector, you build that part yourself, and DocuMind plans for 40 million chunks in total. **I'd change when** a tenant has a few hundred thousand chunks and the texts are in PostgreSQL already. [Duel in detail](#why-ai/h-ai-search-or-a-vector-database)
 
+### Daily deletes can wear out a vector index
+
+HNSW is a graph that links each vector to its neighbours. Deleting is often lazy: the entry is marked as gone and cleaned up later.
+
+**The everyday analogy:** closed shops stay on an old town map. Walkers still pass their doors, and the map gets harder to use.
+
+So a job that deletes and re-inserts everything each night creates a lot of dead entries. The index can grow bigger, and searches may find worse neighbours. How much depends on the engine and on how soon it cleans up. In Azure AI Search, deleted documents don't free vector space at once. It takes some minutes. To free it right away, you may need to rebuild the index.
+
+Do this:
+
+1. **Update only what changed.** Store a hash (a short fingerprint) of each chunk's text, and skip equal ones. This also saves embedding cost.
+2. Use stable IDs, so a change replaces the same entry.
+3. Watch index size, document count and recall (the share of true neighbours found).
+4. When churn is high, rebuild on a schedule into a new index, check it, then switch.
+
+In PostgreSQL with pgvector, watch vacuum (the cleanup job) and reindex when your measures say so.
+
+For illustration: 1 million chunks, and only 2,000 change each day. A full reload writes 500 times more than needed.
+
+**The mistake:** you check only that the nightly job succeeded, never that search is still as good.
+
 ## Boundaries, trade-offs and anti-patterns
 
 This section says when to tune these things and when the defaults are fine.
@@ -1360,6 +1381,7 @@ A score means different things in different stores and query modes. Know what yo
 
 ## Sources
 
+- Microsoft Learn: [Delete documents in a search index](https://learn.microsoft.com/azure/search/search-how-to-delete-documents) (deleted vectors and storage)
 - Kusupati et al.: [Matryoshka Representation Learning](https://arxiv.org/abs/2205.13147), arXiv 2205.13147, NeurIPS 2022.
 - Formal, Piwowarski and Clinchant: [SPLADE: Sparse Lexical and Expansion Model for First Stage Ranking](https://arxiv.org/abs/2107.05720), arXiv 2107.05720; and [SPLADE v2](https://arxiv.org/abs/2109.10086), arXiv 2109.10086.
 - Malkov and Yashunin: [Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs](https://arxiv.org/abs/1603.09320), arXiv 1603.09320.

@@ -622,6 +622,55 @@ Afterwards there is a **blameless postmortem** within five working days. It cove
 
 > **Boundary check:** roles and severity levels fix nothing by themselves. They stop eight people fixing eight things at the same time. For a small Sev 3, one engineer can hold every role. The structure is useful once more than two or three people join. More: [the four roles](#sre-incident-command/h-the-four-roles).
 
+### Find the step that sets your speed
+
+A chain of steps is only as fast as its slowest step. That step is the **bottleneck**. Making any other step faster changes almost nothing.
+
+**The everyday analogy:** a shop with ten shelf fillers and one till. More fillers don't shorten the queue.
+
+For each step, compare how fast work arrives with how fast it leaves. If 1,000 messages arrive each second and one converter handles 800, the backlog grows by 200 each second (numbers for illustration). After ten minutes, 120,000 messages wait. A central converter, gateway or single writer is often this narrow point.
+
+Then ask where the time goes inside the step:
+
+- **Working:** the CPU is busy. Faster code, more instances or less work will help.
+- **Waiting:** the CPU is idle while a database or another service answers. Faster code barely helps.
+
+This matters before a rewrite. Say a feed request takes 200 ms: 180 ms of waiting and 20 ms of code (for illustration). A language that runs the code twice as fast saves 10 ms, or 5 per cent. Calling the two slow services at the same time, or caching one, saves far more.
+
+Do this in order:
+
+1. Measure each step with traces (timed records of one request).
+2. Find the step with the growing queue or the longest time.
+3. Fix that one: split the work so copies can share it, or remove calls.
+4. Measure again, because the bottleneck moves.
+
+**The mistake:** you pick the fix before you measure, often the one that's most fun to build.
+
+### Customers don't load your system equally
+
+Two customers can pay the same price per user and cost you very different amounts. A few heavy ones often make most of the load.
+
+**The everyday analogy:** an all-you-can-eat place charges one price. A few very hungry tables eat much of the food.
+
+So measure load **for each customer** (tenant), not only the total. Count what costs you money: requests, open connections, messages sent, storage and CPU time. Put the customer's ID on your metrics or logs, and group by it.
+
+The table shows made-up numbers for one month.
+
+| Customer | Users | Share of messages |
+|---|---|---|
+| A | 200 | 30% |
+| B | 2,000 | 8% |
+
+Customer A has a tenth of the users of B, but sends almost four times as much. Plans based on seat count would miss this.
+
+With these numbers you can act in the right order:
+
+1. Set fair limits for each customer, so one can't slow the others.
+2. Size for the heavy ones, or move them to their own capacity.
+3. Only then design price levels or quotas, with the business team.
+
+**The mistake:** you set limits from the average customer. The average hides exactly the customers who matter.
+
 ## Monolith vs microservices
 
 You can scale services one by one, but that brings new limits.

@@ -1275,6 +1275,29 @@ All signals go to Event Hubs and are saved in an analytics store (Microsoft Fabr
 
 > **Boundary check:** `delivered` is only partial data. It is good for trends, not for checking one user's message. `opened` counts only taps. An alert read on the lock screen looks unopened. So use several signals together before you lower anyone's budget.
 
+### A shared notification service: what stays with teams
+
+When many teams send their own messages, customers get duplicates and their choices are ignored. A shared service helps. But it mustn't grow into the place where everybody's business rules live.
+
+Think of the post office. It carries, stamps and returns letters. It doesn't decide what you should write.
+
+This table shows a good split:
+
+| The shared service owns | Each team owns |
+|---|---|
+| Channels: push, SMS, email, in-app | Deciding that something happened |
+| Customer choices, consent and quiet hours | What the message is about and why |
+| Limits, duplicate checks, priority | The words in its templates |
+| Retries, provider failures, delivery history | The data that goes into them |
+
+A team sends meaning and data, not a finished SMS. For example, it sends `PaymentFailed` with the order number, amount and an event ID. The service chooses the channel by the customer's settings and fills the team's template.
+
+Watch for the warning sign. A request like "only send if the balance is low and the account is new" belongs to the team. Otherwise every rule change waits for one busy central team.
+
+A shared service is also a shared risk. If it stops, every team is silent. So give it what an important system needs: an owner on call, a queue that keeps messages safe, separate lanes so marketing can't delay a security alert, and limits per team.
+
+Move teams one at a time, starting with a simple message type. Turn off each old sender after you compare the results.
+
 ### Precompute friend-of-friend suggestions before anyone asks
 
 A "people you may know" or "creators you may like" list walks the follow graph: you, then the accounts you follow, then the accounts they follow. The work grows very fast with each step. With 150 connections each (for illustration), two steps touch about 22,500 links and three steps about 3.4 million. A few very connected accounts make some users far worse than the average.

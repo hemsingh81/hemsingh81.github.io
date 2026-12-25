@@ -943,6 +943,29 @@ flowchart TD
 | Windows | Yes | No | No | Windows node pools |
 | You run | Plan | Environment | Almost nothing | Cluster, nodes, add-ons |
 
+### Treat a memory dump like a copy of production data
+
+A **dump** is a file with the memory of a running process. It's very useful for finding a fault. It can also hold anything the process held: names, addresses, access tokens and passwords.
+
+Think of photographing every desk in an office to find one lost paper. You find the paper, and you also keep a picture of everything else.
+
+Capturing a dump in a container often needs extra tools or extra rights. A temporary debug container with high rights can reach far more than the one process. So agree the rules **before** an incident.
+
+| Question | A good rule |
+|---|---|
+| Who may capture? | A small named group, with access that ends by itself |
+| Who approves? | A second person, noted in the incident record |
+| Is a smaller capture enough? | Try counters, a trace or `dotnet-gcdump` first |
+| Where is it stored? | Encrypted storage in the same region, never a laptop or chat |
+| Who can read it? | Only the people working on the fault |
+| When is it deleted? | On a set date, and someone checks |
+
+A `gcdump` holds object types and sizes, not the field values, so it's the safer first step for a memory question. It does start a full collection, which can pause a large app for a long time.
+
+**After the work,** remove the debug container and the extra rights. Write down who captured what, when and why. If secrets may have left the safe place, change them.
+
+**The common mistake** is to ban dumps completely. Then, in the next incident, someone takes one anyway, without any rules. A short, approved path is safer than a ban.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Each choice has a price, and somebody pays it. Often it's the person who has to repair the service at night.
@@ -1846,3 +1869,4 @@ The cron rule, for a ramp you can predict. Size it with the spare-capacity formu
 - Microsoft Learn: [Guide for running C# Azure Functions in an isolated worker process](https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide) (supported versions, `Azure.Functions.Sdk`, performance optimisations). Also [Migrate .NET apps from the in-process model to the isolated worker model](https://learn.microsoft.com/en-us/azure/azure-functions/migrate-dotnet-to-isolated-model)
 - Microsoft Learn: [Azure Functions Flex Consumption plan hosting](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan), [App settings reference: Flex Consumption plan deprecations](https://learn.microsoft.com/en-us/azure/azure-functions/functions-app-settings) and [Migrate Consumption plan apps to Flex Consumption](https://learn.microsoft.com/azure/azure-functions/migration/migrate-plan-consumption-to-flex)
 - Microsoft Learn: [.NET support policy](https://dotnet.microsoft.com/platform/support/policy)
+- Microsoft Learn: [dotnet-gcdump diagnostic tool](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-gcdump)

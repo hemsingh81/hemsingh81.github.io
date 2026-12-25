@@ -314,6 +314,36 @@ The test is simple: **does the reason still sound right when you write it down?*
 
 ---
 
+### Choosing with a small, fair trial
+
+**In plain English:** you rarely have all the numbers when you must choose a broker or a processing engine. Waiting is also a choice, and it has a price. So test the doubt that matters most.
+
+**The everyday example:** before you buy shoes, you walk in both pairs on the same floor. Reading the two boxes tells you little.
+
+Work like this:
+
+1. **Ask which number would change the choice.** If both options cope with ten times your guess, the guess is good enough.
+2. **Make a low guess and a high guess,** and write down why.
+3. **Test the biggest doubt** for a day or two.
+4. **Make the trial fair.** Use the same input, the same result to produce, the same delay target and the same failure to survive.
+5. **Count the whole cost:** machines, licences, and the hours to run and repair it.
+6. **Check how each tool is used.** Batch size, partitions, parallel workers and saved progress can change cost many times over.
+7. **Prefer what is easier to leave,** and write down when you'll look again.
+
+This table is a result sheet, with numbers for illustration.
+
+| Engine | Setting | Events a second | Monthly cost units |
+|---|---|---|---|
+| A | As first tried | 5,000 | 9 |
+| A | Tuned by someone who knows it | 5,000 | 2 |
+| B | Tuned by someone who knows it | 5,000 | 3 |
+
+The first row would have led you to the wrong choice.
+
+**When to skip the trial:** if your team already runs one option and the load is small, use it.
+
+**The mistake people make:** they compare one tool tuned by an expert with another tool on default settings.
+
 ## How Service Bus, Kafka and RabbitMQ handle it
 
 Ashok wanted one name. First, he got a table with eighteen rows.

@@ -855,6 +855,29 @@ The only proper exception is Argo Rollouts' own automatic stop during a canary. 
 >
 > </details>
 
+### Rebuilding a lost cluster from Git, timed
+
+If everything about a cluster is written down as code, losing it is painful but not a mystery. Treat the cluster as something you can replace.
+
+**An everyday example:** a kitchen with written recipes and a supplier list can reopen in a new building. A fire drill shows how long that really takes.
+
+Sort what the cluster needs into four places:
+
+| Thing | Where it must live |
+|---|---|
+| Cluster, node pools, identities, network | Infrastructure code |
+| Kubernetes objects | The Git config repository |
+| Images | A registry that is copied to another region |
+| Data and secrets | Services outside the cluster, with their own recovery |
+
+The rebuild then has a fixed order. Create the cluster from infrastructure code. Connect Flux. Flux installs CRDs and shared tools first, then the apps, using `dependsOn`. Restore data where needed. Test checkout, then move traffic.
+
+Watch for things that only exist in the old cluster: a secret typed by hand, or a certificate that was never stored. Also check what changes with a new cluster. For example, a new OIDC issuer address means federated credentials for workload identity must be updated.
+
+**Prove the number.** Run the rebuild in a spare subscription or environment. Start a clock, follow only the written steps, and note each place where a person had to improvise. For illustration, the plan says one hour, and the first drill takes four. Fix the gaps and run it again. Quote the measured time, with its date.
+
+**The mistake people make:** timing only until pods are running. The business asks when a customer can pay, so stop the clock at a successful test order.
+
 ## Boundaries, trade-offs and anti-patterns
 
 A loop that puts everything back is wonderful, until it puts back something that you changed on purpose. So decide early what belongs in it.

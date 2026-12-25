@@ -5,7 +5,7 @@ level: Architect
 minutes: 30
 interviewer: Arjun
 role: Architect
-read: az-bcdr, az-cost, sd-multi-region, ea-finops
+read: az-bcdr, az-cost, sd-multi-region, ea-finops, services-scale
 summary: A well-architected review, spoken out loud. Reliability targets, zones and regions, recovery, and an Azure bill that grows without a reason.
 ---
 

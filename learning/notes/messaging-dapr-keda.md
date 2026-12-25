@@ -505,6 +505,60 @@ On Black Friday night, the whole system does reach about **a thousand replicas**
 >
 > </details>
 
+### When the scaler can't see the backlog
+
+**In plain English:** an autoscaler decides how many copies of your app to run by reading the queue or stream. If it can't reach that source, it can't see the work waiting, so the count stays flat while the backlog grows.
+
+**The everyday example:** a manager calls in more staff after looking at the queue through a window. Put up a wall, and the queue grows unseen.
+
+The part that reads the source may not run where your code runs. A private endpoint lets your app in through your virtual network. It doesn't automatically let an outside scale controller in.
+
+Check in this order:
+
+1. Are messages processed at all? If yes, but by only a few instances, the app can reach the source and scaling is the suspect.
+2. Did the problem start when public access was turned off?
+3. Who reads the backlog on your hosting plan, and from which network?
+4. Turn on the setting that lets scaling read private sources. On the Azure Functions Premium plan this is called **runtime scale monitoring**. Other plans differ, so check the current docs.
+5. Give the identity that reads the metrics the rights it needs.
+
+With KEDA, the scaler runs inside your cluster or environment. It still needs a network path, name lookup (DNS) and permission.
+
+This shows where the two paths differ.
+
+```mermaid
+flowchart LR
+  A["Your app"] -->|"private network"| H["Event Hubs"]
+  S["Scale controller"] -.->|"blocked"| H
+  S -->|"sets instance count"| A
+```
+
+**How you prove the fix:** publish a burst in a test system and watch the instance count rise.
+
+**The mistake people make:** they raise the maximum instance count. The limit was never reached, so nothing changes.
+
+### When adding consumers makes the delay worse
+
+**In plain English:** in a consumer group, partitions are shared among the consumers. When one joins or leaves, they are shared out again. This is a **rebalance**, and reading can pause while it happens.
+
+**The everyday example:** each time a new cashier arrives, all cashiers stop to redivide the queues. If someone arrives every minute, little gets served.
+
+An eager scaler can cause this. Lag rises, it adds a pod, the pause raises lag, and it adds another. Then lag falls, it removes pods, and you pause again.
+
+Look for a saw-tooth in lag, lined up with changes in the number of pods. Then calm it down:
+
+1. Use cooperative rebalancing, so only the moved partitions stop.
+2. Use static membership (a fixed name for each consumer), so a quick restart doesn't reshuffle the group.
+3. Scale in slowly: wait longer before you remove pods.
+4. Scale out in a few larger steps, not many tiny ones.
+5. Keep a sensible minimum number of pods.
+6. Never run more consumers than partitions. The extra ones do nothing.
+
+For example, with numbers for illustration, a pause of 20 seconds every minute takes away a third of your working time. The same pause once an hour hardly matters.
+
+**When scaling is still right:** if lag keeps climbing with a steady pod count, you do need more capacity.
+
+**The mistake people make:** they lower the lag threshold to react sooner. That gives more scale events and more pauses.
+
 ### Cold starts, pre-warming and graceful scale-in
 
 Scale-to-zero saves money, but the first message pays a price. It waits for KEDA's polling interval, then a pod to be scheduled, the image to download, .NET to start, the Dapr sidecar to start, and the broker connection. That is seconds to tens of seconds. **Measure yours.**
@@ -1497,3 +1551,4 @@ Slowest handler, `ShutdownTimeout`, Dapr block-shutdown duration, `terminationGr
 - MassTransit, NServiceBus and Wolverine project sites: check current licence terms before choosing
 - John D. C. Little, "A Proof for the Queuing Formula: L = λW" (1961)
 - Martin Kleppmann, *Designing Data-Intensive Applications*: partitioning and stream processing
+- [Azure Functions networking options](https://learn.microsoft.com/en-us/azure/azure-functions/functions-networking-options)

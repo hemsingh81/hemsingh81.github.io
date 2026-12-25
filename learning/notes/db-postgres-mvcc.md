@@ -1185,6 +1185,36 @@ The fix is to pay that cost yourself, at a quiet time. Run `VACUUM` with the `FR
 
 To see that it works, run `EXPLAIN (ANALYZE, BUFFERS)` on the first morning query. Look at the "dirtied" and "written" counts before and after you add the step.
 
+### Planning database capacity backwards from the repair
+
+"The disk is full in ten months" sounds like a long time. But the disk is only the last limit. The database usually hurts much earlier.
+
+Think of a wardrobe. It becomes hard to use long before the door won't close.
+
+Ask what gets worse first:
+
+- **Memory.** Busy rows and indexes no longer fit, so reads go to disk.
+- **Maintenance.** Vacuum and index builds take longer, and need free space.
+- **Recovery.** Backup restores and copies to a new server take longer.
+- **Growth.** A new large customer can change the line in one week.
+
+Then count backwards. The repair may be archiving old data, partitioning or splitting the database. Each needs design, code, testing and a safe move.
+
+This table shows a plan, with times for illustration.
+
+| Step | Time needed |
+|---|---|
+| Decide the design | 1 month |
+| Build and test | 3 months |
+| Move the data and watch | 2 months |
+| Safety margin | 2 months |
+
+Here the work must start eight months before the limit. If the limit is ten months away, you have two months, not nine.
+
+So agree on a **warning level**, not a meeting date. For example, start the project when storage passes a set percentage, or when the slowest queries pass a set time. Name the person who gets the alert. Check the forecast every month against real growth.
+
+The mistake is to draw one straight line and trust it. Show a normal case and a fast case. Also ask which cheap steps buy time now, such as removing unused indexes or old test data.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Think of your busiest table while you read. Are its rows mostly added, or mostly changed? That one answer decides a lot.

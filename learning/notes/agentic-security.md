@@ -989,6 +989,30 @@ stateDiagram-v2
   Learn --> [*]: attack added as a red-team case and an eval
 ```
 
+### Each person, pipeline and agent signs in differently
+
+Before you can limit an actor, you must know who it is. There are three kinds of actor, and each needs its own way to sign in.
+
+**The everyday analogy:** in an office, staff wear photo badges, delivery firms sign in at the desk, and cleaners have a key for some rooms. Nobody lends their own badge to the cleaner.
+
+The table shows one pattern for each.
+
+| Actor | How it proves who it is | What it must not do |
+|---|---|---|
+| Person | Own account, multi-factor sign-in, access rules | Share the account with a script |
+| Pipeline | Workload identity federation (trust, with no stored secret) | Keep a password in a variable |
+| Hosted agent | Its own managed or agent identity, with a named human owner | Run as the person who built it |
+
+The last cell matters. A job that runs as an engineer works only while that engineer stays. When the account closes, the job stops. If you keep the account open for the job, a leaver still has a working login. The person's wide rights also become the job's rights. So give the job its own identity, grant only what it needs, and name a team that owns it. In Microsoft Entra, agent identities can have a **sponsor** (the person or group who answers for the agent).
+
+A **confused deputy** is a trusted helper that's tricked into using its rights for somebody else. Three habits stop it:
+
+- Each service accepts only tokens made for itself.
+- A helper never passes your token on to the next service. It gets a new, narrower one.
+- When it acts for a user, it checks the user's rights, not only its own.
+
+**The mistake:** one strong shared identity, because it's quick. Then no log can tell you who did what.
+
 ### Where the human-in-the-loop boundaries sit
 
 "Human in the loop" means that a person must take part. Humans stay in the loop at four points:
@@ -1705,6 +1729,7 @@ Turn off the workflow (contain), so that it cannot leak again while you work. Th
 
 ## Sources
 
+- Microsoft Learn: [Agent identities in Microsoft Entra Agent ID](https://learn.microsoft.com/entra/agent-id/agent-identities)
 - Claude Code security: https://code.claude.com/docs/en/security
 - Claude Code settings and managed settings: https://code.claude.com/docs/en/settings
 - Claude Code permissions: https://code.claude.com/docs/en/iam

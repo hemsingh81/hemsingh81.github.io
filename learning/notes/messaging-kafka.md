@@ -733,6 +733,34 @@ Then one partition does all the work and the others do nothing. More consumers c
 >
 > </details>
 
+### Why new events take time to be searchable
+
+**In plain English:** an event can reach the stream in milliseconds and still show up in a query minutes later. The delay is often in the step that loads it into the query store.
+
+**The everyday example:** a post van could leave with one letter. It waits to fill up, because that is cheaper. Your letter waits too.
+
+Many loading routes work in **batches**: they collect records, save them as a file, queue the file and then load it. Azure Data Explorer's queued ingestion works like this. Its batching policy closes a batch when a time, size or item limit is reached. The default time limit is minutes, so check the current value.
+
+To find your delay:
+
+1. Put a time stamp on the event when it is created.
+2. Compare it with the time it arrived in the broker, then the time it was loaded.
+3. Improve the longest stretch.
+
+Then pick a route for the need:
+
+| Need | Choice |
+|---|---|
+| Minutes are fine | Queued, batched loading: simple and cheap |
+| Under a minute | A shorter batching time on the important table |
+| A few seconds | **Streaming ingestion**: rows are sent directly, without collecting files |
+
+Streaming ingestion must be switched on, and it suits many small flows better than huge volumes. The batching policy doesn't control it.
+
+**When not to chase seconds:** if people read the data once an hour, faster loading only costs more.
+
+**The mistake people make:** they make the batching time tiny for every table. That creates many small pieces and more work, so the whole load can get slower.
+
 ### Share groups — "Queues for Kafka"
 
 In the past, only **one** consumer in a group owned a Kafka partition. This makes Kafka awkward for job queues. You cannot have 200 workers on a topic with 12 partitions, and one slow message blocks everything behind it in that partition.
@@ -1740,3 +1768,4 @@ Service Bus. It is job-queue work: lock renewal, settlement for each message and
 - Gregor Hohpe and Bobby Woolf, *Enterprise Integration Patterns*.
 - QuickCart's incident patterns K1–K10 are adapted from the "Production Incidents" and "Kafka Runbook" notes in the author's Messaging Systems study repository.
 - Apache Kafka documentation: [Consumer rebalance protocol](https://kafka.apache.org/40/operations/consumer-rebalance-protocol/).
+- [Ingestion batching policy](https://learn.microsoft.com/en-us/kusto/management/batching-policy)

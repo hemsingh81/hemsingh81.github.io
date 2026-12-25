@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Meera
 role: CTO
-read: ea-leading-influence, ea-what-is
+read: ea-leading-influence, ea-what-is, dl-team
 summary: The first weeks as an architect in a new company, with one question for everybody, a first small win, "we tried that", and the things you leave alone.
 ---
 

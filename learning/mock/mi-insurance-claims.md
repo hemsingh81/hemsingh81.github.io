@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Prakash
 role: Risk and compliance
-read: arch-data-workflow-patterns, dp-saga
+read: arch-data-workflow-patterns, dp-saga, hc-claims
 summary: Rules that change by date, missing documents, what a machine may decide, a storm with twenty times more claims, and an honest explanation.
 ---
 

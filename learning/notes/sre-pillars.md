@@ -1059,6 +1059,76 @@ The drawing shows the path from collection to alerts. Collectors gather points a
 
 Alerts must keep working when the main system struggles. Evaluate them separately, and watch the metrics system from outside. Test with a traffic burst and a lost ingester.
 
+### Read a trace to find where time goes
+
+Before you change a design for speed, find out how much time each part really takes. A trace shows it as bars on a timeline.
+
+**An everyday example:** your journey to work feels slow. You time each leg before you buy a faster bike, and find that most time is waiting at the station.
+
+Look at two things.
+
+**Calls in a row.** Six calls that wait for each other add up. For illustration, six calls of 40 ms to an on-premises system take 240 ms, and each can have a slow day. A staircase of short bars is the sign. You can ask for all the data in one call, run independent calls in parallel, or keep a local copy that's refreshed by events.
+
+**The share you can change.** A new protocol such as gRPC can cut the time spent turning objects into bytes and sending them. It can't make a database query faster.
+
+This table shows one request of 200 ms, with illustrative numbers.
+
+| Part | Time | Would gRPC help? |
+|---|---|---|
+| Database query | 150 ms | No |
+| Other service logic | 38 ms | No |
+| Converting and sending JSON | 12 ms | Partly |
+
+Here a perfect change saves less than 12 ms of 200 ms. With large messages and very frequent calls, the share can be much bigger. Measure it with a trace and a CPU profile, then decide.
+
+**The mistake people make:** quoting a speed test of the protocol alone. Your request is mostly something else.
+
+### When everything slows at the same moment
+
+If many unrelated services slow together, look for something they share. If it happens at a steady interval, look for a timer.
+
+**An everyday example:** every tap in a building loses pressure at seven o'clock. The fault isn't in your tap; everyone showers at once.
+
+Plot one-second or ten-second values, because a one-minute average hides short spikes. Then measure the gap between spikes and match it to timers:
+
+- scheduled jobs and health checks;
+- metric collection and log flushing;
+- cache entries with the same lifetime;
+- access tokens that were fetched together and expire together;
+- configuration or certificate refresh.
+
+A spike every 60 seconds points to a 60-second setting. A spike every hour points to something with an hour's life, such as some tokens.
+
+Lifetimes get **synchronised** easily. For illustration, 400 pods start in one deploy, and each gets a one-hour token. An hour later, all 400 ask for a new one in the same seconds. They ask together again the next hour.
+
+The cure is to spread them out. Refresh before expiry, at a random moment in a window, for example between 5 and 15 minutes early. That random part is called **jitter**. Use one shared token cache in each process, so many requests don't all refresh at once. Give scheduled jobs different start offsets.
+
+After the change, the spikes should become a low, steady line. If they don't, your timer was not the cause.
+
+**The mistake people make:** adding capacity to survive the spike. You pay all day for a problem that lasts seconds.
+
+### Logging costs time, not only money
+
+Each log line takes work inside your request: building the text, creating objects and writing it out. One line is cheap. Hundreds in each request are not.
+
+**An everyday example:** a cashier who writes down every item by hand is very thorough, and the queue grows.
+
+Detailed levels such as `Debug` can multiply the number of lines. The service then uses more CPU and memory. If the logger writes while the request waits, a slow disk or network slows the response. You also pay to store the lines.
+
+Protect yourself in these ways:
+
+1. Run production at `Information` or higher, and use sampling for noisy events.
+2. Make detailed logging **temporary**: it turns itself off after a set time.
+3. Turn it on for a small scope, such as one service, one instance or one merchant.
+4. Use logging that skips the work when the level is off. In .NET, message templates and source-generated logging help. An interpolated string (`$"..."`) is built even when nothing is written.
+5. Alert when log volume jumps.
+
+For illustration, checkout normally writes 5 lines for each request. With `Debug` on, it writes 120. At 500 requests a second, that's 60,000 lines a second instead of 2,500.
+
+So when latency rises without a release, ask what else changed. A log level is a change too. Record it with other changes, so you can see it on the timeline.
+
+**The mistake people make:** switching debug on during an incident and leaving it on after everyone goes to bed.
+
 ## Boundaries, trade-offs and anti-patterns
 
 Every signal is the wrong one for some question.
