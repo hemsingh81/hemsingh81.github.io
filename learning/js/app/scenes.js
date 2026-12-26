@@ -32,8 +32,7 @@ let last = null, end = 0;
 const rest = () => { if (last && last.stage) last.stage.then((st) => st.quiet()); if (last) idle(last); last = null; };
 // While the voice plays a line: the person speaks on the stage. → what must be on the screen
 shared.actAt = (it) => {
-  clearTimeout(end); if (it.act == null) { if (last) end = setTimeout(rest, 900); return null; }
+  clearTimeout(end); if (!it || it.act == null) { if (last) end = setTimeout(rest, it ? 900 : 0); return null; }
   const el = it.el.closest(".act"); if (last && last !== el) rest(); last = el; if (el.now !== it.act || !it.again) el.play(it.act); el.now = it.act;
   return () => { const top = el.getBoundingClientRect().top, bottom = el.querySelector(".act-cap").getBoundingClientRect().bottom; return { top, bottom, height: bottom - top }; };
 };
-shared.actQuiet = () => { if (last && last.stage) last.stage.then((st) => st.quiet()); };

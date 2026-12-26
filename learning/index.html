@@ -8,16 +8,16 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b1020'/><text x='32' y='43' font-family='Arial' font-weight='700' font-size='30' text-anchor='middle' fill='%23a78bfa'>HS</text></svg>" />
   <!-- The text of the chapter in the address and the scripts are asked for first, before the styles -->
   <script>(function (s) { if (/^[a-z0-9]+-[a-z0-9-]+$/.test(s) && !/^(cv|h)-/.test(s)) { var r = fetch("notes/" + s + ".md", { cache: "no-cache" }); r.catch(function () {}); window.firstNote = { md: s, res: r }; } })(location.hash.slice(1).split("/")[0]);</script>
-  <link rel="preload" as="script" href="js/first.js?v=20261428a" />
+  <link rel="preload" as="script" href="js/first.js?v=20261429a" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css" integrity="sha384-wH75j6z1lH97ZOpMOInqhgKzFkAInZPPSPlZpYKYTOqsaizPvhQZmAtLcPKXpLyH" crossorigin="anonymous" />
   <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t||"light";}catch(e){}</script>
-  <link rel="stylesheet" id="first-css" href="css/first.css?v=20261428a" />
+  <link rel="stylesheet" id="first-css" href="css/first.css?v=20261429a" />
   <!-- One file with the first scripts (js/first.js) and one with the styles; separate files on localhost (?live=1 shows the live way) and if the one file fails. tools/build-imports.py writes both files and labFiles; a new style file goes into labStyles -->
   <script>(function () {
-    var V = "20261428a", labStyles = ["../assets/css/style.css", "css/theme.css", "css/layout.css", "css/reading.css", "css/layout-narrow.css", "css/diagrams.css", "css/search.css", "css/home.css", "css/highlights.css", "css/boxes.css", "css/progress.css", "css/player.css", "css/story.css", "css/practise-today.css", "css/film.css", "css/interviews-labs.css", "css/lessons.css", "css/wide.css", "css/colours.css"];
+    var V = "20261429a", labStyles = ["../assets/css/style.css", "css/theme.css", "css/layout.css", "css/reading.css", "css/layout-narrow.css", "css/diagrams.css", "css/search.css", "css/home.css", "css/highlights.css", "css/boxes.css", "css/progress.css", "css/player.css", "css/story.css", "css/practise-today.css", "css/film.css", "css/interviews-labs.css", "css/lessons.css", "css/wide.css", "css/colours.css"];
     var labFiles = {"checked":"js/data/checked.js","courses":"js/data/courses.js","films-list":"js/data/films-list.js","shot-names":"js/data/shot-names.js","azure-icons":"js/app/azure-icons.js","callouts":"js/app/callouts.js","chapter":"js/app/chapter.js","code-walk":"js/app/code-walk.js","core":"js/app/core.js","drawing-move":"js/app/drawing-move.js","drawing-parse":"js/app/drawing-parse.js","extras":"js/app/extras.js","highlights":"js/app/highlights.js","home":"js/app/home.js","learn-first":"js/app/learn-first.js","main":"js/app/main.js","my-learning":"js/app/my-learning.js","page-nav":"js/app/page-nav.js","position":"js/app/position.js","practise-today":"js/app/practise-today.js","progress":"js/app/progress.js","real-screens":"js/app/real-screens.js","scenes":"js/app/scenes.js","screen-marks":"js/app/screen-marks.js","search-marks":"js/app/search-marks.js","search":"js/app/search.js","see-it":"js/app/see-it.js","shots":"js/app/shots.js","sidebar":"js/app/sidebar.js","stage-3d":"js/app/stage-3d.js","stage":"js/app/stage.js","state":"js/app/state.js","story":"js/app/story.js","tooltip":"js/app/tooltip.js","viewer":"js/app/viewer.js","wide":"js/app/wide.js","breaks":"js/lessons/breaks.js","lesson-cut":"js/lessons/lesson-cut.js","lesson-page":"js/lessons/lesson-page.js","lesson-question":"js/lessons/lesson-question.js","ask-find":"js/voice/ask-find.js","ask-make":"js/voice/ask-make.js","ask-sound":"js/voice/ask-sound.js","ask":"js/voice/ask.js","awake":"js/voice/awake.js","brain":"js/voice/brain.js","commands":"js/voice/commands.js","conversation":"js/voice/conversation.js","follow":"js/voice/follow.js","hinglish":"js/voice/hinglish.js","keywords":"js/voice/keywords.js","listen":"js/voice/listen.js","meaning":"js/voice/meaning.js","mic":"js/voice/mic.js","page-script":"js/voice/page-script.js","player":"js/voice/player.js","sound":"js/voice/sound.js","speech-text":"js/voice/speech-text.js","talks":"js/voice/talks.js","tones":"js/voice/tones.js","voice-actions":"js/voice/voice-actions.js","voice-settings":"js/voice/voice-settings.js","voice-state":"js/voice/voice-state.js","voices":"js/voice/voices.js"};
     var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]live/.test(location.search), started;
     if (local) { document.getElementById("first-css").remove(); labStyles.forEach(function (f) { document.write('<link rel="stylesheet" href="' + f + "?v=" + V + '" />'); }); }
@@ -45,8 +45,8 @@
       <kbd>/</kbd>
     </div>
     <div class="top-right">
-      <a href="../" class="back" aria-label="Main site"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261428a#arrow-left"/></svg><span>Main site</span></a>
-      <button class="theme-btn" type="button" aria-label="Switch colour theme"><svg width="18" height="18" class="ic ic-moon" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261428a#moon"/></svg><svg width="18" height="18" class="ic ic-sun" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261428a#sun"/></svg></button>
+      <a href="../" class="back" aria-label="Main site"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261429a#arrow-left"/></svg><span>Main site</span></a>
+      <button class="theme-btn" type="button" aria-label="Switch colour theme"><svg width="18" height="18" class="ic ic-moon" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261429a#moon"/></svg><svg width="18" height="18" class="ic ic-sun" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261429a#sun"/></svg></button>
     </div>
   </header>
 
@@ -75,6 +75,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js" integrity="sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp" crossorigin="anonymous"></script>
-  <script src="../assets/js/main.js?v=20261428a"></script>
+  <script src="../assets/js/main.js?v=20261429a"></script>
 </body>
 </html>

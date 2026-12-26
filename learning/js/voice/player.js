@@ -263,7 +263,7 @@ const go = (k) => {
   gapT = setTimeout(begin, ms);
 };
 const pause = () => { if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
-const stop = () => { cut(); quiet(); sleep(); state = "stop"; unlight(); shade(null); if (shared.stageAt) shared.stageAt(null); if (shared.codeAt) shared.codeAt(null); note = ""; draw(); };
+const stop = () => { cut(); quiet(); sleep(); state = "stop"; unlight(); shade(null); if (shared.stageAt) shared.stageAt(null); if (shared.actAt) shared.actAt(null); if (shared.codeAt) shared.codeAt(null); note = ""; draw(); };
 const shotOf = (it) => it.el.closest(".scr-one");           // a real screen: only the one that is shown has a height
 const onScreen = () => {
   if (detail.scrollTop < 150) return 0;
