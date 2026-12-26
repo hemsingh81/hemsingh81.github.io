@@ -65,20 +65,29 @@ const withTone = (model) => (x) => {
 /* Hinglish: a sentence has Hindi words in their own script and English words. The Hindi words take their sounds from
    explain/hi/words.json (made by the hinglish skill); the English words are spoken the way Indians say them, by a Hindi voice of the same model. */
 const NAGARI = /[\u0900-\u097F]+/, INDIAN = [
-  [/ʔn/g, "ʈən"], [/[ɾʔ]/g, "ʈ"], [/tʃ/g, "c"], [/dʒ/g, "ɟ"], [/t/g, "ʈ"], [/d/g, "ɖ"], [/θ/g, "tʰ"], [/ð/g, "d"], [/ɜːɹ?|ɚɹ?/g, "əɾ"], [/ɹ/g, "ɾ"], [/[vw]/g, "ʋ"],
+  [/ʔn/g, "ʈən"], [/[ɾʔ]/g, "ʈ"], [/tʃ/g, "c"], [/dʒ/g, "ɟ"], [/t/g, "ʈ"], [/(?<![\p{L}ʃ])d|d(?=[\p{L}ˈˌ])/gu, "ɖ"], [/θ/g, "tʰ"], [/ð/g, "d"], [/ɜːɹ?|ɚɹ?/g, "əɾ"], [/ɹ/g, "ɾ"], [/[vw]/g, "ʋ"],
   [/eɪ/g, "eː"], [/oʊ/g, "oː"], [/æ/g, "ɛː"], [/ɑːː?/g, "aː"], [/ᵻ/g, "ɪ"], [/ɐ/g, "ə"]];
+const LONG_A = /^(answer|ask|task|class|glass|grass|pass|fast|last|past|cast|broadcast|forecast|after|staff|draft|craft|half|path|bath|branch|chance|advance|glance|dance|command|demand|example|sample|basket|master|plant|grant|can't|rather)|pass$/;
+const SAID = { melapass: "mˌeːlaːpˈaːs", "meet-melapass": "mˈiːt mˌeːlaːpˈaːs", redis: "ɹˈɛdɪs", route: "ɹˈuːt", routes: "ɹˈuːts", router: "ɹˈaʊtɚ", mobile: "mˈoːbaːɪl", mobiles: "mˈoːbaːɪlz", apis: "ˌeːpˌiːˈaɪz", schedule: "ʃˈɛdjuːl", kafka: "kˈaːfkaː", azure: "ˈæzjʊɹ" };
 let sounds = null; const known = new Map();
 const english = async (t) => {                     // the sounds of English words: the library makes them on its way to the voice
   if (known.has(t)) return known.get(t);
   const own = tts.tokenizer; let got = "";
   tts.tokenizer = (p) => { got = p; throw new Error("enough"); };
   try { await tts.generate(t, { voice: "af_heart" }); } catch (e) { /* stopped on purpose */ } finally { tts.tokenizer = own; }
+  // The model has American vowels. India says box, problem with the o that is written, and class, fast, answer with a long a
+  const w = t.split(/\s+/), p = got.trim().split(/\s+/);
+  if (w.length === p.length) got = p.map((x, k) => {
+    const s = w[k].toLowerCase(); if (Object.hasOwn(SAID, s)) return SAID[s]; x = x.replace(/ɪɹ(?=[zd]?$)/, "ɪəɹ").replace(/ɛɹ(?=[zd]?$)/, "ɛːɹ"); if (/o/.test(s)) x = x.replace(/ɑː?(?!ː?ɹ)/g, "ɔ");
+    if (LONG_A.test(s)) x = x.replace(/æ/, "aː"); if (/[^e]a$/.test(s)) x = x.replace(/ə$/, "aː"); if (/^(re|de|be|pre)[a-z]{4}/.test(s)) x = x.replace(/^(ˌ?[ɹdbp]+)ᵻ/, "$1ɪ");
+    return /^(new|news|due|duty|student|tun|tub|tuesday|reduc|introduc|produc|duplicate)/.test(s) ? x.replace(/([ntdɾ])(ˈ?)uː/, "$1j$2uː") : x;
+  }).join(" ");
   got = INDIAN.reduce((x, [a, b]) => x.replace(a, b), got).trim(); known.set(t, got); return got;
 };
 const hinglish = async (text) => {
   if (!sounds) sounds = await webFetch("../../explain/hi/words.json" + self.location.search).then((r) => r.json());
   const out = [];
-  for (const part of text.replace(/।/g, ".").split(/([\u0900-\u097F]+|[A-Za-z0-9][A-Za-z0-9'’ -]*[A-Za-z0-9]|[A-Za-z0-9])/)) {
+  for (const part of text.replace(/।/g, ".").replace(/(\w)\.js\b/gi, "$1 J S").replace(/([A-Za-z])\.(?=[A-Za-z])/g, "$1 dot ").split(/([\u0900-\u097F]+|[A-Za-z0-9](?:[A-Za-z0-9'’ -]|\.(?=\d))*[A-Za-z0-9]|[A-Za-z0-9])/)) {
     if (NAGARI.test(part)) out.push((sounds[part] || [""])[0]); else out.push(/[A-Za-z0-9]/.test(part) ? await english(part) : part);
   }
   return out.join("").replace(/\s+/g, " ").trim();

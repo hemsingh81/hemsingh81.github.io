@@ -63,13 +63,13 @@ export const talks = (pane) => {
   });
   return map;
 };
-const EXAMPLE = /^(for example|for instance|here's (an|one|another) example|let's take|take an example|now, another example|one more example)|^(अब )?(एक|दूसरा) (और )?example|^अब यही चीज़ काम पर|^जैसे /i;        // everyday scenes don't point at a picture
+const EXAMPLE = /^(for example|for instance|here's (an|one|another) example|let's take|take an example|now, another example|one more example)|^(अब )?(एक|दूसरा) (और )?example|^example के लिए|^अब (एक|इसी बात को एक) (real|practical|software)|^(इसे|इस बात को) एक .*example से|^मान लीजिए|^जैसे,? /i;        // everyday scenes don't point at a picture
 // A teacher waits after a question, so that you can think
 export const talk = (el, text, { gap = 0.5, think = 1.3, ...more } = {}) => {
   const list = [];
   text.split("\n").forEach((p) => p.split(/(?<=\?)\s+/).flatMap((q) => cut(q).map(([s, e]) => q.slice(s, e))).forEach((raw, k, all) => {
-    const say = tidy(speak(raw)), end = k === all.length - 1;
-    if (say) list.push({ el, say, raw, eg: EXAMPLE.test(p), gap: /\?\s*$/.test(raw) ? think : end ? 0.5 : 0.18, ex: true, top: !k, ...more });
+    const say = tidy(speak(raw)), end = k === all.length - 1, hi = /[\u0900-\u097F]/.test(raw);
+    if (say) list.push({ el, say, raw, eg: EXAMPLE.test(p), gap: /\?\s*$/.test(raw) ? think : end ? (hi ? 0.7 : 0.5) : hi ? 0.28 : 0.18, ex: true, top: !k, ...more });
   }));
   if (list.length) list[list.length - 1].gap = Math.max(gap, list[list.length - 1].gap);
   return list;

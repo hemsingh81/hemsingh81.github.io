@@ -13,16 +13,24 @@ export const both = (prose, text, en, hi) => {
   const on = inHinglish(prose) && text; return [...(!on || cfg.en !== false ? en() : []), ...(on ? hi(text).map((x) => ({ ...x, lang: "hi" })) : [])];
 };
 const turns = (list) => { let k = 0; return () => list[k++ % list.length]; };
-const ONE = ["चलिए, इसे आसान भाषा में समझते हैं.", "रुकिए, एक example से समझते हैं.", "अब यही बात एकदम सीधे शब्दों में.", "तो इसका असली मतलब क्या है? देखते हैं.", "आराम से सुनिए, ये बिल्कुल मुश्किल नहीं है."];
-const TWO = ["अब यही बात Hinglish में.", "चलिए, इसे Hinglish में भी समझ लेते हैं.", "अब वही बात, अपनी भाषा में.", "एक बार Hinglish में भी सुन लेते हैं."];
+const ONE = ["अब इस topic को simple language में समझते हैं.", "अब इस concept को एक example के साथ समझते हैं.", "चलिए, इसे step by step समझते हैं.", "तो इसका actual meaning क्या है? देखते हैं.", "अब इसका short explanation सुनिए."];
+const TWO = ["अब यही concept Hinglish में.", "चलिए, इसे Hinglish में भी समझते हैं.", "अब same topic, Hinglish में.", "अब इसका Hinglish explanation सुनिए."];
 export const phrases = () => {
   const one = turns(ONE), two = turns(TWO);
   return {
     lead: () => (cfg.en !== false ? two() : one()),
-    on: turns(["चलिए, आगे बढ़ते हैं.", "", "ठीक है, आगे चलते हैं.", ""]),
-    recap: () => (cfg.en !== false ? "अब पूरा chapter एक बार Hinglish में, थोड़े शब्दों में." : "जाने से पहले, पूरा chapter एक बार फिर, थोड़े शब्दों में. आराम से बैठिए और सुनिए."),
-    fig: turns(["इस picture में सबसे पहले क्या देखूँ?", "ये diagram पढ़ना कहाँ से शुरू करूँ?"]), tab: turns(["इस table में मुझे क्या देखना चाहिए?", "ये table कैसे पढ़ूँ?"]),
+    on: turns(["चलिए, next topic पर चलते हैं.", "", "अब आगे continue करते हैं.", ""]),
+    recap: () => (cfg.en !== false ? "अब पूरे chapter का summary, Hinglish में." : "Chapter complete करने से पहले, एक बार पूरे chapter का summary सुनिए."),
+    fig: turns(["इस diagram में सबसे पहले किस part पर focus करना चाहिए?", "इस diagram को कहाँ से read करना start करें?"]), tab: turns(["इस table में कौन सी information important है?", "इस table को कैसे read करना चाहिए?"]),
   };
+};
+// Where a person breathes inside a sentence (rules from the user's own reading example): after a finished thought,
+// that is a comma behind a Hindi word. A comma inside a list of English words gets nothing extra. → [{ say, gap }]
+const BREATH = [[/^बिना /, 0.4], [/^और /, 0.25]];
+export const breaths = (it) => {
+  if (it.lang !== "hi") return [it];
+  const list = it.say.split(/(?<=[\u0900-\u097F],|[A-Za-z\u0900-\u097F][:;]) +/);
+  return list.map((say, k) => ({ say, gap: k === list.length - 1 ? it.gap : say.length < 14 ? 0.15 : (BREATH.find(([r]) => r.test(list[k + 1])) || [0, 0.3])[1], in: k < list.length - 1 }));
 };
 // For reading: the Hindi words the way people type them (explain/hi/words.json)
 let words = null;

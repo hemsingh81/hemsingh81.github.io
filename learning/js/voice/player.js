@@ -5,7 +5,7 @@ import { speak } from "lab/speech-text";
 import { TONES, cue, setTones } from "lab/tones";
 import { nodesOf, explains, talks, TOPIC, oneOnly, recap, codeTalk, build, rangeOf } from "lab/page-script";
 import { unlight, shade, light } from "lab/follow";
-import { ready as hasHindi, inHinglish, roman } from "lab/hinglish";
+import { breaths, ready as hasHindi, inHinglish, roman } from "lab/hinglish";
 import { NATURAL, YOUNG, HINDI, hindiDevice, hindiVoice, synth, deviceVoices, canNatural, phone, checked } from "lab/voices";
 import { splits, soften } from "lab/sound";
 import { ROLES, roleOf } from "lab/conversation";
@@ -124,13 +124,14 @@ const wav = (pcm, rate, its) => {
   while (a < b && Math.abs(pcm[a]) < 0.008) a++;
   while (b > a && Math.abs(pcm[b - 1]) < 0.008) b--;
   a = Math.max(0, a - rate * 0.2 | 0); b = Math.min(pcm.length, b + rate * 0.08 | 0);
-  const x = its[0].film ? soften(pcm.subarray(a, b), rate) : pcm.subarray(a, b), cuts = its.length > 1 ? splits(x, rate, its.map((it) => it.say)) : [];
+  const x = its[0].film ? soften(pcm.subarray(a, b), rate) : pcm.subarray(a, b), places = (l) => (l.length > 1 ? splits(x, rate, l.map((it) => it.say)) : []); let sub = its.flatMap(breaths), cuts = places(sub);
+  if (sub.length > its.length && cuts.some(([p, q]) => p === q)) { sub = its; cuts = places(sub); }        // a breath was not found: only the ends of the sentences
   // Pieces of sound, each followed by some silence
   const parts = [], t = [0]; let from = 0, len = 0;
   cuts.forEach(([p, q], k) => {
-    const mid = (p + q) >> 1, more = q > p ? Math.max(0, its[k].gap * rate - (q - p)) | 0 : 0;
+    const mid = (p + q) >> 1, more = q > p ? Math.max(0, sub[k].gap * rate - (q - p)) | 0 : 0;
     parts.push([from, mid, more]); len += mid - from + more; from = mid;
-    t.push(Math.max(0, (len + q - mid) / rate - 0.12));
+    if (!sub[k].in) t.push(Math.max(0, (len + q - mid) / rate - 0.12));
   });
   const tail = Math.max(0.05, its[its.length - 1].gap - 0.17) * rate | 0;
   parts.push([from, x.length, tail]); len += x.length - from + tail;
@@ -629,7 +630,7 @@ gauge.addEventListener("click", (e) => { const b = e.target.closest("button"); i
 document.addEventListener("pointerdown", (e) => { if (!gauge.hidden && !e.target.closest('.pl-speed, [data-p="speed"]')) showSpeed(false); });
 // Say it again in the new way, from the same sentence
 const again = () => { save(); const was = state; quiet(); forget(); regroup(); if (was === "play") go(i); else { state = was; draw(); } };
-const TRY = [["", "This is the voice that reads the page to you."], ["w", "And I'm the one who explains it. Welcome!", 1], ["q", "Hello, I'm the student. I'll ask what you may want to ask too.", 1, "", "S"], ["", "नमस्ते! मैं आपको हर topic Hinglish में समझाने के लिए हूँ.", 1, "", "H"], ["", "And I tell you what a keyword means, when a new name comes up.", 1, "", "K"], ["l", "Imagine a parcel that crows like a rooster!", 1], ["q", "Now, who would notice if nothing happens?", 1], ["c", "Let's go through this slowly, one step at a time.", 1], ["t", "Monday, twenty past four. The payment is taken, and nobody comes."], ["s", "Be careful. A missing step makes no noise.", 1], ["k", "Remember this: somebody must notice the silence.", 1], ["", "Hello! I'm a person in one of the stories.", 0, "w1"], ["", "And so am I. We all sound a little different.", 0, "m1"]];
+const TRY = [["", "This is the voice that reads the page to you."], ["w", "And I'm the one who explains it. Welcome!", 1], ["q", "Hello, I'm the student. I'll ask what you may want to ask too.", 1, "", "S"], ["", "नमस्ते! मैं हर topic को simple Hinglish में explain करने के लिए यहाँ हूँ.", 1, "", "H"], ["", "And I tell you what a keyword means, when a new name comes up.", 1, "", "K"], ["l", "Imagine a parcel that crows like a rooster!", 1], ["q", "Now, who would notice if nothing happens?", 1], ["c", "Let's go through this slowly, one step at a time.", 1], ["t", "Monday, twenty past four. The payment is taken, and nobody comes."], ["s", "Be careful. A missing step makes no noise.", 1], ["k", "Remember this: somebody must notice the silence.", 1], ["", "Hello! I'm a person in one of the stories.", 0, "w1"], ["", "And so am I. We all sound a little different.", 0, "m1"]];
 const tryOut = (one) => {
   const p = detail.querySelector(".pane"); if (!p) return;
   unlock(); if (movie) return; quiet(); load(p); solo = true; panel.hidden = false;
