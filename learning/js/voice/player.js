@@ -6,7 +6,7 @@ import { TONES, cue, setTones } from "lab/tones";
 import { nodesOf, explains, talks, TOPIC, oneOnly, recap, codeTalk, build, rangeOf } from "lab/page-script";
 import { unlight, shade, light } from "lab/follow";
 import { breaths, melody, ready as hasHindi, inHinglish, roman } from "lab/hinglish";
-import { NATURAL, YOUNG, HINDI, hindiDevice, hindiVoice, synth, deviceVoices, canNatural, phone, checked } from "lab/voices";
+import { NATURAL, YOUNG, HINDI, SPOKEN_BY, SECOND, hindiDevice, hindiVoice, synth, deviceVoices, canNatural, phone, checked } from "lab/voices";
 import { splits, soften } from "lab/sound";
 import { ROLES, roleOf } from "lab/conversation";
 import { LabStudy } from "lab/lesson-page";
@@ -34,7 +34,7 @@ const keyN = () => (cfg.keyVoice === "same" ? teachN() : cfg.keyVoice || ["am_mi
 const HE = /\b(daniel|rishi|aman|alex|arthur|fred|oliver|tom|male|guy|ryan|david|mark|george|james)\b/i;
 // Hinglish: the explainer's voice is chosen in "Voices"; teacher and student take two of the others
 const hindiN = () => (HINDI.some(([v]) => v === cfg.hindi) ? cfg.hindi : HINDI[0][0]), HI_UP = 1.2;
-const hindiOf = (role) => { const e = hindiN(), rest = HINDI.map(([v]) => v).filter((v) => v !== e); return role === "S" ? rest.filter((v) => /^hm/.test(v)).pop() : role === "T" ? rest.find((v) => v[1] !== e[1]) : e; };
+const hindiOf = (role) => ({ S: "hm_psi", T: "hm_omega" })[role] || hindiN();
 const mainD = () => deviceVoices()[0];
 const teachD = () => { const all = deviceVoices(), m = mainD(); return m && all.find((x) => x !== m && HE.test(x.name) !== HE.test(m.name)) || m; };
 const unasked = () => canNatural && mode !== "natural";        // the download of the voices needs a yes first
@@ -59,7 +59,7 @@ const dress = () => { const at = seats(natural, items.map((it) => !it.who && (it
   else it.nv = it.voice || { S: studentN, E: teachN, K: keyN, T: () => cfg.voice }[roleOf(it)]();
   const role = roleOf(it); if (it.lang === "hi") it.nv = hindiOf(role);
   it.up = it.lang === "hi" && role === "S" ? HI_UP : 1; if (YOUNG[it.nv]) [it.nv, it.up] = YOUNG[it.nv];
-  const hi = it.lang === "hi", mix = hi ? melody(it) : t && (/^.m/.test(it.nv) ? t.m : t.f);
+  const hi = it.lang === "hi", mix = hi ? it.nv === "alisha" && melody(it) : t && (/^.m/.test(it.nv) ? t.m : t.f);
   it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * (hi ? 1 : f)] : null; it.pace = (t ? 1 + (t.pace - 1) * f : 1) * (hi ? 1.2 : it.film ? 0.96 : lively() ? 1.05 : 1);
   it.vk = `${it.nv}|${it.up}` + (hi ? "" : `|${it.mix || ""}|${it.pace}`);
 }); };
@@ -151,7 +151,7 @@ const pump = () => {
   const g = items[i].g;
   for (const [k, m] of made) if (k < g - 3 || k > g + 10) { URL.revokeObjectURL(m.url); made.delete(k); }
   for (let k = g; k < Math.min(groups.length, g + 7); k++) if (!made.has(k)) {
-    busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => it.say).join(" "), voice: items[groups[k].a].nv, mix: items[groups[k].a].mix, pace: items[groups[k].a].pace / items[groups[k].a].up }); return;
+    busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => it.say).join(" "), voice: SPOKEN_BY[items[groups[k].a].nv] || items[groups[k].a].nv, mix: items[groups[k].a].mix, pace: items[groups[k].a].pace / items[groups[k].a].up }); return;
   }
 };
 const startWorker = () => {
@@ -164,7 +164,7 @@ const startWorker = () => {
   };
   worker.onerror = () => fail("The natural voice could not start");
   worker.onmessage = ({ data: d }) => {
-    if (d.type === "progress") { prog = d.p; draw(); }
+    if (d.type === "progress") { if (!ready) prog = d.p; else { note = d.p < 1 ? `Downloading ${HINDI.find(([v]) => v === hindiN())[1]}… ${Math.round(d.p * 100)}%` : ""; if (d.p === 1) { cfg.gotSecond = true; save(); fillVoices(); } } draw(); }
     else if (d.type === "ready") { ready = true; loading = false; cfg.got = true; save(); note = ""; pump(); draw(); }
     else if (d.type === "error" && d.stage === "load") fail(d.message);
     else if (d.gen === gen) {
@@ -547,7 +547,7 @@ const fillVoices = () => {
   fill($('[data-s="voice"]'), all, cfg.voice);
   const at = (c) => panel.querySelector(`[data-c="${c}"]`);
   fill(at("read"), all, cfg.voice); fill(at("teach"), auto("teach", teachN) + opt(["same", "Same as the page"]) + all, cfg.teach || "");
-  fill(at("keyVoice"), auto("keyVoice", keyN) + opt(["same", "Same as Explain"]) + all, cfg.keyVoice || ""); fill(at("student"), young + all, studentN()); fill(at("hindi"), HINDI.map(opt).join(""), hindiN());
+  fill(at("keyVoice"), auto("keyVoice", keyN) + opt(["same", "Same as Explain"]) + all, cfg.keyVoice || ""); fill(at("student"), young + all, studentN()); fill(at("hindi"), HINDI.map(([v, l]) => opt([v, SECOND.test(v) && !cfg.gotSecond ? `${l} · 85 MB, once` : l])).join(""), hindiN());
   panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false; panel.querySelector('[data-c="live"]').checked = cfg.live !== false; panel.querySelector('[data-c="sounds"]').checked = cfg.sounds !== false;
 };
 // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged

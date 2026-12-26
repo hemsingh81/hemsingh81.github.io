@@ -26,11 +26,10 @@ export const phrases = () => {
 };
 // Where a person breathes inside a sentence (rules from the user's own reading example): after a finished thought,
 // that is a comma behind a Hindi word. A comma inside a list of English words gets nothing extra. → [{ say, gap }]
-// The Hindi voices alone sound like a machine: a hit on every word, and every sentence with the same tune. Half of the melody of an
-// English voice of the same model repairs that (measured: fewer hits, the voice sinks at the end of a sentence); the person stays the same.
+// For Alisha: half of the melody of an English voice of the same model (fewer hits on every word, the voice sinks at the end of a sentence)
 // One tune for questions and examples, one for serious points, one for the rest. Not Nicole: with her the words get unclear
-const TUNES = { f: { l: "af_sarah", q: "af_sarah", t: "af_kore", s: "af_kore", k: "af_kore", n: "af_heart" }, m: { l: "am_fenrir", q: "am_fenrir", t: "am_fenrir", n: "am_michael" } };
-export const melody = (it) => { const set = TUNES[it.nv[1]]; return [(it.force === 1 && set[it.tone]) || set.n, 0.5]; };
+const TUNES = { l: "af_sarah", q: "af_sarah", t: "af_kore", s: "af_kore", k: "af_kore", n: "af_heart" };
+export const melody = (it) => [(it.force === 1 && TUNES[it.tone]) || TUNES.n, 0.5];
 const BREATH = [[/^बिना /, 0.4], [/^और /, 0.25]];
 export const breaths = (it) => {
   if (it.lang !== "hi") return [it];

@@ -2,8 +2,10 @@
 /* ---------- 4. Voices ---------- */
 export const NATURAL = [["af_heart", "Heart · woman, US (best)"], ["af_bella", "Bella · woman, US"], ["af_sarah", "Sarah · woman, US"], ["af_aoede", "Aoede · woman, US"], ["af_kore", "Kore · woman, US"], ["bf_emma", "Emma · woman, UK"], ["bf_isabella", "Isabella · woman, UK"],
   ["am_michael", "Michael · man, US"], ["am_fenrir", "Fenrir · man, US"], ["am_puck", "Puck · man, US"], ["bm_george", "George · man, UK"], ["bm_fable", "Fable · man, UK"]];
-// Hinglish: the Hindi voices of the same model, one for each person of the lesson
-export const HINDI = [["hf_beta", "Beta · woman"], ["hf_alpha", "Alpha · woman"], ["hm_omega", "Omega · man"], ["hm_psi", "Psi · man"]];
+// Hinglish: four women explain (names and order chosen by the user; the first one is the standard). Preeti and Alisha are the same person of the first
+// model, Alisha with some melody of an English voice; Priya and Ananya come from a second model (83 MB, once). Two men: the teacher and the student
+export const HINDI = [["preeti", "Preeti"], ["priya", "Priya"], ["ananya", "Ananya"], ["alisha", "Alisha"]];
+export const SPOKEN_BY = { preeti: "hf_beta", alisha: "hf_beta" }, SECOND = /^(priya|ananya)$/;
 // Young voices for the student: a grown-up voice, spoken slower and then played faster, so that only the pitch goes up.
 // name: [the voice, how much higher, label]
 export const YOUNG = { young_boy: ["am_puck", 1.32, "Young boy"], young_girl: ["af_bella", 1.17, "Young girl"] };

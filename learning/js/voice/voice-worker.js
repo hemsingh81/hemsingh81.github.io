@@ -13,14 +13,14 @@ let tts = null;
 
 /* The model is too big for the browser's own cache, so keep it in this site's private file storage.
    A download that was cut off carries on from where it stopped. */
-const modelFile = async (url) => {
+const keep = async (url, name, size) => {
   const dir = await navigator.storage.getDirectory();
-  const h = await dir.getFileHandle("kokoro-82m-fp32.onnx", { create: true });
+  const h = await dir.getFileHandle(name, { create: true });
   let at = (await h.getFile()).size;
-  if (at !== SIZE) {
+  if (at !== size) {
     const out = await h.createSyncAccessHandle();
     try {
-      if (at > SIZE) at = 0;
+      if (at > size) at = 0;
       const res = await webFetch(url, at ? { headers: { Range: `bytes=${at}-` } } : {});
       if (!res.ok) throw new Error(`Download failed (${res.status})`);
       if (res.status !== 206) at = 0;
@@ -31,15 +31,16 @@ const modelFile = async (url) => {
         if (done) break;
         out.write(value, { at });
         at += value.length;
-        if (at - last > 2e6) { last = at; postMessage({ type: "progress", p: at / SIZE }); }
+        if (at - last > 2e6) { last = at; postMessage({ type: "progress", p: at / size }); }
       }
       out.flush();
     } finally { out.close(); }
-    if (at !== SIZE) throw new Error("The download was cut off");
+    if (at !== size) throw new Error("The download was cut off");
   }
   postMessage({ type: "progress", p: 1 });
-  return new Response(await h.getFile(), { headers: { "content-length": String(SIZE) } });
+  return h.getFile();
 };
+const modelFile = async (url) => new Response(await keep(url, "kokoro-82m-fp32.onnx", SIZE), { headers: { "content-length": String(SIZE) } });
 self.fetch = (req, init) => (isModel(req) ? modelFile(String(req.url || req)) : webFetch(req, init));
 const put = Cache.prototype.put;
 Cache.prototype.put = function (req, res) { return isModel(req) ? Promise.resolve() : put.call(this, req, res); };
@@ -93,6 +94,31 @@ const hinglish = async (text) => {
   return out.join("").replace(/\s+/g, " ").trim();
 };
 
+/* Two more Hindi speakers, from another open model: Kitten TTS 2 Mini by KittenML (Apache-2.0). It reads the same sound signs with the
+   same numbers. Loaded only when somebody chooses one of them: 83 MB, once. The address holds the exact version of the files. */
+const KITTEN = "https://huggingface.co/KittenML/kitten-tts-2-mini/resolve/8e89ae2a718ee4bb893c67d67657e520e6112faf/", ROW = 256, ROWS = 510;
+const SPEAKER = { priya: [187, 1], ananya: [522615, 0.78] };       // where each one's table starts in the file of voices, and how loud: all four women sound equally loud
+const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
+let kitten = null;
+const loadKitten = async () => {
+  const ort = await import(ORT + "ort.webgpu.min.mjs"); ort.env.wasm.wasmPaths = ORT;
+  const url = KITTEN + "voices_hi.npz", c = await caches.open("kokoro-voices").catch(() => null);
+  let r = c && await c.match(url);
+  if (!r) { r = await webFetch(url); if (!r.ok) throw new Error("no voice"); if (c) await put.call(c, url, r.clone()).catch(() => {}); }
+  const voices = await r.arrayBuffer(), file = await keep(KITTEN + "kitten_tts_2_mini.onnx", "kitten-tts-2-mini-int8.onnx", 82711386);
+  return { ort, voices, run: await ort.InferenceSession.create(await file.arrayBuffer(), { executionProviders: ["webgpu"] }) };
+};
+const kittenSays = async (text, who, speed) => {
+  kitten = kitten || loadKitten(); let k;
+  try { k = await kitten; } catch (e) { kitten = null; throw e; }
+  const { ort, voices, run } = k, ids = [...tts.tokenizer(await hinglish(text), { truncation: true }).input_ids.data].slice(0, ROWS - 1);
+  ids.splice(-1, 1, 10n, 0n);                       // the model wants its end sign before the closing zero
+  const at = SPEAKER[who][0] + Math.min(ids.length - 1, ROWS - 1) * ROW * 4;
+  const o = await run.run({ input_ids: new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]), style: new ort.Tensor("float32", new Float32Array(voices.slice(at, at + ROW * 4)), [1, ROW]), speed: new ort.Tensor("float32", new Float32Array([speed]), [1]) });
+  const d = Array.from(o.durations.data, Number), w = o.waveform.data, frame = Math.round(w.length / d.reduce((a, b) => a + b, 0));
+  return { audio: w.slice(0, w.length - Math.max(0, d[d.length - 1] - 1) * frame).map((x) => Math.max(-1, Math.min(1, x * SPEAKER[who][1]))), sampling_rate: 24000 };      // without the sound of the end sign
+};
+
 const work = async (data) => {
   try {
     if (data.type === "load") {
@@ -105,7 +131,9 @@ const work = async (data) => {
       const t = data.mix && tables.get(data.mix[0]);
       mix = t ? { t, w: data.mix[1] } : null;
       const how = { voice: data.voice, speed: 0.95 * (data.pace || 1) };   // a teacher's pace
-      const { audio, sampling_rate: rate } = /^h/.test(data.voice) ? await tts.generate_from_ids(tts.tokenizer(await hinglish(data.text), { truncation: true }).input_ids, how) : await tts.generate(data.text, how);
+      let got = null;
+      if (SPEAKER[data.voice]) { try { got = await kittenSays(data.text, data.voice, how.speed); } catch (e) { how.voice = data.voice = "hf_beta"; } }     // no network at the first use: the standard Hindi voice speaks
+      const { audio, sampling_rate: rate } = got || (/^h/.test(data.voice) ? await tts.generate_from_ids(tts.tokenizer(await hinglish(data.text), { truncation: true }).input_ids, how) : await tts.generate(data.text, how));
       mix = null;
       postMessage({ type: "audio", id: data.id, gen: data.gen, audio, rate }, [audio.buffer]);
     }
