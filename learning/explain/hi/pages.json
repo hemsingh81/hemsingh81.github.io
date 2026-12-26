@@ -1,1 +1,1 @@
-["arch-ai-integration", "arch-cqrs", "arch-data-workflow-patterns", "arch-decision-matrix", "arch-event-driven", "arch-microservices", "arch-monolith-layered", "arch-serverless", "arch-story"]
+["arch-ai-integration", "arch-change-scale-patterns", "arch-cqrs", "arch-data-workflow-patterns", "arch-decision-matrix", "arch-event-driven", "arch-gateway-bff", "arch-microservices", "arch-monolith-layered", "arch-resilience", "arch-serverless", "arch-story"]

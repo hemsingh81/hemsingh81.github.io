@@ -24,7 +24,11 @@ if (process.argv[2] === "ask") {
   const out = [head.join(","), ...[...inv].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([w, l]) => { let p = -1; return `${w} ${l.map(([k, m]) => { const d = k - p; p = k; return d.toString(36) + m; }).join(" ")}`; })].join("\n");
   // names.txt: every technical name and in how many chapters it stands, to find a name that was heard wrongly (ask-sound.js)
   const flat = (s) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `, all = chapters.map((s) => flat(text(`notes/${s}.md`))), seen = new Map();
-  const keep = (l) => { const names = l.split("|").map((x) => x.trim()).filter((x) => x && !/[_/]|\w\.\w{3,}/.test(x) && x.length < 40), k = names[0] && flat(names[0]); if (!k || seen.has(k)) return; const n = all.filter((x) => names.some((y) => x.includes(flat(y)) || x.includes(flat(y).trimEnd() + "s "))).length; if (n) seen.set(k, `${names.join("|")}\t${n}`); };
+  // Which chapters have a word: only the chapters with the rarest word of a name are searched for the whole name
+  const has = new Map(); all.forEach((x, i) => new Set(x.split(" ")).forEach((w) => { if (!has.has(w)) has.set(w, []); has.get(w).push(i); }));
+  const at1 = (f) => { const l = f.trim().split(" ").map((w) => has.get(w) || []).sort((a, b) => a.length - b.length)[0] || []; return l.filter((i) => all[i].includes(f)); };
+  const inPages = (y) => [...at1(flat(y)), ...at1(flat(y).trimEnd() + "s ")];
+  const keep = (l) => { const names = l.split("|").map((x) => x.trim()).filter((x) => x && !/[_/]|\w\.\w{3,}/.test(x) && x.length < 40), k = names[0] && flat(names[0]); if (!k || seen.has(k)) return; const n = new Set(names.flatMap(inPages)).size; if (n) seen.set(k, `${names.join("|")}\t${n}`); };
   readdirSync(at("explain/keywords/")).filter((f) => f.endsWith(".json")).forEach((f) => Object.keys(json(`explain/keywords/${f}`)).forEach(keep)); MORE.split(",").forEach(keep);
   // The last line: ordinary words, which are seldom a name that was heard wrongly
   const df = new Map(); all.forEach((x) => new Set(x.split(" ")).forEach((w) => /^[a-z]{2,}$/.test(w) && df.set(w, (df.get(w) || 0) + 1))); const usual = [...df].filter(([w, k]) => k > 35 && !seen.has(` ${w} `)).map(([w]) => w).sort();
