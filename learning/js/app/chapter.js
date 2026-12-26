@@ -9,6 +9,7 @@ import { filmButtons, practice } from "lab/extras";
 import { figure, openViewer } from "lab/viewer";
 import { shots } from "lab/shots";
 import { placeScreens } from "lab/real-screens";
+import { scenesOf, placeScenes } from "lab/scenes";
 import { withAzureIcons } from "lab/azure-icons";
 import { searchBar } from "lab/search-marks";
 import { pageNav } from "lab/page-nav";
@@ -88,7 +89,7 @@ export const showTopic = async (x, section, y, query) => {
   }
   if (id !== app.loadId) return;
 
-  const [plan, stages, codes, teach] = isCv(x) ? [null] : await Promise.all([lessonsOf(x.slug), stagesOf(x.slug), /^\s*(```|~~~)\w/m.test(src) ? codeTalksOf(x.slug) : null, teachOf(x.slug)]);
+  const [plan, stages, codes, teach, scenes] = isCv(x) ? [null] : await Promise.all([lessonsOf(x.slug), stagesOf(x.slug), /^\s*(```|~~~)\w/m.test(src) ? codeTalksOf(x.slug) : null, teachOf(x.slug), scenesOf(x.slug)]);
   if (id !== app.loadId) return;
 
   // Front matter (title / date / summary override the list entry)
@@ -158,6 +159,7 @@ export const showTopic = async (x, section, y, query) => {
   callouts(prose);
   learnLayer(x, pane, prose);
   learnFirst(teach, pane, prose);                     // before the lessons are cut: a link belongs to the lesson of its question
+  placeScenes(prose, scenes);
   storyTools(x, pane, prose, meta, mins, section || query);
   jump();
   filmButtons(x, pane, prose);

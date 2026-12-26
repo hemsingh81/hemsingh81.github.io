@@ -200,6 +200,7 @@ export const light = (it) => {
   unlight(); if (shared.stageAt) shared.stageAt(it); const code = shared.codeAt && shared.codeAt(it);
   if (it.step != null) return movie.show(it.step);
   const shot = shared.screenAt && shared.screenAt(it);                      // a real screen: turn to it, and keep the whole picture in view
+  const act = shared.actAt && shared.actAt(it); if (act) { shade(null); lit = it.el.closest("p, b"); lit.classList.add("reading-now"); return bring(act, true); }
   if (it.demo) return shade(null);
   for (let d = it.el.closest("details"); d; d = d.parentElement.closest("details")) if (it.el.tagName !== "SUMMARY" || d !== it.el.parentElement) d.open = true;
   const r = rangeOf(it);

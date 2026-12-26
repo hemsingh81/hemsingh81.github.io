@@ -197,6 +197,13 @@ export const build = (pane) => {
   const after = (el, b) => { if (!b) return; const say = (t) => talk(el, t, { gap: 0.8, think: 1.6, see: b.type === "fig", area: "block", move: b.type !== "fig", lab: LAB[b.type], fig: b.type === "fig", names: b.p, not: b.x }); items.push(...two((HI.talk[b.id] || {}).a, () => say(b.a), say)); items[items.length - 1].blk = b.id; };
   // A guess or a decision: wait until the listener has chosen
   const yours = (el) => { if (el.matches(".pick:not(.done)")) items.push({ el, say: el.dataset.kind === "guess" ? "What's your guess? Choose one now." : "What would you do? Choose one now, before we go on.", gap: 5, solo: true }); };
+  // A scene of the story (js/app/scenes.js): the storyteller and the people, each with their own voice
+  const act = (el) => {
+    const at = items.length, a = el.act, dark = /^\S+ night/.test(a.head);
+    if (a.n) items.push({ el: el.querySelector("header b"), say: `${["Back to our story.", "And now, the story goes on.", "Let's see what happens there."][a.n % 3]} ${/[.!?]$/.test(a.title) ? a.title : a.title + "."}`, gap: 0.7, ex: true, top: true, brk: true, act: 0 });
+    a.lines.forEach((l, k) => { const p = el.querySelector(`[data-k="${k}"] span`), name = l.by.replace(/^Dr /, "").toLowerCase(), who = l.by && cfg.people !== false && shared.cast[name] ? name : null; items.push(...talk(p, l.t, { gap: /[?!]$/.test(l.t) ? 0.7 : 0.45, think: 0.8, act: k, brk: !k, force: 0.6, tone: l.by ? (/!$/.test(l.t) ? "l" : /\?$/.test(l.t) ? "q" : "") : dark ? "t" : "w", ...(who ? { who, ex: false } : {}) })); });
+    if (items.length) items[items.length - 1].gap = 1.3; if (items[at]) { items[at].past = past; past = null; }
+  };
   const BLOCK = "p, ul, ol, pre, table, blockquote, details, figure, div, h1, h2, h3, h4, h5, h6";
   const walk = (el) => {
     if (el.matches(NOT_TEXT) || el.hidden) return;
@@ -205,11 +212,13 @@ export const build = (pane) => {
     if (why.has(el)) due = el;
     if (/^H[1-6]$/.test(t)) {
       const at = items.length; add(el, 0.65, { brk: true, as: (x) => heading(x, t === "H2", T) }); if (items[at]) items[at].past = past; past = null;
+      const sc = el.nextElementSibling; if (sc && sc.matches(".act") && !sc.act.before) act(sc);      // first the trouble of the people, then the topic
       if (pre.has(el)) items.push(...two(HI.why["pre:" + el.topic], () => intro(el, pre.get(el)), (t) => intro(el, t)));
       return;
     }
     if ((t === "P" && !el.closest("li, blockquote")) || t === "BLOCKQUOTE") S.label(el, items);
     if (t === "P") return el.querySelector("figure") ? [...el.children].forEach(walk) : add(el, 0.45);
+    if (el.matches(".act")) { if (el.act.before) { flush(); act(el); } else if (!el.act.at) act(el); return; }      // a scene after a heading is played by the heading
     if (el.matches(".scr")) {                              // the real screen of a service (js/app/real-screens.js)
       const l = [...el.querySelectorAll(".scr-one")], n = l.length; if (!n || cfg.ex === false) return; const more = { see: true };
       l.forEach((o, j) => {

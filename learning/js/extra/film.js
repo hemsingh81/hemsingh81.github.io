@@ -339,7 +339,7 @@
     box.querySelectorAll(".fl-svg:not(.fl-old) .person").forEach((p) => { const q = spot(p.dataset.id); p.style.setProperty("--look", at && q && p !== e ? `${Math.sign(at[0] - q[0]) * 2.6}px` : "0px"); });     // the others look at the one who speaks
     $(".fl-who").textContent = who.name || ""; $(".fl-who").style.setProperty("--who", who.color || "#8fb7ff"); $(".fl-who").hidden = !who.name;
     $(".fl-say").textContent = s.cap || s.say;
-    const ask = $(".fl-ask"); ask.hidden = !s.ask; $(".fl-end").hidden = true;
+    const ask = $(".fl-ask"); if (!ask) return; ask.hidden = !s.ask; $(".fl-end").hidden = true;
     if (s.ask) {
       ask.innerHTML = s.ask.map((o) => `<button type="button" data-pick="${o.l}"><b>${o.l}</b><span>${esc(o.t)}</span></button>`).join("");
       if (chosen) ask.querySelector(`[data-pick="${chosen}"]`).classList.add("mine");
@@ -514,5 +514,13 @@
       return { name: NAMES[q.type], draw: () => K.svg() + over.join(""), lines };
     }).filter(Boolean) };
   };
-  window.LabFilm = { films, team, people, open, kit };
+  /* One @scene on a small stage inside a page (js/app/scenes.js). host holds .fl-svg, .fl-who and .fl-say. → { show(line), problems, cast }
+     The big film and a small stage never play at the same time, so they share the drawing functions: the stage is borrowed for each step */
+  const inPage = (host, head, rows) => {
+    const id = "in-page"; kit(id, `# ${id} | 🎬 | Scene\n@scene ${head}\n${rows.join("\n")}`); const f = films[id]; delete films[id];
+    const mine = { ...f, steps: f.scenes.flatMap((s) => s.lines.map((l) => ({ ...l, scene: s }))) }; let at = -1, sc = null;
+    const borrow = (fn) => { if (box) return; Object.assign(team, f.cast); [box, film, cur, scene] = [host, mine, at, sc]; try { fn(); } finally { at = cur; sc = scene; box = null; film = null; cur = -1; scene = null; } };
+    return { problems: f.problems, cast: f.cast, show: (k) => borrow(() => show(k)), quiet: () => host.querySelectorAll(".person.talk").forEach((e) => e.classList.remove("talk")) };
+  };
+  window.LabFilm = { films, team, people, open, kit, inPage };
 })();
