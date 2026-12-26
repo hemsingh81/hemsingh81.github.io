@@ -5,7 +5,7 @@ import { speak } from "lab/speech-text";
 import { TONES, cue, setTones } from "lab/tones";
 import { nodesOf, explains, talks, TOPIC, oneOnly, recap, codeTalk, build, rangeOf } from "lab/page-script";
 import { unlight, shade, light } from "lab/follow";
-import { breaths, ready as hasHindi, inHinglish, roman } from "lab/hinglish";
+import { breaths, melody, ready as hasHindi, inHinglish, roman } from "lab/hinglish";
 import { NATURAL, YOUNG, HINDI, hindiDevice, hindiVoice, synth, deviceVoices, canNatural, phone, checked } from "lab/voices";
 import { splits, soften } from "lab/sound";
 import { ROLES, roleOf } from "lab/conversation";
@@ -59,9 +59,9 @@ const dress = () => { const at = seats(natural, items.map((it) => !it.who && (it
   else it.nv = it.voice || { S: studentN, E: teachN, K: keyN, T: () => cfg.voice }[roleOf(it)]();
   const role = roleOf(it); if (it.lang === "hi") it.nv = hindiOf(role);
   it.up = it.lang === "hi" && role === "S" ? HI_UP : 1; if (YOUNG[it.nv]) [it.nv, it.up] = YOUNG[it.nv];
-  const mix = t && it.lang !== "hi" && (/^.m/.test(it.nv) ? t.m : t.f);
-  it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * f] : null; it.pace = (t ? 1 + (t.pace - 1) * f : 1) * (it.film ? 0.96 : lively() ? 1.05 : 1);
-  it.vk = `${it.nv}|${it.up}|${it.mix || ""}|${it.pace}`;
+  const hi = it.lang === "hi", mix = hi ? melody(it) : t && (/^.m/.test(it.nv) ? t.m : t.f);
+  it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * (hi ? 1 : f)] : null; it.pace = (t ? 1 + (t.pace - 1) * f : 1) * (it.film ? 0.96 : lively() && !hi ? 1.05 : 1);
+  it.vk = `${it.nv}|${it.up}` + (hi ? "" : `|${it.mix || ""}|${it.pace}`);
 }); };
 // The same for the voices of this device: they can change their pitch and pace
 const deviceFor = (it) => {
@@ -87,7 +87,8 @@ const regroup = () => {
     const g = groups[groups.length - 1], p = items[k - 1], n = size(it.say) + 1;
     // A long sentence that was cut in parts stays together when it can
     const most = p && !it.top && !/[.!?:]["”')]*$/.test(p.say) ? 400 : 270;
-    if (!g || it.brk || it.wait || it.vk !== p.vk || it.solo || p.solo || g.len + n > most || (it.top && g.len > 140)) groups.push({ a: k, b: k, len: n });
+    // Hinglish changes its melody only after some text: the Hindi voices sound flat in short pieces
+    if (!g || (it.lang === "hi" && g.len > 110 && String(it.mix) !== String(items[g.a].mix)) || it.brk || it.wait || it.vk !== p.vk || it.solo || p.solo || g.len + n > most || (it.top && g.len > 140)) groups.push({ a: k, b: k, len: n });
     else { g.b = k; g.len += n; }
     it.g = groups.length - 1;
   });

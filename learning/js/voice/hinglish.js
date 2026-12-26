@@ -26,11 +26,17 @@ export const phrases = () => {
 };
 // Where a person breathes inside a sentence (rules from the user's own reading example): after a finished thought,
 // that is a comma behind a Hindi word. A comma inside a list of English words gets nothing extra. → [{ say, gap }]
+// The Hindi voices alone sound like a machine: a hit on every word, and every sentence with the same tune. Half of the melody of an
+// English voice of the same model repairs that (measured: fewer hits, the voice sinks at the end of a sentence); the person stays the same.
+// One tune for questions and examples, one for serious points, one for the rest. Not Nicole: with her the words get unclear
+const TUNES = { f: { l: "af_sarah", q: "af_sarah", t: "af_kore", s: "af_kore", k: "af_kore", n: "af_heart" }, m: { l: "am_fenrir", q: "am_fenrir", t: "am_fenrir", n: "am_michael" } };
+export const melody = (it) => { const set = TUNES[it.nv[1]]; return [(it.force === 1 && set[it.tone]) || set.n, 0.5]; };
 const BREATH = [[/^बिना /, 0.4], [/^और /, 0.25]];
 export const breaths = (it) => {
   if (it.lang !== "hi") return [it];
   const list = it.say.split(/(?<=[\u0900-\u097F],|[A-Za-z\u0900-\u097F][:;]) +/);
-  return list.map((say, k) => ({ say, gap: k === list.length - 1 ? it.gap : say.length < 14 ? 0.15 : (BREATH.find(([r]) => r.test(list[k + 1])) || [0, 0.3])[1], in: k < list.length - 1 }));
+  const human = (say, gap) => gap * (0.8 + Math.min(0.45, say.length / 220));       // no two pauses alike: a longer one after a longer thought
+  return list.map((say, k) => ({ say, gap: k === list.length - 1 ? (it.gap < 0.5 ? human(say, it.gap) : it.gap) : say.length < 14 ? 0.15 : (BREATH.find(([r]) => r.test(list[k + 1])) || [0, 0.3])[1] * human(say, 1), in: k < list.length - 1 }));
 };
 // For reading: the Hindi words the way people type them (explain/hi/words.json)
 let words = null;
