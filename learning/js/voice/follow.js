@@ -5,9 +5,10 @@ import { explains, rangeOf, isDrawing } from "lab/page-script";
 import { player, pane, movie } from "lab/player";
 
 /* ---------- 3. Highlight and keep it in view ---------- */
-let lit = null; shared.hold = 0;                         // hold: you scrolled, so leave the page alone until then
+let lit = null, gone = 0; shared.hold = 0;                         // hold: you scrolled, so leave the page alone until then
 ["wheel", "touchmove"].forEach((ev) => detail.addEventListener(ev, () => { shared.hold = Date.now() + 5000; }, { passive: true }));
 export const unlight = () => {
+  if (shared.unframe) clearTimeout(gone), gone = setTimeout(shared.unframe, 400);               // the next sentence may be about the same picture: no jump back in between
   if (window.CSS && CSS.highlights) ["reading", "part", "part-now"].forEach((n) => CSS.highlights.delete(n));
   if (lit) lit.classList.remove("reading-now", "explaining"); lit = null; clearTimeout(tour); clearTimeout(later); clearTimeout(again);
   detail.querySelectorAll(".pointed").forEach((x) => x.classList.remove("pointed", "now"));
@@ -136,13 +137,23 @@ const bring = (box, always, tries = 2) => {
 };
 // After a command: what is read now must be on the screen, also when you scrolled just before
 export const reveal = (el) => bring(() => el.getBoundingClientRect(), true);
+// A line about a setting on a screenshot: the frame goes there. Both stay on the screen when there is room, otherwise the place on the picture
+const shotRect = (node) => {
+  const f = shared.frame && shared.frame(node); if (!f) return null; clearTimeout(gone);
+  const li = (node.nodeType === 1 ? node : node.parentElement).closest("li"), cam = f.closest(".shot-cam");
+  return () => {
+    const z = zone(), room = z.bottom - z.top, a = cam.getBoundingClientRect(), b = li.getBoundingClientRect(), u = f.offsetParent.getBoundingClientRect(), s = u.height / f.offsetParent.offsetHeight || 1;
+    const top = Math.min(a.top, b.top), bottom = Math.max(a.bottom, b.bottom); if (bottom - top <= room) return { top, bottom, height: bottom - top };
+    const y = u.top + (f.offsetTop + f.offsetHeight / 2) * s, h = Math.min(room, Math.max(f.offsetHeight * s, room * 0.6)); return { top: y - h / 2, bottom: y + h / 2, height: h };
+  };
+};
 const show = (hit, all) => {
   const r = (hit.el || hit.range).getBoundingClientRect(), wide = hit.el && hit.el.closest(".mermaid.wide");
   detail.querySelectorAll(".pointed.now").forEach((x) => x.classList.remove("now"));
   if (hit.el) hit.el.classList.add("now"); else if (window.CSS && CSS.highlights) CSS.highlights.set("part-now", new Highlight(hit.range));
   if (wide) { const b = wide.getBoundingClientRect(); if (r.left < b.left || r.right > b.right) wide.scrollBy({ left: r.left + r.width / 2 - b.left - b.width / 2, behavior: calm() }); }     // a wide drawing: bring that part into view
   if (hit.el && shared.stagePoint && host.matches(".figure")) shared.stagePoint(host, all, hit.el);
-  const z = zone(), h = host;
+  const z = zone(), h = host, shot = shotRect(hit.el || hit.range.startContainer); if (shot) return bring(shot);
   bring(() => (h.getBoundingClientRect().height <= z.bottom - z.top ? h : hit.el || hit.range).getBoundingClientRect());       // the whole picture when it fits, or else the part
 };
 // True when something was found to point at. The pointer goes from part to part while the sentence is spoken
@@ -196,7 +207,7 @@ export const light = (it) => {
   else { lit = it.el; if (!it.area) lit.classList.add("reading-now"); }
   if (it.ex) lit.classList.add("explaining");
   shade(it.area ? it : null);
-  if (it.kw) { if (it.s != null && window.CSS && CSS.highlights) CSS.highlights.set("part-now", new Highlight(r)); lit.classList.remove("explaining"); return bring(() => r.getBoundingClientRect()); }
+  if (it.kw) { if (it.s != null && window.CSS && CSS.highlights) CSS.highlights.set("part-now", new Highlight(r)); lit.classList.remove("explaining"); return bring(shotRect(r.startContainer) || (() => r.getBoundingClientRect())); }
   if (code) { lit.classList.remove("explaining"); return bring(code, true); }
   if (!it.move) shared.moved = null;
   if (it.ex && it.area && !it.pre) {
@@ -206,6 +217,7 @@ export const light = (it) => {
       later = setTimeout(() => { if (!point(it)) bring(() => it.el.getBoundingClientRect()); }, 1100); return;      // it may have been drawn only now
     }
   }
+  const spot = shotRect(it.el); if (spot) return bring(spot, true);
   if (shot) {
     const z = zone(), h = z.bottom - z.top, box = shot.parentElement, b = box.getBoundingClientRect(); if (b.height <= h) return bring(() => box.getBoundingClientRect());
     // A tall screen: from its top to its bottom, one step with each point

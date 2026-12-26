@@ -4,12 +4,14 @@
  */
 const eye = `<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
 const LS = "lab-shot-test";
+import { markable } from "lab/screen-marks";
 let on = false; try { on = localStorage.getItem(LS) === "1"; } catch (e) {}
 
 export function shots(prose) {
   const figs = [...prose.querySelectorAll(".figure > img[src*='shots/']")].map((img) => {
     const fig = img.parentElement; fig.classList.add("shot");
     const top = fig.parentElement.matches("p") ? fig.parentElement : fig, name = top.previousElementSibling, look = top.nextElementSibling;
+    if (look && look.matches("ul, ol")) markable(img, [...look.children]);
     return { fig, img, parts: [name && name.matches("p") ? name : null, look && look.matches("ul, ol") ? look : null].filter(Boolean) };
   });
   if (!figs.length) return;
