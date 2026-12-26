@@ -1,7 +1,7 @@
 /* Practise today (#practise) */
 import { app } from "lab/state";
-import { esc, icon, kebab, bySlug, store, detail, isCv, plural } from "lab/core";
-import { chapters, logDay, cards, dayNo, slugOf, isMock, pool, dueCards, saveCards } from "lab/progress";
+import { V, esc, icon, kebab, bySlug, store, detail, isCv, plural } from "lab/core";
+import { chapters, logDay, cards, dayNo, slugOf, isMock, isWake, wakeKey, hashOf, pool, dueCards, saveCards } from "lab/progress";
 import { practice } from "lab/extras";
 import { hideBar } from "lab/highlights";
 import { TRACKS, SHELVES } from "lab/courses";
@@ -21,9 +21,7 @@ const questionsIn = (slug, md) => {
   const add = (q, a, sec, full) => {
     const text = q.map((e) => e.textContent).join(" "), html = (els) => els.map((e) => e.outerHTML).join("");
     if (text.trim().length < 12 || !a.length || !a.map((e) => e.textContent).join("").trim()) return;
-    let h = 2166136261;
-    for (const c of text.toLowerCase().replace(/[^a-z0-9]/g, "")) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
-    const id = h.toString(36);
+    const id = hashOf(text);
     if (ids.has(id)) return;
     ids.add(id); out.push({ key: `${slug}~${id}`, slug, sec, full, q: html(q), a: html(a) });
   };
@@ -80,7 +78,16 @@ export const questionsOf = async (slug) => {
   }
   return asked.get(slug);
 };
-const findCard = async (k) => (await questionsOf(slugOf(k))).find((c) => c.key === k);
+// The "Keep me awake" questions of a chapter. Only the ones you missed come here, never as new questions
+const wakes = new Map();
+const wakesOf = async (slug) => {
+  if (!wakes.has(slug)) {
+    const r = await fetch(`explain/awake/${slug}.json?v=${V}`); if (!r.ok && r.status !== 404) throw new Error(r.status);
+    wakes.set(slug, r.ok ? Object.values(await r.json()).map(([t, q, a]) => { const key = wakeKey(slug, q); return { key, slug, sec: (cards[key] || {}).sec || "", q: `<p>${esc(q)}</p>`, a: `<p>${t === "w" ? "" : `<strong>${t === "y" ? "Yes" : "No"}.</strong> `}${esc(a)}</p>` }; }) : []);
+  }
+  return wakes.get(slug);
+};
+const findCard = async (k) => (await (isWake(k) ? wakesOf : questionsOf)(slugOf(k))).find((c) => c.key === k);
 // Old questions first, then new ones from different chapters
 const newRun = async (src) => {
   const keys = [];
@@ -118,7 +125,8 @@ export const showPractise = async (src) => {
     return detail.querySelector(".pane");
   };
   const again = (pane) => pane.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => { run = null; showPractise(); }));
-  if (!pool(want).length && !dueCards(want).length) {
+  const begun = run && run.day === dayNo() && run.src === want && run.i > 0;      // then the result is shown at the end
+  if (!begun && !pool(want).length && !dueCards(want).length) {
     page(`<div class="prac-card"><p>${want === "open" ? "You have no half-read chapters." : "You haven't marked a chapter as done yet."} Choose a module in the list above, or take questions from everywhere.</p>
       <div class="prac-act"><button type="button" class="btn-go">Use all chapters</button></div></div>`)
       .querySelector(".prac-act button").addEventListener("click", () => { store.set("lab-prac-src", "all"); run = null; showPractise("all"); });
@@ -141,7 +149,7 @@ export const showPractise = async (src) => {
   if (!card) return void pracEnd(page, again);
   const x = bySlug.get(card.slug) || { track: { icon: "users", title: "Mock interview" }, title: await (await practice()).title(card.slug) }, was = cards[card.key], step = was ? Math.min(was.b + 1, BACK.length - 1) : 1;
   const pane = page(`
-    <p class="prac-dots" role="img" aria-label="Question ${run.i + 1} of ${run.keys.length}">${run.keys.map((k, n) => `<i class="${n < run.i ? (run.ok[n] ? "yes" : "no") : n === run.i ? "now" : ""}"></i>`).join("")}<span>Question ${run.i + 1} of ${run.keys.length}${was ? " · you've seen this one before" : ""}</span></p>
+    <p class="prac-dots" role="img" aria-label="Question ${run.i + 1} of ${run.keys.length}">${run.keys.map((k, n) => `<i class="${n < run.i ? (run.ok[n] ? "yes" : "no") : n === run.i ? "now" : ""}"></i>`).join("")}<span>Question ${run.i + 1} of ${run.keys.length}${!was ? "" : isWake(card.key) && !was.b ? " · you missed this one while listening" : " · you've seen this one before"}</span></p>
     <div class="prac-card">
       <p class="prac-from">${icon(x.track.icon)}<span>${esc(x.track.title)} · ${esc(x.title)}</span></p>
       <div class="prose" tabindex="-1"><div class="prac-q">${card.q}</div></div>
@@ -166,7 +174,7 @@ export const showPractise = async (src) => {
     act.querySelector("[data-read]").addEventListener("click", () => read(a));
     act.querySelectorAll("[data-ok]").forEach((b) => b.addEventListener("click", () => {
       const ok = +b.dataset.ok, n = ok ? step : 0;
-      cards[card.key] = { b: n, d: dayNo() + BACK[n], t: Date.now() };
+      cards[card.key] = { ...was, b: n, d: dayNo() + BACK[n], t: Date.now() };
       run.ok[run.i++] = ok; store.set("lab-run", run); saveCards(); logDay(card.slug);
       showPractise();
     }));

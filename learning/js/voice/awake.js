@@ -2,11 +2,14 @@
    information (wish of the user, 2026-12-26), and four small sounds: a new topic, the main point, a danger, your turn. The questions are in
    explain/awake/<page>.json: { "<topic>" or "<drawing, table, list>": [y | n | w (say it), question, answer] }, written with the alive-page skill (ASK.md).
    No question for a topic: made here from what was explained in it (makeUp).
+   A written question that you miss comes back tomorrow in "Practise today" (miss).
    player.js calls mark (while it prepares the page), due and ask (between two sentences) and sound (before a sentence) */
 import { shared } from "lab/voice-state";
 import { V, cfg, save } from "lab/voice-settings";
 import { talk } from "lab/page-script";
 import { play, aside } from "lab/player";
+import { bySlug } from "lab/core";
+import { comeBack, wakeKey } from "lab/progress";
 
 const EVERY = 110, AGAIN = 10 * 60e3;      // seconds of listening between two questions; the same question not twice in ten minutes
 const slug = () => location.hash.slice(1).split("/")[0];
@@ -47,10 +50,11 @@ const makeUp = (h) => {
 // A question stands only where something has ended: a topic (the next heading comes), or a drawing, a table or a list in the middle of a long topic.
 // Very long stretches have more places, after a finished point, screen or piece of code: "say:<the last eight words before the question>"
 const tail = (items, k) => { let w = []; for (let j = k; j >= 0 && w.length < 8; j--) if (!items[j].kw) w = [...flat(items[j].say).split(" "), ...w]; return "say:" + w.slice(-8).join(" "); };
+const written = (w, it) => ({ kind: w[0] === "w" ? "say" : "yn", yes: w[0] === "y", q: w[1], a: w[2], at: it && it.el });      // at: what was read before the question
 const place = (items, d) => {
   items.forEach((it, k) => {
     const h = it.past, w = h ? d && d[h.topic] : it.blk && d && d[it.blk], next = h ? it : items[k + 1]; if (!h && !w) return;
-    const c = w ? { kind: w[0] === "w" ? "say" : "yn", yes: w[0] === "y", q: w[1], a: w[2] } : makeUp(h);
+    const c = w ? written(w, items[h ? k - 1 : k]) : makeUp(h);
     if (!next || (h && !k) || !c.a || next.el.matches(".st-card")) return;                 // the lesson has its own question at the end
     items[h ? k - 1 : k].chk = { ...c, ...hints(c) }; next.brk = true;
   });
@@ -58,7 +62,7 @@ const place = (items, d) => {
     const w = !it.kw && d[tail(items, k)]; if (!w) return;
     while (items[k + 1] && items[k + 1].kw) k++;                       // a word that is explained belongs to the point before it
     const next = items[k + 1]; if (!next || next.past || items[k].chk || next.el.matches(".st-card")) return;
-    const c = { kind: w[0] === "w" ? "say" : "yn", yes: w[0] === "y", q: w[1], a: w[2] }; items[k].chk = { ...c, ...hints(c) }; next.brk = true;
+    const c = written(w, items[k]); items[k].chk = { ...c, ...hints(c) }; next.brk = true;
   });
   return items;
 };
@@ -77,9 +81,17 @@ shared.mark = (items) => {
 };
 shared.due = (c) => on() && !busy && heard >= EVERY && Date.now() - (asked.get(c.q) || 0) > AGAIN;
 
+/* ---------- A missed question comes back tomorrow ---------- */
+const miss = (c) => {
+  const s = slug(); if (!c.at || !bySlug.has(s)) return "";
+  const h = [...document.querySelectorAll("#detail .prose h2[id], #detail .prose h3[id]")].filter((x) => x === c.at || x.compareDocumentPosition(c.at) & 4).pop();
+  comeBack(wakeKey(s, c.q), h && { sec: h.id }); return one(" I'll ask you again tomorrow.", " This one comes back tomorrow.", " You get this one again tomorrow.");
+};
+
 /* ---------- The question ---------- */
 const card = document.createElement("section"); card.className = "wake-card"; card.hidden = true; card.setAttribute("aria-label", "Keep me awake"); document.body.append(card);
 const hide = () => { card.hidden = true; card.innerHTML = ""; };
+const leave = (b, ms) => (b ? setTimeout(() => { if (b.isConnected) hide(); }, ms) : hide());                // the button stays a little, the lesson goes on
 let turn = 0; const one = (...l) => l[turn++ % l.length], esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 // Without the microphone: the question stands on a card, you say your answer for yourself or press a button. null: nobody can know if you answered
@@ -87,8 +99,9 @@ const alone = (c, el) => {
   const s = location.hash; let press = null; const never = () => new Promise(() => {}), gone = () => location.hash !== s || !busy;
   card.onclick = (e) => { const b = e.target.closest("[data-w]"); if (b && press) press(b.dataset.w); };
   return {
-    say: (text, role, title) => new Promise((ok) => {
-      if (gone()) return; card.hidden = false; card.innerHTML = `<b>${esc(title)}</b><p role="status">${esc(text)}</p>`;
+    say: (text, role, title, later) => new Promise((ok) => {
+      if (gone()) return; card.hidden = false; card.innerHTML = `<b>${esc(title)}</b><p role="status">${esc(text)}</p>${later ? `<div><button type="button" class="later">↺ Ask me again tomorrow</button></div>` : ""}`;
+      if (later) card.querySelector(".later").onclick = (e) => { miss(c); e.target.disabled = true; e.target.textContent = "✓ Comes back tomorrow"; if (!busy) leave(e.target, 1500); };
       if (!aside(() => talk(el, text, { gap: 0.3, role }), false, (cut) => { if (cut === true) { busy = false; hide(); } else setTimeout(ok, 300); })) ok();
     }),
     hear: async (label, ms) => {
@@ -101,10 +114,12 @@ const alone = (c, el) => {
 };
 const YES = /\b(?:yes|yeah|yep|yup|ya|haan?|true|right|correct|of course|sure|it (?:is|does|can|was)|they do)\b/i, NO = /\b(?:no|nope|nah|nahi|never|false|not|don't|doesn't|isn't|can't|won't|wrong)\b/i;
 const REPEAT = /\b(?:repeat|say (?:it|that) again|pardon|what was the question|once more|come again)\b/i, ENOUGH = /^(?:please )?(?:stop asking.*|no (?:more )?questions?.*|stop (?:the )?questions?.*|stop)[.! ]*$/i;
+const DUNNO = /^(?:(?:sorry|hmm+|um+|uh+|oh|no|well|actually)[,. ]+)*(?:(?:i )?(?:really |just )?(?:(?:don't|do not|didn't) (?:know|remember|understand|get it)|(?:have )?no idea|forgot|can't remember)\b|(?:i am |i'm )?not (?:so |very |really )?sure[.! ]*$|pass[.! ]*$)/i;      // not "fire and forget" or "services don't know each other"
 const reply = (c, t) => {
-  if (c.kind === "yn") { const no = NO.test(t), yes = !no && YES.test(t); return no || yes ? `${yes === c.yes ? one("Right.", "Yes, exactly.", "Correct.") : one("Not quite.", "Not this time.")} ${c.a}` : `The answer is ${c.yes ? "yes" : "no"}. ${c.a}`; }
-  if (!c.ok || t === "said") return c.a;
-  const low = ` ${flat(t)}`; return `${c.ok.some((w) => low.includes(" " + w)) ? one("Very good.", "Yes.", "Well said.") : "Compare it with mine."} ${c.a}`;
+  if (DUNNO.test(t)) return `No problem. ${c.kind === "yn" ? `The answer is ${c.yes ? "yes" : "no"}. ` : ""}${c.a}${miss(c)}`;
+  if (c.kind === "yn") { const no = NO.test(t), yes = !no && YES.test(t); return !no && !yes ? `The answer is ${c.yes ? "yes" : "no"}. ${c.a}` : yes === c.yes ? `${one("Right.", "Exactly.", "Correct.")} ${c.a}` : `${one("Not quite.", "Not this time.")} ${c.a}${miss(c)}`; }
+  if (!c.ok || !c.ok.length || t === "said") return c.a;
+  const low = ` ${flat(t)}`; return c.ok.some((w) => low.includes(" " + w)) ? `${one("Very good.", "Yes.", "Well said.")} ${c.a}` : `Compare it with mine. ${c.a}${miss(c)}`;
 };
 // go: { on: true } the lesson goes on afterwards; false: it stays and keeps the place
 const run = (c, go) => async (io) => {
@@ -112,10 +127,11 @@ const run = (c, go) => async (io) => {
   await io.say(`${one("Before we go on, one question.", "Now you.", "Your turn, before the next part.", "Stop here for a moment.")} ${c.q}`, "E", title);
   const ms = c.kind === "yn" ? 7000 : 10000; let t = await io.hear(c.kind === "yn" ? "Yes or no…" : "Say it aloud…", ms, c.kind === "yn" ? 800 : 1600);
   if (t && REPEAT.test(t)) { await io.say(c.q, "E", title); t = await io.hear("Your answer…", ms, 1600); }
-  if (t === null) return void await io.say(c.kind === "yn" ? `The answer is ${c.yes ? "yes" : "no"}. ${c.a}` : c.a, "E", title);
+  if (t === null) return void await io.say(c.kind === "yn" ? `The answer is ${c.yes ? "yes" : "no"}. ${c.a}` : c.a, "E", title, !!c.at);
   if (!t) { await io.say(`Hello? Are you still with me? ${c.q}`, "S", title); t = await io.hear("Your answer…", ms, 1600); }
   if (t && ENOUGH.test(t)) { go.off = true; return void await io.say("Okay, no more questions. Let's go on.", "E", title); }
-  if (t) { missed = 0; return void await io.say(reply(c, t), "E", title); }
+  if (t) { missed = 0; return void await io.say(reply(c, t), "E", title, !!c.at && t === "said"); }
+  miss(c);
   if (++missed > 1) { missed = 0; go.on = false; return void await io.say("I think you need a rest now, and that's fine. I stop here and keep your place. Walk a little, drink some water, and come back later.", "K", "Time for a rest"); }
   sound("up"); await io.say("No answer, so let's wake up. Please stand up. Lift your arms, and take a deep breath.", "K", "Stand up");
   await wait(8000); await io.say(`Good. Here is the last part again, in short. ${c.short} Now let's go on.`, "K", "In short");
@@ -123,7 +139,7 @@ const run = (c, go) => async (io) => {
 shared.ask = async (c, el) => {
   busy = true; heard = 0; asked.set(c.q, Date.now()); const go = { on: true }, ear = shared.ear && shared.ear.on() ? shared.ear : null;
   if (ear) { await ear.talk(run(c, go), () => go.on); busy = false; heard = 0; if (go.off) toggle(false); return; }
-  await run(c, go)(alone(c, el)); hide(); busy = false; heard = 0; if (go.on) play();
+  await run(c, go)(alone(c, el)); leave(card.querySelector(".later:enabled"), 8000); busy = false; heard = 0; if (go.on) play();
 };
 window.LabAwake = { now: () => { heard = 1e4; }, state: () => ({ on: on(), heard, busy, missed, questions: Object.keys(texts.get(slug()) || {}).length }) };      // for checks from the console
 load();

@@ -63,6 +63,8 @@ export const stateOf = (z) => (isRead(z.slug) ? "done" : app.pos[z.slug] && app.
 export let cards = store.get("lab-cards", {});
 export const dayNo = () => { const d = new Date(); return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); };
 export const slugOf = (k) => k.split("~")[0];
+export const hashOf = (text) => { let h = 2166136261; for (const c of text.toLowerCase().replace(/[^a-z0-9]/g, "")) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
+export const wakeKey = (slug, q) => `${slug}~wake-${hashOf(q)}`, isWake = (k) => k.includes("~wake-");      // a "Keep me awake" question that you missed while listening
 export const isMock = (s) => s.startsWith("mi-");       // a question from a mock interview, not from a chapter
 const sources = {
   done: () => notes.filter((x) => isRead(x.slug)),
@@ -76,7 +78,7 @@ export const dueCards = (src = "done") => {
 };
 export const pracBadge = () => { const b = document.getElementById("prac-badge"), n = dueCards().length; if (b) b.textContent = n ? `${n} to repeat` : ""; };
 export const saveCards = () => { store.set("lab-cards", cards); pracBadge(); };
-export const comeBack = (k) => { cards[k] = { b: 0, d: dayNo() + 1, t: Date.now() }; saveCards(); };      // ask this question again tomorrow
+export const comeBack = (k, more) => { cards[k] = { ...more, b: 0, d: dayNo() + 1, t: Date.now() }; saveCards(); };      // ask this question again tomorrow
 
 /* ---------- Lessons: page -> { n: how many, at: the open one, done: [finished ones] }, each by the name of its start ---------- */
 const lessonLog = store.get("lab-lessons", {});
