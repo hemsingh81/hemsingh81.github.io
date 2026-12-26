@@ -1,7 +1,7 @@
 /* Small tools and page parts that every other file uses */
 import { TRACKS, SHELVES } from "lab/courses";
 
-export const V = "20261438a";
+export const V = "20261439a";
 export const label = { done: "Done", progress: "In progress", planned: "Planned" };
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
