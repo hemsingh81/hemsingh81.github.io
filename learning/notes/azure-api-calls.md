@@ -421,7 +421,7 @@ These rules come from Microsoft Learn's page on reasoning models. They change wi
 | **Effort values depend on the model** | `max`: GPT-6 and GPT-5.6, Responses only. `xhigh`: GPT-6, GPT-5.6, GPT-5.5, GPT-5.4. `minimal`: original GPT-5 models only. `none`: rejected by `gpt-6-astra`, `gpt-6.1-sol` and the `gpt-6.2` models |
 | **Defaults differ** | `gpt-5.1` defaults to `none` (no reasoning), so pass an effort level if you want it to think. GPT-6 models don't default to `none` |
 | **Unsupported parameters** | On GPT-5.x: `temperature`, `top_p`, `presence_penalty`, `frequency_penalty`, `logprobs`, `top_logprobs`, `logit_bias` and `max_tokens`. Learn's GPT-6 table ticks `temperature`, `top_p` and `logprobs`, but its prose says only GPT-6 Astra supports them, so test the exact model |
-| **Tools on Chat Completions** | `gpt-6-astra`, `gpt-6.1-sol` and `gpt-6.2-*` **fail whenever `tools` is sent** on Chat Completions. GPT-5.6, `gpt-6-sol`, `gpt-6-luna` and `gpt-6.1-terra` accept tools there only with `reasoning_effort: none`. Use the **Responses API** for tool calling |
+| **Tools on Chat Completions** | `gpt-6-astra`, `gpt-6.1-sol` and `gpt-6.2-*` **fail whenever `tools` is sent** on Chat Completions. GPT-5.6 accepts tools there when `reasoning_effort` is `none` or not sent. `gpt-6-sol`, `gpt-6-luna` and `gpt-6.1-terra` accept them only with `none`. Use the **Responses API** for tool calling |
 | **Length cap** | `max_completion_tokens` (CC) or `max_output_tokens` (R). Reasoning tokens count towards it and are billed as output |
 | **Roles** | A `developer` message is treated as a `system` message. Send one or the other, not both |
 | **Raw reasoning** | You can ask for reasoning **summaries**; extracting the raw reasoning is prohibited |
@@ -979,7 +979,7 @@ That loop has three hidden rules:
 > **Watch out!** That loop uses Chat Completions. It works on many models, but not all. As of December 2026:
 >
 > - `gpt-6-astra`, `gpt-6.1-sol` and the `gpt-6.2` models reject any Chat Completions request that includes `tools`;
-> - several other GPT-5.6 and GPT-6 models accept tools there only with `reasoning_effort: "none"`.
+> - other GPT-6 models accept tools there only with `reasoning_effort: "none"`, and GPT-5.6 also when you don't send it.
 >
 > Microsoft recommends the **Responses API** for tool calling.
 

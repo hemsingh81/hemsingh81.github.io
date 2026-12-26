@@ -1051,7 +1051,7 @@ flowchart LR
 
 Airflow is the most widely used open-source orchestrator. In 2026 its version numbers matter more than usual.
 
-- **Airflow 3.0** was released on 22 April 2025. The latest is **3.4.0** (6 November 2026). Airflow 3 added:
+- **Airflow 3.0** was released on 22 April 2025. The latest line is **3.4** (3.4.0 came out on 6 November 2026). Airflow 3 added:
   - **Assets** (named data outputs) and scheduling that reacts to events;
   - **DAG versioning**;
   - the Task SDK (tasks no longer touch the metadata database);
@@ -1093,7 +1093,7 @@ Both are right, and they look at different rows. Nisha reads "Testing and local 
 
 | | ADF | Fabric Data Factory | Lakeflow Jobs (formerly Databricks Jobs) | Airflow 3 | Dagster |
 |---|---|---|---|---|---|
-| **Status in late 2026** | Supported; not the recommended start for new work | Microsoft's recommended path for new work | Current; part of Databricks' Lakeflow | 3.4.0; Airflow 2 EOL | 1.13.x; Dagster+ hosted option |
+| **Status in late 2026** | Supported; not the recommended start for new work | Microsoft's recommended path for new work | Current; part of Databricks' Lakeflow | 3.4; Airflow 2 EOL | 1.13.x; Dagster+ hosted option |
 | **Where it runs** | Azure managed service plus your SHIRs | Fabric capacity plus gateways | Databricks workspace | Run yourself or a managed service | Run yourself, Dagster+ Hybrid or Serverless |
 | **How you write it** | Visual designer, JSON in Git | Visual designer, items in Git | Screen, YAML bundles, API | Python (and, from 3.4, Dags imported from TypeScript, Go, Java or YAML) | Python assets, YAML components |
 | **How to think of it** | Pipelines of activities | Pipelines, Copy jobs, dataflows | Jobs of tasks over Databricks assets | Dags of tasks, plus Assets | Data assets described in code, and their lineage |

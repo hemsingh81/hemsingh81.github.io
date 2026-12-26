@@ -365,7 +365,7 @@ Rekha's question came first, because every other control depends on the answer. 
 | Who runs Foundry, the servers and billing? | Microsoft | Microsoft |
 | Who sells and runs the model? | Anthropic, as an **independent data processor** under Anthropic's Commercial Terms and DPA | The same |
 | How is it billed? | Claude Consumption Units (CCU) through an Azure Marketplace subscription. Counts towards MACC (your Azure spending promise). | The same |
-| Which models? | Opus 5.5, Sonnet 5.5, Haiku 5.5 and older Claude models. Check what is available in each region; some models need special access. | Includes Fable 5.x, which is in preview (early release) and runs only on Anthropic's servers. |
+| Which models? | Opus 5.5, Sonnet 5.5, Haiku 5.5 and older Claude models. Check what is available in each region; some models need special access. | Also the newest models: Fable 5.x and Opus 5.6 run only on Anthropic's servers. Check the list before you choose. |
 | ApexBank's decision | Approved for all repos | Not approved for regulated code |
 
 > **Watch out!** "It's in Foundry, so our Microsoft agreement covers it" is the most common mistake in this review. Microsoft's documents treat Claude models as Non-Microsoft Products. Anthropic is the operator and an independent processor in **both** hosting choices. Your legal and model risk teams must read Anthropic's terms as well as Microsoft's. Rekha's team took three weeks to do this, so start early.
@@ -1886,7 +1886,7 @@ Next: ApexBank's platform works, and the number of PRs is about to become three 
 - Claude Code Docs: Hooks reference. https://code.claude.com/docs/en/hooks
 - Claude Code Docs: Claude Code on Microsoft Foundry, LLM gateways and data usage. https://code.claude.com/docs
 - Claude Agent SDK and Claude platform documentation. https://platform.claude.com/docs
-- Model Context Protocol: Specification 2025-11-25, Authorization. https://modelcontextprotocol.io/specification/2025-11-25
+- Model Context Protocol: Specification 2026-07-28, Authorization. https://modelcontextprotocol.io/specification/2026-07-28
 - Microsoft Learn: Claude models in Microsoft Foundry. https://learn.microsoft.com/en-us/azure/ai-foundry/
 - Microsoft Learn: AI gateway capabilities in Azure API Management. https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities
 - Microsoft Learn: The `llm-token-limit` policy. https://learn.microsoft.com/en-us/azure/api-management/llm-token-limit-policy

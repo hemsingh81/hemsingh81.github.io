@@ -372,7 +372,7 @@ mindmap
       All retire 2028-02-09
     Cohere sold by Azure
       embed-v-4-0 GA, text and image
-      Embed v5 Fast and Pro in preview
+      Embed v5 Fast and Pro GA
       Embed v3 deprecated
     Self-hosted
       Open models on managed compute
@@ -386,7 +386,7 @@ mindmap
 | `text-embedding-3-small` | GA; retires 2028-02-09 | 1,536; make shorter with `dimensions` | Same | Cheaper; good for large amounts of less important text |
 | `text-embedding-ada-002` | GA; retires 2028-02-09 | 1,536, fixed | Same | Old; no `dimensions` parameter |
 | Cohere `embed-v-4-0` | GA, sold by Azure; retires 2027-06-01 (replaced by v5) | 256, 512, 1,024 or 1,536 | **512 tokens**; images up to 2 megapixels | Ten languages; text and images |
-| Cohere Embed v5 Fast / Pro | **Preview** | 256 to 2,048 | Check the current docs | Text, image and fused text-plus-image input |
+| Cohere Embed v5 Fast / Pro | GA, sold by Azure; listed to retire 2027-08-10 | 256 to 2,048 | Check the current docs | Text, image and fused text-plus-image input |
 | Cohere Embed v3 English / multilingual | Deprecated 2026-11-15; retires 2027-02-15 | 1,024 | — | Move away from it |
 
 Vikram reads the dates twice. "2028 is far away. Why do we talk about it now?"
@@ -398,7 +398,7 @@ What to learn from the table:
 - **You cannot upgrade from one embedding model to another.** Every model change, including the forced one before 2028-02-09, means embedding all your text again. Build the migration tools once and practise with them.
 - **Cohere's 512-token text limit is why DocuMind limited child chunks to 400 tokens** in Chapter 5. Longer chunks would be cut off without any warning.
 - **It is not confirmed whether you can get Cohere's int8 and binary output types through Foundry.** Microsoft Learn lists dimensions only, at the time of writing. Check before you design around them.
-- **Do not use preview models in production.** Embed v5's preview has its own retirement date. If you build an index on a preview model, you may be forced to migrate on someone else's timetable.
+- **Look at the retirement date before you build an index, and don't use preview models in production.** Even Embed v5, which is GA, has a listed retirement date of 2027-08-10. Otherwise you may be forced to migrate on someone else's timetable.
 
 After the German incident, DocuMind tested the model properly (in its own index, with the query side switched too). `embed-v-4-0` scored within a point of `text-embedding-3-large@1024` on the German and Polish golden questions (example figures). That was not enough to choose a model that retires eight months earlier.
 

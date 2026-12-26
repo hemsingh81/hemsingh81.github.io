@@ -560,7 +560,7 @@ Questions for your own team:
 
 - Health and Safety Executive, UK, [Permit to work systems, human factors](https://www.hse.gov.uk/humanfactors/topics/ptw.htm), read in December 2026: links between permits, handover, change from paper to electronic
 - Health and Safety Executive, UK, [HSG250, guidance on permit-to-work systems](https://www.hse.gov.uk/pubns/books/hsg250.htm), 2005: roles, types and parts of a permit system, and no permits to oneself
-- Health and Safety Executive, UK, [HSG253, the safe isolation of plant and equipment](https://books.hse.gov.uk/gempdf/hsg253.pdf), 2006: levels of isolation, and valves with a remote drive
+- Health and Safety Executive, UK, [HSG253, the safe isolation of plant and equipment](https://www.hse.gov.uk/pubns/books/hsg253.htm), 2006: levels of isolation, and valves with a remote drive
 - SPE Journal of Petroleum Technology, [Process safety thirty years after Piper Alpha](https://jpt.spe.org/process-safety-thirty-years-after-piper-alpha-disaster), 2018: 167 people died, permits, handover, 106 recommendations
 - Engineers Ireland, [Piper Alpha: what have we learned?](https://www.engineersireland.ie/Engineers-Journal/Chemical/piper-alpha-what-have-we-learned), read in December 2026: suspended permits in another office, sorted by trade, and fire pumps on manual
 - OSHA, [1910.146, confined spaces](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146): the order of the gas test

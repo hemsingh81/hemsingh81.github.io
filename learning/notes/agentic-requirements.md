@@ -665,7 +665,7 @@ The link check only looks forward: every scenario has a test, every PR has a sto
 
 ### The Azure DevOps MCP server: reading and writing work items under approval
 
-**MCP (Model Context Protocol)** is an open standard. It lets an agent like Claude Code use outside tools in one common way. An **MCP server** is a connector: it offers a set of tools (for example "get work item" or "create work item") that the agent can call. The latest version of the standard is **2025-11-25**.
+**MCP (Model Context Protocol)** is an open standard. It lets an agent like Claude Code use outside tools in one common way. An **MCP server** is a connector: it offers a set of tools (for example "get work item" or "create work item") that the agent can call. The latest version of the standard is **2026-07-28**.
 
 **In plain English:** the MCP server is a set of hands that the agent can borrow for Azure Boards. You decide which hands it gets. It may read freely. It may write only when someone says yes. Some things it may never do.
 
@@ -1842,7 +1842,7 @@ No. It proves that every scenario has a test and every PR has a story. To know i
 - Claude Code docs: Connect Claude Code to tools via MCP — https://code.claude.com/docs/en/mcp
 - Claude Code docs: Subagents — https://code.claude.com/docs/en/sub-agents
 - Claude Agent SDK: overview, Python reference and permissions — https://platform.claude.com/docs/en/agent-sdk/overview
-- Model Context Protocol specification, version 2025-11-25 — https://modelcontextprotocol.io/specification/2025-11-25
+- Model Context Protocol specification, version 2026-07-28 — https://modelcontextprotocol.io/specification/2026-07-28
 - Azure DevOps MCP Server (Microsoft Learn; check GA status) — https://learn.microsoft.com/azure/devops/
 - Azure DevOps MCP Server source and README — https://github.com/microsoft/azure-devops-mcp
 - Microsoft Learn: Branch policies, including "Check for linked work items" — https://learn.microsoft.com/azure/devops/repos/git/branch-policies

@@ -273,7 +273,7 @@ A **London** POP, and that is correct. Their traffic enters the internet in Lond
 
 </details>
 
-> **Watch out!** **Front Door (classic)** retires on **2027-03-31**. Since 2025-08-15 it accepts no new profiles or domains. **Azure CDN Standard from Microsoft (classic)** retires on **2027-09-30**. You may find a classic profile in an inventory. Moving it to Front Door Standard or Premium is a planned project, not just a new name. Put it in your backlog with a date.
+> **Watch out!** **Front Door (classic)** retires on **2027-03-31**. You can't create new ones since 2025-04-01, and it takes no new domains since 2025-08-15. **Azure CDN Standard from Microsoft (classic)** retires on **2027-09-30**. You may find a classic profile in an inventory. Moving it to Front Door Standard or Premium is a planned project, not just a new name. Put it in your backlog with a date.
 
 ### Front Door Standard vs Premium
 

@@ -1853,7 +1853,7 @@ The startup: one project `CLAUDE.md` with path-scoped rules, a few skills, lint 
 - Claude Code docs: Common workflows (plan mode) — https://code.claude.com/docs/en/common-workflows
 - Claude Code docs: Monitoring usage with OpenTelemetry — https://code.claude.com/docs/en/monitoring-usage
 - Anthropic engineering: Effective context engineering for AI agents — https://www.anthropic.com/engineering
-- Model Context Protocol specification 2025-11-25, including authorization — https://modelcontextprotocol.io/specification/2025-11-25
+- Model Context Protocol specification 2026-07-28, including authorization — https://modelcontextprotocol.io/specification/2026-07-28
 - MCP Python SDK — https://github.com/modelcontextprotocol/python-sdk
 - Microsoft Learn: Agentic retrieval and Foundry IQ — https://learn.microsoft.com/azure/search/agentic-retrieval-overview
 - Microsoft Learn: Security filters for trimming results in Azure AI Search — https://learn.microsoft.com/azure/search/search-security-trimming-for-azure-search

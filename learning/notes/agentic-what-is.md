@@ -259,7 +259,7 @@ It is the same task. The last row is what changes. That is why period 3 needs ru
 Some words to know before we continue:
 - A **token** is a small piece of text, about three quarters of an English word. Models read and write tokens, and you pay for each token in and out.
 - The **context window** is everything the model can see in one call. The Claude 5 models (Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5) accept up to **1M tokens** of context. They write up to 128K tokens of output.
-- **MCP**, the **Model Context Protocol**, is an open standard that connects agents to tools and data, like a "USB port" for AI. It is built on JSON-RPC 2.0. The latest spec is dated **2025-11-25**. Anthropic gave it to the **Agentic AI Foundation** under the Linux Foundation (announced 9 December 2025).
+- **MCP**, the **Model Context Protocol**, is an open standard that connects agents to tools and data, like a "USB port" for AI. It is built on JSON-RPC 2.0. The latest spec is dated **2026-07-28**. Anthropic gave it to the **Agentic AI Foundation** under the Linux Foundation (announced 9 December 2025).
 
 > **Watch out!** Don't trust a productivity number that has no definition. "55% faster" at what? Typing? Merging? Releasing with no bugs? Chapter 10 shows how to measure it honestly with the DORA metrics and the SPACE framework ([Chapter 10](#agentic-change-roi)).
 
@@ -1661,7 +1661,7 @@ The managed deny rule. The harness forces it and nobody can override it on their
 - Claude Code on third-party platforms, including Microsoft Foundry: https://code.claude.com/docs
 - Claude models overview and pricing: https://platform.claude.com/docs/en/about-claude/models/overview and https://platform.claude.com/docs/en/about-claude/pricing
 - Claude Agent SDK: https://platform.claude.com/docs/en/agent-sdk/overview
-- Model Context Protocol specification (2025-11-25): https://modelcontextprotocol.io/specification/2025-11-25
+- Model Context Protocol specification (2026-07-28): https://modelcontextprotocol.io/specification/2026-07-28
 - Claude in Microsoft Foundry: https://learn.microsoft.com/azure/ai-foundry/
 - Azure Policy: https://learn.microsoft.com/azure/governance/policy/
 - Cost Management and budgets: https://learn.microsoft.com/azure/cost-management-billing/

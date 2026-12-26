@@ -239,9 +239,9 @@ Check the publication for the full list and suggested actions. FinPulse uses it 
 | Human-AI configuration | Approval steps for agent actions, handoff design | Override and approval rates sampled monthly |
 | Value chain and component integration | Pinned model versions, provider documentation on file, retirement tracking | Zero deployments on deprecated models |
 
-The RMF is voluntary. But US partner banks use its words, and so do many US regulators when they talk about model risk. US banks' model risk teams usually start from the Federal Reserve's long-standing model risk guidance (SR 11-7).
+The RMF is voluntary. But US partner banks use its words, and so do many US regulators when they talk about model risk. US banks' model risk teams usually start from the model risk guidance of the Federal Reserve, the OCC and the FDIC.
 
-Check whether it has been updated or added to before you quote it to a partner.
+This guidance changed in April 2026: SR 26-2 replaced the older SR 11-7. It says that generative AI and agentic AI are not in its scope. So don't tell a partner bank that "SR 11-7 covers our assistant". Ask which rule of its own the bank uses for generative AI.
 
 #### One risk, all four verbs
 
@@ -1640,5 +1640,5 @@ Redesign the review: show the proof and the agent's least certain point, limit q
 - OpenTelemetry: [GenAI semantic conventions repository](https://github.com/open-telemetry/semantic-conventions-genai)
 - Margaret Mitchell et al.: "Model Cards for Model Reporting", arXiv [1810.03993](https://arxiv.org/abs/1810.03993)
 - Timnit Gebru et al.: "Datasheets for Datasets", arXiv [1803.09010](https://arxiv.org/abs/1803.09010)
-- Board of Governors of the Federal Reserve System: [SR 11-7, Guidance on Model Risk Management](https://www.federalreserve.gov/supervisionreg/srletters/sr1107.htm)
+- Board of Governors of the Federal Reserve System: [SR 26-2, Revised Guidance on Model Risk Management](https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm) (April 2026, it replaced SR 11-7)
 - PCI Security Standards Council: [PCI DSS document library](https://www.pcisecuritystandards.org/document_library/)

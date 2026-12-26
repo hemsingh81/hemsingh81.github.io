@@ -4437,7 +4437,7 @@ Running both is the normal long-term state, not a failure. Move only what the co
 - [Kubernetes v1.36: PSI metrics GA](https://kubernetes.io/blog/2026/05/12/kubernetes-v1-36-psi-metrics-ga/)
 - [Understand PSI metrics](https://kubernetes.io/docs/reference/instrumentation/understand-psi-metrics/)
 - [Kubernetes releases](https://kubernetes.io/releases/)
-- [Azure Linux support cycle](https://learn.microsoft.com/en-us/azure/azure-linux/support-cycle)
+- [Azure Linux support cycle](https://learn.microsoft.com/en-us/azure/azure-linux/aks-support-cycle)
 - [AKS Automatic introduction](https://learn.microsoft.com/azure/aks/intro-aks-automatic)
 - [AKS deployment safeguards](https://learn.microsoft.com/azure/aks/deployment-safeguards)
 - [AKS Automatic managed system node pools](https://learn.microsoft.com/azure/aks/automatic/aks-automatic-managed-system-node-pools-about)

@@ -4086,7 +4086,7 @@ For a small sale with one main market, one home region is the honest answer.
 - [Azure Cosmos DB service quotas and limits](https://learn.microsoft.com/en-us/azure/cosmos-db/concepts-limits)
 - [Azure Cosmos DB hierarchical partition keys](https://learn.microsoft.com/en-us/azure/cosmos-db/hierarchical-partition-keys)
 - [Azure Cosmos DB: alert on logical partition key storage size](https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-alert-on-logical-partition-key-storage-size)
-- [Azure Cosmos DB: troubleshoot forbidden exceptions (403 substatus 1014)](https://learn.microsoft.com/azure/cosmos-db/nosql/troubleshoot-forbidden)
+- [Azure Cosmos DB: troubleshoot forbidden exceptions (403 substatus 1014)](https://learn.microsoft.com/azure/cosmos-db/troubleshoot-forbidden)
 - [Azure Key Vault soft-delete and purge protection](https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview)
 - [Azure Key Vault service limits](https://learn.microsoft.com/en-us/azure/key-vault/general/service-limits)
 - [Managed HSM soft-delete and purge protection](https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/recovery)

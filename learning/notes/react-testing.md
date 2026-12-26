@@ -640,7 +640,7 @@ Fake the **network** (MSW for `/api/drops`) and **time**. For `Date.now()`, use 
 
 - **Jest vs Vitest.** Jest still works, but needs its own transform (code conversion) setup. Vitest shares Vite's setup. This removes many "works in the app, fails in tests" problems.
 - **Cypress vs Playwright.** Both are good. PulseStream needs Playwright's support for several browsers (including WebKit), parallel workers, browser contexts and trace viewer.
-- **Other frameworks.** The Angular track uses `TestBed` and Angular Testing Library. Angular deprecated Karma, and newer CLI versions use Vitest by default (check the Angular docs). The trophy applies everywhere.
+- **Other frameworks.** The Angular track uses `TestBed` and Angular Testing Library. New Angular projects use Vitest by default. Karma still works in Angular, but the Karma project itself is deprecated. The trophy applies everywhere.
 
 ### Common mistakes
 

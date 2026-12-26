@@ -992,7 +992,7 @@ Add `permissions.disableAutoMode` if policy requires it. Then check with telemet
 - **resources**: data that the app reads and adds as context;
 - **prompts**: templates that the user picks.
 
-Local servers usually use **stdio** (the app starts them as a small program on your machine). Remote servers use **Streamable HTTP**, which replaced the older HTTP+SSE transport. The current spec version is 2025-11-25.
+Local servers usually use **stdio** (the app starts them as a small program on your machine). Remote servers use **Streamable HTTP**, which replaced the older HTTP+SSE transport. The current spec version is 2026-07-28. It made the protocol stateless: no handshake and no session.
 
 **Full answer:**
 
@@ -1011,6 +1011,8 @@ Local servers usually use **stdio** (the app starts them as a small program on y
 - **sampling**: the server asks the host's model to write an answer;
 - **roots**: the host tells the server which folders it may work in;
 - **elicitation**: the server asks the user for input through the host.
+
+Since the 2026-07-28 version of the standard, **sampling and roots are deprecated**: they still work, but new servers should not use them. Elicitation stays.
 
 **Transports** (how messages travel):
 
@@ -1538,11 +1540,11 @@ These are the models and list prices (**list price, Dec 2026 — check current p
 | Model | ID | Input per 1M tokens | Output per 1M tokens | Typical use |
 |---|---|---|---|---|
 | Fable 5.2 | `claude-fable-5-2` | $8 | $40 | The hardest planning and review |
-| Opus 5.5 | `claude-opus-5-5` | $4 | $20 | Planning, difficult debugging, review |
-| Sonnet 5.5 | `claude-sonnet-5-5` | $2 | $10 | Most coding |
+| Opus 5.6 | `claude-opus-5-6` | $4 | $20 | Planning, difficult debugging, review |
+| Sonnet 5.6 | `claude-sonnet-5-6` | $2 | $10 | Most coding |
 | Haiku 5.5 | `claude-haiku-5-5` | from $0.10 | from $0.50 | Sorting new issues, classifying, summaries |
 
-All four have a 1M-token context window and up to 128K output tokens.
+All four have a 1M-token context window and up to 128K output tokens. Opus 5.5 and Sonnet 5.5 cost the same as the 5.6 versions, so the examples below are right for both. In Foundry, Opus 5.6 runs only on Anthropic's servers. If the data must stay in Azure, check which model is offered as "Hosted on Azure".
 
 **A worked example.** A bug-fix session has 30 turns.
 
@@ -1752,7 +1754,7 @@ These are quick questions with one-line answers. Use them to warm up before an i
 
 - Claude Code documentation, https://code.claude.com/docs: overview, memory and `CLAUDE.md`, settings and permissions, permission modes, hooks, skills, subagents, MCP, sandboxing, headless mode, costs, OpenTelemetry monitoring, Microsoft Foundry setup.
 - Claude Developer Platform documentation, https://platform.claude.com/docs: models overview, pricing, context windows, tool use, prompt caching, Claude Agent SDK.
-- Model Context Protocol specification, version 2025-11-25, https://modelcontextprotocol.io: architecture, transports, authorization, security best practices.
+- Model Context Protocol specification, version 2026-07-28, https://modelcontextprotocol.io: architecture, transports, authorization, security best practices.
 - IETF: RFC 9728 (OAuth 2.0 Protected Resource Metadata), RFC 8707 (Resource Indicators for OAuth 2.0), RFC 7636 (PKCE) and the OAuth 2.1 draft, https://datatracker.ietf.org.
 - Microsoft Learn, https://learn.microsoft.com. Topics: Claude models in Microsoft Foundry, and Azure API Management AI gateway and MCP server support. Also Azure DevOps MCP Server, Microsoft Entra ID on-behalf-of flow and Azure Container Apps dynamic sessions.
 - OWASP Top 10 for LLM Applications, https://genai.owasp.org: LLM01 Prompt Injection, LLM03 Supply Chain, LLM06 Excessive Agency.

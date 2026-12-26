@@ -590,7 +590,7 @@ You'll see these boxes in the pages:
 
 The CloudCart incidents are illustrative. They're the kinds of failure that happen on real clusters, told through one company. The Linux features, Kubernetes APIs and Azure services are real. Products change fast. At the time of writing:
 
-- Kubernetes 1.37 is the latest release;
+- Kubernetes 1.38 is the latest release (16 December 2026), and 1.37 is the latest on AKS;
 - AKS supports 1.35 to 1.37 (1.34 on LTS, long-term support, only);
 - kubenet retires on 2028-03-31;
 - managed NGINX in the AKS app routing add-on stopped getting patches on 2026-11-30.
@@ -931,7 +931,7 @@ It explains how the topic connects to a pod, a node or the API server. It gives 
 - Microsoft Learn: Azure CNI Overlay, Azure CNI powered by Cilium and legacy CNI retirement (learn.microsoft.com/azure/aks/azure-cni-powered-by-cilium, learn.microsoft.com/azure/aks/concepts-network-legacy-cni).
 - Microsoft Learn: app routing with Gateway API (learn.microsoft.com/azure/aks/app-routing-gateway-api) and Application Gateway for Containers (learn.microsoft.com/azure/application-gateway/for-containers).
 - AKS engineering blog: Ingress-NGINX update, November 2025 (blog.aks.azure.com/2025/11/13/ingress-nginx-update).
-- Microsoft Learn: Workload Identity, the Secrets Store CSI driver and Azure Linux support (learn.microsoft.com/azure/aks/workload-identity-overview, learn.microsoft.com/azure/aks/csi-secrets-store-driver, learn.microsoft.com/azure/azure-linux/support-cycle).
+- Microsoft Learn: Workload Identity, the Secrets Store CSI driver and Azure Linux support (learn.microsoft.com/azure/aks/workload-identity-overview, learn.microsoft.com/azure/aks/csi-secrets-store-driver, learn.microsoft.com/azure/azure-linux/aks-support-cycle).
 - Microsoft Learn: GitOps with Flux v2 and Azure Kubernetes Fleet Manager (learn.microsoft.com/azure/azure-arc/kubernetes/tutorial-use-gitops-flux2, learn.microsoft.com/azure/kubernetes-fleet).
 - Microsoft Learn: Azure Container Apps documentation (learn.microsoft.com/azure/container-apps).
 - KEDA documentation (keda.sh), Flux documentation (fluxcd.io), Argo CD and Argo Rollouts documentation (argoproj.github.io), Cilium documentation (docs.cilium.io).

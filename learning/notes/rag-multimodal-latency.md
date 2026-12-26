@@ -233,7 +233,7 @@ A multimodal embedding model puts images and text into **one vector space**. So 
 As of December 2026, the options in Foundry (Microsoft's AI platform) include:
 
 - **Cohere `embed-v-4-0`** (GA, sold by Azure): text input up to 512 tokens, images up to 2 megapixels. Output is 256, 512, 1,024 or 1,536 dimensions (numbers per vector). It retires on 2027-06-01. Embed v5 replaces it.
-- **Cohere Embed v5** (`-Fast` and `-Pro`, preview): accepts text, images, and text plus image joined together.
+- **Cohere Embed v5** (`-Fast` and `-Pro`, GA): accepts text, images, and text plus image joined together.
 - AI Search's **Azure Vision multimodal embedding skill** (preview), for built-in vectorisation (making vectors).
 
 **Why it helps:** nothing is lost in a summary at ingestion. Visual similarity works ("find diagrams that look like this one"). It's also cheaper at ingestion than calling a chat model for every figure.

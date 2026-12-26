@@ -37,7 +37,7 @@ Four things on this page solve most incidents and arguments:
 
 Versions and products change fast. At the time of writing:
 
-- Kubernetes 1.37 is the latest release;
+- Kubernetes 1.38 is the latest release (16 December 2026), and 1.37 is the latest on AKS;
 - AKS supports 1.35 to 1.37 (1.34 on LTS, long-term support, only);
 - the managed NGINX in the AKS app routing add-on stopped getting patches on 2026-11-30;
 - kubenet retires on 2028-03-31.
@@ -74,7 +74,7 @@ Look for the two bold dates in the second column. One is a deadline, and the oth
 
 | Item | Value at the time of writing | Notes | Chapter |
 |---|---|---|---|
-| Latest Kubernetes | **1.37** (released 2026-08-26) | 1.38 is being planned | [Ch 2](#k8s-control-plane) |
+| Latest Kubernetes | **1.38** (released 2026-12-16) | On AKS 1.37 is the latest; 1.38 is planned for February 2027 | [Ch 2](#k8s-control-plane) |
 | AKS supported versions | **1.35 to 1.37** | Portal and CLI pick N-1 (one behind the latest) by default. 1.34 left standard support in November 2026 (LTS on Premium only) | [Ch 2](#k8s-control-plane) |
 | AKS tiers | **Free**, **Standard**, **Premium** | Free has no SLA (promised uptime) and suits about 10 nodes or fewer. Standard adds the uptime SLA. Premium adds long-term support | [Ch 2](#k8s-control-plane) |
 | Long-term support (LTS) | Any supported version, you choose to join | Needs the Premium tier. One year of community support plus one year of LTS | [Ch 2](#k8s-control-plane) |

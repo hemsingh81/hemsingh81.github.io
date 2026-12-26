@@ -987,7 +987,7 @@ claude mcp login <name>              # OAuth; headless runs can't complete OAuth
 }
 ```
 
-- **Spec:** 2025-11-25; JSON-RPC 2.0. Servers offer tools, resources and prompts. Clients offer sampling, roots and elicitation.
+- **Spec:** 2026-07-28; JSON-RPC 2.0. No handshake and no session. Servers offer tools, resources and prompts. Clients offer elicitation (asking the user something). Sampling, roots and logging are deprecated.
 - **Transports** (ways to connect): stdio and Streamable HTTP. HTTP+SSE is deprecated.
 - **Sign-in for HTTP:** OAuth 2.1 with Protected Resource Metadata (RFC 9728), PKCE S256 and the RFC 8707 `resource` parameter. Tokens go only in the Authorization header. Servers check the audience (who the token is for) and never pass tokens on.
 - **In Claude Code:** tool search (loading tools only when needed) is on by default.
@@ -1001,15 +1001,15 @@ This map shows the parts of the protocol:
 
 ```mermaid
 mindmap
-  root((MCP spec 2025-11-25))
+  root((MCP spec 2026-07-28))
     Servers offer
       Tools
       Resources
       Prompts
     Clients offer
-      Sampling
-      Roots
       Elicitation
+      Sampling deprecated
+      Roots deprecated
     Transports
       stdio
       Streamable HTTP
@@ -1250,7 +1250,7 @@ To practise interview questions on these trade-offs, see [Tier 1](#agentic-inter
 - Claude Code docs: [overview](https://code.claude.com/docs/en/overview), [settings and managed settings](https://code.claude.com/docs/en/settings), [memory](https://code.claude.com/docs/en/memory), [MCP](https://code.claude.com/docs/en/mcp), [hooks](https://code.claude.com/docs/en/hooks), [subagents](https://code.claude.com/docs/en/sub-agents), [skills](https://code.claude.com/docs/en/skills), [sandboxing](https://code.claude.com/docs/en/sandboxing), [headless mode](https://code.claude.com/docs/en/headless), [GitHub Actions](https://code.claude.com/docs/en/github-actions), [monitoring](https://code.claude.com/docs/en/monitoring-usage), and third-party providers including Microsoft Foundry ([docs home](https://code.claude.com/docs))
 - Claude Agent SDK: [overview](https://code.claude.com/docs/en/agent-sdk/overview)
 - Claude Developer Platform: [models](https://platform.claude.com/docs/en/about-claude/models/overview), [pricing](https://platform.claude.com/docs/en/about-claude/pricing), [Claude in Microsoft Foundry](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry)
-- Model Context Protocol: [specification 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25)
+- Model Context Protocol: [specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)
 - Microsoft Learn: [Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/), [AI gateway capabilities in API Management](https://learn.microsoft.com/azure/api-management/genai-gateway-capabilities), [llm-token-limit policy](https://learn.microsoft.com/azure/api-management/llm-token-limit-policy), [Container Apps dynamic sessions](https://learn.microsoft.com/azure/container-apps/sessions), [Azure Cost Management](https://learn.microsoft.com/azure/cost-management-billing/)
 - [Azure DevOps MCP Server on GitHub](https://github.com/microsoft/azure-devops-mcp); [anthropics/claude-code-action](https://github.com/anthropics/claude-code-action); [GitHub Copilot docs](https://docs.github.com/copilot)
 - [DORA research](https://dora.dev); "The SPACE of Developer Productivity", [ACM Queue, 2021](https://queue.acm.org/detail.cfm?id=3454124)

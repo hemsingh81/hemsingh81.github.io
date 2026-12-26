@@ -4986,7 +4986,7 @@ So a fix made just before traffic fell proves nothing by itself. Replay the orig
 - [Azure Managed Redis: scale an instance](https://learn.microsoft.com/en-us/azure/redis/how-to-scale)
 - [Redis CLI: bigkeys, memkeys and keystats](https://redis.io/docs/latest/develop/tools/cli/)
 - [Prometheus: configuration (scrape limits)](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)
-- [Prometheus: recording rules and missed iterations](https://prometheus.io/docs/prometheus/3.5/configuration/recording_rules/)
+- [Prometheus: recording rules and missed iterations](https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/)
 - [ECB: Instant Payments Regulation](https://www.ecb.europa.eu/paym/retail/instant_payments/html/instant_payments_regulation.en.html)
 - [Bird and Bird: Instant Payments Regulation sanctions screening](https://www.twobirds.com/en/insights/2024/global/instant-payments-regulation)
 - [Build resilient HTTP apps: standard resilience handler defaults (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience)

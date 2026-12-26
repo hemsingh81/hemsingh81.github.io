@@ -28,7 +28,7 @@ Five ideas carry this chapter:
 
 1. **The loop is yours.** You choose `tool_choice` and whether calls run in parallel (at the same time). You check every argument, and you return a result for **every** call ID, including failures.
 2. **Every loop needs guards** (limits). Set a maximum number of iterations (rounds), and a token and money budget. Detect repeated identical calls. Make tools **idempotent** (safe to repeat), so a retry cannot do something twice.
-3. **Use the Responses API for tools.** As of December 2026, `gpt-6-astra`, `gpt-6.1-sol` and `gpt-6.2-*` reject function tools on Chat Completions completely. GPT-5.6 models accept them there only with `reasoning_effort: none`. Microsoft recommends Responses for tool calling.
+3. **Use the Responses API for tools.** As of December 2026, `gpt-6-astra`, `gpt-6.1-sol` and `gpt-6.2-*` reject function tools on Chat Completions completely. GPT-5.6 models accept them there only when `reasoning_effort` is `none` or not sent. Microsoft recommends Responses for tool calling.
 4. **MCP gives a standard connection.** One tool server serves many agents. The current spec, **2026-07-28**, is **stateless** (the server keeps no session). There is no `initialize` handshake, and `server/discover` is required. Remote servers use **OAuth 2.1** with **RFC 9728** metadata and reject tokens that were not made for them.
 5. **Text-to-SQL needs layers that the model cannot talk its way past.** Use a read-only identity (login), views only and a list of allowed tables. Use a real SQL **parser** (never a regex text pattern). Set row limits and time limits. Require human approval for writes.
 

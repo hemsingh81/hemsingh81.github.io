@@ -604,7 +604,7 @@ Checked December 2026. Past dates are included because old exam questions and ol
 |---|---|---|
 | January 2025 | Azure CDN from Edgio retired | Front Door Standard or Premium |
 | 2025-03-31 | New Basic SKU public IPs blocked | Standard SKU public IPs |
-| 2025-08-15 | Front Door (classic) and CDN Standard from Microsoft (classic) stop taking new profiles and domains | Front Door Standard or Premium |
+| 2025-04-01 | No new Front Door (classic) resources. From 2025-08-15 also no new domains, and the same for CDN Standard from Microsoft (classic) | Front Door Standard or Premium |
 | 2025-09-30 | **Basic Load Balancer** and **Basic SKU public IP** retired | Standard Load Balancer, Standard public IP |
 | 2026-02-16 | ALZ-Bicep (Classic) removed from the ALZ accelerator | Bicep AVM for Platform Landing Zone |
 | 2026-03-31 | **Default outbound access** (automatic internet access) ends for new VNets. New VNets use private subnets by default. Existing VMs and VNets keep working | NAT Gateway, Load Balancer outbound rules, a public IP on the VM, or a firewall or NVA |
@@ -633,7 +633,7 @@ gantt
   Basic Load Balancer and Basic public IP retired :milestone, m1, 2025-09-30, 0d
   Default outbound access ends for new VNets :milestone, m2, 2026-03-31, 0d
   Application Gateway v1 retired :milestone, m3, 2026-04-28, 0d
-  Front Door classic closed to new profiles until retirement :fdc, 2025-08-15, 2027-03-31
+  Front Door classic closed to new profiles until retirement :fdc, 2025-04-01, 2027-03-31
   CDN Standard from Microsoft classic until retirement :cdn, 2025-08-15, 2027-09-30
   section Governance and IaC
   ALZ-Bicep Classic removed then archived :alz, 2026-02-16, 2027-02-16

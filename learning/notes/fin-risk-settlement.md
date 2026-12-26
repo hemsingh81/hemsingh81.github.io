@@ -1914,7 +1914,7 @@ The engine and ledger. Redis copies data with a delay and can lose confirmed wri
 - NYSE: [market-wide circuit breakers FAQ](https://www.nyse.com/publicdocs/nyse/NYSE_MWCB_FAQ.pdf)
 - CFTC and SEC staff: [report on the market events of 6 May 2010](https://www.sec.gov/news/studies/2010/marketevents-report.pdf)
 - SEC staff: [equity and options market structure conditions in early 2021](https://www.sec.gov/files/staff-report-equity-options-market-struction-conditions-early-2021.pdf)
-- DTCC: [equity trade volume insights](https://www.dtcc.com/equity-trade-volume-insights) and [comments on T+1 progress](https://www.dtcc.com/press-releases/2024/dtcc-comments-on-industrys-t1-progress)
+- DTCC: [comments on T+1 progress](https://www.dtcc.com/press-releases/2024/dtcc-comments-on-industrys-t1-progress)
 - EU: [Regulation (EU) 2025/2075](https://eur-lex.europa.eu/eli/reg/2025/2075/oj/eng) and [Delegated Regulation (EU) 2026/1536](https://eur-lex.europa.eu/eli/reg_del/2026/1536/oj/eng)
 - UK: [HM Treasury, accelerated settlement T+1](https://www.gov.uk/government/publications/accelerated-settlement-t1) and [FCA, about T+1](https://www.fca.org.uk/markets/about-t1-settlement)
 - SEBI: [optional T+0 enhancement, December 2024](https://www.sebi.gov.in/legal/circulars/dec-2024/enhancement-in-the-scope-of-optional-t-0-rolling-settlement-cycle-in-addition-to-the-existing-t-1-settlement-cycle-in-equity-cash-markets_89443.html) and [NSE, T+0 settlement](https://www.nseindia.com/products-services/t0-settlement-cycle)

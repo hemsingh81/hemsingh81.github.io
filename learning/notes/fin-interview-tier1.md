@@ -1548,7 +1548,7 @@ Cover the right column with your hand. Say your answer first, then look.
 - Regulation (EU) 2025/2075 (T+1 under CSDR): https://eur-lex.europa.eu/eli/reg/2025/2075/oj/eng
 - HM Treasury, accelerated settlement (T+1): https://www.gov.uk/government/publications/accelerated-settlement-t1
 - SEBI circular on optional T+0 settlement (December 2024): https://www.sebi.gov.in/legal/circulars/dec-2024/enhancement-in-the-scope-of-optional-t-0-rolling-settlement-cycle-in-addition-to-the-existing-t-1-settlement-cycle-in-equity-cash-markets_89443.html
-- DTCC, equity trade volume and T+1 insights: https://www.dtcc.com/equity-trade-volume-insights
+- DTCC, comments on T+1 progress (30 May 2024): https://www.dtcc.com/press-releases/2024/dtcc-comments-on-industrys-t1-progress
 - SEBI FAQ on mutual fund applicable NAV: https://www.sebi.gov.in/sebi_data/faqfiles/sep-2024/1727242783639.pdf
 - AMFI, applicable NAV rule from 1 February 2021: https://www.amfiindia.com/Themes/Theme1/downloads/NewRuleonApplicableNAVeffectivefromFebruary12021.pdf
 - GIPS standards for firms (2020) and handbook: https://www.gipsstandards.org/wp-content/uploads/2021/03/2020_gips_standards_firms.pdf
@@ -1561,7 +1561,7 @@ Cover the right column with your hand. Say your answer first, then look.
 - SEC Reg NMS tick size and access fee amendments, fact sheet: https://sec.gov/files/34-101070-fact-sheet.pdf
 - Visa and Mastercard dispute guides: https://usa.visa.com/dam/VCOM/global/support-legal/documents/merchants-dispute-management-guidelines.pdf and https://www.mastercard.us/content/dam/mccom/en-us/documents/rules/chargeback-guide.pdf
 - EMVCo specifications (3-D Secure): https://www.emvco.com/specifications
-- FedNow transaction limit increase: https://www.frbservices.org/news/communications/111225-fednow-transaction-limit-increase
+- FedNow transaction limit increase: https://www.frbservices.org/news/press-releases/090525-fednow-transaction-limit-increase
 - RBI, authentication mechanisms for digital payments (2025): https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12898
 - PSR, APP scams reimbursement maximum: https://www.psr.org.uk/ps24-7-app-scams-reimbursement-confirming-max-level/
 - CFPB, Synapse Financial Technologies enforcement action: https://www.consumerfinance.gov/enforcement/actions/synapse-financial-technologies-inc/

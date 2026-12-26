@@ -337,7 +337,7 @@ Everything else travels in the company's own vans to the right depot. But each c
 - **WAF** (web application firewall) policies. Managed rule sets and bot protection need the **Premium** tier; check the tier comparison for the current split.
 - **Health probes** and failover between origins in different regions.
 
-> **Watch out!** **Azure Front Door (classic) retires on 31 March 2027.** If you still run a classic profile, plan the move to Standard or Premium now. Some older Azure CDN offerings are being retired too; check Microsoft Learn for dates. For example, classic Front Door and Azure CDN Standard from Microsoft (classic) have accepted no new profiles since 15 August 2025. That CDN offering retires on 30 September 2027.
+> **Watch out!** **Azure Front Door (classic) retires on 31 March 2027.** If you still run a classic profile, plan the move to Standard or Premium now. Some older Azure CDN offerings are being retired too; check Microsoft Learn for dates. For example, you can't create a new classic Front Door since 1 April 2025, or a new Azure CDN Standard from Microsoft (classic) since 15 August 2025. That CDN offering retires on 30 September 2027.
 
 > **Why Front Door, and not Application Gateway?** QuickCart sells in several parts of the world. Front Door serves the hashed files from an edge near the shopper and can switch between regions. Application Gateway also routes by path and has a firewall, but it works in one region and has no worldwide cache. **I'd change when** only the Admin app is left, for staff inside a private network. [Duel in detail](#why-network/h-front-door-or-application-gateway)
 

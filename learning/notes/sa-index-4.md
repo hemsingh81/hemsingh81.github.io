@@ -29,7 +29,7 @@ All companies, workloads and numbers are made up as examples. Product details ar
 
 - Key Vault now uses RBAC by default, and its old management (control-plane) APIs are being retired.
 - Purview Unified Catalog and Data Map reach end of support on 2027-11-12.
-- Azure Blueprints is retired, and deployment stacks replace it.
+- Azure Blueprints retires on 31 January 2027, and deployment stacks replace it.
 - WAF rule sets move to DRS 2.2.
 - The Microsoft OpenTelemetry Distro replaces the classic Application Insights SDK.
 - Azure Data Factory work is moving to Fabric Data Factory.

@@ -998,7 +998,7 @@ mindmap
 | Ongoing test | Daily backtest with Kupiec and traffic light; monthly report to Prakash |
 | Trigger for review | Yellow zone for two months, any red, or a change in fund strategy |
 
-US bank regulators' guidance on model risk (often called SR 11-7) is a well-known reference for this kind of control, even for firms it does not directly bind. Check the current guidance.
+US bank regulators' guidance on model risk is a well-known reference for this kind of control, even for firms it does not directly bind. The current one is SR 26-2 (April 2026). It replaced the older SR 11-7, a name that you will still hear.
 
 ## Boundaries, compliance and anti-patterns
 
@@ -1050,7 +1050,7 @@ This is an outline, not legal or tax advice. Check the current rules in every co
 | Fund diversification | UCITS 5/10/40 for UCITS; the US Investment Company Act "diversified" definition for funds that choose it; fund prospectus limits | Rules as settings for each fund; total after money movements; handling of active vs passive breaches |
 | Restricted lists | Firm policy to manage inside information and conflicts of interest | Restricted list owned by compliance, with start dates, enforced before trading |
 | Suitability | Models must match the customer's risk level | Choosing and changing models is audited; no silent model swaps |
-| Model risk | Regulator guidance on model risk (for example SR 11-7 in US banking) as good practice | Model register, independent check, regular backtests |
+| Model risk | Regulator guidance on model risk (for example SR 26-2 in US banking) as good practice | Model register, independent check, regular backtests |
 | Record keeping | Broker-dealer and adviser record rules (for example SEC 17a-4(f)) | Orders, compliance decisions and allocations in WORM storage with a **locked** retention policy |
 
 > **Mini-challenge:** at 08:30 on a rebalance day, the compliance service is down. The run has 9,000 drifted accounts, and the market opens in an hour. Should you trade the accounts that hold only ETFs (which "can't breach anything"), or stop?
@@ -1733,7 +1733,7 @@ The one with 3. The expected number is 2.5, and three fits a 99% model. Zero exc
 - CFTC and SEC staff: [Findings regarding the market events of May 6, 2010](https://www.sec.gov/news/studies/2010/marketevents-report.pdf).
 - Basel Committee on Banking Supervision: the supervisory framework for backtesting internal market-risk models (the traffic-light approach). Also the later move from VaR to expected shortfall for market risk (check the current standards on bis.org).
 - Paul Kupiec, "Techniques for verifying the accuracy of risk measurement models", *Journal of Derivatives*, 1995; Peter Christoffersen, "Evaluating interval forecasts", *International Economic Review*, 1998.
-- Board of Governors of the Federal Reserve System: SR 11-7, Supervisory Guidance on Model Risk Management (check the current guidance).
+- Board of Governors of the Federal Reserve System: [SR 26-2, Revised Guidance on Model Risk Management](https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm) (April 2026, it replaced SR 11-7).
 - Microsoft Learn: [Service Bus message sessions](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions), [duplicate detection](https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection) and [immutable storage for Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/immutable-storage-overview).
 - Microsoft Learn: [Azure Cache for Redis retirement FAQ](https://learn.microsoft.com/azure/azure-cache-for-redis/retirement-faq) (move to Azure Managed Redis).
 - Books, in general terms: Philippe Jorion, *Value at Risk*; Larry Harris, *Trading and Exchanges*; Richard Grinold and Ronald Kahn, *Active Portfolio Management*.

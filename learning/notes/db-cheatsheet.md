@@ -449,7 +449,7 @@ The "lock" column shows what gets blocked while the tool runs. `ACCESS EXCLUSIVE
 | `VACUUM` | Doesn't block reads or writes | Only empty pages at the end of the table | Always. It is normal routine. |
 | `VACUUM FULL` | `ACCESS EXCLUSIVE` while the whole table is rewritten | Yes | A planned maintenance time, on a table you can lock |
 | `pg_repack` extension | Short exclusive locks at the start and end | Yes | You want to rewrite while online and the extension is allowed. Check flexible server's extension list. |
-| `REPACK (CONCURRENTLY)` | Rewrites while online. New in PostgreSQL 19. | Yes | When you are on 19. On flexible server, 19 is in preview in one region, so check the current docs. |
+| `REPACK (CONCURRENTLY)` | Rewrites while online. New in PostgreSQL 19. | Yes | When you are on 19. On flexible server, 19 is in preview in some regions, so check the current docs. |
 
 > **Try this yourself:** On any PostgreSQL database, run these two queries:
 >

@@ -413,7 +413,7 @@ quadrantChart
 ```
 
 - **Don't start on DTU.** Learn marks vCore as the recommended purchasing model, and Hyperscale can't move back to DTU.
-- **PostgreSQL versions.** PostgreSQL 18 is GA on flexible server. PostgreSQL 19 is preview in one region only, so don't put it in production yet.
+- **PostgreSQL versions.** PostgreSQL 18 is GA on flexible server. PostgreSQL 19 is in preview in some regions only, so don't put it in production yet.
 - **Cosmos DB's one big decision.** The partition key. A logical partition holds 20 GB, and hierarchical keys must be set when the container is created.
 
 **An everyday comparison:** where things are kept at home.
@@ -1020,7 +1020,7 @@ Some services and tiers still appear in tutorials and quick-create pages. Do not
 | Azure Cache for Redis, any tier | Enterprise retires 31 March 2027; Basic, Standard and Premium retire 30 September 2028 | Azure Managed Redis |
 | Functions on Linux Consumption | No new features; retires after 30 September 2028 | Functions Flex Consumption |
 | Azure AD B2C | Not sold to new customers since 1 May 2025, no new features | Microsoft Entra External ID |
-| Front Door (classic) or Azure CDN Standard from Microsoft (classic) | No new profiles since 15 August 2025; retire in 2027 | Front Door Standard or Premium |
+| Front Door (classic) or Azure CDN Standard from Microsoft (classic) | No new ones since 1 April 2025 (Front Door) and 15 August 2025 (CDN); retire in 2027 | Front Door Standard or Premium |
 | Application Gateway v1, Basic Load Balancer, Basic public IP | Already retired | Application Gateway v2, Load Balancer Standard, Standard public IPs |
 | Ingress-nginx on AKS | Upstream maintenance ended; AKS managed NGINX patches ended 30 November 2026 | Gateway API with app routing on Istio, or Application Gateway for Containers |
 | Kubenet networking on AKS | Retires 31 March 2028 | Azure CNI Overlay, ideally powered by Cilium |

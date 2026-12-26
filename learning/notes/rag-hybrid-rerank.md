@@ -34,7 +34,7 @@ Key facts to remember (as of December 2026):
 - Azure AI Search is now called **Foundry IQ (Azure AI Search)**. The current GA REST API is `2026-10-01`.
 - RRF runs when more than one query runs (text plus vector, or several vector fields). Its constant is **k = 60**. This is different from the vector query's `k`.
 - The **semantic ranker** ranks only the **top 50** results again. It returns `@search.rerankerScore` from **0 to 4**. Its query rewrite feature (up to 10 versions) is still **preview**.
-- **Cohere Rerank v4.0** (`-pro` and `-fast`) is GA and sold by Azure in Foundry. v5 is preview.
+- **Cohere Rerank v4.0** (`-pro` and `-fast`) is GA and sold by Azure in Foundry. v5 is GA too.
 
 > 🔗 **Deep dive:** are BM25, HNSW, hybrid search or the semantic ranker new to you? Then first read [Semantic search and vector stores](#azure-semantic-search) in the Azure AI Playbook. It is the beginner start.
 > This chapter goes deeper. The list of query change patterns is in [Part 1: Fix the question before you search](#azure-rag-patterns/h-part-1-fix-the-question-before-you-search-pre-retrieval).

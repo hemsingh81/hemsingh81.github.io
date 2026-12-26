@@ -2119,7 +2119,7 @@ The settlement file, matched line by line and connected to the bank payment.
 
 This chapter is not legal, tax or investment advice. Rules and limits change. Check the current versions.
 
-- Federal Reserve: [FedNow Service launch, 20 July 2023](https://www.federalreserve.gov/newsevents/pressreleases/other20230720a.htm) and Federal Reserve Financial Services: [FedNow transaction limit increase to $10 million](https://www.frbservices.org/news/communications/111225-fednow-transaction-limit-increase)
+- Federal Reserve: [FedNow Service launch, 20 July 2023](https://www.federalreserve.gov/newsevents/pressreleases/other20230720a.htm) and Federal Reserve Financial Services: [FedNow transaction limit increase to $10 million](https://www.frbservices.org/news/press-releases/090525-fednow-transaction-limit-increase)
 - Federal Reserve Financial Services: [Fedwire Funds Service disclosure (ISO 20022)](https://www.frbservices.org/wp-content/uploads/funds-service-disclosure.pdf) and [ISO 20022 harmonised data requirements](https://www.frbservices.org/news/fed360/issues/060226/industry-perspective-iso-20022-harmonized-data-requirements)
 - SWIFT: [MT to ISO 20022 conversion FAQ](https://www.swift.com/standards/iso-20022/iso-20022-faqs/mt-iso-20022-conversion) and [completion of the ISO 20022 switch](https://www.swift.com/about-us/media-centre/press-releases/global-financial-community-completes-switch-iso-20022-paving-way-new-levels-cross-border-payment-speed-and-innovation-around-world)
 - Bank of England: [ISO 20022 in RTGS and CHAPS](https://www.bankofengland.co.uk/payments/rtgs-renewal-programme/iso-20022)

@@ -1995,7 +1995,7 @@ At principal level, the questions you ask are also judged:
 - LULD Plan and annual reports: https://www.luldplan.com/
 - FINRA Rule 5310, best execution: https://www.finra.org/rules-guidance/rulebooks/finra-rules/5310
 - FINRA Regulatory Notice 26-10 (Rule 4210 intraday margin): https://www.finra.org/rules-guidance/notices/26-10
-- DTCC, equity trade volume insights and T+1 data: https://www.dtcc.com/equity-trade-volume-insights
+- DTCC, comments on T+1 progress (30 May 2024): https://www.dtcc.com/press-releases/2024/dtcc-comments-on-industrys-t1-progress
 - EUR-Lex, Regulation (EU) 2025/2075: https://eur-lex.europa.eu/eli/reg/2025/2075/oj/eng
 - EUR-Lex, Delegated Regulation (EU) 2026/1536: https://eur-lex.europa.eu/eli/reg_del/2026/1536/oj/eng
 - HM Treasury, accelerated settlement (T+1): https://www.gov.uk/government/publications/accelerated-settlement-t1

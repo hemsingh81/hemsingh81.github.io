@@ -586,7 +586,7 @@ A **confused deputy** is a program that has more power than its caller, and is t
 
 For example, a developer who may not see customer data asks the agent about a customer. The server answers from the customer database, and nobody notices.
 
-There is a related problem called **token passthrough**: a server takes the client's token and sends it unchanged to another API. The MCP authorization spec (2025-11-25) forbids this. Servers **must check that a token was issued for them** (its audience) and **must not pass tokens through**.
+There is a related problem called **token passthrough**: a server takes the client's token and sends it unchanged to another API. The MCP authorization spec forbids this. Servers **must check that a token was issued for them** (its audience) and **must not pass tokens through**.
 
 Passthrough causes three problems:
 
@@ -1739,7 +1739,7 @@ Turn off the workflow (contain), so that it cannot leak again while you work. Th
 - Claude Code devcontainer: https://code.claude.com/docs/en/devcontainer
 - Claude Code monitoring with OpenTelemetry: https://code.claude.com/docs/en/monitoring-usage
 - Claude Code headless mode: https://code.claude.com/docs/en/headless
-- Model Context Protocol specification 2025-11-25, including authorization and security best practices: https://modelcontextprotocol.io/specification/2025-11-25
+- Model Context Protocol specification 2026-07-28, including authorization and security best practices: https://modelcontextprotocol.io/specification/2026-07-28
 - OWASP Top 10 for LLM Applications: https://genai.owasp.org/llm-top-10/
 - Simon Willison, "The lethal trifecta for AI agents" (2025): https://simonwillison.net/
 - Azure Container Apps dynamic sessions: https://learn.microsoft.com/azure/container-apps/sessions

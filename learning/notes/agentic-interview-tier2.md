@@ -2086,7 +2086,7 @@ These are quick questions with one-line answers. Use them to warm up before an i
 - Claude Code documentation, https://code.claude.com/docs. Topics: headless mode and CLI reference, GitHub Actions, GitLab CI/CD, Code Review, settings, permissions, hooks, skills and subagents. Also MCP, Microsoft Foundry setup, costs and OpenTelemetry monitoring.
 - Claude Developer Platform documentation, https://platform.claude.com/docs: Claude Agent SDK (Python and TypeScript), Claude Managed Agents, models and pricing.
 - `anthropics/claude-code-action` on GitHub, https://github.com/anthropics/claude-code-action: inputs and examples.
-- Model Context Protocol specification, version 2025-11-25, https://modelcontextprotocol.io.
+- Model Context Protocol specification, version 2026-07-28, https://modelcontextprotocol.io.
 - Microsoft Learn, https://learn.microsoft.com. Topics: Claude in Microsoft Foundry, and Azure Pipelines (YAML schema, workload identity service connections, environments and approvals, test analytics). Also Azure DevOps MCP Server, and Azure API Management `llm-token-limit` and `llm-emit-token-metric` policies. Also Bicep and deployment what-if, Azure Container Apps revisions and traffic splitting. Also Azure SRE Agent, Microsoft Foundry Agent Service and Cost Management budgets.
 - GitHub Docs, https://docs.github.com: workflow permissions, OpenID Connect with Azure, environments and required reviewers, events that trigger workflows (fork pull requests and secrets).
 - DORA research, https://dora.dev: the four key metrics and research on AI-assisted software development.

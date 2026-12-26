@@ -796,7 +796,7 @@ flowchart LR
 
 The choices, with important dates:
 
-- **Front Door Standard or Premium, not classic.** Front Door (classic) retires on 31 March 2027. It has accepted no new profiles since August 2025. You need Premium for Private Link origins and managed WAF rule sets.
+- **Front Door Standard or Premium, not classic.** Front Door (classic) retires on 31 March 2027. You can't create new ones since 1 April 2025. You need Premium for Private Link origins and managed WAF rule sets.
 - **Application Gateway v2 only.** v1 retired on 28 April 2026. Any v1 gateway left has no SLA or support.
 - **Do you need Application Gateway at all?** It may only do TLS and path routing into AKS. Then Front Door Private Link to an internal load balancer, or to a Private Link Service in front of the AKS ingress, can be enough. Keep Application Gateway when you need regional L7 features:
   - mutual TLS to the origin;

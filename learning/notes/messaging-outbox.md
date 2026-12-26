@@ -1210,7 +1210,7 @@ A poison row: the broker keeps rejecting it (too large, a bad property, a missin
 - Microsoft Learn: [Transactional outbox pattern with Azure Cosmos DB](https://learn.microsoft.com/azure/architecture/databases/guide/transactional-outbox-cosmos).
 - Microsoft Learn: [Overview of Service Bus transaction processing](https://learn.microsoft.com/azure/service-bus-messaging/service-bus-transactions) (send-via and cross-entity transactions).
 - Microsoft Learn: [Duplicate detection in Azure Service Bus](https://learn.microsoft.com/azure/service-bus-messaging/duplicate-detection).
-- Microsoft Learn: [Change feed processor in Azure Cosmos DB](https://learn.microsoft.com/azure/cosmos-db/nosql/change-feed-processor) and [Transactional batch operations](https://learn.microsoft.com/azure/cosmos-db/nosql/transactional-batch).
+- Microsoft Learn: [Change feed processor in Azure Cosmos DB](https://learn.microsoft.com/azure/cosmos-db/nosql/change-feed-processor) and [Transactional batch operations](https://learn.microsoft.com/azure/cosmos-db/transactional-batch).
 - Microsoft Learn: [Change data capture with Azure SQL Database](https://learn.microsoft.com/azure/azure-sql/database/change-data-capture-overview) and [Apache Kafka Connect support on Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-kafka-connect-tutorial).
 - Debezium documentation: [Outbox event router](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html) and the SQL Server connector.
 - Dapr documentation: [Transactional outbox](https://docs.dapr.io/developing-applications/building-blocks/state-management/howto-outbox/).

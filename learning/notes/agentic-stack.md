@@ -1574,7 +1574,7 @@ No. Run Claude Code headless in Azure Pipelines and use the Azure DevOps MCP Ser
 - Claude Code on Microsoft Foundry and LLM gateways: https://code.claude.com/docs
 - Claude models, pricing and data retention: https://platform.claude.com/docs/en/about-claude/models/overview and https://platform.claude.com/docs/en/about-claude/pricing
 - Claude Agent SDK: https://platform.claude.com/docs/en/agent-sdk/overview
-- Model Context Protocol specification (2025-11-25): https://modelcontextprotocol.io/specification/2025-11-25
+- Model Context Protocol specification (2026-07-28): https://modelcontextprotocol.io/specification/2026-07-28
 - Microsoft Foundry, including Claude models: https://learn.microsoft.com/azure/ai-foundry/
 - Azure API Management AI gateway capabilities: https://learn.microsoft.com/azure/api-management/genai-gateway-capabilities
 - APIM `llm-token-limit` policy: https://learn.microsoft.com/azure/api-management/llm-token-limit-policy

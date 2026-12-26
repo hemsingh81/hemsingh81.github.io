@@ -438,7 +438,7 @@ Application Gateway would sit where API Management is if MelaPass had a regional
 - **Two WAFs in one path.** Front Door's WAF plus an Application Gateway WAF behind it means two sets of rules to adjust. A good request can be blocked in two places. Run one WAF on internet traffic, unless you have a clear reason for two.
 - **Containers on AKS.** Teams using Kubernetes often meet **Application Gateway for Containers**, a newer regional option built for that platform. It is a regional front, like Application Gateway. It does not replace API Management.
 
-> **Watch out!** Know about two products that are ending. **Application Gateway v1** ended on 28 April 2026, so use v2 for anything new. **Azure Front Door (classic)** ends on 31 March 2027 and stopped accepting new profiles in August 2025. So new work uses Front Door Standard or Premium.
+> **Watch out!** Know about two products that are ending. **Application Gateway v1** ended on 28 April 2026, so use v2 for anything new. **Azure Front Door (classic)** ends on 31 March 2027 and has taken no new resources since 1 April 2025. So new work uses Front Door Standard or Premium.
 
 > **Mini-challenge:** in year two, MelaPass builds an admin site for staff only, in one region. It runs inside the virtual network, needs a web application firewall, and has no partners and no public API. Which of the four "front" services do you put in front of it?
 

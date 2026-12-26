@@ -592,7 +592,7 @@ Every rewrite must handle three things: the lock, the disk space and the swap to
 - **PostgreSQL 19 status.** One point in the question needs a correction: PostgreSQL 19 has been released. The community released it on 19 November 2026.
   - Its new `REPACK` command replaces VACUUM FULL and CLUSTER. Those two still exist, so old scripts work.
   - Its `REPACK (CONCURRENTLY)` does most of the work under `SHARE UPDATE EXCLUSIVE`. It records changes with logical decoding (reading changes from WAL). It takes `ACCESS EXCLUSIVE` only for the final file swap.
-  - On flexible server, PostgreSQL 19 is in **preview**, in only five regions.
+  - On flexible server, PostgreSQL 19 is in **preview**, in 13 regions (December 2026).
 
 Get proof before you choose. Measure table bloat and index bloat separately with `pgstattuple_approx` and `pgstatindex`. Also confirm that you fixed why vacuum failed. If not, the table will bloat again.
 
@@ -4312,7 +4312,7 @@ Schema-based starts faster, but will probably mean a second migration later.
 - [pg_repack documentation](https://reorg.github.io/pg_repack/)
 - [Npgsql EF Core 9.0 release notes (UUIDv7 default)](https://www.npgsql.org/efcore/release-notes/9.0.html)
 - [Npgsql EF Core generated properties](https://www.npgsql.org/efcore/modeling/generated-properties.html)
-- [Learn: Supported versions of PostgreSQL (19 preview, five regions)](https://learn.microsoft.com/azure/postgresql/flexible-server/concepts-supported-versions)
+- [Learn: Supported versions of PostgreSQL (19 preview, 13 regions)](https://learn.microsoft.com/azure/postgresql/flexible-server/concepts-supported-versions)
 - [Learn: Autovacuum tuning](https://learn.microsoft.com/azure/postgresql/flexible-server/how-to-autovacuum-tuning)
 - [Learn: Autovacuum server parameters](https://learn.microsoft.com/azure/postgresql/server-parameters/param-autovacuum?pivots=postgresql-18)
 - [Learn: Replication standby server parameters](https://learn.microsoft.com/azure/postgresql/server-parameters/param-replication-standby-servers?pivots=postgresql-18)

@@ -40,7 +40,7 @@ Key facts to remember:
 - To give space back to the operating system you must **rewrite** the table. You can use:
   - `VACUUM FULL` (blocks everything),
   - the `pg_repack` extension (online, with short locks), or
-  - from **PostgreSQL 19** (released 19 November 2026), the built-in **`REPACK (CONCURRENTLY)`**. On Azure Database for PostgreSQL flexible server, version 19 is in preview in one region only, and 18 is GA (generally available).
+  - from **PostgreSQL 19** (released 19 November 2026), the built-in **`REPACK (CONCURRENTLY)`**. On Azure Database for PostgreSQL flexible server, version 19 is in preview in some regions only, and 18 is GA (generally available).
 
 > 🔗 **Deep dive:** The System Design track explains MVCC and isolation briefly in [MVCC and isolation levels, briefly](#sd-storage-engines/h-13-mvcc-and-isolation-levels-briefly). It explains the write-ahead log in [Under the hood: the write-ahead log](#sd-storage-engines/h-6-under-the-hood-the-write-ahead-log). This chapter goes deeper than both. It covers PostgreSQL's row headers, visibility rules and vacuum machinery.
 
@@ -1733,7 +1733,7 @@ The replica reports its oldest snapshot to the primary, and vacuum on the primar
 4. **HOT and fillfactor make updates cheap.** Keep often-changed columns out of indexes and leave room on the page.
 5. **Tune autovacuum for each table.** Start earlier with small scale factors, run faster with a bigger cost limit, and freeze append-only tables early.
 6. **Wraparound is a counter you must graph.** Alert on `age(datfrozenxid)` at 1 billion, and use fewer XIDs by grouping writes.
-7. **On flexible server,** change server parameters through Azure, know which need a restart, and remember that version 19 is in preview in one region while 18 is GA.
+7. **On flexible server,** change server parameters through Azure, know which need a restart, and remember that version 19 is in preview in some regions while 18 is GA.
 8. **A ledger should be append-only.** The best vacuum plan is a design that creates few dead tuples.
 
 ## Next steps

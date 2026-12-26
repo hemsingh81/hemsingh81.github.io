@@ -39,7 +39,7 @@ Versions and statuses here were checked in early December 2026:
 - Apache Spark 4.3.0
 - Delta Lake 4.4.1
 - Apache Iceberg 1.12.0, with a final v3 spec
-- Airflow 3.4.0, and Airflow 2 is past end of life
+- Airflow 3.4, and Airflow 2 is past end of life
 - dbt v2 GA (generally available)
 - Fabric Runtime 2.0 GA
 
@@ -385,7 +385,7 @@ Start with the row "Weak at". For example, Lakeflow Jobs is at home inside Datab
 | **Model** | Low-code pipelines and activities | Low-code pipelines, Copy job, Dataflow Gen2, dbt job, Airflow job | Jobs of tasks inside Databricks | Python DAGs of tasks, with Assets for data-aware scheduling | Software-defined assets with built-in lineage |
 | **Best at** | Moving data from many sources, including on-premises (your own servers) through a self-hosted IR | The same, inside Fabric capacity and OneLake | Running notebooks, pipelines, SQL and dbt in order on Databricks, starting when a table changes or a file arrives | Work that crosses many systems, written in code, with a very large set of connectors | Platforms built around data assets (tables), where the main question is "is this table fresh?" |
 | **Weak at** | Hard logic inside expressions; reviewing JSON code | Network options for new setups are still not complete; SSIS | Running things outside Databricks | You run it yourself, or pay for a managed service; needs Python skills | Fewer add-ons; a different way of thinking to learn |
-| **2026 status** | Supported; Fabric recommended for new work | Strategic for Microsoft; dbt job GA September 2026 | Renamed from Workflows; up to 1,000 tasks per job | 3.4.0 current; Airflow 2 end of life since 2026-04-22 | 1.13.x current |
+| **2026 status** | Supported; Fabric recommended for new work | Strategic for Microsoft; dbt job GA September 2026 | Renamed from Workflows; up to 1,000 tasks per job | 3.4 current; Airflow 2 end of life since 2026-04-22 | 1.13.x current |
 | **Choose it when** | You already run it, or need SSIS or a self-hosted IR today | New work on Fabric for a team that uses Microsoft | Most of the work is already on Databricks | Many systems, a team that likes code, and someone to own the platform | New projects where the team thinks in tables, not tasks |
 
 How they compare to each other (the positions are an opinion, not a measurement):

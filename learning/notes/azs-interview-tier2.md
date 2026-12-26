@@ -1014,7 +1014,7 @@ Until then, MI is the right place.
 - writes in several regions;
 - or a flexible document model, read by key.
 
-PostgreSQL 18 is GA on flexible server, and PostgreSQL 19 is in preview in one region. The product catalogue has categories, variants, prices and search filters. It is relational, so use PostgreSQL.
+PostgreSQL 18 is GA on flexible server, and PostgreSQL 19 is in preview in some regions. The product catalogue has categories, variants, prices and search filters. It is relational, so use PostgreSQL.
 
 **Full answer:**
 
@@ -1046,7 +1046,7 @@ quadrantChart
 | Scale | Bigger server, read replicas, elastic clusters | More partitions, around the world |
 | Pooling | Built-in PgBouncer on port 6432 (General Purpose and Memory Optimized) | Not needed |
 | Vector search | pgvector and pg_diskann | DiskANN, GA |
-| Versions and tiers | PostgreSQL 18 GA. 19 preview (East Asia only) | Used through an API, no versions |
+| Versions and tiers | PostgreSQL 18 GA. 19 preview (some regions) | Used through an API, no versions |
 
 > 🔗 **Deep dive:** [Chapter 4 · Relational, NoSQL and caching databases](#azs-databases). For pooling and partitioning in PostgreSQL, read [Databases: PostgreSQL indexes, partitioning and pooling](#db-postgres-scale).
 
@@ -1923,7 +1923,7 @@ Ask a friend to read the questions, and not in this order. A real interview jump
 | Can a locked WORM policy be shortened? | No, only made longer. |
 | Premium SSD v2 as an OS disk? | No. |
 | DMS (classic) for SQL Server? | Retired 15 March 2026. |
-| PostgreSQL on flexible server? | 18 GA. 19 in preview in East Asia only. |
+| PostgreSQL on flexible server? | 18 GA. 19 in preview in some regions. |
 | When does Azure Cache for Redis Enterprise retire? | 31 March 2027. |
 | Service Bus vs Event Grid vs Event Hubs? | Commands, single events, streams. |
 | APIM Premium v2? | GA November 2025, up to 30 units. |

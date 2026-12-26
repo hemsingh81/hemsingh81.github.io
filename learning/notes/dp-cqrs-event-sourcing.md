@@ -1593,7 +1593,7 @@ A repeated event cannot count twice when you calculate from contributions that a
 - Microsoft Azure Architecture Center, Event Sourcing pattern: https://learn.microsoft.com/azure/architecture/patterns/event-sourcing
 - Microsoft Azure Architecture Center, Materialized View pattern: https://learn.microsoft.com/azure/architecture/patterns/materialized-view
 - Microsoft Learn, Azure Cosmos DB change feed and change feed processor: https://learn.microsoft.com/azure/cosmos-db/change-feed
-- Microsoft Learn, Azure Cosmos DB transactional batch: https://learn.microsoft.com/azure/cosmos-db/nosql/transactional-batch
+- Microsoft Learn, Azure Cosmos DB transactional batch: https://learn.microsoft.com/azure/cosmos-db/transactional-batch
 - Microsoft Learn, Azure SQL Database read scale-out, temporal tables and ledger: https://learn.microsoft.com/azure/azure-sql/
 - Chris Richardson, *Microservices Patterns* (Manning, 2018), chapters on CQRS and event sourcing; https://microservices.io/patterns/data/event-sourcing.html
 - Vaughn Vernon, *Implementing Domain-Driven Design* (Addison-Wesley, 2013), on domain events and event-sourced aggregates.

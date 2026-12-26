@@ -1627,7 +1627,7 @@ No. Storage only enforces access. Your backend must still check size and format,
 - Microsoft Learn, *Create a user delegation SAS* and *Grant limited access with shared access signatures*: [learn.microsoft.com/rest/api/storageservices](https://learn.microsoft.com/rest/api/storageservices/) and [learn.microsoft.com/azure/storage](https://learn.microsoft.com/azure/storage/).
 - Microsoft Learn, *Blob Storage lifecycle management* and *Blob index tags*: [learn.microsoft.com/azure/storage/blobs](https://learn.microsoft.com/azure/storage/blobs/).
 - Microsoft Learn, *Reacting to Blob Storage events* (Event Grid): [learn.microsoft.com/azure/event-grid](https://learn.microsoft.com/azure/event-grid/).
-- Microsoft Learn, *Durable Functions HTTP features*, *Durable Functions overview* (isolated worker) and *Durable Task Scheduler*: [learn.microsoft.com/azure/azure-functions/durable](https://learn.microsoft.com/azure/azure-functions/durable/).
+- Microsoft Learn, *Durable Functions HTTP features*, *Durable Functions overview* (isolated worker) and *Durable Task Scheduler*: [learn.microsoft.com/azure/azure-functions/durable](https://learn.microsoft.com/azure/durable-task/durable-functions/durable-functions-overview).
 - Microsoft Learn, *Azure Web PubSub* documentation: [learn.microsoft.com/azure/azure-web-pubsub](https://learn.microsoft.com/azure/azure-web-pubsub/).
 - Microsoft Learn, *Microsoft Defender for Storage* (malware scanning): [learn.microsoft.com/azure/defender-for-cloud](https://learn.microsoft.com/azure/defender-for-cloud/).
 - Microsoft Learn, *API Management policy reference* (`rate-limit-by-key`): [learn.microsoft.com/azure/api-management](https://learn.microsoft.com/azure/api-management/).

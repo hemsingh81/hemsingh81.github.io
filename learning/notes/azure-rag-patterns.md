@@ -593,7 +593,7 @@ Search returns possible results. For example, fifty chunks come back for a rattl
 | Option on Azure | What it is | Notes |
 |---|---|---|
 | **Semantic ranker** (Azure AI Search) | Microsoft's built-in reranker on the top 50 hybrid results, with a 0–4 reranker score | One setting; the default choice ([Chapter 3](#azure-rag-search)) |
-| **Rerank models in the Foundry catalogue** | Cross-encoder rerankers from other companies (for example `Cohere-rerank-v4.0-pro` and `-fast`, GA and sold by Azure as of December 2026; v5 is in preview), deployed from Microsoft Foundry | Check availability and terms in your region |
+| **Rerank models in the Foundry catalogue** | Cross-encoder rerankers from other companies (for example `Cohere-rerank-v4.0-pro` and `-fast`, and the newer v5, all GA and sold by Azure as of December 2026), deployed from Microsoft Foundry | Check availability and terms in your region |
 | **An LLM as reranker** | Ask a small model to score each chunk 0–3 for relevance | Flexible but slower and more expensive; good for experiments |
 | **Your own cross-encoder** | An open-source cross-encoder on Azure Machine Learning | Full control; you run it |
 

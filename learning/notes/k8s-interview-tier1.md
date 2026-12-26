@@ -1494,7 +1494,7 @@ flowchart TB
 - **Standard** adds an SLA backed by money and a control plane sized for production.
 - **Premium** adds **long-term support** (LTS) for a version.
 
-Kubernetes **1.37** is the latest release of the open-source project. AKS supports **1.35 to 1.37** (1.34 on LTS, long-term support, only). The portal and CLI choose N-1 (one version behind the latest) by default.
+Kubernetes **1.38** (16 December 2026) is the latest release of the open-source project. On AKS it is planned for February 2027. AKS supports **1.35 to 1.37** (1.34 on LTS, long-term support, only). The portal and CLI choose N-1 (one version behind the latest) by default.
 
 CloudCart's month-1 surprise was that production ran on the **Free** tier. There was no SLA. A CI script listed every pod in every namespace every few seconds and slowed the API server for everyone.
 

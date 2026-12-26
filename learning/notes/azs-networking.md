@@ -1187,7 +1187,7 @@ It solves Horizon Learn's problem. German and Dutch learners connected across th
 
 - **Front Door (classic) retires on 31 March 2027**.
 - **Azure CDN Standard from Microsoft (classic)** retires on **30 September 2027**.
-- Since **15 August 2025**, neither accepts new profiles or domains.
+- You can't create new Front Door (classic) resources since **1 April 2025**. Since **15 August 2025**, neither accepts new domains.
 - Microsoft provides a way to move to Standard or Premium.
 - For WAF, Front Door **DRS 1.x** takes no new policies since 1 June 2026. Old policies are supported only until **26 March 2027**, so move to DRS 2.x.
 

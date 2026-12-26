@@ -18,6 +18,7 @@ import { startLessons, LabStudy } from "lab/lesson-page";
 import { colourSections, diagramColours, callouts } from "lab/callouts";
 import { learnLayer } from "lab/highlights";
 import { learnFirst, teachOf } from "lab/learn-first";
+import { CHECKED } from "lab/checked";
 import { OVERLAPS } from "lab/courses";
 
 app.loadId = 0;
@@ -107,7 +108,8 @@ export const showTopic = async (x, section, y, query) => {
   if (meta.title) detail.querySelector("h1").textContent = meta.title;
   if (meta.summary) detail.querySelector(".lead").textContent = meta.summary;
   const mins = Math.max(1, Math.round(src.split(/\s+/).filter(Boolean).length / 220));
-  document.getElementById("meta-extra").textContent = `${meta.date ? " · " + meta.date : ""} · ${mins} min to read`;
+  const seen = !isCv(x) && meta.date && meta.date <= CHECKED && /https?:\/\//.test(src);
+  document.getElementById("meta-extra").innerHTML = `${meta.date ? " · " + esc(meta.date) : ""} · ${mins} min to read${seen ? ` · <span class="checked" title="On this day the links of this chapter and its dates, versions and limits were compared with the official pages. Services change, so look at the official page before you decide.">✓ facts checked ${CHECKED}</span>` : ""}`;
 
   const prose = detail.querySelector(".prose");
   prose.innerHTML = window.marked ? marked.parse(src, { gfm: true }) : `<pre>${esc(src)}</pre>`;

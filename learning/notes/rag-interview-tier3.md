@@ -1730,7 +1730,7 @@ What changes when you move from an o-series model to GPT-5.6 (these break withou
 
 | Area | What to check |
 |---|---|
-| API | GPT-5.6 models accept function tools on Chat Completions only with `reasoning_effort: none`. Microsoft recommends the **Responses API** for tool calling. GPT-6 Astra and GPT-6.1 Sol / 6.2 refuse `tools` on Chat Completions completely. |
+| API | GPT-5.6 models accept function tools on Chat Completions only when `reasoning_effort` is `none` or not sent. Microsoft recommends the **Responses API** for tool calling. GPT-6 Astra and GPT-6.1 Sol / 6.2 refuse `tools` on Chat Completions completely. |
 | Reasoning effort | Values depend on the model: `none`, `minimal` (original GPT-5 only), `low`, `medium`, `high`, `xhigh`, `max` (GPT-6 and GPT-5.6 on Responses only) |
 | Token limits | `max_completion_tokens` (Chat Completions) or `max_output_tokens` (Responses). `max_tokens` doesn't work. Reasoning tokens count toward the limit. |
 | Unsupported settings | `temperature`, `top_p` and penalties may be refused on reasoning models. Microsoft Learn's text and table disagree for GPT-6, so test. |

@@ -1764,7 +1764,7 @@ Both use RRF, but almost everything that goes into it changed.
 - **Text analysis.** AI Search used a Lucene or Microsoft analyser. Cosmos DB uses its own tokenisation (splitting into words), stemming and stop words (ignored common words), set per path in the full-text policy. Its FAQ warns that results can differ for exactly these reasons. Non-English languages are in early preview, and stop words are removed only for English.
 - **BM25 statistics.** By default, AI Search calculates statistics inside each shard (`scoringStatistics` is local). The Cosmos .NET SDK runs a global statistics query over the whole container, "regardless of any partition key filters". So the same word gets a different IDF (rarity score) in each.
 - **Depth and weights.**
-  - AI Search merges the vector leg's `k` with up to 1,000 text matches (`maxTextRecallSize`, preview), uses RRF constant 60, and can weight only vector queries.
+  - AI Search merges the vector leg's `k` with up to 1,000 text matches by default (`maxTextRecallSize`, preview, at most 10,000), uses RRF constant 60, and can weight only vector queries.
   - Cosmos takes a list of weights, one for every part. Its docs do not publish the RRF constant or how deep each part goes. So treat both as unknown until you measure.
 - **No L2 ranker** (second-stage reranker). If the old service used the semantic ranker, that step is gone. Cosmos DB's Semantic Reranker is listed as preview on Learn.
 

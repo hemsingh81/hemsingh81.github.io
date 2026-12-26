@@ -296,7 +296,7 @@ So a bad server can push the agent in a wrong direction.
 
 "Then look first. Choosing a server is a security decision."
 
-MCP is an open protocol. Anthropic created it and, in December 2025, donated it to the **Agentic AI Foundation** under the Linux Foundation. The latest version of the specification is **2025-11-25**. Messages use **JSON-RPC 2.0** (a simple format for calling functions with JSON).
+MCP is an open protocol. Anthropic created it and, in December 2025, donated it to the **Agentic AI Foundation** under the Linux Foundation. The latest version of the specification is **2026-07-28**. Messages use **JSON-RPC 2.0** (a simple format for calling functions with JSON).
 
 The words:
 
@@ -333,7 +333,9 @@ flowchart LR
 - **roots**: the client tells the server which folders or addresses it may use;
 - **elicitation**: a server asks the user for information through the client, such as "which environment?".
 
-A session has a simple life cycle:
+Since the 2026-07-28 version of the standard, **sampling and roots are deprecated**: they still work, but new servers should not use them. Elicitation stays.
+
+A session in the older versions (up to 2025-11-25) has a simple life cycle:
 
 ```mermaid
 sequenceDiagram
@@ -389,7 +391,7 @@ The server replies with the same `id` and a `result` with content blocks. Or it 
 MCP defines two standard transports (ways to carry messages):
 
 - **stdio.** The host starts the server as a child process (a program it launches) and talks to it through standard input and output. It is local, simple and needs no network. The server runs **with your user's permissions** on your machine. So installing one is like installing any other program.
-- **Streamable HTTP.** The server is a web service with one MCP address (often `/mcp`). The client sends JSON-RPC messages with HTTP POST. The server answers with JSON or a stream of server-sent events. Session state, if any, goes in an `Mcp-Session-Id` header. This replaced the older HTTP+SSE transport, which Claude Code now treats as deprecated.
+- **Streamable HTTP.** The server is a web service with one MCP address (often `/mcp`). The client sends JSON-RPC messages with HTTP POST. The server answers with JSON or a stream of server-sent events. Since the 2026-07-28 version there is no session in the protocol: every request carries what the server needs. Servers on older versions still use an `initialize` step and an `Mcp-Session-Id` header. Streamable HTTP replaced the older HTTP+SSE transport, which is deprecated.
 
 A simple rule: **stdio for personal tools on your laptop; Streamable HTTP for anything shared, anything that touches live data, and anything that needs central logging.**
 
@@ -2037,7 +2039,7 @@ Next: [Chapter 6 · Testing, self-healing builds and agentic code review](#agent
 
 ## Sources
 
-- Model Context Protocol specification, revision 2025-11-25: https://modelcontextprotocol.io/specification/2025-11-25
+- Model Context Protocol specification, revision 2026-07-28: https://modelcontextprotocol.io/specification/2026-07-28
 - MCP Python SDK: https://github.com/modelcontextprotocol/python-sdk
 - Claude Code, connect to tools with MCP: https://code.claude.com/docs/en/mcp
 - Claude Code, control MCP server access for your organization: https://code.claude.com/docs/en/managed-mcp

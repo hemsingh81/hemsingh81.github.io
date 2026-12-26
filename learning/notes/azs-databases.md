@@ -37,7 +37,7 @@ The services, and when each one is the default:
 | **Azure SQL Database** | New applications built like SQL Server apps. Use **vCore** buying (recommended). Start with General Purpose. Use **Hyperscale** when the database will grow large, or needs fast scaling and many read replicas (read-only copies). Use **Serverless** for load that comes and goes. |
 | **Azure SQL Managed Instance** | Moving an existing SQL Server system that uses server-wide features: SQL Agent, queries across databases, CLR, Service Broker, linked servers. **Next-gen General Purpose** (GA 2025-11-18) puts storage on Elastic SAN. |
 | **SQL Server on Azure VMs** | When you need the operating system: SSRS, SSIS or SSAS on the same machine, third-party agents, unusual features, or full control of version and patching. SQL Server 2025 is GA. |
-| **Azure Database for PostgreSQL flexible server** | Open-source relational work. Versions 14 to 18 are GA (generally available), and 19 is in preview in one region. **PgBouncer** (a connection pooler) is built in on port 6432. **Elastic clusters** for sharding (splitting data across servers). |
+| **Azure Database for PostgreSQL flexible server** | Open-source relational work. Versions 14 to 18 are GA (generally available), and 19 is in preview in some regions. **PgBouncer** (a connection pooler) is built in on port 6432. **Elastic clusters** for sharding (splitting data across servers). |
 | **Azure Database for MySQL flexible server** | Applications that require MySQL, such as some ready-made CMS (content management) products. |
 | **Azure Cosmos DB** | Large amounts of document and key-value data around the world, with low delay. Writes in several regions. Vector and hybrid search (search by meaning and by words) next to your live data. |
 | **Azure Managed Redis** | Caching, user sessions, request limits, leaderboards and semantic caches (saved answers to similar questions). **Azure Cache for Redis is retiring**: Enterprise tiers on **2027-03-31**, and Basic, Standard and Premium on **2028-09-30**. |
@@ -897,7 +897,7 @@ Where this comparison stops working: in a real garden you can plant anything. He
 
 | Version | Status on flexible server |
 |---|---|
-| **19** | **Preview, East Asia only** (19.0). Community PostgreSQL 19 was released on 2026-11-19. |
+| **19** | **Preview, in 13 regions** (19.0), for example East US and North Europe. Community PostgreSQL 19 was released on 2026-11-19. |
 | **18** | GA since November 2025 (version 18.6 on Azure). You cannot set `io_method = io_uring`. |
 | **17**, **16**, **15** | GA |
 | **14** | Listed as supported, but **community support ended on 2026-11-12**. Plan an upgrade now. Check the current docs for Azure's extra support terms. |
@@ -1373,7 +1373,7 @@ So the autoscale maximum is set to 20,000. This leaves room for the job that rea
 | **Encryption** | Service-managed keys | Your own key (CMK) for regulated data. TLS 1.2. |
 | **Regions and HA** | One region | Availability zones in each region. A second region for reads, or with **multi-region writes**. Service-managed failover on. A clear rule for conflicts. |
 | **Consistency** | Session | Session for most apps. Bounded staleness if you need a stated maximum delay between regions. Strong only with one write region and a clear reason. |
-| **Backup** | Periodic | **Continuous** (7 or 30 days) for point-in-time restore. Needed for the all-versions-and-deletes change feed. |
+| **Backup** | Periodic | **Continuous** (7, 30 or 35 days) for point-in-time restore. Needed for the all-versions-and-deletes change feed. |
 | **Monitoring** | Metrics | Diagnostic logs to Log Analytics (a table per resource type). Alerts on the **429 rate** (too many requests), normalised RU use per partition, delay and availability. |
 | **Cost traps** | Provisioned dev containers | Queries across partitions. Indexing every field on containers with many writes. Multi-region writes in regions you do not need (each region adds its RU/s and storage). Autoscale maximums that are too high. Separate throughput on dozens of tiny containers (use shared database throughput). |
 
@@ -1927,7 +1927,7 @@ A relational database (Azure SQL Database or PostgreSQL), with a `json` column f
 - Choose first by **data shape and how it is used**, then by **team skills**, then by **how much control** you need. Most HorizonCloud work ends up on Azure SQL Database, PostgreSQL flexible server or Cosmos DB, with Azure Managed Redis in front.
 - For Azure SQL Database, **vCore is the recommended model**. DTU hides which resource is full. **Hyperscale** separates compute from storage, gives up to 30 named replicas and cannot move back to DTU. **Serverless** suits load that comes and goes, with auto-pause in General Purpose.
 - **SQL Managed Instance** gives server features without running servers. **Next-gen General Purpose** (GA 2025-11-18) moved its storage to Elastic SAN. **SQL Server on VMs** is for when you need the whole machine. SQL Server 2025 is GA, and its Standard edition is much bigger than before.
-- **PostgreSQL flexible server** supports 14 to 18 as GA, with 19 in preview in East Asia only. Version 14 no longer has community support. Turn on **built-in PgBouncer** (port 6432, transaction pooling, not on Burstable) before you add app copies. Use **elastic clusters** when one server is not enough.
+- **PostgreSQL flexible server** supports 14 to 18 as GA, with 19 in preview in some regions. Version 14 no longer has community support. Turn on **built-in PgBouncer** (port 6432, transaction pooling, not on Burstable) before you add app copies. Use **elastic clusters** when one server is not enough.
 - **Cosmos DB** rewards a good partition key and punishes a bad one: **20 GB** and about **10,000 RU/s** per logical partition. Use hierarchical keys (up to 3 levels) for big customers and Session consistency by default. Use multi-region writes only with a clear conflict rule.
 - **Azure Cache for Redis is being retired** (Enterprise tiers 2027-03-31; Basic, Standard and Premium 2028-09-30). Move to **Azure Managed Redis**, and keep vector and semantic caches off **Flash Optimized**.
 - Every database gets Entra-only identity, private networking, zone redundancy, a tested restore and a named owner.

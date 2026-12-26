@@ -217,7 +217,7 @@ So ApexBank must review Anthropic's terms as well as Microsoft's. It should appr
 | Who runs Foundry, infrastructure and billing? | Microsoft | Microsoft |
 | Who runs the model, and under what terms? | Anthropic, an independent processor, under its Commercial Terms and DPA | The same |
 | Billing | Claude Consumption Units (CCU) via an Azure Marketplace subscription; MACC-eligible | The same |
-| Models | Opus 5.5, Sonnet 5.5, Haiku 5.5 and older Claude models; some gated | Includes Fable 5.x (preview), which runs only here |
+| Models | Opus 5.5, Sonnet 5.5, Haiku 5.5 and older Claude models; some gated | Also Fable 5.x and Opus 5.6, which run only here |
 | ApexBank decision | Approved for all repos | Not approved for regulated code |
 
 Microsoft's documentation calls Claude models **Non-Microsoft Products**. That one phrase is why "our Microsoft agreement covers it" is wrong.
@@ -882,7 +882,7 @@ APIM can also **offer REST APIs as MCP servers and control existing MCP servers*
 
 **What great candidates add:**
 - The Azure DevOps remote MCP server needs an Entra-backed organisation. For Claude Code, it also needs a custom Entra app registration. Headless runs (with no person) cannot complete an OAuth sign-in, so pipelines sign in another way. Check whether it is generally available yet.
-- MCP is now governed by the **Agentic AI Foundation** under the Linux Foundation. The current version of the rules is **2025-11-25**. Fix your servers and clients to what they really support.
+- MCP is now governed by the **Agentic AI Foundation** under the Linux Foundation. The current version of the rules is **2026-07-28**, which removed the handshake and the session. Many servers still run on 2025-11-25. Fix your servers and clients to what they really support.
 - Tool search (loading tools only when needed) is on by default in Claude Code. It stops large catalogues filling the context. But every description is still reviewed.
 
 **Red flags:**
@@ -1189,7 +1189,7 @@ Publish a target of two to four weeks from release until everyone inside can use
 - ongoing monitoring with thresholds;
 - a process for changes to the model, prompts and tools.
 
-Many US banks base their model-risk policy on SR 11-7 guidance from the Federal Reserve and OCC. Rekha decides whether a coding agent counts as a "model" under the policy. So involve her from week 1.
+Many US banks base their model-risk policy on the guidance of the Federal Reserve, the OCC and the FDIC. Since April 2026 that is SR 26-2, which replaced SR 11-7. It says that generative AI and agentic AI are not in its scope. So the bank's own policy decides how a coding agent is checked, and Rekha owns that policy. Involve her from week 1.
 
 **Full answer:**
 
@@ -1836,10 +1836,10 @@ At this level, your questions are part of the test. Good ones show that you thin
 
 - Claude Code docs, https://code.claude.com/docs: settings and managed settings, permissions, sandboxing, hooks, MCP, monitoring with OpenTelemetry, Microsoft Foundry setup, headless mode, GitHub Actions and Code Review.
 - Claude platform docs, https://platform.claude.com/docs: models and pricing, Agent SDK, data retention and Managed Agents.
-- Model Context Protocol specification (2025-11-25) and authorization, https://modelcontextprotocol.io
+- Model Context Protocol specification (2026-07-28) and authorization, https://modelcontextprotocol.io
 - Microsoft Learn, https://learn.microsoft.com. Topics: Claude in Microsoft Foundry; Azure API Management AI gateway policies (`llm-token-limit`, `llm-emit-token-metric`, `llm-content-safety`), backends and circuit breakers. Also Azure AI Language PII detection; Azure Container Apps dynamic sessions; Azure SRE Agent. Also Microsoft Entra Agent ID; Azure DevOps MCP Server; Azure Monitor OpenTelemetry; zero-trust guidance.
 - GitHub docs, https://docs.github.com: Copilot coding agent and model policies; secret scanning and push protection.
-- Federal Reserve and OCC, SR 11-7, *Supervisory Guidance on Model Risk Management*, https://www.federalreserve.gov/supervisionreg/srletters/sr1107.htm
+- Federal Reserve, OCC and FDIC, SR 26-2, *Revised Guidance on Model Risk Management* (April 2026, it replaced SR 11-7), https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm
 - US Copyright Office, Copyright and Artificial Intelligence, https://www.copyright.gov/ai/
 - DORA research, https://dora.dev
 - OWASP Top 10 for LLM Applications, https://genai.owasp.org/

@@ -3752,7 +3752,7 @@ stateDiagram-v2
 - [.NET memory performance analysis (GC architect's guide)](https://github.com/Maoni0/mem-doc/blob/master/doc/.NETMemoryPerformanceAnalysis.md)
 - [Internals of the POH (devblogs)](https://devblogs.microsoft.com/dotnet/internals-of-the-poh/)
 - [GC.AllocateArray (pinned)](https://learn.microsoft.com/en-us/dotnet/api/system.gc.allocatearray)
-- [Kestrel MemoryPoolBlock source (pinned allocation)](https://source.dot.net/Interop.FunctionalTests/src/Shared/Buffers.MemoryPool/MemoryPoolBlock.cs.html)
+- [Kestrel MemoryPoolBlock source (pinned allocation)](https://github.com/dotnet/aspnetcore/blob/main/src/Shared/Buffers.MemoryPool/MemoryPoolBlock.cs)
 - [Object.Finalize remarks](https://learn.microsoft.com/en-us/dotnet/api/system.object.finalize)
 - [Implement a Dispose method and SafeHandle](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/implementing-dispose)
 - [SafeHandle.ReleaseHandle](https://learn.microsoft.com/en-us/dotnet/api/system.runtime.interopservices.safehandle.releasehandle)

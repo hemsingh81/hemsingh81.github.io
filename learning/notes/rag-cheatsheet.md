@@ -214,7 +214,7 @@ How you search the vectors matters more than where you keep them. (Recall here m
 | **HNSW** | A graph in layers: start at the top, jump towards the query, then go down | High, can be tuned | Graph plus vectors, kept in memory | AI Search, pgvector, Azure Managed Redis |
 | **IVFFlat** | Groups vectors into lists. Searches only the nearest lists. | Good, depends on probes (number of lists searched) | Lower than HNSW | pgvector |
 | **DiskANN** | A graph built to live mostly on SSD (disk), with compressed vectors in memory | High | Little memory per vector | Cosmos `diskANN`, Azure SQL, `pg_diskann` |
-| **quantizedFlat** | Exact search over compressed vectors | High | Compressed | Cosmos DB, up to about 50,000 vectors in scope |
+| **quantizedFlat** | Looks at every vector, but compressed, so a little less than exact | High | Compressed | Cosmos DB, up to about 50,000 vectors in scope |
 
 HNSW parameters in Azure AI Search, at the time of writing:
 
@@ -380,7 +380,7 @@ Your store decides a part of this for you. For example, Azure AI Search has its 
 | Reranker | What it is | Strengths | Limits | Status, December 2026 |
 |---|---|---|---|---|
 | **Azure AI Search semantic ranker** | A built-in second-stage (L2) reranker, for many languages, based on Bing's | No extra service. Captions (key lines) and answers. `rerankerScore` from 0 to 4. | Top 50 only. Text only. Summarises about 2,000 tokens per document. Limits on parallel requests per unit. | GA, a premium feature with a free monthly amount |
-| **Cohere Rerank v4.0** (`-pro`, `-fast`) | A cross-encoder sold by Azure in Foundry | 14 languages. Works with any store. | One more network call and bill. You send it the candidates. | GA. v5 in preview. |
+| **Cohere Rerank v4.0** (`-pro`, `-fast`) | A cross-encoder sold by Azure in Foundry | 14 languages. Works with any store. | One more network call and bill. You send it the candidates. | GA. v5 is GA too. |
 | **Self-hosted cross-encoder** | An open model on your own servers | Full control. You can fine-tune it on your own subject. | You must run it, scale it and update it | Your responsibility |
 | **LLM as reranker** | You ask a chat model to score or sort the candidates | Can follow detailed rules | The slowest and most expensive. Scores change over time. | Use rarely, for small sets of candidates |
 
@@ -679,7 +679,7 @@ These facts were checked against Microsoft Learn and the official specs in early
 | **Prompt caching** | 1,024-token minimum; `cached_tokens` in usage; from GPT-5.6, explicit breakpoints, `cache_write_tokens`, TTL of 30 minutes (default) or 12 hours | Cache-write charges for 12-hour writes from 2026-11-01 |
 | **Model router** | Version `2025-11-18` GA; balanced, quality and cost modes; Auto and per-request controls in preview | GA retires 2027-05-20 |
 | **Embeddings** | `text-embedding-3-large` (3,072 dims) and `-small` (1,536), with `dimensions` shortening; no in-place upgrade between models | Retire 2028-02-09 |
-| **Cohere on Azure** | `embed-v-4-0` GA (256–1,536 dims); Embed v5 preview; Rerank v4.0 `-pro` and `-fast` GA, v5 preview | Embed v4 retires 2027-06-01; Rerank v4.0 2027-09-14 |
+| **Cohere on Azure** | `embed-v-4-0` GA (256–1,536 dims); Embed v5 GA; Rerank v4.0 and v5 (`-pro` and `-fast`) GA | Embed v4 retires 2027-06-01; Embed v5 and Rerank v5 2027-08-10; Rerank v4.0 2027-09-14 |
 | **Azure AI Search** | Now "Foundry IQ (Azure AI Search)"; GA REST `2026-10-01`; latest preview `2026-11-01-preview` | Current |
 | **Search features** | RRF with k = 60; semantic ranker on top 50, scores 0–4; HNSW defaults m = 4, efConstruction = 400, efSearch = 500; scalar and binary quantization with rescoring | Current |
 | **Agentic retrieval** | Knowledge bases and knowledge sources GA in REST `2026-10-01` | GA 2026-10-01 |

@@ -1006,7 +1006,7 @@ So prove revocation copy by copy. Keep a list, per tenant, of where data flows: 
 4. **Write what revocation means into the contract:**
    - disabling the key takes effect at once but can be undone;
    - destruction is complete only after the vault's 7–90-day purge-protection period;
-   - backups expire after their own retention time (up to 30 days for Cosmos DB continuous backup).
+   - backups expire after their own retention time (up to 35 days for Cosmos DB continuous backup).
 5. **Practise with each bank.** Disable the key in staging and record what fails and when. SQL becomes inaccessible within 30 minutes. Cosmos DB allows only deleting the account once the key is revoked.
 
 **Guardrails:** a policy that every stamp resource uses a CMK from its registered tenant vault. Also an alert on any `UnwrapKey` failure.

@@ -624,7 +624,7 @@ With one SHA, the diffs grew to more than double, and the review rounds nearly d
 
 **The everyday analogy:** an aircraft's maintenance record. It does not say "the plane feels fine". It lists every part, every inspection, the method, the result and the signature. So an inspector who never met the engineers can still trust the aircraft. But aircraft parts don't behave differently because somebody edited a text file. Agents do. So the record must cover settings, not only the model.
 
-In US banks, model-risk teams often follow the Federal Reserve and OCC guidance on model risk management (SR 11-7). Rekha decides whether a coding agent counts as a "model" under that guidance, not you. But her questions match what any auditor wants:
+In US banks, model-risk teams follow the guidance on model risk management from the Federal Reserve, the OCC and the FDIC. In April 2026, [SR 26-2](https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm) replaced the older SR 11-7. It says that generative AI and agentic AI are not in its scope. So the bank needs its own rule for a coding agent. Rekha decides about that rule, not you. But her questions match what any auditor wants:
 
 - an **inventory** (a list of what you have),
 - **validation** (proof that it works),

@@ -2029,7 +2029,7 @@ The orchestrator owns the order of steps. Each participant owns its own rules.
 - Microsoft Azure Architecture Center, Saga pattern: https://learn.microsoft.com/azure/architecture/patterns/saga
 - Microsoft Azure Architecture Center, Compensating Transaction pattern: https://learn.microsoft.com/azure/architecture/patterns/compensating-transaction
 - Microsoft Azure Architecture Center, Choreography pattern: https://learn.microsoft.com/azure/architecture/patterns/choreography
-- Microsoft Learn, Durable Functions overview (isolated worker): https://learn.microsoft.com/azure/azure-functions/durable/
+- Microsoft Learn, Durable Functions overview (isolated worker): https://learn.microsoft.com/azure/durable-task/durable-functions/durable-functions-overview
 - Microsoft Learn, Durable Task Scheduler: https://learn.microsoft.com/azure/azure-functions/durable/durable-task-scheduler/durable-task-scheduler
 - Microsoft Learn, Azure Service Bus topics, subscriptions and filters: https://learn.microsoft.com/azure/service-bus-messaging/topic-filters
 - Pat Helland, "Life beyond Distributed Transactions: an Apostate's Opinion", CIDR 2007.

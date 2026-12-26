@@ -774,7 +774,7 @@ Retirements to know:
 
 - **Basic Load Balancer** and **Basic public IP** retired on 30 September 2025.
 - **Application Gateway v1** retired on 28 April 2026.
-- **Front Door (classic)** retires on 31 March 2027. It has accepted no new profiles since August 2025.
+- **Front Door (classic)** retires on 31 March 2027. You can't create new ones since 1 April 2025.
 
 AetherCorp's fix was Front Door Premium with:
 

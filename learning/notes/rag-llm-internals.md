@@ -923,7 +923,7 @@ The newest models also have other settings. `verbosity` sets the length of the a
 
 This trap breaks working code when you upgrade the model:
 
-- `gpt-5.6-*`, `gpt-6-sol`, `gpt-6-luna` and `gpt-6.1-terra` accept `tools` on Chat Completions **only** with `reasoning_effort: none`.
+- `gpt-6-sol`, `gpt-6-luna` and `gpt-6.1-terra` accept `tools` on Chat Completions **only** with `reasoning_effort: none`. `gpt-5.6-*` accepts them also when you don't send `reasoning_effort`.
 - `gpt-6-astra`, `gpt-6.1-sol` and `gpt-6.2-*` **fail every time `tools` is sent** on Chat Completions.
 - Microsoft recommends the **Responses API** for tool calling. DocuMind uses Responses everywhere.
 

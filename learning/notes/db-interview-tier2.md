@@ -2226,7 +2226,7 @@ Say the short answer, and add the price in your head. For example, a GIN index f
 - Azure Cosmos DB, all versions and deletes change feed GA: https://devblogs.microsoft.com/cosmosdb/azure-cosmos-db-all-versions-and-deletes-change-feed-mode-is-now-generally-available/
 - Azure Cosmos DB, consistency levels: https://learn.microsoft.com/azure/cosmos-db/consistency-levels
 - Azure Cosmos DB, indexing policies: https://learn.microsoft.com/azure/cosmos-db/index-policy
-- Azure Cosmos DB, diagnosing 429 errors: https://learn.microsoft.com/azure/cosmos-db/nosql/troubleshoot-request-rate-too-large
+- Azure Cosmos DB, diagnosing 429 errors: https://learn.microsoft.com/azure/cosmos-db/troubleshoot-request-rate-too-large
 - Alex Petrov, *Database Internals* (O'Reilly, 2019)
 - Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly, 2017)
 - Brent Ozar and Erik Darling, blog posts on parameter sniffing, implicit conversions and index write costs (general reference)

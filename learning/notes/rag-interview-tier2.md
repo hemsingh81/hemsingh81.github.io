@@ -994,7 +994,7 @@ while (calls := [i for i in resp.output if i.type == "function_call"]):
 
 **Interviewer follow-up:** *Why might a GPT-6.x deployment reject your tool request?*
 
-**Answer:** On Chat Completions, several GPT-6.x models (for example `gpt-6.2-astra` and `gpt-6.2-sol`) fail whenever `tools` is sent. Some GPT-5.6 and GPT-6 models accept tools only with `reasoning_effort: none`. Microsoft recommends the Responses API for tool calling. Check the current reasoning-model docs for the exact list.
+**Answer:** On Chat Completions, several GPT-6.x models (for example `gpt-6.2-astra` and `gpt-6.2-sol`) fail whenever `tools` is sent. Other GPT-6 models accept tools only with `reasoning_effort: none`, and GPT-5.6 also when you don't send it. Microsoft recommends the Responses API for tool calling. Check the current reasoning-model docs for the exact list.
 
 ---
 
