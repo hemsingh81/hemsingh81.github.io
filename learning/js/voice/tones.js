@@ -14,6 +14,10 @@ export const TONES = {
 };
 const CUES = [
   ["q", /\?["”')]*$/],
+  // Hinglish: \b knows no Hindi letters, so a space ends the word
+  ["k", /^(तो )?(याद रखिए|असली बात|सबसे ज़रूरी बात|एक बात पक्की)|^तो (पहले|कुछ भी|ये मत|पूरी तरह|एक-एक layer|इस map|अगली बार)/],
+  ["s", /^(ध्यान (दीजिए|रखिए)|संभलकर|यहाँ गलती|गलती यहीं)/],
+  ["l", /^(मान लीजिए|सोचिए|अब (एक|दूसरा) example|एक example|जैसे )/],
   ["k", /^(so,? |and |but |now,? )?(please )?(remember|keep this|the (main|key|most important|important|big) (point|idea|thing|lesson|message)|in (one|a single) sentence|in short|the lesson|that's the (cause|root|lesson|whole idea|main)|here's the (point|key))\b/i],
   ["s", /^(but |so,? |and )?(be careful|careful|be warned|watch out|warning|caution|danger|the (danger|risk|trap)|never |don't ever|a common mistake|this is dangerous)|\b(very dangerous|must never)\b/i],
   ["l", /^(so,? |now,? |and )?(imagine|picture (a|an|the|this|your)|think of|for (example|instance)|let's (say|imagine|play)|suppose|here's (an|a|another) (example|story|picture))\b|!["”')]*$/i],

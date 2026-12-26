@@ -6,7 +6,8 @@ import { cfg, save } from "lab/voice-settings";
 import { NATURAL } from "lab/voices";
 import { bestOf, nearest, useNames } from "lab/commands";
 import { TRACKS } from "lab/courses";
-import { TOPIC, explains, talks, explanation, talk, codeTalk } from "lab/page-script";
+import { ready as hindiReady } from "lab/hinglish";
+import { TOPIC, explains, talks, explanation, oneOnly, talk, codeTalk } from "lab/page-script";
 import { LabStudy, openLesson } from "lab/lesson-page";
 import { addMark } from "lab/highlights";
 import { rest } from "lab/breaks";
@@ -213,9 +214,9 @@ const DO = {
   explain: ({ fig, code }, on) => {
     const p = detail.querySelector(".pane"); if (!p || !prose()) return no("Open a chapter first");
     if (code) { const el = nearest_([...p.querySelectorAll("pre.has-walk")]); return el ? { t: "The code", stay: P.aside(() => codeTalk(el), on) } : no("I found no code with an explanation here"); }
-    if (fig) { const ts = talks(p), mid = innerHeight / 2, el = [...ts.keys()].filter((e) => ts.get(e).type === "fig" && e.getBoundingClientRect().height).sort((a, b) => { const d = (e) => { const r = e.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - mid); }; return d(a) - d(b); })[0]; if (!el) return no("I found no picture here"); const b = ts.get(el); return { t: "The picture", stay: P.aside(() => explanation(el, `${b.b}\n${b.a}`, "Let me explain this picture.", { see: true, area: "block", fig: true }), on) }; }
+    if (fig) { const ts = talks(p), mid = innerHeight / 2, el = [...ts.keys()].filter((e) => ts.get(e).type === "fig" && e.getBoundingClientRect().height).sort((a, b) => { const d = (e) => { const r = e.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - mid); }; return d(a) - d(b); })[0]; if (!el) return no("I found no picture here"); const b = ts.get(el); return { t: "The picture", stay: P.aside(() => oneOnly(p, el, "Let me explain this picture."), on) }; }
     const ex = explains(p), h = headNow((x) => ex.has(x)); if (!h) return no("There is no explanation for this part");
-    const said = P.aside(() => explanation(h, ex.get(h), "Let me explain this one.", TOPIC), on);
+    const said = P.aside(() => oneOnly(p, h, "Let me explain this one."), on);
     return said ? { t: `In simple words: ${name(h)}`, stay: true } : { t: name(h), more: ex.get(h).split("\n")[0] };
   },
   // The moving picture (or the code that is explained) near the middle of the window
@@ -278,6 +279,13 @@ const DO = {
   note: ({ text }) => { const x = page(); if (!x) return no("Open a chapter first"); if (!text) return { t: "What shall I write?", ask: "note", stay: true }; const h = headNow(() => true), r = P.sentence(), n = text[0].toUpperCase() + text.slice(1); addMark(x, prose(), "note", r ? r.toString().trim() : "", h, n); return { t: `Note saved: ${quote(n)}`, long: true }; },
   // Voices, helpers
   who: ({ who, on: want }) => { cfg[who] = want; save(); LabReader.sync(); return { t: `${{ talk: "Student", key: "Keywords", ex: "Explanations" }[who]} ${want ? "on" : "off"}` }; },
+  // The explainer speaks English, Hinglish or both
+  language: ({ l, on }) => {
+    const p = prose(); if (l !== "en" && on !== false && !(p && p.hi)) return no("Hinglish is not on this page yet");
+    if (l !== "en" && on !== false && !hindiReady(p)) return no("This device has no Hindi voice");
+    if (on === undefined) { cfg.en = l !== "hi"; cfg.hi = l !== "en"; cfg.ex = true; save(); LabReader.sync(); } else P.language(l, on);
+    const both = cfg.en !== false && cfg.hi, name = both ? "English and Hinglish" : cfg.hi ? "Hinglish" : "English"; return { t: `Explanations in ${name}`, say: `Okay. I explain in ${name}.` };
+  },
   voice: ({ sort }) => { const l = NATURAL.filter(([v]) => !sort || v[1] === sort), k = l.findIndex(([v]) => v === cfg.voice), v = l[(k + 1) % l.length]; P.pick(v[0]); return { t: `Voice: ${v[1].split(" ·")[0]}` }; },
   voices: () => { P.showCast(true); return { t: "Here are the voices", stay: true }; },
   // Film, pictures, page
@@ -319,7 +327,7 @@ const DO = {
   rest: () => { rest(true); return { t: "Enjoy your break", stay: true }; },
 };
 // What the page asks when it isn't sure
-const SAY = { scene: (c) => (c.by ? (c.by > 0 ? "next step" : "previous step") : c.on ? "show the moving picture" : "show the flat drawing"), part: (c) => (c.by > 0 ? "skip this topic" : c.by < 0 ? "previous topic" : "repeat this section"), block: (c) => (c.by > 0 ? "skip this paragraph" : c.by < 0 ? "previous paragraph" : "repeat this"), lesson: (c) => (c.by > 0 ? "next lesson" : c.by < 0 ? "previous lesson" : "start this lesson again"), chapter: (c) => (c.by > 0 ? "next chapter" : "previous chapter"), whole: () => "start this chapter again", speed: (c) => (c.to ? "normal speed" : c.by > 0 ? "faster" : "slower"), volume: (c) => (c.by > 0 ? "louder" : "softer"), scroll: (c) => (c.to === 0 ? "go to the top" : c.to === 1 ? "go to the end" : c.by > 0 ? "scroll down" : "scroll up"), skip: (c) => (c.by > 0 ? "go forward" : "go back a little"), play: () => "start playing", page: () => "go to the main menu", tree: () => "show all topics", menu: (c) => (c.on ? "show the menu" : "hide the menu"), who: (c) => `${{ talk: "student", key: "keywords", ex: "explanations" }[c.who]} ${c.on ? "on" : "off"}`, theme: (c) => (c.dark ? "dark mode" : "light mode"), auto: (c) => (c.on ? "keep scrolling" : "stop scrolling"), numbers: () => "show numbers", mark: () => "highlight this", finish: () => "mark this lesson as done", example: () => "give me an example", explain: () => "explain this", recap: () => "the summary", quiz: () => "ask me a question", left: () => "how much time is left", where: () => "where am I", micoff: () => "microphone off", read: () => "read from here", voice: () => "change the voice", picture: () => "enlarge the picture", film: () => "play the film", rest: () => "take a break", focus: () => "focus view" };
+const SAY = { language: (c) => `explain in ${{ en: "English", hi: "Hinglish", both: "both languages" }[c.l]}`, scene: (c) => (c.by ? (c.by > 0 ? "next step" : "previous step") : c.on ? "show the moving picture" : "show the flat drawing"), part: (c) => (c.by > 0 ? "skip this topic" : c.by < 0 ? "previous topic" : "repeat this section"), block: (c) => (c.by > 0 ? "skip this paragraph" : c.by < 0 ? "previous paragraph" : "repeat this"), lesson: (c) => (c.by > 0 ? "next lesson" : c.by < 0 ? "previous lesson" : "start this lesson again"), chapter: (c) => (c.by > 0 ? "next chapter" : "previous chapter"), whole: () => "start this chapter again", speed: (c) => (c.to ? "normal speed" : c.by > 0 ? "faster" : "slower"), volume: (c) => (c.by > 0 ? "louder" : "softer"), scroll: (c) => (c.to === 0 ? "go to the top" : c.to === 1 ? "go to the end" : c.by > 0 ? "scroll down" : "scroll up"), skip: (c) => (c.by > 0 ? "go forward" : "go back a little"), play: () => "start playing", page: () => "go to the main menu", tree: () => "show all topics", menu: (c) => (c.on ? "show the menu" : "hide the menu"), who: (c) => `${{ talk: "student", key: "keywords", ex: "explanations" }[c.who]} ${c.on ? "on" : "off"}`, theme: (c) => (c.dark ? "dark mode" : "light mode"), auto: (c) => (c.on ? "keep scrolling" : "stop scrolling"), numbers: () => "show numbers", mark: () => "highlight this", finish: () => "mark this lesson as done", example: () => "give me an example", explain: () => "explain this", recap: () => "the summary", quiz: () => "ask me a question", left: () => "how much time is left", where: () => "where am I", micoff: () => "microphone off", read: () => "read from here", voice: () => "change the voice", picture: () => "enlarge the picture", film: () => "play the film", rest: () => "take a break", focus: () => "focus view" };
 const KEEP = /^(undo|where|left|help|guess|nothing|more|numbers|micoff)$/;
 const one = async (c, on) => {
   if (!KEEP.test(c.do)) { old = now(); last = c; }

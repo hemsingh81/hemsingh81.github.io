@@ -196,3 +196,14 @@ previous step | step back
 show the moving picture | show me the animation | play the animation | show the 3d view | animate this picture | show moving pictures
 [scene off]
 show the flat drawing | hide the animation | stop the animation | show me the normal drawing | hide the moving picture
+
+[language hi]
+i want hinglish | explain in hinglish | explain it in hindi | speak in hinglish | please explain this in hinglish | switch to hinglish | change to hindi | use hinglish | only hinglish | talk to me in hindi
+[language en]
+explain in english | speak in english | switch to english | change the language to english | only english | explain it in english please
+[language both]
+explain in both languages | explain in english and hinglish | use both languages | switch to both languages | both languages
+[language hi on]
+turn on hinglish | hinglish on | switch on hindi
+[language hi off]
+turn off hinglish | hinglish off

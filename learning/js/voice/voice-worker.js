@@ -62,6 +62,28 @@ const withTone = (model) => (x) => {
   return model(x);
 };
 
+/* Hinglish: a sentence has Hindi words in their own script and English words. The Hindi words take their sounds from
+   explain/hi/words.json (made by the hinglish skill); the English words are spoken the way Indians say them, by a Hindi voice of the same model. */
+const NAGARI = /[\u0900-\u097F]+/, INDIAN = [
+  [/ʔn/g, "ʈən"], [/[ɾʔ]/g, "ʈ"], [/tʃ/g, "c"], [/dʒ/g, "ɟ"], [/t/g, "ʈ"], [/d/g, "ɖ"], [/θ/g, "tʰ"], [/ð/g, "d"], [/ɜːɹ?|ɚɹ?/g, "əɾ"], [/ɹ/g, "ɾ"], [/[vw]/g, "ʋ"],
+  [/eɪ/g, "eː"], [/oʊ/g, "oː"], [/æ/g, "ɛː"], [/ɑːː?/g, "aː"], [/ᵻ/g, "ɪ"], [/ɐ/g, "ə"]];
+let sounds = null; const known = new Map();
+const english = async (t) => {                     // the sounds of English words: the library makes them on its way to the voice
+  if (known.has(t)) return known.get(t);
+  const own = tts.tokenizer; let got = "";
+  tts.tokenizer = (p) => { got = p; throw new Error("enough"); };
+  try { await tts.generate(t, { voice: "af_heart" }); } catch (e) { /* stopped on purpose */ } finally { tts.tokenizer = own; }
+  got = INDIAN.reduce((x, [a, b]) => x.replace(a, b), got).trim(); known.set(t, got); return got;
+};
+const hinglish = async (text) => {
+  if (!sounds) sounds = await webFetch("../../explain/hi/words.json" + self.location.search).then((r) => r.json());
+  const out = [];
+  for (const part of text.replace(/।/g, ".").split(/([\u0900-\u097F]+|[A-Za-z0-9][A-Za-z0-9'’ -]*[A-Za-z0-9]|[A-Za-z0-9])/)) {
+    if (NAGARI.test(part)) out.push((sounds[part] || [""])[0]); else out.push(/[A-Za-z0-9]/.test(part) ? await english(part) : part);
+  }
+  return out.join("").replace(/\s+/g, " ").trim();
+};
+
 const work = async (data) => {
   try {
     if (data.type === "load") {
@@ -73,7 +95,8 @@ const work = async (data) => {
       if (data.mix && !tables.has(data.mix[0])) tables.set(data.mix[0], await table(data.mix[0]).catch(() => null));     // offline: no tone, but still a voice
       const t = data.mix && tables.get(data.mix[0]);
       mix = t ? { t, w: data.mix[1] } : null;
-      const { audio, sampling_rate: rate } = await tts.generate(data.text, { voice: data.voice, speed: 0.95 * (data.pace || 1) });   // a teacher's pace
+      const how = { voice: data.voice, speed: 0.95 * (data.pace || 1) };   // a teacher's pace
+      const { audio, sampling_rate: rate } = /^h/.test(data.voice) ? await tts.generate_from_ids(tts.tokenizer(await hinglish(data.text), { truncation: true }).input_ids, how) : await tts.generate(data.text, how);
       mix = null;
       postMessage({ type: "audio", id: data.id, gen: data.gen, audio, rate }, [audio.buffer]);
     }

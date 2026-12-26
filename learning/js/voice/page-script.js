@@ -5,6 +5,7 @@ import { tidy, join, run, speak, teacher, LABELS, heading } from "lab/speech-tex
 import { cue, setTones } from "lab/tones";
 import { student, opening } from "lab/conversation";
 import { keywords } from "lab/keywords";
+import { both, phrases, inEnglish } from "lab/hinglish";
 import { LabStudy } from "lab/lesson-page";
 
 /* ---------- 2. The page → a list of things to say ----------
@@ -62,7 +63,7 @@ export const talks = (pane) => {
   });
   return map;
 };
-const EXAMPLE = /^(for example|for instance|here's (an|one|another) example|let's take|take an example|now, another example|one more example)/i;        // everyday scenes don't point at a picture
+const EXAMPLE = /^(for example|for instance|here's (an|one|another) example|let's take|take an example|now, another example|one more example)|^(अब )?(एक|दूसरा) (और )?example|^अब यही चीज़ काम पर|^जैसे /i;        // everyday scenes don't point at a picture
 // A teacher waits after a question, so that you can think
 export const talk = (el, text, { gap = 0.5, think = 1.3, ...more } = {}) => {
   const list = [];
@@ -76,11 +77,17 @@ export const talk = (el, text, { gap = 0.5, think = 1.3, ...more } = {}) => {
 // area: what is explained, the whole topic or one block; it gets a tinted background. move: go to its start
 export const TOPIC = { area: "topic", move: true };
 export const explanation = (el, text, first, more = TOPIC) => [{ el, say: first, gap: 0.3, ex: true, top: true, brk: true, ...more }, ...talk(el, text, { gap: 0.9, ...more })];
+// One explanation, asked for with the bulb or by voice: a topic (h) or a block with its texts (b), in the chosen languages
+export const oneOnly = (pane, h, first) => {
+  const prose = pane.querySelector(".prose"), b = talks(pane).get(h), en = b ? `${b.b}\n${b.a}` : explains(pane).get(h), H = prose.hi, x = H && (b ? H.talk[b.id] : H.why[h.topic]), more = b ? { see: true, area: "block", fig: b.type === "fig" } : TOPIC;
+  return en ? both(prose, b ? x && `${x.b}\n${x.a}` : x, () => explanation(h, en, first, more), (t) => explanation(h, t, phrases().lead(), more)) : [];
+};
 // The whole chapter once more, in short ("recap:page", made by the chapter-recap skill). Only heard: the page shows just a button for it
 const RECAPS = ["Before you go, let's look back at the whole chapter. It takes about two minutes.", "Now, a quick recap. Sit back and listen, and I'll go through the whole chapter once more.", "Let's put it all together. Here's the whole chapter again, in short.", "One last thing. Let me tell you the whole chapter again, in a few words."];
 export const recap = (p) => {
-  const el = p.querySelector(".recap-box"), text = el && p.querySelector(".prose").why["recap:page"]; if (!text) return [];
-  const list = [{ el, say: RECAPS[text.length % RECAPS.length], gap: 0.6, ex: true, top: true, brk: true }, ...talk(el, text, { gap: 1, think: 2.8 })];
+  const el = p.querySelector(".recap-box"), prose = p.querySelector(".prose"), text = el && prose.why["recap:page"]; if (!text) return [];
+  const whole = (say, t) => [{ el, say, gap: 0.6, ex: true, top: true, brk: true }, ...talk(el, t, { gap: 1, think: 2.8 })];
+  const list = both(prose, prose.hi && prose.hi.why["recap:page"], () => whole(RECAPS[text.length % RECAPS.length], text), (t) => whole(phrases().recap(), t));
   return list.map((x) => ({ ...x, part: "Quick recap", tone: cue(x.say) || "w", force: 0.5 }));
 };
 const intro = (el, text) => talk(el, text, { gap: 0.8, pre: true, area: "topic" });
@@ -165,24 +172,29 @@ export const build = (pane) => {
   };
   // The hidden explanation of a topic (explain/<page>.json) comes when the topic is finished:
   // at the next heading of the same level, or the next heading with an explanation of its own
+  const prose = pane.querySelector(".prose"), HI = (prose && prose.hi) || { why: {}, talk: {} }, HT = phrases(), two = (text, en, hi) => both(prose, text, en, hi);
   const why = explains(pane), pre = explains(pane, "pre:"), chats = explains(pane, "chat:"), S = student(); let due = null, past = null;      // past: the topic that has just ended. "Keep me awake" asks about it here, before the next one starts (awake.js)
   const flush = (h) => {
     if (!due || (h && !why.has(h) && +h.tagName[1] > +due.tagName[1])) return;
     const more = chats.has(due);
     // With a written talk the student speaks after the explanation, without one inside it
-    items.push(...(more ? explanation(due, why.get(due), T.explain()) : S.topic(due, why.get(due), T.explain(), talk, TOPIC)));
-    if (more) items.push(...S.chat(due, chats.get(due), talk, TOPIC));
+    const h1 = due, chatHi = HI.why["chat:" + h1.topic];
+    items.push(...two(HI.why[h1.topic], () => [...(more ? explanation(h1, why.get(h1), T.explain()) : S.topic(h1, why.get(h1), T.explain(), talk, TOPIC)), ...(more ? S.chat(h1, chats.get(h1), talk, TOPIC) : [])],
+      (t) => [...explanation(h1, t, HT.lead()), ...(chatHi ? S.chat(h1, chatHi, talk, TOPIC) : [])]));
     past = due; due = null;
   };
   // The same for a diagram, a table or a list: a few words before it, a stop on the way, an example after it
   const blk = talks(pane), LAB = { fig: "the diagram", tab: "the table", list: "the list" };
-  const before = (el, b) => { if (b) items.push(...S.block(el, b.type, { see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig", names: b.p, not: b.x }), ...talk(el, b.b, { gap: 0.6, see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig", names: b.p, not: b.x })); };
+  const before = (el, b) => {
+    if (!b) return; const more = { see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig", names: b.p, not: b.x }, ask = S.block(el, b.type, more), en = inEnglish(prose);
+    items.push(...two((HI.talk[b.id] || {}).b, () => [...ask, ...talk(el, b.b, { gap: 0.6, ...more })], (t) => [...(en ? [] : ask.map((x) => ({ ...x, say: HT[b.type]() }))), ...talk(el, t, { gap: 0.6, ...more })]));
+  };
   const during = (el, b, n) => {
     if (!b || !b.s || !b.s[n]) return;
-    items.push(...talk(el, b.s[n], { gap: 0.6, think: 2.2, area: "block", lab: LAB[b.type] })); const on = T.on();
-    if (on) items.push({ el, say: on, gap: 0.4, ex: true, area: "block", lab: LAB[b.type] });
+    const more = { area: "block", lab: LAB[b.type] }, stop = (t, on) => [...talk(el, t, { gap: 0.6, think: 2.2, ...more }), ...(on ? [{ el, say: on, gap: 0.4, ex: true, ...more }] : [])];
+    items.push(...two(((HI.talk[b.id] || {}).s || {})[n], () => stop(b.s[n], T.on()), (t) => stop(t, HT.on())));
   };
-  const after = (el, b) => { if (!b) return; items.push(...talk(el, b.a, { gap: 0.8, think: 1.6, see: b.type === "fig", area: "block", move: b.type !== "fig", lab: LAB[b.type], fig: b.type === "fig", names: b.p, not: b.x })); items[items.length - 1].blk = b.id; };
+  const after = (el, b) => { if (!b) return; const say = (t) => talk(el, t, { gap: 0.8, think: 1.6, see: b.type === "fig", area: "block", move: b.type !== "fig", lab: LAB[b.type], fig: b.type === "fig", names: b.p, not: b.x }); items.push(...two((HI.talk[b.id] || {}).a, () => say(b.a), say)); items[items.length - 1].blk = b.id; };
   // A guess or a decision: wait until the listener has chosen
   const yours = (el) => { if (el.matches(".pick:not(.done)")) items.push({ el, say: el.dataset.kind === "guess" ? "What's your guess? Choose one now." : "What would you do? Choose one now, before we go on.", gap: 5, solo: true }); };
   const BLOCK = "p, ul, ol, pre, table, blockquote, details, figure, div, h1, h2, h3, h4, h5, h6";
@@ -193,7 +205,7 @@ export const build = (pane) => {
     if (why.has(el)) due = el;
     if (/^H[1-6]$/.test(t)) {
       const at = items.length; add(el, 0.65, { brk: true, as: (x) => heading(x, t === "H2", T) }); if (items[at]) items[at].past = past; past = null;
-      if (pre.has(el)) items.push(...intro(el, pre.get(el)));
+      if (pre.has(el)) items.push(...two(HI.why["pre:" + el.topic], () => intro(el, pre.get(el)), (t) => intro(el, t)));
       return;
     }
     if ((t === "P" && !el.closest("li, blockquote")) || t === "BLOCKQUOTE") S.label(el, items);

@@ -3,9 +3,10 @@ import { shared } from "lab/voice-state";
 import { detail, V, cfg, save } from "lab/voice-settings";
 import { speak } from "lab/speech-text";
 import { TONES, cue, setTones } from "lab/tones";
-import { nodesOf, explains, talks, TOPIC, explanation, recap, codeTalk, build, rangeOf } from "lab/page-script";
+import { nodesOf, explains, talks, TOPIC, oneOnly, recap, codeTalk, build, rangeOf } from "lab/page-script";
 import { unlight, shade, light } from "lab/follow";
-import { NATURAL, YOUNG, synth, deviceVoices, canNatural, phone, checked } from "lab/voices";
+import { ready as hasHindi, inHinglish, roman } from "lab/hinglish";
+import { NATURAL, YOUNG, HINDI, hindiDevice, hindiVoice, synth, deviceVoices, canNatural, phone, checked } from "lab/voices";
 import { splits, soften } from "lab/sound";
 import { ROLES, roleOf } from "lab/conversation";
 import { LabStudy } from "lab/lesson-page";
@@ -23,7 +24,7 @@ const forget = () => { made.forEach((m) => URL.revokeObjectURL(m.url)); made.cle
 // Sentences are spoken in groups of about a paragraph, so the voice flows from one to the next
 // instead of starting again each time. The model sounds best at this length
 let groups = [];
-const size = (t) => t.length + 4 * (t.match(/\d/g) || []).length;       // a number takes longer to say than to write
+const size = (t) => t.length + 4 * (t.match(/\d/g) || []).length + 0.3 * (t.match(/[\u0900-\u097F]/g) || []).length;       // a number takes longer to say than to write
 // Which voice says it: you choose one for the page and one for the explanations; people in stories get their own
 const WOMEN = ["af_heart", "af_sarah", "bf_emma", "af_kore", "af_aoede", "bf_isabella", "af_bella"], MEN = ["am_michael", "am_fenrir", "bm_george", "am_puck", "bm_fable"];
 const teachN = () => (cfg.teach === "same" ? cfg.voice : cfg.teach || (cfg.voice === "bf_emma" ? "af_heart" : "bf_emma"));
@@ -31,6 +32,9 @@ const teachN = () => (cfg.teach === "same" ? cfg.voice : cfg.teach || (cfg.voice
 const studentN = () => cfg.student || "young_boy", rawOf = (v) => (YOUNG[v] ? YOUNG[v][0] : v);
 const keyN = () => (cfg.keyVoice === "same" ? teachN() : cfg.keyVoice || ["am_michael", "af_sarah", "bm_george", "af_heart"].find((v) => ![cfg.voice, teachN(), rawOf(studentN())].includes(v)));
 const HE = /\b(daniel|rishi|aman|alex|arthur|fred|oliver|tom|male|guy|ryan|david|mark|george|james)\b/i;
+// Hinglish: the explainer's voice is chosen in "Voices"; teacher and student take two of the others
+const hindiN = () => (HINDI.some(([v]) => v === cfg.hindi) ? cfg.hindi : HINDI[0][0]), HI_UP = 1.2;
+const hindiOf = (role) => { const e = hindiN(), rest = HINDI.map(([v]) => v).filter((v) => v !== e); return role === "S" ? rest.filter((v) => /^hm/.test(v)).pop() : role === "T" ? rest.find((v) => v[1] !== e[1]) : e; };
 const mainD = () => deviceVoices()[0];
 const teachD = () => { const all = deviceVoices(), m = mainD(); return m && all.find((x) => x !== m && HE.test(x.name) !== HE.test(m.name)) || m; };
 const unasked = () => canNatural && mode !== "natural";        // the download of the voices needs a yes first
@@ -53,8 +57,9 @@ const dress = () => { const at = seats(natural, items.map((it) => !it.who && (it
   const up = awake(it), t = up || (cfg.tone !== false && TONES[it.tone]), f = up ? 0.7 : it.force, who = cfg.people !== false && it.who;
   if (who) it.nv = natural(...personOf(who), at[who] || 0);
   else it.nv = it.voice || { S: studentN, E: teachN, K: keyN, T: () => cfg.voice }[roleOf(it)]();
-  it.up = 1; if (YOUNG[it.nv]) [it.nv, it.up] = YOUNG[it.nv];
-  const mix = t && (/^.m/.test(it.nv) ? t.m : t.f);
+  const role = roleOf(it); if (it.lang === "hi") it.nv = hindiOf(role);
+  it.up = it.lang === "hi" && role === "S" ? HI_UP : 1; if (YOUNG[it.nv]) [it.nv, it.up] = YOUNG[it.nv];
+  const mix = t && it.lang !== "hi" && (/^.m/.test(it.nv) ? t.m : t.f);
   it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * f] : null; it.pace = (t ? 1 + (t.pace - 1) * f : 1) * (it.film ? 0.96 : lively() ? 1.05 : 1);
   it.vk = `${it.nv}|${it.up}|${it.mix || ""}|${it.pace}`;
 }); };
@@ -63,6 +68,7 @@ const deviceFor = (it) => {
   const all = deviceVoices(), t = cfg.tone !== false && TONES[it.tone], f = it.force || 0; const role = roleOf(it);
   let v = role === "E" ? teachD() : mainD(), pitch = it.pitch || 1;
   if (role === "S") { v = all.find((x) => x !== mainD() && x !== teachD()) || mainD(); pitch = 1.32; }
+  if (it.lang === "hi") { v = hindiDevice(); pitch = role === "S" ? 1.3 : role === "T" ? 0.92 : 1; }
   if (role === "K") { v = all.find((x) => x !== mainD() && x !== teachD()) || teachD(); pitch = 0.9; }
   if (it.like) v = all.find((x) => it.like.test(x.name)) || v;
   else if (cfg.people !== false && it.who) {
@@ -344,11 +350,11 @@ const play = () => {
     if (items[i].ask) return go(i);
   }
   if (startEx) {
-    const h = startEx, again = h.matches(".recap-box") ? recap(p) : h.walk ? codeTalk(h) : null, b = talks(p).get(h), text = b ? `${b.b}\n${b.a}` : explains(p).get(h); startEx = null;
+    const h = startEx, again = h.matches(".recap-box") ? recap(p) : h.walk ? codeTalk(h) : null, text = !again && oneOnly(p, h, "Let me explain this one."); startEx = null;
     if (again) { load(p); solo = true; items = again; regroup(); }
-    else if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one.", b ? { see: true, area: "block", fig: b.type === "fig" } : TOPIC); setTones(p, items); regroup(); }
+    else if (text.length) { load(p); solo = true; items = text; setTones(p, items); regroup(); }
     if (mode === "natural" && !worker) startWorker();
-    return text || again ? go(0) : draw();
+    return again || text.length ? go(0) : draw();
   }
   if (p !== pane || fresh || (solo && (state === "stop" || startAt))) load(p);
   if (!items.length) return;
@@ -451,12 +457,12 @@ box.innerHTML = `
     <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button>
     <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button></div></div>
     <div class="pl-grp g-voice" role="group" aria-label="Speed and voice"><div class="pl-opts"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><select data-s="voice" aria-label="Voice"></select></div></div>
-    <div class="pl-grp g-learn" role="group" aria-label="Who helps you"><div class="pl-opts"><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="key" aria-label="Explain the keywords">🔑<span> Keywords</span></button><button type="button" data-p="talk" aria-label="A student asks questions">🙋<span> Student</span></button><button type="button" data-p="awake" aria-label="Keep me awake" hidden>⏰<span> Keep me awake</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices: who speaks, and the tone">🎭<span> Voices</span></button></div></div></div>`;
+    <div class="pl-grp g-learn" role="group" aria-label="Who helps you"><div class="pl-opts"><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><span class="pl-seg pl-lang" role="group" aria-label="Language of the explanations"><button type="button" data-p="en" aria-label="Explain in English">En<span>glish</span></button><button type="button" data-p="hi" aria-label="Explain in Hinglish">Hi<span>nglish</span></button></span><button type="button" data-p="key" aria-label="Explain the keywords">🔑<span> Keywords</span></button><button type="button" data-p="talk" aria-label="A student asks questions">🙋<span> Student</span></button><button type="button" data-p="awake" aria-label="Keep me awake" hidden>⏰<span> Keep me awake</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices: who speaks, and the tone">🎭<span> Voices</span></button></div></div></div>`;
 document.body.append(box);
 const panel = document.createElement("div");
 panel.className = "pl-cast"; panel.id = "pl-cast"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Voices and tone");
 panel.innerHTML = `<p><b>Voices and tone</b><button type="button" data-c="close" aria-label="Close">✕</button></p>
-  ${[["T", "read", "📖 Reads the page"], ["E", "teach", "💡 Explain"], ["K", "keyVoice", "🔑 Keywords"], ["S", "student", "🙋 Student"]].map(([k, c, n]) => `<div class="pl-row"><label for="pl-v-${k}">${n}</label><select id="pl-v-${k}" data-c="${c}"></select><button type="button" data-c="hear" data-r="${k}" aria-label="Hear this voice" title="Hear this voice">▶</button></div>`).join("\n  ")}
+  ${[["T", "read", "📖 Reads the page"], ["E", "teach", "💡 Explain"], ["H", "hindi", "💡 Hinglish"], ["K", "keyVoice", "🔑 Keywords"], ["S", "student", "🙋 Student"]].map(([k, c, n]) => `<div class="pl-row"><label for="pl-v-${k}">${n}</label><select id="pl-v-${k}" data-c="${c}"></select><button type="button" data-c="hear" data-r="${k}" aria-label="Hear this voice" title="Hear this voice">▶</button></div>`).join("\n  ")}
   <label class="on"><input type="checkbox" data-c="people"> People in the stories have their own voices</label>
   <label class="on"><input type="checkbox" data-c="tone"> The tone changes with the topic</label>
   <label class="on"><input type="checkbox" data-c="live"> Livelier and a little faster, to keep you awake</label>
@@ -511,6 +517,11 @@ const draw = () => {
   stud.disabled = !chats || !!movie; stud.setAttribute("aria-pressed", chats && cfg.talk !== false); stud.title = chats ? "Student: asks questions while we learn" : "The student is not on this page";
   const aw = $('[data-p="awake"]'); aw.hidden = !shared.awakeHere || !shared.awakeHere() || !!movie; aw.setAttribute("aria-pressed", !!cfg.awake); aw.title = `Keep me awake: a short question after a topic, and small sounds. Now ${cfg.awake ? "on" : "off"}`;
   ex.title = some ? "Explain: each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
+  // The languages of the explainer: one or both, at least one
+  const hi = $('[data-p="hi"]'), en = $('[data-p="en"]'), can = some && hasHindi(pr), exOn = some && cfg.ex !== false && !movie, useHi = can && !!cfg.hi, useEn = !useHi || cfg.en !== false;
+  hi.disabled = !can || !exOn; en.disabled = !exOn; hi.setAttribute("aria-pressed", useHi); en.setAttribute("aria-pressed", useEn);
+  hi.title = !some ? "This page has no spoken explanations yet" : !pr.hi ? "Hinglish is not on this page yet" : !hindiVoice() ? "This device has no Hindi voice" : `Explain in Hinglish. Now ${useHi ? "on" : "off"}`;
+  en.title = `Explain in English. Now ${useEn ? "on" : "off"}`;
   $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
   ["stop", "back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
   $('[data-p="prev"]').disabled = state === "stop" || !parts.length; $('[data-p="next"]').disabled = state === "stop" || !parts[partAt(i) + 1];
@@ -534,7 +545,7 @@ const fillVoices = () => {
   fill($('[data-s="voice"]'), all, cfg.voice);
   const at = (c) => panel.querySelector(`[data-c="${c}"]`);
   fill(at("read"), all, cfg.voice); fill(at("teach"), auto("teach", teachN) + opt(["same", "Same as the page"]) + all, cfg.teach || "");
-  fill(at("keyVoice"), auto("keyVoice", keyN) + opt(["same", "Same as Explain"]) + all, cfg.keyVoice || ""); fill(at("student"), young + all, studentN());
+  fill(at("keyVoice"), auto("keyVoice", keyN) + opt(["same", "Same as Explain"]) + all, cfg.keyVoice || ""); fill(at("student"), young + all, studentN()); fill(at("hindi"), HINDI.map(opt).join(""), hindiN());
   panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false; panel.querySelector('[data-c="live"]').checked = cfg.live !== false; panel.querySelector('[data-c="sounds"]').checked = cfg.sounds !== false;
 };
 // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
@@ -618,11 +629,11 @@ gauge.addEventListener("click", (e) => { const b = e.target.closest("button"); i
 document.addEventListener("pointerdown", (e) => { if (!gauge.hidden && !e.target.closest('.pl-speed, [data-p="speed"]')) showSpeed(false); });
 // Say it again in the new way, from the same sentence
 const again = () => { save(); const was = state; quiet(); forget(); regroup(); if (was === "play") go(i); else { state = was; draw(); } };
-const TRY = [["", "This is the voice that reads the page to you."], ["w", "And I'm the one who explains it. Welcome!", 1], ["q", "Hello, I'm the student. I'll ask what you may want to ask too.", 1, "", "S"], ["", "And I tell you what a keyword means, when a new name comes up.", 1, "", "K"], ["l", "Imagine a parcel that crows like a rooster!", 1], ["q", "Now, who would notice if nothing happens?", 1], ["c", "Let's go through this slowly, one step at a time.", 1], ["t", "Monday, twenty past four. The payment is taken, and nobody comes."], ["s", "Be careful. A missing step makes no noise.", 1], ["k", "Remember this: somebody must notice the silence.", 1], ["", "Hello! I'm a person in one of the stories.", 0, "w1"], ["", "And so am I. We all sound a little different.", 0, "m1"]];
+const TRY = [["", "This is the voice that reads the page to you."], ["w", "And I'm the one who explains it. Welcome!", 1], ["q", "Hello, I'm the student. I'll ask what you may want to ask too.", 1, "", "S"], ["", "नमस्ते! मैं आपको हर topic Hinglish में समझाने के लिए हूँ.", 1, "", "H"], ["", "And I tell you what a keyword means, when a new name comes up.", 1, "", "K"], ["l", "Imagine a parcel that crows like a rooster!", 1], ["q", "Now, who would notice if nothing happens?", 1], ["c", "Let's go through this slowly, one step at a time.", 1], ["t", "Monday, twenty past four. The payment is taken, and nobody comes."], ["s", "Be careful. A missing step makes no noise.", 1], ["k", "Remember this: somebody must notice the silence.", 1], ["", "Hello! I'm a person in one of the stories.", 0, "w1"], ["", "And so am I. We all sound a little different.", 0, "m1"]];
 const tryOut = (one) => {
   const p = detail.querySelector(".pane"); if (!p) return;
   unlock(); if (movie) return; quiet(); load(p); solo = true; panel.hidden = false;
-  items = TRY.filter((x) => !one || (x[3] ? "" : x[4] || (x[2] ? "E" : "T")) === one).slice(0, one ? 1 : 99).map(([tone, say, ex, who, role]) => { if (who) shared.cast["try-" + who] = who; return { el: p, demo: true, role, say, tone, force: 1, ex: !!ex, who: who && "try-" + who, gap: 0.6, top: true, brk: true }; });
+  items = TRY.filter((x) => (!one || (x[3] ? "" : x[4] || (x[2] ? "E" : "T")) === one) && (x[4] !== "H" || hindiVoice())).slice(0, one ? 1 : 99).map(([tone, say, ex, who, role]) => { if (who) shared.cast["try-" + who] = who; const h = role === "H"; return { el: p, demo: true, role: h ? "E" : role, lang: h ? "hi" : "", say, tone, force: 1, ex: !!ex, who: who && "try-" + who, gap: 0.6, top: true, brk: true }; });
   regroup(); if (mode === "natural" && !worker) startWorker(); note = ""; go(0);
 };
 panel.addEventListener("click", (e) => { const c = (e.target.closest("button") || { dataset: {} }).dataset.c; if (c === "close") showCast(false); else if (c === "try") tryOut(); else if (c === "hear") tryOut(e.target.closest("button").dataset.r); });
@@ -636,6 +647,12 @@ panel.addEventListener("change", (e) => {
 });
 document.addEventListener("pointerdown", (e) => { if (!panel.hidden && !e.target.closest(".pl-cast, .player")) showCast(false); });
 document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!gauge.hidden) { e.stopPropagation(); showSpeed(false); $('[data-p="speed"]').focus(); } else if (!panel.hidden) showCast(false); }, true);
+// One language always stays on. To hear no explanations, there is the button Explain
+export const language = (l, on) => {
+  const other = l === "en" ? "hi" : "en", was = { en: cfg.en !== false, hi: !!cfg.hi }; was[l] = on;
+  if (!was[l] && !was[other]) { note = "One language stays on. “Explain” switches both off"; return draw(); }
+  cfg.en = was.en; cfg.hi = was.hi; save(); note = ""; sync(); draw();
+};
 box.addEventListener("click", (e) => {
   const b = e.target.closest("[data-p]"); if (!b) return;
   unlock();
@@ -650,6 +667,7 @@ box.addEventListener("click", (e) => {
   else if (p === "left") { cfg.total = !cfg.total; save(); times(); }
   else if (p === "close") { cfg.shut = true; save(); close(); }
   else if (p === "ex") { cfg.ex = cfg.ex === false; save(); sync(); }
+  else if (p === "en" || p === "hi") language(p, b.getAttribute("aria-pressed") !== "true");
   else if (p === "awake") shared.toggleAwake();
   else if (p === "key" || p === "talk") { cfg[p] = cfg[p] === false; save(); sync(); }
   else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); }
@@ -680,4 +698,4 @@ checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural";
 export { keepPlace, play, pause, stop, skip, setSpeed, pick, unlock, unasked, showCast };
 // Back or Next on the real screens: when the voice is in this box, it goes on with the screen that you chose
 const turned = (box, one) => { if (state === "stop" || !items[i] || !box.contains(items[i].el)) return; const k = items.findIndex((it) => one.contains(it.el)); if (k >= 0) jump(k); };
-window.LabReader = { turned, open: () => { unlock(); open(); }, pause, quiet: () => { if (state !== "stop" && !movie) stop(); }, playing: () => state === "play", voicesOf: () => { dress(); return items.map((it) => [it.who, it.nv, cfg.people !== false && it.who && deviceVoices().length ? (({ v, pitch }) => v && v.name + pitch)(deviceFor({ ...it, tone: "" })) : ""]); }, setCast: (c) => { shared.cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by js/app; the rest: checks from the console
+window.LabReader = { turned, inLanguages: async (prose, en, hi) => (hi && inHinglish(prose) ? [...(cfg.en !== false ? [en] : []), await roman(hi, V)] : [en]), open: () => { unlock(); open(); }, pause, quiet: () => { if (state !== "stop" && !movie) stop(); }, playing: () => state === "play", voicesOf: () => { dress(); return items.map((it) => [it.who, it.nv, cfg.people !== false && it.who && deviceVoices().length ? (({ v, pitch }) => v && v.name + pitch)(deviceFor({ ...it, tone: "" })) : ""]); }, setCast: (c) => { shared.cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by js/app; the rest: checks from the console

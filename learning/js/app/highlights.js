@@ -129,10 +129,11 @@ const explainLayer = async (x, prose) => {
   if (window.LabReader) LabReader.greet();
   if (!window.LabReader || x.slug.startsWith("cv-")) return;
   const get = (f) => fetch(`explain/${f}.json?v=${V}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const hindi = fetch(`explain/hi/pages.json?v=${V}`).then((r) => r.json()).then((l) => (l.includes(x.slug) ? get("hi/" + x.slug) : null)).catch(() => null);
   const [why, talk, who, common, own] = await Promise.all([get(x.slug), get(x.slug + ".blocks"), castMap = castMap || get("cast"), get("keywords/common"), get("keywords/" + x.slug.split("-")[0])]);
   LabReader.setCast(who);
   if (!(why || talk) || !prose.isConnected) return;
-  prose.why = why; prose.talk = talk;
+  prose.why = why; prose.talk = talk; prose.hi = await hindi; if (!prose.isConnected) return;
   const all_ = { ...common, ...own }; prose.words = Object.keys(all_).length ? all_ : null;
   // The recap of the whole chapter is only spoken: the page shows a button for it, not the text
   const recap = why && why["recap:page"], done = prose.parentElement.querySelector(".done-box");
@@ -142,13 +143,15 @@ const explainLayer = async (x, prose) => {
   }
   // Diagrams get a bulb too, in the corner of the picture
   const all = [...LabReader.explains(prose.parentElement), ...[...LabReader.talks(prose.parentElement)].filter(([, t]) => t.type === "fig").map(([el, t]) => [el, `${t.b}\n${t.a}`])];
+  const hiOf = (h) => { const H = prose.hi, b = H && LabReader.talks(prose.parentElement).get(h), t = H && (b ? H.talk[b.id] : H.why[h.topic]); return b ? t && `${t.b}\n${t.a}` : t; };
   all.forEach(([h, text]) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "sec-ex"; b.setAttribute("aria-label", `Listen to an explanation of this ${h.matches(".figure") ? "diagram" : "topic"}`); b.setAttribute("aria-describedby", "ex-tip");
     const play = () => { tip.hidden = true; LabReader.explain(h); };
-    const show = () => {
+    const show = async () => {
       clearTimeout(tipT);
-      tip.innerHTML = `<b>💡 Explanation</b><button type="button">🎧 Listen</button>${text.split("\n").map((p) => `<p>${esc(p)}</p>`).join("")}`;
+      const texts = await LabReader.inLanguages(prose, text, hiOf(h));       // English, Hinglish in Roman letters, or both
+      tip.innerHTML = `<b>💡 Explanation</b><button type="button">🎧 Listen</button>${texts.map((t) => t.split("\n").map((p) => `<p>${esc(p)}</p>`).join("")).join("<hr>")}`;
       tip.querySelector("button").addEventListener("click", play);
       tip.hidden = false;
       const r = b.getBoundingClientRect(), w = tip.offsetWidth, t = tip.offsetHeight;

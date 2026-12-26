@@ -1323,6 +1323,12 @@ button.tick[aria-pressed="true"] { opacity: 1; background: var(--ok); border-col
 .pl-opts [aria-pressed="true"] { background: #ffe9a8; border-color: #d9b13b; color: #4a3a08; }
 .pl-opts [data-p="key"][aria-pressed="true"] { background: #cdeedd; border-color: #6bb591; color: #124430; }
 .pl-opts [data-p="talk"][aria-pressed="true"] { background: #e3dbfa; border-color: #a18fd8; color: #35246b; }
+.pl-lang { gap: 2px; }
+.pl-opts .pl-lang [data-p] { height: 28px; padding: 0 9px; border: 0; border-radius: 7px; background: none; }
+@media (min-width: 1280px) { .player.pinned .pl-opts .pl-lang button span { display: inline; } }
+@media (max-width: 860px) { .player.pinned .pl-opts .pl-lang { flex: 2 1 0; } .player.pinned .pl-opts .pl-lang [data-p] { flex: 1 1 0; min-width: 0; padding: 0 6px; } }
+.pl-opts .pl-lang [aria-pressed="true"] { background: #ffe9a8; color: #4a3a08; }
+.ex-tip hr { margin: 14px 0 4px; border: 0; border-top: 1px dashed #d9b13b; }
 .pl-opts button:disabled { opacity: .45; cursor: default; }
 .pl-opts [aria-expanded="true"] { color: var(--text); border-color: var(--pri); }
 .pl-cast { position: fixed; z-index: 62; width: min(380px, calc(100vw - 20px)); padding: 14px 16px 16px; border-radius: 16px; color: var(--text); background: linear-gradient(var(--panel-2), var(--panel-2)), var(--bg); border: 1px solid var(--line); box-shadow: 0 14px 44px rgba(0,0,0,.3); font-size: .88rem; }
