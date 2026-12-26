@@ -2097,11 +2097,11 @@ spec:
 
 **1. Root cause / core challenge**
 
-First correct the starting idea. In December 2026 the problem is "not GA", not "impossible". And part of it is not caused by NAP at all.
+First correct the starting idea. In December 2026 the problem is mostly "NAP is in preview for this", not "impossible". And without NAP, the problem is gone.
 
 - **NAP and Windows.** The NAP overview still lists Windows node pools as unsupported. But the `AKSNodeClass` page describes `Windows2022` and `Windows2025` image families in **preview**. Neither works with the Cilium data plane (the network layer).
 - **NAP and dual-stack (IPv4 and IPv6 together).** Dual-stack with NAP is in **preview**. IPv6 only is not supported.
-- **The hidden blocker is Windows plus IPv6, with or without NAP.** Azure CNI Overlay dual-stack became GA for **Linux only**. Windows node pools in a dual-stack Overlay cluster need the `AzureOverlayDualStackPreview` registration. So "stay on the cluster autoscaler" does not make Windows IPv6 GA either.
+- **Windows plus IPv6 works without NAP.** Azure CNI Overlay dual-stack first became GA for Linux only. The AKS release notes of 17 July 2026 say that Windows no longer needs a preview registration either. So "stay on the cluster autoscaler" is a real answer now. Old articles still name the `AzureOverlayDualStackPreview` flag.
 - **Link with networking.** Learn recommends Cilium for NAP, and Cilium is Linux only. So a cluster with Windows cannot use NAP's recommended networking.
 - **Running both is only a bridge.** The cluster autoscaler and NAP can share a cluster only with the `AllowClusterAutoscalerAndNAP` registration, and with `cas-block` and `nap-block` taints. Learn warns that running both forever "can cause unpredictable scaling behavior". It describes this as a migration path.
 
@@ -2118,8 +2118,8 @@ The three options, and what you pay for each:
 
 | Option | What it costs to run |
 |---|---|
-| **A. NAP next to autoscaled pools** | Preview flag, two scalers, migration taints on every workload, no Cilium, and Windows dual-stack still in preview. Highest running risk |
-| **B. One cluster on the cluster autoscaler** | Linux dual-stack is GA, but the Windows pools still need the Overlay dual-stack preview. Worse packing: one VM size for each pool, so more pools and more VPA sizing |
+| **A. NAP next to autoscaled pools** | Preview flag, two scalers, migration taints on every workload, and no Cilium. Highest running risk |
+| **B. One cluster on the cluster autoscaler** | No preview flag for Windows or Linux dual-stack. But no NAP, and no Cilium while Windows is in the cluster. Worse packing: one VM size for each pool, so more pools and more VPA sizing |
 | **C. Split clusters** | Two control planes (two Standard tier charges). Add-ons, ingress and monitoring twice. Two upgrade schedules. Fleet Manager update runs reduce the upgrade work |
 
 **I choose C, and where IPv6 is needed decides its shape.**
@@ -2128,9 +2128,9 @@ The three options, and what you pay for each:
 2. **IPv6 at the edge.** Publish both clusters through Azure Front Door. Microsoft's networking guidance says its global addresses are dual-stack, in front of IPv4 servers (check the Front Door docs for your SKU). Shoppers get IPv6 without a single IPv6 pod.
 3. **Linux cluster, if IPv6 is only needed at the edge:** IPv4, NAP, Overlay plus Cilium. You get NAP's tight packing where most of the compute is.
 4. **Linux cluster, if pods need IPv6:** dual-stack on the cluster autoscaler (GA) until NAP dual-stack is GA. Then move using the taints for running both. That is a change to cluster settings, not to the app.
-5. **Keep workloads easy to move.** Pods choose nodes by what the node can do, never by pool name. Look again when both previews become GA.
+5. **Keep workloads easy to move.** Pods choose nodes by what the node can do, never by pool name. Look again when NAP supports Windows and dual-stack as GA.
 
-Choose B only if there is very little Windows, IPv6 is only at the edge, and one platform team cannot afford a second cluster.
+Choose B if Windows pods themselves need IPv6, or if the Linux part is small and one platform team cannot afford a second cluster.
 
 ```bash
 # Windows cluster: GA path, IPv4, autoscaler, no Cilium
@@ -2150,7 +2150,7 @@ az aks create -g rg-retail-weu -n aks-retail-lnx --tier standard \
 **3. Key trade-offs**
 
 - **A** saves one cluster, but puts previews on top of a feature flag. I would only use it as a short bridge during migration.
-- **B** has one upgrade schedule. But it still depends on a preview for Windows IPv6, and gives up NAP everywhere.
+- **B** has one upgrade schedule and needs no preview. But it gives up NAP everywhere.
 - **C** doubles the fixed platform overhead. But every production path is GA, and NAP's savings apply to the large Linux part. It pays off once there are more than a few Linux nodes.
 - **IPv6 only at the edge** cannot serve internal clients that only speak IPv6.
 
@@ -4516,7 +4516,7 @@ Running both is the normal long-term state, not a failure. Move only what the co
 - [Use Confidential VMs in AKS](https://learn.microsoft.com/en-us/azure/aks/use-cvm)
 - [Azure CNI Powered by Cilium](https://learn.microsoft.com/en-us/azure/aks/azure-cni-powered-by-cilium)
 - [Configure dual-stack networking in AKS](https://learn.microsoft.com/en-us/azure/aks/configure-dual-stack)
-- [Azure CNI Overlay (dual-stack with Windows preview)](https://learn.microsoft.com/azure/aks/azure-cni-overlay)
+- [Azure CNI Overlay (dual-stack with Linux and Windows)](https://learn.microsoft.com/azure/aks/azure-cni-overlay)
 - [GA: Azure CNI Overlay dual-stack in AKS (Linux only)](https://azure.microsoft.com/updates/generally-available-azure-cni-overlay-dual-stack-support-in-aks-linux-only/)
 - [Add an Azure Spot node pool to AKS](https://learn.microsoft.com/azure/aks/spot-node-pool)
 - [Delivering web applications over IPv6 (Azure Networking blog)](https://techcommunity.microsoft.com/blog/azurenetworkingblog/delivering-web-applications-over-ipv6/4469638)

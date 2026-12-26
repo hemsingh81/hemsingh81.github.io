@@ -907,8 +907,8 @@ Microsoft's advice changed in 2026, and the names are easy to mix up. For exampl
 
 | Option | What it is | Who it's for |
 |---|---|---|
-| **Microsoft OpenTelemetry Distro** | `Microsoft.OpenTelemetry` (.NET), `@microsoft/opentelemetry` (Node.js 22 or later), `microsoft-opentelemetry` (Python 3.10 or later). Sends to Azure Monitor, any OTLP address, or Microsoft Agent 365. | Where Microsoft now guides **new** .NET, Node.js and Python apps. Its Learn page shows no preview banner, but GA (general availability) status is not confirmed, so check the current docs. |
-| **Azure Monitor OpenTelemetry Distro** | `Azure.Monitor.OpenTelemetry.AspNetCore`, `azure-monitor-opentelemetry`, `@azure/monitor-opentelemetry`, and the Java agent (3.7.9). Sends to Azure Monitor. | **Existing users need to do nothing.** All **Java** apps. |
+| **Microsoft OpenTelemetry Distro** | `Microsoft.OpenTelemetry` (.NET), `@microsoft/opentelemetry` (Node.js 22 or later), `microsoft-opentelemetry` (Python 3.10 or later). Sends to Azure Monitor, any OTLP address, or Microsoft Agent 365. | Where Microsoft now guides **new** .NET, Node.js and Python apps. GA since spring 2026 (version 1.0). |
+| **Azure Monitor OpenTelemetry Distro** | `Azure.Monitor.OpenTelemetry.AspNetCore`, `azure-monitor-opentelemetry`, `@azure/monitor-opentelemetry`, and the Java agent (3.7). Sends to Azure Monitor. | **Existing users need to do nothing.** All **Java** apps. |
 | **Application Insights .NET SDK 3.x** | The classic SDK rebuilt on OpenTelemetry (announced February 2026), which keeps `TelemetryClient`. | .NET apps with a lot of classic `TelemetryClient` code. **Do not use it together with a distro.** |
 | **Plain OTel SDK plus a Collector** | The standard open-source SDKs send OTLP to your Collector, which sends it to Azure Monitor. | Teams that need central sampling and cleaning, as PulsePay does. |
 
@@ -1000,7 +1000,7 @@ Every part of this pipeline has a case where you don't need it.
 - **memory_limiter refuses data** when overloaded, and senders retry. If it keeps refusing, telemetry is lost. Watch the Collector's own metrics (refused spans, send failures, queue size).
 - **Context does not cross queues by itself.** Senders and receivers must put it in message properties ([Chapter 3](#sre-async-tracing); the client side is in [Client-side telemetry with OpenTelemetry](#messaging-operations/h-2-client-side-telemetry-with-opentelemetry)).
 - **Semantic conventions change.** HTTP is stable; messaging and GenAI are not. Fix your instrumentation versions, and use the stability option while moving over.
-- **The Microsoft OpenTelemetry Distro's GA status is not confirmed**, and the details of direct OTLP ingestion (addresses, tables, login) are new. Check the current docs before you depend on either in production.
+- **The Microsoft OpenTelemetry Distro is young**: GA only since spring 2026. The details of direct OTLP ingestion (addresses, tables, login) are new too. Check the current docs before you depend on either in production.
 - **OTel Profiles is Alpha** (Chapter 1). Do not build Collector pipelines for it in production yet.
 
 > **How to choose:** instrument with OpenTelemetry through one supported distro per service. Pass context with W3C only. Keep baggage to a short non-personal approved list, and send OTLP to a Collector on the same server.
@@ -1710,7 +1710,7 @@ On Container Apps there are no DaemonSets. So I would use the environment's mana
 
 **Q5. The Microsoft OpenTelemetry Distro or the Azure Monitor Distro?**
 
-Microsoft now guides new .NET, Node.js and Python apps to the Microsoft OpenTelemetry Distro, which can send to Azure Monitor or any OTLP address. I would check its GA status in the current docs before I depend on it for a regulated system.
+Microsoft now guides new .NET, Node.js and Python apps to the Microsoft OpenTelemetry Distro, which can send to Azure Monitor or any OTLP address. It is GA since spring 2026, so for a regulated system I would still read its release notes first.
 
 Existing Azure Monitor Distro users do not need to change. Java stays on the Azure Monitor Distro's agent. Classic .NET apps with a lot of `TelemetryClient` code can move to the Application Insights .NET SDK 3.x. It is built on OpenTelemetry, but never use it together with a distro.
 

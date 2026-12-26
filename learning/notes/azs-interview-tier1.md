@@ -1261,7 +1261,7 @@ Q10 is about the secrets that you must keep. Q11 is about the ones that you don'
 - the smallest data-plane (data access) roles needed, for example **Key Vault Secrets User** for apps;
 - diagnostic logs to Log Analytics, and Event Grid events when an item is close to expiry.
 
-Use the **Premium** tier when keys must be protected by an HSM (a special security device) at FIPS 140-3 Level 3, a security standard. Or use **Managed HSM** for an HSM used only by you (single tenant). All control-plane API versions before 2026-02-01 retire on **27 February 2027**. So old templates and tools need updates.
+Use the **Premium** tier when keys must be protected by an HSM (a special security device) at FIPS 140-3 Level 3, a security standard. Or use **Managed HSM** for an HSM used only by you (single tenant). Preview versions of the control-plane API retire from **28 February 2027**. For the old stable versions Microsoft put the date off until further notice. Update old templates and tools anyway.
 
 **Full answer:**
 
@@ -1339,9 +1339,9 @@ resource kv 'Microsoft.KeyVault/vaults@2026-02-01' = {   // shape only: check th
 - Access policies that give "all permissions" to a group of developers.
 - Purge protection off "so we can clean up quickly".
 
-**Interviewer follow-up:** *An old Bicep module creates vaults with an API version from 2023. What happens after 27 February 2027?*
+**Interviewer follow-up:** *An old Bicep module creates vaults with an API version from 2023. Must you change it before 27 February 2027?*
 
-**Answer:** Control-plane calls with API versions before 2026-02-01 stop working, so the deployment fails. Update the module to 2026-02-01 or later. Be careful: the newer API sets `enableRbacAuthorization` to true by default.
+**Answer:** Not by that day any more. It was the retirement date for all versions before 2026-02-01, but Microsoft put it off until further notice for the stable versions. Only preview versions retire, from 28 February 2027. I would still plan the update to 2026-02-01 or later, because the date can come back. Be careful: the newer API sets `enableRbacAuthorization` to true by default.
 
 If the module used access policies and did not set this flag, the permission model of new vaults changes. So set the property yourself in both cases. Data-plane calls (reading secrets) are not affected.
 
@@ -1755,13 +1755,13 @@ az afd origin-group create -g rg-horizon-edge-prod --profile-name afd-horizon-pr
 - **Memory Optimized** (8:1);
 - **Balanced** (4:1);
 - **Compute Optimized** (2:1);
-- **Flash Optimized** (RAM plus NVMe disk, in preview).
+- **Flash Optimized** (RAM plus NVMe disk, GA for A250 to A1500).
 
 Redis 7.4 is the default, and 8.2 is in preview. It matters now because **Azure Cache for Redis is retiring**. Enterprise and Enterprise Flash retire on **31 March 2027**.
 
 Basic, Standard and Premium retire on **30 September 2028**. For Horizon Shop's cache of sessions and the product catalogue, use **Balanced**, high availability on, Entra login, Private Endpoint and TLS only. Do you need vector search (search by meaning)?
 
-An example is the semantic cache in APIM (API Management). Then do not use Flash Optimized. It has no Search module (it is in preview, so check the current docs).
+An example is the semantic cache in APIM (API Management). Then do not use Flash Optimized. It has no Search module.
 
 **Full answer:**
 
@@ -1785,7 +1785,7 @@ flowchart LR
 | **Memory Optimized** | 8:1 | Large data, moderate traffic |
 | **Balanced** | 4:1 | Most app caches and session stores |
 | **Compute Optimized** | 2:1 | High traffic on smaller data |
-| **Flash Optimized** (preview) | RAM plus NVMe | Very large data where cost matters. No Search, Bloom or TimeSeries modules |
+| **Flash Optimized** | RAM plus NVMe | Very large data where cost matters. No Search, Bloom or TimeSeries modules |
 
 | Area | Setting | Why |
 |---|---|---|
@@ -1855,7 +1855,7 @@ Cover the right column with your hand. One line is enough for each answer.
 | Service Bus Standard message size? | 256 KB. Premium up to 100 MB per entity over AMQP. |
 | When was SBMP retired? | 30 September 2026. |
 | Key Vault default for new vaults? | Azure RBAC, from control-plane API 2026-02-01. |
-| When do old Key Vault control-plane APIs retire? | 27 February 2027. |
+| When do old Key Vault control-plane APIs retire? | Preview versions from 28 February 2027. Stable versions: put off, no date now. |
 | Which managed identity supports federation? | User-assigned. |
 | Which App Configuration tiers have no SLA? | Free and Developer. |
 | How many Azure Policy effects? | 11, including `denyAction`, `manual` and `mutate`. |

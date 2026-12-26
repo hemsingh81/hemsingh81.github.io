@@ -770,7 +770,7 @@ How to prove it:
 **2. Production architectural fix**
 
 1. **Vacuum the busy tables on a schedule.** pg_cron (a job scheduler inside the database) is supported (1.6 on 18). A job every few minutes vacuums the tables with the most dead rows. A VACUUM on a small table takes milliseconds. This is a temporary support, not a fix.
-2. **Tune, within limits.** On 18, you can change `autovacuum_max_workers` without a restart, up to `autovacuum_worker_slots` (16 by default, fixed on Azure).
+2. **Tune, within limits.** On 18, you can change `autovacuum_max_workers` without a restart, up to `autovacuum_worker_slots` (16 by default; changing it needs a restart).
    - Raise the workers to 6–8 (illustrative) **and** raise `autovacuum_vacuum_cost_limit` by the same ratio. Learn warns that more workers alone only makes each one slower.
    - Give the few large customer tables their own triggers. Then they are vacuumed early and quickly, and do not hold workers for long.
    - Watch memory: each worker can use `autovacuum_work_mem`.

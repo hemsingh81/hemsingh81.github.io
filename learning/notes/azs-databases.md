@@ -46,7 +46,7 @@ Remember three facts through this chapter:
 
 - **vCore is the recommended way to buy** Azure SQL Database. A database that moves to **Hyperscale cannot move back to DTU**.
 - **Cosmos DB's partition key** sets your maximum scale. A **logical partition** (all items with one key value) holds at most **20 GB** and serves at most about **10,000 RU/s** (request units per second). Choose the key from your queries, not from the data object.
-- **Azure Managed Redis Flash Optimized** (memory plus fast NVMe disk, in preview) is for large, cheaper caches, **not for vector search**. Put semantic caches and vector indexes on the in-memory tiers.
+- **Azure Managed Redis Flash Optimized** (memory plus fast NVMe disk, GA for most sizes) is for large, cheaper caches, **not for vector search**. Put semantic caches and vector indexes on the in-memory tiers.
 
 > 🔗 **Deep dive:** this chapter covers many services and their settings. For how each database stores, indexes, locks and plans queries, see the Database Internals track. Start at [The ShopScale story and cross-link map](#db-story) and the [Database internals and latency cheat sheet](#db-cheatsheet).
 
@@ -280,7 +280,7 @@ You can add up to **30 named replicas** to a primary, and each can have up to **
 
 "We do, for every one that we switch on," says Ritu. "So each replica gets an owner and a reason. No reason, no replica."
 
-Sources disagree on Hyperscale's maximum database size (they quote both 100 TB and 128 TB), so check the current docs.
+One Hyperscale database can grow to 128 TB. In a Hyperscale elastic pool the limit is 100 TB.
 
 Remember one rule: **Hyperscale cannot move back to DTU.** A limited move back to General Purpose exists, with conditions. Check the current docs before you depend on it.
 
@@ -898,7 +898,7 @@ Where this comparison stops working: in a real garden you can plant anything. He
 | Version | Status on flexible server |
 |---|---|
 | **19** | **Preview, in 13 regions** (19.0), for example East US and North Europe. Community PostgreSQL 19 was released on 2026-11-19. |
-| **18** | GA since November 2025 (version 18.6 on Azure). You cannot set `io_method = io_uring`. |
+| **18** | GA since November 2025 (Azure installs the minor versions for you). You cannot set `io_method = io_uring`. |
 | **17**, **16**, **15** | GA |
 | **14** | Listed as supported, but **community support ended on 2026-11-12**. Plan an upgrade now. Check the current docs for Azure's extra support terms. |
 | **13**, **12**, **11** | **Extended Support** only |
@@ -1269,7 +1269,7 @@ You choose the API **once**, when you create the account. Use NoSQL unless you a
 **Request units and capacity models.** Every operation costs RUs. A point read of a 1 KB item by its ID and partition key costs about 1 RU. Writes, queries and bigger items cost more. You can pay for RUs in three ways:
 
 - **Provisioned manual.** You set RU/s on a container or a shared database. Easy to predict, and cheapest for steady load.
-- **Provisioned autoscale.** You set a **maximum** RU/s. Each hour, Cosmos DB scales between 10% of that maximum and the maximum. Good for busy work with sudden peaks. **Dynamic scaling** (GA 2024-09-25) scales each region and each physical partition on its own, so a quiet one does not pay for a busy one.
+- **Provisioned autoscale.** You set a **maximum** RU/s. Cosmos DB scales at once between 10% of that maximum and the maximum. For each hour you pay for the highest point. Good for busy work with sudden peaks. **Dynamic scaling** (GA 2024-09-25) scales each region and each physical partition on its own, so a quiet one does not pay for a busy one.
 - **Serverless.** You pay for the RUs you use and for storage, and you set up nothing. Good for dev, test and light work that comes and goes. Serverless has tighter limits than provisioned (for example on regions and storage per container). Check the current docs for the numbers.
 
 Two newer features work only with provisioned throughput:
@@ -1565,13 +1565,13 @@ timeline
 | **Memory Optimized** | 8:1 | Large data with medium traffic, such as session stores and big product lists |
 | **Balanced** | 4:1 | Most caching work. The sensible default |
 | **Compute Optimized** | 2:1 | Many operations on smaller data, such as request limits and busy counters |
-| **Flash Optimized** (public preview) | RAM plus NVMe | Very large data at lower cost per GB, where some keys can live on flash disk |
+| **Flash Optimized** (GA for A250 to A1500) | RAM plus NVMe | Very large data at lower cost per GB, where some keys can live on flash disk |
 
 **Vector search and Flash Optimized.**
 
 - Vector search (through the RediSearch module) is available on the in-memory tiers.
 - APIM's (API Management's) AI gateway uses Azure Managed Redis (or another cache that works with RediSearch) behind its **semantic cache** policies.
-- **Flash Optimized has no vector search.** It is in preview and keeps part of the data on flash disk. Do not put a vector index or semantic cache there.
+- **Flash Optimized has no vector search.** It keeps part of the data on flash disk. Do not put a vector index or semantic cache there.
 
 "But Flash costs less per gigabyte," says Ashok. "Let's put the semantic cache there."
 
@@ -1910,7 +1910,7 @@ The RU measurement per partition. One logical partition is very busy and capped 
 
 <details><summary>Answer</summary>
 
-No. Flash Optimized has no vector search and is in preview. Semantic caches and vector indexes go on an in-memory tier (Memory Optimized, Balanced or Compute Optimized) with RediSearch.
+No. Flash Optimized has no vector search. Semantic caches and vector indexes go on an in-memory tier (Memory Optimized, Balanced or Compute Optimized) with RediSearch.
 
 </details>
 

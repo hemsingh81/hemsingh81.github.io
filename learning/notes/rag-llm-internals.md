@@ -35,7 +35,7 @@ If you build applications on these models, five things decide if your system wor
 
 Key facts, as of December 2026:
 
-- The top models are **GPT-6.x** (for example `gpt-6.2-astra`, `gpt-6.2-sol`) and **GPT-5.6**. Their windows are about **1,050,000 tokens**, shared by input, output and reasoning. **GPT-4o and GPT-4.1 are deprecated (being removed); the o-series retired on 2026-11-19.**
+- The top models are **GPT-6.x** (for example `gpt-6.3-astra`, `gpt-6.2-sol`) and **GPT-5.6**. Their windows are about **1,050,000 tokens**, shared by input, output and reasoning. **GPT-4o and GPT-4.1 are deprecated (being removed); the o-series retired on 2026-11-19.**
 - Use the **v1 API** (`/openai/v1/`, plain `OpenAI()` client) and the **Responses API**. `reasoning_effort` (how much the model thinks) takes `none` to `max`, depending on the model. You pay for reasoning tokens as output.
 - **Prompt caching** needs the first 1,024 tokens to be identical and reports `cached_tokens`. GPT-5.6+ adds breakpoints, a TTL (how long it is kept) and `cache_write_tokens`.
 
@@ -1121,7 +1121,7 @@ Two rules follow:
 
 <details><summary>Answer</summary>
 
-(a) breaks: `gpt-6.2-astra` refuses effort `none`. (b) breaks: `gpt-6.2-*` fails every time `tools` is sent on Chat Completions. (c) works on both: 300,000 tokens fits the mini model's 400,000 window and the GPT-6.2 window. Cost and delay will also change, so measure again even the things that do not break.
+(a) breaks: `gpt-6.2-astra` refuses effort `none`. (b) breaks: `gpt-6.2-*` fails every time `tools` is sent on Chat Completions. (c) does not break: it even repairs something. The mini model's window is 400,000 tokens, but only 272,000 of them may be input, so 300,000 was too much before. GPT-6.2 accepts it. Cost and delay will also change, so measure again even the things that do not break.
 
 </details>
 

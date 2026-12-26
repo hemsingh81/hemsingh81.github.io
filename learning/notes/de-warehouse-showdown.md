@@ -865,7 +865,7 @@ In a Lakehouse each table commits on its own. So there is a moment when the mart
 
 Fabric does not bill per warehouse. You buy a **capacity**, called an F SKU. Every kind of work in the workspaces on it (Spark, Warehouse, pipelines, Power BI, Real-Time Intelligence) uses **capacity units (CUs)** from it.
 
-- F SKUs are F2, F4, F8 and so on, doubling up to **F8192**. The number is the count of CUs. A trial capacity equals F64. From F64 upwards, users with a free licence can view Power BI content. Below that, viewers need Pro or PPU (paid user licences).
+- F SKUs are F2, F4, F8 and so on, doubling up to **F8192**. The number is the count of CUs. A trial capacity is an F4 or an F64. From F64 upwards, users with a free licence can view Power BI content. Below that, viewers need Pro or PPU (paid user licences).
 - F SKUs are bought through Azure, billed per second with a minimum of one minute, and can be **paused**. Reservations (paying ahead for a lower price) are optional.
 
 Think of the capacity as the electricity supply to a house, with a smart meter that lets you borrow.

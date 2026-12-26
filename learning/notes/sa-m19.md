@@ -309,7 +309,7 @@ resources
 
 ### Q904. Key Vault API retirement and the RBAC default
 
-> **Scenario.** A government body has 1,100 vaults in 300 subscriptions, created by portal, ARM templates, Terraform and old PowerShell scripts. Old Key Vault management API versions before 2026-02-01 retire on 27 February 2027, and new vaults default to Azure RBAC. How do you find what will break, and in what order do you fix it?
+> **Scenario.** A government body has 1,100 vaults in 300 subscriptions, created by portal, ARM templates, Terraform and old PowerShell scripts. Its plan says that Key Vault management API versions before 2026-02-01 retire on 27 February 2027, and that new vaults default to Azure RBAC. How do you find what will break, and in what order do you fix it?
 
 > **The idea:** A retiring management API breaks the tools that manage vaults, not the vaults themselves. Find every tool that still calls old versions.
 
@@ -317,16 +317,16 @@ resources
 
 **1. Root cause / core challenge**
 
-The scenario is correct. Learn says all control-plane API versions before `2026-02-01` stop working on **27 February 2027**, with "no exception or extension". (The control plane is where you manage the vault itself.) After that date, vaults keep working.
+One point in the plan is out of date. Learn first gave 27 February 2027 for all control-plane API versions before `2026-02-01`. (The control plane is where you manage the vault itself.) Microsoft then put the date for the **stable** versions off until further notice. Only the **preview** versions retire, in steps from **28 February 2027**.
 
-But you can manage them only with `2026-02-01` or later. Learn now marks `2026-05-15` as the recommended stable version.
+So the pressure is lower, but the work is the same. When a version retires, vaults keep working, and only calls with that version fail. Learn now marks `2026-05-15` as the recommended stable version.
 
 Two separate changes are hidden here:
 
 1. **Retirement.** It breaks tools that **manage** vaults. These include templates, Terraform, runbooks, SDK-based tools and pipelines that create or update vaults, access policies, network rules or ARM child resources (`vaults/secrets`, `vaults/accessPolicies`). The **data plane is not affected**, so applications that read secrets keep working.
 2. **The new RBAC default.** With `2026-02-01` or later, a **create** that does not set `enableRbacAuthorization` makes an RBAC vault. A template that still lists `accessPolicies` then creates a vault where those policies give no access. Its applications get 403 (forbidden). Updates do not change an existing vault's model. Vaults where the property is empty keep using access policies.
 
-So changing the version can itself cause the outage that the deadline was meant to prevent.
+So changing the version in a hurry can itself cause an outage. Use the time you have now.
 
 **How to find the callers.** The Activity Log does not record API versions. Key Vault `AuditEvent` logs do. But they only include requests made while a diagnostic setting (log export) was switched on.
 
@@ -334,7 +334,7 @@ There is no backfill, and they can be up to 90 minutes late. A quarterly disaste
 
 **2. Production architectural fix**
 
-Eleven weeks remain, so work in this order:
+Preview versions first, because they have a date. Then work in this order:
 
 1. **This week, turn on logging everywhere.** Send logs from all 1,100 vaults to one workspace. Use the built-in Azure Policy that sets up diagnostic settings at scale. Run Learn's query every week:
 
@@ -355,7 +355,7 @@ AzureDiagnostics
    - Upgrade every build agent and Automation account to Azure CLI 2.90.0 or later and Az PowerShell 16.3.0 or later. Runbooks still on the retired AzureRM PowerShell module must be rewritten.
 3. **Fix the code that creates vaults before you change any version.** Set `enableRbacAuthorization` explicitly in every module that creates vaults. Use `true` for new vaults. Use `false` only for an access-policy vault you have not migrated yet, and record it as an exception. Then changing the version does not change behaviour.
 4. **Next, change the version in shared modules and pipelines.** They touch the most vaults. Then handle the many smaller runbooks. Order them by `LastSeen` and by how important they are.
-5. **Run the rare jobs on purpose.** Run disaster recovery, certificate renewal and break-glass (emergency access) scripts as dry runs against a test vault before February. Portal operations already use `2026-02-01`.
+5. **Run the rare jobs on purpose.** Run disaster recovery, certificate renewal and break-glass (emergency access) scripts as dry runs against a test vault. Portal operations already use `2026-02-01`.
 6. **Guardrails:**
    - A CI check fails any Key Vault API version below `2026-02-01`.
    - The policy **"Azure Key Vault should use RBAC permission model"** blocks new access-policy vaults.

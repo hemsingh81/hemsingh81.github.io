@@ -565,7 +565,7 @@ Check this list before you release code that handles user data. Harmless things 
 - **Server Functions are public endpoints:** authenticate, authorise and validate every input with Zod.
 - **Keep server-only code server-only** with the `server-only` package; never import secrets into Client Components.
 - **No secrets in the bundle.** `VITE_` and `NEXT_PUBLIC_` variables are public. Server secrets live in Key Vault.
-- **Patch fast.** After React2Shell, the patched React baselines were 19.0.4, 19.1.5 and 19.2.4; today, run the latest 19.3.x and Next.js 16.4.x patch.
+- **Patch fast.** After React2Shell, the patched React baselines were 19.0.4, 19.1.5 and 19.2.4; today, run the latest 19.3.x patch and the newest Next.js line (16.5.x in December 2026).
 - **Supply chain:** a lockfile, `npm ci`, dependency alerts, an SBOM and review of new dependencies.
 - **A WAF (web application firewall) rule is only a short-term block,** not a fix. Patch and redeploy.
 - **Set security headers** at Front Door or in `staticwebapp.config.json`: CSP, HSTS, `X-Content-Type-Options`, frame protections.
@@ -673,7 +673,7 @@ timeline
   11 Dec 2025 : CVE-2025-55184 : CVE-2025-67779 : CVE-2025-55183
   26 Jan 2026 : CVE-2026-23864
   Patched baselines : 19.0.4, 19.1.5 and 19.2.4 or later
-  Today : The latest 19.3.x and Next.js 16.4.x patch
+  Today : The latest 19.3.x and Next.js 16.5.x patch
 ```
 
 **Around React:** Next.js 16.4.x, Vite 8.4, Vitest 5.1, React Router 8.5.x, TanStack Query v5, TanStack Router v1 and TanStack Virtual v3. Also Zod 4.6, React Hook Form v7 (v8 in beta), Zustand v5, Redux Toolkit 2.x, Tailwind CSS v4 and MSW v2. The React Foundation (part of the Linux Foundation) has managed React since 24 February 2026.

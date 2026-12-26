@@ -1369,7 +1369,7 @@ The run history shows exactly which time slice each run covered.
 - MERGE, UPDATE and DELETE,
 - data skipping.
 
-Delta Lake is at 4.4.1. Apache Iceberg (1.12.0, spec v3 final) is the main other table format.
+Delta Lake is at 4.5.0. Apache Iceberg (1.12.0, spec v3 final) is the main other table format.
 
 **Full answer:**
 

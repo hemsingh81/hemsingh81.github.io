@@ -1582,7 +1582,7 @@ data contract|Data contract	30
 data events|Data events	12
 data lake|lakehouse	86
 data mesh	10
-data plane	54
+data plane	53
 data poisoning|Data poisoning	3
 data warehouse	39
 dbt|dbt Core	16

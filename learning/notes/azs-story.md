@@ -145,7 +145,7 @@ On Thursday, Shweta, the security engineer, runs her first scan from outside. Sh
 3. Every container image lives in a public registry under one person's personal account.
 4. The Learn video container allows anonymous read, and the storage account key sits in plain text in an app setting.
 5. The Learn admin portal is reachable by anyone who guesses its URL.
-6. The one Key Vault (a safe for secrets) was created from an old Bicep sample. It uses access policies, and purge protection is off. The template also fixes a control-plane API version that retires in February 2027.
+6. The one Key Vault (a safe for secrets) was created from an old Bicep sample. It uses access policies, and purge protection is off. The template also fixes an old control-plane API version from 2023.
 
 "None of these is unusual," Shweta says. "They are the default settings. That is the problem."
 
@@ -558,7 +558,7 @@ If you only want the "which one?" answer for a scenario, go straight to [the cho
 | **Azure Database for PostgreSQL flexible server** | Managed PostgreSQL | Open-source relational apps, extensions such as pgvector | Burstable for dev → General Purpose with zone-redundant HA, PostgreSQL 18, built-in PgBouncer on port 6432 | PostgreSQL 19 is in preview in some regions only. PgBouncer is in General Purpose and Memory Optimized tiers only | [4](#azs-databases) |
 | **Azure Database for MySQL flexible server** | Managed MySQL | Apps built on MySQL, such as some commerce and CMS platforms | Burstable for dev → General Purpose with zone-redundant HA | Check the current supported versions and their end-of-support dates before you pick one | [4](#azs-databases) |
 | **Azure Cosmos DB** | Distributed NoSQL | Low-latency reads and writes at any scale, multi-region writes, flexible documents | Serverless or free tier for dev → NoSQL API with autoscale throughput, zones and a tested partition key | A logical partition holds 20 GB. Hierarchical partition keys must be set when the container is created | [4](#azs-databases) |
-| **Azure Managed Redis** | In-memory cache | Caching, sessions, rate limits, leaderboards and vector search | Balanced (4:1 memory to vCPU) → Balanced or Memory Optimized with zone redundancy | Flash Optimized is preview and has no search module, so no vector search | [4](#azs-databases) |
+| **Azure Managed Redis** | In-memory cache | Caching, sessions, rate limits, leaderboards and vector search | Balanced (4:1 memory to vCPU) → Balanced or Memory Optimized with zone redundancy | Flash Optimized has no search module, so no vector search | [4](#azs-databases) |
 | **Azure Cache for Redis** | Legacy cache | Existing caches only | Don't start here → migrate to Azure Managed Redis | Enterprise tiers retire 31 March 2027; Basic, Standard and Premium retire 30 September 2028 | [4](#azs-databases) |
 
 ### Integration (Chapter 5)
@@ -567,7 +567,7 @@ If you only want the "which one?" answer for a scenario, go straight to [the cho
 |---|---|---|---|---|---|
 | **Azure Service Bus** | Enterprise message broker | Commands and jobs: queues, topics, sessions, dead-lettering and transactions | Standard → Premium for isolation, predictable throughput and large messages | Standard allows 256 KB messages. Premium allows 1 MB by default and up to 100 MB per entity over AMQP. SBMP retired on 30 September 2026 | [5](#azs-integration) |
 | **Azure Event Grid** | Event routing | Reacting to things that happened: resource events, custom events, MQTT | Basic tier (system and custom topics, push) → Standard tier namespaces for MQTT and pull delivery | Events are notifications, not jobs: no sessions, no ordering guarantees across subscribers | [5](#azs-integration) |
-| **Azure Event Hubs** | Event streaming | High-volume telemetry and clickstream, with a Kafka-compatible endpoint | Standard → Premium for isolation; Dedicated for the largest workloads | Standard self-serves up to 20 throughput units, 40 by support request. Partition count is a long-term decision | [5](#azs-integration) |
+| **Azure Event Hubs** | Event streaming | High-volume telemetry and clickstream, with a Kafka-compatible endpoint | Standard → Premium for isolation; Dedicated for the largest workloads | Standard goes up to 40 throughput units. Partition count is a long-term decision | [5](#azs-integration) |
 | **Azure API Management** | API gateway | Partner and public APIs, developer portal, rate limits, and an AI gateway | Developer for non-production → Basic v2 or Standard v2; Premium v2 (GA November 2025) for the largest and most isolated workloads. HorizonCloud runs Premium v2 with VNet injection, because every backend is private | v2 scale limits: Basic v2 and Standard v2 up to 10 units, Premium v2 up to 30. An old classic Premium instance that nobody remembers can cost a lot | [5](#azs-integration) |
 | **Azure Logic Apps** | Low-code workflows | Integrations with SaaS connectors, approvals and business processes | Consumption (multitenant, one workflow per resource) → Standard (single-tenant, many workflows, VNet integration) | Agent workflows are preview on Consumption. Consumption charges per action, so busy workflows can cost more than you expect | [5](#azs-integration) |
 | **Azure Data Factory** | Data integration | Copying and orchestrating data movement, including from on-premises | Keep for existing pipelines → Microsoft recommends Fabric Data Factory for new work | No new Managed Airflow instances since 1 January 2026. Memory Optimized data flows retire 1 April 2027 | [5](#azs-integration) |
@@ -579,7 +579,7 @@ If you only want the "which one?" answer for a scenario, go straight to [the cho
 | **Microsoft Entra ID** | Workforce identity | Staff sign-in, app registrations, Conditional Access and PIM | The tenant you already have → Conditional Access baseline, PIM for privileged roles | Conditional Access and PIM need premium licences; check the current plans | [6](#azs-security) |
 | **Microsoft Entra External ID** | Customer identity | Sign-up and sign-in for customers and partners, in an external tenant | External tenant for dev → external tenant with custom domains and branded flows | Azure AD B2C ended sales to new customers on 1 May 2025. It's supported until at least May 2030 but gets no new features | [6](#azs-security) |
 | **Managed identities** | Workload identity | Credentials for Azure resources that nobody can read or leak | System-assigned for one-to-one → user-assigned when roles must exist before the resource, or one identity serves several | A managed identity can act as a federated credential (GA May 2025), so cross-tenant access needs no secrets either | [6](#azs-security) |
-| **Azure Key Vault** | Secrets, keys and certificates | The few secrets that can't be replaced by identity, plus keys and TLS certificates | Standard, Azure RBAC, soft delete → plus purge protection and a private endpoint | New vaults default to Azure RBAC from control-plane API 2026-02-01. Older control-plane API versions retire on 27 February 2027 | [6](#azs-security) |
+| **Azure Key Vault** | Secrets, keys and certificates | The few secrets that can't be replaced by identity, plus keys and TLS certificates | Standard, Azure RBAC, soft delete → plus purge protection and a private endpoint | New vaults default to Azure RBAC from control-plane API 2026-02-01. Preview versions of that API retire from 28 February 2027 | [6](#azs-security) |
 | **Key Vault Managed HSM** | Dedicated HSM | Single-tenant key custody at FIPS 140-3 Level 3 for regulated keys | Only when a regulator or contract requires it | Key Vault Premium is also FIPS 140-3 Level 3; Azure Cloud HSM is a separate product | [6](#azs-security) |
 | **Microsoft Defender for Cloud** | Posture and threat protection | Secure score, misconfiguration findings and workload protection plans | Foundational CSPM (free) → Defender CSPM plus the workload plans you need | Plans are billed per resource or usage; turn them on per subscription on purpose | [6](#azs-security) |
 | **Azure Policy** | Guardrails as code | Deny, audit, remediate or modify resources against your standards | Built-in initiatives in audit mode → deny and deployIfNotExists at management-group scope | Azure Blueprints switch off on 31 January 2027; use Template Specs and Deployment Stacks | [6](#azs-security) |
@@ -595,7 +595,7 @@ If you only want the "which one?" answer for a scenario, go straight to [the cho
 | **Azure Monitor managed service for Prometheus** | Metrics for Kubernetes | Prometheus metrics from AKS and Arc clusters without running Prometheus | AKS add-on → recording rules and alerts in an Azure Monitor workspace | Stored for 18 months and billed on ingestion and query; high-cardinality labels cost money | [7](#azs-observability-devops) |
 | **Azure Managed Grafana** | Dashboards | Grafana over Azure Monitor, Prometheus and other sources | Standard tier → Standard X2 for heavier use, Grafana 12 | Essential is deprecated: no new Essential workspaces, fully deprecated by 31 March 2027 | [7](#azs-observability-devops) |
 | **Azure Chaos Studio** | Fault injection | Planned experiments that break things on purpose: zone loss, CPU pressure, NSG blocks | A small experiment in a test environment → scheduled experiments in a game-day runbook | Workspaces and scenarios are generally available (November 2026); classic experiments get critical fixes only | [7](#azs-observability-devops) |
-| **Azure App Configuration** | Configuration and feature flags | Central settings and feature flags, with snapshots | Developer for dev → Standard for production | Free and Developer have no SLA. Private Link, CMK, soft delete and geo-replication are Standard and Premium only | [7](#azs-observability-devops) |
+| **Azure App Configuration** | Configuration and feature flags | Central settings and feature flags, with snapshots | Developer for dev → Standard for production | Free and Developer have no SLA. Private Link works from Developer up. CMK, soft delete and geo-replication are Standard and Premium only | [7](#azs-observability-devops) |
 | **Azure DevOps and GitHub Actions** | CI/CD | Build, test and deploy with approvals and environments | Hosted runners with workload identity federation → protected environments, deployment stacks and what-if checks | Stored service principal secrets in pipelines; federate instead | [7](#azs-observability-devops) |
 
 ### AI and data analytics (Chapter 8)
@@ -702,7 +702,7 @@ Ritu's fourth whiteboard line became its own page. It lists retirements and end 
 | 19 Nov 2026 | All o-series reasoning models retired | `gpt-5.6-sol` or `gpt-5.6-terra` | [8](#azs-ai-data) |
 | 30 Nov 2026 | AKS app routing's managed NGINX stopped getting patches | Gateway API through app routing on Istio, or Application Gateway for Containers | [1](#azs-compute) |
 | 31 Jan 2027 | Azure Blueprints API switched off | Template Specs and Deployment Stacks | [6](#azs-security) |
-| 27 Feb 2027 | Key Vault control-plane API versions before 2026-02-01 retire | Current API versions, Azure CLI 2.90 or later | [6](#azs-security) |
+| 28 Feb 2027 | The first Key Vault control-plane preview API versions retire (stable versions: date put off) | Current API versions, Azure CLI 2.90 or later | [6](#azs-security) |
 | 31 Mar 2027 | Front Door (classic) and Azure Cache for Redis Enterprise retire; Managed Grafana Essential fully deprecated | Front Door Standard or Premium; Azure Managed Redis; Grafana Standard | [2](#azs-networking), [4](#azs-databases), [7](#azs-observability-devops) |
 | 1 Apr 2027 | ADF Memory Optimized data flows retire | General Purpose data flows, or Fabric Data Factory | [5](#azs-integration) |
 | 30 Apr 2027 | Content Safety groundedness detection (preview) retires | Groundedness evaluators and your own evidence checks | [8](#azs-ai-data) |
@@ -735,7 +735,7 @@ gantt
   Redis Basic Standard Premium retire :milestone, d4, 2028-09-30, 0d
   section Security and governance
   Blueprints off :milestone, s1, 2027-01-31, 0d
-  Old Key Vault control-plane APIs retire :milestone, s2, 2027-02-27, 0d
+  Key Vault preview control-plane APIs start to retire :milestone, s2, 2027-02-28, 0d
   Purview governance support ends :milestone, s3, 2027-11-12, 0d
   section AI
   On Your Data retired :milestone, a1, 2026-10-14, 0d

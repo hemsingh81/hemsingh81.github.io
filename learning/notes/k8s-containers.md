@@ -1336,7 +1336,7 @@ Chiseled or distroless bases are right for every production .NET and Node.js ser
 | `cpu.max` throttles in 100 ms periods | CPU limits on services with many threads cause delay spikes, even when average CPU is low. |
 | Image pull on every new node | Image size and distance to the registry set the fastest you can scale out. Big images mean slow autoscaling. |
 | Registry is on the critical path | A private registry needs private DNS for both REST and data endpoints in every VNet that downloads. |
-| Container OS lifecycle | Base images get old. Azure Linux 2.0 node images were removed on 2026-03-31, and pools still using them can't add nodes. Images follow the same rule. |
+| Container OS lifecycle | Base images get old. Azure Linux 2.0 node images are removed from 2026-10-31, and pools still using them can't add nodes. Images follow the same rule. |
 
 > **Mini-challenge:** a developer adds `RUN rm -rf /app/tests` as the last line of a single-stage Dockerfile to "make the image smaller". The image size doesn't change. Why, and what's the right fix?
 >

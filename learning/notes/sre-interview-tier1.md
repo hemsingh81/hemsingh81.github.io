@@ -613,7 +613,7 @@ flowchart LR
 
 **Where the Microsoft distros fit.** A distro (distribution) is an SDK already set up for a back end. Microsoft now guides **new** .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro** (packages `Microsoft.OpenTelemetry`, `@microsoft/opentelemetry` and `microsoft-opentelemetry`).
 
-It can send to Azure Monitor or any OTLP endpoint; check the current docs for its general availability status. Services already on the **Azure Monitor OpenTelemetry Distro** need to do nothing. Java stays on the Azure Monitor distro's agent (version 3.7.9 at the time of writing).
+It can send to Azure Monitor or any OTLP endpoint, and it is generally available since spring 2026. Services already on the **Azure Monitor OpenTelemetry Distro** need to do nothing. Java stays on the Azure Monitor distro's agent (version 3.7.11 in December 2026).
 
 The Application Insights .NET SDK 3.x is itself based on OpenTelemetry and keeps `TelemetryClient`; do not use it together with a distro in the same app. OpenCensus is retired.
 
@@ -1416,7 +1416,7 @@ Put any remaining fix work into tickets with owners, and close the incident. The
 | What goes in `baggage`? | Low-risk context such as `pulsepay.merchant.tier`; never personal data or secrets. |
 | OTel API without an SDK? | It does nothing, on purpose. |
 | First processor in a Collector pipeline? | `memory_limiter`. |
-| Which distro for a new .NET app? | The Microsoft OpenTelemetry Distro (check its current GA status); existing Azure Monitor Distro users need no action. |
+| Which distro for a new .NET app? | The Microsoft OpenTelemetry Distro (GA since spring 2026); existing Azure Monitor Distro users need no action. |
 | SLO vs SLA? | SLO is the internal target; SLA is the contract with penalties, and should be looser. |
 | Error budget for 99.9% over 30 days? | 43.2 minutes, or 0.1% of requests. |
 | For 99.99%? | 4.32 minutes. |

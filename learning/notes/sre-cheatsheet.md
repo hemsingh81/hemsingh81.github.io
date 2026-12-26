@@ -302,9 +302,9 @@ Metrics for `amw-pulsepay` usually arrive in one of two ways. The managed Promet
 | **.NET** | Microsoft OpenTelemetry Distro, package `Microsoft.OpenTelemetry` | No action needed | Upgrade from 2.x to Application Insights .NET SDK 3.x, which is OpenTelemetry-based and keeps `TelemetryClient`. Don't mix it with a distro. |
 | **Node.js** | Microsoft OpenTelemetry Distro, package `@microsoft/opentelemetry` (Node 22 or later) | No action needed | Upgrade from 2.x to SDK 3.x, or do a clean install of the Microsoft distro |
 | **Python** | Microsoft OpenTelemetry Distro, package `microsoft-opentelemetry` (Python 3.10 or later) | No action needed | OpenCensus is retired; move to the Microsoft distro |
-| **Java** | Azure Monitor OpenTelemetry Distro (Java agent 3.7.9 at the time of writing) | No action needed | The Java 2.x SDK retired on 30 September 2025; move to the agent |
+| **Java** | Azure Monitor OpenTelemetry Distro (Java agent 3.7.11 in December 2026) | No action needed | The Java 2.x SDK retired on 30 September 2025; move to the agent |
 
-The Microsoft OpenTelemetry Distro can send data to Azure Monitor, to any OTLP endpoint, or to Microsoft Agent 365. Its GA (general availability) status was not confirmed at the time of writing. The Learn page shows no preview banner, but check the current docs.
+The Microsoft OpenTelemetry Distro can send data to Azure Monitor, to any OTLP endpoint, or to Microsoft Agent 365. It is GA (generally available) since spring 2026: version 1.0 for Python and Node.js came on 30 April, for .NET on 1 May.
 
 Classic (non-workspace) Application Insights resources were retired on 29 February 2024. So every Application Insights resource writes to a Log Analytics workspace.
 

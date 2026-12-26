@@ -846,7 +846,7 @@ sequenceDiagram
 
 - **Wait for your slowest app copy.** A copy that has not reloaded breaks as soon as key A is cancelled. Before you cancel, check that every user of the key now uses key B (PayFlow's usage logs, or a metric that reports the secret version).
 - **Names of soft-deleted items stay taken.** If you delete `kv-payments-staging` during clean-up, you cannot use the name again until retention ends. With purge protection on, nobody can make that shorter. Use unique names for short-lived environments.
-- **New vaults use RBAC by default.** With control-plane API version 2026-02-01 or later, new vaults use the Azure RBAC model unless you choose not to. Older control-plane API versions stop working on 27 February 2027. Update fixed API versions in Bicep and set `enableRbacAuthorization` clearly.
+- **New vaults use RBAC by default.** With control-plane API version 2026-02-01 or later, new vaults use the Azure RBAC model unless you choose not to. Preview versions of this API stop working from 28 February 2027, and the older stable versions have no date at the moment. Update fixed API versions in Bicep and set `enableRbacAuthorization` clearly.
 
 #### The zero-password end state
 

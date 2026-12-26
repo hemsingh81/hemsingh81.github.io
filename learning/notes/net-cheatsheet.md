@@ -33,7 +33,7 @@ Platforms change. As of 12 December 2026:
 - .NET 11 was released on 10 November 2026 as an STS (standard-term support) release.
 - C# 14 ships with .NET 10, and C# 15 with .NET 11.
 - EF Core 10 is the LTS data layer.
-- Aspire is at 17.0.1.
+- Aspire is at 17.0.2.
 
 Default settings change between minor versions. So use everything here as a starting point, and check the current docs before you build.
 
@@ -614,7 +614,7 @@ Read each row as a pair. For example, the dashboard helps you while you develop,
 | Fact (December 2026) | Value |
 |---|---|
 | Name | Aspire. It removed ".NET" from its name at Aspire 13 |
-| Current release | Aspire 17.0.1 (4 December 2026); 17.0.0 shipped 18 November 2026 |
+| Current release | Aspire 17.0.2 (16 December 2026); 17.0.0 shipped 18 November 2026 |
 | Minimum .NET for the tools | .NET 10. The services it starts do not all have to move to .NET 10 |
 | Adding a project | Registration by path and standard `Microsoft.NET.Sdk` app hosts. `AddProject` and `Aspire.AppHost.Sdk` are deprecated (old, to be removed) but still work |
 | CLI commands you will use | `aspire new`, `aspire run`, `aspire deploy`, `aspire update`, `aspire doctor`. `azd up` is still a way to deploy |
@@ -1012,7 +1012,7 @@ These short rules help when you have no time to read a chapter.
 - Microsoft Learn, "Use dynamic configuration in an ASP.NET Core app" (learn.microsoft.com/azure/azure-app-configuration/enable-dynamic-configuration-aspnet-core).
 - Microsoft Learn, Azure Functions: "Migrate .NET apps from the in-process model to the isolated worker model" and "Consumption plan hosting" (learn.microsoft.com/azure/azure-functions).
 - Microsoft Learn, "Azure Cache for Redis retirement FAQ" (learn.microsoft.com/azure/azure-cache-for-redis/retirement-faq).
-- Aspire releases 17.0.0 and 17.0.1 (github.com/microsoft/aspire/releases).
+- Aspire releases 17.0.0 to 17.0.2 (github.com/microsoft/aspire/releases).
 - Microsoft Learn, "Testing with dotnet test" (learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test).
 - Microsoft Learn, diagnostics tools: dotnet-counters, dotnet-trace, dotnet-dump, dotnet-gcdump and "Collect dumps on crash" (learn.microsoft.com/dotnet/core/diagnostics).
 - Microsoft Learn, Azure Pipelines: environments, approvals and checks, exclusive lock, Managed DevOps Pools, workload identity federation service connections and auditing (learn.microsoft.com/azure/devops).

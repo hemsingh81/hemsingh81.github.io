@@ -246,7 +246,7 @@ Taught in [Chapter 4](#ea-build-buy) and [Chapter 5](#ea-tech-strategy). The tot
 | **Operate** | Make it normal work: policies, KPIs (key measures), budgets, governance and ongoing improvement |
 | **Domains and capabilities** | The framework groups its practices into domains (business results) and capabilities. Names have changed between versions, so check finops.org |
 | **Scopes** | Added as a core part in the 2025 version: the area a FinOps practice covers, such as public cloud, SaaS or data centre |
-| **FOCUS** | FinOps Open Cost and Usage Specification: one billing-data format for all providers. v1.2 is GA (released for everyone), and Microsoft Cost Management exports support it |
+| **FOCUS** | FinOps Open Cost and Usage Specification: one billing-data format for all providers. v1.5 is the newest (December 2026). Exports are often behind: Microsoft, AWS and Google Cloud support v1.2 |
 | **FinOps toolkit** | Microsoft's free open-source FinOps starter kits, including **FinOps hubs** (built on Azure Data Explorer and Data Lake Storage, with data in FOCUS format) |
 | **Unit economics** | Cost for one unit of value: per policy sold, per payment handled, per active small-business customer |
 | **Showback** | Show each team its costs, without billing it; start here |

@@ -2165,7 +2165,7 @@ GROUP BY ALL ORDER BY dashboard, wk;
 `ALTER TABLE … CLUSTER BY` is not just a layout hint. It is a **protocol upgrade** (it changes what a reader or writer must support). It changes nothing in the rows.
 
 - The open Delta protocol defines `clustering` as a writer feature that needs `domainMetadata`.
-- On Databricks, turning on clustering also turns on `v2Checkpoint` by default from DBR 14.3 LTS. You can override this with `delta.checkpointPolicy = 'classic'` before you turn clustering on. It also turns on **deletion vectors** and **row tracking** by default, unless you override them first.
+- On Databricks, tables created with clustering use `v2Checkpoint` by default from DBR 14.1. You can override this with `delta.checkpointPolicy = 'classic'` before you turn clustering on. It also turns on **deletion vectors** and **row tracking** by default, unless you override them first.
 - Microsoft Learn warns clearly. Liquid clustering tables use **writer version 7 and reader version 3**. Clients that do not support them "cannot read these tables", and you cannot lower protocol versions. Microsoft Learn also says streaming reads fail when they meet a commit that changes table metadata.
 
 **The Flink job.** Delta Standalone (an old Java library) is deprecated in favour of Delta Kernel. In practice it is older than the table features protocol. It sees reader version 3 and stops. That is correct: if it guessed, it would return deleted rows.

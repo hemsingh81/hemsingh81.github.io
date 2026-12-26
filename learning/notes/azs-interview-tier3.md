@@ -584,7 +584,7 @@ sequenceDiagram
   GH->>ARM: Deploy Bicep with the access token
 ```
 
-**Key Vault for what must remain.** New vaults use **Azure RBAC** by default from control-plane API 2026-02-01. Older control-plane API versions retire on 2027-02-27, so update the API versions in your IaC (infrastructure as code) templates now.
+**Key Vault for what must remain.** New vaults use **Azure RBAC** by default from control-plane API 2026-02-01. Preview versions of this API retire from 2027-02-28, and the older stable versions have no date at the moment. Update the API versions in your IaC (infrastructure as code) templates anyway.
 
 Turn on soft delete and purge protection, and use a private endpoint. A Function listens for the `SecretNearExpiry` Event Grid event and rotates the payment provider key through the provider's API. Two keys are valid at the same time during the change.
 
@@ -1220,7 +1220,7 @@ The permission filter still applies to each query. I would start with plain hybr
 **Short answer:** For HorizonCloud today, **Fabric** is the better main platform. The reasons:
 
 - the users are Power BI analysts;
-- the sources are Azure SQL and Cosmos DB, both GA mirroring sources (live copies) in Fabric;
+- the sources are Azure SQL and Cosmos DB, and Fabric can mirror both (make live copies). Mirroring is GA for Azure SQL Database and still preview for Cosmos DB, so check this before production;
 - clickstream fits Real-Time Intelligence;
 - governance is moving to the **OneLake catalog** anyway, because Purview data governance is retiring.
 
@@ -1235,7 +1235,7 @@ Base the decision on five factors, not on lists of features:
 | Factor | Microsoft Fabric | Azure Databricks |
 |---|---|---|
 | Main users | Analysts, Power BI, T-SQL | Data engineers, Spark, Python, ML |
-| Getting data from live systems in | Mirroring: Azure SQL, Cosmos DB, PostgreSQL, SQL MI and others are GA, copying into Delta (a table format) | Lakeflow Connect, CDC pipelines, or reading mirrored data |
+| Getting data from live systems in | Mirroring into Delta (a table format): Azure SQL Database, PostgreSQL and others are GA; Cosmos DB and SQL MI are preview | Lakeflow Connect, CDC pipelines, or reading mirrored data |
 | Pricing model | Capacity (F SKUs) with bursting (short extra use), smoothing (spreading use over time) and throttling (slowing) | DBUs (Databricks units) per compute type, serverless or classic |
 | Governance | OneLake catalog, OneLake security roles, Purview for labels and DLP | Unity Catalog with ABAC, access by tags (GA April 2026), lineage down to columns |
 | Working with other tools | Shortcuts, Direct Lake, metadata mirroring of Databricks catalogs | Unity Catalog, Iceberg REST, OpenSharing (formerly Delta Sharing) |
@@ -1317,7 +1317,7 @@ I would show the item, the owner and the fix. If it keeps happening, I would mov
 
 > **The idea:** A retirement is a move with a deadline. List what you have, build the new one beside it, then switch.
 
-**Short answer:** Know the dates and start with the first one. **Enterprise and Enterprise Flash** retire on **2027-03-31** (turned off from 2027-04-01). **Basic, Standard and Premium** retire on **2028-09-30** (turned off from 2028-10-01). The replacement is **Azure Managed Redis**. It has Memory Optimized, Balanced and Compute Optimized tiers, plus Flash Optimized in preview. The plan:
+**Short answer:** Know the dates and start with the first one. **Enterprise and Enterprise Flash** retire on **2027-03-31** (turned off from 2027-04-01). **Basic, Standard and Premium** retire on **2028-09-30** (turned off from 2028-10-01). The replacement is **Azure Managed Redis**. It has Memory Optimized, Balanced and Compute Optimized tiers, plus Flash Optimized (GA for A250 to A1500). The plan:
 
 1. List every cache and what it holds.
 2. Match each one to an Azure Managed Redis tier.
@@ -1354,7 +1354,7 @@ timeline
 
 **Step 2, match tiers.** Azure Managed Redis tiers are named by the ratio of memory to vCPU: Memory Optimized (8:1), Balanced (4:1) and Compute Optimized (2:1). Choose the size from measured memory and server load, not from the old SKU name. There are two traps:
 
-- **Flash Optimized has no search module.** So it cannot hold vector or RediSearch indexes. The APIM semantic cache needs an in-memory tier. Flash Optimized is in preview, so check the current docs before you plan around it.
+- **Flash Optimized has no search module.** So it cannot hold vector or RediSearch indexes. The APIM semantic cache needs an in-memory tier. Flash Optimized is GA for A250 to A1500 only, so check the sizes before you plan around it.
 - Azure Managed Redis has **different connection details** from Azure Cache for Redis (host name pattern, port and clustering policy). Check the current docs. Test every client library, mostly the older ones that do not handle cluster redirects.
 
 **Step 3, move with a switch (flag).**

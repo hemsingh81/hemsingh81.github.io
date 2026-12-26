@@ -933,7 +933,7 @@ The maths only goes against you for rarely read keys, where a key is read less t
 | Identity | **Managed identity** with Entra ID sign-in to Redis | No access keys in config | Access keys stored in Key Vault `kv-melapass-prod-uks` |
 | Watching it | **Azure Monitor** numbers: hit ratio, server load, memory used, evictions | A falling hit ratio is the early warning | — |
 
-Azure Managed Redis has three families of in-memory tiers: Memory Optimized (8:1 memory to vCPU), Balanced (4:1) and Compute Optimized (2:1). Flash Optimized, which mixes RAM and NVMe (fast disk), is in preview. For a catalogue cache with small values and many reads, Balanced is a sensible start. Measure, then change.
+Azure Managed Redis has three families of in-memory tiers: Memory Optimized (8:1 memory to vCPU), Balanced (4:1) and Compute Optimized (2:1). Flash Optimized, which mixes RAM and NVMe (fast disk), is GA for the sizes A250 to A1500. For a catalogue cache with small values and many reads, Balanced is a sensible start. Measure, then change.
 
 ```mermaid
 flowchart LR

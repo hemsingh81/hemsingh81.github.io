@@ -30,7 +30,7 @@ Think of it as a recipe card for your whole system. Today, ParcelPath's recipe i
 What it is, in December 2026:
 
 1. **The name.** It started as ".NET Aspire" (first full release as version 8, in 2024). Since Aspire 13 (November 2025), Microsoft calls it just **Aspire**, with its docs at aspire.dev. Older blogs and Microsoft Learn pages still say ".NET Aspire".
-2. **The version.** **Aspire 17.0** was announced on 17 November 2026 (the GitHub release is dated 18 November). **17.0.1** came out on 4 December 2026. The 13.x versions ran from November 2025 to 13.6.5 in November 2026. The numbers 14 to 16 were skipped.
+2. **The version.** **Aspire 17.0** was announced on 17 November 2026 (the GitHub release is dated 18 November). **17.0.2** came out on 16 December 2026. The 13.x versions ran from November 2025 to 13.6.5 in November 2026. The numbers 14 to 16 were skipped.
 3. **Support.** Only the latest release is supported, until the next major or minor release comes out. There is no LTS (long-term support). Plan to update every few months.
 4. **.NET 10 is the minimum.** Aspire 17's C# AppHosts and Aspire library packages need .NET 10. Services that do not use Aspire packages can still target older .NET. (.NET 11 came out on 10 November 2026 as an STS, short-term support, release. Aspire 17 runs on .NET 10 or later, and ParcelPath keeps its AppHosts on .NET 10 LTS.)
 5. **The AppHost** can be written in C# (a project or a single file), TypeScript, or Go (preview). In Aspire 17, C# AppHosts add .NET projects by their path with `AddDotnetProject`. The older `AddProject<T>` and the `Aspire.AppHost.Sdk` project SDK are obsolete (replaced) but still work.
@@ -213,7 +213,7 @@ Here is what happened to the wiki's manual tasks after the recipe existed:
 | Fact | Detail |
 |---|---|
 | Name | **Aspire** (previously ".NET Aspire"); docs at aspire.dev |
-| Current release | **17.0.1** (4 December 2026). 17.0.0 was announced 17 November 2026, and the GitHub release is dated 18 November |
+| Current release | **17.0.2** (16 December 2026). 17.0.0 was announced 17 November 2026, and the GitHub release is dated 18 November |
 | Previous versions | 13.0 (November 2025) to 13.6.5 (November 2026). 14 to 16 were skipped |
 | Support | Latest release only, until the next major or minor. No LTS |
 | Runtime | .NET 10 or later for C# AppHosts and Aspire library packages |
@@ -942,13 +942,13 @@ The full AppHost for the tracking slice, in Aspire 17 style. Resource names matc
     <UserSecretsId>parcelpath-tracking-apphost</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.1" />
-    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
-    <PackageReference Include="Aspire.Hosting.Azure.Sql" Version="17.0.1" />
-    <PackageReference Include="Aspire.Hosting.Azure.Redis" Version="17.0.1" />
-    <PackageReference Include="Aspire.Hosting.Azure.ServiceBus" Version="17.0.1" />
-    <PackageReference Include="Aspire.Hosting.Azure.Storage" Version="17.0.1" />
-    <PackageReference Include="Aspire.Hosting.Azure.Functions" Version="17.0.1" />
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Azure.Sql" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Azure.Redis" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Azure.ServiceBus" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Azure.Storage" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Azure.Functions" Version="17.0.2" />
   </ItemGroup>
 </Project>
 ```
@@ -1125,7 +1125,7 @@ ParcelPath tracking slice: run it locally
 Needs: .NET 10 SDK, Docker or Podman, Aspire CLI 17
 
 1. Install the CLI (pinned):
-   dotnet tool install -g Aspire.Cli --version 17.0.1
+   dotnet tool install -g Aspire.Cli --version 17.0.2
 2. Check your machine:
    aspire doctor
 3. Run the slice:
@@ -1183,7 +1183,7 @@ The shared `ParcelPath.Hosting` library holds extension methods such as `AddParc
 
 ```bash
 # Install and check
-dotnet tool install -g Aspire.Cli --version 17.0.1
+dotnet tool install -g Aspire.Cli --version 17.0.2
 aspire --version
 aspire doctor
 
@@ -1351,7 +1351,7 @@ steps:
       packageType: sdk
       version: 10.0.x
 
-  - script: dotnet tool install -g Aspire.Cli --version 17.0.1
+  - script: dotnet tool install -g Aspire.Cli --version 17.0.2
     displayName: Install Aspire CLI (pinned)
 
   - script: >

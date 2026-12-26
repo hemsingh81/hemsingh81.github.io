@@ -2878,7 +2878,7 @@ These cases cover the money side and the rules side: spending limits, pricing, r
 
 **1. Root cause / core challenge**
 
-- **The limits covered requests, not runs.** Framework limits apply to each single call of the agent. `FunctionInvokingChatClient.MaximumIterationsPerRequest` is 10 by default, and Agent Framework's loop middleware also defaults to 10 rounds. An outer "retry until green" controller called the agent again from outside those limits. So every call was within bounds. 41,000 calls over nine hours is about 4,600 an hour, or 76 a minute.
+- **The limits covered requests, not runs.** Framework limits apply to each single call of the agent. `FunctionInvokingChatClient.MaximumIterationsPerRequest` is 40 by default, and Agent Framework's loop middleware defaults to 10 rounds. An outer "retry until green" controller called the agent again from outside those limits. So every call was within bounds. 41,000 calls over nine hours is about 4,600 an hour, or 76 a minute.
 - **Billing data cannot act as a live sensor.** Learn says EA and MCA (contract types) cost data typically reaches Cost Management within 8 to 24 hours. Pay-as-you-go can take up to 72 hours. A budget alert on that data fires after the money is gone.
 - **No limit per agent.** The only hard limit was the deployment's tokens-per-minute (TPM) quota. It was sized for daytime peaks across all agents.
 

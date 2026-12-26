@@ -464,7 +464,7 @@ Manoj's pipelines serve all seven.
 | **`<Activity>` and `useEffectEvent`** | Hide UI but keep its state; read the latest props in an effect without running it again | 19.2, 1 Oct 2025 | [5](#react-effects), [11](#react-performance) |
 | **`<ViewTransition>` and Fragment refs** | Animated transitions; a ref on a Fragment. Both stable | 19.3 | [4](#react-refs), [11](#react-performance) |
 | **Vite 8 or a framework** | Create React App was deprecated on 14 Feb 2025. Vite 8 (12 Mar 2026; 8.4 in Nov 2026) bundles with Rolldown | 2025–2026 | [17](#react-architecture) |
-| **Next.js 16.4** | Turbopack by default, `proxy.ts` instead of `middleware.ts`, Cache Components on in new projects; use the latest 16.4.x patch | 6 Oct 2026 | [12](#react-server-components), [16](#react-azure-deploy) |
+| **Next.js 16.4** | Turbopack by default, `proxy.ts` instead of `middleware.ts`, Cache Components on in new projects. 16.5 followed on 2 Dec 2026; use the latest patch | 6 Oct 2026 | [12](#react-server-components), [16](#react-azure-deploy) |
 | **React Router v8** | Framework, Data and Declarative modes; imports from `"react-router"`; RSC support still unstable | 8.5.x, Nov 2026 | [9](#react-routing) |
 | **TanStack Query v5, Zod 4, RHF v7** | Server-state cache, shared schemas, fast forms | Current | [8](#react-server-state), [10](#react-forms) |
 | **Vitest 5 + Testing Library + MSW v2 + Playwright** | The default testing stack; `react-test-renderer` is deprecated | Vitest 5: 3 Sep 2026 | [14](#react-testing) |

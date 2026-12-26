@@ -576,7 +576,7 @@ SELECT setval(pg_get_serial_sequence('payouts.payouts', 'payout_id'),
 
 Leave a safety gap (ShopScale jumped by 1,000,000). Then a late copied insert cannot clash with a new one. Before version 19, PostgreSQL logical replication does not copy sequence values at all.
 
-PostgreSQL 19 adds this. But on Azure Database for PostgreSQL flexible server, version 19 is only a preview in one region today. So plan for 18 and set sequences yourself.
+PostgreSQL 19 adds this. But on Azure Database for PostgreSQL flexible server, version 19 is only a preview in some regions today. So plan for 18 and set sequences yourself.
 
 Related changes:
 - `SCOPE_IDENTITY()` becomes `INSERT ... RETURNING payout_id`.

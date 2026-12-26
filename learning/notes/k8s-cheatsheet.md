@@ -79,7 +79,7 @@ Look for the two bold dates in the second column. One is a deadline, and the oth
 | AKS tiers | **Free**, **Standard**, **Premium** | Free has no SLA (promised uptime) and suits about 10 nodes or fewer. Standard adds the uptime SLA. Premium adds long-term support | [Ch 2](#k8s-control-plane) |
 | Long-term support (LTS) | Any supported version, you choose to join | Needs the Premium tier. One year of community support plus one year of LTS | [Ch 2](#k8s-control-plane) |
 | AKS Automatic | GA (fully released) 2025-09-16 | Standard tier; Azure Linux, CNI Overlay with Cilium, NAP. Gateway API by default from 1.36 | [Ch 2](#k8s-control-plane), [Ch 11](#k8s-aks-vs-aca) |
-| Node OS | **Azure Linux 3.0** for Azure Linux pools; Ubuntu 24.04 is the Linux default listed on 1.37 | Azure Linux 2.0 images were removed on 2026-03-31, so 2.0 pools can't add nodes | [Ch 1](#k8s-containers) |
+| Node OS | **Azure Linux 3.0** for Azure Linux pools; Ubuntu 24.04 is the Linux default listed on 1.37 | Azure Linux 2.0 images are removed from 2026-10-31, so 2.0 pools can't add nodes | [Ch 1](#k8s-containers) |
 | containerd | 2.x on 1.36 and later | Ubuntu 22.04 on 1.34 and 1.35 still uses 1.7 | [Ch 1](#k8s-containers) |
 | Native sidecars | Stable since 1.33 | Init container with `restartPolicy: Always` | [Ch 3](#k8s-pod-lifecycle) |
 | In-place pod resize | GA since 1.35 | Change CPU and memory without a restart, within the rules of `resizePolicy` | [Ch 3](#k8s-pod-lifecycle), [Ch 9](#k8s-autoscaling) |

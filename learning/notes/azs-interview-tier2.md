@@ -1080,7 +1080,7 @@ The problem is that features tied to one session do not carry over between trans
 
 **Short answer:** Know the dates. **Enterprise and Enterprise Flash retire on 31 March 2027** (turned off from 1 April 2027). **Basic, Standard and Premium retire on 30 September 2028** (turned off from 1 October 2028).
 
-Move to **Azure Managed Redis**. Choose a tier by the ratio of memory to vCPU: Memory Optimized 8:1, Balanced 4:1, Compute Optimized 2:1, or Flash Optimized (preview), which has **no vector search**. The plan is:
+Move to **Azure Managed Redis**. Choose a tier by the ratio of memory to vCPU: Memory Optimized 8:1, Balanced 4:1, Compute Optimized 2:1, or Flash Optimized, which has **no vector search**. The plan is:
 
 1. List every cache and the features it uses.
 2. Match each one to an Azure Managed Redis (AMR) tier and size.
@@ -1198,7 +1198,7 @@ flowchart LR
 
 **What great candidates add:**
 - Event Hubs Basic has no Kafka endpoint. Kafka clients need Standard, Premium or Dedicated.
-- With Event Hubs Standard, you can set up to 20 throughput units (units of capacity) yourself, and up to 40 with a support request. Above that, use Premium processing units or Dedicated capacity units.
+- With Event Hubs Standard, you can set up to 40 throughput units (units of capacity) yourself. Above that, use Premium processing units or Dedicated capacity units.
 - A common pair is **Event Grid to notify plus Service Bus to do the work**. Event Grid puts "blob created" into a Service Bus queue. That gives you dead-lettering and controlled reading.
 
 **Red flags:**

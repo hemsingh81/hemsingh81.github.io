@@ -1991,7 +1991,7 @@ Related tracks: see the Databases track for [CDC and migrations](#db-cloud-migra
 - Microsoft Learn, Databricks release notes, April and May 2026: https://learn.microsoft.com/en-us/azure/databricks/release-notes/product/2026/april and https://learn.microsoft.com/en-us/azure/databricks/release-notes/product/2026/may
 - Microsoft Learn, Lakebase: https://learn.microsoft.com/en-us/azure/databricks/oltp/projects/
 - Microsoft Learn, data quality monitoring: https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/data-quality-monitoring/
-- Delta Lake releases (4.0 to 4.4.1): https://github.com/delta-io/delta/releases
+- Delta Lake releases (4.0 to 4.5.0): https://github.com/delta-io/delta/releases
 - Apache Iceberg table spec: https://iceberg.apache.org/spec/
 - Apache Spark 4.3.0 release notes: https://spark.apache.org/releases/spark-release-4-3-0.html
 - Microsoft Learn, Fabric mirroring: https://learn.microsoft.com/en-us/fabric/mirroring/overview

@@ -617,7 +617,7 @@ Checked December 2026. Past dates are included because old exam questions and ol
 | **2027-01-31** | **Blueprints API switched off**. Remaining blueprint locks (deny assignments) removed | Deployment stacks with deny settings |
 | 2027-02-16 | ALZ-Bicep (Classic) repository archived | Bicep AVM |
 | 2027-02-26 | Application Gateway WAF rule sets CRS 3.0 and 3.1 reach end of support | DRS 2.2 (or CRS 3.2) |
-| 2027-02-27 | Key Vault control-plane API versions before 2026-02-01 retire (the data plane, which reads secrets, is not affected) | API 2026-02-01 or later, Azure CLI 2.90+, Az PowerShell 16.3+. New vaults use Azure RBAC by default |
+| 2027-02-28 | The first **preview** versions of the Key Vault control-plane API retire. For the stable versions Microsoft put the date (it was 2027-02-27) off until further notice | API 2026-02-01 or later, Azure CLI 2.90+, Az PowerShell 16.3+. New vaults use Azure RBAC by default |
 | 2027-03-26 | Front Door WAF DRS 1.x reaches end of support for existing policies (no new DRS 1.x policies since 2026-06-01) | DRS 2.2, GA on Application Gateway and Front Door in 2026 |
 | **2027-03-31** | **Front Door (classic)** retired | Front Door Standard or Premium |
 | 2027-09-30 | CDN Standard from Microsoft (classic) retired | Front Door Standard or Premium |
@@ -641,7 +641,7 @@ gantt
   Blueprints phased retirement :bp, 2026-07-31, 2027-01-31
   section Security
   Front Door WAF DRS 1.x support ends :milestone, m5, 2027-03-26, 0d
-  Key Vault old control-plane APIs retire :milestone, m6, 2027-02-27, 0d
+  Key Vault preview control-plane APIs start to retire :milestone, m6, 2027-02-28, 0d
 ```
 
 > **AZ-305 exam tip:** Some answer options name a retired SKU (Basic Load Balancer, Application Gateway v1, Front Door classic, Blueprints). In a current exam, that option is almost certainly wrong. An older practice question may expect it. Learn the replacement anyway, because production uses the replacement.

@@ -163,6 +163,7 @@ But an assistant chef tastes every plate before it leaves, and the router only *
 
 | Family | Deployments | Notes |
 |---|---|---|
+| **GPT-6.3** (2026-12-11) | `gpt-6.3-astra` | Same window as GPT-6.2. Function tools on Responses only. |
 | **GPT-6.2** (2026-11-17) | `gpt-6.2-astra`, `gpt-6.2-sol` | Context of 1,050,000 tokens (922,000 in, 128,000 out). Function tools on Responses only. |
 | **GPT-6.1** | `gpt-6.1-sol`, `gpt-6.1-terra` | Same limits. |
 | **GPT-6** | `gpt-6-astra`, `gpt-6-sol`, `gpt-6-luna` | Same limits. Some quota levels must ask for GPT-6 quota. |
@@ -440,7 +441,7 @@ These facts about running the models decide how production behaves:
 - **Quota** (your usage limit). It is set per subscription, region, model and deployment type. Some quota levels must ask for GPT-6 quota. Higher levels have it by default.
 - **Auto-upgrade.** When a model retires, some deployments upgrade on their own. For example, GPT-4o on Global and Data Zone Standard upgrades to `gpt-5.1`. Do not rely on this when behaviour matters. An upgrade is a model change.
 - **Reasoning controls** (how hard the model thinks). `reasoning.effort` on Responses (or `reasoning_effort` on Chat Completions) takes values from `none`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`, depending on the model. `max` works on GPT-6 and GPT-5.6, on Responses only. The newest GPT-6.x models reject `none`. Use `max_output_tokens` on Responses (or `max_completion_tokens` on Chat Completions). `max_tokens` does not work on reasoning models. **Reasoning tokens (hidden thinking) count towards the limit and are billed as output.**
-- **Tools.** On Chat Completions, `gpt-6-astra`, `gpt-6.1-sol` and `gpt-6.2-*` fail whenever `tools` is sent. `gpt-5.6-*` accepts tools there when the reasoning effort is `none` or not sent. `gpt-6-sol`, `gpt-6-luna` and `gpt-6.1-terra` accept them only with `none`. On **Responses**, tools work. Microsoft recommends Responses for tool calling.
+- **Tools.** On Chat Completions, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.2-*` and `gpt-6.3-astra` fail whenever `tools` is sent. `gpt-5.6-*` accepts tools there when the reasoning effort is `none` or not sent. `gpt-6-sol`, `gpt-6-luna` and `gpt-6.1-terra` accept them only with `none`. On **Responses**, tools work. Microsoft recommends Responses for tool calling.
 - **Sampling settings.** Reasoning models generally do not support `temperature`, `top_p` and similar settings. On Learn, the GPT-6 table and the text disagree on whether all GPT-6.x models accept them. Do not depend on them, and check the current docs.
 - **Structured outputs** (answers in a fixed JSON shape). On Responses, the schema goes in `text.format` with `strict: true`. Every field must be `required` (use `["type","null"]` for optional ones). Every object needs `additionalProperties: false`. The limits are 100 properties and 5 levels of nesting. It does not work with parallel tool calls.
 - **Prompt caching** (reusing the processed start of a prompt). It is on by default for supported models. The prompt must be at least 1,024 tokens with exactly the same start. From **GPT-5.6**, caching has **explicit breakpoints** (you mark where to cache), a `cache_write_tokens` usage field and **cache writes that cost money**. Charges for 12-hour cache writes apply from 2026-11-01. Older models return HTTP 400 if you send the new breakpoint fields.
@@ -1301,7 +1302,7 @@ These are the parts you set up most often:
   - If you overuse for a long time, **throttling** (slowing down) gets worse step by step. First, new interactive jobs (ones a user waits for) get a 20-second delay. Then interactive jobs are refused. Then everything is refused.
   - **On-demand billing** and an **F0** capacity with nothing reserved are in preview.
 - **Lakehouse or Warehouse.** Both store Delta in OneLake and share a SQL engine. Spark developers and unstructured data → **Lakehouse**. T-SQL developers and changes across several tables in one transaction → **Warehouse**. A Lakehouse's SQL analytics endpoint is read-only.
-- **Mirroring.** Copies business databases into OneLake as Delta almost in real time, without pipelines. GA sources include Azure SQL Database, SQL Managed Instance, Cosmos DB, PostgreSQL, Azure Databricks (metadata mirroring), Snowflake, BigQuery, Oracle, SAP Datasphere and SQL Server.
+- **Mirroring.** Copies business databases into OneLake as Delta almost in real time, without pipelines. GA sources include Azure SQL Database, PostgreSQL, Azure Databricks (metadata mirroring), Snowflake, BigQuery, Oracle, SAP Datasphere and SQL Server. Cosmos DB and SQL Managed Instance are still marked as preview on Microsoft Learn (December 2026).
 - **Shortcuts.** Links to data in other lakehouses, ADLS, S3, GCS and more, with no copy.
 - **Runtime 2.0** (Spark 4.1, Delta 4.2, Python 3.13) is GA and the default for new workspaces. **Materialized lake views** (saved query results) are GA.
 - **OneLake security**: workspace roles to manage things, and OneLake security roles for tables, folders and schemas, with row-level and column-level security.

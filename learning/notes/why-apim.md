@@ -117,7 +117,7 @@ These are the other settings that matter.
 | Units | Capacity | Two at least, more after a load test with our own policies |
 | Products | Packages for partners | "Basic" with a low limit, "Premium" with approval by a person |
 | Token check | `validate-jwt` or `validate-azure-ad-token` | On the API level, so no operation is forgotten |
-| Backend timeout | Default is 30 seconds. Above 240 seconds isn't reliable | 5 seconds for reads. Long work gets 202 |
+| Backend timeout | Default is 300 seconds. Above 240 seconds isn't reliable | 5 seconds for reads. Long work gets 202 |
 | Sign-in to the backend | Managed identity or a certificate | Managed identity, no stored password |
 | Diagnostics | Logs to Application Insights | A sample of good calls, all errors, no tokens and no bodies |
 
@@ -483,7 +483,7 @@ Amazon API Gateway is the twin, but it has two main forms: REST APIs with many f
 | Gateway | REST API or HTTP API | Entry for APIs | You don't size it. No units, you pay per call |
 | Products and keys | Usage plans and API keys (REST API) | Limits for each customer | HTTP APIs have no keys and no usage plans |
 | validate-jwt | JWT authorizer, or a Lambda authorizer | Token check | For special rules you write a Lambda function, not XML |
-| Backend timeout | 29 seconds by default for REST, at most 30 seconds for HTTP | A limit exists | APIM has 30 seconds as default, and you can set up to 240. On AWS, you can ask for more on regional and private REST APIs |
+| Backend timeout | 29 seconds by default for REST, at most 30 seconds for HTTP | A limit exists | APIM waits 300 seconds as default, but above 240 seconds a network part may cut the connection. On AWS, you can ask for more on regional and private REST APIs |
 | Rate limits | 10,000 requests per second for each account and region as default. In some regions, such as Hyderabad, 2,500 | 429 | The limit is shared by all APIs of the account |
 | WAF | AWS WAF on REST APIs | Firewall | HTTP APIs have no direct WAF. Put CloudFront in front |
 | Developer portal | API Gateway portals | Docs for partners | Only for REST APIs |

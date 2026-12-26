@@ -357,8 +357,8 @@ Seema looks for Application Insights on the bill. "I can't find it," she says. "
 
 On the SDK side, two things changed recently. Both matter for cost, because they decide *what* is sent:
 
-- Microsoft now points new .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro**. The packages are `Microsoft.OpenTelemetry`, `@microsoft/opentelemetry` and `microsoft-opentelemetry`. The page does not confirm its GA (generally available) status, so check the current docs.
-  Teams already on the **Azure Monitor OpenTelemetry Distro** do not need to do anything. Java stays on the Azure Monitor distro's agent (3.7.9 at the time of writing).
+- Microsoft now points new .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro**. The packages are `Microsoft.OpenTelemetry`, `@microsoft/opentelemetry` and `microsoft-opentelemetry`. All three are GA (generally available, version 1.0) since spring 2026.
+  Teams already on the **Azure Monitor OpenTelemetry Distro** do not need to do anything. Java stays on the Azure Monitor distro's agent (3.7.11 in December 2026).
 - The **Application Insights .NET SDK 3.x** is now based on OpenTelemetry, and OpenCensus is retired. **Direct OTLP ingestion** (sending OpenTelemetry data straight in) into Azure Monitor is GA (check the current docs for the date and endpoint details). So an OpenTelemetry Collector can send straight to Azure Monitor over OTLP.
 
 [Chapter 2](#sre-otel) explains the distros and the Collector. Here, just remember that the SDK and Collector settings are your first and cheapest way to control cost.

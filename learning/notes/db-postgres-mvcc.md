@@ -1082,7 +1082,7 @@ Its **`CONCURRENTLY`** option rewrites the table while normal reads and writes c
 
 The PostgreSQL 19 docs and release notes have the exact lock levels and what you need first. An example is the identity a table needs so changes can be replayed. They also explain how `VACUUM FULL` and `CLUSTER` relate to it from now on. Check them before you write a script.
 
-On Azure Database for PostgreSQL flexible server, version 19 is in **preview, in a single region**. ShopScale's ledger runs on GA PostgreSQL 18. So in month 4 the tool is `pg_repack`. `REPACK (CONCURRENTLY)` goes on the list for when version 19 is GA on flexible server and the team has upgraded.
+On Azure Database for PostgreSQL flexible server, version 19 is in **preview, in some regions only**. ShopScale's ledger runs on GA PostgreSQL 18. So in month 4 the tool is `pg_repack`. `REPACK (CONCURRENTLY)` goes on the list for when version 19 is GA on flexible server and the team has upgraded.
 
 ```mermaid
 quadrantChart

@@ -1247,7 +1247,7 @@ Not every feature here is worth its work.
 | etcd object size | About 1.5 MiB per object; 1 MiB for ConfigMaps and Secrets. Big Helm releases and generated ConfigMaps hit it. |
 | Admission webhooks | A failing webhook with `failurePolicy: Fail` can block every write, including writes needed to recover. |
 | Node resource group | AKS manages it. Manual changes are undone or break upgrades. |
-| Azure Linux 2.0 | Images were removed on 2026-03-31. Pools still on it can't scale or upgrade normally. Move to Azure Linux 3.0. |
+| Azure Linux 2.0 | Images are removed from 2026-10-31. Pools still on it can't scale or upgrade normally. Move to Azure Linux 3.0. |
 
 > **Mini-challenge:** a service runs 2 replicas with a PDB of `minAvailable: 2`. The node pool upgrade starts with `maxSurge: 33%`. What happens, and what is the smallest fix?
 >

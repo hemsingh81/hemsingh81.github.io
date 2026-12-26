@@ -45,7 +45,7 @@ Versions to remember, as of December 2026:
 | Component | Current state |
 |---|---|
 | Apache Spark | 4.3.0 (2026-10-30). ANSI mode on by default. |
-| Delta Lake (OSS) | 4.4.1 (2026-10-05), built for Spark 4.2, 4.1 and 4.0. |
+| Delta Lake (OSS) | 4.5.0 (2026-12-12), built for Spark 4.3, 4.2 and 4.1. Spark 4.0 is no longer supported. |
 | Apache Iceberg | 1.12.0 (2026-09-30). Spec v3 is final; v4 is in development. |
 | Liquid clustering | GA for Delta on DBR 15.4 LTS+, managed Iceberg on DBR 16.4 LTS+. |
 | Unity Catalog ABAC | GA 2026-04-28, with a breaking change for views. |
@@ -983,7 +983,7 @@ Back to Saturday: Spark did exactly what it was set to do. Raising the watermark
 
 Each micro-batch must be planned, scheduled and committed. This sets a minimum delay. That is too slow for signals like "stock just reached zero, hide it from click-and-collect". **Real-time mode** keeps long-running tasks that process records as they arrive, and saves checkpoints in the background. As of December 2026:
 
-- **Databricks:** GA since **2026-03-19**, on DBR 16.4 and above (18.1 advised). The syntax is `.trigger(realTime="5 minutes")`. The time there is the **checkpoint interval**, not a delay target. Databricks documents delays as low as about 5 ms.
+- **Databricks:** GA since **2026-03-19**, on DBR 16.4 and above (take the newest LTS, 18 LTS). The syntax is `.trigger(realTime="5 minutes")`. The time there is the **checkpoint interval**, not a delay target. Databricks documents delays as low as about 5 ms.
 - Sources and sinks are **Kafka-like**: Kafka, Event Hubs through its Kafka connector, and (only as sources) Kinesis and Amazon MSK. **Delta is neither a source nor a sink.** `foreach` works; `foreachBatch` does not. The output mode must be `update`.
 - It is **not supported in serverless notebooks or jobs**. It is supported in Lakeflow pipelines on classic and serverless compute through pipeline settings. Lakeflow pipelines also have their own real-time mode, with a new `update_flow` decorator, in Public Preview since 2026-05-27.
 - **Open-source Spark** has it too. Stateless queries (no memory between events) come from 4.1, and a PySpark trigger from 4.2. Stateful steps (totals, removing duplicates, `transformWithState`) come from 4.3 at about 100 ms. The OSS Kafka sink is at-least-once.
@@ -1808,7 +1808,7 @@ An `availableNow` job run every hour: the same checkpoints and exactly-once reco
 
 ## Sources
 
-- Delta Lake: [Transaction protocol (PROTOCOL.md)](https://github.com/delta-io/delta/blob/master/PROTOCOL.md) and [release notes, 4.0.0 to 4.4.1](https://github.com/delta-io/delta/releases)
+- Delta Lake: [Transaction protocol (PROTOCOL.md)](https://github.com/delta-io/delta/blob/master/PROTOCOL.md) and [release notes, 4.0.0 to 4.5.0](https://github.com/delta-io/delta/releases)
 - Microsoft Learn (Azure Databricks): [Isolation levels and write conflicts](https://learn.microsoft.com/azure/databricks/optimizations/isolation/), [Work with table history](https://learn.microsoft.com/azure/databricks/delta/history), [VACUUM](https://learn.microsoft.com/azure/databricks/tables/operations/vacuum) and [Deletion vectors](https://learn.microsoft.com/azure/databricks/tables/features/deletion-vectors)
 - Microsoft Learn: [Use liquid clustering for tables](https://learn.microsoft.com/azure/databricks/tables/clustering), [Predictive optimization](https://learn.microsoft.com/azure/databricks/optimizations/predictive-optimization), [OPTIMIZE](https://learn.microsoft.com/azure/databricks/tables/operations/optimize) and [Tune file size](https://learn.microsoft.com/azure/databricks/tables/tune-file-size)
 - Microsoft Learn: [Read Delta tables with Iceberg clients (UniForm)](https://learn.microsoft.com/azure/databricks/delta/iceberg-reads), [Iceberg v3](https://learn.microsoft.com/azure/databricks/iceberg/iceberg-v3) and [Unity Catalog managed tables](https://learn.microsoft.com/azure/databricks/tables/managed)

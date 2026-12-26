@@ -530,7 +530,7 @@ In the September 2026 update to Microsoft Learn, Microsoft **points new .NET, No
 | | Microsoft OpenTelemetry Distro | Azure Monitor OpenTelemetry Distro |
 |---|---|---|
 | Packages | `Microsoft.OpenTelemetry` (.NET), `@microsoft/opentelemetry` (Node.js 22 or later), `microsoft-opentelemetry` (Python 3.10 or later) | `Azure.Monitor.OpenTelemetry.AspNetCore`, `azure-monitor-opentelemetry`, `@azure/monitor-opentelemetry`, Java agent |
-| Who it's for | New .NET, Node.js and Python apps | Existing apps, and **all Java apps** (agent 3.7.9) |
+| Who it's for | New .NET, Node.js and Python apps | Existing apps, and **all Java apps** (agent 3.7) |
 | Export targets | Azure Monitor, **any OTLP endpoint**, or Microsoft Agent 365 | Azure Monitor |
 | Existing users | Not required | "No action needed" per Learn |
 | Status | The Learn page shows no preview banner; GA status not confirmed, so check the current docs | Established |

@@ -43,7 +43,7 @@ This chapter gives you the basics that the rest of the track uses:
 Key facts to remember:
 
 - **Apache Spark is at 4.3.0** (2026-10-30). **ANSI SQL mode (strict standard SQL) is on by default** since 4.0. So a bad type change now fails with an error instead of becoming an empty value (null).
-- **Delta Lake is at 4.4.1** (2026-10-05). On Databricks, **liquid clustering** (a way to keep related rows together) replaces partitioning and ZORDER. `CLUSTER BY AUTO` chooses the keys. Predictive optimization (automatic table upkeep) is on by default for Unity Catalog managed tables.
+- **Delta Lake is at 4.5.0** (2026-12-12). On Databricks, **liquid clustering** (a way to keep related rows together) replaces partitioning and ZORDER. `CLUSTER BY AUTO` chooses the keys. Predictive optimization (automatic table upkeep) is on by default for Unity Catalog managed tables.
 - **Lakeflow Spark Declarative Pipelines** (formerly Delta Live Tables) is a way to build medallion layers on Databricks. You describe the result you want. It uses `from pyspark import pipelines as dp`.
 - Databricks calls the medallion architecture "a recommended best practice but not a requirement". Microsoft Fabric calls it "the recommended design approach for Fabric".
 
@@ -1798,7 +1798,7 @@ EtLT: replace it with a token while moving, save everything else raw, and record
 - Databricks docs: [Configure Structured Streaming trigger intervals](https://docs.databricks.com/aws/en/structured-streaming/triggers) and [Real-time mode reference](https://docs.databricks.com/aws/en/structured-streaming/real-time/reference)
 - Databricks docs: [Delta Lake and Structured Streaming, idempotent table writes in foreachBatch](https://docs.databricks.com/aws/en/structured-streaming/delta-lake)
 - Delta Lake docs: [Table batch reads and writes, selective overwrite with replaceWhere](https://docs.delta.io/latest/delta-batch.html) and [Upsert into a table using merge](https://docs.delta.io/latest/delta-update.html)
-- Delta Lake: [release notes, 4.0.0 to 4.4.1](https://github.com/delta-io/delta/releases)
+- Delta Lake: [release notes, 4.0.0 to 4.5.0](https://github.com/delta-io/delta/releases)
 - Apache Spark: [Spark 4.3.0 release notes](https://spark.apache.org/releases/spark-release-4-3-0.html), [ANSI compliance](https://spark.apache.org/docs/latest/sql-ref-ansi-compliance.html) and [Spark Declarative Pipelines programming guide](https://spark.apache.org/docs/latest/declarative-pipelines-programming-guide.html)
 - Microsoft Learn: [Lakeflow Spark Declarative Pipelines](https://learn.microsoft.com/azure/databricks/ldp/) and [Where is DLT?](https://learn.microsoft.com/azure/databricks/ldp/concepts/where-is-dlt)
 - Microsoft Learn: [Use liquid clustering for tables](https://learn.microsoft.com/azure/databricks/tables/clustering) and [Predictive optimization](https://learn.microsoft.com/azure/databricks/optimizations/predictive-optimization)

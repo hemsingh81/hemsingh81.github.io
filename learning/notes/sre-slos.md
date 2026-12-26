@@ -1370,7 +1370,7 @@ This is the SLI pipeline at PulsePay:
 - Payout lifecycle rows go to a custom Log Analytics table.
 - **Azure Managed Grafana** (`amg-pulsepay`, Standard tier, Grafana 12) shows the SLO dashboards.
 
-The SDK distributions are the same as in [Chapter 3](#sre-async-tracing). Use the Microsoft OpenTelemetry Distro for new apps (GA status unconfirmed; check the current docs). Use the Azure Monitor OpenTelemetry Distro for existing ones. The metric views are the same in both.
+The SDK distributions are the same as in [Chapter 3](#sre-async-tracing). Use the Microsoft OpenTelemetry Distro for new apps (GA since spring 2026). Use the Azure Monitor OpenTelemetry Distro for existing ones. The metric views are the same in both.
 
 ### 1. .NET: put the SLO threshold on a bucket boundary
 

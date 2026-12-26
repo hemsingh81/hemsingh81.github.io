@@ -464,7 +464,7 @@ flowchart TD
   v4 -->|"no"| inp
 ```
 
-- **Redis tier matters.** Azure Managed Redis Flash Optimized is preview and has no search module, so it can't hold vectors or a semantic cache. Use Balanced or Memory Optimized, and check the current docs while Flash Optimized is in preview.
+- **Redis tier matters.** Azure Managed Redis Flash Optimized has no search module, so it can't hold vectors or a semantic cache. Use Balanced or Memory Optimized for those. Flash Optimized is GA for the sizes A250 to A1500, and the two largest are preview.
 - **Keep vectors where the data is.** Azure SQL has a native vector type, Cosmos DB for NoSQL has vector, full-text and hybrid search, and PostgreSQL has pgvector. One store means one backup and one security model.
 
 **An everyday comparison:** recipes in your kitchen drawer or in the public library. The drawer is where you cook. The library has a librarian who sorts results and checks your card.
@@ -911,7 +911,7 @@ flowchart TD
 ```
 
 - **ADF isn't retiring.** It has no retirement date. But Microsoft recommends Fabric Data Factory for new work. ADF's Managed Airflow has taken no new instances since 1 January 2026.
-- **Fabric capacity.** F SKUs run from F2 to F8192. Below F64, report viewers need Pro or PPU licences. The trial capacity equals an F64.
+- **Fabric capacity.** F SKUs run from F2 to F8192. Below F64, report viewers need Pro or PPU licences. The trial capacity is an F4 or an F64.
 - **If you use both, give each one a clear rule.** HorizonCloud runs Fabric for Horizon Insights' BI. It runs Databricks for Horizon Learn's recommendations team. Metadata mirroring joins them, so there is one copy of the data ([Chapter 8](#azs-ai-data)).
 
 **An everyday comparison:** Fabric is a shared kitchen with everything installed, where even beginners can cook at once. Databricks is a professional kitchen with special equipment, great for serious cooks. Data Factory and mirroring are the food deliveries. Two kitchens usually means two fridges. Metadata mirroring lets both kitchens see one fridge.

@@ -108,7 +108,7 @@ export const showTopic = async (x, section, y, query) => {
   if (meta.title) detail.querySelector("h1").textContent = meta.title;
   if (meta.summary) detail.querySelector(".lead").textContent = meta.summary;
   const mins = Math.max(1, Math.round(src.split(/\s+/).filter(Boolean).length / 220));
-  const seen = !isCv(x) && meta.date && meta.date <= CHECKED && /https?:\/\//.test(src);
+  const seen = !isCv(x) && meta.date && meta.date <= CHECKED && /https?:\/\/|\bGA\b|\b(?:retires?|retired|preview)\b/.test(src);
   document.getElementById("meta-extra").innerHTML = `${meta.date ? " · " + esc(meta.date) : ""} · ${mins} min to read${seen ? ` · <span class="checked" title="On this day the links of this chapter and its dates, versions and limits were compared with the official pages. Services change, so look at the official page before you decide.">✓ facts checked ${CHECKED}</span>` : ""}`;
 
   const prose = detail.querySelector(".prose");

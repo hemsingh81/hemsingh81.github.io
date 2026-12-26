@@ -1392,7 +1392,7 @@ Nobody can add a client secret to it later (there is no secret option). And it l
 
 It cannot target one secret, has no PIM and no deny or conditions. Also, anyone who can **change the vault resource** (for example a Contributor) can add a policy that gives themselves access to the data. That is a way to gain extra rights.
 
-RBAC gives role assignments per vault or **per secret**, PIM, Azure Policy and one audit model. From management API **version 2026-02-01**, **new vaults use RBAC by default** (`enableRbacAuthorization` defaults to true). Existing vaults do not change. **Management API versions before 2026-02-01 retire on 27 February 2027** (reading and writing the data is not affected).
+RBAC gives role assignments per vault or **per secret**, PIM, Azure Policy and one audit model. From management API **version 2026-02-01**, **new vaults use RBAC by default** (`enableRbacAuthorization` defaults to true). Existing vaults do not change. Preview versions of this API retire from **28 February 2027**. For the stable versions before 2026-02-01, Microsoft put the date off until further notice (reading and writing the data is not affected).
 
 **Full answer:**
 
@@ -1450,7 +1450,7 @@ resource kv 'Microsoft.KeyVault/vaults@2026-02-01' = { // check the current API 
 }
 ```
 
-> **Watch out!** Old templates and scripts fixed to management API versions **before 2026-02-01** stop working after **27 February 2027**. Search your Bicep, ARM, Terraform provider versions and scripts now (Azure CLI 2.90+ and Az PowerShell 16.3+ support the new behaviour; check the current docs).
+> **Watch out!** Old templates and scripts can be fixed to a management API version that retires. Preview versions go from **28 February 2027**. The date for the stable versions before 2026-02-01 was put off, but it can come back. Search your Bicep, ARM, Terraform provider versions and scripts now (Azure CLI 2.90+ and Az PowerShell 16.3+ support the new behaviour; check the current docs).
 
 > 🔗 **Deep dive:** [Chapter 4](#sec-managed-identity) for the move and for rotation. See also [Services: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). Network separation is in [Azure: Private Endpoints and DNS](#az-private-endpoints-dns).
 
@@ -2372,7 +2372,7 @@ The useful point for the interview: STRIDE types overlap. The value is in the fi
 | `DefaultAzureCredential` in production? | Prefer `ManagedIdentityCredential` with an explicit client ID. |
 | Managed identity as a federated credential? | GA since 8 May 2025, single- and cross-tenant. |
 | Key Vault default for new vaults? | Azure RBAC, from control-plane API 2026-02-01. |
-| Old Key Vault control-plane APIs retire? | 27 February 2027. |
+| Old Key Vault control-plane APIs retire? | Preview versions from 28 February 2027. Stable versions: put off, no date now. |
 | BOLA, BFLA, BOPLA in OWASP API 2023? | API1, API5, API3. |
 | SSRF in OWASP API 2023 and Top 10:2025? | API7; under A01 Broken Access Control. |
 | IMDS anti-SSRF controls? | `Metadata: true` required, `X-Forwarded-For` rejected. |

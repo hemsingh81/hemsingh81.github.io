@@ -1528,7 +1528,7 @@ The current state of the platform, from the facts this track is built on:
 - **Node Auto Provisioning** (Karpenter-based) is **GA since 17 July 2025**. It doesn't support Windows node pools or IPv6.
 - **Ingress.** Upstream ingress-nginx maintenance ended in March 2026, and the app routing add-on's managed NGINX got patches only **until 30 November 2026**. The successor is app routing **Gateway API on Istio** with managed Gateway API CRDs, both GA.
 - **Networking retirements.** **kubenet retires on 31 March 2028**; migrate to Azure CNI Overlay.
-- **Node OS.** **Azure Linux 3.0** is the default from AKS 1.32. Azure Linux 2.0 images were **removed on 31 March 2026**, so pools still on 2.0 can't scale.
+- **Node OS.** **Azure Linux 3.0** is the default from AKS 1.32. Azure Linux 2.0 images are removed from **31 October 2026** (first planned for 31 March), so pools still on 2.0 can't scale.
 
 #### When to use it and when not
 
@@ -1637,7 +1637,7 @@ resource aks 'Microsoft.ContainerService/managedClusters@2025-05-01' = {
 
 #### Field notes
 
-> **War story:** at Ritu's old company, a team ran a small AKS cluster with Azure Linux 2.0 nodes and missed the end-of-support notices. Nothing broke on the day support ended. Then, on a busy Monday in April 2026, the cluster tried to add nodes, and every attempt failed. The 2.0 node images had been **removed on 31 March 2026**. Pods waited for hours while the team rushed to upgrade to Azure Linux 3.0. Ritu's lesson for HorizonCloud: a cluster has a calendar, and someone must own it.
+> **War story:** at Ritu's old company, a team ran a small AKS cluster with Azure Linux 2.0 nodes and missed the end-of-support notices. Nothing broke on the day support ended. Then, on a busy Monday in November 2026, the cluster tried to add nodes, and every attempt failed. The 2.0 node images are removed from **31 October 2026**. Pods waited for hours while the team rushed to upgrade to Azure Linux 3.0. Ritu's lesson for HorizonCloud: a cluster has a calendar, and someone must own it.
 
 **Interview check.** *Your AKS cluster still uses the app routing add-on's managed NGINX. What's your plan?* Its patches ended on 30 November 2026. So migrate to Gateway API through app routing on Istio, or to Application Gateway for Containers. Do it route by route, behind the same front door.
 

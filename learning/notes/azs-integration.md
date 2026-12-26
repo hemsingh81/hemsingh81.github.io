@@ -740,7 +740,7 @@ Analysts can replay a day of clicks into a new model without asking anyone to se
 
 Numbers from the current tier comparison:
 
-- Basic and Standard allow **up to 20 TUs that you set yourself**. Standard can go to **40 TUs if you ask support**.
+- Basic and Standard allow **up to 40 TUs**, which you set yourself in the portal.
 - The exact limits for keeping period, partitions and consumer groups change for each tier. Check the current quotas page before you choose a size.
 
 ##### The Kafka endpoint

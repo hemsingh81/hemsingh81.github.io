@@ -901,7 +901,7 @@ The controls:
 Two technical traps:
 
 1. **Private endpoint routes.** A private endpoint adds a /32 route. To force its traffic through the firewall, set the subnet's `privateEndpointNetworkPolicies` to turn on route tables. Use a UDR **at least as wide as the VNet prefix**. A 0.0.0.0/0 route does not override the /32.
-2. **Key Vault defaults.** With control-plane API version **2026-02-01 or later**, new vaults use Azure RBAC by default. Older control-plane API versions retire on 27 February 2027. You must update pipelines that create vaults with access policies.
+2. **Key Vault defaults.** With control-plane API version **2026-02-01 or later**, new vaults use Azure RBAC by default. Preview versions of this API retire from 28 February 2027. For the older stable versions Microsoft put the date off until further notice. Still, update pipelines that create vaults with access policies.
 
 > 🔗 **Workload deep dive:** to see the service side of taking each data store off the internet, read one page. It is [Services Ch 10 · Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet).
 

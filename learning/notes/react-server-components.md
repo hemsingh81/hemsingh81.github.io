@@ -620,7 +620,7 @@ Now wrap `ClipGrid` in its own error boundary. Then only the clips area shows "C
 
 **The everyday analogy:** a building with standard room names. You put a file called `loading.tsx` in a folder, and the building knows this is the waiting room. But the names change between major versions (`middleware.ts` became `proxy.ts`). So last year's building plan may be wrong.
 
-Next.js **16.4.x** is the current stable version (use the latest patch). PulseStream uses these parts:
+PulseStream runs on Next.js **16.4.x**. The newest line is **16.5** (since 2 December 2026), so start a new project there and use the latest patch. PulseStream uses these parts:
 
 - **File-system routes.** `app/creators/[handle]/page.tsx` is the page for `/creators/priya`. `layout.tsx` wraps pages and **stays when you move between pages** (it does not re-render or lose state).
 - **Default exports.** Pages, layouts, `loading.tsx`, `error.tsx` and `not-found.tsx` must use **default exports**. This is the framework's rule. It is the only exception to our named-exports rule.

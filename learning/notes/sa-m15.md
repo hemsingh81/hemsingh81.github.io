@@ -3094,7 +3094,7 @@ Check these, most likely first:
 3. **The engine's v3 support.**
    - Writing deletion vectors (markers for deleted rows) needs a recent Iceberg runtime, reportedly 1.8 or later.
    - Writing **variant** (flexible data type) from Spark reportedly needs Spark 4.0 with Iceberg 1.10 or later.
-   - So a Spark 3.5 runtime can read the table but fail on writes. Check these versions against the Apache Iceberg release notes and your runtime.
+   - So don't plan on a Spark 3.5 runtime for a table with variant columns. Snowflake's docs ask for Spark 4.0 or later to read them too. Check these versions against the Apache Iceberg release notes and your runtime.
    - The team may use Fabric Spark through a OneLake shortcut (link) instead of Horizon. Microsoft Learn says `variant` columns are dropped from the virtual Delta table. So that route cannot read and write them back at all.
 4. **Actions Horizon refuses.**
    - equality deletes (delete by matching values);

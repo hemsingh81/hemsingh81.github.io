@@ -677,7 +677,7 @@ The race happens less often, so the test may pass with code that has a bug. That
 
 `booking-api` does not work alone. It publishes `BookingConfirmed` to Service Bus. `label-print`, the Azure Functions app, creates a PDF in Blob storage. `tracking-api` shows the slot to the customer. [Ch 8 · Aspire for local development and deployment](#net-aspire) introduced ParcelPath's Aspire app host, which starts all of that on a laptop.
 
-`Aspire.Hosting.Testing` (version 17.0.1 at the time of writing, for .NET 10 and 11) starts that same app host from a test with `DistributedApplicationTestingBuilder.CreateAsync<Projects.ParcelPath_AppHost>()`. The builder turns off the dashboard and uses random ports. You get an `HttpClient` for a named resource with `app.CreateHttpClient("booking-api")`, and wait for it with `app.ResourceNotifications.WaitForResourceHealthyAsync(...)`. There are templates for xUnit, MSTest and NUnit (`aspire-xunit`, `aspire-mstest`, `aspire-nunit`).
+`Aspire.Hosting.Testing` (version 17.0.2 at the time of writing, for .NET 10 and 11) starts that same app host from a test with `DistributedApplicationTestingBuilder.CreateAsync<Projects.ParcelPath_AppHost>()`. The builder turns off the dashboard and uses random ports. You get an `HttpClient` for a named resource with `app.CreateHttpClient("booking-api")`, and wait for it with `app.ResourceNotifications.WaitForResourceHealthyAsync(...)`. There are templates for xUnit, MSTest and NUnit (`aspire-xunit`, `aspire-mstest`, `aspire-nunit`).
 
 Know what it is and what it is not:
 

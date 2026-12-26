@@ -199,7 +199,7 @@ quadrantChart
 **What great candidates add:**
 - They separate **storage growth**, **read growth** and **write growth**, and name a different tool for each.
 - They say that sharding moves complexity into the application for ever: reports across shards, moving shards, schema changes on many databases and backups for each shard.
-- They estimate size roughly: 50 billion rows at a few hundred bytes each, plus indexes, is tens of terabytes. For Hyperscale's maximum size they say "check the current docs; sources say 100 or 128 TB", not one number with confidence.
+- They estimate size roughly: 50 billion rows at a few hundred bytes each, plus indexes, is tens of terabytes. They know Hyperscale's maximum: 128 TB for one database, 100 TB for a database in an elastic pool.
 - They link sharding to **cost for each order**, not only to throughput.
 
 **Red flags:**

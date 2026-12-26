@@ -877,7 +877,7 @@ Kiran marks one row for the on-call guide, the CSI mount. "No vault, no new pods
 | Synced Secret lifetime | Exists only while a pod mounts the volume. |
 | Key Vault throttling | Each vault has limits on requests. Check them for large systems and short check periods. |
 | KMS | Protects only etcd storage. Check the current AKS docs for key types, private vault support and rotation. |
-| Key Vault access model | New vaults use Azure RBAC by default from control-plane API 2026-02-01. Older control-plane API versions retire 2027-02-27. |
+| Key Vault access model | New vaults use Azure RBAC by default from control-plane API 2026-02-01. Old preview versions of that API retire from 2027-02-28. |
 
 ## AKS vs Azure Container Apps lens
 

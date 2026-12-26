@@ -99,7 +99,8 @@ The Microsoft Foundry model catalogue is like a car showroom with every brand in
 
 | Model | Status | Context window | Notes |
 |---|---|---|---|
-| **GPT-6.2** (`gpt-6.2-astra`, `gpt-6.2-sol`) | Current top model, released 2026-11-17 | About 1.05M tokens in total (up to 922K in, 128K out) | Reasoning built in. Function tools only on the Responses API |
+| **GPT-6.3** (`gpt-6.3-astra`) | Newest top model, released 2026-12-11 | About 1.05M tokens in total (up to 922K in, 128K out) | Reasoning built in. Can work up to 24 hours on one task (experimental). Function tools only on the Responses API |
+| **GPT-6.2** (`gpt-6.2-astra`, `gpt-6.2-sol`) | Current, released 2026-11-17 | About 1.05M tokens in total (up to 922K in, 128K out) | Reasoning built in. Function tools only on the Responses API |
 | **GPT-6 and GPT-6.1** (`-astra`, `-sol`, `-terra`, `-luna`) | Current | About 1.05M tokens | On some quota levels you must ask for GPT-6 quota |
 | **GPT-5.6** (`gpt-5.6-sol`, `-terra`, `-luna`) | Current, released 2026-07-09 | About 1.05M tokens | The named replacement for the retired o-series |
 | **GPT-5.5 and GPT-5.4** | Current | About 1.05M tokens (`gpt-5.4-mini` and `-nano`: 400K) | `gpt-5.4-mini` and `-nano` are the small, cheap options |

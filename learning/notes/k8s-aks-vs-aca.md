@@ -891,7 +891,7 @@ Every upgrade means checking old APIs that will be removed, add-on compatibility
 
 - node image upgrades;
 - the move from NGINX to Gateway API in [Chapter 5](#k8s-ingress-gateway);
-- the removal of the Azure Linux 2.0 image on 2026-03-31, which broke scaling for anyone who had not moved.
+- the removal of the Azure Linux 2.0 image from 2026-10-31, which breaks scaling for anyone who has not moved.
 
 AKS Automatic and auto-upgrade channels remove some of this work. They do not remove the testing.
 
@@ -899,10 +899,9 @@ AKS Automatic and auto-upgrade channels remove some of this work. They do not re
 timeline
   title The AKS upgrade treadmill CloudCart signed up for
   section 2026
-    March : Azure Linux 2.0 images removed
     April : Gateway API on app routing Istio goes GA
     June : AKS 1.36 GA
-    October : AKS 1.37 GA, 1.36 becomes N minus 1
+    October : AKS 1.37 GA, 1.36 becomes N minus 1 : Azure Linux 2.0 images removed
     November : 1.34 end of life and managed NGINX patches end
   section 2027
     February : 1.38 expected GA on AKS

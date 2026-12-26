@@ -978,7 +978,7 @@ Rekha puts a finger on the row "Weak or missing evidence". "Four of these six *a
 | Who owns the loop | The service, bounded by effort and `maxRuntimeInSeconds` | You | You |
 | Grading and fallback | Yours, on the returned results | Yours, as workflow steps or middleware | Yours, as nodes and conditional edges |
 | Best when | Search over Azure content with standard multi-step shapes | .NET or Python teams on Azure that want one supported framework | Python teams already on LangChain or needing detailed control of the graph |
-| Status as of December 2026 | GA in `2026-10-01`; some features preview | 1.0 GA since 2026-04-03; replaces Semantic Kernel and AutoGen for new work | 1.0 since October 2025; `langgraph` 1.2.x current |
+| Status as of December 2026 | GA in `2026-10-01`; some features preview | 1.0 GA since 2026-04-03; replaces Semantic Kernel and AutoGen for new work | 1.0 since October 2025; `langgraph` 1.3.x current |
 
 DocuMind's split:
 

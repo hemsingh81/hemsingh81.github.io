@@ -37,7 +37,7 @@ Four things on this page end most arguments:
 Versions and statuses here were checked in early December 2026:
 
 - Apache Spark 4.3.0
-- Delta Lake 4.4.1
+- Delta Lake 4.5.0
 - Apache Iceberg 1.12.0, with a final v3 spec
 - Airflow 3.4, and Airflow 2 is past end of life
 - dbt v2 GA (generally available)
@@ -932,7 +932,7 @@ mindmap
 - Microsoft Partner Center announcements, November 2026: Microsoft Purview data governance retirement.
 - Databricks documentation: Structured Streaming triggers, real-time mode, watermarks and Delta Lake streaming (docs.databricks.com).
 - Apache Spark 4.3.0 documentation: SQL performance tuning and AQE configuration (spark.apache.org/docs/latest).
-- Delta Lake release notes 4.0 to 4.4.1 (github.com/delta-io/delta/releases).
+- Delta Lake release notes 4.0 to 4.5.0 (github.com/delta-io/delta/releases).
 - Apache Iceberg table specification (iceberg.apache.org/spec).
 - Apache Airflow: supported versions and "Upgrading to Airflow 3" (airflow.apache.org/docs).
 - dbt Labs: "dbt v2 is GA", model contracts and supported data platforms (docs.getdbt.com).

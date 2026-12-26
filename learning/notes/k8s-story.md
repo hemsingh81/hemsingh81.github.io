@@ -615,7 +615,7 @@ timeline
   title Kubernetes and AKS dates CloudCart plans around
   2023 : Workload Identity GA on AKS
   2025 : NAP GA in July : AKS Automatic GA in September : Ingress-NGINX retirement announced in November : AGC WAF GA in November
-  2026 : Gateway API v1.5 in February : Upstream ingress-nginx maintenance ends in March : Azure Linux 2.0 node images removed in March : App routing Gateway API on Istio GA in AKS release v20260428 : Kubernetes 1.37 released in August, GA on AKS in October : Managed NGINX patches end on 30 November
+  2026 : Gateway API v1.5 in February : Upstream ingress-nginx maintenance ends in March : App routing Gateway API on Istio GA in AKS release v20260428 : Kubernetes 1.37 released in August, GA on AKS in October : Azure Linux 2.0 node images removed from 31 October : Managed NGINX patches end on 30 November
   2028 : kubenet retires on 31 March : Azure NPM on Linux retires on 30 September
 ```
 

@@ -1353,7 +1353,7 @@ PulsePay's services send OpenTelemetry data to the Collector on AKS (using OTLP)
 
 A note on distributions (ready-made packages of the SDK).
 
-- Microsoft now points **new** .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro** (`Microsoft.OpenTelemetry`, `@microsoft/opentelemetry`, `microsoft-opentelemetry`). Its GA (generally available) status is unconfirmed, so check the current docs.
+- Microsoft now points **new** .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro** (`Microsoft.OpenTelemetry`, `@microsoft/opentelemetry`, `microsoft-opentelemetry`). It is GA (generally available) since spring 2026.
 - Teams on the **Azure Monitor OpenTelemetry Distro** do not need to do anything, and Java stays on it.
 
 Propagation is the same in both. So the code uses the Azure Monitor Distro, or plain OpenTelemetry with OTLP, whose APIs are stable.

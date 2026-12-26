@@ -37,7 +37,7 @@ This chapter is about copying changes out of these systems safely and completely
 
 Key facts to remember:
 
-- Fabric mirroring is **GA** for Azure SQL Database, Azure SQL Managed Instance, SQL Server, Azure Database for PostgreSQL and more (as of 2026-11-19). **Azure Database for MySQL is still preview.**
+- Fabric mirroring is **GA** for Azure SQL Database, SQL Server, Azure Database for PostgreSQL and more (as of 2026-11-19). **Azure SQL Managed Instance, Cosmos DB and Azure Database for MySQL are still preview.**
 - **Debezium 3.7.1.Final** (2026-11-06) is current, tested against PostgreSQL 14 to 18 with `pgoutput` and SQL Server 2017 to 2022.
 - The **Event Hubs Kafka endpoint** (Standard tier and above, port 9093) is **at-least-once** (a message may arrive twice). Use Entra ID OAuth sign-in rather than SAS keys.
 - In Fabric Data Factory, the SHIR becomes the **on-premises data gateway**, and ADF's managed VNet maps most closely to the **VNet data gateway**.

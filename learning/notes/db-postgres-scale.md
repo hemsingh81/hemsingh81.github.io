@@ -1310,7 +1310,7 @@ For example, a service always searches the same three fields of a JSONB document
 | Connection model | Threads. ADO.NET pooling on the client side. Session and worker limits for each service tier | One process per connection. Built-in PgBouncer on the server side, on 6432 | No server connections to manage. One SDK client per app, in direct or gateway mode |
 | What runs out first | Worker threads (`max worker threads` error 10928 and similar limits) | Connection slots (`53300`), then memory and CPU competition | RU/s per partition (429s) |
 | Default index | Clustered B+ tree, plus non-clustered B+ trees | Heap (plain table) plus B-tree secondary indexes | Every property is indexed automatically (range index) unless you exclude it |
-| Document and JSON search | JSON functions and computed-column indexes. The native `json` type is GA. The JSON index status in SQL Server 2025 is not confirmed | GIN on JSONB, expression indexes | Built in: every path is indexed, composite indexes for sorting |
+| Document and JSON search | JSON functions and computed-column indexes. The native `json` type and JSON indexes are GA in SQL Server 2025 | GIN on JSONB, expression indexes | Built in: every path is indexed, composite indexes for sorting |
 | Full-text | Full-text catalogues and `CONTAINS` | `tsvector` with GIN, `pg_trgm` | Full-text (BM25) and hybrid search |
 | Block-range index | No direct equivalent. Columnstore segment elimination is the closest idea | BRIN | Does not apply |
 | Filtered or partial index | Filtered index | Partial index | Include and exclude paths in the index policy |

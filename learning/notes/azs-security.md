@@ -2,7 +2,7 @@
 title: Chapter 6 · Identity, secrets, security posture and governance
 track: Azure Services Field Guide
 date: 2026-12-02
-summary: Horizon Learn's first large business buyer sends a 140-question security questionnaire. HorizonCloud then chooses and sets up its identity, secrets, security checking and governance services. It covers Microsoft Entra ID, Entra External ID and the end of sale of Azure AD B2C, managed identities (system-assigned and user-assigned) with workload identity federation, Azure Key Vault with RBAC by default from API 2026-02-01 and the 2027-02-27 retirement of older control-plane APIs, Managed HSM, Defender for Cloud plans, Azure Policy, and Microsoft Purview after its data governance features retire.
+summary: Horizon Learn's first large business buyer sends a 140-question security questionnaire. HorizonCloud then chooses and sets up its identity, secrets, security checking and governance services. It covers Microsoft Entra ID, Entra External ID and the end of sale of Azure AD B2C, managed identities (system-assigned and user-assigned) with workload identity federation, Azure Key Vault with RBAC by default from API 2026-02-01 and the retirement of old control-plane APIs, Managed HSM, Defender for Cloud plans, Azure Policy, and Microsoft Purview after its data governance features retire.
 ---
 
 A customer sends you a form with 140 rows. One column has the name "Evidence". It doesn't want a promise, it wants proof. After this chapter you can control who gets in, protect the few secrets that must exist, and stop unsafe changes. And you can show how you know it, row by row.
@@ -22,7 +22,7 @@ Seven services answer four questions about your Azure estate (everything you run
 
 1. **Who are you?** This is identity for people. **Microsoft Entra ID** handles your staff, admins and partners. **Microsoft Entra External ID** handles your customers. The older customer service, Azure AD B2C, has not accepted new customers since **1 May 2025**.
 2. **What runs as whom?** This is identity for workloads (your apps and jobs). **Managed identities** give every app, function and pipeline an identity. There is no secret that can leak. **Workload identity federation** (trust between identity systems, without a password) gives the same to GitHub Actions, Kubernetes pods and other clouds.
-3. **Which secrets still have to exist, and where do you keep them?** **Azure Key Vault** (a safe store for secrets and keys). From control-plane API (the management API) **2026-02-01**, new vaults use **Azure RBAC** (role-based access control) by default. Every older control-plane API version retires on **27 February 2027**. **Managed HSM** is for when a regulator or customer wants keys in hardware that you control. You do not share it with other customers.
+3. **Which secrets still have to exist, and where do you keep them?** **Azure Key Vault** (a safe store for secrets and keys). From control-plane API (the management API) **2026-02-01**, new vaults use **Azure RBAC** (role-based access control) by default. Preview versions of this API retire from **28 February 2027**. For the older stable versions Microsoft put the date off. **Managed HSM** is for when a regulator or customer wants keys in hardware that you control. You do not share it with other customers.
 4. **Is everything set up safely, and do you know where the sensitive data is?**
    - **Microsoft Defender for Cloud** measures posture (how safe your setup is) and protects workloads.
    - **Azure Policy** applies the rules before a bad resource is created.
@@ -111,7 +111,7 @@ Shweta, the security engineer, spends two days checking what exists today. Her f
 1. **Staff sign-in.** Everyone uses Entra ID with MFA, but with phone push messages and SMS. Four people have permanent Owner (full control) on the production subscriptions. There is no break-glass (emergency) account.
 2. **Customer sign-in.** Horizon Shop customers sign in with usernames and passwords. These sit in a table that the team built itself in Azure SQL. Amit built it in month 2. He followed an old Azure AD B2C tutorial and found that he could not create a new B2C tenant. So he wrote his own, to avoid delaying the launch. His code is careful (it uses Argon2id, a strong password hashing method). But the company now has to handle password resets, lockouts and data breaches for 40,000 shoppers.
 3. **Secrets.** The Horizon Learn video-processing Function reads a Storage account key from an app setting. Three other apps have connection strings in their configuration.
-4. **Key Vault.** There is one vault, `kv-hzn-shared-prod-uks`. It was created from a 2023 Bicep sample. It uses access policies (the old permission method). Purge protection is off. The template uses a fixed control-plane API version that retires in February 2027.
+4. **Key Vault.** There is one vault, `kv-hzn-shared-prod-uks`. It was created from a 2023 Bicep sample. It uses access policies (the old permission method). Purge protection is off. The template uses a fixed, old control-plane API version from 2023.
 5. **Posture.** Defender for Cloud is on its free tier. Nobody has looked at the secure score. Nobody receives its alerts.
 6. **Guardrails** (safety rules). No Azure Policy is assigned except the default ones. One Storage account lets anyone read blobs without signing in.
 7. **Data.** Nisha, the data and AI lead, had started to list the Horizon Insights data in the Purview Unified Catalog in month 4. On 12 November 2026 a retirement warning appeared at the top of the portal.
@@ -131,7 +131,7 @@ timeline
        : Purview data governance retirement announced 12 November
        : Blueprints assignments frozen from 31 December
   2027 : Blueprints API off on 31 January
-       : Key Vault control-plane APIs before 2026-02-01 retire 27 February
+       : Key Vault preview control-plane APIs retire from 28 February
        : Purview Unified Catalog and Data Map end of support 12 November
   2030 : Azure AD B2C supported until at least May
 ```
@@ -908,10 +908,10 @@ These facts change your templates:
 
 - With control-plane **API version 2026-02-01 or later**, **new vaults use Azure RBAC by default**: `enableRbacAuthorization` is `true`. To use access policies, you must set it to `false` yourself.
 - **Existing vaults do not change.**
-- **All control-plane API versions before 2026-02-01 retire on 27 February 2027.** The **data plane is not affected**, so apps that read secrets keep working. What breaks is anything that *creates or updates* vaults with an old API version: Bicep, Terraform, scripts, or the portal extension in old tools.
+- **Old control-plane API versions go away in steps.** The preview versions retire from **28 February 2027**. For the stable versions before 2026-02-01 the date was 27 February 2027, but Microsoft put it off until further notice. The **data plane is not affected**, so apps that read secrets keep working. What breaks one day is anything that *creates or updates* vaults with a retired API version: Bicep, Terraform, scripts, or the portal extension in old tools.
 - The tools that use the new default are **Azure CLI 2.90+** and **Az PowerShell 16.3+**.
 
-For example, take a morning in March 2027. The Shop still reads the payment partner's key, and customers notice nothing. But a pipeline with an old template can't create the vault for the next product.
+For example, take the morning after an API version retires. The Shop still reads the payment partner's key, and customers notice nothing. But a pipeline with that version in its template can't create the vault for the next product.
 
 > **Watch out!** Write `enableRbacAuthorization: true` in every template, even though new vaults now use it by default. Then a redeploy never depends on the API version or the default. Suppose a template without this setting redeploys an old access-policy vault. Check the current docs for what happens then. Do not find out in production.
 
@@ -1010,7 +1010,7 @@ flowchart TD
 | SKU | Standard | Standard for secrets and certificates. Premium where keys must be in an HSM. Managed HSM only when a written requirement says so. |
 | Granularity | One per app per environment | **One vault per app per environment per region**, for example `kv-horizon-shop-prod-uks` and `kv-horizon-shop-prod-weu` |
 | Permission model | RBAC | **RBAC, set explicitly.** A Policy blocks `enableRbacAuthorization: false`. |
-| API version | 2026-02-01 or later | Every template and module uses **2026-02-01 or later**, well before **27 February 2027**. Pipelines use Azure CLI 2.90+ or Az PowerShell 16.3+. |
+| API version | 2026-02-01 or later | Every template and module uses **2026-02-01 or later**, without waiting for a new retirement date. Pipelines use Azure CLI 2.90+ or Az PowerShell 16.3+. |
 | Roles | Secrets Officer for developers in dev | Apps get **Key Vault Secrets User** or **Crypto User** on their own vault only. People get Officer roles through PIM. Nobody has Key Vault Administrator permanently. |
 | Network | Public access with firewall | **Public network access off.** A **Private Endpoint** in the spoke (the app's network) with the `privatelink.vaultcore.azure.net` private DNS zone. Allow the trusted Microsoft services bypass only where a service needs it. |
 | Deletion | Soft delete (always on) | Soft delete with **90-day retention** and **purge protection on** |
@@ -1131,11 +1131,11 @@ resource vault 'Microsoft.KeyVault/vaults@2026-02-01' = {
 
 #### Field notes
 
-> **War story:** Shweta's review found that `kv-hzn-shared-prod-uks` used access policies. Seven people had Contributor on its resource group "for deployments". Any of them could have added an access policy for themselves and read the payment provider's key. Only a control-plane log entry would show it. The template used `Microsoft.KeyVault/vaults@2023-07-01`, which would stop working on 27 February 2027.
+> **War story:** Shweta's review found that `kv-hzn-shared-prod-uks` used access policies. Seven people had Contributor on its resource group "for deployments". Any of them could have added an access policy for themselves and read the payment provider's key. Only a control-plane log entry would show it. The template used `Microsoft.KeyVault/vaults@2023-07-01`, a version that is due to retire (the date was put off).
 >
 > HorizonCloud split the shared vault into one vault per app and moved them to RBAC. It updated every template to 2026-02-01. It also added a deny policy, so nobody can create a new access-policy vault.
 
-> **Interview tip:** *"What happens on 27 February 2027 to a pipeline whose Bicep still deploys `Microsoft.KeyVault/vaults@2023-07-01`?"* In one line: its control-plane calls fail. This is because every API version before 2026-02-01 retires that day. Apps that read secrets through the data plane keep working. So update the API version and set `enableRbacAuthorization` explicitly.
+> **Interview tip:** *"What happens to a pipeline whose Bicep still deploys `Microsoft.KeyVault/vaults@2023-07-01`, when that API version retires?"* In one line: its control-plane calls fail. The date for the stable versions was 27 February 2027, and Microsoft put it off until further notice. Apps that read secrets through the data plane keep working. So update the API version and set `enableRbacAuthorization` explicitly.
 
 > **Mini-challenge:** Learn's media Storage account uses a customer-managed key in `kv-horizon-learn-prod-uks`. On a Saturday, a contractor's clean-up script deletes the vault. Purge protection is on. What do learners see, and how do you recover?
 >
@@ -1962,7 +1962,7 @@ A summary you can paste into HorizonCloud's security standard. The person in bra
 - Local auth off on Storage, Service Bus, Event Hubs, Cosmos DB and Azure SQL.
 - Pipelines deploy through federated credentials linked to GitHub environments.
 - One Key Vault per app per environment per region, with RBAC set explicitly, purge protection on, public access off and a Private Endpoint.
-- Every Key Vault template on API **2026-02-01** or later, and pipelines on Azure CLI 2.90+, well before **27 February 2027**.
+- Every Key Vault template on API **2026-02-01** or later, and pipelines on Azure CLI 2.90+, without waiting for a new retirement date.
 - Secrets have expiry dates and are rotated using near-expiry events.
 
 **Posture and guardrails (Shweta and Ritu)**
@@ -2030,11 +2030,11 @@ Entra External ID in an external tenant. B2C has not accepted new customers sinc
 
 </details>
 
-2. On 27 February 2027, which stops working: apps that read secrets, or the pipeline that deploys vaults with `Microsoft.KeyVault/vaults@2023-07-01`?
+2. On the day an old Key Vault control-plane API version retires, which stops working: apps that read secrets, or the pipeline that deploys vaults with `Microsoft.KeyVault/vaults@2023-07-01`?
 
 <details><summary>Answer</summary>
 
-The pipeline. Control-plane API versions before 2026-02-01 retire that day. The data plane is not affected, so apps that read secrets keep working.
+The pipeline. It calls the control plane with the retired version. The data plane is not affected, so apps that read secrets keep working.
 
 </details>
 
@@ -2074,7 +2074,7 @@ Purview data governance retires: Unified Catalog, Data Map, Workflows and classi
 
 - **Use separate doors.** Staff and partners use the Entra ID workforce tenant. Customers use an Entra External ID external tenant. Azure AD B2C has not accepted new customers since **1 May 2025**. Existing tenants are supported until at least **May 2030**, with no new features.
 - **Remove secrets before you protect them.** Managed identities and workload identity federation remove most passwords and keys. Turn off local auth, or the old way in stays open. Prefer **user-assigned identities** for anything built by IaC.
-- **Key Vault is for what is left.** New vaults use **RBAC** by default from API **2026-02-01**, but still set it yourself. Every older control-plane API version retires on **27 February 2027**, and the data plane is not affected. Purge protection stops a deleted vault from taking your encrypted data with it.
+- **Key Vault is for what is left.** New vaults use **RBAC** by default from API **2026-02-01**, but still set it yourself. Old control-plane API versions retire in steps, and the data plane is not affected. Purge protection stops a deleted vault from taking your encrypted data with it.
 - **Managed HSM brings duties.** Use it only when a written requirement asks for single-tenant hardware or control of keys. Take the security domain quorum as seriously as the keys.
 - **Defender detects; Policy prevents.** Foundational CSPM is free and belongs everywhere. Put paid plans where the assets are valuable. Set where alerts go. Do not quote Defender prices without checking the current page.
 - **Roll out policy slowly.** Audit, publish, fix, then deny. The Blueprints API is turned off on **31 January 2027**, so move locks to Deployment Stack deny settings now.

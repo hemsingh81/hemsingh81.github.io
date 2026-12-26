@@ -429,7 +429,7 @@ Two facts shape every design today:
 | Distro | Packages | Languages | Exports to | Status note |
 |---|---|---|---|---|
 | **Microsoft OpenTelemetry Distro** (new) | `Microsoft.OpenTelemetry` (.NET), `@microsoft/opentelemetry` (Node.js 22 or later), `microsoft-opentelemetry` (Python 3.10 or later) | .NET, Node.js, Python | Azure Monitor, **any OTLP endpoint**, or Microsoft Agent 365 | Microsoft's recommended choice for **new** .NET, Node.js and Python apps. The Learn page shows no preview notice. Check the current docs for its official GA status. |
-| **Azure Monitor OpenTelemetry Distro** | `Azure.Monitor.OpenTelemetry.AspNetCore`, `@azure/monitor-opentelemetry`, `azure-monitor-opentelemetry`, and the Java agent | .NET, Node.js, Python, **Java** | Azure Monitor | Current users need **no action**. **Java stays here**, on agent 3.7.9. |
+| **Azure Monitor OpenTelemetry Distro** | `Azure.Monitor.OpenTelemetry.AspNetCore`, `@azure/monitor-opentelemetry`, `azure-monitor-opentelemetry`, and the Java agent | .NET, Node.js, Python, **Java** | Azure Monitor | Current users need **no action**. **Java stays here**, on agent 3.7. |
 
 Also learn how to move off the classic SDKs:
 

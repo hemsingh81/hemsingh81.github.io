@@ -32,7 +32,7 @@ The fix is a change of design. Try these in this order:
 
 Key facts to remember:
 
-- **New key vaults use Azure RBAC by default** for data-plane access (reading the secrets themselves). This applies when they are created with control-plane (management) **API version 2026-02-01 or later**. Existing vaults do not change. All control-plane API versions **before 2026-02-01 retire on 27 February 2027**.
+- **New key vaults use Azure RBAC by default** for data-plane access (reading the secrets themselves). This applies when they are created with control-plane (management) **API version 2026-02-01 or later**. Existing vaults do not change. Preview versions of this API retire from **28 February 2027**. For the stable versions before 2026-02-01, Microsoft put the date off until further notice.
 - **Managed identities as federated identity credentials** are GA (May 2025), including cross-tenant access without secrets.
 - On a VM, a managed identity token comes from **IMDS** (a local token service) at `169.254.169.254`. IMDS requires a `Metadata: true` header. It rejects requests that carry `X-Forwarded-For`. This is a deliberate defence against SSRF (tricking a server into making requests).
 - In production, choose an explicit **`ManagedIdentityCredential`** over `DefaultAzureCredential`. Then the code can only ever sign in one way.
@@ -740,7 +740,7 @@ Key Vault has two data-plane permission models:
 
 From control-plane **API version 2026-02-01**, **new vaults use Azure RBAC by default** (`enableRbacAuthorization` defaults to `true`). To use access policies you must set it to `false` yourself. **Existing vaults do not change.**
 
-All control-plane API versions **before 2026-02-01 retire on 27 February 2027** (the data plane is not affected). The tools that use the new default are Azure CLI 2.90+ and Az PowerShell 16.3+. If your Bicep uses a fixed older API version, it still creates access policy vaults until you update it. It stops working after the retirement date.
+Preview versions of this API retire from **28 February 2027**. For the stable versions before 2026-02-01, Microsoft put the date off until further notice (the data plane is not affected). The tools that use the new default are Azure CLI 2.90+ and Az PowerShell 16.3+. If your Bicep uses a fixed older API version, it still creates access policy vaults until you update it. It stops working when that version retires.
 
 VaultPay's rule: **RBAC only**, and one vault per application per environment. So a service's identity reads its own secrets and nobody else's. Azure Policy blocks `enableRbacAuthorization: false`.
 
@@ -991,7 +991,7 @@ A managed identity is the first answer, but not to every question. And some habi
 - **Do not share one identity across services** to save work. It brings back the shared login problem.
 - **Do not use `DefaultAzureCredential` in production** without limiting it. Its strength (it works everywhere) is its weakness (you cannot tell which credential it used).
 - **Do not use the deprecated AKS pod-managed identity.** Use Workload ID.
-- **Do not keep using a Key Vault access policy template** after the 2026-02-01 API change. Also plan for older control-plane API versions retiring on 27 February 2027.
+- **Do not keep using a Key Vault access policy template** after the 2026-02-01 API change. Also plan for the day when older control-plane API versions retire.
 
 ### Hard boundaries and security traps
 
@@ -1094,7 +1094,7 @@ The right column does the work. A setting that nobody enforces is only a wish.
 |---|---|---|
 | Vault granularity | One per application per environment | Subscription vending and IaC modules |
 | Permission model | Azure RBAC (`enableRbacAuthorization: true`) | Azure Policy deny; default from API 2026-02-01 |
-| Control-plane API version in IaC | 2026-02-01 or later | Module pinning; pre-2026-02-01 versions retire 27 February 2027 |
+| Control-plane API version in IaC | 2026-02-01 or later | Module pinning; older versions retire in steps |
 | Soft delete retention | 90 days | Default |
 | Purge protection | On | Azure Policy deny if off |
 | Public network access | Disabled; Private Endpoint in the spoke | Azure Policy deny |
@@ -1723,7 +1723,7 @@ How policy as code works, including fixing resources with a managed identity, is
 - [ ] All CI/CD uses workload identity federation; zero client secrets on deployment identities; subjects bound to protected environments.
 - [ ] AKS uses Workload ID; no pod-managed identity; no keys in Kubernetes Secrets.
 - [ ] Key Vaults: RBAC model, purge protection, private endpoint, public access off, one vault per app per environment, audit logs to Log Analytics.
-- [ ] IaC uses Key Vault control-plane API 2026-02-01 or later (older versions retire 27 February 2027).
+- [ ] IaC uses Key Vault control-plane API 2026-02-01 or later (older versions retire in steps).
 - [ ] Every vaulted secret has an owner, an `exp` date and a rotation path; near-expiry events reach the owning team.
 - [ ] Apps read secrets by name with short caching or Key Vault references; no secret copied into app settings at deploy time.
 - [ ] Secret scanning and push protection are on for every repository, with custom patterns for internal formats. Alerts route to an owned queue, not a shared mailbox.
