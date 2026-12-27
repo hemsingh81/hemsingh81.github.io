@@ -366,7 +366,7 @@ ORDER BY customer, shop;
 
 `DISTINCT` looks at the **whole row**, not only at the first column. Geeta and Lata have orders in two shops, so they appear twice.
 
-> **Watch out!** Some people add `DISTINCT` because a list shows double rows, and they don't know why. That hides the fault. First find out where the double rows come from. In the next chapter, you'll see how a join makes them.
+> **Watch out!** Some people add `DISTINCT` because a list shows double rows, and they don't know why. That hides the fault. First find out where the double rows come from. In [Ch 2 · Join two tables](#sql-joins), you'll see how a join makes them.
 
 ## Why the dress was on no list
 
@@ -624,6 +624,7 @@ At twenty to eight, Geeta holds her dress in her hands. On Monday, tonight's lis
 
 ## Next steps
 
+- Go on with the story: [Ch 2 · Join two tables](#sql-joins). It's Monday, it will rain at five, and the phone numbers stand in another table.
 - Practise now, in the browser: [Tonight's list has forgotten two people](#labs/lab-sql-first-questions). It takes 20 minutes, and the page checks your query.
 - A harder one after that: [The list that was suddenly empty](#labs/lab-sql-null-trap).
 - See what happens when nobody can find a row quickly: [Indexing mastery](#db-indexing).

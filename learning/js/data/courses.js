@@ -484,9 +484,10 @@ export const TRACKS = [
     shelf: "data",
     level: "Beginner",
     title: "SQL and Data Modelling from Zero",
-    blurb: "Ask a table your first question, then join, count and design your own tables. Told in three tailor shops in the wedding season. New: chapter 1 is ready, the others follow.",
+    blurb: "Ask a table your first question, then join, count and design your own tables. Told in three tailor shops in the wedding season. New: chapters 1 and 2 are ready, the others follow.",
     topics: [
       { group: "1 · Ask questions", title: "Ch 1 · Ask one table a question", desc: "SELECT, WHERE, ORDER BY and LIMIT, brackets, and the rows that an empty field hides.", status: "done", md: "sql-select" },
+      { group: "1 · Ask questions", title: "Ch 2 · Join two tables", desc: "JOIN and LEFT JOIN, keys instead of names, and the join that loses one row and doubles another.", status: "done", md: "sql-joins" },
     ],
   },
   {
@@ -1017,7 +1018,7 @@ export const PATHS = [
   { id: "q-kubernetes", kind: "subject", icon: "cube", title: "Kubernetes and AKS", blurb: "From one container to a safe cluster, then the questions about pods that don't start and nodes that go away.",
     steps: "k8s-story k8s-containers k8s-control-plane k8s-pod-lifecycle k8s-networking k8s-ingress-gateway k8s-secrets-config k8s-stateful-storage k8s-security k8s-autoscaling k8s-gitops k8s-aks-vs-aca k8s-cheatsheet messaging-dapr-keda dp-sidecar-ambassador why-kubernetes why-container-apps k8s-interview-tier1 k8s-interview-tier2 k8s-interview-tier3 sa-m02".split(" ") },
   { id: "q-databases", kind: "subject", icon: "database", title: "Databases", blurb: "Pages, indexes, plans, locks, PostgreSQL and Cosmos DB, then the questions about slow queries and big tables.",
-    steps: "sql-select db-story db-storage-internals db-indexing db-execution-plans db-concurrency db-postgres-mvcc db-postgres-scale db-cosmos-partitioning db-cosmos-modeling db-schema-migrations db-cloud-migrations db-cheatsheet azs-databases sd-storage-engines sd-replication-sharding sd-consistency why-sql why-cosmos de-oltp-ingestion services-scale services-security sd-multi-region azs-storage db-interview-tier1 db-interview-tier2 db-interview-tier3 sa-m12 sa-m13 sa-m14".split(" ") },
+    steps: "sql-select sql-joins db-story db-storage-internals db-indexing db-execution-plans db-concurrency db-postgres-mvcc db-postgres-scale db-cosmos-partitioning db-cosmos-modeling db-schema-migrations db-cloud-migrations db-cheatsheet azs-databases sd-storage-engines sd-replication-sharding sd-consistency why-sql why-cosmos de-oltp-ingestion services-scale services-security sd-multi-region azs-storage db-interview-tier1 db-interview-tier2 db-interview-tier3 sa-m12 sa-m13 sa-m14".split(" ") },
   { id: "q-data", kind: "subject", icon: "server", title: "Data engineering", blurb: "Move data, clean it, stream it and pay less for it, then the questions about Spark, Delta and warehouses.",
     steps: "de-story de-elt-medallion de-oltp-ingestion de-adf-orchestration de-spark-internals de-delta-streaming de-warehouse-showdown de-vector-pipelines de-quality-governance de-cheatsheet services-security db-indexing de-interview-tier1 de-interview-tier2 de-interview-tier3 sa-m15 sa-m17".split(" ") },
   { id: "q-security", kind: "subject", icon: "lock", title: "Security and identity", blurb: "Tokens, sign-in, secrets, zero trust and safe pipelines, then the questions about what goes wrong.",
