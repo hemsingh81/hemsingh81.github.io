@@ -46,24 +46,26 @@ export const overview = () => {
         return `<a class="cont ${x.track.tone}" href="#${x.slug}" data-resume="${r.p}"><span class="cont-t">${icon(x.track.icon)}<span><small>${esc(x.track.title)}</small>${esc(x.title)}</span></span>
           <span class="cont-p"><i style="width:${Math.round(r.p * 100)}%"></i></span><em>${lessonText(x.slug) || Math.round(r.p * 100) + "%"} · Resume ›</em></a>`;
       }).join("")}</div></section>` : ""}
-      <section class="ov-sec"><h2>Speak and build</h2><p class="ov-sub">You remember what you say and do, not only what you read.</p>
-        <div class="ov-grid px-two"><a class="px-card" href="#mock"><b>${icon("users")}Mock interviews</b><span>An interviewer asks, you answer aloud against the clock, then you compare with a good answer.</span></a>
-          <a class="px-card" href="#labs"><b>${icon("code")}Hands-on labs</b><span>Repair real code, SQL and configuration in the browser. The page checks your work.</span></a></div></section>
-      <section class="ov-sec"><h2>Short films</h2><p class="ov-sub">A whole story in three minutes, with voices and one decision for you.</p>
-        ${filmRow()}</section>
-      <section class="ov-sec"><h2>Not sure where to start? Follow a path</h2>
-        <p class="ov-sub">Short routes across tracks, in reading order. Your place is remembered in this browser.</p>
-        <div class="ov-grid">${paths.filter((p) => p.kind !== "subject").map(pathCard).join("")}</div></section>
-      <section class="ov-sec"><h2>One subject, then its questions</h2>
-        <p class="ov-sub">First every chapter of the subject, then the pages with its interview questions, then the mock interviews.</p>
-        <div class="ov-grid">${paths.filter((p) => p.kind === "subject").map(pathCard).join("")}</div></section>
+      <div class="film-tabs" role="group" aria-label="More on this page">${[["speak", "Mock interviews and labs"], ["films", "Short films"], ["paths", "Reading paths"], ["subjects", "Questions by subject"]].map(([k, l]) => `<button type="button" data-jump="${k}">${l} ↓</button>`).join("")}</div>
       ${SHELVES.map((sh) => {
         const ts = TRACKS.filter((t) => t.shelf === sh.id);
         return ts.length ? `<section class="ov-sec"><h2>${esc(sh.title)}</h2><p class="ov-sub">${esc(sh.blurb)}</p>
           <div class="ov-grid">${ts.map(trackCard).join("")}</div></section>` : "";
       }).join("")}
+      <section class="ov-sec" data-part="speak"><h2>Speak and build</h2><p class="ov-sub">You remember what you say and do, not only what you read.</p>
+        <div class="ov-grid px-two"><a class="px-card" href="#mock"><b>${icon("users")}Mock interviews</b><span>An interviewer asks, you answer aloud against the clock, then you compare with a good answer.</span></a>
+          <a class="px-card" href="#labs"><b>${icon("code")}Hands-on labs</b><span>Repair real code, SQL and configuration in the browser. The page checks your work.</span></a></div></section>
+      <section class="ov-sec" data-part="films"><h2>Short films</h2><p class="ov-sub">A whole story in three minutes, with voices and one decision for you.</p>
+        ${filmRow()}</section>
+      <section class="ov-sec" data-part="paths"><h2>Not sure where to start? Follow a path</h2>
+        <p class="ov-sub">Short routes across tracks, in reading order. Your place is remembered in this browser.</p>
+        <div class="ov-grid">${paths.filter((p) => p.kind !== "subject").map(pathCard).join("")}</div></section>
+      <section class="ov-sec" data-part="subjects"><h2>One subject, then its questions</h2>
+        <p class="ov-sub">First every chapter of the subject, then the pages with its interview questions, then the mock interviews.</p>
+        <div class="ov-grid">${paths.filter((p) => p.kind === "subject").map(pathCard).join("")}</div></section>
       <p class="ov-foot">Tick a chapter as done from the left panel, the chapter page or My learning. Progress stays in this browser only.${read ? ` <button type="button" class="reset-read">Reset my progress</button>` : ""}</p>
     </div>`;
+  detail.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => detail.querySelector(`[data-part="${b.dataset.jump}"]`).scrollIntoView()));
   detail.querySelectorAll("[data-resume]").forEach((a) => a.addEventListener("click", () => { app.resumeP = +a.dataset.resume; }));
   lessonIndex().then((ix) => { const el = detail.querySelector("[data-lessons]"); if (!ix || !el) return; el.innerHTML = `<b>${Object.values(ix).reduce((n, l) => n + l[0], 0).toLocaleString("en")}</b>short lessons`; el.hidden = false; });
   const rr = detail.querySelector(".reset-read");
