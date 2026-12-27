@@ -411,13 +411,13 @@ This form is called an **anti join**. You'll use it often: customers without an 
 
 ## Five rows, and still two mistakes
 
-At two o'clock, Sunita has one more wish. "When you call them again, tell me what they've already paid. I want to give something back." The payments stand in a fourth table. Many people pay a part first and the rest later:
+At two o'clock, Sunita has one more wish. "When you call them again, tell me what they've already paid. I want to give something back." The payments stand in a fourth table. Nisha has just typed them in from the paper book, for the red orders only. People pay 500 when they order, and the rest when they fetch the garment. Some pay everything at once:
 
 | id | order_id | amount |
 |---|---|---|
-| 1 | 102 | 200 |
+| 1 | 102 | 500 |
 | 2 | 106 | 650 |
-| 3 | 107 | 300 |
+| 3 | 107 | 500 |
 | 4 | 108 | 500 |
 | 5 | 108 | 6400 |
 
@@ -437,16 +437,16 @@ She counts the rows, as she has learned. Five before, five now. It looks right. 
 
 | id | name | phone | amount |
 |---|---|---|---|
-| 102 | Lata | 4421 | 200 |
+| 102 | Lata | 4421 | 500 |
 | 106 | Asha | 4465 | 650 |
-| 107 | Raju | 4476 | 300 |
+| 107 | Raju | 4476 | 500 |
 | 108 | Radha | 4487 | 500 |
 | 108 | Radha | 4487 | 6400 |
 
 Two things went wrong, and they hide each other:
 
 1. Radha paid two times. So there are two pairs, and she's on the list twice.
-2. Lata's kurta, order 112, isn't paid yet. So it has no partner, and it's gone.
+2. Lata wants to pay for her kurta, order 112, together with the blouse. So there's no payment for it yet, no partner, and it's gone.
 
 One too many and one too few make five again. If Kavya works with this list, Radha's phone rings twice while she's getting dressed. And nobody speaks about Lata's kurta.
 
@@ -458,7 +458,7 @@ What can you do? It depends on the question:
 
 - **You don't need the payments:** leave the table out. Join only what the question needs.
 - **You want to see each payment:** the double rows are right. Say it in the title: "one line for each payment".
-- **You want one line for each order, with the total paid:** first add up the payments for each order, then join. That's the next chapter.
+- **You want one line for each order, with the total paid:** first add up the payments for each order, then join. [Ch 3 · Groups and sums](#sql-grouping) shows how.
 
 `DISTINCT` doesn't help here. The two rows of Radha have different amounts, so they aren't equal. And it can't bring order 112 back.
 
@@ -627,6 +627,7 @@ At five o'clock, the rain comes. At six, Radha walks to her wedding under a long
 
 ## Next steps
 
+- Go on with the story: [Ch 3 · Groups and sums](#sql-grouping). It's Tuesday, and one shop may have to close before the evening.
 - Practise now, in the browser: [Five calls, but only three people](#labs/lab-sql-first-join). It takes 20 minutes, and the page checks your query.
 - A harder one after that: [The customer who paid 2,400 for an order of 1,200](#labs/lab-sql-join-multiplies).
 - Read again how an empty field hides a row: [Ch 1 · Ask one table a question](#sql-select).
