@@ -129,6 +129,8 @@
 "pbi-column-quality": {"Valid, Error, Empty": "4 130 308 230", "The bars": "4 368 304 288", "Distinct and unique": "4 656 276 80", "ABC": "2 9 42 104"},
 "pbi-data-types": {"The sign in the head": "15 20 170 88", "Whole Number": "45 220 640 72", "Date": "45 428 340 58", "Using Locale": "45 934 640 60"},
 "pbi-date-table": {"Mark as a date table": "192 48 354 119", "On": "217 214 202 143", "Choose a date column": "192 643 770 179", "Validated successfully": "192 833 354 107"},
+"pbi-filter-icon": {"The filter icon": "240 43 78 130", "Region": "291 360 640 240", "Year": "291 625 640 240"},
+"pbi-filters-pane": {"Filters on this page": "11 290 420 240", "Filters on all pages": "11 580 420 245", "Salesperson": "714 803 188 84"},
 "pbi-implicit-explicit": {"Average of Unit Price": "24 108 468 76", "Avg Price": "24 195 360 73", "The menu": "445 207 523 750"},
 "pbi-inactive-line": {"The dotted line": "444 627 303 256", "The 1": "439 841 49 50", "The star": "709 630 49 50", "The arrow": "566 841 49 50"},
 "pbi-measure-folder": {"Pricing": "150 40 372 124", "The calculator": "307 230 73 770"},

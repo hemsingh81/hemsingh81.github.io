@@ -622,6 +622,7 @@ Before she goes home, Kavya has a small question. "How much of the money comes f
 
 ## Next steps
 
+- Go on with Kavya's question, and with a box from Raju: [Ch 5 · A hundred sweets for three shops](#pbi-calculate).
 - Practise now, in the browser: [How full are the boats?](#labs/lab-pbi-full-boats). Some passengers haven't been counted yet, and one boat has no seats at all.
 - Read again how a line carries a filter: [Ch 1 · From four tables to one page](#pbi-first-report).
 - Look once more at merging two tables: [Ch 2 · The book that three people typed](#pbi-power-query).
