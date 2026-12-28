@@ -61,7 +61,7 @@ ASR	22
 ATAM|Light ATAM	3
 ATEX	1
 ATT&CK	16
-AVG	72
+AVG	73
 AWS CloudTrail|CloudTrail	7
 AWS Fargate|Fargate	9
 AWS IAM|IAM	18
@@ -83,7 +83,7 @@ AddStandardResilienceHandler	28
 Admission controller	8
 AetherCorp	21
 Agentic AI Foundation	10
-Aggregate|aggregate	78
+Aggregate|aggregate	79
 AirPure	17
 AirPure Support Copilot|Support Copilot	18
 Airflow	17
@@ -229,7 +229,7 @@ Azure Policy	111
 Azure Repos	20
 Azure Resource Graph	27
 Azure Resource Manager	52
-Azure SQL Database|Azure SQL	281
+Azure SQL Database|Azure SQL	282
 Azure SQL Managed Instance	26
 Azure SRE Agent	12
 Azure Service Bus|Service Bus	231
@@ -249,8 +249,8 @@ B+ tree|B-tree	31
 BACPAC	6
 BATNA	2
 BCDR	57
-BEGIN	262
-BETWEEN	574
+BEGIN	263
+BETWEEN	575
 BFF	103
 BFLA	7
 BGP	10
@@ -298,7 +298,7 @@ CEL	4
 CFIHOS	3
 CFO	95
 CFS	18
-CHECK	590
+CHECK	591
 CI	244
 CIAM	9
 CICS	5
@@ -315,13 +315,13 @@ CMS	25
 CNAME	29
 CNI	30
 CO2 equivalent|CO2e	2
-COALESCE	34
+COALESCE	35
 COBOL	13
 CODEOWNERS	26
-COMMIT	259
+COMMIT	260
 COPY INTO	27
 CORS	39
-COUNT	554
+COUNT	555
 CP	36
 CPT	3
 CPU	231
@@ -332,11 +332,11 @@ CRDT|CRDTs	13
 CRDs|CRD	27
 CRD|CRDs	27
 CREATE INDEX CONCURRENTLY	15
-CREATE TABLE	80
+CREATE TABLE	81
 CREATE VIEW	11
 CRM	19
 CROSS APPLY	15
-CROSS JOIN	9
+CROSS JOIN	10
 CRUD	17
 CSI	26
 CSPM	9
@@ -427,15 +427,15 @@ DBR|Databricks Runtime	10
 DCR|DCRs	21
 DCS	4
 DDD	26
-DDL	39
+DDL	40
 DDoS|DDoS attack	32
 DECIMAL	112
 DECR	5
 DEEP CLONE|deep clone	6
-DELETE	433
-DESC	154
+DELETE	434
+DESC	155
 DICOM	1
-DISTINCT	78
+DISTINCT	79
 DKIM	2
 DLP	20
 DMARC	2
@@ -527,11 +527,11 @@ ETF	6
 ETL	33
 ETag	70
 EU AI Act|AI Act	20
-EXCEPT	203
+EXCEPT	204
 EXCLUDED	60
-EXISTS	402
+EXISTS	403
 EXPECT	360
-EXPLAIN	562
+EXPLAIN	563
 EXPLAIN ANALYZE	19
 Effect|effect function	399
 Eisenhower matrix	1
@@ -563,7 +563,7 @@ FEED	277
 FHIR	16
 FIFO	29
 FIGI	4
-FILTER	370
+FILTER	371
 FINRA	15
 FIPS	15
 FIX	499
@@ -588,7 +588,7 @@ Fine-tuning	40
 Flex Consumption	43
 Flux	19
 ForEach	109
-Foreign key|foreign key|foreign keys	25
+Foreign key|foreign key|foreign keys	26
 Foundry Agent Service	33
 Foundry IQ	44
 Foundry Tools	10
@@ -602,8 +602,8 @@ GIN	11
 GOAWAY	6
 GPT	55
 GPU	48
-GROUP BY	160
-GROUPING	70
+GROUP BY	161
+GROUPING	71
 GROW	449
 GRS	27
 GUID|UUID	141
@@ -638,8 +638,8 @@ GraphQL	15
 GraphRAG	18
 Gullak Bank	6
 H3	23
-HA	590
-HAVING	96
+HA	591
+HAVING	97
 HAZOP	2
 HEPA	4
 HIPAA	12
@@ -687,14 +687,14 @@ ICD|ICD-10-CM|ICD-11	3
 ICE	11
 IChatClient	4
 ID token	77
-IDENTITY	397
+IDENTITY	398
 IDOR|BOLA	20
 IDPS	19
 IECEx	1
 IHttpClientFactory	29
 IIS	10
 IMDS	18
-IN	590
+IN	591
 INCLUDE	383
 INCR	16
 INCRBY	5
@@ -705,9 +705,9 @@ IOptionsMonitor	15
 IOptionsSnapshot	8
 IPsec	8
 IRB	2
-IS DISTINCT FROM	3
-IS NOT NULL	76
-IS NULL	126
+IS DISTINCT FROM	4
+IS NOT NULL	77
+IS NULL	127
 ISIN	9
 ISO 20022	8
 ISO 27001	13
@@ -727,7 +727,7 @@ IoT Hub|Azure IoT Hub	9
 ItemCount	32
 JA4	8
 JIT	35
-JOIN	444
+JOIN	445
 JSON	385
 JSON Schema	58
 JSON-RPC	7
@@ -763,15 +763,15 @@ Kubernetes	184
 Kubernetes RBAC	13
 Kustomize	11
 L7	37
-LAG	139
+LAG	140
 LATERAL	6
 LCP	26
 LDAP	6
-LEAD	405
-LEFT JOIN	36
+LEAD	406
+LEFT JOIN	37
 LFU	14
-LIKE	586
-LIMIT	574
+LIKE	587
+LIMIT	575
 LINQ	23
 LIS	4
 LLM as a judge	17
@@ -821,7 +821,7 @@ MCP|MCP server	55
 MD5	9
 MDF|Mapping Data Flows	8
 MDM	13
-MERGE	243
+MERGE	244
 MFA	40
 MIPS	7
 MLLP	2
@@ -858,7 +858,7 @@ Medicare	9
 MelaPass	12
 Memcached	4
 MemoryDB	1
-Mermaid	584
+Mermaid	585
 MessageId	56
 MessagePack	5
 Metadata: true	12
@@ -897,15 +897,15 @@ NIST AI RMF	9
 NLB|Network Load Balancer	6
 NOLOCK	9
 NOT ENFORCED	13
-NOT EXISTS	32
-NOT IN	389
-NOT NULL	126
+NOT EXISTS	33
+NOT IN	390
+NOT NULL	127
 NPCI	8
 NPI	2
 NPT	2
 NSCC	4
 NSG|nsg	57
-NULL	282
+NULL	283
 NUMA	5
 NVA|NVAs	14
 NVIDIA	7
@@ -943,19 +943,19 @@ OLAP	4
 OLTP	46
 OMOP	2
 OMS	13
-ON CONFLICT	26
+ON CONFLICT	27
 ON DELETE CASCADE	2
 ONLINE|ONLINE = ON	263
 OOMKilled	26
 OOM|out of memory	64
 OPC UA	1
 OPTIMIZE	45
-ORDER BY	241
+ORDER BY	242
 ORM	24
 ORU	3
 OSDU	2
 OTLP	29
-OVER	566
+OVER	567
 OWASP	116
 Object Lock|S3 Object Lock	5
 Okta	3
@@ -983,7 +983,7 @@ P and ID|P&ID	30
 PACELC	28
 PACS	4
 PAN	41
-PARTITION BY	49
+PARTITION BY	50
 PCI	64
 PCI DSS	54
 PDB|PodDisruptionBudget	33
@@ -1040,7 +1040,7 @@ PodDisruptionBudget|Pod Disruption Budget|PDB	35
 Polling|polling	79
 Polly	39
 PostGIS	5
-PostgreSQL|Postgres	194
+PostgreSQL|Postgres	195
 Pothi Bazaar	3
 Premium plan	19
 Private Endpoint|Private Endpoints|private endpoint	168
@@ -1080,7 +1080,7 @@ RADAR	34
 RAG	125
 RAGAS	11
 RAID|RAID log	7
-RANK	132
+RANK	133
 RAPID	115
 RAPTOR	5
 RBAC|Azure RBAC	110
@@ -1090,12 +1090,12 @@ RDB|AOF	10
 RDD	7
 RDS Proxy	2
 READPAST	14
-RED	328
-REFERENCES	140
+RED	329
+REFERENCES	141
 REORG	11
-REST	473
+REST	474
 RESTORE	162
-RETURNING	132
+RETURNING	133
 RFC	107
 RFI	5
 RFP	10
@@ -1103,7 +1103,7 @@ RFQ	4
 RFT	2
 RIS	3
 ROI	26
-ROLLBACK	192
+ROLLBACK	193
 ROLLUP	10
 ROPC	9
 ROT13	4
@@ -1207,7 +1207,7 @@ SPACE	254
 SPF	4
 SPIFFE	2
 SPIRE	4
-SQL	403
+SQL	404
 SQL Hyperscale|Azure SQL Hyperscale|Azure SQL Database Hyperscale	33
 SQL MI|SQL Managed Instance	39
 SQL injection	26
@@ -1220,10 +1220,10 @@ SSML	1
 SSO	14
 SSR	41
 SSRF	18
-STAR	59
+STAR	60
 STRIDE	24
 STUN	1
-SUM	331
+SUM	332
 SWIFT	8
 SaaS	77
 Saarthi	27
@@ -1267,7 +1267,7 @@ ShopFloor	2
 ShopScale	22
 Signal Forms	12
 SignalStore	7
-Silai Ghar	3
+Silai Ghar	4
 Sitara mode|Sitara	6
 Site Recovery	16
 Site-to-Site VPN	22
@@ -1308,7 +1308,7 @@ SwiftLaunch	20
 Synapse Link	8
 Synthetic check|synthetic check|synthetic checks	7
 T+1	39
-T-SQL	64
+T-SQL	65
 TCO	12
 TCP	94
 TDE	12
@@ -1321,7 +1321,7 @@ TPS	6
 TRL	2
 TTFT|time to first token	25
 TTL	148
-TURN	537
+TURN	538
 TWAP	2
 TWR	6
 Table Storage	19
@@ -1360,11 +1360,11 @@ UDP	34
 UDR|UDRs	29
 UI	107
 ULID	10
-UNIQUE	223
-UPDATE	485
+UNIQUE	224
+UPDATE	486
 UPDLOCK	27
 UPI	10
-USE	588
+USE	589
 UUIDv7	15
 UX	29
 Udan Khatola	3
@@ -1404,9 +1404,9 @@ WAF	140
 WAL	39
 WAN	23
 WCAG	14
-WHERE	585
+WHERE	586
 WIP|WIP limit	6
-WITH TIES	3
+WITH TIES	4
 WITHOUT OVERLAPS	1
 WITSML	2
 WORM	28
@@ -1459,7 +1459,7 @@ adda-core	4
 additive	16
 agent	289
 agentic retrieval|Agentic retrieval	25
-aggregate function	5
+aggregate function	6
 ai-api	4
 ai-writer-worker	1
 aks-cloudcart-prod-uks	16
@@ -1625,10 +1625,10 @@ consensus	27
 consistency level	44
 consistent hashing|Consistent hashing	20
 consortium	3
-constraint	127
+constraint	128
 consumer	206
 consumer group|consumer groups	45
-consumer lag|lag	139
+consumer lag|lag	140
 container image	70
 containerd	11
 container|Container	359
@@ -1700,7 +1700,7 @@ device code	8
 device twin|Device twin	2
 digest	57
 digital twin|Digital twin	6
-dimension	100
+dimension	101
 disaster recovery|Disaster recovery	104
 distillation|Distillation	10
 distributed monolith	28
@@ -1750,7 +1750,7 @@ exp	36
 expand and contract|Expand and contract	49
 expiry worker|Expiry worker	1
 exponential backoff|Exponential backoff	59
-fact table	14
+fact table	15
 factory pattern	2
 fail closed|fails closed	68
 fail open|Fail open	45
@@ -1832,7 +1832,7 @@ implicit flow	7
 import-linter	3
 incident	381
 indexed view	7
-indexing	96
+indexing	97
 infrastructure as code|Infrastructure as code	73
 ingress	100
 inject	64
@@ -1925,7 +1925,7 @@ matching engine|Matching engine	27
 materialized view|materialised view|Materialized view	34
 maxReplicaCount	13
 maxUnavailable|maxUnavailable: 1	22
-measure	478
+measure	479
 mechanical completion|Mechanical completion	4
 medallion|medallion architecture	21
 median	79
@@ -1971,7 +1971,7 @@ noeviction	7
 noisy neighbour|Noisy neighbour	51
 nonce	23
 nonclustered index|Nonclustered index	10
-normal form	6
+normal form	7
 normalizing|normalization	1
 notification-worker	21
 notify-adapter	4
@@ -1980,8 +1980,8 @@ notify-worker	8
 npm	53
 nslookup	17
 number matching|Number matching	4
-numeric	39
-nvarchar	43
+numeric	40
+nvarchar	44
 observability|Observability	178
 offset|offsets	91
 oid	41
@@ -2012,7 +2012,7 @@ parallel run|Parallel run	21
 parameter sniffing	17
 partition key|Partition key	128
 partitioning	105
-partition|Partition	205
+partition|Partition	206
 partner bank|Partner bank	26
 passkey|passkeys	24
 patient portal	1
@@ -2056,7 +2056,7 @@ predictive maintenance	2
 predictive optimization|Predictive optimization	14
 prefetch|PrefetchCount|Prefetch	44
 presigned URL|Presigned URL	3
-primary key	116
+primary key	117
 prime	11
 prior authorization|Prior authorization	1
 private DNS zone|Private DNS zone	53
@@ -2156,7 +2156,7 @@ rowversion	27
 rubric|Rubric	24
 rules engine	34
 runbook	165
-running total	26
+running total	27
 rxjs	23
 saga|Saga	95
 sampling|Sampling	109
@@ -2235,7 +2235,7 @@ stakeholder|Stakeholder|stakeholders	23
 stamp|Stamp	145
 standalone	35
 standard change	4
-star schema	7
+star schema	8
 state file|State file	14
 state management	19
 stateless|Stateless	102
@@ -2254,7 +2254,7 @@ sub	191
 subagent|Subagent|subagents|Subagents	17
 subcontractor	2
 subnet|subnets	94
-subquery|sub-query	13
+subquery|sub-query	14
 subscription|Subscription	272
 subsystem|Subsystem|subsystems	20
 summarize	122
@@ -2304,12 +2304,12 @@ token bucket	54
 toleration	11
 tombstone|Tombstone	36
 tool calling	32
-topic	311
+topic	312
 tracestate	10
 tracing	112
 tracking-api	30
 trajectory|Trajectory	9
-transaction	275
+transaction	276
 transaction script|Transaction script	3
 transactional batch|Transactional batch	29
 transactional outbox|outbox|Outbox	174
@@ -2386,7 +2386,7 @@ wellhead	2
 what-if	158
 win theme|Win theme|win themes	1
 window frame	1
-window function	11
+window function	12
 workload identity	114
 workload identity federation|federated credential|federated identity credential	97
 workload profile|Workload profile	28

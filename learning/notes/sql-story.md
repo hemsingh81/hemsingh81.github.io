@@ -335,6 +335,7 @@ The train is there. Neha jumps in, and the door closes behind her. Only then doe
 
 - Begin with the dress: [Ch 1 · Ask one table a question](#sql-select). It's Friday, ten past six, and the wedding is tomorrow.
 - Do you know SQL already? Try the labs of [chapter 3](#labs/lab-sql-first-groups) and [chapter 4](#labs/lab-sql-first-subquery). If both are easy, begin with [chapter 5](#sql-windows).
+- Have you forgotten how something is written? Look at [the cheat sheet](#sql-cheatsheet).
 
 ## Sources
 
