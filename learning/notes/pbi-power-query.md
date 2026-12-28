@@ -559,6 +559,7 @@ Before she leaves, Sunita has two more questions for the page. "In which month d
 
 ## Next steps
 
+- Go on with the story: [Ch 3 · Two dates and a train ticket](#pbi-relationships). One calendar, two dates, and a line that is only dotted.
 - Practise now, in the browser: [Race numbers and shirts](#labs/lab-pbi-clean-signups). Helpers at three desks, one list, and the page checks your answers.
 - Read again how the line between two tables works: [Ch 1 · From four tables to one page](#pbi-first-report).
 - See how a database refuses bad values from the beginning: [Ch 6 · Change data safely](#sql-change).

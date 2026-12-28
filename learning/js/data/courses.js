@@ -512,6 +512,7 @@ export const TRACKS = [
     topics: [
       { group: "1 · Build the model", title: "Ch 1 · From four tables to one page", desc: "Get the data, draw the lines, build the first charts. Why three shops sold exactly the same, how a filter travels, and when Excel is enough.", status: "done", md: "pbi-first-report" },
       { group: "1 · Build the model", title: "Ch 2 · The book that three people typed", desc: "Clean a messy file with Power Query, so that the next file cleans itself. Append and merge, spellings, dates that lie, real duplicates, and what a refresh doesn't see.", status: "done", md: "pbi-power-query" },
+      { group: "1 · Build the model", title: "Ch 3 · Two dates and a train ticket", desc: "Relationships in depth: solid and dotted lines, a calendar with all its days, two calendars for two dates, many-to-many with a bridge, and the direction of a filter.", status: "done", md: "pbi-relationships" },
     ],
   },
   {
@@ -1044,7 +1045,7 @@ export const PATHS = [
   { id: "q-databases", kind: "subject", icon: "database", title: "Databases", blurb: "Pages, indexes, plans, locks, PostgreSQL and Cosmos DB, then the questions about slow queries and big tables.",
     steps: "sql-story sql-select sql-joins sql-grouping sql-subqueries sql-windows sql-change sql-modelling sql-normal-forms sql-history sql-star sql-cheatsheet db-story db-storage-internals db-indexing db-execution-plans db-concurrency db-postgres-mvcc db-postgres-scale db-cosmos-partitioning db-cosmos-modeling db-schema-migrations db-cloud-migrations db-cheatsheet azs-databases sd-storage-engines sd-replication-sharding sd-consistency why-sql why-cosmos de-oltp-ingestion services-scale services-security sd-multi-region azs-storage sql-interview-tier1 sql-interview-tier2 db-interview-tier1 db-interview-tier2 db-interview-tier3 sa-m12 sa-m13 sa-m14".split(" ") },
   { id: "q-powerbi", kind: "subject", icon: "trending", title: "Power BI", blurb: "From a table to a star, and from the star to a page that people can click.",
-    steps: "sql-select sql-joins sql-grouping sql-modelling sql-star pbi-first-report pbi-power-query".split(" ") },
+    steps: "sql-select sql-joins sql-grouping sql-modelling sql-star pbi-first-report pbi-power-query pbi-relationships".split(" ") },
   { id: "q-data", kind: "subject", icon: "server", title: "Data engineering", blurb: "Move data, clean it, stream it and pay less for it, then the questions about Spark, Delta and warehouses.",
     steps: "de-story de-elt-medallion de-oltp-ingestion de-adf-orchestration de-spark-internals de-delta-streaming de-warehouse-showdown de-vector-pipelines de-quality-governance de-cheatsheet services-security db-indexing de-interview-tier1 de-interview-tier2 de-interview-tier3 sa-m15 sa-m17".split(" ") },
   { id: "q-security", kind: "subject", icon: "lock", title: "Security and identity", blurb: "Tokens, sign-in, secrets, zero trust and safe pipelines, then the questions about what goes wrong.",
