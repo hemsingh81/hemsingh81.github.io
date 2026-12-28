@@ -604,6 +604,7 @@ On Friday evening, Geeta phones Sunita. She's heard about the page, and she want
 
 ## Next steps
 
+- Go on with the question who may see what: [Ch 10 · Not into my till](#pbi-sharing).
 - Practise now, in the browser: [Only the last seven days](#labs/lab-pbi-last-seven-days). Three huts in the mountains report their guests, and some of them report late.
 - Read again why the title says the answer: [Ch 8 · Before the tea is ready](#pbi-page).
 - See again when a column is worked out, and when a measure: [Ch 4 · Forty dresses at the average price](#pbi-measures).
