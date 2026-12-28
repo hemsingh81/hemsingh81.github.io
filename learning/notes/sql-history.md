@@ -632,6 +632,7 @@ At twenty-five past ten, Ashok ran for his bus with one sheet of paper: August, 
 ## Next steps
 
 - Practise now, in the browser: [The bus ticket from March](#labs/lab-sql-first-history). It takes 30 minutes, and the page checks your tables.
+- Read on: put a whole year on one sheet, in [Ch 10 · The star schema](#sql-star).
 - Look again at who decides a value: [Ch 8 · Normal forms](#sql-normal-forms).
 - See how a data team keeps versions of whole tables: [Delta and streaming](#de-delta-streaming).
 - Save each change as an event, and calculate the state from it: [CQRS and event sourcing](#dp-cqrs-event-sourcing).
