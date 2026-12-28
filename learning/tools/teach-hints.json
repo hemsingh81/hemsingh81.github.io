@@ -12065,7 +12065,7 @@
 "Four steps, and the first word is \"one\""
 ]
 ],
-"sql-interview-tier2|Q35. The report shows the fittings for each day of this week. Thursday isn't there at all. Is the report broken?": [
+"sql-interview-tier2|Q35. The report shows the booked fittings for each day of this week. Thursday isn't there at all. Is the report broken?": [
 [
 "sql-star",
 "The month that isn't there"
@@ -12075,6 +12075,114 @@
 [
 "sql-star",
 "Never join two facts"
+]
+],
+"pbi-interview-tier1|Q1. Somebody gives you a finished report page. You have five minutes. How do you find out if you can trust it?": [
+[
+"pbi-first-report",
+"The first visual is one number"
+]
+],
+"pbi-interview-tier1|Q2. You get one large Excel table: day, shop, garment, kind, machines, amount. It has everything. Why don't you just load it and start?": [
+[
+"sql-star",
+"Do you need a star at all?"
+]
+],
+"pbi-interview-tier1|Q3. Your chart with the months begins with April. What has happened, and where do you repair it?": [
+[
+"pbi-first-report",
+"April comes first"
+]
+],
+"pbi-interview-tier1|Q4. You have a table with 25 dresses. You merge it with a small list, only to get the right names of the shops. Now there are 36 rows. What has happened?": [
+[
+"pbi-power-query",
+"Twelve spellings, three shops"
+]
+],
+"pbi-interview-tier1|Q5. A new file will come every month, with the same columns. How much work is the second month?": [
+[
+"pbi-power-query",
+"The recipe, written down"
+]
+],
+"pbi-interview-tier1|Q6. A colleague marks one column, the page number, and removes the duplicates. The table goes from 26 rows to 24. What do you want to know?": [
+[
+"pbi-power-query",
+"Two pages, typed twice"
+]
+],
+"pbi-interview-tier1|Q7. You connect the shops with the dresses by the name of the shop. Power BI suggests many to many. Do you press Save?": [
+[
+"pbi-relationships",
+"A key that is there twice"
+]
+],
+"pbi-interview-tier1|Q8. How many different garments does each shop sell? Your table says 5, 5 and 5. You know that Station has never sold a waistcoat. Why is it wrong?": [
+[
+"pbi-relationships",
+"The same number three times"
+]
+],
+"pbi-interview-tier1|Q9. A table with the shops has a line without a name, and 59,550 rupees beside it. A colleague hides it with a filter. What do you say?": [
+[
+"pbi-relationships",
+"Nine stars beside the calendar"
+]
+],
+"pbi-interview-tier1|Q10. A colleague has made a column with the money per hour for each dress. The page shows the average of this column: 416 rupees. Ashok's calculator says 395. Who's right?": [
+[
+"pbi-measures",
+"Why both are right"
+]
+],
+"pbi-interview-tier1|Q11. A column shows for each dress its share of the whole income. The shares of all the dresses give 100 percent. You choose the dresses for December, and now they only give 50.7. What's wrong?": [
+[
+"pbi-measures",
+"Column or measure?"
+]
+],
+"pbi-interview-tier1|Q12. Somebody in finance doesn't like empty cells. They want to see a zero everywhere. Do you do it?": [
+[
+"pbi-measures",
+"Empty is better than zero"
+]
+],
+"pbi-interview-tier1|Q13. The card says 179,500 rupees. The book says 489,900. All 25 dresses are in the table. Where do you look?": [
+[
+"pbi-calculate",
+"The bags with the wrong numbers"
+]
+],
+"pbi-interview-tier1|Q14. Explain to the owner of the shop why one formula shows four different numbers. You may not use a word from Power BI.": [
+[
+"pbi-calculate",
+"What a cell can see"
+]
+],
+"pbi-interview-tier1|Q15. Sunita wants to see \"the dresses from Station and the ready ones\". Your measure has two conditions with a comma between them, and it says 61,000. She says that's far too low. What has gone wrong?": [
+[
+"pbi-calculate",
+"More than one filter"
+]
+],
+"pbi-interview-tier1|Q16. How much do we sell on an average day? One page says 1,312 rupees, another one says 911. Both use the same sales. How is that possible?": [
+[
+"pbi-iterators",
+"For each what?"
+]
+],
+"pbi-interview-tier1|Q17. SUM of the amounts gives 304,350. What do you get if SUMX goes through the sales and calls a measure in each row?": [
+[
+"pbi-iterators",
+"Why a measure works and SUM doesn't"
+]
+],
+"pbi-interview-tier1|Q18. You find a mistake in a number. Everybody has used it already. What do you do?": [
+[
+"pbi-iterators",
+"Ten to six: an envelope comes back"
 ]
 ]
 }
