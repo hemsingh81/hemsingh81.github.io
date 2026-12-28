@@ -654,6 +654,7 @@ On Saturday evening, Ashok has a new job for Rohan: the tailors' pay. "It's easy
 
 ## Next steps
 
+- Go on with the pay of the tailors: [Ch 6 · Four envelopes before six](#pbi-iterators).
 - Practise now, in the browser: [The most wanted song](#labs/lab-pbi-percent-of-what). Three villages send their wishes to a small radio station, and everybody has a different percent.
 - Read again how a measure is worked out for each cell: [Ch 4 · Forty dresses at the average price](#pbi-measures).
 - See again how a line carries a filter: [Ch 1 · From four tables to one page](#pbi-first-report).
