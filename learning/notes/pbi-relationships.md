@@ -626,6 +626,7 @@ Sunita has one more question before the weekend. "What does a wedding dress brin
 
 ## Next steps
 
+- Go on with the two averages and a contract for forty dresses: [Ch 4 · Forty dresses at the average price](#pbi-measures).
 - Practise now, in the browser: [Tickets for the village theatre](#labs/lab-pbi-two-dates). A show has a day on which you buy, and a day on which you go.
 - Read again how one line carries a filter: [Ch 1 · From four tables to one page](#pbi-first-report).
 - See where the double row for Lake Road comes from: [Ch 10 · The star schema](#sql-star).
