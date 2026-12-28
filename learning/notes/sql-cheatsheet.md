@@ -577,7 +577,7 @@ The best cheat sheet is the one that you've written yourself. So take an empty s
 - Write your own sheet, without looking. Then compare it with this page. What's missing is your next chapter.
 - Not sure where to begin? [The map of the ten chapters](#sql-story/h-the-map-of-the-ten-chapters) shows what comes before what.
 - Practise with a harder one: [the newest row of each group](#labs/lab-sql-latest-row), or [the join that multiplies](#labs/lab-sql-join-multiplies).
-- Say it aloud: [eighteen interview questions](#sql-interview-tier1) about filters, joins, groups and windows.
+- Say it aloud: [eighteen interview questions](#sql-interview-tier1) about filters, joins, groups and windows, and [eighteen more](#sql-interview-tier2) about changing data and designing tables.
 - Is the answer right, but slow? Then go on with [Indexing](#db-indexing).
 
 ## Sources

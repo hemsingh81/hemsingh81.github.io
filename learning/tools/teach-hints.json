@@ -11968,5 +11968,113 @@
 "win-promises",
 "Speed that you can test"
 ]
+],
+"sql-interview-tier2|Q19. Two customers have collected their garments. You must correct the status in the real database. Tell me each step.": [
+[
+"sql-change",
+"Look first, then change"
+]
+],
+"sql-interview-tier2|Q20. You expected two changed rows. The database says UPDATE 12. What do you do now?": [
+[
+"sql-change",
+"Bring the old dates back from the copy"
+]
+],
+"sql-interview-tier2|Q21. A program sends a payment. The network breaks, so it sends the payment again. How do you stop the second one?": [
+[
+"sql-change",
+"The same line, run twice"
+]
+],
+"sql-interview-tier2|Q22. A customer cancels an order. Do you delete the row?": [
+[
+"sql-change",
+"Delete a row, or mark it?"
+]
+],
+"sql-interview-tier2|Q23. \"Build us a table for the fittings.\" What is the first thing that you do?": [
+[
+"sql-modelling",
+"Begin with questions, not with tables"
+]
+],
+"sql-interview-tier2|Q24. How does a fitting belong to an order, to a customer and to a tailor? Where do the keys go?": [
+[
+"sql-modelling",
+"One to many: where the link belongs"
+]
+],
+"sql-interview-tier2|Q25. Every customer has a phone number, and no two are the same. Why don't you take it as the key?": [
+[
+"sql-modelling",
+"A number as the key"
+]
+],
+"sql-interview-tier2|Q26. Your program checks every input. Why do you put rules into the database as well?": [
+[
+"sql-modelling",
+"Write it down as tables"
+]
+],
+"sql-interview-tier2|Q27. Which types do you take for a price, a phone number and the time of a fitting?": [
+[
+"sql-modelling",
+"The right type for each column"
+]
+],
+"sql-interview-tier2|Q28. Somebody shows you this list. What's wrong with it, and how do you see it?": [
+[
+"sql-normal-forms",
+"Who decides this value?"
+]
+],
+"sql-interview-tier2|Q29. A colleague wants to save the paid sum in each order, because the screen gets faster. What do you say?": [
+[
+"sql-normal-forms",
+"When a copy is right"
+]
+],
+"sql-interview-tier2|Q30. You split an old list into clean tables. The database stops with \"duplicate key\". What does it want to tell you?": [
+[
+"sql-normal-forms",
+"Move the rows, and hear the truth"
+]
+],
+"sql-interview-tier2|Q31. What did a kurta cost on 1 October? Your query gives two prices, 850 and 900. Where is the mistake?": [
+[
+"sql-history",
+"Until, but not including"
+]
+],
+"sql-interview-tier2|Q32. A value changes. When do you write over it, and when do you add a new row?": [
+[
+"sql-history",
+"Type 1, type 2, type 3: the names in an interview"
+]
+],
+"sql-interview-tier2|Q33. Last week, your report for November said 41,000. Today it says 41,900. Nobody has made a mistake. How is that possible?": [
+[
+"sql-history",
+"Two clocks: true in the shop, known in the table"
+]
+],
+"sql-interview-tier2|Q34. For the report, somebody wants one row for each shop and month. \"Nobody asks for more.\" Do you agree?": [
+[
+"sql-star",
+"Four steps, and the first word is \"one\""
+]
+],
+"sql-interview-tier2|Q35. The report shows the fittings for each day of this week. Thursday isn't there at all. Is the report broken?": [
+[
+"sql-star",
+"The month that isn't there"
+]
+],
+"sql-interview-tier2|Q36. Station sells for 64,250 rupees in ten months and pays 2,000 rupees of rent a month. The report says that its rent was 174,000. What has happened?": [
+[
+"sql-star",
+"Never join two facts"
+]
 ]
 }

@@ -830,6 +830,7 @@ You've come a long way. In chapter 1, you asked one table a question. Now you ca
 
 - Practise now, in the browser: [One sheet for the swimming pool](#labs/lab-sql-first-star). It takes 40 minutes, and the page checks your star.
 - See all ten chapters on one page: [the SQL cheat sheet](#sql-cheatsheet).
+- Say it aloud: [eighteen interview questions](#sql-interview-tier2) about chapters 6 to 10. Somebody must build a table there, and he walks out of the room.
 - Look again at the two dates: [Ch 9 · Keep the history](#sql-history).
 - See a star inside a large data platform: [ELT and the medallion layers](#de-elt-medallion).
 - Read how a data team takes rows out of a live database, without slowing it down: [Connecting operational databases safely](#de-oltp-ingestion).

@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 1 of the SQL interview bank: **Q1 to Q18**. It covers chapters 1 to 5: how you ask questions. For changing data and designing tables, use the interview corners of [chapter 6](#sql-change/h-interview-corner) to [chapter 10](#sql-star/h-interview-corner).
+This is part 1 of the SQL interview bank: **Q1 to Q18**. It covers chapters 1 to 5: how you ask questions. For changing data, designing tables, history and the star schema, go on with [part 2](#sql-interview-tier2), Q19 to Q36.
 
 Most candidates know the commands. But that doesn't decide who gets the job. An interviewer wants to know three things:
 
@@ -578,6 +578,7 @@ The last slip is still empty. Nisha takes the pen, Rohan's pen, and writes: *Tom
 - Practise with somebody who asks back: [SQL in your first job](#mock/mi-sql-start) is a mock interview with five other questions.
 - Do it with your hands: [the newest row of each group](#labs/lab-sql-latest-row), [the join that multiplies](#labs/lab-sql-join-multiplies) and [the trap with the empty field](#labs/lab-sql-null-trap).
 - Before the interview, read the [cheat sheet](#sql-cheatsheet) once.
+- What happens to Rohan on the next day? [Part 2](#sql-interview-tier2) begins at ten o'clock, with a customer on the bench.
 - Are these easy for you? Then go on with [indexes, plans and isolation](#db-interview-tier1).
 
 ## Sources
