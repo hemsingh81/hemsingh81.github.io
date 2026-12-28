@@ -687,6 +687,7 @@ On Tuesday evening, Ashok shows a new page that he has built himself. It has fou
 
 ## Next steps
 
+- Go on: [Ch 11 · Count to nineteen](#pbi-slow). Ashok is still counting.
 - Practise now, in the browser: [Who may read which diary?](#labs/lab-pbi-own-rows). In a riding stable, each family may only read the diary of its own horse, and a stranger may read nothing.
 - See again how a filter travels along a line: [Ch 3 · Two dates and a train ticket](#pbi-relationships).
 - See again how a share works, and what it's a share of: [Ch 5 · A hundred sweets for three shops](#pbi-calculate).

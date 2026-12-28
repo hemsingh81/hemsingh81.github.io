@@ -147,6 +147,7 @@
 "pbi-model-line": {"The 1": "568 408 34 62", "The star": "429 532 34 62", "The arrow": "496 470 36 60", "ProductKey": "602 497 362 70", "The sum sign": "72 350 160 58"},
 "pbi-new-measure": {"New measure": "11 303 107 518", "Quick measure": "124 303 101 518", "New column": "230 303 88 518"},
 "pbi-new-relationship": {"From table": "98 214 436 104", "To table": "98 606 436 104", "ProductKey": "755 340 131 204"},
+"pbi-performance-analyzer": {"Start recording": "28 150 280 92", "Refresh visuals": "534 150 280 92", "Clear": "630 326 138 88", "Duration (ms)": "720 420 222 78", "The plus sign": "50 654 48 330"},
 "pim-activate-role": {"Eligible assignments": "171 185 90 31", "Duration (hours)": "656 238 334 50", "Reason": "658 292 334 182"},
 "pim-role-settings": {"Activation maximum duration (hours)": "183 305 811 40", "Require approval to activate": "183 479 789 39", "Require justification on activation": "183 388 792 44"},
 "policy-compliance": {"Overall resource compliance": "218 485 192 145", "Non-compliant resources": "610 480 134 147", "Events": "10 845 982 105"},

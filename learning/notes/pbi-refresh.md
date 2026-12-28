@@ -413,7 +413,7 @@ At seven, Sunita takes out her phone. *Phone Station first.*
 
 ## The calm sentence was the dangerous one
 
-What had happened at Station? On Thursday evening, a family came to fetch two dresses for a wedding on Saturday. They weren't ready. The new machine had stood still since noon. The family was angry, and Pankaj gave them their money back. He typed it honestly: -1,900.
+What had happened at Station? On Thursday evening, a family came to fetch two dresses for a wedding on Saturday. They weren't ready. His old machine had stood still since noon. The family was angry, and Pankaj gave them their money back. He typed it honestly: -1,900.
 
 Now look at three pages for the same Friday morning. The only difference is the time of the copy. This is the old title, without the alarm:
 

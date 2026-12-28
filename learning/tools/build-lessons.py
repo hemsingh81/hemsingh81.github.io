@@ -152,6 +152,11 @@ if __name__ == "__main__":
             for k, x in enumerate(L): print(f"  {k + 1:>2}. {x[1]}  [{x[2]} min / {x[3]}]  {x[0]}")
         sys.exit()
     out = {s: lessons(s) for s in pages}
+    for s, L in out.items():                                         # new keywords make a chapter longer: its lessons stay where its story scenes are
+        f = os.path.join(HERE, "lessons", s + ".json"); at = {x["at"] for x in load("scenes/" + s + ".json").get("scenes", []) if not x.get("before")}
+        if not at or at <= {x[0] for x in L} or not os.path.exists(f): continue
+        old = json.load(open(f, encoding="utf-8")); starts = {x[0] for x in old}
+        if at <= starts <= {b["id"] for b in blocks(s)}: out[s] = old; print("  kept for its scenes:", s)
     out = {s: L for s, L in out.items() if len(L) > 1}               # a page of one lesson stays as it is
     D = os.path.join(HERE, "lessons"); os.makedirs(D, exist_ok=True)
     def save(name, x): json.dump(x, open(os.path.join(D, name + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
