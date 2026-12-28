@@ -638,6 +638,7 @@ At twenty-five past seven, Sunita had read the new list, all ten lines. Then she
 
 ## Next steps
 
+- Go on with the story: [Ch 6 · Change data safely](#sql-change). It's the same evening, and Neha changes two dates. The database says sixteen.
 - Practise now, in the browser: [Lata turns her bag inside out](#labs/lab-sql-first-window). It takes 20 minutes, and the page checks your query.
 - The same trap with bank accounts: [The balance after every payment](#labs/lab-sql-running-total).
 - A fair prize for equal sales: [Three winners for each shop](#labs/lab-sql-top-n).
