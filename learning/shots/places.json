@@ -137,6 +137,7 @@
 "pbi-filters-pane": {"Filters on this page": "11 290 420 240", "Filters on all pages": "11 580 420 245", "Salesperson": "714 803 188 84"},
 "pbi-format-brush": {"Build visual": "52 518 177 297", "Format visual": "391 490 212 352"},
 "pbi-fx-button": {"Color": "46 251 378 157", "fx": "408 322 122 68"},
+"pbi-refresh-menu": {"Schema and data": "14 590 280 115", "Schema": "14 725 135 105", "Data": "4 838 166 148", "Refresh": "500 552 278 178"},
 "pbi-implicit-explicit": {"Average of Unit Price": "24 108 468 76", "Avg Price": "24 195 360 73", "The menu": "445 207 523 750"},
 "pbi-inactive-line": {"The dotted line": "444 627 303 256", "The 1": "439 841 49 50", "The star": "709 630 49 50", "The arrow": "566 841 49 50"},
 "pbi-measure-folder": {"Pricing": "150 40 372 124", "The calculator": "307 230 73 770"},

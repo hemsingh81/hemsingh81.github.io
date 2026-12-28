@@ -597,6 +597,7 @@ At nine, Rohan comes in, and he yawns. On Tuesday night, he loaded the new numbe
 
 ## Next steps
 
+- Go on with the numbers that come at night: [Ch 9 · The page that looked perfect](#pbi-refresh).
 - Practise now, in the browser: [One sentence at six in the morning](#labs/lab-pbi-one-sentence). Four stations rent out bicycles, and the most important one hides at the end of the list.
 - Read again how to compare the same days: [Ch 7 · December is twelve days old](#pbi-time).
 - See again what a click does with the other visuals: [Ch 1 · From four tables to one page](#pbi-first-report).
