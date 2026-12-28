@@ -635,6 +635,7 @@ Sunita has watched all of this from the door. She holds her diary in her hand, a
 
 ## Next steps
 
+- Go on with Sunita's question about the year: [Ch 7 · December is twelve days old](#pbi-time).
 - Practise now, in the browser: [The market with four stalls](#labs/lab-pbi-row-by-row). Four market stalls, a price that's different everywhere, and a prize that goes to the wrong stall.
 - Read again what a cell can see: [Ch 5 · A hundred sweets for three shops](#pbi-calculate).
 - See again why an average of averages is wrong: [Ch 4 · Forty dresses at the average price](#pbi-measures).
