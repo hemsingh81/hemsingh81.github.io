@@ -584,6 +584,7 @@ export const TRACKS = [
     blurb: "Data that never stops: build a stream, write rules with a memory, live with late and missing events, and choose the right engine. Told with forty kulfi carts in a hot summer. You only need a little SQL.",
     topics: [
       { group: "1 · Understand the stream", title: "Ch 1 · The report that was never late", desc: "Batch or stream: how old a number is, what an event is, the four stations of a stream, a rule with a memory, a test on an old day, and two clocks.", status: "done", md: "st-first-stream" },
+      { group: "1 · Understand the stream", title: "Ch 2 · Ninety minutes that nobody can read", desc: "The log: a book that never forgets a line. Offsets, bookmarks, consumer groups, partitions, keys, the right order, how long to keep events, and a replay that answers a question.", status: "done", md: "st-log" },
     ],
   },
   {
@@ -1072,7 +1073,7 @@ export const PATHS = [
   { id: "q-data", kind: "subject", icon: "server", title: "Data engineering", blurb: "Move data, clean it, stream it and pay less for it, then the questions about Spark, Delta and warehouses.",
     steps: "de-story de-elt-medallion de-oltp-ingestion de-adf-orchestration de-spark-internals de-delta-streaming de-warehouse-showdown de-vector-pipelines de-quality-governance de-cheatsheet services-security db-indexing de-interview-tier1 de-interview-tier2 de-interview-tier3 sa-m15 sa-m17".split(" ") },
   { id: "q-streaming", kind: "subject", icon: "activity", title: "Streaming data", blurb: "Data that never stops: events, logs, windows, late data, and the engines that handle them.",
-    steps: "sql-select sql-grouping st-first-stream why-events messaging-kafka de-delta-streaming".split(" ") },
+    steps: "sql-select sql-grouping st-first-stream st-log why-events messaging-kafka de-delta-streaming".split(" ") },
   { id: "q-security", kind: "subject", icon: "lock", title: "Security and identity", blurb: "Tokens, sign-in, secrets, zero trust and safe pipelines, then the questions about what goes wrong.",
     steps: "sec-story sec-tokens sec-oauth-flows sec-entra-authz sec-managed-identity sec-owasp-web-api sec-owasp-llm sec-zero-trust sec-devsecops sec-threat-modeling azs-security sec-cheatsheet k8s-security k8s-secrets-config services-security why-identity az-governance-policy az-load-balancing az-iac k8s-gitops services-deployments db-schema-migrations sec-interview-tier1 sec-interview-tier2 sec-interview-tier3 sa-m18 sa-m19".split(" ") },
   { id: "q-sre", kind: "subject", icon: "activity", title: "Observability and SRE", blurb: "See what the system does, promise only what you can keep, and stay calm when it breaks, then the questions.",
