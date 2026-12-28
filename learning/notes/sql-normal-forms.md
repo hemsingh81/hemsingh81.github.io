@@ -607,6 +607,7 @@ At ten to nine, Kavya had called Silk House again. This time, she had read the n
 ## Next steps
 
 - Practise now, in the browser: [The teacher with two phone numbers](#labs/lab-sql-first-split). It takes 30 minutes, and the page checks your tables.
+- Keep the old values, too: [Ch 9 · Keep the history](#sql-history).
 - Go the other way, from a story to the tables: [Ch 7 · From a story to tables](#sql-modelling).
 - See how an index makes the joins fast: [Indexing](#db-indexing).
 - Split a table while people are using it: [Schema migrations](#db-schema-migrations).
