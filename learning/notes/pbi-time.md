@@ -581,6 +581,7 @@ In the afternoon, Sunita calls from her kitchen. "The page is wonderful. But the
 
 ## Next steps
 
+- Go on with a page that people understand: [Ch 8 · Before the tea is ready](#pbi-page).
 - Practise now, in the browser: [Ten days of June at the lake](#labs/lab-pbi-same-days). A boat festival has moved, and the month isn't finished.
 - Read again how a table goes through its rows: [Ch 6 · Four envelopes before six](#pbi-iterators).
 - See how the calendar came into the model: [Ch 3 · Two dates and a train ticket](#pbi-relationships).
