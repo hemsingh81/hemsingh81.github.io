@@ -11605,6 +11605,114 @@
 "Who are you, and what may you do? Security across services"
 ]
 ],
+"sql-interview-tier1|Q1. You write SELECT first. What does the database do first, and why should you care?": [
+[
+"sql-select",
+"The written order and the real order"
+]
+],
+"sql-interview-tier1|Q10. Two reports add up the prices of the same orders. One says 29,350 rupees, the other says 48,150. How do you find the mistake?": [
+[
+"sql-grouping",
+"Add up first, then join"
+]
+],
+"sql-interview-tier1|Q11. A colleague has the average price of each shop. For the whole company, they take the average of the three averages. What do you say?": [
+[
+"sql-grouping",
+"The average that fits nobody"
+]
+],
+"sql-interview-tier1|Q12. Which orders have had no message? Your query says: none. But ten orders are still waiting for one. What's wrong?": [
+[
+"sql-subqueries",
+"NOT IN and the empty field"
+]
+],
+"sql-interview-tier1|Q13. Show each order that costs more than the average of its own shop. How do you do it?": [
+[
+"sql-subqueries",
+"One question for each row"
+]
+],
+"sql-interview-tier1|Q14. A query has sixty lines and four levels of brackets. How do you make it readable? And does it get faster?": [
+[
+"sql-subqueries",
+"WITH: steps with names"
+]
+],
+"sql-interview-tier1|Q15. You need the last entry of each clerk in the cash book. Why isn't MAX enough?": [
+[
+"sql-windows",
+"ROW_NUMBER: number the rows of each group"
+]
+],
+"sql-interview-tier1|Q16. Find the fourth highest price. Somebody suggests: sort, skip three rows, take one. What do you think?": [
+[
+"sql-windows",
+"Equal values: ROW_NUMBER, RANK or DENSE_RANK"
+]
+],
+"sql-interview-tier1|Q17. In the cash book, two entries have the same time. The running balance shows 4,250 beside both of them, and neither amount is zero. Is the money wrong?": [
+[
+"sql-windows",
+"Two payments in the same minute"
+]
+],
+"sql-interview-tier1|Q18. An AI tool has written this query for you. It runs, and the result looks good. You have five minutes. What do you check?": [
+[
+"sql-story",
+"Do I still need this if a tool writes SQL?"
+]
+],
+"sql-interview-tier1|Q2. Twelve orders, five are made from red silk. Your list of all orders that aren't red has five rows. What do you say?": [
+[
+"sql-select",
+"Why the dress was on no list"
+]
+],
+"sql-interview-tier1|Q3. Somebody wants the ready garments from Station and Old Market. The list shows garments that were collected long ago. Where do you look?": [
+[
+"sql-select",
+"AND, OR and the brackets that save you"
+]
+],
+"sql-interview-tier1|Q4. The owner wants to see our three most expensive orders. What do you ask before you write the query?": [
+[
+"sql-select",
+"The first three rows, and what about the fourth"
+]
+],
+"sql-interview-tier1|Q5. Your list has 12 orders. You join one table, and there are 10. You join another one instead, and there are 15. What does that tell you?": [
+[
+"sql-joins",
+"The orders that disappeared"
+]
+],
+"sql-interview-tier1|Q6. You use LEFT JOIN, so that no order gets lost. But the list has only 5 of 12. What has happened?": [
+[
+"sql-joins",
+"The filter that undoes your LEFT JOIN"
+]
+],
+"sql-interview-tier1|Q7. A list shows some people twice. Your colleague writes DISTINCT, and it looks fine. Are you happy?": [
+[
+"sql-joins",
+"Five rows, and still two mistakes"
+]
+],
+"sql-interview-tier1|Q8. The database says: aggregate functions are not allowed in WHERE. What did the person want, and how do you help?": [
+[
+"sql-grouping",
+"WHERE or HAVING: before or after the piles"
+]
+],
+"sql-interview-tier1|Q9. Three people count the same orders. They get 12, 10 and 4. Can all three be right?": [
+[
+"sql-grouping",
+"What does COUNT really count?"
+]
+],
 "sre-interview-tier1|Q14. What is the difference between a health check and an SLI?": [
 [
 "sre-slos",

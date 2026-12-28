@@ -642,6 +642,7 @@ At twenty-five past seven, Sunita had read the new list, all ten lines. Then she
 - Practise now, in the browser: [Lata turns her bag inside out](#labs/lab-sql-first-window). It takes 20 minutes, and the page checks your query.
 - The same trap with bank accounts: [The balance after every payment](#labs/lab-sql-running-total).
 - A fair prize for equal sales: [Three winners for each shop](#labs/lab-sql-top-n).
+- Can you explain it to somebody else? Try [the first eighteen interview questions](#sql-interview-tier1). They cover chapters 1 to 5.
 - Read again how to write a query in steps: [Ch 4 · Queries inside queries](#sql-subqueries).
 
 ## Sources
