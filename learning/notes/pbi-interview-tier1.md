@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 1 of the Power BI interview bank: **Q1 to Q18**. It covers chapters 1 to 6: get the data, clean it, connect it, and calculate. For time, pages, refresh, sharing and speed, read the interview corners of [chapter 7](#pbi-time/h-interview-corner) to [chapter 11](#pbi-slow/h-interview-corner).
+This is part 1 of the Power BI interview bank: **Q1 to Q18**. It covers chapters 1 to 6: get the data, clean it, connect it, and calculate. The questions about time, pages, refresh, sharing and speed are in [part 2](#pbi-interview-tier2).
 
 Many candidates can say what `CALCULATE` does. Fewer can say why a number on a page is too high. But that's the daily work. So most questions here begin with a number that somebody doesn't believe.
 
@@ -492,6 +492,7 @@ There's one more letter on Nisha's table. Tomorrow at ten, somebody called Sonu 
 
 - Choose three questions, and answer them aloud tomorrow, without this page. Then take the next three.
 - Do it with your hands: [the line that's missing](#labs/lab-pbi-first-visuals), [percent of what?](#labs/lab-pbi-percent-of-what) and [add up row by row](#labs/lab-pbi-row-by-row).
+- Go on with [part 2](#pbi-interview-tier2): time, pages, refresh, sharing and speed. Sonu has an answer for everything.
 - Which chapter felt weak? Read its *Messages and silent mistakes* once more. Many interview questions come from there.
 - Many Power BI jobs also ask for SQL: [queries, joins, groups and windows](#sql-interview-tier1).
 

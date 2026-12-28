@@ -12184,5 +12184,121 @@
 "pbi-iterators",
 "Ten to six: an envelope comes back"
 ]
+],
+"pbi-interview-tier2|Q19. A line shows the income since January. After 12 December, it runs flat until the end of the year. Has the business stopped?": [
+[
+"pbi-time",
+"How much until today?"
+]
+],
+"pbi-interview-tier2|Q20. Your measure for last year is empty in every row. But the sales of last year are in the table. Where do you look?": [
+[
+"pbi-time",
+"The same month last year"
+]
+],
+"pbi-interview-tier2|Q21. October is 26 percent lower than last October. November is 96 percent higher than last November. The formula is right. What do you say to the owner?": [
+[
+"pbi-time",
+"The festival that moved"
+]
+],
+"pbi-interview-tier2|Q22. Your page says 320,650 rupees for this year. The bookkeeper says 255,500. Both have checked it twice. Who's right?": [
+[
+"pbi-time",
+"Ashok's year begins in April"
+]
+],
+"pbi-interview-tier2|Q23. The owner phones you every morning and asks for a number. It's on the page that you built. What do you do?": [
+[
+"pbi-page",
+"Three questions before the first visual"
+],
+[
+"pbi-page",
+"What can go?"
+]
+],
+"pbi-interview-tier2|Q24. One shop has 298 percent more than last year. The owner wants that in the title. Do you agree?": [
+[
+"pbi-page",
+"Percent or rupees?"
+]
+],
+"pbi-interview-tier2|Q25. The large number on the page is green: December is 4,500 rupees better than last year. Is everything fine?": [
+[
+"pbi-page",
+"The title can say the answer"
+]
+],
+"pbi-interview-tier2|Q26. The owner presses the round arrow in the browser three times. The numbers stay old. She says that Power BI is broken. What do you tell her?": [
+[
+"pbi-refresh",
+"Three things are called refresh"
+]
+],
+"pbi-interview-tier2|Q27. A colleague has built an alarm for old data. It's a calculated column that compares the last day with today. Then the refresh fails for a whole week. What does the alarm say?": [
+[
+"pbi-refresh",
+"A page that knows its age"
+]
+],
+"pbi-interview-tier2|Q28. The page shows no sales for one shop yesterday. Was it a bad day?": [
+[
+"pbi-refresh",
+"A zero is news, too"
+]
+],
+"pbi-interview-tier2|Q29. The refresh is green every night. But the last day is always too low, and only for one shop. What do you check?": [
+[
+"pbi-refresh",
+"What's the right time?"
+]
+],
+"pbi-interview-tier2|Q30. After you've added row-level security, each shop reads that it has 100 percent of the income. How do you repair the formula?": [
+[
+"pbi-sharing",
+"Everybody has a hundred percent"
+]
+],
+"pbi-interview-tier2|Q31. Your rule works in the test. You publish the model, and the accountant sees no numbers at all. In your table, he has all three shops. What's missing?": [
+[
+"pbi-sharing",
+"No role, no rows"
+]
+],
+"pbi-interview-tier2|Q32. Your rule is right, and you've tested it with three people. A week later, one shop knows the numbers of another. How can that be?": [
+[
+"pbi-sharing",
+"The back door is an Excel file"
+]
+],
+"pbi-interview-tier2|Q33. You've changed a measure. Before, the page needed 19 seconds. Now it needs 2. Are you finished?": [
+[
+"pbi-slow",
+"Measure each visual"
+]
+],
+"pbi-interview-tier2|Q34. A reader wants a table with every single row on the page, \"so I can export it to Excel\". There are 1,321,920 rows. What do you do?": [
+[
+"pbi-slow",
+"The table that nobody reads to the end"
+]
+],
+"pbi-interview-tier2|Q35. The sewing machines write down when they run. A manager wants a page with the hours, to see who works late. What do you say?": [
+[
+"pbi-slow",
+"A log about a machine is a log about a person"
+]
+],
+"pbi-interview-tier2|Q36. Show us something that you've built.": [
+[
+"pbi-page",
+"Three questions before the first visual"
+],
+[
+"pbi-slow",
+"A log about a machine is a log about a person"
+]
 ]
 }
