@@ -440,6 +440,7 @@ Radha has said yes. On Monday, she comes for the first time. There are eleven ch
 - Choose three questions, and answer them aloud tomorrow, without this page. Begin each answer with one short question back.
 - Do it with your hands: [compare the same days](#labs/lab-pbi-same-days), [say it in one sentence](#labs/lab-pbi-one-sentence) and [each one sees their own rows](#labs/lab-pbi-own-rows).
 - Did a question about the model or a filter stop you? Go back to [part 1](#pbi-interview-tier1).
+- See the map that Rohan draws that evening: [Eleven departures and one empty line](#pbi-story).
 - Many Power BI jobs also ask for more SQL: [tables, keys, stars and history](#sql-interview-tier2).
 
 ## Sources

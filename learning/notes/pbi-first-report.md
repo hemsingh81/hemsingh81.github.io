@@ -572,6 +572,7 @@ Sunita has kept the laptop the whole afternoon. She's asked it twenty-three ques
 - Practise now, in the browser: [Three equal branches at the toy library](#labs/lab-pbi-first-visuals). You repair a chart without a line, and the page checks your answers.
 - Look again at the star that Rohan has loaded: [The star schema](#sql-star).
 - Read how a join can count the same row twice: [Ch 2 · Two tables, one question](#sql-joins).
+- See all eleven chapters on one map: [Eleven departures and one empty line](#pbi-story).
 - See where Power BI stands in a large data platform: [Snowflake, Databricks SQL and Fabric](#de-warehouse-showdown).
 - Read how to show numbers to people who have no time: [Power BI dashboards for executives](#ea-exec-communication).
 
