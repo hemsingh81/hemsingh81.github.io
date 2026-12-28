@@ -441,6 +441,7 @@ Radha has said yes. On Monday, she comes for the first time. There are eleven ch
 - Do it with your hands: [compare the same days](#labs/lab-pbi-same-days), [say it in one sentence](#labs/lab-pbi-one-sentence) and [each one sees their own rows](#labs/lab-pbi-own-rows).
 - Did a question about the model or a filter stop you? Go back to [part 1](#pbi-interview-tier1).
 - See the map that Rohan draws that evening: [Eleven departures and one empty line](#pbi-story).
+- Look up a formula or a message quickly: [the cheat sheet](#pbi-cheatsheet).
 - Many Power BI jobs also ask for more SQL: [tables, keys, stars and history](#sql-interview-tier2).
 
 ## Sources

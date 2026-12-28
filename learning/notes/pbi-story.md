@@ -401,6 +401,7 @@ He thanks her. Then he sits down on his suitcase, to wait for the next one.
 
 - The van is waiting: [Ch 1 · From four tables to one page](#pbi-first-report). It's Monday, nine o'clock.
 - Have you built pages already? Try the labs of [chapter 4](#labs/lab-pbi-full-boats) and [chapter 5](#labs/lab-pbi-percent-of-what). If both are easy, begin with [chapter 6](#pbi-iterators).
+- Do you only need a formula, quickly? [The cheat sheet](#pbi-cheatsheet) has them all on one page.
 - Do you want to meet the shops from the beginning? That's three weeks earlier: [Three shops and ten questions](#sql-story).
 
 ## Sources

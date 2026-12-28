@@ -625,6 +625,7 @@ Nisha doesn't answer. She has a letter in her hand. Four shops from the next tow
 - Now answer aloud: [18 interview questions about the model, measures and filters](#pbi-interview-tier1). One of the interviewer's own answers is wrong.
 - And 18 more about the last five chapters: [time, pages, refresh, sharing and speed](#pbi-interview-tier2).
 - Practise now, in the browser: [A small table, the same answers](#labs/lab-pbi-small-table). At a swimming pool, the board is slow. You build small tables, and the numbers must stay right.
+- Keep the most important things of all eleven chapters beside you: [the cheat sheet](#pbi-cheatsheet).
 - See again why a measure inside an iterator is so thorough: [Ch 6 · Four envelopes before six](#pbi-iterators).
 - See again how to refresh only the last days of a large table: [Ch 9 · The page that looked perfect](#pbi-refresh).
 
