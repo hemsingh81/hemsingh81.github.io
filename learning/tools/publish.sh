@@ -5,8 +5,9 @@ cd "$(dirname "$0")/../.." || exit 1
 [ -n "$1" ] || { echo 'say what changed: publish.sh "message"'; exit 1; }
 [ "$(git branch --show-current)" = main ] || { echo "not on main"; exit 1; }
 # New files are named, because all of them go to a public site. The open CV and unknown kinds of files stop here
+# One CSV is allowed by name (invented data, the owner said yes on 2026-12-29); every other CSV still stops
 NEW=$(git ls-files --others --exclude-standard learning README.md docs); [ -n "$NEW" ] && printf 'new files:\n%s\n' "$NEW"
-BAD=$(printf '%s\n' "$NEW" | grep -E '(^|/)cv-[^/]*$|(^|/)\.' ; printf '%s\n' "$NEW" | grep -vE '\.(json|md|js|mjs|css|html|webp|svg|txt|xlsx|bin|py|sh)$|^$')
+BAD=$(printf '%s\n' "$NEW" | grep -E '(^|/)cv-[^/]*$|(^|/)\.' ; printf '%s\n' "$NEW" | grep -vE '\.(json|md|js|mjs|css|html|webp|svg|txt|xlsx|bin|py|sh)$|^learning/files/thandi-gali-sunday\.csv$|^$')
 [ -z "$BAD" ] || { printf 'should these be public? Nothing was published:\n%s\n' "$BAD"; exit 1; }
 python3 - <<'PY' || exit 1
 import glob, json, sys

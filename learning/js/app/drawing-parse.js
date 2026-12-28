@@ -9,15 +9,15 @@ const K = [
   ["gate", /\b(gateways?|apim|api management|load balancer|prox(y|ies)|ingress|waf|firewall|router|bff|envoy|nginx|yarp|alb|middleware|guardrails?|private endpoint|private link|bastion|content safety|rate limiter|pgbouncer)\b/],
   ["cache", /\b(caches?|redis|memcached|in-memory)\b/],
   ["queue", /\b(queues?|sqs|dlq|dead.?letter|buffer|backlog|channel|waiting room|outbox)\b/],
-  ["topic", /\b(topics?|event ?hubs?|event ?grid|kafka|service bus|broker|event bus|pub\/?sub|eventbridge|sns|exchange|streams?|rabbitmq|message bus|signalr|change feed|debezium)\b/],
+  ["topic", /\b(topics?|event ?hubs?|event ?grid|kafka|service bus|broker|event bus|pub\/?sub|(event|commit) logs?|eventbridge|sns|exchange|streams?|rabbitmq|message bus|signalr|change feed|debezium)\b/],
   ["func", /\b(functions?|lambda|durable|logic apps?)\b/],
   ["db", /\b(db|databases?|sql|cosmos( db)?|postgres(ql)?|mysql|mongo(db)?|dynamodb|tables?|replicas?|primary|secondary|warehouse|synapse|vector (store|db|index)|index(es)?|read model|ai search|elasticsearch|stores?|shards? ?\w*|partitions? ?\w*|etcd|catalog)\b/],
   ["store", /\b(blobs?|storage|buckets?|s3|files?|disks?|lake|adls|onelake|archive|registry|acr|repo(sitory)?|git ?hub|git|bronze|silver|gold|parquet|documents?|docs|pdfs?|images?|backups?|volumes?|artifacts?|azure repos)\b/],
   ["ai", /\b(llms?|models?|gpt\S*|claude|openai|foundry|embeddings?|ai|agents?|copilot|reranker|bot|classifier)\b/],
   ["safe", /\b(key ?vault|vault|secrets?|entra( id)?|identity|idp|auth\w*|token service|hsm|kms|oauth|oidc|active directory|credential\w*|azure policy)\b/],
   ["screen", /\b(monitor\w*|dashboards?|grafana|prometheus|app(lication)? insights|log analytics|sentinel|metrics?|alerts?|logs?|traces?|telemetry|otel|collector|power bi|reports?|defender( for cloud)?|jaeger|action group)\b/],
-  ["bank", /\b(bank|payments? (partner|provider)|psp|stripe|card (payment )?(partner|network)|processor|paygate|acquirer|issuer)\b/],
-  ["service", /\b(services?|apis?|workers?|servers?|vms?|virtual machines?|pods?|nodes?|containers?( apps?)?|app service|aks|apps?|application|backend|orchestrator|scheduler|controller|systems?|engine|handlers?|consumers?|producers?|publishers?|subscribers?|jobs?|pipelines?|instances?|clusters?|sidecar|runner|erp|crm|sap|module|kubelet|kube-\w+|monolith|databricks|data factory|azure devops|resource manager|secrets manager|session manager|lock manager|transaction manager|relay|saga|ingestion|adapter|parser|thread( pool)?|process|kernel|runtime|compiler|\w+-(api|worker|svc|service|relay|job|seq))\b/],
+  ["bank", /\b(bank|payments? (partner|provider|processor)|psp|stripe|card (payment )?(partner|network|processor)|paygate|acquirer|issuer)\b/],
+  ["service", /\b(services?|apis?|workers?|servers?|vms?|virtual machines?|pods?|nodes?|containers?( apps?)?|app service|aks|apps?|application|backend|orchestrator|scheduler|controller|systems?|engine|processors?|handlers?|consumers?|producers?|publishers?|subscribers?|jobs?|pipelines?|instances?|clusters?|sidecar|runner|erp|crm|sap|module|kubelet|kube-\w+|monolith|databricks|data factory|azure devops|resource manager|secrets manager|session manager|lock manager|transaction manager|relay|saga|ingestion|adapter|parser|thread( pool)?|process|kernel|runtime|compiler|\w+-(api|worker|svc|service|relay|job|seq))\b/],
 ].map(([k, r]) => [k, new RegExp(r.source, "gi")]);
 // The last system word says what it is: "Orders database", "Redis cache in front of SQL"
 export const kindOf = (label) => {
