@@ -608,6 +608,7 @@ At five o'clock on Saturday, eighty people had sat down in a school yard, under 
 ## Next steps
 
 - Practise now, in the browser: [The cake that has no column](#labs/lab-sql-first-model). It takes 30 minutes, and the page checks your tables.
+- Go on with the story: [Ch 8 · Normal forms](#sql-normal-forms). One man is in a list thirty times, with three phone numbers, and a van leaves at nine.
 - Make double bookings impossible: [Two meetings, one room](#labs/lab-sql-room-booking).
 - Change a table while people are using it: [Schema migrations](#db-schema-migrations).
 - Read again how a change goes wrong, and how it's repaired: [Ch 6 · Change data safely](#sql-change).
