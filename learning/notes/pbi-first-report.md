@@ -568,6 +568,7 @@ Sunita has kept the laptop the whole afternoon. She's asked it twenty-three ques
 
 ## Next steps
 
+- Go on with the story: [Ch 2 · The book that three people typed](#pbi-power-query).
 - Practise now, in the browser: [Three equal branches at the toy library](#labs/lab-pbi-first-visuals). You repair a chart without a line, and the page checks your answers.
 - Look again at the star that Rohan has loaded: [The star schema](#sql-star).
 - Read how a join can count the same row twice: [Ch 2 · Two tables, one question](#sql-joins).
