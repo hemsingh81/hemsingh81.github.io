@@ -617,6 +617,7 @@ At quarter to six, Kavya runs out of Old Market with a suit in her arms, just be
 
 ## Next steps
 
+- Go on with the story: [Ch 5 · Window functions](#sql-windows). It's Thursday, and a list says that money was missing for forty minutes.
 - Practise now, in the browser: [Nobody is missing, says the list](#labs/lab-sql-first-subquery). It takes 20 minutes, and the page checks your query.
 - A second story about the same trap: [The list that was suddenly empty](#labs/lab-sql-null-trap).
 - A harder one after that: [The latest order of each customer](#labs/lab-sql-latest-row).
