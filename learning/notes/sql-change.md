@@ -572,6 +572,7 @@ At eleven on Friday morning, Raju had put on his blue kurta and turned around in
 
 ## Next steps
 
+- Go on with the story: [Ch 7 · From a story to tables](#sql-modelling). A man at the wedding rents out two hundred and fifty chairs, and he doesn't know where they are.
 - Practise now, in the browser: [Every child has a birthday today](#labs/lab-sql-first-change). It takes 25 minutes, and the page checks your changes.
 - The same command for two deliveries at the same moment: [Insert or update stock in one statement](#labs/lab-sql-upsert).
 - Two people change the same row: [The second save must not win silently](#labs/lab-sql-version).
