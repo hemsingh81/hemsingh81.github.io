@@ -1,4 +1,5 @@
 /* Contents, previous and next, and the small dock */
+import { app } from "lab/state";
 import { esc, icon, bySlug, store, detail, shortHead } from "lab/core";
 import { isRead, pathById, syncDone, setRead } from "lab/progress";
 import { viewer } from "lab/viewer";
@@ -32,6 +33,7 @@ export const pageNav = (x, pane, prose) => {
     ${prev ? `<a class="pg-prev" href="#${prev.slug}"><small>Previous</small><span>${esc(prev.title)}</span></a>` : "<span></span>"}
     ${next ? `<a class="pg-next" href="#${next.slug}"><small>Next</small><span>${esc(next.title)}</span></a>` : ""}</nav>`);
   if (heads.length < 5) return;
+  const { signal } = app.page;
 
   // Contents: h2 sections, each opening to its h3 entries
   const link = (h) => `<a href="#${x.slug}/${h.id}" data-id="${h.id}">${esc(h.textContent)}</a>`;
@@ -51,8 +53,8 @@ export const pageNav = (x, pane, prose) => {
   // Floating dock: previous / current / next section, and back to top
   const allSteps = heads.filter((h) => h.tagName === "H3").length >= 5 ? heads.filter((h) => h.tagName === "H3") : heads;
   let steps = allSteps;                          // story mode folds some of them away
-  const onMode = () => { if (!pane.isConnected) return document.removeEventListener("lab-mode", onMode); steps = pane.matches(".story-mode, .st-on") ? heads.filter((h) => !hiddenNow(h)) : allSteps; onScroll(); };
-  document.addEventListener("lab-mode", onMode);
+  const onMode = () => { if (!pane.isConnected) return; steps = pane.matches(".story-mode, .st-on") ? heads.filter((h) => !hiddenNow(h)) : allSteps; onScroll(); };
+  document.addEventListener("lab-mode", onMode, { signal });
   const dock = document.createElement("div");
   dock.className = "dock";
   dock.innerHTML = `<button type="button" class="dk-prev" aria-label="Previous section" title="Previous section (k)">‹</button>
@@ -89,7 +91,7 @@ export const pageNav = (x, pane, prose) => {
   dock.querySelector(".dk-top").addEventListener("click", () => { detail.scrollTop = 0; });
   cur.addEventListener("click", () => setPop(pop.hidden));
   pop.addEventListener("click", (e) => { if (e.target.closest("a")) setPop(false); });
-  document.addEventListener("click", (e) => { if (!pop.hidden && !dock.contains(e.target)) setPop(false); });
+  document.addEventListener("click", (e) => { if (!pop.hidden && !dock.contains(e.target)) setPop(false); }, { signal });
   let tick;
   const onScroll = () => {
     if (!dock.isConnected) return detail.removeEventListener("scroll", onScroll);

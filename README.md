@@ -29,23 +29,23 @@ Both build scripts use Google Chrome (headless); the OG script also needs Python
 
 Notes are Markdown files rendered in the browser. Copy `learning/notes/TEMPLATE.md` to start one; the template explains how to wire it into the topic list in `learning/js/data/courses.js`.
 
-After adding or changing any note, rebuild the search index (headings, summaries and technical terms of every section, loaded the first time someone searches):
+After any change in `learning/`, one command does the rest:
 
 ```bash
-python3 learning/tools/build-search-index.py
-python3 learning/tools/build-lessons.py      # cuts every chapter into lessons of 10 to 15 minutes
+learning/tools/publish.sh "what changed"
 ```
 
-Then, for the search by meaning ("stop charging twice" finds idempotency), `learning/meaning.bin` (once: see the top of the script for its Python folder):
+It stops if something is wrong, and then nothing is published. In this order it:
 
-```bash
-.claude/meaning-venv/bin/python learning/tools/build-meaning.py
-```
+1. names every new file (they all go to a public site) and stops at the open CV or an unknown kind of file;
+2. checks every JSON and JavaScript file, the labs and interviews, the voice commands and the learning paths;
+3. cuts the chapters into lessons, and builds the search index, the search by meaning ("stop charging twice" finds idempotency) and the bundle of the first page;
+4. gives a new version number, commits, and pushes to `origin main`.
 
-`learning/tools/publish.sh` runs both.
+The search by meaning needs its own Python folder once: see the top of `learning/tools/build-meaning.py`. When GitHub Pages is ready, `python3 learning/tools/check-live.py` compares the live files with the commit.
+
+`learning/js/first.js` and `learning/css/first.css` are written by `build-imports.py`. Edit the separate files in `learning/js/` and `learning/css/` instead. On localhost those are used directly; add `?live=1` to the address to see the bundle.
 
 Search results live at `learning/#search/<words>`, so a result can be opened and Back returns to the list.
 
-To publish the Learning Lab with a new version number: `learning/tools/publish.sh "what changed"`.
-
-After changing any other CSS or JS file, bump the `?v=` tag on its `<link>`/`<script>` in the HTML pages so visitors don't get a stale cached copy (GitHub Pages caches files for 10 minutes).
+After changing a CSS or JS file of the main site, bump the `?v=` tag on its `<link>`/`<script>` in the HTML pages so visitors don't get a stale cached copy (GitHub Pages caches files for 10 minutes).

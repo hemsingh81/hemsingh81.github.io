@@ -1,5 +1,6 @@
 /* Full-screen viewer for diagrams and pictures */
 import { app } from "lab/state";
+import { detail } from "lab/core";
 
 /* ---------- Full-screen viewer for diagrams and images ---------- */
 const zoomIcon = `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
@@ -63,7 +64,7 @@ export function openViewer(src, name) {
 const closeViewer = () => {
   viewer.hidden = true;
   inner.replaceChildren();
-  if (lastFocus) lastFocus.focus();
+  (lastFocus && lastFocus.isConnected ? lastFocus : detail).focus({ preventScroll: true });
 };
 
 viewer.querySelector(".viewer-bar").addEventListener("click", (e) => {
@@ -76,7 +77,10 @@ viewer.querySelector(".viewer-bar").addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (viewer.hidden) return;
-  if (e.key === "Escape") closeViewer();
+  if (e.key === "Tab") {                          // Tab stays inside the open window
+    const b = [...viewer.querySelectorAll("button")], k = b.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1);
+    e.preventDefault(); b[(k + b.length) % b.length].focus();
+  } else if (e.key === "Escape") closeViewer();
   else if (e.key === "+" || e.key === "=") zoom(1.25);
   else if (e.key === "-") zoom(0.8);
   else if (e.key === "0") fit();

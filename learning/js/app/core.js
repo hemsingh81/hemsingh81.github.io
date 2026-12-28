@@ -1,7 +1,7 @@
 /* Small tools and page parts that every other file uses */
 import { TRACKS, SHELVES } from "lab/courses";
 
-export const V = "20261510a";
+export const V = "20261511a";
 export const label = { done: "Done", progress: "In progress", planned: "Planned" };
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -31,6 +31,8 @@ export const detail = document.getElementById("detail");
 export const q = document.getElementById("q");
 export const empty = document.getElementById("empty");
 export const body = document.body;
+// For the keyboard: past the menu, straight to the text. A button and not a link, because the address is the open page
+document.querySelector(".skip-to").addEventListener("click", () => detail.focus());
 export const sideBtn = document.querySelector(".side-btn");
 // On a small screen, and in the focus view, the menu slides in over the page (side-open).
 // On a wide screen it stands beside the page, and ☰ hides it until you show it again (side-off)

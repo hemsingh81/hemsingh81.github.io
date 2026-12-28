@@ -76,3 +76,4 @@ for x in range(len(bag)):
         i, n, t, s = bag[x]; j, m, u, r = bag[y]
         if s and r and len(s & r) / len(s | r) > 0.5 and (not want or {i, j} & want): bad.append(f"mock: nearly the same question: {i} Q{n} and {j} Q{m}: {t[:70]}")
 print("\n".join(bad)); print(f"{a} labs, {b} interviews, {len(asked)} questions, {len(bad)} problems")
+sys.exit(bool(bad))

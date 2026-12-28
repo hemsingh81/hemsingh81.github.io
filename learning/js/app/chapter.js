@@ -41,6 +41,7 @@ const askCv = (x, then) => {
 };
 export const showTopic = async (x, section, y, query) => {
   const id = ++app.loadId;
+  app.page.abort(); app.page = new AbortController(); const { signal } = app.page;
   const rp = app.resumeP; app.resumeP = null;
   // Deep links (#slug/h-section) scroll to that heading once the note has rendered
   // Back/Forward restore the reading position (y); otherwise deep links scroll to their heading
@@ -197,19 +198,21 @@ export const showTopic = async (x, section, y, query) => {
       placeFigures(prose);
     }).catch(() => {}));
     await draw();
+    if (id !== app.loadId) return;               // another page was opened while the drawings were made
     jump();
     let wide = prose.clientWidth;
-    new ResizeObserver(() => { if (prose.clientWidth && Math.abs(prose.clientWidth - wide) > 8) { wide = prose.clientWidth; placeFigures(prose); } }).observe(prose);
-    new MutationObserver(() => draw(true)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    const onFigs = () => (pane.isConnected ? placeFigures(prose) : document.removeEventListener("lab-figs", onFigs)); document.addEventListener("lab-figs", onFigs);
+    const size = new ResizeObserver(() => { if (prose.clientWidth && Math.abs(prose.clientWidth - wide) > 8) { wide = prose.clientWidth; placeFigures(prose); } }); size.observe(prose);
+    const theme = new MutationObserver(() => draw(true)); theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    signal.addEventListener("abort", () => { size.disconnect(); theme.disconnect(); });
+    document.addEventListener("lab-figs", () => { if (pane.isConnected) placeFigures(prose); }, { signal });
     const onMode = async () => {
-      if (!pane.isConnected) return document.removeEventListener("lab-mode", onMode);
+      if (!pane.isConnected) return;
       await new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 150); });  // after the page has scrolled to its new place
       const top = detail.getBoundingClientRect().top, at = [...prose.children].find((e) => e.getBoundingClientRect().bottom > top + 90);
       const was = at && at.getBoundingClientRect().top;
       await draw();
       if (at && at.isConnected) detail.scrollTop += at.getBoundingClientRect().top - was;   // drawings above must not push the text away
     };
-    document.addEventListener("lab-mode", onMode);
+    document.addEventListener("lab-mode", onMode, { signal });
   } catch (e) { /* diagram source stays visible as text */ }
 };
