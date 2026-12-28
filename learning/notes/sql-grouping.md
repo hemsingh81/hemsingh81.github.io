@@ -651,6 +651,7 @@ At a quarter to six, Sunita calls the landlord. "I'm staying." At Station, Panka
 
 ## Next steps
 
+- Go on with the story: [Ch 4 · Queries inside queries](#sql-subqueries). It's Wednesday, the street closes at six, and an empty list says that everybody knows.
 - Practise now, in the browser: [The tailor with an order that didn't exist](#labs/lab-sql-first-groups). It takes 20 minutes, and the page checks your query.
 - A harder one after that: [The customer who paid 2,400 for an order of 1,200](#labs/lab-sql-join-multiplies).
 - Read again why a join doubles rows: [Ch 2 · Join two tables](#sql-joins).
