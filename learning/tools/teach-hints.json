@@ -12300,5 +12300,145 @@
 "pbi-slow",
 "A log about a machine is a log about a person"
 ]
+],
+"st-interview-tier1|Q1. Here are four wishes. Which of them needs a stream?": [
+[
+"st-first-stream",
+"How fast is fast enough?"
+],
+[
+"st-first-stream",
+"Batch, small batches or a stream?"
+]
+],
+"st-interview-tier1|Q2. A report reads all of today's data each time. Once an hour, that's fine. Now somebody wants it every minute. What happens?": [
+[
+"st-first-stream",
+"Every hour, then every minute"
+]
+],
+"st-interview-tier1|Q3. On its first day, your alarm rings 68 times. Only one of them was a real problem. What do you do?": [
+[
+"st-first-stream",
+"Five in a row"
+],
+[
+"st-first-stream",
+"Play Sunday once more"
+]
+],
+"st-interview-tier1|Q4. Two teams read the same stream. One of their programs is down for two hours. What does the other team notice?": [
+[
+"st-log",
+"Stop, and go on at the same line"
+]
+],
+"st-interview-tier1|Q5. You have three partitions, and you want four. What can go wrong with the order?": [
+[
+"st-log",
+"The cart chooses the book"
+]
+],
+"st-interview-tier1|Q6. Your alarm works the whole day. Then it's restarted and has to catch up. Now it rings at the wrong minute, and three times. The code and the events are the same. Why?": [
+[
+"st-log",
+"When Raju's readings are in three books"
+]
+],
+"st-interview-tier1|Q7. In your data, there are events from 1 January 2000. What do you think, and what do you do with them?": [
+[
+"st-time",
+"Where does a clock get its time?"
+],
+[
+"st-time",
+"Three times instead of one"
+]
+],
+"st-interview-tier1|Q8. One device out of forty has a strange report. A part of its day always lands in the next day. All the others are fine. Where do you look?": [
+[
+"st-time",
+"Right time, wrong zone"
+]
+],
+"st-interview-tier1|Q9. You play a whole Sunday through your new rule. It takes two minutes. Live, there was one alarm. Now there are eleven. What's wrong with the rule?": [
+[
+"st-time",
+"Which clock answers which question?"
+]
+],
+"st-interview-tier1|Q10. A cart gets a new box if it's warm for eight minutes or more in one hour. This cart was warm for ten minutes in one go. It gets nothing. Why?": [
+[
+"st-windows",
+"The knife went through it"
+],
+[
+"st-windows",
+"Only when something changes"
+]
+],
+"st-interview-tier1|Q11. A colleague shows you a table and says: \"This cart had sixty warm minutes on Friday.\" The table comes from a hopping window, one hour long, every ten minutes. What was it really?": [
+[
+"st-windows",
+"Sixty warm minutes"
+]
+],
+"st-interview-tier1|Q12. Your own program and the service in the cloud both count for each hour. The totals of the day are the same. But nearly every hour is different. What do you check?": [
+[
+"st-windows",
+"An hour that begins at half past"
+],
+[
+"st-windows",
+"Who gets the pistachio?"
+]
+],
+"st-interview-tier1|Q13. At four o'clock, your job says that a cart had 3 warm minutes in the last hour. At five past four, it says 15. In the evening, the table shows 18. What has happened?": [
+[
+"st-late",
+"Say it now, and correct it later"
+]
+],
+"st-interview-tier1|Q14. Your job waits two minutes for late events. These four events come in, one after the other. When is the hour from three to four closed? And what about the last event?": [
+[
+"st-late",
+"Friday morning: a line on the pillar"
+]
+],
+"st-interview-tier1|Q15. You have forty devices. How do you know that nobody is missing?": [
+[
+"st-late",
+"Each cart has its own hour"
+],
+[
+"st-first-stream",
+"Silence isn't cold"
+]
+],
+"st-interview-tier1|Q16. One cart sends one reading a minute. Your report shows 82 readings for one hour. How is that possible, and how do you repair it?": [
+[
+"st-memory",
+"The answer that got lost"
+],
+[
+"st-memory",
+"What makes two readings the same?"
+]
+],
+"st-interview-tier1|Q17. Your program remembers the names of the last ten minutes. A cart was without a signal. Now it sends 55 old readings at once. A minute later, it sends the same 55 again. How many are counted twice?": [
+[
+"st-memory",
+"When may it forget?"
+]
+],
+"st-interview-tier1|Q18. Everything on your screen is green. Somebody calls and says: something is wrong. Whom do you believe?": [
+[
+"st-first-stream",
+"Silence isn't cold"
+],
+[
+"st-busy",
+"Four numbers on the wall"
+]
 ]
 }

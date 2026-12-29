@@ -595,6 +595,7 @@ export const TRACKS = [
       { group: "3 · Build it", title: "Ch 10 · A lorry in a narrow lane", desc: "Stream Analytics, Flink, Spark, Fabric or a function: five questions to ask first, what each engine does differently, and a decision on one page.", status: "done", md: "st-engines" },
       { group: "4 · Run it", title: "Ch 11 · Eleven seconds in the dark", desc: "Checkpoints, restarts, and what \"exactly once\" really means: a key, one transaction, or prepare and confirm. And a number for everything that you can't take back.", status: "done", md: "st-restart" },
       { group: "4 · Run it", title: "Ch 12 · Thirty boxes, one number", desc: "Too much at once: lag in minutes, a hot partition, back pressure, less work for each line, a better key, and what it costs.", status: "done", md: "st-busy" },
+      { group: "5 · Interview bank", title: "Tier 1 · Streams, logs, clocks and windows", desc: "Eighteen questions for your first job with live data, with good answers, weak answers and follow-ups: 68 alarms and only one that's real, a day that lands in tomorrow, ten warm minutes that nobody sees, an hour with 82 minutes, and a green tile that says: everybody is here. One of the interviewer's own answers is wrong.", status: "done", md: "st-interview-tier1" },
     ],
   },
   {
@@ -1083,7 +1084,7 @@ export const PATHS = [
   { id: "q-data", kind: "subject", icon: "server", title: "Data engineering", blurb: "Move data, clean it, stream it and pay less for it, then the questions about Spark, Delta and warehouses.",
     steps: "de-story de-elt-medallion de-oltp-ingestion de-adf-orchestration de-spark-internals de-delta-streaming de-warehouse-showdown de-vector-pipelines de-quality-governance de-cheatsheet services-security db-indexing de-interview-tier1 de-interview-tier2 de-interview-tier3 sa-m15 sa-m17".split(" ") },
   { id: "q-streaming", kind: "subject", icon: "activity", title: "Streaming data", blurb: "Data that never stops: events, logs, windows, late data, and the engines that handle them.",
-    steps: "sql-select sql-grouping st-first-stream st-log st-time st-windows st-late st-memory st-joins st-stream-analytics st-cdc st-engines st-restart st-busy why-events messaging-kafka de-delta-streaming".split(" ") },
+    steps: "sql-select sql-grouping st-first-stream st-log st-time st-windows st-late st-memory st-joins st-stream-analytics st-cdc st-engines st-restart st-busy why-events messaging-kafka de-delta-streaming st-interview-tier1".split(" ") },
   { id: "q-security", kind: "subject", icon: "lock", title: "Security and identity", blurb: "Tokens, sign-in, secrets, zero trust and safe pipelines, then the questions about what goes wrong.",
     steps: "sec-story sec-tokens sec-oauth-flows sec-entra-authz sec-managed-identity sec-owasp-web-api sec-owasp-llm sec-zero-trust sec-devsecops sec-threat-modeling azs-security sec-cheatsheet k8s-security k8s-secrets-config services-security why-identity az-governance-policy az-load-balancing az-iac k8s-gitops services-deployments db-schema-migrations sec-interview-tier1 sec-interview-tier2 sec-interview-tier3 sa-m18 sa-m19".split(" ") },
   { id: "q-sre", kind: "subject", icon: "activity", title: "Observability and SRE", blurb: "See what the system does, promise only what you can keep, and stay calm when it breaks, then the questions.",
