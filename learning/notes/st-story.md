@@ -456,6 +456,7 @@ When she turns round again, nobody is sitting on the freezer, and the wet shoes 
 
 - Sonu begins at the bus station: [Ch 1 · The report that was never late](#st-first-stream). It's Monday, six o'clock.
 - Do you know streams already? Try the labs of [chapter 5](#labs/lab-st-late) and [chapter 6](#labs/lab-st-memory). If both are easy, begin with [chapter 7](#st-joins).
+- Do you only need a reminder, quickly? [The cheat sheet](#st-cheatsheet) has all twelve chapters on one page.
 - Do you want to test yourself? Take [part 1 of the interview questions](#st-interview-tier1), and cover the answers.
 
 ## Sources

@@ -627,6 +627,7 @@ For a moment, there's nothing on the line. Then somebody laughs, and somebody in
 - Do it with your hands: [the bike that didn't come back](#labs/lab-st-joins), [the post office with the tired lamp](#labs/lab-st-restart) and [thirty parcels for one door](#labs/lab-st-busy).
 - Go through [part 1](#st-interview-tier1) once more. Many follow-ups lead back to clocks and windows.
 - Which chapter felt weak? Read its production checklist once more. Many interview questions come from there.
+- Read all twelve chapters once more in ten minutes: [the cheat sheet](#st-cheatsheet).
 - For bigger systems with queues and services, go on with [how to choose a message service](#messaging-choosing).
 
 ## Sources
