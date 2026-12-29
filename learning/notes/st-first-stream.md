@@ -439,7 +439,7 @@ A question in SQL usually gives you one answer, and then it's finished. This one
 
 It isn't quite the same rule as in Python. The Python program says it once. This query says it every minute, as long as the box is warm. On Sunday, that would have been 396 messages about cart 17. So you need one more step after it: only tell Kiran when something *changes*.
 
-And think of Babu under the bridge. By default, Stream Analytics accepts an event only if it's at most 5 seconds late. If it's later, the event gets a new time, or it's thrown away. You choose which one. So with the default, his thirteen readings would bring no message at 15:23. You'd need a longer limit, for example 20 minutes. Chapter 5 is about that.
+And think of Babu under the bridge. By default, Stream Analytics accepts an event only if it's at most 5 seconds late. If it's later, the event gets a new time, or it's thrown away. You choose which one. So with the default, his thirteen readings would bring no message at 15:23. You'd need longer limits, for example 20 minutes. Chapter 5 is about that.
 
 This query was checked with the Microsoft documentation. It wasn't run in Azure. The numbers come from the same rule in Python, on Sunday's file. What a window is, and which kinds there are, comes in chapter 4.
 
