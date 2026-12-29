@@ -1,4 +1,5 @@
 {
+"aggregate|Aggregate": "An aggregate is one number for many events, for example a count, a sum, the largest value, or an average.",
 "Apache Kafka|Kafka": "Kafka is a famous open log for events. It has topics, partitions and consumer groups. Azure Event Hubs works with the same idea, and Kafka programs can talk to it.",
 "arrival time|Arrival time": "Arrival time is the time when the message came in. Usually it's only a second later than the event itself. Without a signal, it can be many minutes later.",
 "batch|Batch": "Batch means that you collect data for a while, and then a program works through all of it. It has a beginning and an end, like a washing machine that runs once in the evening.",
@@ -10,11 +11,14 @@
 "event time|Event time": "Event time is the time when something really happened. The sender writes it into the event. It stays right, even if the message comes much later.",
 "event|Event": "Event means one small fact about something that has happened. It says who or what, when, and what it was like. Nobody changes it later.",
 "false alarm|False alarm|false alarms": "False alarm means a message that tells you to act, although nothing is wrong. After too many of them, nobody listens any more.",
+"gap|Gap": "The gap is the pause that ends a session. If the next event comes in time, it's still the same session. You choose the gap from real life.",
 "hash|Hash": "Hash means a fixed calculation that turns any text into a number. A log uses it to choose the partition. The same text always gives the same number.",
+"hopping window|Hopping window|hopping windows": "Hopping windows have a fixed size, but a new one begins before the old one has ended. So one event is in several of them, and you must never add them up.",
 "key|Key": "Key means the value that chooses the partition, for example the number of a cart. The same key always goes to the same partition, so its events stay in order.",
 "lag|Lag": "Lag means how many events are still waiting for a reader. If the number grows and grows, the reader is too slow, or it has stopped.",
 "latency|Latency": "Latency is the time from the moment when something happened until somebody knows about it. A report can be on time every day and still have a latency of many hours.",
 "log|Log": "Log means a place that keeps events in the order in which they came in. New ones are only added at the end. So a reader can stop, come back, and go on where it was.",
+"maximum duration|Maximum duration": "The maximum duration is the longest time that a session may last. Without it, a session that never has a pause would never give a result.",
 "micro-batch|Micro-batch": "Micro-batch means many small batches, for example one every few minutes. Each one reads only the new rows. For many jobs, it's a good way between a nightly report and a stream.",
 "monotonic clock|Monotonic clock": "A monotonic clock is a stopwatch inside a computer. It never goes back, and nobody can set it. It's the right clock to measure how long something takes.",
 "NTP": "NTP is the way computers ask a time server on the network for the right time. They do it again and again, so their clocks stay almost right.",
@@ -26,11 +30,16 @@
 "replay|Replay": "Replay means that you play old events once more, as if they were coming in now. So you can test a new rule on a day that you already know.",
 "retention|Retention": "Retention means how long the log keeps an event. After this time, the event goes away, even if nobody has read it.",
 "sequence number|Sequence number": "The sequence number counts the events in one partition of Event Hubs, one after the other. It's like the number of a line in a book.",
+"session window|Session window|session windows": "A session window lasts as long as events keep coming. A pause ends it. It's good for the question: how long did it last?",
+"sliding window|Sliding window|sliding windows": "A sliding window, in Stream Analytics, looks at the last few minutes, and it gives a result only when something changes. In Flink and Spark, the same name means a hopping window.",
 "Snowplow": "Snowplow is a tool that collects events from websites and apps. It gets them from many devices with wrong clocks, so it corrects the times by itself.",
 "state|State": "State means everything that a program must remember between two events. For a rule like five times in a row, it's only one number for each cart.",
 "stream|Stream": "Stream means data that keeps coming, without an end. A program is always there and looks at each new piece at once. The temperature of a kulfi cart is a stream.",
+"System.Timestamp": "System.Timestamp is the time of a result in Stream Analytics. For a window, it's the end of the window, in world time.",
 "timedelta": "Timedelta is the Python word for a length of time, for example eleven minutes. You get one when you subtract one time from another.",
 "TIMESTAMP BY": "Timestamp by is a part of a query in Stream Analytics. It says which column holds the time when the event happened. If you leave it out, the arrival time is used.",
+"tumbling window|Tumbling window|tumbling windows": "Tumbling windows are pieces of the same size, side by side. Each event is in exactly one of them. A sum for each hour is the usual example.",
 "UTC": "UTC is the world time. All time zones are counted from it. Programs store their times in UTC, so times from different countries can be compared.",
-"UTC offset": "UTC offset means how far a time zone is from world time. India is five and a half hours ahead, on every day of the year."
+"UTC offset": "UTC offset means how far a time zone is from world time. India is five and a half hours ahead, on every day of the year.",
+"window|Window|windows": "A window is a piece of the stream, with a beginning and an end. You calculate inside the piece, because the whole stream never ends."
 }

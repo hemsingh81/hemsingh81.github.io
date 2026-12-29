@@ -56,7 +56,7 @@ APM	6
 AQE|adaptive query execution	8
 ARB	12
 ARIA	40
-ARM	75
+ARM	76
 ARR	15
 ARR affinity|session affinity	29
 ASR	22
@@ -69,7 +69,7 @@ AWS CloudTrail|CloudTrail	7
 AWS Fargate|Fargate	9
 AWS IAM|IAM	18
 AWS KMS|KMS	13
-AWS Lambda|Lambda	75
+AWS Lambda|Lambda	76
 AWS PrivateLink|PrivateLink	47
 AWS Secrets Manager|Secrets Manager	8
 AWS Shield	1
@@ -88,7 +88,7 @@ Admission controller	8
 Advanced Editor	1
 AetherCorp	21
 Agentic AI Foundation	10
-Aggregate|aggregate	80
+Aggregate|aggregate	81
 AirPure	17
 AirPure Support Copilot|Support Copilot	18
 Airflow	17
@@ -131,7 +131,7 @@ Apache Airflow|Airflow	17
 Apache Cassandra|Cassandra	16
 Apache Iceberg|Iceberg	19
 Apache Kafka|Kafka	128
-Apache Spark|Spark	45
+Apache Spark|Spark	46
 Apex Balanced Growth Fund	10
 ApexBank	23
 ApexWealth|ApexWealth & Trade	15
@@ -145,7 +145,7 @@ AppHost	5
 AppRequests	32
 AppRoleName	27
 AppTraces	18
-Append	173
+Append	174
 Append Queries|Append Queries as New	4
 Application Gateway for Containers	25
 Application Gateway|Azure Application Gateway	83
@@ -249,7 +249,7 @@ Azure Site Recovery	14
 Azure Spot VMs|Spot VMs	20
 Azure Storage	100
 Azure Storage queues|Storage queues|Storage queue	29
-Azure Stream Analytics	13
+Azure Stream Analytics	14
 Azure Traffic Manager|Traffic Manager	35
 Azure Update Manager	7
 Azure Verified Modules|AVM	15
@@ -260,8 +260,8 @@ B+ tree|B-tree	31
 BACPAC	6
 BATNA	2
 BCDR	57
-BEGIN	281
-BETWEEN	594
+BEGIN	282
+BETWEEN	595
 BFF	103
 BFLA	7
 BGP	10
@@ -289,11 +289,11 @@ Bloom filter|Bloom filters	14
 Boli-1	2
 Boli-3	1
 Boli-4	1
-Both	601
+Both	602
 Boyce-Codd normal form|BCNF	1
 Breakpoint test|breakpoint test	1
 Bribery Act	1
-Bridge	104
+Bridge	105
 BuildKit	1
 Business Critical	43
 C4 model|C4	42
@@ -302,7 +302,7 @@ CAA	5
 CAB|change-advisory board	14
 CAE	34
 CAF	30
-CALCULATE	299
+CALCULATE	300
 CALCULATETABLE	4
 CALENDARAUTO	1
 CAP|CAP theorem	210
@@ -315,7 +315,7 @@ CEL	4
 CFIHOS	3
 CFO	95
 CFS	18
-CHECK	611
+CHECK	612
 CI	244
 CIAM	9
 CICS	5
@@ -340,7 +340,7 @@ COMMIT	262
 CONCATENATEX	2
 COPY INTO	27
 CORS	39
-COUNT	574
+COUNT	575
 COUNTROWS	8
 CP	36
 CPT	3
@@ -466,12 +466,12 @@ DDoS|DDoS attack	32
 DECIMAL	114
 DECR	5
 DEEP CLONE|deep clone	6
-DELETE	447
+DELETE	448
 DESC	159
 DICOM	1
 DISTINCT	83
 DISTINCTCOUNT	3
-DIVIDE	124
+DIVIDE	125
 DKIM	2
 DLP	20
 DMARC	2
@@ -506,7 +506,7 @@ Data Firehose|Amazon Data Firehose	2
 Data Lake Storage|data lake	63
 Data Protection	91
 Data Zone Standard	24
-DataFrame	9
+DataFrame	10
 Date Palm	7
 Date table	5
 DbContext	29
@@ -572,8 +572,8 @@ EU AI Act|AI Act	20
 EXCEPT	209
 EXCLUDED	60
 EXISTS	407
-EXPECT	365
-EXPLAIN	582
+EXPECT	366
+EXPLAIN	583
 EXPLAIN ANALYZE	19
 Edit interactions	1
 Effect|effect function	400
@@ -685,10 +685,10 @@ Golden set|golden set	48
 Gramin Sahakari Bank	2
 GraphQL	15
 GraphRAG	18
-Group By	177
+Group By	178
 Gullak Bank	6
 H3	23
-HA	611
+HA	612
 HASONEVALUE	3
 HAVING	100
 HAZOP	2
@@ -699,7 +699,7 @@ HL7	13
 HLS	9
 HMAC	30
 HNSW	23
-HOT|HOT update|HOT updates	204
+HOT|HOT update|HOT updates	205
 HPA|Horizontal Pod Autoscaler	47
 HSM	32
 HSTS	9
@@ -735,7 +735,7 @@ IAM Identity Center	2
 IAM role|IAM roles	9
 IBAN	10
 ICD|ICD-10-CM|ICD-11	3
-ICE	15
+ICE	16
 IChatClient	4
 ID token	77
 IDENTITY	399
@@ -745,7 +745,7 @@ IECEx	1
 IHttpClientFactory	29
 IIS	10
 IMDS	18
-IN	611
+IN	612
 INCLUDE	385
 INCR	16
 INCRBY	5
@@ -782,7 +782,7 @@ ItemCount	32
 Iterator|iterator	9
 JA4	8
 JIT	35
-JOIN	457
+JOIN	458
 JSON	387
 JSON Schema	58
 JSON-RPC	7
@@ -826,8 +826,8 @@ LDAP	6
 LEAD	408
 LEFT JOIN	45
 LFU	14
-LIKE	607
-LIMIT	587
+LIKE	608
+LIMIT	588
 LINQ	23
 LIS	4
 LLM as a judge	17
@@ -924,7 +924,7 @@ MelaPass	12
 Memcached	4
 MemoryDB	1
 Merge Queries	4
-Mermaid	605
+Mermaid	606
 MessageId	56
 MessagePack	5
 Metadata: true	12
@@ -1028,7 +1028,7 @@ ORM	24
 ORU	3
 OSDU	2
 OTLP	29
-OVER	586
+OVER	587
 OWASP	116
 Object Lock|S3 Object Lock	5
 Okta	3
@@ -1057,7 +1057,7 @@ PACELC	28
 PACS	4
 PAN	42
 PARALLELPERIOD	1
-PARTITION BY	53
+PARTITION BY	54
 PCI	64
 PCI DSS	54
 PDB|PodDisruptionBudget	33
@@ -1182,7 +1182,7 @@ RELATED	346
 RELATEDTABLE	1
 REMOVEFILTERS	5
 REORG	11
-REST	486
+REST	487
 RESTORE	163
 RETURNING	134
 RFC	108
@@ -1306,7 +1306,7 @@ SPACE	259
 SPF	4
 SPIFFE	2
 SPIRE	4
-SQL	423
+SQL	424
 SQL Hyperscale|Azure SQL Hyperscale|Azure SQL Database Hyperscale	33
 SQL MI|SQL Managed Instance	39
 SQL injection	26
@@ -1322,7 +1322,7 @@ SSRF	18
 STAR	70
 STRIDE	24
 STUN	1
-SUM	348
+SUM	349
 SUMX	4
 SWIFT	8
 SWITCH	452
@@ -1371,7 +1371,7 @@ Show value as	1
 Signal Forms	12
 SignalStore	7
 Silai Ghar	19
-Single	482
+Single	483
 Sitara mode|Sitara	6
 Site Recovery	16
 Site-to-Site VPN	22
@@ -1414,12 +1414,12 @@ SwiftBite	41
 SwiftLaunch	20
 Synapse Link	8
 Synthetic check|synthetic check|synthetic checks	7
-T+1	39
+T+1	40
 T-SQL	67
 TCO	12
 TCP	94
 TDE	12
-TIMESTAMP BY	8
+TIMESTAMP BY	9
 TLS	147
 TOAST	33
 TOGAF	15
@@ -1431,7 +1431,7 @@ TPS	6
 TRL	2
 TTFT|time to first token	25
 TTL	148
-TURN	556
+TURN	557
 TWAP	2
 TWR	6
 Table Storage	19
@@ -1477,10 +1477,10 @@ UNIQUE	229
 UPDATE	488
 UPDLOCK	27
 UPI	10
-USE	609
+USE	610
 USERELATIONSHIP	4
 USERPRINCIPALNAME	9
-UTC	108
+UTC	109
 UTC offset	6
 UTCNOW	67
 UUIDv7	15
@@ -1529,7 +1529,7 @@ WAL	39
 WAN	23
 WCAG	15
 WEEKDAY	39
-WHERE	606
+WHERE	607
 WIP|WIP limit	6
 WITH TIES	5
 WITHOUT OVERLAPS	1
@@ -1613,7 +1613,7 @@ app roles	32
 appi-finpulse	11
 appi-pulsepay	10
 arc42	2
-arrival time|Arrival time	35
+arrival time|Arrival time	36
 as-of query	1
 aspire run	2
 assumption|Assumption|assumptions	75
@@ -1667,7 +1667,7 @@ booking-api	32
 bounded context|Bounded context	24
 branch by abstraction|Branch by abstraction	19
 break-glass|Break-glass	42
-bridge network|Bridge	104
+bridge network|Bridge	105
 broker|message broker|Message broker	171
 bronze	25
 buffer pool	16
@@ -1802,7 +1802,7 @@ cycle time|Cycle time	6
 dashboard|Dashboard	370
 data contract|Data contract	31
 data events|Data events	12
-data lake|lakehouse	86
+data lake|lakehouse	87
 data mesh	10
 data model	92
 data plane	53
@@ -1883,11 +1883,11 @@ evaluation gate|release gate|eval gate	44
 evaluator|evaluators	35
 event sourcing|Event sourcing	54
 event storming	9
-event time|Event time	39
+event time|Event time	40
 event-driven architecture	14
 event-page-view	5
 eventual consistency|Eventual consistency|eventually consistent	61
-event|Event	503
+event|Event	504
 evicted|Evicted	32
 eviction|Eviction	52
 exclusion constraint	5
@@ -1934,6 +1934,7 @@ fraud-svc	17
 function app|Function app	27
 function calling|tool calling	35
 gRPC	65
+gap|Gap	347
 garbage collection|GC	77
 garbage collector|GC	72
 gateway aggregation|Gateway Aggregation	8
@@ -1968,6 +1969,7 @@ high availability|High availability	69
 historian|Historian	10
 hit rate|Hit rate|hit ratio	88
 hooks|hook|PreToolUse	122
+hopping window|Hopping window|hopping windows	5
 host storage account|Host storage account	2
 hostPath	9
 hot key|Hot key	66
@@ -1987,7 +1989,7 @@ immutable copy|Immutable copy	2
 immutable vault|Immutable vault	7
 implicit flow	7
 implicit measure	1
-import	282
+import	283
 import-linter	3
 incident	381
 incremental refresh|Incremental refresh	5
@@ -2019,7 +2021,7 @@ kappa	24
 key lookup|Key lookup	22
 key pair	15
 keyset pagination|keyset paging|Keyset paging	10
-key|Key	606
+key|Key	607
 kid	10
 kill switch	43
 know your customer|KYC	18
@@ -2030,7 +2032,7 @@ kubectl apply	13
 kubectl describe|kubectl describe pod	20
 kubelet	34
 label-print	11
-lakehouse|Lakehouse	52
+lakehouse|Lakehouse	53
 lastSeq	8
 law-pulsepay-prod	14
 lazy loading	28
@@ -2088,7 +2090,8 @@ materialized view|materialised view|Materialized view	34
 matrix	120
 maxReplicaCount	13
 maxUnavailable|maxUnavailable: 1	22
-measure	496
+maximum duration|Maximum duration	1
+measure	497
 mechanical completion|Mechanical completion	4
 medallion|medallion architecture	22
 median	80
@@ -2150,13 +2153,13 @@ numeric	41
 nvarchar	44
 object-level security|Object-level security	2
 observability|Observability	178
-offset|offsets	95
+offset|offsets	96
 oid	41
 one side	89
 one to many	9
 one-way door|One-way door	13
 online evaluation|Online evaluation	13
-operator|operators	187
+operator|operators	188
 opportunity log|Opportunity log	5
 optimistic concurrency|Optimistic concurrency	56
 opusplan	9
@@ -2180,7 +2183,7 @@ parallel run|Parallel run	21
 parameter sniffing	17
 partition key|Partition key	129
 partitioning	105
-partition|Partition	212
+partition|Partition	213
 partner bank|Partner bank	26
 passkey|passkeys	24
 patient portal	1
@@ -2375,6 +2378,7 @@ service principal|Service principal	52
 service-based|Service-based architecture|Service-based	10
 session cookie|Session cookie	44
 session token	40
+session window|Session window|session windows	4
 settlement file	19
 shadow mode|Shadow mode	24
 shard key|Shard key	32
@@ -2385,7 +2389,7 @@ showback	43
 shuffle	25
 shuffle sharding|Shuffle sharding	7
 sidecar|Sidecar	77
-signal|signals	295
+signal|signals	296
 signing service|separate signing service	5
 silver	31
 single sign-on	22
@@ -2393,10 +2397,10 @@ single-flight|Single-flight	19
 singleton|Singleton	50
 skew|Skew	64
 slicer	12
-sliding window	26
+sliding window	27
 slot swap	22
 slowly changing dimension	6
-smallest and the largest	3
+smallest and the largest	4
 smoke test|Smoke test	37
 snapshot isolation	26
 snowflake schema|snowflake dimension	1
@@ -2430,8 +2434,8 @@ storage mode|Storage mode	5
 store and forward|Store and forward	4
 story points|Story points	7
 strangler fig|Strangler fig	48
-streaming	160
-stream|Stream	295
+streaming	161
+stream|Stream	296
 strong consistency|Strong consistency	44
 structured output|structured outputs	49
 sub	191
@@ -2461,7 +2465,7 @@ takeUntilDestroyed	15
 target group	2
 technical debt|Technical debt	16
 tempdb	26
-temperature	79
+temperature	80
 temporal table	13
 tenant|Tenant	218
 terminationGracePeriodSeconds	20
@@ -2482,7 +2486,7 @@ time intelligence|Time intelligence	15
 time to live|Time to live	84
 time travel	26
 timedelta	15
-timeout	312
+timeout	313
 tmpfs	7
 toObservable	5
 toSignal	14
@@ -2506,6 +2510,7 @@ transient service|Transient service	2
 tree shaking	6
 trigger	250
 trust policy	6
+tumbling window|Tumbling window|tumbling windows	13
 turnaround|Turnaround	3
 tvara-gw	4
 tvara-match	5
@@ -2571,10 +2576,11 @@ web-queue-worker|Web-queue-worker	7
 webhook-dispatcher	5
 wellbore	4
 wellhead	2
-what-if	163
+what-if	164
 win theme|Win theme|win themes	1
 window frame	1
-window function	14
+window function	15
+window|Window|windows	427
 workload identity	114
 workload identity federation|federated credential|federated identity credential	97
 workload profile|Workload profile	28
@@ -2591,4 +2597,4 @@ zone redundancy|Zone redundancy	56
 zone-redundant|Zone-redundant	72
 zoneless|Zoneless	21
 
-abandoned ability able abort about above abs absolute abuse accept acceptable acceptance accepted accepting accepts access accessibility accident according account accounting accounts accuracy accurate across act acted acting action actions activity actor acts actual actually ad adapters adaptive add added addhttpclient adding address addresses adds addsingleton adjust adjusted admin administration administrator admins admission ado adopt adoption adrs advance advanced advice advise advises advisory afd affect affected affects affinity afford after afternoon afterwards ag again against age agency agentic agents aggregates aggregation ago agree agreed agreement agrees aha ahead ai aic aim air airline airport aks al alarm alarms alert alerting alerts alex algorithm algorithms alike alive all allocate allocated allow allowance allowed allowing allows almost alone along aloud already also alt alter alternative although always am amazon amit among amount amounts an analogy analysis analyst analysts analytics analyze anatomy and android angry angular anita anjali announce announced announcement announces announcing annoying anonymous another answer answered answering answers anti any anybody anyone anything anyway anywhere apache apart api apim apis apiversion app appear appeared appears appi application applications applied applies apply applying approach approval approvals approve approved approver approves approving approximate apps appsettings april arch architect architected architects architectural architecture archive archived are area areas aren args argue argues argument arguments arithmetic arjun around array arrays arrival arrive arrived arrives arriving arrow arrows article articles arxiv as asc ashok asia aside ask asked asking asks asleep asp aspnet aspnetcore assembly assert assessment asset assets assign assigned assignee assignment assignments assistant assistants assume assumed assumes assumptions async asynchronous asynchronously at atomic attach attached attack attacked attacker attackers attacks attempt attempts attention attributes audiences audit audited auditor auditors audits august auth authenticate author authorise authorised authority authors authz auto automate automated automatic automatically automation autonumber autoscaler availability available average averages avoid avoided avoids await awake aware away aws axis axisformat az azs azure azurecr back backed backend backends background backoff backups backwards bad badge badly bag bags balance balanced balancer balancers balances balancing ban band bandwidth bank banking banks banned banner bar base baseaddress based baseline bash basic basics basis basket baskets batched batches batching battery be bearer beat beats beautiful became because become becomes becoming bed been before began beginning begins behalf behave behaves behaviour behind being believe believed believes bell belong belongs below belt benchmark benefit benefits beside best beta better beyond bi big bigger biggest bigint bill billed billing billion bills bin binary bind bindings bit bits black blame blameless blames blast bleeding blind blob blobs block blocked blocker blocking blocks blog blue blueprint board boards bodies body book booked booking bookings bookmark books bool boolean bootstrap border borders boring borrow borrowed boss bot bots bottleneck bottom bought bound boundaries boundary bounded box boxes br brain branch branches brand breach bread break breaker breakers breaking breaks brief briefly bring brings broad broke broken brokers brought browser browsers browsing bucket buckets budget budgets buffer buffers bug bugs build builder building builds built bulk bulkheads bundle bundles burn burst bursts bus busiest business busy but button buttons buy buyer buyers buying buys by bypass byte bytes ca cabinet cable cached caches cake calculated calculates calculation calculations calculator calendar call callback callbacks called caller callers calling calls calm came camera campaign can canaries cancel cancellation cancelled cancelling cancels candidate candidates cannot capabilities capability capacity capital capped caps captured captures car cardholder cards care careful carefully careless cares carried carrier carries carry carrying cars cart carts case cases cash cast cat catalog catalogue catch catches catching categories category caught cause caused causes causing caution cc cd cdns ceiling celebrity cell cells cent center central centre centres cents ceo certain certainly certificate certificates ch chain chains chair challenge challenges chance change changed changes changing channel channels chaos chapter chapters character characters charge charged charges charging chart charts chat chatbot chats cheap cheaper cheapest cheaply cheat cheatsheet checked checker checking checklist checklists checkout checkouts checkpoints checks chef chief child children choice choices choose chooser chooses choosing chose chosen chronicles chunks circle circuit citation citations cities city ck cl claim clash clashes class classes classic classification classifier classify clause clean cleaned cleaner cleaning cleanly cleans cleanup clear cleared clearer clearing clearly clears clerk clever click clicked clicks client clientid clients cliffhanger climb climbs clinic clock clocks close closed closely closer closes closest closing cloud clouds clue clustered clustering clusters cmd co coat code codebase codes coding coffee col cold colleague colleagues collect collected collecting collection collections collects colour colours column columns com combination combinations combine combined combines combining come comes comfortable coming command commander commands comment comments commerce commercial commitment commits committed committee common communication community compact compaction companies company compare compared compares comparing comparison comparisons compatibility compatible compete competes competing compile compiled compiler compiles complain complained complains complaint complaints complete completed completely completes completion completions complex complexity compliance compliant component components composite compress compressed compression compute computer computers computing concept concepts concern concurrent condition conditional conditions confidence confident confidential config configuration configurations configure configured confirm confirmation confirmed confirming confirms conflict conflicts confuse confused confusing confusion conn connect connected connecting connection connections connectivity connector connectors connects cons consent consequences consider consistency consistent console const constant constraints constructor consumers consumption contact contacts contain contained containerapp containers contains content contents contexts continue continues continuous contract contractor contracts control controlled controller controllers controls conventions conversation conversations conversion convert converted converting converts cook cookie cookies cooking cooks cool coordination cope copied copies copilot copy copying core cores corner correct corrected correction corrections correctly correctness corrects correlation corridor corruption cosmos cost costly costs could couldn council countdown counted counter counters counting countries country counts couple courier course court cover coverage covered covering covers crash crashed crashes create createbuilder created createdat creates creating creation creator creators credential credit credits cricket crisis criteria criterion critical cron cross crossed crosses crossing crowd crypto cs csharp css csv ct ctx culture cup cupboard curl currency current cursor custom customer customerid customers cut cuts cutting cycle daily damage damaged danger dangerous dark dashboards data database databases databricks dataset datasets date dated dateformat dates datetime datetimeoffset david day days db dbo dd de dead deadline deadlines deadlocks deal deals debit debt debug debugging dec december decide decided decides deciding decision decisions declare declared declares declined decode dedicated deep deeper def default defaults defence defend defender deferred define defined defines definition definitions degraded del delay delayed delays delegated delegation deleted deletes deleting deletion deliberately deliver delivered deliveries delivers delivery delta demand demo denied deny department departments depend depended dependencies depending depends deploy deployed deploying deployment deployments deploys depot deprecated depth derived describe described describes description descriptions design designed designer designing designs desk desks desktop destination destroy destroyed destroys detail detailed details detect detected detection detector detects deterministic dev devblogs develop developer developers development device devices devsecops di diagnose diagnosis diagnostic diagnostics diagram diagrams diary dict dictionary did didn die died dies diff differ difference differences different differently differs difficult digit digital digits dimensions dinner direct direction directions directly director directory dirty disable disabled disabling disagree disappear disappeared disappears disaster disconnect discount discounts discovery discuss discussion dish dishes disk disks dispatch display displayname dispute disputes disruption distance distributed distribution distro div dive divided divides divya diwali dl dlq dm do doc docs doctor doctors document documentation documented documents does doesn doing dollars domain domains don done door doors dot dotnet double doubled doubles doubling doubt down download downloaded downloading downloads dozen dozens dp draft drafts drain drains draw drawer drawing drawn draws drew drill drills drive driven driver drivers drives driving dropped dropping drops dry dss due duel dump dumps duplicate duplicates durability durable duration during duties duty dynamic each earlier earliest early earn earned earns easier easiest easily east easy eat echo economics edge edges edit edited editing edition editor edits effective effects efficiency efficient effort egress eh eight eighteen either elapsed elastic election electricity element elements eleven eligible else elsewhere email emails embed embedded embedding emergency emit employee emptied empties empty en enable enabled encode encoding encrypt encrypted encrypts end ended ending endless endpoint endpoints ends energy enforce enforced enforcement enforces eng engine engineer engineering engineers engines english enough enter entered enterprise enters entities entra entrance entries entry enum env envelope environment environments epoch eq equal equally equals equipment equivalent erasure erdiagram err error errors escalate escalation escape especially essential estate estimate estimated estimates et eu eur europa europe european ev eval evals evaluate evaluating evaluations even evening evenings evenly events eventual eventually ever every everybody everyday everyone everything everywhere evidence evt ex exact exactly exam example examples exceeded excellent exception exceptions exchange exchanges exclude exclusive exec execute executeasync execution executive exercise exhaustion exist existed existing exit exits expand expected expects expensive experience experienced experiment experiments expert experts expire expired expires expiry explained explaining explains explanation explicit explicitly explorer exponential export exported exporter exports expose exposed exposes exposure express expression expressions extend extended extends extension extensions external extra extract extraction extras eyes fabric face faces facing fact factor factors factory facts fail failed failing fails failure failures fair fairly fairness fake fall fallback fallbacks falling falls false families family famous fan fans faq far fast faster fastest fault faults favourite fd fear feature features february fed federated fee feedback feeds feel feeling feels fees fell felt fence festival fetch fetched fetches fetching few fewer fewest fi field fields fifteen fifth fifty fig fight figure figures file files filing fill filled filling fills film filtered filtering filters fin final finally finance financial find finding findings finds fine finger fingerprint fingerprints finish finished finishes finishing fire fired fires firewall firm firms first fit fits five fixed fixes fixing flag flagged flags flash flat fleet flex flexibility flexible flight flip float flood floods floor floors flow flowchart flows flush fn focused folder folders follow followed follower followers following follows food for forbid forbidden force forced forces forcing forecast foreign forensics forever forget forgets forgetting forgot forgotten form formal formats formatting formed formerly forms formula formulas forth forty forum forward forwarded forwarding forwards found foundation foundations founder foundry four fourteen fourth fowler fraction fragment frame frames framework frameworks fraud free freed freedom freely frees freeze freezes frequency frequent fresh freshness friday fridge friend friendly friends from frommilliseconds fromminutes fromseconds front frontdoor frontend frontends frozen fuel fulfilment full fully func function functional functions fund fundamentals furniture further future gain gains game gantt gap gaps garbage garden gas gate gated gates gateways gave gb geeta gen general generally generate generated generation generative generator generic geo get gets getting getvalueordefault giant gib gift gigabytes github give given gives giving glance glass glasses global globally go goal goals goes going golden gone good goods google got gov govern governance government grace graceful grade grafana grant granted grants graph graphs great green grep grew grey grid ground grounding group grouped groups growing grown grows growth guarantee guaranteed guarantees guard guardrail guards guess guessed guesses guessing guest guests guidance guide guides gw habit habits hacked had half halfway hall halves hand handed handle handleasync handled handler handlers handles handling handover hands handshake hang hangs happen happened happening happens happy hard harder hardest hardly hardware harm harmful harmless has hashed hashes hashing hasn have haven he head header headers heading headings headless headroom heads health healthy healthz hear heard hears heart heartbeat heartbeats heavy height held help helped helper helpers helpful helping helps her here herring herself hh hi hid hidden hide hides hiding hierarchical high higher highest highly him himself hint hints hire hired hiring his histogram history hit hits hitting hold holder holding holds hole holes holiday holidays home homes honest honestly hood hook hop hope hops horizon horizontal hospital host hosted hosting hostname hosts hotel hotfix hour hourly hours house how however hr href html http httpcontext https hub hubs huge human humans hundred hundreds hurry hurt hurting hurts hybrid hygiene id idea ideally ideas identical identifier identifiers identify identities idle ids idx ietf if ignore ignored ignores ignoring ii illustration illustrative ilogger image images imagine img immediate immediately impact implement implementation implicit importance important imported imports impossible improve improved improvement improves improving inbound inbox inc incidents included includes including income incoming incomplete increase increases increment incremental independent independently index indexed indexer indexes india indian indirect industry inference infinite influence info information infrastructure ingest ingestion ingredients init initial injected injection inline inner input inputs ins inserted inserts inside insights insists inspect inspection inspector install installed installs instance instances instant instantly instead instruction instructions instrument insurance insurer int intake integer integrated integration integrations integrity intelligence intended intensive intent interaction interactive interest interesting interface interfaces intermediate internal internals internet interop interval intervals interview interviewer interviewers interviews into introduction inv invalid invalidoperationexception invent invented inventory investigate investigation investment invisible invoice invoices involved io ip ips iq ireadonlylist is isn iso isolate isolated isolation issue issued issuer issues ist it item items its itself jaipur january jar java job jobs john joined joining joins journal journey journeys js jsonserializer judge judged judgement judges judging july jump jumped jumps june junior just justify karan kavita kavya kb keep keeping keeps kept kernel keyboard keyed keys keyvault keyword kill killed kills kind kindly kinds kiran kit kitchen kleppmann knew know knowing knowledge known knows kusto kv la lab label labelled labels labs lack lacks ladder lake lambda land landing lands lane lanes language languages laptop laptops large larger largest last lasting lasts late later latest laughs launch launches law laws lawyer lawyers layer layers layout lazy lb leader leaders leadership leading leads leak leaked leaking leaks learn learned learning learns leases least leave leaves leaving led left legacy legal len length lengths lens less lesson lessons let lets letter lettered lettering letters letting level levels lever librarian libraries library licence licences lie lies life lifecycle lifetime lifetimes lift lifts light lighter lights liked likely likes limitations limited limiter limiting limits line lines link linked linking links lint linux list listed listen listener listeners listening listens listing lists little live lived liveness lives living ll llms load loaded loader loading loads loan local locally location locations lock locked locking locks logged logger logic logical login loginformation logins logs logwarning london long longer longest look looked looking looks lookup lookups loop loops loose lose loses losing loss losses lost lot lots loud loudly love low lower lowering lowers lowest loyalty lr luck lucky lunch lunchtime machine machines made mail mailbox main mainly maintain maintenance major majority make maker makes making man manage managed management manager managers manages managing manifests manoj manual many map mapget mapped mapping mappost maps march mark markdown marked marker markers market marketing marketplace markets marking marks martin martinfowler mary master match matched matches matching material math maths matter mattered matters mature max maximum may maybe mb md mdn me meal mean meaning meanings means meant meanwhile measured measurement measurements measures measuring mechanics mechanism media medical medicine medium meera meet meeting meetings meets megabytes member members membership memory mention mentions menu menus merchant merchantid merchants merged merges merging mesh mess message messages messaging messy met meta metadata meter meters method methods metric metrics mi michael micro microseconds microsoft mid middle midnight might migrate migrating migration migrations milestone milk million millions millisecond milliseconds min mind mindmap mine mini minimal minimum minor minus minute minutes mirror mirroring mislead mismatch miss missed misses missing mistake mistakes misuse mitigation mix mixed mixes mixing ml mm mobile mode model modeling modelling models modern modes modified modify modular module modules mohan moment moments mon monday money monitor month monthly months more morning mortem most mostly mother mount mounted move moved movement moves moving mozilla ms msg much multi multiple multiplication multiplied multiplies multiply music must mutual my myself mystery name named nameof names namespaces naming narrow national native natural naturally navigation near nearby nearest nearly need needed needing needs neemtree negative neha neighbour neighbours neither nested net network networking networks never new newer newest news newspaper next ng nice night nightly nights nikhil nine ninety nisha no nobody node nodes nods noise noisy non none noon nor normal normalised normally north not note notebook notes notfound nothing notice noticed notices noticing notification notifications notify november now nowhere ns number numbered numbers nurse obey obeys object objective objectives objects obvious october odd of off offer offered offers office officer offices official offline offs offsets often oh oil ok old older oldest on onboarding once one ones only ons onto onwards op open openai opened openid opening openly opens operate operating operation operational operations operators opinion opinions opposite ops opt optimisation optimistic optimization optimized option optional options or ord order ordered orderid orders ordinary org organisation organisations organised origin original origins os otel other others otherwise our ours ourselves out outage outages outbound outbox outcome outcomes outer outgoing outline output outputs outside oven overall overflow overhead overlap overlapping overlay overload overloaded overloads overnight override overrides overview overwrite overwrites overwritten own owned owner owners ownership owning owns pack package packages packed packet packets packing packs page paged pages paging paid pain painful paint pair paired pairs panel pankaj paper papers paragraph parallel param parameter parameters params parcel parcels parent parents park parse parsed parser parsing part partial participant particular parties partitioned partitionkey partitions partly partner partners parts party pass passed passenger passengers passes passing passive passport password passwords past paste pasted patch patched patches patching path paths patient patients pattern patterns pause paused pauses pay paying payload payloads payment payments payout payouts payroll pays pct pdf pdfs pe peak peaks peer pen pencil people per percent percentage percentages percentile percentiles perf perfect perfectly performance perhaps period periods permanent permanently permission permissions persistence person personal pg pharmacy phase phases phone phones photo photos phrase physical pick picked picking picks picture pictures pid pie piece pieces pile pillars pin ping pinned pinning pins pip pipe pipeline pipelines pipes pk pl place placed placeholder placement places placing plain plaintext plan plane planned planner planning plans plant plate plates platform platforms play playbook player players plays please plenty plug plugin plugins plus png pocket pods point pointed pointer pointing points poison policies policy polite politely poll pooja pool pooled pooling pools poor popular port portal portfolio ports position positions positive possible possibly post posted postgres posting postmortems posts pounds power powerful pr practical practice practices practise practised prakash pre predicate predict predictable prefer preference preferred prefers prefix prefixes premises premium prepare prepared prepares preparing presence present press pressed presses pressure pretend prevent prevention prevents preview previews previous previously price priced prices pricing primary principal principalid principle principles print printed printer printing prints priorities priority privacy private privately privilege privileged priya pro probably probes problem problems procedure procedures process processed processes processing processors prod produce produced producers produces product production products profile profiles profiling profit program programme programming programs progress project projections projects promise promised promises promote promotion prompt prompts proof propagation proper properly properties property propose proposed proposes props pros protect protected protecting protection protections protects protocol protocols prototype proud prove proved proven proves provide provided provider providers provides proving provisioning proxies proxy prs ps pub public publications publicnetworkaccess published publisher publishes publishing pull pulled pulls pulse pune purchase purchases pure purge purpose purview push pushed pushes pushing put puts putting px py python qc qty quadrant quadrantchart quality quantity quarter quarterly quarters queries query question questions queued queueing queues quick quicker quickly quiet quietly quite quota quotas quote quoted quotes race radio radius rahul rail railway rain raise raised raiser raises raising rajesh raju ran random randomness range ranges ranked ranker ranking ranks rare rarely rate rates rather rating ratio ratios raw re reach reachable reached reaches reaching react reaction reacts read readable reader readers readiness reading readings readme reads ready real realistic reality really reason reasonable reasoning reasons rebuild rebuilding rebuilds rebuilt receipt receipts receive received receiver receivers receives receiving recent recently reception recipe recipes recognise recommend recommendation recommendations recommended recommends reconcile reconnect reconnects record recorded recording records recover recovered recovers recovery redeploy redesign redirect redirects redis reduce reduced reduces reducing reduction redundant ref reference refreshed refreshes refreshing refs refund refunded refunds refusal refusals refuse refused refuses refusing reg regex region regional regions register registered registers registration registry regression regular regularly regulated regulation regulator regulators regulatory rehearsal reilly reject rejected rejection rejects rekha relational relationships relative relay release released releases releasing relevance relevant reliability reliable reliably relies reload reloads rely remain remaining remains remember remembered remembers reminder remote removal remove removed removes removing rename renamed renames renaming render rendered rendering renders renew renewal renewed renews rent rented repair repaired repairs repeat repeatable repeated repeating repeats replace replaced replacement replaces replacing replayed replaying replays replicas replicate replicated replies reply repo report reported reporting reports repos repositories req request requested requests require required requirement requirements requires rerank reranking res research reservations reserved reserves reset resets residency resilience resilient resize resolution resolve resolved resolver resolves resource resourcegroup resources resp respect respects respond response responses responsibility responsible restart restarted restarting restarts restaurant restored restores restricted restrictions result results resume retail retailer retire retired retirement retires retiring retried retries retrieval retrieved retrying return returned returns reusable reuse reused reuses reusing rev revenue reverse reversed review reviewed reviewer reviewers reviewing reviews revisions reward rewards rewrite rewrites rewriting rewritten rg rich rider right rights ring rings rise rises rising risk risks risky ritu rm road roads robert rohan roles roll rolled rolling rollout rollouts rolls room rooms rose rota rotate rotation rough roughly round rounded rounding rounds route routed router routes routine routing row rows rs rt ru rule ruled rules run runbooks runner running runs runtime runtimes rupees rush sa safe safely safer safest safety sagas said salary sale sales salt same sample sampled samples sandeep sanjay sarah sat saturday save savechangesasync saved saves saving savings saw say saying says sb sc scale scaled scales scaling scan scanned scanner scanners scanning scans scenario scenarios scene schedule scheduled schedules scheduling schema schemas scheme school science scope scoped scopes score scorecard scored scores scoring screen screens screenshot screenshots script scripts scroll scrolling scrolls sd sdks sealed search searchable searched searches searching season seat seats second secondary seconds secret secrets section sections secure security see seeing seem seema seems seen sees segment segments select selected selection selector self sell seller sellers selling sells semantic send sender senders sending sends senior sense sensible sensitive sensitivity sensor sent sentence sentences sentinel separate separated separately separates separating separation september seq sequence sequencediagram sequential serial series serious serve served server servers serves service servicebus serviceprincipal services serving session sessions set sets setting settings settle settled settles setup setups seven several severity sh shadow shall shape shaped shapes shard sharded shards share shared shares sharing sharp sharply she shedding sheet sheets shelf shell shelves shields shift ship shipment shipments shipped shipping ships shoes shop shopper shoppers shopping shops short shortcut shortcuts shorten shortened shorter shortest shot should shouldn show showed showing shown shows shrink shrinks shut shutdown shweta sick side sidecars sides sign signals signature signatures signed signing signs silence silent silently similar similarity simple simpler simplest simply since sink sit site sites sits situation situations six sixteen sixth sixty size sized sizes sizing sketch skill skills skip skipped skipping skips skus slas sleep sleeps slice slices slide slides sliding slightly slip slips slos slot slots slow slowdown slowed slower slowest slowing slowly slowness slows small smaller smallest smart smarter smiles smoke smooth sms snapshot snapshots so soc social socket sockets soft software sold solution solutions solve solved solves some somebody someone something sometimes somewhere soon sooner sorry sort sorted sorting sorts sound sounds source sources sourcing south sp spaces spans spare spark speak speaking speaks spec special specialist specific specification specs speech speed speeds spelling spend spending spends spent spike spikes spinner split splits splitting spoke spoken spot spots spread spreading spreads spreadsheet spring square src srch st stability stable stack stacks staff stage stages staging stairs stale staleness stall stalls stampede stamps stand standard standards standby standing stands start started starting starts startswith startup stat stated statediagram stateful statement statements states static station stats status statuscode stay stayed staying stays steady steal steel step steps sticky still stock stolen stood stop stopped stopping stops storage store stored storefront stores stories storing storm storms story str straight strange stranger strangers strangler strategies strategy streamed streams street strength strengths strict stricter strictly string strings strip strong stronger strongest strongly structure structured stuck student students studies studio study style styles subgraph subject submit subnets subscribe subscriber subscribers subscribes subscriptions subtract succeed succeeded succeeds success successful such sudden suddenly suggest suggested suggestion suggestions suggests suit suite suits summaries summarise summary summer sums sunday sunita supermarket supplier suppliers supply support supported supports suppose sure surely suresh surface surge surprise surprised surprises survive survives suspect suspicious svc swap swapped swaps swati sweet switched switches switching symptom sync synchronous syntax synthetic sys system systems sysutcdatetime tab table tables tablet tabs tag tagged tagging tags tail tailor take takeaways taken takes taking talk talked talking talks tap taps target targets task tasks taste taught tax taxi tb td tea teach teacher teaches teaching team teammate teams tech techcommunity technical technique technology telemetry tell telling tells temp template templates temporary tempting ten tenantid tenants tens tenth term terminal termination terms test tested tester testing tests text texts than thank that the theatre their theirs them theme themselves then theory there these they thin thing things think thinking thinks third thirteen thirty this those though thought thousand thousands thread threads threat threats three threshold thresholds threw throttle throttled throttles through throw thrown throws thumb thursday tick ticket tickets ticks tidy tie tied tier tiered tiers ties tight tile till time timed timeline timeouts timer timers times timespan timestamp timestamps timetable timing timings tiny tip tired title titles to today together tokens told tolerance tolist tomorrow tone tonight too took tool tooling toolkit tools top topics topology tostring total totals touch touched touches touching tour towards town tr trace traced traceparent traces track tracked tracking tracks trade trades trading traffic trail train trained training trains transact transactional transactions transfer transfers transform transformation transient transit transition translate translates translation transport trap traps travel travels tray treat treated treating treatment treats tree trees trend trends triage trial trick tricks tried tries triggered triggers trimming trip triples trips trouble troubleshoot true truly trust trusted trusting trusts truth try trygetvalue trying ts tsv ttls tuesday tune tuned tuning tuple turned turning turns tutorial tv twelve twenty twice twin two tx txt type typed typeof types typical typing ubuntu uk uks uksouth unavailable unbounded unchanged unclear undefined under underneath understand understanding understands understood undo undoes undone uneven unexpected unfair unfinished unhealthy union unit units university unknown unless unlike unlimited unplanned unread unrelated unsafe unsupported unsure until untrusted unused unusual up updated updates updating upgrade upgraded upgrades upgrading upload uploaded uploads upper ups uptime urgent uri url urls us usable usage usd used useful useless user userid username users uses using usual usually uuid valid validate validated validation valuable value van varchar variable variables variant varies vars vary vault vaults vcpu ve vector vectors vendor vendors venue verdict verification verified verify version versioned versions versus vertical very via video videos viewers views vikram village virtual visibility visible visit visitor visitors visits visual vivek vm vms vnets voice void volatile volumes vote vp vs vue wait waited waiter waiting waits wake wakes walk walked walking walks wall walls want wanted wants war ward warehouse warehouses warm warn warning warnings warns was wasn waste wasted wastes watch watched watches watching water wave waves way ways we weak weaken weaker weakest weakness web webapplication webhooks webp website websites websocket wedding wednesday week weekend weekly weeks weight weighted weights welcome well went were weren west what whatever when whenever wherever whether which whichever while white whiteboard who whoever whole whom whose why wi wide widely wider widget width wiki wildcard will win window windows winner winning wins winter wire wiring wish wishes with within without won word wording words work workbook worked worker workers workflow workflows working workload workloads works workspaces world worldwide worried worries worry worse worst worth would wouldn wrap wrapped wrapper wrapping wraps write writer writers writes writing written wrong wrongly wrote www xml year yearly years yellow yes yesterday yet yml you young your yours yourself yyyy zero zip zone zones
+abandoned ability able abort about above abs absolute abuse accept acceptable acceptance accepted accepting accepts access accessibility accident according account accounting accounts accuracy accurate across act acted acting action actions activity actor acts actual actually ad adapters adaptive add added addhttpclient adding address addresses adds addsingleton adjust adjusted admin administration administrator admins admission ado adopt adoption adrs advance advanced advice advise advises advisory afd affect affected affects affinity afford after afternoon afterwards ag again against age agency agentic agents aggregates aggregation ago agree agreed agreement agrees aha ahead ai aic aim air airline airport aks al alarm alarms alert alerting alerts alex algorithm algorithms alike alive all allocate allocated allow allowance allowed allowing allows almost alone along aloud already also alt alter alternative although always am amazon amit among amount amounts an analogy analysis analyst analysts analytics analyze anatomy and android angry angular anita anjali announce announced announcement announces announcing annoying anonymous another answer answered answering answers anti any anybody anyone anything anyway anywhere apache apart api apim apis apiversion app appear appeared appears appi application applications applied applies apply applying approach approval approvals approve approved approver approves approving approximate apps appsettings april arch architect architected architects architectural architecture archive archived are area areas aren args argue argues argument arguments arithmetic arjun around array arrays arrival arrive arrived arrives arriving arrow arrows article articles arxiv as asc ashok asia aside ask asked asking asks asleep asp aspnet aspnetcore assembly assert assessment asset assets assign assigned assignee assignment assignments assistant assistants assume assumed assumes assumptions async asynchronous asynchronously at atomic attach attached attack attacked attacker attackers attacks attempt attempts attention attributes audiences audit audited auditor auditors audits august auth authenticate author authorise authorised authority authors authz auto automate automated automatic automatically automation autonumber autoscaler availability available average averages avoid avoided avoids await awake aware away aws axis axisformat az azs azure azurecr back backed backend backends background backoff backups backwards bad badge badly bag bags balance balanced balancer balancers balances balancing ban band bandwidth bank banking banks banned banner bar base baseaddress based baseline bash basic basics basis basket baskets batched batches batching battery be bearer beat beats beautiful became because become becomes becoming bed been before began beginning begins behalf behave behaves behaviour behind being believe believed believes bell belong belongs below belt benchmark benefit benefits beside best beta better beyond bi big bigger biggest bigint bill billed billing billion bills bin binary bind bindings bit bits black blame blameless blames blast bleeding blind blob blobs block blocked blocker blocking blocks blog blue blueprint board boards bodies body book booked booking bookings bookmark books bool boolean bootstrap border borders boring borrow borrowed boss bot bots bottleneck bottom bought bound boundaries boundary bounded box boxes br brain branch branches brand breach bread break breaker breakers breaking breaks brief briefly bring brings broad broke broken brokers brought browser browsers browsing bucket buckets budget budgets buffer buffers bug bugs build builder building builds built bulk bulkheads bundle bundles burn burst bursts bus busiest business busy but button buttons buy buyer buyers buying buys by bypass byte bytes ca cabinet cable cached caches cake calculated calculates calculation calculations calculator calendar call callback callbacks called caller callers calling calls calm came camera campaign can canaries cancel cancellation cancelled cancelling cancels candidate candidates cannot capabilities capability capacity capital capped caps captured captures car cardholder cards care careful carefully careless cares carried carrier carries carry carrying cars cart carts case cases cash cast cat catalog catalogue catch catches catching categories category caught cause caused causes causing caution cc cd cdns ceiling celebrity cell cells cent center central centre centres cents ceo certain certainly certificate certificates ch chain chains chair challenge challenges chance change changed changes changing channel channels chaos chapter chapters character characters charge charged charges charging chart charts chat chatbot chats cheap cheaper cheapest cheaply cheat cheatsheet checked checker checking checklist checklists checkout checkouts checkpoints checks chef chief child children choice choices choose chooser chooses choosing chose chosen chronicles chunks circle circuit citation citations cities city ck cl claim clash clashes class classes classic classification classifier classify clause clean cleaned cleaner cleaning cleanly cleans cleanup clear cleared clearer clearing clearly clears clerk clever click clicked clicks client clientid clients cliffhanger climb climbs clinic clock clocks close closed closely closer closes closest closing cloud clouds clue clustered clustering clusters cmd co coat code codebase codes coding coffee col cold colleague colleagues collect collected collecting collection collections collects colour colours column columns com combination combinations combine combined combines combining come comes comfortable coming command commander commands comment comments commerce commercial commitment commits committed committee common communication community compact compaction companies company compare compared compares comparing comparison comparisons compatibility compatible compete competes competing compile compiled compiler compiles complain complained complains complaint complaints complete completed completely completes completion completions complex complexity compliance compliant component components composite compress compressed compression compute computer computers computing concept concepts concern concurrent condition conditional conditions confidence confident confidential config configuration configurations configure configured confirm confirmation confirmed confirming confirms conflict conflicts confuse confused confusing confusion conn connect connected connecting connection connections connectivity connector connectors connects cons consent consequences consider consistency consistent console const constant constraints constructor consumers consumption contact contacts contain contained containerapp containers contains content contents contexts continue continues continuous contract contractor contracts control controlled controller controllers controls conventions conversation conversations conversion convert converted converting converts cook cookie cookies cooking cooks cool coordination cope copied copies copilot copy copying core cores corner correct corrected correction corrections correctly correctness corrects correlation corridor corruption cosmos cost costly costs could couldn council countdown counted counter counters counting countries country counts couple courier course court cover coverage covered covering covers crash crashed crashes create createbuilder created createdat creates creating creation creator creators credential credit credits cricket crisis criteria criterion critical cron cross crossed crosses crossing crowd crypto cs csharp css csv ct ctx culture cup cupboard curl currency current cursor custom customer customerid customers cut cuts cutting cycle daily damage damaged danger dangerous dark dashboards data database databases databricks dataset datasets date dated dateformat dates datetime datetimeoffset david day days db dbo dd de dead deadline deadlines deadlocks deal deals debit debt debug debugging dec december decide decided decides deciding decision decisions declare declared declares declined decode dedicated deep deeper def default defaults defence defend defender deferred define defined defines definition definitions degraded del delay delayed delays delegated delegation deleted deletes deleting deletion deliberately deliver delivered deliveries delivers delivery delta demand demo denied deny department departments depend depended dependencies depending depends deploy deployed deploying deployment deployments deploys depot deprecated depth derived describe described describes description descriptions design designed designer designing designs desk desks desktop destination destroy destroyed destroys detail detailed details detect detected detection detector detects deterministic dev devblogs develop developer developers development device devices devsecops di diagnose diagnosis diagnostic diagnostics diagram diagrams diary dict dictionary did didn die died dies diff differ difference differences different differently differs difficult digit digital digits dimensions dinner direct direction directions directly director directory dirty disable disabled disabling disagree disappear disappeared disappears disaster disconnect discount discounts discovery discuss discussion dish dishes disk disks dispatch display displayname dispute disputes disruption distance distributed distribution distro div dive divided divides divya diwali dl dlq dm do doc docs doctor doctors document documentation documented documents does doesn doing dollars domain domains don done door doors dot dotnet double doubled doubles doubling doubt down download downloaded downloading downloads dozen dozens dp draft drafts drain drains draw drawer drawing drawn draws drew drill drills drive driven driver drivers drives driving dropped dropping drops dry dss due duel dump dumps duplicate duplicates durability durable duration during duties duty dynamic each earlier earliest early earn earned earns easier easiest easily east easy eat echo economics edge edges edit edited editing edition editor edits effective effects efficiency efficient effort egress eh eight eighteen either elapsed elastic election electricity element elements eleven eligible else elsewhere email emails embed embedded embedding emergency emit employee emptied empties empty en enable enabled encode encoding encrypt encrypted encrypts end ended ending endless endpoint endpoints ends energy enforce enforced enforcement enforces eng engine engineer engineering engineers engines english enough enter entered enterprise enters entities entra entrance entries entry enum env envelope environment environments epoch eq equal equally equals equipment equivalent erasure erdiagram err error errors escalate escalation escape especially essential estate estimate estimated estimates et eu eur europa europe european ev eval evals evaluate evaluating evaluations even evening evenings evenly events eventual eventually ever every everybody everyday everyone everything everywhere evidence evt ex exact exactly exam example examples exceeded excellent exception exceptions exchange exchanges exclude exclusive exec execute executeasync execution executive exercise exhaustion exist existed existing exit exits expand expected expects expensive experience experienced experiment experiments expert experts expire expired expires expiry explained explaining explains explanation explicit explicitly explorer exponential export exported exporter exports expose exposed exposes exposure express expression expressions extend extended extends extension extensions external extra extract extraction extras eyes fabric face faces facing fact factor factors factory facts fail failed failing fails failure failures fair fairly fairness fake fall fallback fallbacks falling falls false families family famous fan fans faq far fast faster fastest fault faults favourite fd fear feature features february fed federated fee feedback feeds feel feeling feels fees fell felt fence festival fetch fetched fetches fetching few fewer fewest fi field fields fifteen fifth fifty fig fight figure figures file files filing fill filled filling fills film filtered filtering filters fin final finally finance financial find finding findings finds fine finger fingerprint fingerprints finish finished finishes finishing fire fired fires firewall firm firms first fit fits five fixed fixes fixing flag flagged flags flash flat fleet flex flexibility flexible flight flip float flood floods floor floors flow flowchart flows flush fn focused folder folders follow followed follower followers following follows food for forbid forbidden force forced forces forcing forecast foreign forensics forever forget forgets forgetting forgot forgotten form formal formats formatting formed formerly forms formula formulas forth forty forum forward forwarded forwarding forwards found foundation foundations founder foundry four fourteen fourth fowler fraction fragment frame frames framework frameworks fraud free freed freedom freely frees freeze freezes frequency frequent fresh freshness friday fridge friend friendly friends from frommilliseconds fromminutes fromseconds front frontdoor frontend frontends frozen fuel fulfilment full fully func function functional functions fund fundamentals furniture further future gain gains game gantt gaps garbage garden gas gate gated gates gateways gave gb geeta gen general generally generate generated generation generative generator generic geo get gets getting getvalueordefault giant gib gift gigabytes github give given gives giving glance glass glasses global globally go goal goals goes going golden gone good goods google got gov govern governance government grace graceful grade grafana grant granted grants graph graphs great green grep grew grey grid ground grounding group grouped groups growing grown grows growth guarantee guaranteed guarantees guard guardrail guards guess guessed guesses guessing guest guests guidance guide guides gw habit habits hacked had half halfway hall halves hand handed handle handleasync handled handler handlers handles handling handover hands handshake hang hangs happen happened happening happens happy hard harder hardest hardly hardware harm harmful harmless has hashed hashes hashing hasn have haven he head header headers heading headings headless headroom heads health healthy healthz hear heard hears heart heartbeat heartbeats heavy height held help helped helper helpers helpful helping helps her here herring herself hh hi hid hidden hide hides hiding hierarchical high higher highest highly him himself hint hints hire hired hiring his histogram history hit hits hitting hold holder holding holds hole holes holiday holidays home homes honest honestly hood hook hop hope hops horizon horizontal hospital host hosted hosting hostname hosts hotel hotfix hour hourly hours house how however hr href html http httpcontext https hub hubs huge human humans hundred hundreds hurry hurt hurting hurts hybrid hygiene id idea ideally ideas identical identifier identifiers identify identities idle ids idx ietf if ignore ignored ignores ignoring ii illustration illustrative ilogger image images imagine img immediate immediately impact implement implementation implicit importance important imported imports impossible improve improved improvement improves improving inbound inbox inc incidents included includes including income incoming incomplete increase increases increment incremental independent independently index indexed indexer indexes india indian indirect industry inference infinite influence info information infrastructure ingest ingestion ingredients init initial injected injection inline inner input inputs ins inserted inserts inside insights insists inspect inspection inspector install installed installs instance instances instant instantly instead instruction instructions instrument insurance insurer int intake integer integrated integration integrations integrity intelligence intended intensive intent interaction interactive interest interesting interface interfaces intermediate internal internals internet interop interval intervals interview interviewer interviewers interviews into introduction inv invalid invalidoperationexception invent invented inventory investigate investigation investment invisible invoice invoices involved io ip ips iq ireadonlylist is isn iso isolate isolated isolation issue issued issuer issues ist it item items its itself jaipur january jar java job jobs john joined joining joins journal journey journeys js jsonserializer judge judged judgement judges judging july jump jumped jumps june junior just justify karan kavita kavya kb keep keeping keeps kept kernel keyboard keyed keys keyvault keyword kill killed kills kind kindly kinds kiran kit kitchen kleppmann knew know knowing knowledge known knows kusto kv la lab label labelled labels labs lack lacks ladder lake lambda land landing lands lane lanes language languages laptop laptops large larger largest last lasting lasts late later latest laughs launch launches law laws lawyer lawyers layer layers layout lazy lb leader leaders leadership leading leads leak leaked leaking leaks learn learned learning learns leases least leave leaves leaving led left legacy legal len length lengths lens less lesson lessons let lets letter lettered lettering letters letting level levels lever librarian libraries library licence licences lie lies life lifecycle lifetime lifetimes lift lifts light lighter lights liked likely likes limitations limited limiter limiting limits line lines link linked linking links lint linux list listed listen listener listeners listening listens listing lists little live lived liveness lives living ll llms load loaded loader loading loads loan local locally location locations lock locked locking locks logged logger logic logical login loginformation logins logs logwarning london long longer longest look looked looking looks lookup lookups loop loops loose lose loses losing loss losses lost lot lots loud loudly love low lower lowering lowers lowest loyalty lr luck lucky lunch lunchtime machine machines made mail mailbox main mainly maintain maintenance major majority make maker makes making man manage managed management manager managers manages managing manifests manoj manual many map mapget mapped mapping mappost maps march mark markdown marked marker markers market marketing marketplace markets marking marks martin martinfowler mary master match matched matches matching material math maths matter mattered matters mature max maximum may maybe mb md mdn me meal mean meaning meanings means meant meanwhile measured measurement measurements measures measuring mechanics mechanism media medical medicine medium meera meet meeting meetings meets megabytes member members membership memory mention mentions menu menus merchant merchantid merchants merged merges merging mesh mess message messages messaging messy met meta metadata meter meters method methods metric metrics mi michael micro microseconds microsoft mid middle midnight might migrate migrating migration migrations milestone milk million millions millisecond milliseconds min mind mindmap mine mini minimal minimum minor minus minute minutes mirror mirroring mislead mismatch miss missed misses missing mistake mistakes misuse mitigation mix mixed mixes mixing ml mm mobile mode model modeling modelling models modern modes modified modify modular module modules mohan moment moments mon monday money monitor month monthly months more morning mortem most mostly mother mount mounted move moved movement moves moving mozilla ms msg much multi multiple multiplication multiplied multiplies multiply music must mutual my myself mystery name named nameof names namespaces naming narrow national native natural naturally navigation near nearby nearest nearly need needed needing needs neemtree negative neha neighbour neighbours neither nested net network networking networks never new newer newest news newspaper next ng nice night nightly nights nikhil nine ninety nisha no nobody node nodes nods noise noisy non none noon nor normal normalised normally north not note notebook notes notfound nothing notice noticed notices noticing notification notifications notify november now nowhere ns number numbered numbers nurse obey obeys object objective objectives objects obvious october odd of off offer offered offers office officer offices official offline offs offsets often oh oil ok old older oldest on onboarding once one ones only ons onto onwards op open openai opened openid opening openly opens operate operating operation operational operations operators opinion opinions opposite ops opt optimisation optimistic optimization optimized option optional options or ord order ordered orderid orders ordinary org organisation organisations organised origin original origins os otel other others otherwise our ours ourselves out outage outages outbound outbox outcome outcomes outer outgoing outline output outputs outside oven overall overflow overhead overlap overlapping overlay overload overloaded overloads overnight override overrides overview overwrite overwrites overwritten own owned owner owners ownership owning owns pack package packages packed packet packets packing packs page paged pages paging paid pain painful paint pair paired pairs panel pankaj paper papers paragraph parallel param parameter parameters params parcel parcels parent parents park parse parsed parser parsing part partial participant particular parties partitioned partitionkey partitions partly partner partners parts party pass passed passenger passengers passes passing passive passport password passwords past paste pasted patch patched patches patching path paths patient patients pattern patterns pause paused pauses pay paying payload payloads payment payments payout payouts payroll pays pct pdf pdfs pe peak peaks peer pen pencil people per percent percentage percentages percentile percentiles perf perfect perfectly performance perhaps period periods permanent permanently permission permissions persistence person personal pg pharmacy phase phases phone phones photo photos phrase physical pick picked picking picks picture pictures pid pie piece pieces pile pillars pin ping pinned pinning pins pip pipe pipeline pipelines pipes pk pl place placed placeholder placement places placing plain plaintext plan plane planned planner planning plans plant plate plates platform platforms play playbook player players plays please plenty plug plugin plugins plus png pocket pods point pointed pointer pointing points poison policies policy polite politely poll pooja pool pooled pooling pools poor popular port portal portfolio ports position positions positive possible possibly post posted postgres posting postmortems posts pounds power powerful pr practical practice practices practise practised prakash pre predicate predict predictable prefer preference preferred prefers prefix prefixes premises premium prepare prepared prepares preparing presence present press pressed presses pressure pretend prevent prevention prevents preview previews previous previously price priced prices pricing primary principal principalid principle principles print printed printer printing prints priorities priority privacy private privately privilege privileged priya pro probably probes problem problems procedure procedures process processed processes processing processors prod produce produced producers produces product production products profile profiles profiling profit program programme programming programs progress project projections projects promise promised promises promote promotion prompt prompts proof propagation proper properly properties property propose proposed proposes props pros protect protected protecting protection protections protects protocol protocols prototype proud prove proved proven proves provide provided provider providers provides proving provisioning proxies proxy prs ps pub public publications publicnetworkaccess published publisher publishes publishing pull pulled pulls pulse pune purchase purchases pure purge purpose purview push pushed pushes pushing put puts putting px py python qc qty quadrant quadrantchart quality quantity quarter quarterly quarters queries query question questions queued queueing queues quick quicker quickly quiet quietly quite quota quotas quote quoted quotes race radio radius rahul rail railway rain raise raised raiser raises raising rajesh raju ran random randomness range ranges ranked ranker ranking ranks rare rarely rate rates rather rating ratio ratios raw re reach reachable reached reaches reaching react reaction reacts read readable reader readers readiness reading readings readme reads ready real realistic reality really reason reasonable reasoning reasons rebuild rebuilding rebuilds rebuilt receipt receipts receive received receiver receivers receives receiving recent recently reception recipe recipes recognise recommend recommendation recommendations recommended recommends reconcile reconnect reconnects record recorded recording records recover recovered recovers recovery redeploy redesign redirect redirects redis reduce reduced reduces reducing reduction redundant ref reference refreshed refreshes refreshing refs refund refunded refunds refusal refusals refuse refused refuses refusing reg regex region regional regions register registered registers registration registry regression regular regularly regulated regulation regulator regulators regulatory rehearsal reilly reject rejected rejection rejects rekha relational relationships relative relay release released releases releasing relevance relevant reliability reliable reliably relies reload reloads rely remain remaining remains remember remembered remembers reminder remote removal remove removed removes removing rename renamed renames renaming render rendered rendering renders renew renewal renewed renews rent rented repair repaired repairs repeat repeatable repeated repeating repeats replace replaced replacement replaces replacing replayed replaying replays replicas replicate replicated replies reply repo report reported reporting reports repos repositories req request requested requests require required requirement requirements requires rerank reranking res research reservations reserved reserves reset resets residency resilience resilient resize resolution resolve resolved resolver resolves resource resourcegroup resources resp respect respects respond response responses responsibility responsible restart restarted restarting restarts restaurant restored restores restricted restrictions result results resume retail retailer retire retired retirement retires retiring retried retries retrieval retrieved retrying return returned returns reusable reuse reused reuses reusing rev revenue reverse reversed review reviewed reviewer reviewers reviewing reviews revisions reward rewards rewrite rewrites rewriting rewritten rg rich rider right rights ring rings rise rises rising risk risks risky ritu rm road roads robert rohan roles roll rolled rolling rollout rollouts rolls room rooms rose rota rotate rotation rough roughly round rounded rounding rounds route routed router routes routine routing row rows rs rt ru rule ruled rules run runbooks runner running runs runtime runtimes rupees rush sa safe safely safer safest safety sagas said salary sale sales salt same sample sampled samples sandeep sanjay sarah sat saturday save savechangesasync saved saves saving savings saw say saying says sb sc scale scaled scales scaling scan scanned scanner scanners scanning scans scenario scenarios scene schedule scheduled schedules scheduling schema schemas scheme school science scope scoped scopes score scorecard scored scores scoring screen screens screenshot screenshots script scripts scroll scrolling scrolls sd sdks sealed search searchable searched searches searching season seat seats second secondary seconds secret secrets section sections secure security see seeing seem seema seems seen sees segment segments select selected selection selector self sell seller sellers selling sells semantic send sender senders sending sends senior sense sensible sensitive sensitivity sensor sent sentence sentences sentinel separate separated separately separates separating separation september seq sequence sequencediagram sequential serial series serious serve served server servers serves service servicebus serviceprincipal services serving session sessions set sets setting settings settle settled settles setup setups seven several severity sh shadow shall shape shaped shapes shard sharded shards share shared shares sharing sharp sharply she shedding sheet sheets shelf shell shelves shields shift ship shipment shipments shipped shipping ships shoes shop shopper shoppers shopping shops short shortcut shortcuts shorten shortened shorter shortest shot should shouldn show showed showing shown shows shrink shrinks shut shutdown shweta sick side sidecars sides sign signals signature signatures signed signing signs silence silent silently similar similarity simple simpler simplest simply since sink sit site sites sits situation situations six sixteen sixth sixty size sized sizes sizing sketch skill skills skip skipped skipping skips skus slas sleep sleeps slice slices slide slides sliding slightly slip slips slos slot slots slow slowdown slowed slower slowest slowing slowly slowness slows small smaller smallest smart smarter smiles smoke smooth sms snapshot snapshots so soc social socket sockets soft software sold solution solutions solve solved solves some somebody someone something sometimes somewhere soon sooner sorry sort sorted sorting sorts sound sounds source sources sourcing south sp spaces spans spare spark speak speaking speaks spec special specialist specific specification specs speech speed speeds spelling spend spending spends spent spike spikes spinner split splits splitting spoke spoken spot spots spread spreading spreads spreadsheet spring square src srch st stability stable stack stacks staff stage stages staging stairs stale staleness stall stalls stampede stamps stand standard standards standby standing stands start started starting starts startswith startup stat stated statediagram stateful statement statements states static station stats status statuscode stay stayed staying stays steady steal steel step steps sticky still stock stolen stood stop stopped stopping stops storage store stored storefront stores stories storing storm storms story str straight strange stranger strangers strangler strategies strategy streamed streams street strength strengths strict stricter strictly string strings strip strong stronger strongest strongly structure structured stuck student students studies studio study style styles subgraph subject submit subnets subscribe subscriber subscribers subscribes subscriptions subtract succeed succeeded succeeds success successful such sudden suddenly suggest suggested suggestion suggestions suggests suit suite suits summaries summarise summary summer sums sunday sunita supermarket supplier suppliers supply support supported supports suppose sure surely suresh surface surge surprise surprised surprises survive survives suspect suspicious svc swap swapped swaps swati sweet switched switches switching symptom sync synchronous syntax synthetic sys system systems sysutcdatetime tab table tables tablet tabs tag tagged tagging tags tail tailor take takeaways taken takes taking talk talked talking talks tap taps target targets task tasks taste taught tax taxi tb td tea teach teacher teaches teaching team teammate teams tech techcommunity technical technique technology telemetry tell telling tells temp template templates temporary tempting ten tenantid tenants tens tenth term terminal termination terms test tested tester testing tests text texts than thank that the theatre their theirs them theme themselves then theory there these they thin thing things think thinking thinks third thirteen thirty this those though thought thousand thousands thread threads threat threats three threshold thresholds threw throttle throttled throttles through throw thrown throws thumb thursday tick ticket tickets ticks tidy tie tied tier tiered tiers ties tight tile till time timed timeline timeouts timer timers times timespan timestamp timestamps timetable timing timings tiny tip tired title titles to today together tokens told tolerance tolist tomorrow tone tonight too took tool tooling toolkit tools top topics topology tostring total totals touch touched touches touching tour towards town tr trace traced traceparent traces track tracked tracking tracks trade trades trading traffic trail train trained training trains transact transactional transactions transfer transfers transform transformation transient transit transition translate translates translation transport trap traps travel travels tray treat treated treating treatment treats tree trees trend trends triage trial trick tricks tried tries triggered triggers trimming trip triples trips trouble troubleshoot true truly trust trusted trusting trusts truth try trygetvalue trying ts tsv ttls tuesday tune tuned tuning tuple turned turning turns tutorial tv twelve twenty twice twin two tx txt type typed typeof types typical typing ubuntu uk uks uksouth unavailable unbounded unchanged unclear undefined under underneath understand understanding understands understood undo undoes undone uneven unexpected unfair unfinished unhealthy union unit units university unknown unless unlike unlimited unplanned unread unrelated unsafe unsupported unsure until untrusted unused unusual up updated updates updating upgrade upgraded upgrades upgrading upload uploaded uploads upper ups uptime urgent uri url urls us usable usage usd used useful useless user userid username users uses using usual usually uuid valid validate validated validation valuable value van varchar variable variables variant varies vars vary vault vaults vcpu ve vector vectors vendor vendors venue verdict verification verified verify version versioned versions versus vertical very via video videos viewers views vikram village virtual visibility visible visit visitor visitors visits visual vivek vm vms vnets voice void volatile volumes vote vp vs vue wait waited waiter waiting waits wake wakes walk walked walking walks wall walls want wanted wants war ward warehouse warehouses warm warn warning warnings warns was wasn waste wasted wastes watch watched watches watching water wave waves way ways we weak weaken weaker weakest weakness web webapplication webhooks webp website websites websocket wedding wednesday week weekend weekly weeks weight weighted weights welcome well went were weren west what whatever when whenever wherever whether which whichever while white whiteboard who whoever whole whom whose why wi wide widely wider widget width wiki wildcard will win windows winner winning wins winter wire wiring wish wishes with within without won word wording words work workbook worked worker workers workflow workflows working workload workloads works workspaces world worldwide worried worries worry worse worst worth would wouldn wrap wrapped wrapper wrapping wraps write writer writers writes writing written wrong wrongly wrote www xml year yearly years yellow yes yesterday yet yml you young your yours yourself yyyy zero zip zone zones
