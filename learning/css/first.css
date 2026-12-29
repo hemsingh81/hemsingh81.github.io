@@ -1232,11 +1232,11 @@ button.tick[aria-pressed="true"] { opacity: 1; background: var(--ok); border-col
 .pl-line input::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--pri); border: 2px solid #fff; }
 .pl-marks { position: absolute; inset: 11px 8px; pointer-events: none; }
 .pl-marks b { position: absolute; top: 0; width: 2px; height: 6px; background: var(--panel-2); background: color-mix(in srgb, var(--bg) 85%, transparent); }
-/* One row: back and forward around the play button, then speed and settings. What you choose once is in the settings (.pl-more) */
+/* One row: back and forward around the play button, then speed, volume and settings. What you choose once is in the settings (.pl-more) */
 .pl-main:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 12px 12px; }
 .pl-tools { display: contents; }
 .pl-btns { order: 1; flex: 1; max-width: 300px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
-.pl-tools [data-p="more"] { order: 2; }
+.pl-tools [data-p="vol"], .pl-tools [data-p="more"] { order: 2; }
 .pl-btns button, .pl-tools button { flex-shrink: 0; width: 42px; height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
 .player .pl-tools button { color: var(--muted); }
 .player .pl-tools [data-p="speed"] { width: 50px; border-radius: 21px; font-size: .92rem; font-variant-numeric: tabular-nums; }
@@ -1302,7 +1302,7 @@ button.pl-sw:hover:not(:disabled), .pl-top button:hover { background: color-mix(
 .player.pinned header > button { order: 4; width: 38px; height: 38px; border-radius: 50%; }
 .player.pinned .pl-get:not([hidden]) { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0; }
 .player.pinned .pl-get p { margin: 0; }
-/* A wide window: what is read on the left, play in the middle, speed and settings on the right */
+/* A wide window: what is read on the left, play in the middle, speed, volume and settings on the right */
 @media (min-width: 861px) {
   .player.pinned .pl-main:not([hidden]) { display: contents; }
   .player.pinned .pl-btns { order: 2; flex: none; gap: 8px; margin: 0; max-width: none; }
@@ -1318,10 +1318,19 @@ button.pl-sw:hover:not(:disabled), .pl-top button:hover { background: color-mix(
   .player.pinned .pl-msg { -webkit-line-clamp: 1; }
   .player.pinned .pl-awake { width: 1.45em; overflow: hidden; white-space: nowrap; }
 }
+/* Eight buttons in a small row: the floating player and a phone */
+.player:not(.pinned) .pl-main { gap: 3px; }
+.player:not(.pinned) :is(.pl-btns, .pl-tools) button:not(.pl-pri) { width: 36px; }
+.player:not(.pinned) .pl-tools [data-p="speed"] { width: 44px; }
+@media (max-width: 430px) {
+  .pl-main:not([hidden]) { gap: 3px; }
+  .pl-btns button:not(.pl-pri), .pl-tools button { width: 36px; }
+  .player .pl-tools [data-p="speed"] { width: 44px; }
+}
 @media (max-width: 359px) {                                      /* a very small phone */
-  .pl-main:not([hidden]) { gap: 2px; }
-  .pl-btns button, .pl-tools button { width: 38px; }
-  .player .pl-tools [data-p="speed"] { width: 42px; }
+  .pl-main:not([hidden]) { gap: 1px; }
+  .pl-btns button:not(.pl-pri), .pl-tools button, .player:not(.pinned) :is(.pl-btns, .pl-tools) button:not(.pl-pri) { width: 32px; }
+  .player .pl-tools [data-p="speed"], .player:not(.pinned) .pl-tools [data-p="speed"] { width: 40px; }
 }
 
 /* Explain: a bulb beside each topic; the hidden explanation is a tooltip, and the player reads it aloud */
@@ -1346,7 +1355,7 @@ button.pl-sw:hover:not(:disabled), .pl-top button:hover { background: color-mix(
 /* The hint beside a button with only an icon (js/app/tooltip.js) */
 .tip { position: fixed; inset: auto; margin: 0; max-width: min(260px, calc(100vw - 16px)); padding: 6px 11px; border: 0; border-radius: 9px; pointer-events: none; font: 500 .82rem/1.4 var(--font); color: #f4f7fb; background: #26344a; box-shadow: 0 6px 20px rgba(0,0,0,.28); }
 [data-theme="dark"] .tip { color: #1b2636; background: #dfe7f1; }
-/* Speed: a vertical slider above its button */
+/* Speed and volume: a vertical slider above its button */
 .pl-speed { position: fixed; z-index: 62; width: 84px; padding: 12px 8px; display: grid; justify-items: center; gap: 6px; border-radius: 16px; color: var(--text); background: linear-gradient(var(--panel-2), var(--panel-2)), var(--bg); border: 1px solid var(--line); box-shadow: 0 14px 44px rgba(0,0,0,.3); }
 .pl-speed[hidden] { display: none; }
 .pl-speed b { font-size: 1rem; font-variant-numeric: tabular-nums; }

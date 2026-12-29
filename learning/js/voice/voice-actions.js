@@ -135,7 +135,7 @@ const DO = {
     const x = page(); if (!x) return no("Open a chapter first"); const m = openLesson(); if (m && m.on()) return lessonTo(0, true);
     P.home(true); P.stop(); detail.scrollTop = 0; await new Promise((r) => setTimeout(r, 150)); LabReader.open(); return { t: "From the beginning of the chapter", stay: true };
   },
-  volume: ({ by }) => { const v = P.volume(); if (v == null) return no("Please use the volume keys of your computer"); if (by > 0 && v >= 1) return no("This is as loud as I can. Use the volume of your computer"); return { t: `Volume ${Math.round(P.volume(v + by * 0.2) * 100)}%` }; },
+  volume: ({ by }) => { const v = P.volume(); if (v == null) return no("Please use the volume keys of your computer"); if (by > 0 && v >= 1) return no("This is as loud as I can. Use the volume of your computer"); return { t: `Volume ${Math.round(P.volume(Math.max(Math.min(v, 0.1), v + by * 0.2)) * 100)}%` }; },
   auto: ({ on: want }) => { roll(want); return { t: want ? "The page moves slowly. Say “stop scrolling”" : "The page stands still" }; },
   play: async () => { if (P.state !== "play") { if (!detail.querySelector(".listen-btn") && $(".resume-here")) return visit($(".resume-here").getAttribute("href"), true, "Going on where you stopped"); if ($(".film:not([hidden])") || P.state === "pause") P.play(); else if (detail.querySelector(".listen-btn")) LabReader.open(); else return no("There is nothing to read aloud here"); } return { t: "Here we go", stay: true }; },
   // Lessons, chapters and other pages
@@ -312,7 +312,7 @@ const DO = {
   guess: ({ c }) => no(`Did you mean: ${SAY[c.do] ? SAY[c.do](c) : c.do}? Say “yes” or “no”`, { ask: true, offer: c, stay: true }),
   undo: async () => {
     const o = old; if (!o) return no("There is nothing to undo"); old = null; roll(false); noNumbers();
-    if (cfg.speed !== o.speed) P.setSpeed(o.speed, true); if (cfg.vol !== o.vol) P.volume(o.vol || 1); if (cfg.voice !== o.voice) P.pick(o.voice);
+    if (cfg.speed !== o.speed) P.setSpeed(o.speed, true); if (cfg.vol !== o.vol) P.volume(o.vol ?? 1); if (cfg.voice !== o.voice) P.pick(o.voice);
     if (document.documentElement.dataset.theme !== o.theme) press(".theme-btn"); if (menuShown() !== o.menu) showMenu(o.menu); if (document.body.classList.contains("focus") !== o.focus) press(".st-focus, [data-r=focus]");
     if (!viewer.hidden) press("#viewer [data-z=close]");
     if (location.hash !== o.hash) { leave(); history.back(); await new Promise((r) => setTimeout(r, 400)); return { t: "Back to where you were", stay: true }; }

@@ -30,7 +30,7 @@ setInterval(() => { if (!busy && shared.playing()) heard++; }, 1000);
 const NOTES = { topic: [[523, 0], [784, 0.14]], key: [[880, 0]], care: [[330, 0], [262, 0.18]], turn: [[587, 0], [740, 0.11], [988, 0.22]], up: [[523, 0], [659, 0.15], [784, 0.3], [1047, 0.45]] };
 let ctx = null;
 const sound = (k) => {
-  if (cfg.sounds === false || !window.AudioContext) return;
+  if (cfg.sounds === false || cfg.vol === 0 || !window.AudioContext) return;
   ctx = ctx || new AudioContext(); if (ctx.state === "suspended") ctx.resume().catch(() => {});
   NOTES[k].forEach(([hz, at]) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + 0.03 + at; o.type = "sine"; o.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09 * (cfg.vol || 1), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.42); });
 };

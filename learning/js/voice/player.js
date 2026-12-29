@@ -15,6 +15,9 @@ import { LabStudy } from "lab/lesson-page";
 export const player = document.createElement("section");  // filled in part 6
 const audio = new Audio();
 audio.preservesPitch = true;
+audio.volume = 0.5; const canVol = audio.volume === 0.5;       // an iPhone only listens to its own volume keys
+const full = () => cfg.vol ?? 1;
+audio.volume = full();
 export let items = [], pane = null, i = 0, state = "stop";   // stop | play | pause
 let mode = "device", token = 0, gapT = 0;
 let worker = null, ready = false, loading = false, gen = 0, busy = false;
@@ -239,7 +242,7 @@ const go = (k) => {
     if (mode === "natural") { sound(); pump(); return; }
     utter = new SpeechSynthesisUtterance(it.say);
     const { v, pitch, rate } = deviceFor(it);
-    utter.pitch = pitch;
+    utter.pitch = pitch; utter.volume = full();
     if (v) { utter.voice = v; utter.lang = v.lang; }
     utter.rate = v && /^Google/.test(v.name) ? Math.min(2, cfg.speed * rate) : cfg.speed * rate;       // Google's voices say nothing above 2
     const t0 = spokenAt = performance.now();
@@ -427,9 +430,8 @@ export const block = (d) => {
 };
 // Back to a sentence that was read before
 export const goTo = (say, k) => { const n = items.reduce((b, x, j) => (x.say === say && (b < 0 || Math.abs(j - k) < Math.abs(b - k)) ? j : b), -1); if (n >= 0 && state !== "stop") jump(n); return n >= 0; };
-// Louder and softer, 0.2 to 1. Only the natural voices can do it
-export const volume = (v) => { if (v != null) { cfg.vol = Math.min(1, Math.max(0.2, +v.toFixed(1))); save(); audio.volume = full(); } return mode === "device" ? null : full(); };
-const full = () => cfg.vol || 1;
+// Louder and softer, 0 to 1 (setVol is in part 6)
+export const volume = (v) => { if (v != null) setVol(v, true); return canVol ? full() : null; };
 export const left = () => (after ? after.left : (total() - pos()) / cfg.speed);
 // The sentence of the page that is read, or was read last
 export const sentence = () => {
@@ -448,6 +450,7 @@ const ICO = { play: S('<path d="M7 4.5v15l13-7.5z"/>'), pause: S('<path d="M6 4.
 const SW = (p, icon, name, small = "", kind = "p") => `<button type="button" data-${kind}="${p}" class="pl-sw"><span aria-hidden="true">${icon}</span><span><b>${name}</b><small>${small}</small></span><i aria-hidden="true"></i></button>`;
 const VOICE = (k, c, who, first = "") => `<div class="pl-v">${first}<select id="pl-v-${k}" data-c="${c}" aria-label="Voice: ${who}"></select><button type="button" data-c="hear" data-r="${k}" aria-label="Hear this voice: ${who}" title="Hear this voice">▶</button></div>`;
 const LANG = (l, name) => `<button type="button" data-p="${l}" class="pl-tick">${name}</button>`;
+const LOUD = (v) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>${!v ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>' : `<path d="M15.5 9.2a4 4 0 0 1 0 5.6"/>${v > 0.5 ? '<path d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/>' : ""}`}</svg>`;
 const box = player;
 box.className = "player"; box.hidden = true; box.setAttribute("aria-label", "Listen to this chapter");
 box.innerHTML = `
@@ -461,7 +464,7 @@ box.innerHTML = `
     <button type="button" data-p="play" class="pl-pri"></button>
     <button type="button" data-p="fwd" aria-label="Forward 10 seconds" title="Forward 10 seconds">${ICO.fwd}</button>
     <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button></div>
-    <div class="pl-tools"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><button type="button" data-p="more" aria-expanded="false" aria-controls="pl-more" aria-label="Settings" title="Settings: helpers, language and voice">${ICO.set}</button></div></div>
+    <div class="pl-tools"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><button type="button" data-p="vol" aria-expanded="false" aria-controls="pl-vol" title="Volume"></button><button type="button" data-p="more" aria-expanded="false" aria-controls="pl-more" aria-label="Settings" title="Settings: helpers, language and voice">${ICO.set}</button></div></div>
   <div class="pl-more" id="pl-more" role="group" aria-label="Settings of the player" hidden>
     <p class="pl-top"><b>Settings</b><button type="button" data-c="close" aria-label="Close the settings" title="Close">✕</button></p>
     <div class="pl-set">
@@ -478,7 +481,10 @@ document.body.append(box);
 const gauge = document.createElement("div");
 gauge.className = "pl-speed"; gauge.id = "pl-speed"; gauge.hidden = true; gauge.setAttribute("role", "group"); gauge.setAttribute("aria-label", "Reading speed");
 gauge.innerHTML = `<b></b><button type="button" data-v="0.05" aria-label="A little faster">+</button><input type="range" min="0.5" max="2" step="0.05" aria-orientation="vertical" aria-label="Reading speed"><button type="button" data-v="-0.05" aria-label="A little slower">−</button><button type="button" data-v="1">Normal</button>`;
-document.body.append(gauge);
+const loud = document.createElement("div");
+loud.className = "pl-speed"; loud.id = "pl-vol"; loud.hidden = true; loud.setAttribute("role", "group"); loud.setAttribute("aria-label", "Volume");
+loud.innerHTML = `<b></b><button type="button" data-v="0.1" aria-label="Louder">+</button><input type="range" min="0" max="1" step="0.05" aria-orientation="vertical" aria-label="Volume"><button type="button" data-v="-0.1" aria-label="Softer">−</button><button type="button" data-v="0"></button>`;
+document.body.append(gauge, loud);
 const $ = (s) => box.querySelector(s), more = $(".pl-more");
 const range = $(".pl-seek input"), hms = (s) => { s = Math.max(0, Math.round(s)); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
 const inWords = (s) => { const m = Math.round(s / 60); return m < 1 ? "less than a minute" : m === 1 ? "1 minute" : `${m} minutes`; };
@@ -580,7 +586,7 @@ head.addEventListener("pointerdown", (e) => {
   head.addEventListener("pointermove", move);
   head.addEventListener("lostpointercapture", up, { once: true });
 });
-addEventListener("resize", () => { if (!box.hidden) place(cfg.x, cfg.y); if (!more.hidden) showMore(true); });
+addEventListener("resize", () => { if (!box.hidden) place(cfg.x, cfg.y); if (!more.hidden) showMore(true); const g = Object.keys(GAUGES).find((p) => !GAUGES[p].hidden); if (g) showGauge(g); });
 
 // Safari only lets a page play sound later if it was started inside a click
 let unlocked = false;
@@ -606,12 +612,12 @@ const from = (range) => { unlock(); startAt = range; open(); };
 const film = (m) => { unlock(); startAt = startEx = null; startFilm = m; box.classList.add("cinema"); open(); };
 const say = (k, text) => { if (!movie) return; if (text) { items[k].say = text; forget(); regroup(); } note = ""; go(k); };
 const explain = (h) => { unlock(); startAt = null; startEx = h; open(); };
-const close = () => { const f = movie || startFilm; if (movie) keepPlace(); stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); showSpeed(false); showMore(false); if (f) greet(); };
+const close = () => { const f = movie || startFilm; if (movie) keepPlace(); stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); showGauge(); showMore(false); if (f) greet(); };
 // Settings: what you choose once and then leave alone. One box for everything, above the player if there is room
 const showMore = (on) => {
   more.hidden = !on; $('[data-p="more"]').setAttribute("aria-expanded", on);
   if (!on) return;
-  showSpeed(false); fillVoices(); more.style.maxHeight = "";
+  showGauge(); fillVoices(); more.style.maxHeight = "";
   const r = box.getBoundingClientRect(), above = r.top - 16, below = innerHeight - r.bottom - 16, up = above >= Math.min(more.offsetHeight, below) || above > below;
   more.style.maxHeight = Math.max(160, up ? above : below) + "px"; more.style.top = (up ? r.top - more.offsetHeight - 8 : r.bottom + 8) + "px";
   more.style.left = Math.max(8, Math.min(innerWidth - more.offsetWidth - 8, r.right - more.offsetWidth)) + "px";
@@ -625,17 +631,33 @@ const setSpeed = (v, done) => {
   audio.playbackRate = cfg.speed; times();
   if (done) { save(); if (state === "play" && mode === "device") go(i); }
 };
-const showSpeed = (on) => {
-  gauge.hidden = !on; const b = $('[data-p="speed"]'); b.setAttribute("aria-expanded", on);
+// The two sliders stand above their buttons, only one at a time
+const GAUGES = { speed: gauge, vol: loud };
+const showGauge = (name) => Object.entries(GAUGES).forEach(([p, g]) => {
+  const on = p === name, b = $(`[data-p="${p}"]`); g.hidden = !on; b.setAttribute("aria-expanded", on);
   if (!on) return;
-  showMore(false); const r = b.getBoundingClientRect(), h = gauge.offsetHeight, w = gauge.offsetWidth;
-  gauge.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
-  gauge.style.top = Math.max(8, r.top - h - 8 > 0 ? r.top - h - 8 : Math.min(r.bottom + 8, innerHeight - h - 8)) + "px"; speedBar.focus({ preventScroll: true });
+  showMore(false); const r = b.getBoundingClientRect(), h = g.offsetHeight, w = g.offsetWidth;
+  g.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+  g.style.top = Math.max(8, r.top - h - 8 > 0 ? r.top - h - 8 : Math.min(r.bottom + 8, innerHeight - h - 8)) + "px"; g.querySelector("input").focus({ preventScroll: true });
+});
+// Volume: you hear it while you drag; a device's own voice starts its sentence again
+const volBar = loud.querySelector("input"), volBtn = $('[data-p="vol"]'), mute = loud.querySelector('[data-v="0"]');
+volBtn.hidden = !canVol;
+let before = full() || 1;                        // how loud it was before the sound was switched off
+const setVol = (v, done) => {
+  cfg.vol = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100; const l = Math.round(cfg.vol * 100) + "%";
+  audio.volume = cfg.vol; if (cfg.vol && done) before = cfg.vol;
+  volBar.value = cfg.vol; volBar.setAttribute("aria-valuetext", l); loud.querySelector("b").textContent = l;
+  mute.textContent = cfg.vol ? "Mute" : "Sound on"; volBtn.innerHTML = LOUD(cfg.vol); volBtn.title = cfg.vol ? `Volume ${l}` : "The sound is off"; volBtn.setAttribute("aria-label", volBtn.title);
+  if (done) { save(); if (state === "play" && mode === "device") go(i); }
 };
+volBar.addEventListener("input", () => setVol(+volBar.value));
+volBar.addEventListener("change", () => setVol(+volBar.value, true));
+loud.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setVol(b === mute ? (cfg.vol ? 0 : before) : cfg.vol + +b.dataset.v, true); });
 speedBar.addEventListener("input", () => setSpeed(+speedBar.value));
 speedBar.addEventListener("change", () => setSpeed(+speedBar.value, true));
 gauge.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setSpeed(b.dataset.v === "1" ? 1 : cfg.speed + +b.dataset.v, true); });
-document.addEventListener("pointerdown", (e) => { if (!gauge.hidden && !e.target.closest('.pl-speed, [data-p="speed"]')) showSpeed(false); });
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest('.pl-speed, [data-p="speed"], [data-p="vol"]')) showGauge(); });
 // Say it again in the new way, from the same sentence
 const again = () => { save(); const was = state; quiet(); forget(); regroup(); if (was === "play") go(i); else { state = was; draw(); } };
 const TRY = [["", "This is the voice that reads the page to you."], ["w", "And I'm the one who explains it. Welcome!", 1], ["q", "Hello, I'm the student. I'll ask what you may want to ask too.", 1, "", "S"], ["", "नमस्ते! मैं हर topic को simple Hinglish में explain करने के लिए यहाँ हूँ.", 1, "", "H"], ["", "And I tell you what a keyword means, when a new name comes up.", 1, "", "K"], ["l", "Imagine a parcel that crows like a rooster!", 1], ["q", "Now, who would notice if nothing happens?", 1], ["c", "Let's go through this slowly, one step at a time.", 1], ["t", "Monday, twenty past four. The payment is taken, and nobody comes."], ["s", "Be careful. A missing step makes no noise.", 1], ["k", "Remember this: somebody must notice the silence.", 1], ["", "Hello! I'm a person in one of the stories.", 0, "w1"], ["", "And so am I. We all sound a little different.", 0, "m1"]];
@@ -660,7 +682,7 @@ more.addEventListener("change", (e) => {
   cfg[c] = v; fillVoices(); again();
 });
 document.addEventListener("pointerdown", (e) => { if (!more.hidden && !e.target.closest('.pl-more, [data-p="more"]')) showMore(false); });
-document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!gauge.hidden) { e.stopPropagation(); showSpeed(false); $('[data-p="speed"]').focus(); } else if (!more.hidden) { e.stopPropagation(); showMore(false); $('[data-p="more"]').focus(); } }, true);
+document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; const g = Object.keys(GAUGES).find((p) => !GAUGES[p].hidden); if (g) { e.stopPropagation(); showGauge(); $(`[data-p="${g}"]`).focus(); } else if (!more.hidden) { e.stopPropagation(); showMore(false); $('[data-p="more"]').focus(); } }, true);
 // One language always stays on. To hear no explanations, there is the button Explain
 export const language = (l, on) => {
   const other = l === "en" ? "hi" : "en", was = { en: cfg.en !== false, hi: !!cfg.hi }; was[l] = on;
@@ -684,7 +706,7 @@ box.addEventListener("click", (e) => {
   else if (p === "awake") shared.toggleAwake();
   else if (p === "key" || p === "talk") { cfg[p] = cfg[p] === false; save(); sync(); }
   else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); showMore(true); }
-  else if (p === "speed") showSpeed(gauge.hidden);
+  else if (GAUGES[p]) showGauge(GAUGES[p].hidden ? p : "");
   else if (p === "later") { wanted = false; close(); }
   else { mode = cfg.mode = "natural"; save(); fillVoices(); play(); draw(); place(cfg.x, cfg.y); }
 });
@@ -705,7 +727,7 @@ if (navigator.mediaSession) [["play", () => play()], ["pause", pause], ["stop", 
 if (!cfg.first) { cfg.first = 1; cfg.pin = true; save(); }        // pinned from the start; "Float" is remembered after that
 cfg.speed = cfg.speed || 1;
 cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
-setSpeed(cfg.speed);
+setSpeed(cfg.speed); setVol(full());
 checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; if (!box.hidden) { fillVoices(); draw(); } });
 export { keepPlace, play, pause, stop, skip, setSpeed, pick, unlock, unasked, showMore };
 // Back or Next on the real screens: when the voice is in this box, it goes on with the screen that you chose

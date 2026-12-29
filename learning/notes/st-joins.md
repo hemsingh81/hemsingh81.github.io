@@ -276,7 +276,7 @@ On Friday morning, Lata is back. She stands in the yard with a cup of tea, in fr
 
 | Cart | Seller | Warm minutes on Thursday |
 |---|---|---|
-| 30 | Asha | 4 |
+| 8 | Geeta | 4 |
 | 31 | **Lata** | **59** |
 
 > **Lata:** "I danced a lot. But I wasn't *that* warm."
