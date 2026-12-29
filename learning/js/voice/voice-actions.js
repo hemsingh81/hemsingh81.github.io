@@ -287,7 +287,7 @@ const DO = {
     const both = cfg.en !== false && cfg.hi, name = both ? "English and Hinglish" : cfg.hi ? "Hinglish" : "English"; return { t: `Explanations in ${name}`, say: `Okay. I explain in ${name}.` };
   },
   voice: ({ sort }) => { const l = NATURAL.filter(([v]) => !sort || v[1] === sort), k = l.findIndex(([v]) => v === cfg.voice), v = l[(k + 1) % l.length]; P.pick(v[0]); return { t: `Voice: ${v[1].split(" ·")[0]}` }; },
-  voices: () => { P.showCast(true); return { t: "Here are the voices", stay: true }; },
+  voices: () => { P.showMore(true); return { t: "Here are the voices", stay: true }; },
   // Film, pictures, page
   film: () => { P.home(true); return press(".film-btn") ? { t: "Film starts", stay: true } : no("This chapter has no film"); },
   picture: () => {

@@ -7,8 +7,8 @@ const can = !!(window.SpeechRecognition || window.webkitSpeechRecognition), make
   const b = document.createElement("button"); b.type = "button"; b.className = cls; b.hidden = !can; b.innerHTML = row || "🎤<span> Hey</span>"; b.setAttribute("aria-pressed", "false"); if (row) return b;
   b.title = "Talk with the Learning Lab: ask anything, or say where to go"; b.setAttribute("aria-label", "Voice control"); return b;
 };
-export const buttons = [make("ear-btn pl-sw", '<span aria-hidden="true">🎤</span><span><b>Hey</b><small>Talk with the Learning Lab, without a mouse</small></span><i aria-hidden="true"></i>'), make("ear-btn ear-top-btn")];
-player.querySelector(".pl-help").append(buttons[0]); document.querySelector(".lab-top .top-right").prepend(buttons[1]);
+export const buttons = [make("ear-btn pl-sw", '<span aria-hidden="true">🎤</span><span><b>Hey</b><small>Talk to this page, hands free</small></span><i aria-hidden="true"></i>'), make("ear-btn ear-top-btn")];
+player.querySelector(".pl-place h4").after(buttons[0]); document.querySelector(".lab-top .top-right").prepend(buttons[1]);
 export const pressed = (on) => buttons.forEach((b) => b.setAttribute("aria-pressed", String(on)));
 
 let there = null; const voice = () => there || (there = import("lab/listen").catch((e) => { there = null; throw e; }));

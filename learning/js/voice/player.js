@@ -444,8 +444,10 @@ export const sentence = () => {
 const S = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`;
 const TEN = (tip, right) => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${right ? "M19.3 9A8 8 0 1 0 20 12.8" : "M4.7 9A8 8 0 1 1 4 12.8"}"/><path d="${tip}"/><text x="12" y="15.6" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">10</text></svg>`;
 const ICO = { play: S('<path d="M7 4.5v15l13-7.5z"/>'), pause: S('<path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/>'), prev: S('<path d="M6 5h2.4v14H6zM19 5v14L9.5 12z"/>'), nxt: S('<path d="M15.6 5H18v14h-2.4zM5 5l9.5 7L5 19z"/>'), back: TEN("M4.2 4.6v4.6h4.6"), fwd: TEN("M19.8 4.6v4.6h-4.6", true), set: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>` };
-// A switch in the settings: a picture, a name and what it does
-const SW = (p, icon, name) => `<button type="button" data-p="${p}" class="pl-sw"><span aria-hidden="true">${icon}</span><span><b>${name}</b><small></small></span><i aria-hidden="true"></i></button>`;
+// The settings: a switch with a picture, a name and what it does ("p": what the player does, "c": how it sounds), and the voice of a helper
+const SW = (p, icon, name, small = "", kind = "p") => `<button type="button" data-${kind}="${p}" class="pl-sw"><span aria-hidden="true">${icon}</span><span><b>${name}</b><small>${small}</small></span><i aria-hidden="true"></i></button>`;
+const VOICE = (k, c, who, first = "") => `<div class="pl-v">${first}<select id="pl-v-${k}" data-c="${c}" aria-label="Voice: ${who}"></select><button type="button" data-c="hear" data-r="${k}" aria-label="Hear this voice: ${who}" title="Hear this voice">▶</button></div>`;
+const LANG = (l, name) => `<button type="button" data-p="${l}" class="pl-tick">${name}</button>`;
 const box = player;
 box.className = "player"; box.hidden = true; box.setAttribute("aria-label", "Listen to this chapter");
 box.innerHTML = `
@@ -461,28 +463,23 @@ box.innerHTML = `
     <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button></div>
     <div class="pl-tools"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><button type="button" data-p="more" aria-expanded="false" aria-controls="pl-more" aria-label="Settings" title="Settings: helpers, language and voice">${ICO.set}</button></div></div>
   <div class="pl-more" id="pl-more" role="group" aria-label="Settings of the player" hidden>
-    <div class="pl-help">${SW("ex", "💡", "Explain")}
-    <div class="pl-sub pl-lang" role="group" aria-label="Language of the explanations"><span>Language</span><span class="pl-seg"><button type="button" data-p="en">English</button><button type="button" data-p="hi">Hinglish</button></span></div>
-    ${SW("key", "🔑", "Keywords")}${SW("talk", "🙋", "Student")}${SW("awake", "⏰", "Keep me awake")}</div>
-    <div class="pl-sub pl-voice"><label for="pl-voice">Voice</label><select id="pl-voice" data-s="voice"></select></div>
-    <button type="button" data-p="cast" class="pl-go" aria-expanded="false" aria-controls="pl-cast"><span>All voices and tone</span><i aria-hidden="true">›</i></button>
-    <div class="pl-sub pl-place" role="group" aria-label="Where the player sits"><span>Place</span><span class="pl-seg"><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">Pinned</button><button type="button" data-p="float" title="Float: drag it anywhere">Floating</button></span></div></div>`;
+    <p class="pl-top"><b>Settings</b><button type="button" data-c="close" aria-label="Close the settings" title="Close">✕</button></p>
+    <div class="pl-set">
+      <section class="pl-people"><h4>Who speaks</h4>
+        <div class="pl-item pl-read"><div class="pl-sw"><span aria-hidden="true">📖</span><span><b>Teacher</b><small>Reads the page to you</small></span></div>${VOICE("T", "read", "Teacher")}</div>
+        <div class="pl-item" role="group" aria-label="Explainer">${SW("ex", "💡", "Explainer")}${VOICE("E", "teach", "Explainer in English", LANG("en", "English"))}${VOICE("H", "hindi", "Explainer in Hinglish", LANG("hi", "Hinglish"))}</div>
+        <div class="pl-item">${SW("key", "🔑", "Keywords")}${VOICE("K", "keyVoice", "Keywords")}</div>
+        <div class="pl-item">${SW("talk", "🙋", "Student")}${VOICE("S", "student", "Student")}</div></section>
+      <div class="pl-col">
+      <section><h4>How it sounds</h4>${SW("people", "👥", "Own voices in stories", "Every person sounds different", "c")}${SW("tone", "🎭", "Changing tone", "Warm or serious, like the topic", "c")}${SW("live", "⚡", "Livelier", "More life, and a little faster", "c")}<button type="button" data-c="try" class="try">▶ Hear all voices and tones</button></section>
+      <section class="pl-wake"><h4>Stay awake</h4>${SW("awake", "⏰", "Keep me awake", "A short question after a topic")}${SW("sounds", "🔔", "Small sounds", "Together with Keep me awake", "c")}</section>
+      <section class="pl-place"><h4>This player</h4><div class="pl-sub" role="group" aria-label="Where the player sits"><span aria-hidden="true">📌</span><b>Place</b><span class="pl-seg"><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">Pinned</button><button type="button" data-p="float" title="Float: drag it anywhere">Floating</button></span></div></section></div></div></div>`;
 document.body.append(box);
-const panel = document.createElement("div");
-panel.className = "pl-cast"; panel.id = "pl-cast"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Voices and tone");
-panel.innerHTML = `<p><b>Voices and tone</b><button type="button" data-c="close" aria-label="Close">✕</button></p>
-  ${[["T", "read", "📖 Reads the page"], ["E", "teach", "💡 Explain"], ["H", "hindi", "💡 Hinglish"], ["K", "keyVoice", "🔑 Keywords"], ["S", "student", "🙋 Student"]].map(([k, c, n]) => `<div class="pl-row"><label for="pl-v-${k}">${n}</label><select id="pl-v-${k}" data-c="${c}"></select><button type="button" data-c="hear" data-r="${k}" aria-label="Hear this voice" title="Hear this voice">▶</button></div>`).join("\n  ")}
-  <label class="on"><input type="checkbox" data-c="people"> People in the stories have their own voices</label>
-  <label class="on"><input type="checkbox" data-c="tone"> The tone changes with the topic</label>
-  <label class="on"><input type="checkbox" data-c="live"> Livelier and a little faster, to keep you awake</label>
-  <label class="on"><input type="checkbox" data-c="sounds"> Small sounds, when “Keep me awake” is on</label>
-  <button type="button" data-c="try" class="try">▶ Hear all voices and tones</button>`;
-document.body.append(panel);
 const gauge = document.createElement("div");
 gauge.className = "pl-speed"; gauge.id = "pl-speed"; gauge.hidden = true; gauge.setAttribute("role", "group"); gauge.setAttribute("aria-label", "Reading speed");
 gauge.innerHTML = `<b></b><button type="button" data-v="0.05" aria-label="A little faster">+</button><input type="range" min="0.5" max="2" step="0.05" aria-orientation="vertical" aria-label="Reading speed"><button type="button" data-v="-0.05" aria-label="A little slower">−</button><button type="button" data-v="1">Normal</button>`;
 document.body.append(gauge);
-const $ = (s) => box.querySelector(s);
+const $ = (s) => box.querySelector(s), more = $(".pl-more");
 const range = $(".pl-seek input"), hms = (s) => { s = Math.max(0, Math.round(s)); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
 const inWords = (s) => { const m = Math.round(s / 60); return m < 1 ? "less than a minute" : m === 1 ? "1 minute" : `${m} minutes`; };
 const put = (s, x) => { const e = $(s); if (e.textContent !== x) e.textContent = x; };
@@ -523,10 +520,10 @@ const draw = () => {
   const ex = $('[data-p="ex"]'), pr = detail.querySelector(".prose"), some = !!(pr && (pr.why || pr.talk));
   ex.disabled = !some || !!movie; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
   const key = $('[data-p="key"]'), stud = $('[data-p="talk"]'), known = !!(pr && pr.words), chats = !!(pr && pr.why);
-  key.disabled = !known || !!movie; key.setAttribute("aria-pressed", known && cfg.key !== false); tell("key", known ? "Explains names like Azure Front Door when they come up" : "This page has no keywords yet");
+  key.disabled = !known || !!movie; key.setAttribute("aria-pressed", known && cfg.key !== false); tell("key", known ? "Explains names like Azure Front Door" : "This page has no keywords yet");
   stud.disabled = !chats || !!movie; stud.setAttribute("aria-pressed", chats && cfg.talk !== false); tell("talk", chats ? "Asks questions while you learn" : "The student is not on this page");
-  const aw = $('[data-p="awake"]'); aw.hidden = !shared.awakeHere || !shared.awakeHere() || !!movie; aw.setAttribute("aria-pressed", !!cfg.awake); tell("awake", "A short question after a topic, and small sounds");
-  tell("ex", some ? "Each topic again in easy words, with examples" : "This page has no spoken explanations yet");
+  const aw = $('[data-p="awake"]'); aw.hidden = !shared.awakeHere || !shared.awakeHere() || !!movie; aw.setAttribute("aria-pressed", !!cfg.awake); aw.closest("section").hidden = aw.hidden;
+  tell("ex", some ? "Each topic in easy words, with examples" : "This page has no spoken explanations yet");
   // The languages of the explainer: one or both, at least one
   const hi = $('[data-p="hi"]'), en = $('[data-p="en"]'), can = some && hasHindi(pr), exOn = some && cfg.ex !== false && !movie, useHi = can && !!cfg.hi, useEn = !useHi || cfg.en !== false;
   hi.disabled = !can || !exOn; en.disabled = !exOn; hi.setAttribute("aria-pressed", useHi); en.setAttribute("aria-pressed", useEn);
@@ -551,12 +548,11 @@ const fillVoices = () => {
   const opt = ([v, l]) => `<option value="${v}">${l}</option>`, group = (n, re) => `<optgroup label="${n}">${NATURAL.filter(([v]) => re.test(v)).map(opt).join("")}</optgroup>`;
   const all = group("Women", /^.f/) + group("Men", /^.m/), auto = (key, f) => { const was = cfg[key]; cfg[key] = ""; const v = f(); cfg[key] = was; return opt(["", `${NATURAL.find(([x]) => x === v)[1].split(" ·")[0]} · chosen for you`]); }, young = `<optgroup label="Young">${Object.entries(YOUNG).map(([k, y]) => opt([k, y[2]])).join("")}</optgroup>`;
   const fill = (e, html, v) => { e.innerHTML = html; e.value = v; };
-  $(".pl-voice").hidden = !canNatural; panel.querySelectorAll(".pl-row").forEach((e) => { e.hidden = !canNatural; });
-  fill($('[data-s="voice"]'), all, cfg.voice);
-  const at = (c) => panel.querySelector(`[data-c="${c}"]`);
+  more.classList.toggle("no-voices", !canNatural);
+  const at = (c) => more.querySelector(`[data-c="${c}"]`);
   fill(at("read"), all, cfg.voice); fill(at("teach"), auto("teach", teachN) + opt(["same", "Same as the page"]) + all, cfg.teach || "");
   fill(at("keyVoice"), auto("keyVoice", keyN) + opt(["same", "Same as Explain"]) + all, cfg.keyVoice || ""); fill(at("student"), young + all, studentN()); fill(at("hindi"), HINDI.map(([v, l]) => opt([v, SECOND.test(v) && !cfg.gotSecond ? `${l} · 85 MB, once` : l])).join(""), hindiN());
-  panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false; panel.querySelector('[data-c="live"]').checked = cfg.live !== false; panel.querySelector('[data-c="sounds"]').checked = cfg.sounds !== false;
+  ["people", "tone", "live", "sounds"].forEach((c) => at(c).setAttribute("aria-pressed", cfg[c] !== false));
 };
 // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
 const place = (x, y) => {
@@ -611,18 +607,14 @@ const film = (m) => { unlock(); startAt = startEx = null; startFilm = m; box.cla
 const say = (k, text) => { if (!movie) return; if (text) { items[k].say = text; forget(); regroup(); } note = ""; go(k); };
 const explain = (h) => { unlock(); startAt = null; startEx = h; open(); };
 const close = () => { const f = movie || startFilm; if (movie) keepPlace(); stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); showSpeed(false); showMore(false); if (f) greet(); };
-// Settings: what you choose once and then leave alone
-const more = $(".pl-more"), showMore = (on) => {
+// Settings: what you choose once and then leave alone. One box for everything, above the player if there is room
+const showMore = (on) => {
   more.hidden = !on; $('[data-p="more"]').setAttribute("aria-expanded", on);
   if (!on) return;
-  showCast(false); showSpeed(false); fillVoices(); more.style.maxHeight = ""; const r = box.getBoundingClientRect(), above = r.top - 16, below = innerHeight - r.bottom - 16, up = above >= Math.min(more.offsetHeight, below) || above > below;
-  more.style.maxHeight = Math.max(160, up ? above : below) + "px"; more.style.right = Math.max(8, innerWidth - r.right + (cfg.pin ? 14 : 0)) + "px"; more.style.top = (up ? r.top - more.offsetHeight - 8 : r.bottom + 8) + "px";
-};
-const showCast = (on) => {
-  panel.hidden = !on; $('[data-p="cast"]').setAttribute("aria-expanded", on);
-  if (!on) return;
-  showMore(false); fillVoices(); const r = box.getBoundingClientRect(), up = r.top > panel.offsetHeight + 16;
-  panel.style.right = Math.max(10, innerWidth - r.right + 14) + "px"; panel.style.top = (up ? r.top - panel.offsetHeight - 8 : Math.min(r.bottom + 8, innerHeight - panel.offsetHeight - 8)) + "px";
+  showSpeed(false); fillVoices(); more.style.maxHeight = "";
+  const r = box.getBoundingClientRect(), above = r.top - 16, below = innerHeight - r.bottom - 16, up = above >= Math.min(more.offsetHeight, below) || above > below;
+  more.style.maxHeight = Math.max(160, up ? above : below) + "px"; more.style.top = (up ? r.top - more.offsetHeight - 8 : r.bottom + 8) + "px";
+  more.style.left = Math.max(8, Math.min(innerWidth - more.offsetWidth - 8, r.right - more.offsetWidth)) + "px";
 };
 // Speed: any point between half and double. You hear it while you drag; a phone's own voice starts its sentence again
 const speedBar = gauge.querySelector("input");
@@ -636,7 +628,7 @@ const setSpeed = (v, done) => {
 const showSpeed = (on) => {
   gauge.hidden = !on; const b = $('[data-p="speed"]'); b.setAttribute("aria-expanded", on);
   if (!on) return;
-  showCast(false); showMore(false); const r = b.getBoundingClientRect(), h = gauge.offsetHeight, w = gauge.offsetWidth;
+  showMore(false); const r = b.getBoundingClientRect(), h = gauge.offsetHeight, w = gauge.offsetWidth;
   gauge.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
   gauge.style.top = Math.max(8, r.top - h - 8 > 0 ? r.top - h - 8 : Math.min(r.bottom + 8, innerHeight - h - 8)) + "px"; speedBar.focus({ preventScroll: true });
 };
@@ -649,26 +641,30 @@ const again = () => { save(); const was = state; quiet(); forget(); regroup(); i
 const TRY = [["", "This is the voice that reads the page to you."], ["w", "And I'm the one who explains it. Welcome!", 1], ["q", "Hello, I'm the student. I'll ask what you may want to ask too.", 1, "", "S"], ["", "नमस्ते! मैं हर topic को simple Hinglish में explain करने के लिए यहाँ हूँ.", 1, "", "H"], ["", "And I tell you what a keyword means, when a new name comes up.", 1, "", "K"], ["l", "Imagine a parcel that crows like a rooster!", 1], ["q", "Now, who would notice if nothing happens?", 1], ["c", "Let's go through this slowly, one step at a time.", 1], ["t", "Monday, twenty past four. The payment is taken, and nobody comes."], ["s", "Be careful. A missing step makes no noise.", 1], ["k", "Remember this: somebody must notice the silence.", 1], ["", "Hello! I'm a person in one of the stories.", 0, "w1"], ["", "And so am I. We all sound a little different.", 0, "m1"]];
 const tryOut = (one) => {
   const p = detail.querySelector(".pane"); if (!p) return;
-  unlock(); if (movie) return; quiet(); load(p); solo = true; panel.hidden = false;
+  unlock(); if (movie) return; quiet(); load(p); solo = true;
   items = TRY.filter((x) => (!one || (x[3] ? "" : x[4] || (x[2] ? "E" : "T")) === one) && (x[4] !== "H" || hindiVoice())).slice(0, one ? 1 : 99).map(([tone, say, ex, who, role]) => { if (who) shared.cast["try-" + who] = who; const h = role === "H"; return { el: p, demo: true, role: h ? "E" : role, lang: h ? "hi" : "", say, tone, force: 1, ex: !!ex, who: who && "try-" + who, gap: 0.6, top: true, brk: true }; });
   regroup(); if (mode === "natural" && !worker) startWorker(); note = ""; go(0);
 };
-panel.addEventListener("click", (e) => { const c = (e.target.closest("button") || { dataset: {} }).dataset.c; if (c === "close") showCast(false); else if (c === "try") tryOut(); else if (c === "hear") tryOut(e.target.closest("button").dataset.r); });
-panel.addEventListener("change", (e) => {
-  const c = e.target.dataset.c, v = e.target.value;
+more.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-c]"); if (!b) return;
+  const c = b.dataset.c;
+  if (c === "close") { showMore(false); $('[data-p="more"]').focus(); } else if (c === "try") tryOut(); else if (c === "hear") tryOut(b.dataset.r);
+  else {
+    cfg[c] = cfg[c] === false; fillVoices();
+    if (c === "sounds") save(); else if (c === "people" && pane && !solo) { save(); sync(); } else again();
+  }
+});
+more.addEventListener("change", (e) => {
+  const c = e.target.dataset.c, v = e.target.value; if (!c) return;
   if (c === "read") return pick(v), fillVoices();
-  if (e.target.matches("select")) cfg[c] = v; else cfg[c] = e.target.checked;
-  fillVoices();
-  if (c === "people" && pane && !solo) { save(); return sync(); }
-  again();
+  cfg[c] = v; fillVoices(); again();
 });
 document.addEventListener("pointerdown", (e) => { if (!more.hidden && !e.target.closest('.pl-more, [data-p="more"]')) showMore(false); });
-document.addEventListener("pointerdown", (e) => { if (!panel.hidden && !e.target.closest(".pl-cast, .player")) showCast(false); });
-document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!gauge.hidden) { e.stopPropagation(); showSpeed(false); $('[data-p="speed"]').focus(); } else if (!more.hidden) { e.stopPropagation(); showMore(false); $('[data-p="more"]').focus(); } else if (!panel.hidden) showCast(false); }, true);
+document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!gauge.hidden) { e.stopPropagation(); showSpeed(false); $('[data-p="speed"]').focus(); } else if (!more.hidden) { e.stopPropagation(); showMore(false); $('[data-p="more"]').focus(); } }, true);
 // One language always stays on. To hear no explanations, there is the button Explain
 export const language = (l, on) => {
   const other = l === "en" ? "hi" : "en", was = { en: cfg.en !== false, hi: !!cfg.hi }; was[l] = on;
-  if (!was[l] && !was[other]) { note = "One language stays on. “Explain” switches both off"; return draw(); }
+  if (!was[l] && !was[other]) { note = "One language stays on. The switch “Explainer” turns both off"; return draw(); }
   cfg.en = was.en; cfg.hi = was.hi; save(); note = ""; sync(); draw();
 };
 box.addEventListener("click", (e) => {
@@ -681,7 +677,6 @@ box.addEventListener("click", (e) => {
   else if (p === "prev") part(-1);
   else if (p === "next") part(1);
   else if (p === "more") showMore(more.hidden);
-  else if (p === "cast") showCast(panel.hidden);
   else if (p === "left") { cfg.total = !cfg.total; save(); times(); }
   else if (p === "close") { cfg.shut = true; save(); close(); }
   else if (p === "ex") { cfg.ex = cfg.ex === false; save(); sync(); }
@@ -693,7 +688,6 @@ box.addEventListener("click", (e) => {
   else if (p === "later") { wanted = false; close(); }
   else { mode = cfg.mode = "natural"; save(); fillVoices(); play(); draw(); place(cfg.x, cfg.y); }
 });
-$('[data-s="voice"]').addEventListener("change", (e) => pick(e.target.value));
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".listen-btn")) return;
   unlock();
@@ -713,7 +707,7 @@ cfg.speed = cfg.speed || 1;
 cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
 setSpeed(cfg.speed);
 checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; if (!box.hidden) { fillVoices(); draw(); } });
-export { keepPlace, play, pause, stop, skip, setSpeed, pick, unlock, unasked, showCast };
+export { keepPlace, play, pause, stop, skip, setSpeed, pick, unlock, unasked, showMore };
 // Back or Next on the real screens: when the voice is in this box, it goes on with the screen that you chose
 const turned = (box, one) => { if (state === "stop" || !items[i] || !box.contains(items[i].el)) return; const k = items.findIndex((it) => one.contains(it.el)); if (k >= 0) jump(k); };
 window.LabReader = { turned, inLanguages: async (prose, en, hi) => (hi && inHinglish(prose) ? [...(cfg.en !== false ? [en] : []), await roman(hi, V)] : [en]), open: () => { unlock(); open(); }, pause, quiet: () => { if (state !== "stop" && !movie) stop(); }, playing: () => state === "play", voicesOf: () => { dress(); return items.map((it) => [it.who, it.nv, cfg.people !== false && it.who && deviceVoices().length ? (({ v, pitch }) => v && v.name + pitch)(deviceFor({ ...it, tone: "" })) : ""]); }, setCast: (c) => { shared.cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by js/app; the rest: checks from the console
