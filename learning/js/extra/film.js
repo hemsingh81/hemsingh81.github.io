@@ -165,6 +165,7 @@
     padmavati: ["w17", "Linda, head of branches", {cloth: "#4f7a55", skin: "#94592f", style: "knot", shawl: "#b9d2c0", bindi: 1, glasses: 1, hair: "#8d8681"}],
     indrani: ["w28", "Susan, head of trips", {cloth: "#2f7f7c", skin: "#b97a4b", style: "bob", shawl: "#e0b58a", bindi: 1, hair: "#2a211d"}],
     purushottam: ["m38", "Robert, record keeper", {cloth: "#7c7a3e", skin: "#c58a5a", style: "short", hair: "#a09891", moustache: "#a09891"}],
+    chaabi4: ["w19", "Radha, resident", {cloth: "#e8e2d6", trim: "#7d5a94", skin: "#bd8050", style: "plait", bindi: 1, hair: "#1f1b1a"}],
     lajwanti: ["w48", "Radha, a customer", {cloth: "#a6583c", skin: "#bd8050", style: "plait", shawl: "#dcc48c", hair: "#8d8681"}],
     sunaina: ["w58", "Geeta, a tailor", {cloth: "#b0812f", skin: "#a96b3d", style: "long", bindi: 1, hair: "#1f1b1a"}],
     ganpat: ["m53", "Raju, volunteer", {cloth: "#5c6f9e", skin: "#94592f", style: "curly", hair: "#2a211d"}],
@@ -427,11 +428,12 @@
   const two = (s, n) => { if (s.length <= n || !s.includes(" ")) return [s]; const W = s.split(" "); let best = 1, d = 1e9; for (let k = 1; k < W.length; k++) { const x = Math.abs(W.slice(0, k).join(" ").length - W.slice(k).join(" ").length); if (x < d) { d = x; best = k; } } return [W.slice(0, best).join(" "), W.slice(best).join(" ")]; };
   const card = (id, x, y, t, o = {}) => { const L = two(t, o.n || 30), size = Math.min(o.size || 23, (o.max || 560) / (Math.max(...L.map((l) => l.length)) * 0.56)); return sign(id, x, y, L, { fill: "#ffe08a", ...o, size, c: "h" }); };
   // Somebody of the chapter: "Emma, head nurse". The same name has the same face and voice in every film
-  const actor = (n) => { const s = n.replace(/^Dr /, ""); return LOOK[s] || Object.values(team).find((p) => p.name.replace(/^Dr /, "").split(/[^A-Za-z]/)[0] === s); };
+  // Customers share a few names (OWN), so the job tells them apart: "Radha, resident" is a student, "Radha, a customer" is old
+  const actor = (n, job) => { const s = n.replace(/^Dr /, ""), same = Object.values(team).filter((p) => p.name.replace(/^Dr /, "").split(/[^A-Za-z]/)[0] === s); return LOOK[s] || same.find((p) => job && p.name === `${n}, ${job}`) || same[0]; };
   const KIT = {
     scene: (h, S) => {
       const [where, who1 = ""] = h.split("|").map((x) => x.trim()), [set, light] = where.split(/\s+/), R = SETS[set] || S.bad(`no such place: ${set} (${Object.keys(SETS).join(", ")})`) && SETS.office, ids = {};
-      const cast = who1.split(";").map((x) => { const [n, ...job] = x.trim().split(/,\s*/), p = actor(n), id = "x-" + n.replace(/^Dr /, "").toLowerCase(); if (!p) { S.bad(`nobody is called ${n}`); return null; } S.cast[id] = { ...p, name: [n, ...job].join(", ") }; ids[n.replace(/^Dr /, "").toLowerCase()] = id; return id; }).filter(Boolean);
+      const cast = who1.split(";").map((x) => { const [n, ...job] = x.trim().split(/,\s*/), p = actor(n, job.join(", ")), id = "x-" + n.replace(/^Dr /, "").toLowerCase(); if (!p) { S.bad(`nobody is called ${n}`); return null; } S.cast[id] = { ...p, name: [n, ...job].join(", ") }; ids[n.replace(/^Dr /, "").toLowerCase()] = id; return id; }).filter(Boolean);
       if (cast.length < 1 || cast.length > 4) S.bad("1 to 4 people in a @scene");
       Object.assign(team, S.cast);
       const n = cast.length, X = [[320], [212, 428], [130, 320, 510], [92, 244, 396, 548]][n - 1] || [320], s = [1.36, 1.32, 1.2, 1.06][n - 1] || 1;

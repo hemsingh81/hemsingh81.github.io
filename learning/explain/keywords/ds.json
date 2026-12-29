@@ -1,0 +1,19 @@
+{
+"agreements": "Agreements is a table of its own for what is private: the rent and the reason for it. Because it's separate, a list of names can't show it by accident.",
+"db_datareader": "db_datareader is a ready-made role in SQL Server. It may read every table of the database, and also tables that somebody makes later. That's often too much.",
+"DENY": "Deny is a command in SQL Server that forbids something, even when another role allows it. PostgreSQL doesn't have it. Owners and administrators still get in.",
+"GRANT": "Grant is the command that gives somebody a right. For a table, you say what they may do, on which table, and who gets it. It only adds, and never takes anything away.",
+"house_manager": "house_manager is a role in this story. It holds the rights for running a house: residents and lunches, but not the rent. Kavya and Pankaj have it.",
+"least privilege|Least privilege": "Least privilege means that each person and each program gets only what the work needs, and nothing more. It isn't about trust. A small key makes a mistake small, too.",
+"lunch_screen": "lunch_screen is the name of the small screen at the tea stall. It may read one table, the lunches, and nothing else.",
+"managed identity|managed identities|Managed identity": "Managed identity is an account for a program that Azure looks after. The program can sign in without a password, so there's no secret that could stand on a piece of paper.",
+"NOLOGIN": "NOLOGIN means that nobody can sign in with this name any more. The role and its rights are still there, so you can turn it on again in a second.",
+"pg_read_all_data": "pg_read_all_data is a ready-made role in PostgreSQL. It may read every table, also the ones that don't exist yet. Give it away only for a very good reason.",
+"pgAudit": "pgAudit is an extra part for PostgreSQL. It writes down which commands somebody ran and which tables they read. The normal log mostly tells you who came in.",
+"PUBLIC": "Public is a word in PostgreSQL that means everybody. A right that you give to public belongs to every user, also to those who come next year.",
+"rent_office": "rent_office is a role in this story. It may read who lives where, and it may read and change the rent. Only Sunita and her rent program have it.",
+"REVOKE": "Revoke is the command that takes back a right that was given before. If the person has the same right from another role, they still get in.",
+"row security|Row security": "Row security means that the database itself decides which rows somebody sees. Two people ask the same question, and each one gets only their own rows.",
+"schema|Schema": "Schema means a kind of folder for tables inside a database. You can give a right for the whole folder. So tables that need the same protection belong together.",
+"SET ROLE": "Set role lets an administrator work under another name for a moment. So you can see what this person sees, and what is denied. With reset role, you're yourself again."
+}

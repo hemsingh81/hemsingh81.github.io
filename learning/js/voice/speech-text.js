@@ -15,7 +15,6 @@ const SAY = [
   [/(\d)\s?[µμ]s\b/g, "$1 microseconds"], [/(\d)\s?ms\b/g, "$1 milliseconds"], [/\b1 (millisecond|microsecond)s\b/g, "1 $1"],
   [/(\d)\s?([KMGTP])i?B\b/g, (m, n, u) => `${n} ${{ K: "kilobytes", M: "megabytes", G: "gigabytes", T: "terabytes", P: "petabytes" }[u]}`],
   [/\/(s|sec)\b/g, " per second"], [/(\d)%/g, "$1 percent"], [/\s*&\s*/g, " and "],
-  [/\b(AKS|ACA|ACR|APIM|SLA|SLO|SLI|LTS|VPA|HPA|CLI|SDK|DLQ|TTL|RPO|RTO|RBAC|DNS|CDN|ACID|LLM|CQRS|JWT|TLS|IOPS)(s?)\b/g, (m, a, s) => (/^(ACID|IOPS|RBAC)$/.test(a) ? { ACID: "acid", IOPS: "eye ops", RBAC: "are back" }[a] : a.split("").join(" ") + (s ? "'s" : ""))],
   [/([a-z])\/(?=[a-z])/gi, "$1 or "], [/([a-z])([A-Z][a-z])/g, "$1 $2"], [/_+/g, " "], [/[`*{}[\]|<>\\]/g, " "],
   [/[\p{Extended_Pictographic}\u{FE0F}\u{20E3}\u{200D}]/gu, " "], [/\s*—\s*/g, ", "], [/\s+/g, " "], [/\s+([,.;:!?])/g, "$1"], [/,\s*,/g, ","],
 ];

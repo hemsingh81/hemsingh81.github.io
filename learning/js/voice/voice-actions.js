@@ -14,6 +14,7 @@ import { rest } from "lab/breaks";
 import { viewer } from "lab/viewer";
 import { enc } from "lab/search";
 import * as P from "lab/player";
+import { letters } from "lab/letters";
 import { shared } from "lab/voice-state";
 import { reveal } from "lab/follow";
 import { tell, entryFor, elsewhere, anywhere, learn, says, isName, CLOSE, interviewItems, nameOf, pickQuiz, again, missed } from "lab/ask";
@@ -96,7 +97,7 @@ const offer = (q) => no(`I find nothing about ${quote(q)} here. Say “yes” to
 export const speakIt = (text, role, end) => {
   const h = headNow(() => true); if (h && P.aside(() => talk(h, text, { gap: 0.3, role }), false, end)) return;
   if (!window.speechSynthesis) return setTimeout(end, 1500);
-  const u = new SpeechSynthesisUtterance(text.replace(/[“”]/g, "")); let done = false; const ok = () => { if (!done) { done = true; end(); } };
+  const u = new SpeechSynthesisUtterance(letters(text.replace(/[“”]/g, ""), "A")); let done = false; const ok = () => { if (!done) { done = true; end(); } };
   u.rate = Math.min(1.2, cfg.speed || 1); u.lang = "en-GB"; u.onend = u.onerror = ok; setTimeout(ok, 4000 + text.length * 110); speechSynthesis.cancel(); speechSynthesis.speak(u);
 };
 

@@ -602,6 +602,17 @@ export const TRACKS = [
     ],
   },
   {
+    id: "accesszero",
+    icon: "users",
+    shelf: "data",
+    level: "Beginner",
+    title: "Who May See What, from Zero",
+    blurb: "Rights, row security and masking: give each person and each program only the data that the work needs, and test that the rest stays closed. Told in three houses with rooms for students. You only need a little SQL.",
+    topics: [
+      { group: "1 · The right key", title: "Ch 1 · The list on the fridge", desc: "Why everybody needs a name of their own: users, roles as rings of keys, GRANT, REVOKE and DENY, a table of its own for what's private, a test as somebody else, and an old login that is turned off slowly.", status: "done", md: "ds-own-keys" },
+    ],
+  },
+  {
     id: "azure",
     icon: "cap",
     shelf: "ai",
@@ -1088,6 +1099,8 @@ export const PATHS = [
     steps: "de-story de-elt-medallion de-oltp-ingestion de-adf-orchestration de-spark-internals de-delta-streaming de-warehouse-showdown de-vector-pipelines de-quality-governance de-cheatsheet services-security db-indexing de-interview-tier1 de-interview-tier2 de-interview-tier3 sa-m15 sa-m17".split(" ") },
   { id: "q-streaming", kind: "subject", icon: "activity", title: "Streaming data", blurb: "Data that never stops: events, logs, windows, late data, and the engines that handle them.",
     steps: "sql-select sql-grouping st-story st-first-stream st-log st-time st-windows st-late st-memory st-joins st-stream-analytics st-cdc st-engines st-restart st-busy st-cheatsheet why-events messaging-kafka de-delta-streaming st-interview-tier1 st-interview-tier2".split(" ") },
+  { id: "q-access", kind: "subject", icon: "users", title: "Who may see what", blurb: "Rights in a database: roles, rows, columns, masks and copies, so that each one sees only what the work needs.",
+    steps: "sql-select sql-change ds-own-keys pbi-sharing sec-entra-authz sec-managed-identity services-security".split(" ") },
   { id: "q-security", kind: "subject", icon: "lock", title: "Security and identity", blurb: "Tokens, sign-in, secrets, zero trust and safe pipelines, then the questions about what goes wrong.",
     steps: "sec-story sec-tokens sec-oauth-flows sec-entra-authz sec-managed-identity sec-owasp-web-api sec-owasp-llm sec-zero-trust sec-devsecops sec-threat-modeling azs-security sec-cheatsheet k8s-security k8s-secrets-config services-security why-identity az-governance-policy az-load-balancing az-iac k8s-gitops services-deployments db-schema-migrations sec-interview-tier1 sec-interview-tier2 sec-interview-tier3 sa-m18 sa-m19".split(" ") },
   { id: "q-sre", kind: "subject", icon: "activity", title: "Observability and SRE", blurb: "See what the system does, promise only what you can keep, and stay calm when it breaks, then the questions.",

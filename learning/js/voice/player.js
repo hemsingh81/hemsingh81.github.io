@@ -2,6 +2,7 @@
 import { shared } from "lab/voice-state";
 import { detail, V, cfg, save } from "lab/voice-settings";
 import { speak } from "lab/speech-text";
+import { letters } from "lab/letters";
 import { TONES, cue, setTones } from "lab/tones";
 import { nodesOf, explains, talks, TOPIC, oneOnly, recap, codeTalk, build, rangeOf } from "lab/page-script";
 import { unlight, shade, light } from "lab/follow";
@@ -27,7 +28,7 @@ const forget = () => { made.forEach((m) => URL.revokeObjectURL(m.url)); made.cle
 // Sentences are spoken in groups of about a paragraph, so the voice flows from one to the next
 // instead of starting again each time. The model sounds best at this length
 let groups = [];
-const size = (t) => t.length + 4 * (t.match(/\d/g) || []).length + 0.3 * (t.match(/[\u0900-\u097F]/g) || []).length;       // a number takes longer to say than to write
+const size = (x, t = letters(x)) => t.length + 4 * (t.match(/\d/g) || []).length + 0.3 * (t.match(/[\u0900-\u097F]/g) || []).length;       // a number takes longer to say than to write
 // Which voice says it: you choose one for the page and one for the explanations; people in stories get their own
 const WOMEN = ["af_heart", "af_sarah", "bf_emma", "af_kore", "af_aoede", "bf_isabella", "af_bella"], MEN = ["am_michael", "am_fenrir", "bm_george", "am_puck", "bm_fable"];
 const teachN = () => (cfg.teach === "same" ? cfg.voice : cfg.teach || (cfg.voice === "bf_emma" ? "af_heart" : "bf_emma"));
@@ -128,7 +129,7 @@ const wav = (pcm, rate, its) => {
   while (a < b && Math.abs(pcm[a]) < 0.008) a++;
   while (b > a && Math.abs(pcm[b - 1]) < 0.008) b--;
   a = Math.max(0, a - rate * 0.2 | 0); b = Math.min(pcm.length, b + rate * 0.08 | 0);
-  const x = its[0].film ? soften(pcm.subarray(a, b), rate) : pcm.subarray(a, b), places = (l) => (l.length > 1 ? splits(x, rate, l.map((it) => it.say)) : []); let sub = its.flatMap(breaths), cuts = places(sub);
+  const x = its[0].film ? soften(pcm.subarray(a, b), rate) : pcm.subarray(a, b), places = (l) => (l.length > 1 ? splits(x, rate, l.map((it) => letters(it.say))) : []); let sub = its.flatMap(breaths), cuts = places(sub);
   if (sub.length > its.length && cuts.some(([p, q]) => p === q)) { sub = its; cuts = places(sub); }        // a breath was not found: only the ends of the sentences
   // Pieces of sound, each followed by some silence
   const parts = [], t = [0]; let from = 0, len = 0;
@@ -154,7 +155,7 @@ const pump = () => {
   const g = items[i].g;
   for (const [k, m] of made) if (k < g - 3 || k > g + 10) { URL.revokeObjectURL(m.url); made.delete(k); }
   for (let k = g; k < Math.min(groups.length, g + 7); k++) if (!made.has(k)) {
-    busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => it.say).join(" "), voice: SPOKEN_BY[items[groups[k].a].nv] || items[groups[k].a].nv, mix: items[groups[k].a].mix, pace: items[groups[k].a].pace / items[groups[k].a].up }); return;
+    busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => letters(it.say)).join(" "), voice: SPOKEN_BY[items[groups[k].a].nv] || items[groups[k].a].nv, mix: items[groups[k].a].mix, pace: items[groups[k].a].pace / items[groups[k].a].up }); return;
   }
 };
 const startWorker = () => {
@@ -240,7 +241,7 @@ const go = (k) => {
     if (my !== token) return;
     early = false;
     if (mode === "natural") { sound(); pump(); return; }
-    utter = new SpeechSynthesisUtterance(it.say);
+    utter = new SpeechSynthesisUtterance(letters(it.say, "A"));
     const { v, pitch, rate } = deviceFor(it);
     utter.pitch = pitch; utter.volume = full();
     if (v) { utter.voice = v; utter.lang = v.lang; }
