@@ -443,23 +443,30 @@ export const sentence = () => {
 /* ---------- 6. The floating player ---------- */
 const S = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`;
 const TEN = (tip, right) => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${right ? "M19.3 9A8 8 0 1 0 20 12.8" : "M4.7 9A8 8 0 1 1 4 12.8"}"/><path d="${tip}"/><text x="12" y="15.6" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">10</text></svg>`;
-const ICO = { play: S('<path d="M7 4.5v15l13-7.5z"/>'), pause: S('<path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/>'), stop: S('<rect x="5.5" y="5.5" width="13" height="13" rx="2"/>'), prev: S('<path d="M6 5h2.4v14H6zM19 5v14L9.5 12z"/>'), nxt: S('<path d="M15.6 5H18v14h-2.4zM5 5l9.5 7L5 19z"/>'), back: TEN("M4.2 4.6v4.6h4.6"), fwd: TEN("M19.8 4.6v4.6h-4.6", true) };
+const ICO = { play: S('<path d="M7 4.5v15l13-7.5z"/>'), pause: S('<path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/>'), prev: S('<path d="M6 5h2.4v14H6zM19 5v14L9.5 12z"/>'), nxt: S('<path d="M15.6 5H18v14h-2.4zM5 5l9.5 7L5 19z"/>'), back: TEN("M4.2 4.6v4.6h4.6"), fwd: TEN("M19.8 4.6v4.6h-4.6", true), set: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>` };
+// A switch in the settings: a picture, a name and what it does
+const SW = (p, icon, name) => `<button type="button" data-p="${p}" class="pl-sw"><span aria-hidden="true">${icon}</span><span><b>${name}</b><small></small></span><i aria-hidden="true"></i></button>`;
 const box = player;
 box.className = "player"; box.hidden = true; box.setAttribute("aria-label", "Listen to this chapter");
 box.innerHTML = `
-  <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-who" hidden>${Object.entries(ROLES).map(([k, n]) => `<b data-r="${k}">${n}</b>`).join("")}</span><span class="pl-msg" role="status"></span><span class="pl-awake" hidden></span><span class="pl-grp g-place" role="group" aria-label="Where the player sits"><span class="pl-seg"><button type="button" data-p="float" title="Float: drag it anywhere">Float</button><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">📌 Pin</button></span></span><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
+  <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-info"><span class="pl-who" hidden>${Object.entries(ROLES).map(([k, n]) => `<b data-r="${k}">${n}</b>`).join("")}</span><span class="pl-msg" role="status"></span><span class="pl-awake" hidden></span></span><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
   <div class="pl-seek"><span class="pl-now" title="Time done">0:00</span><span class="pl-line"><i class="pl-marks" aria-hidden="true"></i><input type="range" min="0" max="1" value="0" step="1" aria-label="Place in this chapter"></span><button type="button" data-p="left" class="pl-left"></button></div>
   <div class="pl-get" hidden><p><b>The voices sound like real people.</b> They are a free, one-time download of 326 MB and stay on this computer.</p>
     <div><button type="button" data-p="get" class="pl-pri">Get the voices</button><button type="button" data-p="later">Not now</button></div></div>
-  <div class="pl-main"><div class="pl-grp g-play" role="group" aria-label="Play"><div class="pl-btns">
+  <div class="pl-main"><div class="pl-btns" role="group" aria-label="Play">
     <button type="button" data-p="prev" aria-label="Previous part" title="Previous part">${ICO.prev}</button>
     <button type="button" data-p="back" aria-label="Back 10 seconds" title="Back 10 seconds">${ICO.back}</button>
     <button type="button" data-p="play" class="pl-pri"></button>
     <button type="button" data-p="fwd" aria-label="Forward 10 seconds" title="Forward 10 seconds">${ICO.fwd}</button>
-    <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button>
-    <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button></div></div>
-    <div class="pl-grp g-voice" role="group" aria-label="Speed and voice"><div class="pl-opts"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><select data-s="voice" aria-label="Voice"></select></div></div>
-    <div class="pl-grp g-learn" role="group" aria-label="Who helps you"><div class="pl-opts"><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><span class="pl-seg pl-lang" role="group" aria-label="Language of the explanations"><button type="button" data-p="en" aria-label="Explain in English">En<span>glish</span></button><button type="button" data-p="hi" aria-label="Explain in Hinglish">Hi<span>nglish</span></button></span><button type="button" data-p="key" aria-label="Explain the keywords">🔑<span> Keywords</span></button><button type="button" data-p="talk" aria-label="A student asks questions">🙋<span> Student</span></button><button type="button" data-p="awake" aria-label="Keep me awake" hidden>⏰<span> Keep me awake</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices: who speaks, and the tone">🎭<span> Voices</span></button></div></div></div>`;
+    <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button></div>
+    <div class="pl-tools"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><button type="button" data-p="more" aria-expanded="false" aria-controls="pl-more" aria-label="Settings" title="Settings: helpers, language and voice">${ICO.set}</button></div></div>
+  <div class="pl-more" id="pl-more" role="group" aria-label="Settings of the player" hidden>
+    <div class="pl-help">${SW("ex", "💡", "Explain")}
+    <div class="pl-sub pl-lang" role="group" aria-label="Language of the explanations"><span>Language</span><span class="pl-seg"><button type="button" data-p="en">English</button><button type="button" data-p="hi">Hinglish</button></span></div>
+    ${SW("key", "🔑", "Keywords")}${SW("talk", "🙋", "Student")}${SW("awake", "⏰", "Keep me awake")}</div>
+    <div class="pl-sub pl-voice"><label for="pl-voice">Voice</label><select id="pl-voice" data-s="voice"></select></div>
+    <button type="button" data-p="cast" class="pl-go" aria-expanded="false" aria-controls="pl-cast"><span>All voices and tone</span><i aria-hidden="true">›</i></button>
+    <div class="pl-sub pl-place" role="group" aria-label="Where the player sits"><span>Place</span><span class="pl-seg"><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">Pinned</button><button type="button" data-p="float" title="Float: drag it anywhere">Floating</button></span></div></div>`;
 document.body.append(box);
 const panel = document.createElement("div");
 panel.className = "pl-cast"; panel.id = "pl-cast"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Voices and tone");
@@ -512,20 +519,21 @@ const draw = () => {
   const b = $('[data-p="play"]'), want = on ? "pause" : "play";
   if (b.dataset.i !== want) { b.dataset.i = want; b.innerHTML = ICO[want]; b.title = on ? "Pause" : "Play"; b.setAttribute("aria-label", b.title); }
   const asking = unasked() && wanted;
+  const tell = (p, t) => put(`[data-p="${p}"] small`, t);
   const ex = $('[data-p="ex"]'), pr = detail.querySelector(".prose"), some = !!(pr && (pr.why || pr.talk));
   ex.disabled = !some || !!movie; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
   const key = $('[data-p="key"]'), stud = $('[data-p="talk"]'), known = !!(pr && pr.words), chats = !!(pr && pr.why);
-  key.disabled = !known || !!movie; key.setAttribute("aria-pressed", known && cfg.key !== false); key.title = known ? "Keywords: explains names like Azure Front Door, where they come up first" : "This page has no keywords yet";
-  stud.disabled = !chats || !!movie; stud.setAttribute("aria-pressed", chats && cfg.talk !== false); stud.title = chats ? "Student: asks questions while we learn" : "The student is not on this page";
-  const aw = $('[data-p="awake"]'); aw.hidden = !shared.awakeHere || !shared.awakeHere() || !!movie; aw.setAttribute("aria-pressed", !!cfg.awake); aw.title = `Keep me awake: a short question after a topic, and small sounds. Now ${cfg.awake ? "on" : "off"}`;
-  ex.title = some ? "Explain: each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
+  key.disabled = !known || !!movie; key.setAttribute("aria-pressed", known && cfg.key !== false); tell("key", known ? "Explains names like Azure Front Door when they come up" : "This page has no keywords yet");
+  stud.disabled = !chats || !!movie; stud.setAttribute("aria-pressed", chats && cfg.talk !== false); tell("talk", chats ? "Asks questions while you learn" : "The student is not on this page");
+  const aw = $('[data-p="awake"]'); aw.hidden = !shared.awakeHere || !shared.awakeHere() || !!movie; aw.setAttribute("aria-pressed", !!cfg.awake); tell("awake", "A short question after a topic, and small sounds");
+  tell("ex", some ? "Each topic again in easy words, with examples" : "This page has no spoken explanations yet");
   // The languages of the explainer: one or both, at least one
   const hi = $('[data-p="hi"]'), en = $('[data-p="en"]'), can = some && hasHindi(pr), exOn = some && cfg.ex !== false && !movie, useHi = can && !!cfg.hi, useEn = !useHi || cfg.en !== false;
   hi.disabled = !can || !exOn; en.disabled = !exOn; hi.setAttribute("aria-pressed", useHi); en.setAttribute("aria-pressed", useEn);
   hi.title = !some ? "This page has no spoken explanations yet" : !pr.hi ? "Hinglish is not on this page yet" : !hindiVoice() ? "This device has no Hindi voice" : `Explain in Hinglish. Now ${useHi ? "on" : "off"}`;
   en.title = `Explain in English. Now ${useEn ? "on" : "off"}`;
   $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
-  ["stop", "back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
+  ["back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
   $('[data-p="prev"]').disabled = state === "stop" || !parts.length; $('[data-p="next"]').disabled = state === "stop" || !parts[partAt(i) + 1];
   const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? (movie ? "Press play to watch" : LabStudy.partNow() == null ? "Listen to this chapter" : "Listen to this lesson") : `${!on ? "Paused" : movie ? "🎬 Film" : items[i] && items[i].demo ? "🎭 " + (items[i].tone ? "Tone: " + TONES[items[i].tone].name : items[i].who ? "A person in a story" : items[i].role === "K" ? "Keywords" : "The page") : items[i] && items[i].who ? "🗣 " + items[i].who[0].toUpperCase() + items[i].who.slice(1) : ""}${drag ? partName(itemAt(+range.value)) : partName(i)}`);
   const clean = msg.replace(/^ · /, ""); put(".pl-msg", clean); $(".pl-msg").title = clean;
@@ -543,7 +551,7 @@ const fillVoices = () => {
   const opt = ([v, l]) => `<option value="${v}">${l}</option>`, group = (n, re) => `<optgroup label="${n}">${NATURAL.filter(([v]) => re.test(v)).map(opt).join("")}</optgroup>`;
   const all = group("Women", /^.f/) + group("Men", /^.m/), auto = (key, f) => { const was = cfg[key]; cfg[key] = ""; const v = f(); cfg[key] = was; return opt(["", `${NATURAL.find(([x]) => x === v)[1].split(" ·")[0]} · chosen for you`]); }, young = `<optgroup label="Young">${Object.entries(YOUNG).map(([k, y]) => opt([k, y[2]])).join("")}</optgroup>`;
   const fill = (e, html, v) => { e.innerHTML = html; e.value = v; };
-  $('[data-s="voice"]').hidden = !canNatural; panel.querySelectorAll(".pl-row").forEach((e) => { e.hidden = !canNatural; }); box.classList.toggle("one-voice", !canNatural);
+  $(".pl-voice").hidden = !canNatural; panel.querySelectorAll(".pl-row").forEach((e) => { e.hidden = !canNatural; });
   fill($('[data-s="voice"]'), all, cfg.voice);
   const at = (c) => panel.querySelector(`[data-c="${c}"]`);
   fill(at("read"), all, cfg.voice); fill(at("teach"), auto("teach", teachN) + opt(["same", "Same as the page"]) + all, cfg.teach || "");
@@ -576,7 +584,7 @@ head.addEventListener("pointerdown", (e) => {
   head.addEventListener("pointermove", move);
   head.addEventListener("lostpointercapture", up, { once: true });
 });
-addEventListener("resize", () => { if (!box.hidden) place(cfg.x, cfg.y); });
+addEventListener("resize", () => { if (!box.hidden) place(cfg.x, cfg.y); if (!more.hidden) showMore(true); });
 
 // Safari only lets a page play sound later if it was started inside a click
 let unlocked = false;
@@ -602,11 +610,18 @@ const from = (range) => { unlock(); startAt = range; open(); };
 const film = (m) => { unlock(); startAt = startEx = null; startFilm = m; box.classList.add("cinema"); open(); };
 const say = (k, text) => { if (!movie) return; if (text) { items[k].say = text; forget(); regroup(); } note = ""; go(k); };
 const explain = (h) => { unlock(); startAt = null; startEx = h; open(); };
-const close = () => { const f = movie || startFilm; if (movie) keepPlace(); stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); showSpeed(false); if (f) greet(); };
+const close = () => { const f = movie || startFilm; if (movie) keepPlace(); stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); showSpeed(false); showMore(false); if (f) greet(); };
+// Settings: what you choose once and then leave alone
+const more = $(".pl-more"), showMore = (on) => {
+  more.hidden = !on; $('[data-p="more"]').setAttribute("aria-expanded", on);
+  if (!on) return;
+  showCast(false); showSpeed(false); fillVoices(); more.style.maxHeight = ""; const r = box.getBoundingClientRect(), above = r.top - 16, below = innerHeight - r.bottom - 16, up = above >= Math.min(more.offsetHeight, below) || above > below;
+  more.style.maxHeight = Math.max(160, up ? above : below) + "px"; more.style.right = Math.max(8, innerWidth - r.right + (cfg.pin ? 14 : 0)) + "px"; more.style.top = (up ? r.top - more.offsetHeight - 8 : r.bottom + 8) + "px";
+};
 const showCast = (on) => {
   panel.hidden = !on; $('[data-p="cast"]').setAttribute("aria-expanded", on);
   if (!on) return;
-  fillVoices(); const r = box.getBoundingClientRect(), up = r.top > panel.offsetHeight + 16;
+  showMore(false); fillVoices(); const r = box.getBoundingClientRect(), up = r.top > panel.offsetHeight + 16;
   panel.style.right = Math.max(10, innerWidth - r.right + 14) + "px"; panel.style.top = (up ? r.top - panel.offsetHeight - 8 : Math.min(r.bottom + 8, innerHeight - panel.offsetHeight - 8)) + "px";
 };
 // Speed: any point between half and double. You hear it while you drag; a phone's own voice starts its sentence again
@@ -621,7 +636,7 @@ const setSpeed = (v, done) => {
 const showSpeed = (on) => {
   gauge.hidden = !on; const b = $('[data-p="speed"]'); b.setAttribute("aria-expanded", on);
   if (!on) return;
-  showCast(false); const r = b.getBoundingClientRect(), h = gauge.offsetHeight, w = gauge.offsetWidth;
+  showCast(false); showMore(false); const r = b.getBoundingClientRect(), h = gauge.offsetHeight, w = gauge.offsetWidth;
   gauge.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
   gauge.style.top = Math.max(8, r.top - h - 8 > 0 ? r.top - h - 8 : Math.min(r.bottom + 8, innerHeight - h - 8)) + "px"; speedBar.focus({ preventScroll: true });
 };
@@ -647,8 +662,9 @@ panel.addEventListener("change", (e) => {
   if (c === "people" && pane && !solo) { save(); return sync(); }
   again();
 });
+document.addEventListener("pointerdown", (e) => { if (!more.hidden && !e.target.closest('.pl-more, [data-p="more"]')) showMore(false); });
 document.addEventListener("pointerdown", (e) => { if (!panel.hidden && !e.target.closest(".pl-cast, .player")) showCast(false); });
-document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!gauge.hidden) { e.stopPropagation(); showSpeed(false); $('[data-p="speed"]').focus(); } else if (!panel.hidden) showCast(false); }, true);
+document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!gauge.hidden) { e.stopPropagation(); showSpeed(false); $('[data-p="speed"]').focus(); } else if (!more.hidden) { e.stopPropagation(); showMore(false); $('[data-p="more"]').focus(); } else if (!panel.hidden) showCast(false); }, true);
 // One language always stays on. To hear no explanations, there is the button Explain
 export const language = (l, on) => {
   const other = l === "en" ? "hi" : "en", was = { en: cfg.en !== false, hi: !!cfg.hi }; was[l] = on;
@@ -660,11 +676,11 @@ box.addEventListener("click", (e) => {
   unlock();
   const p = b.dataset.p;
   if (p === "play") state === "play" ? pause() : unasked() ? open() : play();
-  else if (p === "stop") stop();
   else if (p === "back") skip(-10);
   else if (p === "fwd") skip(10);
   else if (p === "prev") part(-1);
   else if (p === "next") part(1);
+  else if (p === "more") showMore(more.hidden);
   else if (p === "cast") showCast(panel.hidden);
   else if (p === "left") { cfg.total = !cfg.total; save(); times(); }
   else if (p === "close") { cfg.shut = true; save(); close(); }
@@ -672,7 +688,7 @@ box.addEventListener("click", (e) => {
   else if (p === "en" || p === "hi") language(p, b.getAttribute("aria-pressed") !== "true");
   else if (p === "awake") shared.toggleAwake();
   else if (p === "key" || p === "talk") { cfg[p] = cfg[p] === false; save(); sync(); }
-  else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); }
+  else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); showMore(true); }
   else if (p === "speed") showSpeed(gauge.hidden);
   else if (p === "later") { wanted = false; close(); }
   else { mode = cfg.mode = "natural"; save(); fillVoices(); play(); draw(); place(cfg.x, cfg.y); }
