@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 1 of the streaming interview bank: **Q1 to Q18**. It covers chapters 1 to 6: batch or stream, the log, two clocks, windows, late data, and memory. The questions about the second half of the track are at the end of each chapter, for example in [joins](#st-joins/h-interview-corner), [engines](#st-engines/h-interview-corner) and [restarts](#st-restart/h-interview-corner).
+This is part 1 of the streaming interview bank: **Q1 to Q18**. It covers chapters 1 to 6: batch or stream, the log, two clocks, windows, late data, and memory. The second half of the track has [a page of its own](#st-interview-tier2).
 
 Many candidates can explain what a window is. Fewer can say why the number in it is wrong. But that's the daily work. So most questions here begin with a result that somebody doesn't believe.
 
@@ -513,7 +513,7 @@ Rahul wipes his glasses with a wet shirt. It doesn't help at all.
 
 - Choose three questions, and answer them aloud tomorrow, without this page. Then take the next three.
 - Do it with your hands: [five in a row](#labs/lab-st-first-rule), [the swing in the park](#labs/lab-st-windows) and [the library that counted twice](#labs/lab-st-memory).
-- Read the interview corners of the second half: [joins](#st-joins/h-interview-corner), [the first job in Azure](#st-stream-analytics/h-interview-corner), [changes of a database](#st-cdc/h-interview-corner), [engines](#st-engines/h-interview-corner), [restarts](#st-restart/h-interview-corner) and [too much at once](#st-busy/h-interview-corner).
+- Go on with [part 2](#st-interview-tier2): joins, the first job in Azure, changes of a database, engines, crashes and queues.
 - Which chapter felt weak? Read its production checklist once more. Many interview questions come from there.
 - Many of these jobs also ask for SQL: [queries, joins, groups and windows](#sql-interview-tier1).
 

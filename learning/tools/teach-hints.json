@@ -12440,5 +12440,165 @@
 "st-busy",
 "Four numbers on the wall"
 ]
+],
+"st-interview-tier2|Q19. For each event, your program asks the database for a name. For weeks, that's fine. Then you play one old day through it again, and nobody in the office can work any more. Why?": [
+[
+"st-joins",
+"Ask each time, or keep a copy?"
+]
+],
+"st-interview-tier2|Q20. Sellers get an alarm, and then they press a button. You want to know who hasn't pressed it. But \"not pressed\" doesn't send an event. How do you find them?": [
+[
+"st-joins",
+"Something that doesn't come"
+],
+[
+"st-joins",
+"Two alarms and one answer"
+]
+],
+"st-interview-tier2|Q21. Your night report says that Lata's box was warm for 59 minutes on Thursday. On Thursday, Lata was at a wedding. The readings are right, and the table is right. What's wrong?": [
+[
+"st-joins",
+"Friday: 59 warm minutes at a wedding"
+]
+],
+"st-interview-tier2|Q22. Your streaming job says \"Running\", in green. But for half an hour, there hasn't been a single new row in the table. Where do you look?": [
+[
+"st-stream-analytics",
+"Is it running, or is it working?"
+],
+[
+"st-stream-analytics",
+"Retry or drop?"
+]
+],
+"st-interview-tier2|Q23. You replace an old alarm program with a new job. At half past twelve, you start it, and it reads from eleven on. A minute later, phones ring all over the city, with alarms that are an hour old. What would you do differently?": [
+[
+"st-stream-analytics",
+"From when should it read?"
+],
+[
+"st-stream-analytics",
+"Its own ribbon in the book"
+]
+],
+"st-interview-tier2|Q24. Your rule finds a box when the last five readings are warm and the one before them was cold. One box is as warm as tea, from the first minute until the evening. It never gives an alarm. Why?": [
+[
+"st-stream-analytics",
+"The rule, read aloud"
+],
+[
+"st-stream-analytics",
+"Four boxes on paper"
+]
+],
+"st-interview-tier2|Q25. Once a minute, your program asks a table for all rows that are newer than its last look. It works without an error. But in a shop, a screen still offers sixty rose kulfis that were thrown away two days ago. Why?": [
+[
+"st-cdc",
+"Thursday: a flavour that isn't there"
+],
+[
+"st-cdc",
+"What the question can't see"
+]
+],
+"st-interview-tier2|Q26. Your shop saves an order in the database. Then it sends a message to the stream. In twelve weeks, there wasn't one error. But now, seven orders have no message. How is that possible?": [
+[
+"st-cdc",
+"Why not write to both places?"
+]
+],
+"st-interview-tier2|Q27. A program carries the database changes into your stream. It was off from Friday evening at eight until Tuesday morning at nine. Now you start it again. Is everything there?": [
+[
+"st-cdc",
+"When nobody reads the book"
+],
+[
+"st-cdc",
+"First a photo, then the changes"
+]
+],
+"st-interview-tier2|Q28. You have 400 devices, and each one sends once a minute. A colleague says: \"Then we need Flink. It's the most powerful one.\" What do you say?": [
+[
+"st-engines",
+"First measure the lane"
+],
+[
+"st-engines",
+"All of them side by side"
+]
+],
+"st-interview-tier2|Q29. A box is warm for half an hour. The rule says: five warm readings in a row, and only one call. You run it once a minute, and nobody is called. You run it every five minutes, and the phone rings five times. The rule is the same. What's going on?": [
+[
+"st-engines",
+"Who holds the squirrel?"
+],
+[
+"st-engines",
+"Try it yourself: every minute or every hour"
+]
+],
+"st-interview-tier2|Q30. A job has been running for weeks. It remembers a lot. Now the limit changes from minus 10 to minus 9. You stop it, change one line, and start it again. What happens to its memory?": [
+[
+"st-engines",
+"What happens when you change the rule?"
+]
+],
+"st-interview-tier2|Q31. A program reads 24,000 readings, writes each one into a table, and calls you once if a box is warm. In the middle, it crashes, and it starts again. Now there are 24,250 rows, and the phone rang twice. You give the table a key. What does that solve, and what doesn't it solve?": [
+[
+"st-restart",
+"What's lost when a program falls over?"
+],
+[
+"st-restart",
+"What you can't take back"
+]
+],
+"st-interview-tier2|Q32. You want to show that your program survives a crash. You pull the plug forty times, and each time, everything is right. Is it safe now?": [
+[
+"st-restart",
+"What do the tools promise?"
+],
+[
+"st-restart",
+"Monday: Kiran may pull the plug"
+]
+],
+"st-interview-tier2|Q33. Your program puts messages into a queue. The queue can throw away second copies. Your program crashes, starts again an hour later, and sends the same message once more. It arrives twice. Give two possible reasons.": [
+[
+"st-restart",
+"What you can't take back"
+],
+[
+"st-memory",
+"When may it forget?"
+]
+],
+"st-interview-tier2|Q34. 219 readings a minute come in. Your three readers can do 360 a minute together. So there's enough. But the page is half an hour late, and it's getting worse. You start ten readers, and nothing changes. Why?": [
+[
+"st-busy",
+"Why is only Gate 3 full?"
+],
+[
+"st-busy",
+"A key that spreads the work"
+]
+],
+"st-interview-tier2|Q35. 6,048 readings are waiting. Your reader can do 120 a minute, and 42 new ones come in every minute. When is it up to date again?": [
+[
+"st-busy",
+"How long does it take to catch up?"
+]
+],
+"st-interview-tier2|Q36. \"Do you have a question for us?\"": [
+[
+"st-stream-analytics",
+"One page on the door"
+],
+[
+"st-busy",
+"The light that's burning for nobody"
+]
 ]
 }
