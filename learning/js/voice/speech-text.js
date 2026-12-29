@@ -7,7 +7,7 @@ const SAY = [
   [/\bCI\/CD\b/g, "C I C D"], [/\bTCP\/IP\b/g, "T C P I P"], [/\bI\/O\b/g, "I O"], [/\bRU\/s\b/g, "R U per second"], [/\b24\/7\b/g, "24 7"], [/\bpub\/sub\b/gi, "pub sub"], [/\bCh\.? (?=\d)/g, "Chapter "], [/\bpublish\/subscribe\b/gi, "publish subscribe"],
   [/₹\s?([\d,.]*\d)/g, "$1 rupees"], [/€\s?([\d,.]*\d)/g, "$1 euros"], [/\s*−\s*(?=\d)/g, " minus "], [/\s+–\s+/g, ", "],
   [/\bC#/g, "C sharp"], [/\bF#/g, "F sharp"], [/(^|[\s(])\.NET\b/g, "$1dot net"], [/\bASP\.NET\b/g, "A S P dot net"],
-  [/\bK8s\b/gi, "Kubernetes"], [/\bkubectl\b/g, "kube control"], [/\bnginx\b/gi, "engine x"], [/\bIaC\b/g, "infrastructure as code"], [/\bPostgreSQL\b/g, "Postgres"],
+  [/\bK8s\b/gi, "Kubernetes"], [/\bkubectl\b/g, "kube control"], [/\bnginx\b/gi, "engine x"], [/\bIaC\b/g, "infrastructure as code"], [/\bPostgreSQL\b/g, "Postgres"], [/\bBYPASSRLS\b/g, "BYPASS RLS"],
   [/\bN-(\d)\b/g, "N minus $1"], [/\bp(50|90|95|99)(\.9+)?\b/gi, "P $1$2"],
   [/(\d)\s?×(?!\s*\d)/g, "$1 times"], [/\s*×\s*/g, " times "], [/\s*÷\s*/g, " divided by "], [/\s*→\s*/g, ", then "], [/\s*←\s*/g, " from "], [/\s*↔\s*/g, " and "],
   [/≈\s*|~(?=\d)/g, "about "], [/≥\s*/g, "at least "], [/≤\s*/g, "at most "], [/±\s*/g, "plus or minus "], [/\s*≠\s*/g, " is not "], [/∞/g, "infinity"], [/²/g, " squared"], [/³/g, " cubed"],
