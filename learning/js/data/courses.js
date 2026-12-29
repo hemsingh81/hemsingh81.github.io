@@ -590,6 +590,7 @@ export const TRACKS = [
       { group: "2 · Calculate while it moves", title: "Ch 5 · The list that couldn't wait", desc: "When is a window complete? Watermarks, waiting times, corrections, silent senders, and an hour of its own for each cart.", status: "done", md: "st-late" },
       { group: "2 · Calculate while it moves", title: "Ch 6 · The hour with eighty-two minutes", desc: "Why events come twice, how a program notices it, how big its memory gets, and when it may forget.", status: "done", md: "st-memory" },
       { group: "2 · Calculate while it moves", title: "Ch 7 · The phone that rang at a wedding", desc: "A stream asks a table, two streams find each other, and a program notices something that never comes.", status: "done", md: "st-joins" },
+      { group: "3 · Build it", title: "Ch 8 · A kulfi in each hand", desc: "The first real job in Azure: input, query, output, a test before the start, a run in the shadow of the old program, and one stubborn line that stops everything.", status: "done", md: "st-stream-analytics" },
     ],
   },
   {
@@ -1078,7 +1079,7 @@ export const PATHS = [
   { id: "q-data", kind: "subject", icon: "server", title: "Data engineering", blurb: "Move data, clean it, stream it and pay less for it, then the questions about Spark, Delta and warehouses.",
     steps: "de-story de-elt-medallion de-oltp-ingestion de-adf-orchestration de-spark-internals de-delta-streaming de-warehouse-showdown de-vector-pipelines de-quality-governance de-cheatsheet services-security db-indexing de-interview-tier1 de-interview-tier2 de-interview-tier3 sa-m15 sa-m17".split(" ") },
   { id: "q-streaming", kind: "subject", icon: "activity", title: "Streaming data", blurb: "Data that never stops: events, logs, windows, late data, and the engines that handle them.",
-    steps: "sql-select sql-grouping st-first-stream st-log st-time st-windows st-late st-memory st-joins why-events messaging-kafka de-delta-streaming".split(" ") },
+    steps: "sql-select sql-grouping st-first-stream st-log st-time st-windows st-late st-memory st-joins st-stream-analytics why-events messaging-kafka de-delta-streaming".split(" ") },
   { id: "q-security", kind: "subject", icon: "lock", title: "Security and identity", blurb: "Tokens, sign-in, secrets, zero trust and safe pipelines, then the questions about what goes wrong.",
     steps: "sec-story sec-tokens sec-oauth-flows sec-entra-authz sec-managed-identity sec-owasp-web-api sec-owasp-llm sec-zero-trust sec-devsecops sec-threat-modeling azs-security sec-cheatsheet k8s-security k8s-secrets-config services-security why-identity az-governance-policy az-load-balancing az-iac k8s-gitops services-deployments db-schema-migrations sec-interview-tier1 sec-interview-tier2 sec-interview-tier3 sa-m18 sa-m19".split(" ") },
   { id: "q-sre", kind: "subject", icon: "activity", title: "Observability and SRE", blurb: "See what the system does, promise only what you can keep, and stay calm when it breaks, then the questions.",
