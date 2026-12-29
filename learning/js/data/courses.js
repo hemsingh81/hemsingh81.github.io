@@ -593,7 +593,7 @@ export const TRACKS = [
       { group: "3 · Build it", title: "Ch 8 · A kulfi in each hand", desc: "The first real job in Azure: input, query, output, a test before the start, a run in the shadow of the old program, and one stubborn line that stops everything.", status: "done", md: "st-stream-analytics" },
       { group: "3 · Build it", title: "Ch 9 · Sixty rose kulfis", desc: "The changes of a database as a stream: why asking every minute isn't enough, change data capture, a first photo, and an event that shows before and after.", status: "done", md: "st-cdc" },
       { group: "3 · Build it", title: "Ch 10 · A lorry in a narrow lane", desc: "Stream Analytics, Flink, Spark, Fabric or a function: five questions to ask first, what each engine does differently, and a decision on one page.", status: "done", md: "st-engines" },
-      { group: "3 · Build it", title: "Ch 11 · Eleven seconds in the dark", desc: "Checkpoints, restarts, and what \"exactly once\" really means: a key, one transaction, or prepare and confirm. And a number for everything that you can't take back.", status: "done", md: "st-restart" },
+      { group: "4 · Run it", title: "Ch 11 · Eleven seconds in the dark", desc: "Checkpoints, restarts, and what \"exactly once\" really means: a key, one transaction, or prepare and confirm. And a number for everything that you can't take back.", status: "done", md: "st-restart" },
     ],
   },
   {
