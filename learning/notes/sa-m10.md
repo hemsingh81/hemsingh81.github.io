@@ -1994,7 +1994,7 @@ if (!app.Environment.IsDevelopment() &&
 >
 > **Quick answer:** First, repeat the problem on a masked copy of the data (sensitive values hidden). If you must use production, use the time-limited flag on one replica only, logging to a separate restricted table with short retention. Record the decision, and make the switch turn itself off.
 
-> 🔗 **Go deeper:** [Transformations: the cheapest byte is the one you never store](#sre-azure-monitor/h-transformations-the-cheapest-byte-is-the-one-you-never-store) · [Retention: interactive and long-term](#sre-azure-monitor/h-retention-interactive-and-long-term) · [Privacy by design](#ea-data-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions)
+> 🔗 **Go deeper:** [Transformations: the cheapest byte is the one you never store](#sre-azure-monitor/h-transformations-the-cheapest-byte-is-the-one-you-never-store) · [Retention: interactive and long-term](#sre-azure-monitor/h-retention-interactive-and-long-term) · [Privacy by design](#ea-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions)
 
 ### Q476. One query filter for tenant and soft delete leaks leavers
 

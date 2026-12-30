@@ -167,7 +167,7 @@ The capabilities, and who owns what:
 | **Cost** | Metering, chargeback, budgets, anomaly alerts | Their unit economics and their budget |
 | **Governance** | Risk tiering, the AI register, evidence export | Filling in the intake, keeping evidence current |
 
-**The risk level decides how many checks a team faces.** Not every feature needs Pulse Agent's level of proof. A simple four-level model works (the same idea as the [risk tiering in the Enterprise Architecture track](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law)):
+**The risk level decides how many checks a team faces.** Not every feature needs Pulse Agent's level of proof. A simple four-level model works (the same idea as the [risk tiering in the Enterprise Architecture track](#ea-ai/h-risk-tiering-four-tiers-mapped-to-the-law)):
 
 | Tier | Example | Minimum gates before production |
 |---|---|---|
@@ -1022,7 +1022,7 @@ MCP is a standard way to connect tools. For tools offered as MCP servers in Foun
 **What great candidates add:**
 - **Whether it can be undone is part of the level.** A temporary credit that the dispute process can reverse is safer than a final refund. So the same amount can have a higher level when it can be undone.
 - **Moving down is automatic and fast.** The signals are a jump in override rate, a worse ASR in the nightly red team, or a safety incident. Any of these moves the action down a level through a feature flag (on/off switch), with no deploy.
-- They link to the [human-oversight patterns](#ea-data-ai/h-human-oversight-in-on-or-out-of-the-loop) and to [excessive agency](#sec-owasp-llm/h-llm06-excessive-agency) (an AI having too much power), and do not teach them again.
+- They link to the [human-oversight patterns](#ea-ai/h-human-oversight-in-on-or-out-of-the-loop) and to [excessive agency](#sec-owasp-llm/h-llm06-excessive-agency) (an AI having too much power), and do not teach them again.
 
 **Red flags:**
 - One autonomy setting for the whole agent.
@@ -1981,7 +1981,7 @@ But it puts the high-risk logic under existing model risk controls. Legal decide
 **What great candidates add:**
 - **Check the source.** A European Parliament press release from 2026-06-11 shows "2 December 2026" for high-risk duties, which appears to be an error. The Official Journal (OJ) text of Regulation (EU) 2026/1744 gives 2027-12-02 for Annex III. Always use the OJ text.
 - **Article 50(2)** requires providers of systems that generate synthetic content to mark outputs in a form machines can read. There is a grace period to 2026-12-02 for systems on the market before 2026-08-02. Confirm with legal if and how this applies to the text of a customer-service chat.
-- **Other EU law still applies.** GDPR (a legal reason to process data, and rights about automated decisions). For financial companies, the EU's digital operational resilience rules (DORA) cover IT risk and outside suppliers, which affects model provider contracts. Check the current requirements with compliance. The [Enterprise Architecture track](#ea-data-ai/h-the-eu-ai-act-timeline-with-the-hedge) gives the governance background.
+- **Other EU law still applies.** GDPR (a legal reason to process data, and rights about automated decisions). For financial companies, the EU's digital operational resilience rules (DORA) cover IT risk and outside suppliers, which affects model provider contracts. Check the current requirements with compliance. The [Enterprise Architecture track](#ea-ai/h-the-eu-ai-act-timeline-with-the-hedge) gives the governance background.
 
 **Red flags:**
 - "It's a chatbot, so the AI Act doesn't apply."
@@ -2173,7 +2173,7 @@ At principal level, your questions are part of the test. Good ones show you thin
 | Threat-model an AI feature | [Threat modelling with STRIDE](#sec-threat-modeling) |
 | Understand how RAG is built before evaluating it | [The RAG story](#rag-story) |
 
-> 🔗 **Deep dive:** For the governance "why" (risk tiers, the model register, human oversight), read [Data and AI governance](#ea-data-ai) in the Enterprise Architecture track. For agent evaluation from the developer-tooling side, read [Evaluating agents and measuring quality](#agentic-evals) in the Agentic Development track. SLOs, error budgets and incident command in depth are covered in the [Observability and SRE track](#sre-story).
+> 🔗 **Deep dive:** For the governance "why" (risk tiers, the model register, human oversight), read [AI governance](#ea-ai) in the Enterprise Architecture track. For agent evaluation from the developer-tooling side, read [Evaluating agents and measuring quality](#agentic-evals) in the Agentic Development track. SLOs, error budgets and incident command in depth are covered in the [Observability and SRE track](#sre-story).
 
 ## Summary
 

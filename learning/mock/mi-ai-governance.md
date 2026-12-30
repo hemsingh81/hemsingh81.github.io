@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Rekha
 role: Risk and compliance
-read: llmops-governance, ea-data-ai, agentic-enterprise
+read: llmops-governance, ea-ai, agentic-enterprise
 summary: Find all uses of AI, sort them by risk, make human checks real, and show an auditor what happened.
 ---
 

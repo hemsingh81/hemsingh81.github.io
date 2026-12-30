@@ -166,16 +166,23 @@ These three chapters leave the data centre. They go to a market at sunrise, a fo
 | [14 · No signal in the valley](#atl-c14) | **Van Rakshak**, a tree count. "Two guards counted sixty trees together. In the evening, their phones agreed on thirty." | The app sent the whole plot as one piece. The last phone to arrive replaced the other one's work | Local-first |
 | [15 · The milk that phoned home](#atl-c15) | **Doodh Dhara**, village milk chillers. "The machines were healthy, and there was power. The milk turned sour anyway." | The cloud decided when to cool. The network was cut, so nobody decided | Edge and IoT |
 
-### Part 5 · Data and AI
+### Part 5 · Data
 
-Here the question isn't only "does it run?" It's also "can I believe the answer?"
+Here the question isn't only "does it run?" It's also "can I believe the number?"
 
 | Chapter | The client tells you | What really happened | You learn |
 |---|---|---|---|
 | [16 · Two truths about Tuesday](#atl-c16) | **Bazaar Bharat**, 380 shops. "How much did we sell on Tuesday? We have two screens, and two answers." | The rule for "net sales" was written twice, in a live path and in a night path. The two copies grew apart | Lakehouse with one path |
+
+### Part 6 · AI
+
+One chapter about software that writes its own answers. Again, the question is what holds it together.
+
+| Chapter | The client tells you | What really happened | You learn |
+|---|---|---|---|
 | [17 · Nine agents for one letter](#atl-c17) | **Nagrik Mitra**, help with forms. "Nine AI agents need 70 seconds for a simple question. And each time we get another answer." | The steps of the job were known, but no part of the system held them. The agents invented them again each time | Fixed AI workflow, free AI agent |
 
-### Part 6 · Change and choose
+### Part 7 · Change and choose
 
 The last two chapters bring everything together: how to move an old system, and how to choose for a new one.
 
@@ -186,7 +193,7 @@ The last two chapters bring everything together: how to move an old system, and 
 
 ## From your problem to a shape
 
-You don't need to read in order. Start with the pain. This drawing shows five kinds of pain, and the shapes that often help with each one.
+You don't need to read in order. Start with the pain. This drawing shows six kinds of pain, and the shapes that often help with each one.
 
 ```mermaid
 flowchart TD
@@ -195,17 +202,20 @@ flowchart TD
   p2["Waiting for<br/>other teams"]
   p3["Load, or<br/>big failures"]
   p4["Slow screens,<br/>no network"]
-  p5["Answers we<br/>can't trust"]
+  p5["Numbers we<br/>can't trust"]
+  p6["AI replies we<br/>can't trust"]
   s1["Layers, slices,<br/>hexagonal,<br/>modular<br/>monolith,<br/>plug-ins"]
   s2["Service-based,<br/>microservices,<br/>events, hub,<br/>micro-<br/>frontends"]
   s3["Queue, batch,<br/>pipeline,<br/>functions,<br/>actors, cells,<br/>space-based,<br/>tenants"]
   s4["Server pages,<br/>local-first,<br/>edge"]
-  s5["Lakehouse,<br/>AI workflow,<br/>AI agent"]
+  s5["Lakehouse"]
+  s6["AI workflow,<br/>AI agent"]
   q --> p1 --> s1
   q --> p2 --> s2
   q --> p3 --> s3
   q --> p4 --> s4
   q --> p5 --> s5
+  q --> p6 --> s6
 ```
 
 - The drawing holds all 24 shapes. It gives you candidates, not an answer.

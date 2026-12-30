@@ -638,7 +638,7 @@ Read it from the bottom:
 
 The same feedback can also become a new `GOLDEN_CASE`. This loop is the whole track in one picture.
 
-> 🔗 **Deep dive:** Every model and agent needs an entry in a register, with an owner and a risk tier. [Enterprise Architecture Ch 8 · The model and agent register: your memory](#ea-data-ai/h-the-model-and-agent-register-your-memory) explains why, from the company side. [Chapter 10](#llmops-governance) builds FinPulse's register and links it to these tables.
+> 🔗 **Deep dive:** Every model and agent needs an entry in a register, with an owner and a risk tier. [Enterprise Architecture Ch 9 · The model and agent register: your memory](#ea-ai/h-the-model-and-agent-register-your-memory) explains why, from the company side. [Chapter 10](#llmops-governance) builds FinPulse's register and links it to these tables.
 
 ### The golden set at a glance
 
@@ -859,11 +859,11 @@ The tables below list every topic this track links out to, with the exact sectio
 
 | Topic | Where it's built | What this track centralises |
 |---|---|---|
-| **AI governance, the why** | [Enterprise Architecture Ch 8 · AI governance: a front door, not a wall](#ea-data-ai/h-ai-governance-a-front-door-not-a-wall) | The engineering proof behind each governance decision ([Ch 10](#llmops-governance)) |
-| **Risk tiering** | [EA Ch 8 · Risk tiering: four tiers, mapped to the law](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law) | Which gates and evaluators each tier needs before release ([Ch 10](#llmops-governance)) |
-| **Evaluation evidence** | [EA Ch 8 · Evaluation evidence: prove it, don't feel it](#ea-data-ai/h-evaluation-evidence-prove-it-don-t-feel-it) | What the proof really holds: eval runs, golden-set versions, kappa, ASR, release approvals ([Ch 10](#llmops-governance)) |
-| **The EU AI Act timeline** | [EA Ch 8 · The EU AI Act timeline, with the hedge](#ea-data-ai/h-the-eu-ai-act-timeline-with-the-hedge) | The dates as changed by the Digital Omnibus, linked to duties for logs, documents and monitoring ([Ch 10](#llmops-governance), [cheat sheet](#llmops-cheatsheet/h-the-governance-mapping-table)) |
-| **AI unit economics** | [EA Ch 8 · The cost of AI: unit economics, not surprise invoices](#ea-data-ai/h-the-cost-of-ai-unit-economics-not-surprise-invoices) | Cost per resolved conversation, per tenant and per route, measured every day ([Ch 9](#llmops-finops)) |
+| **AI governance, the why** | [Enterprise Architecture Ch 9 · AI governance: a front door, not a wall](#ea-ai/h-ai-governance-a-front-door-not-a-wall) | The engineering proof behind each governance decision ([Ch 10](#llmops-governance)) |
+| **Risk tiering** | [EA Ch 9 · Risk tiering: four tiers, mapped to the law](#ea-ai/h-risk-tiering-four-tiers-mapped-to-the-law) | Which gates and evaluators each tier needs before release ([Ch 10](#llmops-governance)) |
+| **Evaluation evidence** | [EA Ch 9 · Evaluation evidence: prove it, don't feel it](#ea-ai/h-evaluation-evidence-prove-it-don-t-feel-it) | What the proof really holds: eval runs, golden-set versions, kappa, ASR, release approvals ([Ch 10](#llmops-governance)) |
+| **The EU AI Act timeline** | [EA Ch 9 · The EU AI Act timeline, with the hedge](#ea-ai/h-the-eu-ai-act-timeline-with-the-hedge) | The dates as changed by the Digital Omnibus, linked to duties for logs, documents and monitoring ([Ch 10](#llmops-governance), [cheat sheet](#llmops-cheatsheet/h-the-governance-mapping-table)) |
+| **AI unit economics** | [EA Ch 9 · The cost of AI: unit economics, not surprise invoices](#ea-ai/h-the-cost-of-ai-unit-economics-not-surprise-invoices) | Cost per resolved conversation, per tenant and per route, measured every day ([Ch 9](#llmops-finops)) |
 | **Disputes and chargebacks** | [Finance Ch 1 · Chargebacks: the customer's bank takes the money back](#fin-payments/h-chargebacks-the-customer-s-bank-takes-the-money-back); [Idempotency keys: making "pay" safe to retry](#fin-payments/h-idempotency-keys-making-pay-safe-to-retry) | What Pulse Agent's `create_dispute` tool must do correctly, and how to score it ([Ch 5](#llmops-agent-eval)) |
 | **Audit logs and explainability** | [Finance Ch 3 · WORM audit logs: the tape nobody can rewind](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind); [Explainability: every decision can be replayed](#fin-compliance/h-explainability-every-decision-can-be-replayed) | Replaying an AI decision from its trace, prompt version and model version ([Ch 10](#llmops-governance)) |
 

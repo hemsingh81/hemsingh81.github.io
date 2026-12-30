@@ -603,7 +603,7 @@ Twenty cases cannot tell a 90% release from a 75% one. Six hundred cases can tel
 
 > **Watch out!** Questions about death or fraud may be well under 1% of traffic. A sample in proportion to traffic then gives them one case at most. Serious intents need their own minimum number ([allocation with floors](#llmops-golden-datasets/h-allocation-proportional-with-floors-and-oversampling)).
 
-> 🔗 **Deep dive:** the agent development track makes the same argument for coding-agent settings in [Why vibes aren't evidence](#agentic-evals/h-why-vibes-aren-t-evidence). The enterprise architecture view, "prove it, don't feel it", is in [Evaluation evidence](#ea-data-ai/h-evaluation-evidence-prove-it-don-t-feel-it).
+> 🔗 **Deep dive:** the agent development track makes the same argument for coding-agent settings in [Why vibes aren't evidence](#agentic-evals/h-why-vibes-aren-t-evidence). The enterprise architecture view, "prove it, don't feel it", is in [Evaluation evidence](#ea-ai/h-evaluation-evidence-prove-it-don-t-feel-it).
 
 ### DevOps vs MLOps vs LLMOps
 

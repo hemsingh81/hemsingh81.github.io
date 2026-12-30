@@ -568,7 +568,7 @@ mindmap
     Data
       Customer and policy data
       Cardholder data in PCI scope
-      Ownership and lineage in Purview
+      Ownership and lineage
     Application
       Two payment services
       ClaimFlow for claims
@@ -592,7 +592,7 @@ If you look at only one domain, you fix only the sign of the problem.
 **Edge cases and exceptions:**
 
 - **SaaS touches every layer.** ClaimFlow is an application, runs on the seller's technology and holds NexaCorp's data. You do not own its technology layer, but you still own the data and the exit plan.
-- **AI mixes data and application.** A model trained on customer data is both. Treat it as an application with data lineage (history of where data came from). Then ownership and GDPR questions follow the training data ([Chapter 8](#ea-data-ai)).
+- **AI mixes data and application.** A model trained on customer data is both. Treat it as an application with data lineage (history of where data came from). Then ownership and GDPR questions follow the training data ([Chapter 8](#ea-data)).
 
 #### Architecture principles: the one TOGAF artefact everyone should steal
 
@@ -603,7 +603,7 @@ A **principle** is a long-lasting rule that guides many later decisions. TOGAF g
 - **Rationale**: why it is good for the business, in business words.
 - **Implications**: what changes because of it, including what it costs and what people must stop doing.
 
-The **implications** are the part everyone skips and the only part that matters. "Data is an asset" sounds nice and changes nothing. "Every dataset has a named owner in Purview within 90 days, and data stores without an owner get no new users" is a real principle.
+The **implications** are the part everyone skips and the only part that matters. "Data is an asset" sounds nice and changes nothing. "Every dataset has a named owner in the catalogue within 90 days, and data stores without an owner get no new users" is a real principle.
 
 The test for a good principle is: **could a sensible team disagree with it?**
 
@@ -681,7 +681,7 @@ This is the judgement for a modern, agile, cloud-first company of NexaCorp's siz
 | Requirements Management at the centre | **Adapt** | Use your normal work lists. Do not build a separate requirements database. |
 | Architecture Repository | **Adapt** | Git plus an EA tool plus your work tracker. Not a SharePoint folder where files are forgotten. |
 | Enterprise Continuum | **Adapt** | Keep the habit of reuse; drop the words. |
-| Architecture Board | **Adapt** | Keep a small group for rare, big decisions. Make it advisory (it advises), with fixed time limits, and fast. See [Chapter 10](#ea-leading-influence). |
+| Architecture Board | **Adapt** | Keep a small group for rare, big decisions. Make it advisory (it advises), with fixed time limits, and fast. See [Chapter 11](#ea-leading-influence). |
 | Architecture Compliance reviews | **Adapt** | Replace most of them with automatic guardrails and fitness functions. |
 | Full content metamodel (list of everything tracked) with dozens of item types | **Throw away** for now | Start with five types: capability, value stream, application, data domain, team. Add more only when needed. |
 | Formal Architecture Contracts (signed agreements) for every project | **Throw away** | An ADR and a guardrail do the same job with a tenth of the paper. |
@@ -1072,7 +1072,7 @@ Copy these into your principles repository, one file for each principle. Each ha
 **Implications:**
 - Data stores without an owner get no new consumers.
 - Integration goes through the owner's API or published events, never direct table reads.
-- Ownership is registered in Microsoft Purview within 90 days of creation.
+- Ownership is registered in the data catalogue within 90 days of creation.
 
 **Owner:** Head of Data · **Review:** yearly
 ```
@@ -1223,7 +1223,7 @@ You do not need one "EA product". You need a few tools, linked together, that ea
 | Automatic rules | **Azure Policy** | Rules and groups of rules with effects such as audit, deny, modify, deployIfNotExists and append; exemptions | The implications of the principles become policy. Chapter 7 explains in detail. |
 | State of security | **Microsoft Defender for Cloud** | Secure score, recommendations, the regulatory compliance dashboard | Gives Sanjay one view of all subscriptions, including the hidden ones once they are managed. |
 | Identity | **Microsoft Entra** | Who people and programs are; groups that match teams | Team groups in Entra become the "owner" in tags and in Azure RBAC (access rights by role). |
-| Data ownership | **Microsoft Purview** | Data map, catalogue, classification, sensitivity labels | Principle P5 is applied here. Check current product names. Chapter 8 covers it. |
+| Data ownership | **OneLake catalog**, **Microsoft Purview** | The catalogue with owners; classification and sensitivity labels | Principle P5 is applied here. Check current product names. Chapter 8 covers it. |
 | Seeing costs | **Azure Cost Management** and the **FinOps toolkit** | Spending by tag, budgets, alerts, exports, FinOps hubs | Principle P6 is applied here. Chapter 6 covers it. |
 | Capability map and list of applications | **SAP LeanIX** or **Ardoq** | Capabilities, applications, owners, lifecycle, links | Specialist EA repository tools. Both model capabilities and applications. Features and connections change, so check the sellers' current docs. A spreadsheet is fine to start. |
 | Decisions and their history | **GitHub** (repos, pull requests, Discussions, Projects) or **Azure Boards** | ADRs as Markdown files in repos, RFC discussions, the list of decisions waiting | Use the one your teams already use. NexaCorp uses GitHub for code and ADRs, and Azure Boards for planning all projects. |

@@ -2176,7 +2176,7 @@ WHERE t.query_sql_text LIKE N'%[A-Z][A-Z][0-9][0-9][0-9][0-9][0-9][0-9][A-D]%';
 >
 > **Quick answer:** In Azure SQL Database you cannot: it is always on. On SQL Server you would lose plan history and plan forcing, while the plan cache still holds the values. Fix the source, and control who can read diagnostic data.
 
-> 🔗 **Go deeper:** [Deleting a customer across services](#services-data/h-deleting-a-customer-across-services-privacy-requests) · [Privacy by design](#ea-data-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions)
+> 🔗 **Go deeper:** [Deleting a customer across services](#services-data/h-deleting-a-customer-across-services-privacy-requests) · [Privacy by design](#ea-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions)
 
 ## Indexes, statistics, fragmentation and tempdb (Q576–Q583)
 

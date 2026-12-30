@@ -1,5 +1,5 @@
 ---
-title: Chapter 9 · Writing and presenting for executives
+title: Chapter 10 · Writing and presenting for executives
 track: Enterprise Architecture
 date: 2026-12-02
 summary: How to turn a technically correct architecture proposal into a decision an executive can make in minutes. It uses the Pyramid Principle, a table that translates technical risk into money, risk-adjusted numbers, a complete one-page memo and a plan for handling pushback.
@@ -230,7 +230,7 @@ mindmap
 
 <details><summary>Answer</summary>
 
-For example: "Consolidation leaves `payments.transactions` with one producer instead of two. So the contract has one owner and the finance dashboards stop disagreeing." She manages data ownership and contracts ([Chapter 8](#ea-data-ai)). So start with fewer producers and one owner, not with incidents or lead time.
+For example: "Consolidation leaves `payments.transactions` with one producer instead of two. So the contract has one owner and the finance dashboards stop disagreeing." She manages data ownership and contracts ([Chapter 8](#ea-data)). So start with fewer producers and one owner, not with incidents or lead time.
 
 </details>
 
@@ -1122,7 +1122,7 @@ Four slides plus appendices. This is the board update for quarter 4 of year 1:
 | 4 · What we need from you | "For information: no decision required this quarter" | Or a clear request, such as approval of the year 2 payments investment | 1 minute |
 | Appendix A | DORA and reliability trends | Charts with targets | If asked |
 | Appendix B | Cloud cost and unit economics | From the FinOps reporting in [Chapter 6](#ea-finops) | If asked |
-| Appendix C | Compliance status | SOC 2, PCI DSS, GDPR and AI Act readiness from [Chapter 7](#ea-governance) and [Chapter 8](#ea-data-ai) | If asked |
+| Appendix C | Compliance status | SOC 2, PCI DSS, GDPR and AI Act readiness from [Chapter 7](#ea-governance), [Chapter 8](#ea-data) and [Chapter 9](#ea-ai) | If asked |
 
 ### Template 4: the pre-read checklist
 
@@ -1417,7 +1417,7 @@ Both numbers, on the day of the gate review, with the reason (the parallel-runni
 
 ## Next steps
 
-- [Chapter 10 · Leading without authority, mentoring and influence](#ea-leading-influence)
+- [Chapter 11 · Leading without authority, mentoring and influence](#ea-leading-influence)
 - [Interview bank · Tier 3, executive scenarios](#ea-interview-tier3)
 
 ## Sources

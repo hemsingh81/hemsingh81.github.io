@@ -1652,7 +1652,7 @@ So Rekha's plan was:
 - OpenLineage for orchestrators and dbt,
 - no new work in Purview Data Map, which new customers cannot use anyway.
 
-> 🔗 **Deep dive:** [Chapter 8](#de-quality-governance) covers the governance migration; the Enterprise Architecture track explains why governance matters in [classification and lineage](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree).
+> 🔗 **Deep dive:** [Chapter 8](#de-quality-governance) covers the governance migration; the Enterprise Architecture track explains why governance matters in [classification and lineage](#ea-data/h-classification-and-lineage-labels-and-the-family-tree).
 
 **What great candidates add:**
 - **Managed tables** are the default and recommended type: Databricks manages layout, predictive optimization and file cleanup, and external engines get access through credential vending, not path access. External tables remain for data other systems must write directly.
@@ -2130,7 +2130,7 @@ Give the short answer, then add the reason without being asked. For example, aft
 - [Tier 3](#de-interview-tier3): CDC at scale, platform trade-offs, vector sync and data FinOps.
 - [The OmniRetail Data story](#de-story) and the [cheat sheet](#de-cheatsheet).
 - Chapters: [ELT and medallion](#de-elt-medallion), [connecting operational databases](#de-oltp-ingestion), [ADF and orchestration](#de-adf-orchestration), [Spark internals](#de-spark-internals), [Delta and streaming](#de-delta-streaming), [warehouses](#de-warehouse-showdown), [vector pipelines](#de-vector-pipelines), [quality, governance and FinOps](#de-quality-governance).
-- Related tracks: [System Design: data pipelines](#sd-data-pipelines). [Messaging: Kafka and Event Hubs](#messaging-kafka). [Messaging: delivery and idempotency](#messaging-delivery). [Databases: execution plans](#db-execution-plans). [Enterprise Architecture: data and AI governance](#ea-data-ai). [Enterprise Architecture: FinOps](#ea-finops). [Azure: cost optimisation](#az-cost). [Security: managed identities](#sec-managed-identity).
+- Related tracks: [System Design: data pipelines](#sd-data-pipelines). [Messaging: Kafka and Event Hubs](#messaging-kafka). [Messaging: delivery and idempotency](#messaging-delivery). [Databases: execution plans](#db-execution-plans). [Enterprise Architecture: data governance](#ea-data). [Enterprise Architecture: FinOps](#ea-finops). [Azure: cost optimisation](#az-cost). [Security: managed identities](#sec-managed-identity).
 
 ## Summary
 

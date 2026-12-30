@@ -983,7 +983,7 @@ One control can answer three frameworks (rule sets). For example, a sealed gate 
 - ISO/IEC 42001:2023 is a management system that a company can be certified for. It has the same clause structure as other ISO management standards (context, leadership, planning, support, operation, performance evaluation, improvement), plus Annex A controls.
 - The EU AI Act sets legal duties that depend on the system's risk class.
 
-[Enterprise Architecture Ch 8](#ea-data-ai) explains why governance matters. [Chapter 10](#llmops-governance) builds FinPulse's proof.
+[Enterprise Architecture Ch 9](#ea-ai) explains why governance matters. [Chapter 10](#llmops-governance) builds FinPulse's proof.
 
 | FinPulse control | NIST AI RMF function | ISO/IEC 42001 | EU AI Act (where it applies) | Evidence FinPulse keeps |
 |---|---|---|---|---|
@@ -1007,7 +1007,7 @@ Prakash takes legal advice. His lawyers ask for the engineering proof above in b
 
 FinPulse is both the **provider** and the **deployer** (user) of Pulse Assist and Pulse Agent. So it has both sets of duties for them. The duties for the general-purpose AI models underneath fall mainly on the model providers. FinPulse keeps their documents in its own technical file.
 
-> 🔗 **Deep dive:** [Enterprise Architecture Ch 8 · Risk tiering: four tiers, mapped to the law](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law) explains how to sort AI uses by risk, and why.
+> 🔗 **Deep dive:** [Enterprise Architecture Ch 9 · Risk tiering: four tiers, mapped to the law](#ea-ai/h-risk-tiering-four-tiers-mapped-to-the-law) explains how to sort AI uses by risk, and why.
 
 These are the dates, as changed by the Digital Omnibus on AI (Regulation (EU) 2026/1744, in force 2026-07-27):
 

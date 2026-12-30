@@ -34,7 +34,7 @@ The main ideas:
 
 Every security in this chapter is made up, including the identifiers. The identifiers are invented but have valid check digits. Nothing here is investment, tax or legal advice.
 
-> 🔗 **Deep dive:** shared reference data (data many services need) is in [Reference data: the data everybody needs](#services-data/h-reference-data-the-data-everybody-needs). Managing master data across a large company is in [Master and reference data](#ea-data-ai/h-master-and-reference-data-the-customer-with-six-definitions). Event sourcing (storing every change as an event) works well with bitemporal records. It is in [Pattern: Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
+> 🔗 **Deep dive:** shared reference data (data many services need) is in [Reference data: the data everybody needs](#services-data/h-reference-data-the-data-everybody-needs). Managing master data across a large company is in [Master and reference data](#ea-data/h-master-and-reference-data-the-customer-with-six-definitions). Event sourcing (storing every change as an event) works well with bitemporal records. It is in [Pattern: Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
 
 ## Words you need
 

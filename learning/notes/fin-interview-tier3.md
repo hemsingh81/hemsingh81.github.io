@@ -1976,7 +1976,7 @@ At principal level, the questions you ask are also judged:
 | 11 | This page | Q51, Q52, Q54 and Q55 as a mock with a friend playing Prakash |
 | 12 | Sibling tracks | [Sharding and hot keys](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem), [the outbox](#messaging-outbox), [Databases on concurrency](#db-concurrency) and [zero-downtime ledger schema changes](#db-schema-migrations) |
 
-> 🔗 **Deep dive:** For PCI DSS scope reduction on the card side of ApexWealth's wallet, see [the Security track's PCI question](#sec-interview-tier3/h-q55-the-pci-dss-assessment-is-in-five-months-vaultpay-s-whole-azure-estate-is-currently-considered-in-scope-how-do-you-reduce-pci-scope). Data governance is in [Data and AI governance](#ea-data-ai/h-data-ownership-every-dataset-needs-a-name-on-it). Latency and incident monitoring are covered in the [Observability and SRE track](#sre-story).
+> 🔗 **Deep dive:** For PCI DSS scope reduction on the card side of ApexWealth's wallet, see [the Security track's PCI question](#sec-interview-tier3/h-q55-the-pci-dss-assessment-is-in-five-months-vaultpay-s-whole-azure-estate-is-currently-considered-in-scope-how-do-you-reduce-pci-scope). Data governance is in [Data ownership](#ea-data/h-data-ownership-every-dataset-needs-a-name-on-it). Latency and incident monitoring are covered in the [Observability and SRE track](#sre-story).
 
 ## Summary
 

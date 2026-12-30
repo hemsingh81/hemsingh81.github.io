@@ -911,7 +911,7 @@ sequenceDiagram
   Y-->>G: Roadmap v3 with now, next and later
 ```
 
-> 🔗 **Deep dive:** You can set up and measure the delivery side of the roadmap with the DORA metrics. See [Services · Ch 9 · Measuring delivery: the DORA metrics](#services-deployments/h-measuring-delivery-the-dora-metrics). For a principal-level answer on tech debt and modernisation roadmaps, see [Services · Interview · Principal · Q43](#services-interview-principal/h-q43-what-s-your-strategy-for-tech-debt-and-a-modernisation-roadmap). [Chapter 9](#ea-exec-communication) covers how to show this roadmap to the board, on one page.
+> 🔗 **Deep dive:** You can set up and measure the delivery side of the roadmap with the DORA metrics. See [Services · Ch 9 · Measuring delivery: the DORA metrics](#services-deployments/h-measuring-delivery-the-dora-metrics). For a principal-level answer on tech debt and modernisation roadmaps, see [Services · Interview · Principal · Q43](#services-interview-principal/h-q43-what-s-your-strategy-for-tech-debt-and-a-modernisation-roadmap). [Chapter 10](#ea-exec-communication) covers how to show this roadmap to the board, on one page.
 
 #### Worked example: reading the capacity table
 

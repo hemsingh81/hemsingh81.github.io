@@ -268,7 +268,7 @@ flowchart TB
 
 ELT also has costs:
 
-- You now store raw personal data. Governance must handle it. See Chapter 8 ([de-quality-governance](#de-quality-governance)), and for the reason, [Classification and lineage: labels and the family tree](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree).
+- You now store raw personal data. Governance must handle it. See Chapter 8 ([de-quality-governance](#de-quality-governance)), and for the reason, [Classification and lineage: labels and the family tree](#ea-data/h-classification-and-lineage-labels-and-the-family-tree).
 - The data logic moves from a drag-and-drop tool into SQL and Python. So you need software engineering habits: version control, tests and code review.
 - "Load everything" can become "load everything and understand nothing" if nobody owns the layers.
 

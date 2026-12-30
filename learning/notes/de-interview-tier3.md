@@ -470,7 +470,7 @@ def prices_clean():
 
 `expect_or_fail` stops the update when a value is outside the range. The softer jump check records numbers without dropping rows, and feeds an alert. A spread check (median price per category against yesterday) catches the case where the type stays the same but the values change.
 
-> **Try this yourself:** Take your largest gold table. For each number column, write its unit. If you cannot fill the list from the catalog in ten minutes, you have the same risk OmniRetail had. Contracts and unit metadata are covered in [Chapter 8](#de-quality-governance); the "why" of contracts is in [Data contracts: an API for data](#ea-data-ai/h-data-contracts-an-api-for-data).
+> **Try this yourself:** Take your largest gold table. For each number column, write its unit. If you cannot fill the list from the catalog in ten minutes, you have the same risk OmniRetail had. Contracts and unit metadata are covered in [Chapter 8](#de-quality-governance); the "why" of contracts is in [Data contracts: an API for data](#ea-data/h-data-contracts-an-api-for-data).
 
 **Gold: versions, not surprises.** `gold.fact_sales` has a published schema. A breaking change creates `fact_sales_v2` next to v1. There is a time to move over, and a removal date agreed with Anita's BI team.
 
@@ -1961,7 +1961,7 @@ At principal level, the questions you ask are also judged:
 | 8 | [Tier 1](#de-interview-tier1) and [Tier 2](#de-interview-tier2) | Rapid-fire, one minute per answer |
 | 9 | This page | Q55 as a full mock postmortem with a friend playing Vikram |
 
-Related tracks: see the Databases track for [CDC and migrations](#db-cloud-migrations) and the Messaging track for [delivery semantics](#messaging-delivery). See Enterprise Architecture for [data governance](#ea-data-ai) and [FinOps](#ea-finops). See Security for [managed identity](#sec-managed-identity). Every pipeline in this page should use it instead of secrets.
+Related tracks: see the Databases track for [CDC and migrations](#db-cloud-migrations) and the Messaging track for [delivery semantics](#messaging-delivery). See Enterprise Architecture for [data governance](#ea-data) and [FinOps](#ea-finops). See Security for [managed identity](#sec-managed-identity). Every pipeline in this page should use it instead of secrets.
 
 ## Summary
 

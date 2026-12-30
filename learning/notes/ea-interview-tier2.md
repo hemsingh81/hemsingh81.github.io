@@ -1258,7 +1258,7 @@ What makes people believe it:
 **What great candidates add:**
 - Different readers need different views: one page of results for the board, a capability view for VPs, detailed plans inside teams.
 - Match the technology roadmap to the **product roadmap**. If not, the two compete for the same teams. Divya should own the "Next" column together with you.
-- See [Chapter 5](#ea-tech-strategy) and [Chapter 9](#ea-exec-communication) for how to present it.
+- See [Chapter 5](#ea-tech-strategy) and [Chapter 10](#ea-exec-communication) for how to present it.
 
 **Red flags:**
 - Exact dates 18 months ahead.
@@ -1439,7 +1439,7 @@ This is the register you would introduce, filled in:
 
 **Answer:** Put the interest into her language. That means running cost (£ a month), delay (weeks of extra lead time on a revenue feature) and risk (audit findings, chance of incidents). TD-01 and TD-03 together make a clear business case: lower running cost, a cheaper audit and a smaller PCI scope.
 
-Do not mention cyclomatic complexity (a code complexity score). See [Chapter 9](#ea-exec-communication).
+Do not mention cyclomatic complexity (a code complexity score). See [Chapter 10](#ea-exec-communication).
 
 **Interviewer / CTO follow-up:** *Is all reckless debt bad?*
 
@@ -1529,7 +1529,7 @@ That needs a legal review, and duties about transparency and general-purpose AI 
 - a **register of AI use cases** with risk levels;
 - **guardrails** on how AI systems use data and models.
 
-(DLP means data loss prevention: stopping sensitive data from leaking.) For structure, use frameworks such as ISO/IEC 42001 and the NIST AI RMF. To make it work in practice, use tools such as Microsoft Purview.
+(DLP means data loss prevention: stopping sensitive data from leaking.) For structure, use frameworks such as ISO/IEC 42001 and the NIST AI RMF. To make it work in practice, use tools such as Microsoft Purview for labels and DLP, and the OneLake catalog.
 
 **Full answer:**
 
@@ -1538,7 +1538,7 @@ In month 7, teams at NexaCorp were starting AI pilots with customer data. Nobody
 | Layer | What it means | NexaCorp implementation |
 |---|---|---|
 | **Ownership** | Every data domain (area) has a business owner and a technical steward (caretaker) | A data owner for each L1 capability (payments data: Sandeep's area; claims data: the claims lead) |
-| **Inventory and catalogue** | Know what data exists and where | Microsoft Purview data map that scans Azure SQL, storage and the data platform |
+| **Inventory and catalogue** | Know what data exists and where | A catalogue (OneLake catalog in Fabric, Unity Catalog in Databricks), plus scans of Azure SQL and storage |
 | **Classification** | Public, internal, confidential, restricted; flags for personal and special-category data | Purview sensitivity labels and classifications |
 | **Policy** | Access, keeping time, location and DLP for each class | Entra groups for access, retention rules, Purview DLP, Azure Policy for region |
 | **AI use case register** | Every AI use case written down with purpose, data, model, risk level and owner | A simple register checked by Nisha, Sanjay and you |
@@ -1576,9 +1576,9 @@ Useful frameworks to name:
 - the **NIST AI RMF** (risk management framework), with core functions Govern, Map, Measure and Manage;
 - the risk categories of the **EU AI Act**.
 
-Purview's product names have been changing (data map, unified catalog, information protection, DLP), so say that exact names may differ in an interview.
+One dated fact helps here. On 12 November 2026, Microsoft announced that the catalogue part of Purview (Unified Catalog and Data Map) will retire in November 2027. Labels and DLP stay. So don't propose a new Purview catalogue.
 
-> 🔗 **Deep dive:** for responsible AI controls inside an AI application, see [Azure AI · Production-ready · Responsible AI: build it in, don't bolt it on](#azure-production/h-5-responsible-ai-build-it-in-don-t-bolt-it-on). For a company AI gateway, see [Agentic SDLC · Ch 9 · APIM as the AI gateway](#agentic-enterprise/h-apim-as-the-ai-gateway). Models for owning data platforms, including data mesh (each business area owns its data), are discussed in [Services · Interview, principal · Q46](#services-interview-principal/h-q46-how-do-you-separate-analytics-from-operational-data-would-you-use-a-data-mesh). The full chapter is [Chapter 8](#ea-data-ai).
+> 🔗 **Deep dive:** for responsible AI controls inside an AI application, see [Azure AI · Production-ready · Responsible AI: build it in, don't bolt it on](#azure-production/h-5-responsible-ai-build-it-in-don-t-bolt-it-on). For a company AI gateway, see [Agentic SDLC · Ch 9 · APIM as the AI gateway](#agentic-enterprise/h-apim-as-the-ai-gateway). Models for owning data platforms, including data mesh (each business area owns its data), are discussed in [Services · Interview, principal · Q46](#services-interview-principal/h-q46-how-do-you-separate-analytics-from-operational-data-would-you-use-a-data-mesh). The full chapters are [Chapter 8](#ea-data) for data and [Chapter 9](#ea-ai) for AI.
 
 **What great candidates add:**
 - Governance must make the **safe way the easy way**. A ready-made AI pattern on the paved road, with approved models, logging and testing, lets teams start building in days.
@@ -1689,7 +1689,7 @@ I make switch-off dates main milestones, and report "cost retired" separately fr
 | Practise cases with senior leaders at CTO level | [Tier 3](#ea-interview-tier3) |
 | Revise every method on one page | [The cheat sheet](#ea-cheatsheet) |
 | Copy the TCO, scorecard, exit plan, roadmap and debt register templates | [The template library](#ea-templates) |
-| Read the full chapters behind these answers | [Chapter 4](#ea-build-buy), [Chapter 5](#ea-tech-strategy), [Chapter 6](#ea-finops), [Chapter 7](#ea-governance), [Chapter 8](#ea-data-ai) |
+| Read the full chapters behind these answers | [Chapter 4](#ea-build-buy), [Chapter 5](#ea-tech-strategy), [Chapter 6](#ea-finops), [Chapter 7](#ea-governance), [Chapter 8](#ea-data), [Chapter 9](#ea-ai) |
 
 > **Mini-challenge:** Seema gives you two minutes. Using only measures from this page, explain why merging the payment services is worth paying for.
 

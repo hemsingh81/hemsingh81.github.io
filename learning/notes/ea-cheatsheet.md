@@ -270,7 +270,8 @@ Taught in [Chapter 6](#ea-finops). Unit cost in a running system is shown in [Se
 | **Initiative** | A group of policy definitions applied together, such as all rules for PCI DSS |
 | **Exemption** | A written, time-limited exception to a policy; always give it an end date and an owner |
 | **Regulatory compliance dashboard** | Microsoft Defender for Cloud's screen that scores resources against standards such as PCI DSS and ISO 27001 |
-| **Microsoft Purview** | Data governance: a data map, a catalogue (now called a unified catalog), sensitivity labels and data loss prevention; check current names |
+| **Microsoft Purview** | Data protection: sensitivity labels and data loss prevention. Its catalogue part retires in November 2027 |
+| **OneLake catalog** | The catalogue of Microsoft Fabric: find data, see its owner and manage access |
 
 The Azure Policy effects you'll use most:
 
@@ -345,7 +346,7 @@ quadrantChart
 
 Taught in [Chapter 7](#ea-governance).
 
-### Data, AI and compliance
+### Data and compliance
 
 | Term | One line |
 |---|---|
@@ -356,12 +357,19 @@ Taught in [Chapter 7](#ea-governance).
 | **SOC 2** | An auditor's report against the AICPA Trust Services Criteria (security, availability, processing integrity, confidentiality, privacy) |
 | **PCI DSS v4.0.1** | The security standard for card data; its later-dated requirements started on 31 March 2025 |
 | **ISO/IEC 27001:2022** | The international standard for an information security management system |
+
+Taught in [Chapter 8](#ea-data). Data ownership in code is in [Services · Ch 3 — Data ownership: the API is the only door](#services-data/h-data-ownership-the-api-is-the-only-door).
+
+### AI rules and risk
+
+| Term | One line |
+|---|---|
 | **ISO/IEC 42001** | The international standard for an AI management system |
 | **NIST AI RMF** | The US AI Risk Management Framework: Govern, Map, Measure, Manage |
 | **EU AI Act** | In force from 1 August 2024. Banned practices from 2 February 2025. Duties for general-purpose AI from 2 August 2025. The "Digital Omnibus" (Regulation (EU) 2026/1744) moved the high-risk dates: stand-alone high-risk to 2 December 2027, AI inside products to 2 August 2028. Check EUR-Lex for later changes |
 | **AI risk tier** | An internal level for each AI use by possible harm. It sets how much review, testing and monitoring it gets |
 
-Taught in [Chapter 8](#ea-data-ai). Data ownership in code is in [Services · Ch 3 — Data ownership: the API is the only door](#services-data/h-data-ownership-the-api-is-the-only-door). AI safety rules in production are in [Azure AI · Production — Responsible AI](#azure-production/h-5-responsible-ai-build-it-in-don-t-bolt-it-on).
+Taught in [Chapter 9](#ea-ai). AI safety rules in production are in [Azure AI · Production — Responsible AI](#azure-production/h-5-responsible-ai-build-it-in-don-t-bolt-it-on).
 
 ### Delivery metrics
 
@@ -392,7 +400,7 @@ Taught in [Chapter 8](#ea-data-ai). Data ownership in code is in [Services · Ch
 | **Disagree and commit** | Argue fully before a decision, then support it fully after. Do not reopen it |
 | **Staff archetypes** | Will Larson's four types of senior role: tech lead, architect, solver and right hand |
 
-Taught in [Chapter 9](#ea-exec-communication) and [Chapter 10](#ea-leading-influence). Templates are in [the template library](#ea-templates).
+Taught in [Chapter 10](#ea-exec-communication) and [Chapter 11](#ea-leading-influence). Templates are in [the template library](#ea-templates).
 
 ## Decision trees
 
@@ -562,7 +570,7 @@ flowchart TB
   q3 -->|"no"| joint
 ```
 
-This is a good joint escalation from Chapter 10. Sandeep and Divya disagreed about what came first: combining the payment services or a new broker API.
+This is a good joint escalation from Chapter 11. Sandeep and Divya disagreed about what came first: combining the payment services or a new broker API.
 
 ```mermaid
 sequenceDiagram
@@ -742,10 +750,10 @@ An **anti-pattern** is a common habit that causes harm. Read the second column f
 | **Cost police** | A central team that blocks spending instead of giving information | Give teams their own unit cost and let them act on it | [6](#ea-finops) |
 | **Exemption sprawl** | Too many policy exceptions that never end | Every exemption has an owner and an end date | [7](#ea-governance) |
 | **Audit-mode forever** | Policies stay in audit mode for years, and nobody reads the findings | Two weeks in audit, then decide: enforce, fix or remove | [7](#ea-governance) |
-| **Pilot purgatory** (stuck in trials) | Many AI trials, none managed, none in production | One AI platform, risk levels and a named data owner for each use | [8](#ea-data-ai) |
-| **PowerPoint architecture** | Forty slides of boxes and arrows for a decision that needs one page | One-page memo, answer first, options with costs | [9](#ea-exec-communication) |
-| **Hero architect** | Every important decision waits for one person | Develop more architects; take turns to lead the review | [10](#ea-leading-influence) |
-| **Decision by HiPPO** (highest-paid person's opinion) | The opinion of the highest-paid person wins, whatever the facts | Write the options with proof before the meeting | [10](#ea-leading-influence) |
+| **Pilot purgatory** (stuck in trials) | Many AI trials, none managed, none in production | One AI platform, risk levels and a named data owner for each use | [9](#ea-ai) |
+| **PowerPoint architecture** | Forty slides of boxes and arrows for a decision that needs one page | One-page memo, answer first, options with costs | [10](#ea-exec-communication) |
+| **Hero architect** | Every important decision waits for one person | Develop more architects; take turns to lead the review | [11](#ea-leading-influence) |
+| **Decision by HiPPO** (highest-paid person's opinion) | The opinion of the highest-paid person wins, whatever the facts | Write the options with proof before the meeting | [11](#ea-leading-influence) |
 
 ## A 30-60-90 day plan for a new enterprise architect
 

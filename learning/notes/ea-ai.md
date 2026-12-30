@@ -1,37 +1,36 @@
 ---
-title: Chapter 8 · Data and AI architecture governance
+title: Chapter 9 · AI governance: front door, risk tiers and register
 track: Enterprise Architecture
-date: 2026-12-02
-summary: In month 7 at NexaCorp, seventeen AI pilots run on customer data with no owners. So you build data ownership, data products, contracts, classification, an AI intake with risk tiers, a model and agent register, and a paved AI road, without stopping the pilots.
+date: 2026-12-30
+summary: In month 7 at NexaCorp, seventeen AI pilots run on customer data, and nobody approved them. So you build a fast front door with four risk tiers, a model and agent register, real human oversight, test evidence and a paved AI road, without stopping the good pilots.
 ---
 
-"Your claim history was reviewed with the help of AI," says the renewal letter. A plumber in Leeds reads that line twice and writes back: "Which AI? What did it see?" After this chapter, you can build a company that answers such a letter. You can give data an owner, check risky AI uses closely, and let the small ideas through quickly.
+"Your claim history was reviewed with the help of AI," says the renewal letter. A plumber in Leeds reads that line twice and writes back: "Which AI? What did it see?" After this chapter, you can build a company that answers such a letter. You can check risky AI uses closely, and let the small ideas through quickly.
 
 ## Learning objectives
 
 After reading this page, you'll be able to:
 
-- Explain why data ownership comes first.
-- Describe data products and data contracts.
+- Give every AI idea one fast front door.
 - Sort AI ideas into risk tiers.
 - Keep a register of models and agents.
+- Design human oversight and test evidence that hold up.
 - Govern in proportion to who could be hurt.
 
 ## In short
 
-Every company wants AI. Very few know **whose data the AI is using**.
+Every company wants AI. Very few can say **which AI they already have**.
 
-> **Related tracks:** [Data Engineering: Ch 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance). Also see [LLMOps and AI Evaluation: Ch 10 · Enterprise AI governance, compliance and auditability](#llmops-governance).
+> **Related tracks:** [LLMOps and AI Evaluation: Ch 10 · Enterprise AI governance, compliance and auditability](#llmops-governance) builds the proof behind these rules. The data under all this is in [Chapter 8 · Data governance](#ea-data).
 
-In month 7, NexaCorp finds seventeen AI pilots (trials) running on customer data. Nobody approved them. Nobody can say who owns the data they use.
+In month 7, NexaCorp finds seventeen AI pilots (trials) running on customer data. Nobody approved them, and no list shows them.
 
-At the same time, the EU AI Act is starting to apply in stages. So NexaCorp must govern (control) data and AI **without becoming the department that always says no**. Seven ideas help:
+At the same time, the EU AI Act is starting to apply in stages. So NexaCorp must govern (control) AI **without becoming the department that always says no**. Six ideas help:
 
-- **Data ownership comes first.** You cannot govern AI on data that nobody owns. Every important dataset gets a named business owner, a steward and a classification (sensitivity label).
-- **Data products, not data swamps** (messy data nobody understands). Domains (business areas) publish data as products. Each has an owner, a contract, quality promises and a catalogue entry. Data mesh principles help at large scale, and are too much below it.
-- **Contracts stop silent breakage.** A data contract is like an API for data. When a producer changes a schema (data shape), the contract check fails in CI. It does not fail in a dashboard three weeks later.
-- **AI gets a front door, not a wall.** One short intake form gives every use case a risk tier (level). Low-risk ideas get through in a day. High-risk ones get the full process: risk assessment, DPIA (privacy impact check), human oversight and evaluation evidence.
+- **The data comes first.** You cannot govern AI on data that nobody owns. Owners, labels and lineage are the work of [Chapter 8](#ea-data). AI governance is a thin layer on top.
+- **AI gets a front door, not a wall.** One short intake form gives every use case a risk tier (level). Low-risk ideas get an answer in two days at most. High-risk ones get the full process: risk assessment, DPIA (privacy impact check), human oversight and evaluation evidence.
 - **A register is your memory.** Every model and agent in production has an entry. It lists the owner, purpose, data, tier, test results and a kill switch (a way to turn it off).
+- **Proof beats feeling.** A test with a pass mark runs after every change. And a person who checks the AI needs time and the right to say no.
 - **Use standards as references, not as holy rules.** ISO/IEC 42001 and the NIST AI RMF give you shared words and checklists. The EU AI Act gives you deadlines. The Digital Omnibus (Regulation (EU) 2026/1744) has moved the high-risk ones to December 2027 and August 2028. Check EUR-Lex for later changes.
 - **The paved road beats policy.** A paved road is a ready, supported way of working. The fastest way to stop shadow AI (hidden, unapproved AI) is a governed AI platform that is easier to use than a personal credit card.
 
@@ -41,31 +40,28 @@ At the same time, the EU AI Act is starting to apply in stages. So NexaCorp must
 
 | Word | Simple meaning |
 |---|---|
-| Data owner | A business leader who decides how data may be used |
-| Data steward | The person who looks after definitions and quality |
-| Data product | A dataset packaged so other teams can trust and use it |
-| Data contract | A checked promise about what a dataset contains |
-| Schema | The list of fields and their types |
-| Lineage | Where data came from and where it went |
-| Classification | A label that says how sensitive data is |
-| Master data | The one agreed record of things like customers |
-| Data mesh | Teams that create data also publish and own it |
+| Use case | One job that an AI does for somebody |
+| Intake | The short form where every AI idea starts |
 | Risk tier | A level that decides how much checking an AI use gets |
 | Register | The list of every AI model and agent in use |
+| Agent | AI that takes actions, not only writes text |
+| Kill switch | A way to turn an AI off in minutes |
 | Evaluation | A repeatable test of the AI with a pass mark |
+| Human oversight | A person who can see, judge and stop the AI |
 | DPIA | A check of privacy risks before you build |
 | Deployer | The company that uses an AI system |
 | Shadow AI | AI tools used without approval |
+| Paved road | A ready, supported way that is quicker than a shortcut |
 
 ## The organisational crisis
 
-Some weeks begin with a big alarm. This one begins with a polite question.
+NexaCorp has just learned whose its data is. Now another letter arrives, and it asks who has been reading it.
 
 ### Monday, month 7: the spreadsheet nobody wanted
 
-It starts at 09:05 on a wet Monday, with a support ticket.
+It starts at 09:05 on a wet Monday, the last one of the month, with a support ticket.
 
-A customer emails NexaCorp's data protection officer. She is a plumber in Leeds who works for herself. Her question is simple: *"Your renewal letter said my claim history was 'reviewed with the help of AI'. Which AI? What did it see? Who decided my premium?"*
+A customer emails NexaCorp's data protection officer. It's the plumber from Leeds again, the one with six records in [Chapter 8](#ea-data). Her question is simple: *"Your renewal letter said my claim history was 'reviewed with the help of AI'. Which AI? What did it see? Who decided my premium?"*
 
 This is really a subject access request (a person asking to see their data). So the time limit has already started. Under GDPR, NexaCorp has one month to answer her.
 
@@ -98,17 +94,18 @@ Neither team knew. Why would they? Nobody told them.
 
 ### How deep does it go?
 
-You spend the rest of the week following each problem back to its cause. Each one leads to the same root cause: **nobody owns the data**.
+You spend the rest of the week behind the seventeen rows. The data has owners now, so you can ask them. The Head of Claims reads the first row and says, "I didn't know. I'd have said yes, but not like this."
 
-| Symptom | What you found | Root cause |
+| Symptom | What you found | What is missing |
 |---|---|---|
-| "Customer" means six things | Six databases each have a `customer` table, with different keys, fields and meanings of "active" | No master data (one trusted record), no owner of the customer concept |
-| Nobody can answer the plumber | No system records which AI touched which record | No lineage (record of where data came from and went) and no AI register |
-| Copies everywhere | Claims data exists in 9 places, including 3 storage accounts nobody can explain | No data products, so teams copy instead of using the original |
-| Dashboards wrong without warning | A payments team renamed a column and broke the finance revenue report for 3 weeks | No data contracts |
-| Labels mean nothing | 4% of files have a sensitivity label, mostly "General" by default | No classification scheme that anyone enforces |
-| AI costs hidden | £38K (illustrative) of Azure OpenAI spend last month, across 6 subscriptions | No AI platform and no chargeback (billing the team) |
+| Nobody can answer the plumber | No system records which AI touched which record | No AI register |
+| Claim files in a public chatbot | The good tool would have taken months to get, so people took the quick one | No approved platform that is fast |
+| Two pilots may be high-risk | Nobody asked what the AI decides, or about whom | No check before the start |
+| "It's really accurate" | No pilot has a test with a pass mark | No evaluation evidence |
+| AI costs hidden | £38K (illustrative) of Azure OpenAI spend last month, across 6 subscriptions | No chargeback (billing the team) |
 | No legal reason recorded | The marketing copywriter used customer emails for a purpose nobody told customers about | No privacy review in the path of AI work |
+
+All six lead to the same root cause: **there is no door**. Nobody could ask for permission, even if they wanted to, because there was no place to ask. So nobody was careless. They were only alone.
 
 Seema, the CFO, notices the AI spend line before anyone else. She has been watching the cloud bill since [Chapter 6](#ea-finops). "We've just got the £400K under control," she says. "I'm not having a second one grow in the dark."
 
@@ -118,7 +115,7 @@ On Friday, Vikram, the CTO, takes you and Nisha to see Rajesh, the CEO.
 
 Rajesh has read one page about the plumber's email. That is all he reads.
 
-"Let me be clear about two things," he says. "One: I want AI in this business. Our competitors are shipping it, and our claims team is faster because of it. Two: I do not want to read about NexaCorp in the press because a chatbot leaked an injury report. I don't want a lecture on regulation either. I want a plan by the end of the month that keeps the good pilots alive and makes the bad ones safe."
+"Let me be clear about two things," he says. "One: I want AI in this business. Our competitors are shipping it, and our claims team is faster because of it. Two: I do not want to read about NexaCorp in the press because a chatbot leaked an injury report. I don't want a lecture on regulation either. I want a plan in two weeks that keeps the good pilots alive and makes the bad ones safe."
 
 Then he looks at you. "And I don't want a committee that takes nine weeks to say yes. I've heard about the last architecture team."
 
@@ -130,440 +127,52 @@ You now have three jobs that pull in different directions:
 2. **Close the risk.** Customer data is leaving the company, and two pilots may be high-risk systems.
 3. **Don't become the bottleneck.** Divya, the VP Product, has already told Vikram she'll "route around anything that looks like a committee".
 
-> **Aha!** This is not an AI problem. It is a **data ownership** problem that AI made visible. AI just moves data faster and further than any report did. Fix ownership, classification and lineage first. Then AI governance is a thin, fast layer on top. If you skip them, every AI review becomes a long search through old systems.
+> **Aha!** The hard part was done two weeks ago, in [Chapter 8](#ea-data). With owners, labels and lineage, AI governance is a thin, fast layer on top. AI only moves data faster and further than any report did. If you skip the data work, every AI review becomes a long search through old systems.
 
 ## The framework in plain English
 
-Start with the data, not with the AI. Every problem of that week ended at the same question: whose is it?
+The data has an owner. Now each AI use needs one, too, and a way to get a quick yes.
 
-### Data and AI governance in one picture
+### AI governance in one picture
 
-**In plain English:** data and AI governance is a small set of habits. With them, a company can answer three questions at any moment. Whose data is this? Who is using it, and for what? Is that use still safe? Everything else in this chapter is a way to answer those questions quickly, without a meeting.
+**In plain English:** AI governance is a small set of habits. With them, a company can answer three questions at any moment. Which AI do we have, and what is it for? Who could it hurt? Does it still behave well? Everything else in this chapter is a way to answer those questions quickly, without a meeting.
 
-Think of NexaCorp's data as a restaurant kitchen.
+Think again of the restaurant kitchen from [Chapter 8](#ea-data/h-data-governance-in-one-picture). The boxes have labels, and the head chef knows whose they are. Now the cooks bring ideas.
 
-- **Ingredients** are the data: claims, policies, payments, customers.
-- **Suppliers** are the domains that produce it: the claims team, payments, underwriting.
-- **Labels on the boxes** are the classification: "contains nuts" or "raw chicken".
-- **The recipe card** is the data contract: what is in this dish, and what it promises.
-- **The head chef** is the data owner, who decides who may cook with what.
+- **New dishes** are AI use cases. Each one is tasted before it goes on the menu.
+- **The riskier the dish, the stricter the tasting.** A new salad needs one spoon. A dish with raw fish needs a lot more.
+- **The menu** is the register: what isn't on it, isn't served.
 - **The food-safety inspector** is governance. They check the kitchen without cooking every meal.
-- **New dishes** are AI use cases. Each one is tasted before it goes on the menu. The riskier the dish, the stricter the tasting.
 
-A good kitchen does not make the inspector taste every plate. It makes **safe cooking the normal way to cook**. That is the whole idea of this chapter.
+A good kitchen does not make the inspector taste every plate. It makes the safe way the quick way.
 
 ```mermaid
 flowchart LR
-  subgraph own["1 · Own and describe"]
-    A["Name an owner<br/>for each domain"] --> B["Classify and label<br/>the data"]
-    B --> C["Publish data products<br/>with contracts"]
-  end
-  subgraph use["2 · Use safely"]
+  subgraph use["1 · Use safely"]
     D["AI use-case intake<br/>one short form"] --> E["Risk tier<br/>0 to 3"]
     E --> F["Controls scaled<br/>to the tier"]
   end
-  subgraph run["3 · Run and prove"]
+  subgraph run["2 · Run and prove"]
     G["Register the model<br/>or agent"] --> H["Evaluate and<br/>monitor"]
     H --> I["Review, retrain<br/>or retire"]
   end
-  C --> D
+  DATA["Data products<br/>with an owner"] --> D
   F --> G
-  I -->|"lessons feed back"| A
+  I -->|"lessons feed back"| D
 ```
 
-There are three loops, in order:
+There are two loops, and both stand on the data work:
 
-1. **Own and describe** the data.
-2. **Use it safely**, with a fast front door for AI.
-3. **Run and prove** that each model or agent still behaves well.
+1. **Use it safely**, with a fast front door for AI.
+2. **Run and prove** that each model or agent still behaves well.
 
 None of this is new. What is new is doing it at the speed product teams expect.
-
-### Data ownership: every dataset needs a name on it
-
-**In plain English:** data ownership means one named business person can say yes or no to how a dataset is used. That person is responsible when its quality drops.
-
-The most important sentence in data governance is short: **"That's mine."**
-
-When nobody owns a dataset, three things happen:
-
-- Nobody fixes its quality, because it is not their job.
-- Nobody says no to risky uses, because nobody has the right to.
-- Every new team makes its own copy, because there is nobody to ask for permission.
-
-**The everyday example:** think of the office fridge. Milk with a name on it gets finished, replaced and sometimes defended. Milk with no name stays there until someone opens it in week three and is sorry.
-
-Nobody throws it away, because it might be someone's. The difference: unowned milk only hurts the office. An unowned customer dataset hurts the customer, and the regulator will ask whose it was.
-
-You need four roles. The names matter less than the split:
-
-| Role | Who at NexaCorp | What they decide | What they don't do |
-|---|---|---|---|
-| **Data owner** | A business leader, for example the Head of Claims for claims data | Who may use the data, for what purpose, at what risk | Write pipelines |
-| **Data steward** (day-to-day carer) | A senior analyst or product manager in the domain | Definitions, quality rules, the catalogue entry, answering questions | Approve high-risk uses alone |
-| **Data custodian** (technical keeper) | The engineering team that runs the data store | Security, backups, how access works, the pipeline | Decide the purpose |
-| **Data governance lead** | Nisha, with a small council of domain representatives | The shared rules: classification, contracts, retention (how long to keep), the catalogue | Own every dataset from the centre |
-
-> **Watch out!** The owner must be a **business** person, not the database team. Engineers can tell you where the claims data is. Only the Head of Claims can say if it is all right to use injury notes to train a summariser. If you make IT the owner of everything, you get perfect backups and nobody who can decide about purpose.
-
-How do you get owners in practice? You do not send an email asking for volunteers. You use the [capability map from Chapter 2](#ea-capabilities).
-
-Each business capability already has one leader who answers for it. The data that capability creates belongs to that leader. In one afternoon, you and Nisha map NexaCorp's 30 databases to 11 capabilities.
-
-You get a draft owner for 26 of them. The other four turn out to be abandoned, and two are deleted within the month.
-
-#### Worked example: the afternoon that found 26 owners
-
-The method was one question for each database: **which capability writes most of the rows here?** Everybody reads data, because reading is cheap. Writing tells you who creates the data. The custodian teams checked who writes to all 30 databases.
-
-- Twenty-six matched one of the 11 capabilities. Each got that capability's leader as draft owner. A one-line note told them before Friday.
-- The four with no writer and no named user were the abandoned ones.
-
-> **Boundary check:** ownership gives you a person who decides, not a decision. An owner who never answers is worse than none, because requests now go to a dead end. Give owners a response time for access requests, and a way to escalate to the governance lead. Count the requests that wait too long. For example, a team that waits three weeks for claims data will make its own copy.
-
-### Domains and data products
-
-**In plain English:** a data product is a dataset packaged for strangers. It has an owner, a label, a written promise and a catalogue entry. So a new user can use it without messaging the person who made it.
-
-Once data has owners, the next question is how other teams **use** it without copying it nine times.
-
-The answer is to treat important data as a **product**. A data product is not just a table. It is a table, or a set of tables, files or events, plus everything a user needs to trust it:
-
-- a named **owner** and a support channel;
-- a **contract**: schema, meaning, quality promises and how changes are announced;
-- a **classification** and access rules;
-- **freshness and availability** promises (for example "updated hourly, 99.5% of the time");
-- a **catalogue entry** so people can find it;
-- **lineage**, so you can see where it came from and who depends on it.
-
-Zhamak Dehghani's data mesh work lists qualities a data product should have. In other words, it should be:
-
-- discoverable (easy to find) and addressable (has a fixed address);
-- understandable and trustworthy;
-- natively accessible (usable with the user's normal tools) and interoperable (works with other data);
-- valuable on its own, and secure.
-
-If a user must message the producer on Teams to understand a column, it is not a product yet.
-
-**The everyday example:** the same soup can be in a plastic tub in the staff fridge, or in a jar on a shop shelf. The jar has a list of ingredients, a best-before date, the maker's address and a barcode the till can read.
-
-You would serve the jar to a guest. You would smell the tub first.
-
-This is the model NexaCorp ends up with. It is the EA metamodel (model of the things and links you record) from [Chapter 1](#ea-what-is), with data and AI added:
-
-```mermaid
-erDiagram
-  BUSINESS_CAPABILITY ||--o{ DATA_DOMAIN : "creates data in"
-  DATA_DOMAIN ||--|{ DATA_PRODUCT : "publishes"
-  DATA_DOMAIN ||--|| DATA_OWNER : "is accountable to"
-  DATA_PRODUCT ||--|| DATA_CONTRACT : "is described by"
-  DATA_PRODUCT }o--|| CLASSIFICATION : "is labelled"
-  DATA_PRODUCT ||--o{ AI_USE_CASE : "feeds"
-  AI_USE_CASE ||--|| RISK_TIER : "is assigned"
-  AI_USE_CASE ||--o{ MODEL_OR_AGENT : "is delivered by"
-  MODEL_OR_AGENT ||--o{ EVALUATION_RUN : "is proven by"
-  TEAM ||--o{ DATA_PRODUCT : "builds and runs"
-  TEAM ||--o{ MODEL_OR_AGENT : "builds and runs"
-```
-
-In words:
-
-- A capability creates data in a domain.
-- The domain publishes data products.
-- Each product has a contract and a label.
-- AI use cases use data products.
-- Each use case has a risk tier. Registered models or agents deliver it.
-- Evaluation runs (test runs) prove those models or agents.
-
-If you can answer every line of that diagram for an AI feature, you can answer the plumber's email.
-
-#### Worked example: two teams, one definition of "open"
-
-Before the fix, the finance reporting team and the fraud team each read their own copy of the nightly claims extract. These were two of the nine copies in the crisis table. In month 6 they gave different numbers of open claims in the same meeting.
-
-One copy removed withdrawn claims; the other did not. Nobody was wrong, and nobody could say which number to believe.
-
-After the fix, both teams read `claims.claim-events` (Template 1 below). Its contract defines "open" once. The meeting now argues about what the number means, not which number is real.
-
-> **Boundary check:** making data a product has an ongoing cost: an owner, an on-call rota, a contract and a catalogue entry. Only data with two or more real users is worth it. That is the rule in the hard-boundaries table later in this chapter. A table that feeds one team's report is just a table, and that is fine.
-
-> 🔗 **Deep dive:** For "who owns the data?" at service level, see [Services · Ch 3 · Data ownership: the API is the only door](#services-data/h-data-ownership-the-api-is-the-only-door). It includes one database per service and why the API is the only way in. Domain boundaries come from DDD (domain-driven design). See [Design Patterns · Ch 2 · Bounded contexts and context mapping](#dp-modular-monolith-ddd/h-pattern-bounded-contexts-and-context-mapping).
-
-### Data mesh: the four principles, and when not to
-
-**In plain English:** data mesh says the teams that create data should also publish it and look after it. They use shared self-service tools and rules that machines check. They do not send everything to one central data team.
-
-Data mesh is a set of ideas, not a product you can buy. Dehghani describes four principles:
-
-1. **Domain-oriented ownership.** The teams closest to the data own it and publish it, instead of giving everything to a central data team.
-2. **Data as a product.** As above: owners, contracts, quality and easy to find.
-3. **Self-serve data platform.** A platform team gives domains tools to publish products easily: storage, pipelines, catalogue registration and access control.
-4. **Federated computational governance.** A small council of domains sets rules for everyone (classification, interoperability, privacy). The platform **enforces them in code**. A central team does not check everything by hand.
-
-Architects love the fourth principle, because it is [governance as code from Chapter 7](#ea-governance) applied to data.
-
-Now the honest part. Data mesh assumes three things: many domains; enough engineers in each to own a data product properly; and a platform team that can build self-service tools. Many companies copy the words without these conditions. They end up with **data swamps spread everywhere**: twenty half-owned datasets instead of one central one.
-
-**The everyday example:** compare one works canteen with a food market. The canteen cooks everything, and the lunch queue grows as the company grows. A market lets each stall cook its own food.
-
-It works only because the market gives power, water, hygiene inspections and one card machine. A stall with no cook ends up selling cold sandwiches with no labels.
-
-```mermaid
-flowchart TB
-  Q1{"More than about 8 domains<br/>producing analytical data?"}
-  Q1 -->|"no"| C1["Central data team<br/>with named business owners"]
-  Q1 -->|"yes"| Q2{"Do domains have engineers<br/>who can own a pipeline?"}
-  Q2 -->|"no"| C2["Hub and spoke<br/>central build, domain ownership"]
-  Q2 -->|"yes"| Q3{"Is there a platform team<br/>for self-serve tooling?"}
-  Q3 -->|"no"| C3["Build the platform first<br/>keep the hub meanwhile"]
-  Q3 -->|"yes"| C4["Data mesh principles<br/>federated governance in code"]
-```
-
-This is the decision tree for NexaCorp, one question at a time:
-
-| Question | NexaCorp's answer | Where it leads |
-|---|---|---|
-| More than about 8 domains producing analytical data (data for reports)? | About 9, so only just | Go to the next question |
-| Do domains have engineers who can own a pipeline? | Payments and claims do; the other 7 don't | Hub and spoke for most domains |
-| Is there a platform team for self-service tools? | Nisha's team runs one shared platform, not yet self-service for domains | The mesh stays a year-2 target |
-
-NexaCorp has 22 engineering teams, but only about 9 real domains that produce data. Most domain teams have no data engineers. So you and Nisha choose **hub and spoke** (a central team does the building, and domains own the data):
-
-- **Domains own** their data products: the owner, the definitions and the contract.
-- **Nisha's central team builds** most pipelines for now, on one shared platform.
-- **Two mature domains**, payments and claims, publish their own products from day one, as a pilot for a future mesh.
-
-You write it as an ADR, of course. The key line in the consequences section says: *"We will revisit full domain ownership of pipelines when at least five domains have a data engineer. We are not adopting data mesh as a brand; we are adopting its ownership and contract principles."*
-
-> **Boundary check:** mesh spreads **ownership** out; you still need a strong centre. Federated governance works only if a platform enforces the shared rules in code. Building that is an organisation change over several years, not buying a tool. Without it you get the 30-pipeline story in the war stories below.
-
-> **Ivory tower alert:** The fastest way to make data teams hate you is to announce "We're doing data mesh" at an all-hands. Then you publish a 30-page "data product standard" before any product exists. Start with **one** real data product that a real user uses. Then write the standard from what you learned.
-
-### Master and reference data: the "customer" with six definitions
-
-**In plain English:** master data is the short list of things the whole business talks about, such as customers and policies. Reference data is the agreed lists of words they use, such as country codes and claim types. Both need one agreed version, or nothing connects.
-
-Almost everyone shares some data. If every team defines it differently, nothing connects and AI models learn contradictions.
-
-There are two kinds:
-
-- **Master data** describes the main things the business works with: customers, policies, products, merchants, brokers. It changes slowly and everything refers to it.
-- **Reference data** is the small, controlled lists everything else uses: country codes, currency codes, policy statuses, claim types, industry codes.
-
-At NexaCorp, "customer" is in six systems:
-
-- Payments thinks a customer is a merchant account.
-- Insurance thinks it is a policyholder.
-- Marketing thinks it is an email address.
-- Support thinks it is whoever raised a ticket.
-
-None of them are wrong. They are different views of the same real business.
-
-**The everyday example:** think of a big wedding. The bride's family writes "Auntie from Pune" on its list. The groom's side writes her full name.
-
-The food company writes "table 7, vegetarian". It is the same guest in three records, each correct for its owner. The seating plan is the registry: it says these three entries are one person, without making anyone rewrite their own list.
-
-The difference: guests do not change their names during dinner. Businesses merge, rename and change company numbers. So you must be able to check every match again and undo it.
-
-The fix is not one giant customer table for everyone. Agree a **golden identifier** (one shared ID) and a **master record** for the few fields everyone needs. Let each domain keep its own view.
-
-There are four classic styles of master data management (MDM). In plain words:
-
-| Style | How it works | Effort | When it fits |
-|---|---|---|---|
-| **Registry** | A central index links each system's IDs to one golden ID; data stays where it is | Low | You mostly need to *match* records across systems |
-| **Consolidation** | Copies go into a central hub that builds a golden record for reporting and analytics | Medium | Reporting and AI need one clean view; daily operations can stay messy for now |
-| **Coexistence** | The golden record is copied back to source systems | Medium-high | Several systems must show the same main fields |
-| **Centralised** | Only one system can create and change master data | High | The business is ready to change how it works, often after a merger |
-
-```mermaid
-flowchart LR
-  subgraph src["Source systems"]
-    P["Payments<br/>merchant account"]
-    I["Insurance<br/>policyholder"]
-    M["Marketing<br/>contact"]
-    S["Support<br/>requester"]
-  end
-  P --> R["Customer registry<br/>golden ID plus match rules"]
-  I --> R
-  M --> R
-  S --> R
-  R --> G["Customer 360<br/>data product"]
-  G --> AI["AI use cases"]
-  G --> BI["Finance and<br/>regulatory reporting"]
-```
-
-NexaCorp starts with **registry plus consolidation**:
-
-- a golden `nexa_customer_id`;
-- matching rules owned by a named steward;
-- a "Customer 360" data product (one full view of each customer) for analytics and AI.
-
-Operational (day-to-day) systems keep their own records for now. Reference data, such as claim types and policy statuses, moves into one small service with an owner, and everyone reads from it.
-
-#### Worked example: matching one plumbing firm
-
-One small plumbing business in Leeds appears in all four source systems. The records below are made up as an example:
-
-| System | Local ID | Name as stored | What can be matched |
-|---|---|---|---|
-| Payments | MER-48213 | Leeds Plumbing Services Ltd | Company registration number |
-| Insurance | POL-H-99120 | Leeds Plumbing Services | Company registration number, postcode |
-| Marketing | 77104 | (none, just an email) | Email domain |
-| Support | 5531 | LPS | Email address |
-
-The steward's matching rules run in order of how certain they are:
-
-1. **The exact company number** links payments and insurance automatically.
-2. **An email domain only** puts marketing and support into a review queue. A steward confirms both in a minute.
-
-The result is one `nexa_customer_id` with four links to the source records. The registry has not changed any source record.
-
-> **Boundary check:** a registry tells you that records **match**. It does not make them **agree**. Payments may hold the old address and insurance the new one. Then Customer 360 needs survivorship rules: which source wins for which field. The operational systems keep disagreeing until you move to coexistence or centralised MDM.
-
-**Edge cases and exceptions:**
-
-- **A wrong merge.** Two different firms with similar names at the same business park get one ID. A renewal letter goes to the wrong company. Keep automatic rules strict, record every merge, and make "unmerge" a proper, supported action.
-
-> 🔗 **Deep dive:** Services can share reference data without depending too closely on each other. You also need to delete a customer across services for privacy requests. See [Services · Ch 3 · Reference data: the data everybody needs](#services-data/h-reference-data-the-data-everybody-needs) and [Deleting a customer across services](#services-data/h-deleting-a-customer-across-services-privacy-requests).
-
-### Classification and lineage: labels and the family tree
-
-**In plain English:** classification is a label on data that says how careful to be. Lineage is the record of where the data came from and where it went. Together they tell you which AI may see which data, and prove what it did see.
-
-**Classification** answers "how careful must we be with this?" **Lineage** answers "where did this come from, and where did it go?" AI governance needs both. You cannot decide if a pilot may use a dataset until you know how sensitive it is.
-
-You cannot answer the plumber until you know which systems her data passed through.
-
-**The everyday example:** a hospital blood bank. Every bag has a label (blood group, donor ID, expiry date) and a record of who held it, from donor to patient. A donor may later test positive for an infection.
-
-Then the hospital can find every patient who got that blood within hours, instead of testing everyone. The difference: a blood bag is used once. One dataset feeds dozens of systems at the same time.
-
-So lineage is a web, not a chain, and it grows every time someone makes a copy.
-
-NexaCorp uses four levels. With more than four, people stop using them correctly:
-
-| Level | Examples at NexaCorp | Default rules | May it go to an AI model? |
-|---|---|---|---|
-| **Public** | Published product pages, press releases | None | Yes, any approved tool |
-| **Internal** | Architecture docs, org charts, measures that are not about customers | Staff only | Yes, through the approved AI platform |
-| **Confidential** | Customer names, emails, policy details, merchant transactions | Only people who need it; encrypted; access recorded | Only through the approved AI platform, with a registered use case |
-| **Highly confidential** | Card data in PCI scope, health and injury details, criminal-offence data, credentials (passwords and keys) | Strict access, DLP (data loss prevention) blocks, special review | Only Tier 2 or 3 use cases with a DPIA, and card data never |
-
-Two GDPR ideas apply on top of the table:
-
-- **Special-category data** (Article 9), such as health, ethnicity or biometrics, needs a lawful basis (legal reason) *and also* an Article 9 condition. Injury notes in claims files are health data.
-- **Criminal-offence data** (Article 10) has its own rules. Fraud investigation notes may contain it.
-
-Lineage is the family tree of data. Nisha's team rebuilt this for the claims summariser, by hand, in three days:
-
-```mermaid
-flowchart LR
-  C["Claims system<br/>LedgerOne extract"] --> L["Claims lake folder<br/>nightly copy"]
-  L --> N["Analyst notebook<br/>unregistered"]
-  N --> X["Copied text<br/>to a public chatbot"]
-  L --> D["Claims data product<br/>after the fix"]
-  D --> F["Microsoft Foundry<br/>private endpoint"]
-  F --> S["Claims summariser<br/>registered agent"]
-  S --> H["Claims handler<br/>reviews and signs"]
-```
-
-The top path is what was happening. The bottom path is what happens after the fix. Lineage is not just a diagram for auditors. It **is** the answer to "which AI saw my data?"
-
-This is how lineage answers the plumber's question:
-
-1. Start from her `nexa_customer_id`.
-2. Find every data product that holds her records: claims and payments.
-3. List the registered users of those products during her renewal period: the renewal risk nudge and the claims summariser.
-4. Search their logs for her records.
-
-Without lineage, Nisha's team took three days to rebuild one path by hand. With lineage captured automatically, it is one catalogue query and one log search.
-
-> **Boundary check:** labels and lineage are only as good as their coverage. Automatic lineage sees only supported pipelines. A copy in a notebook, or a paste into a chatbot, leaves no trace. That is exactly the top path in the diagram. So label the data, and also close the untracked ways out with DLP and the paved road.
-
-**Edge cases and exceptions:**
-
-- **Embeddings are not anonymous.** Embeddings are numbers that stand for the meaning of text. A vector index (a search store of them) built from injury notes can leak the original text. Give it the same label and access rules as the documents.
-
-> **Try this Monday:** Pick your most sensitive dataset. Ask three questions:
-> - Who is its business owner?
-> - What classification does it have today, in the tool, not in a document?
-> - Which systems does it flow into? Name every one.
->
-> If you cannot answer all three in an hour, that is the first item on your governance backlog.
-
-### Data contracts: an API for data
-
-**In plain English:** a data contract is a written promise, checked by a machine, from the team that produces a dataset to the teams that use it. It says what the fields are, what they mean, how good they will be, and how much warning you get before they change.
-
-In month 5, a payments engineer renamed `amount` to `amount_minor_units` (pence instead of pounds) in an internal table. It was a good change. But finance's revenue dashboard then showed revenue a hundred times too high for three weeks. At last someone asked why the company was suddenly bigger than its parent bank.
-
-Data contracts solve that problem. A **data contract** is an agreement between a data producer and its consumers (users). It is written down and checked automatically. It says:
-
-- **Schema:** the fields, types and units.
-- **Semantics:** what each field means ("amount in minor units, GBP or EUR, never negative except refunds").
-- **Quality:** the rules that must be true ("no more than 0.1% nulls (empty values) in `merchant_id`").
-- **Service levels:** freshness, availability, retention.
-- **Ownership and support:** who to call.
-- **Change policy:** how breaking changes are announced, versioned and retired.
-
-The key is enforcement. A contract in a wiki is only a wish. A contract checked in the producer's CI pipeline is a promise.
-
-**The everyday example:** a railway timetable. Thousands of people plan their mornings around it. The railway may change it, but it publishes the new one weeks ahead and runs a changeover period.
-
-The difference: every passenger on the platform can see a late train. Nobody can see a changed unit, because the data still arrives on time, only wrong. So the check must run in the producer's pipeline, before the data leaves.
-
-```mermaid
-sequenceDiagram
-  participant Eng as Payments engineer
-  participant CI as Producer CI pipeline
-  participant Reg as Contract registry
-  participant Fin as Finance consumer
-  Eng->>CI: Push schema change, rename amount
-  CI->>Reg: Fetch contract v2 for payments.transactions
-  Reg-->>CI: Field amount is required, unit GBP major
-  CI-->>Eng: Fail, breaking change to a published contract
-  Eng->>Reg: Propose contract v3 with new field and deprecation date
-  Reg->>Fin: Notify consumers, 60 days to migrate
-  Fin-->>Reg: Acknowledge and plan migration
-  Eng->>CI: Push again, publishing v2 and v3 side by side
-  CI-->>Eng: Pass
-```
-
-The same contract helps AI. The fraud agent reads `payments.transactions` and relies on the contract's semantics. If units change without notice, a model does not show an error. It just gives wrong answers, quietly and with confidence. Contracts turn a silent change into a loud CI failure.
-
-#### Worked example: the hundredfold revenue, step by step
-
-| Step | Before the change | After the rename |
-|---|---|---|
-| A premium of 1,250 pounds is stored as | `amount = 1250.00` | `amount_minor_units = 125000` |
-| The finance report reads the figure as pounds | 1,250 | 125,000 |
-| The day's revenue tile | Correct | 100 times too high |
-| Who notices | Nobody needs to | A finance analyst, three weeks later |
-
-With the contract in place, the producer's CI compares the new schema with contract v2. Field `amount` has gone. That is a breaking change. `amount_minor_units` is new, which alone would be fine. The build fails on the first finding, before any data moves.
-
-> **Boundary check:** a schema check catches renames, removals and type changes. It cannot catch a change of **meaning** that keeps the same name and type. Suppose the engineer had kept the name `amount` and just started writing pence. The schema check would pass. So the contract also has semantics and quality rules, such as the daily row-count rule in Template 2 and a range check on normal amounts.
-
-There are three kinds of schema drift (schema change over time), each with its own response. See [Data Engineering · Ch 8 · Schema drift: three kinds, three responses](#de-quality-governance/h-schema-drift-three-kinds-three-responses).
-
-> 🔗 **Deep dive:** For the same idea with event schemas, including compatibility modes and schema registries, see [Messaging · Ch 10 · Schemas, testing and migration](#messaging-schemas).
-
-> **Mini-challenge:** The marketing team wants to read `payments.transactions` to build a "high-value merchant" group for an email campaign written by AI. The data product is Confidential. What three things must be true before they get access?
-
-<details><summary>Answer</summary>
-
-1. **A registered purpose that fits with the original one**, approved by the data owner (the payments domain owner). Marketing related products to existing customers may rely on legitimate interests (a GDPR legal basis). That needs a written legitimate interests assessment and an easy opt-out. Electronic marketing also has its own consent rules. The DPO should confirm the legal basis.
-2. **Access to as little as possible:** a view or a derived product with only the needed fields (merchant ID, a value band, a group flag), not raw transactions.
-3. **An AI use-case intake** for the email writing, because customer data will go into prompts. It is probably Tier 1 (internal content with human review). So it should be approved within days, not weeks.
-
-</details>
 
 ### AI governance: a front door, not a wall
 
 **In plain English:** every AI idea comes in through the same quick door. It is sorted by how much harm it could do, and gets checks to match. Most ideas walk straight through. A few get a proper interview.
 
-With ownership, classification and contracts in place, AI governance becomes very simple. It has five parts:
+With ownership, classification and contracts in place ([Chapter 8](#ea-data)), AI governance becomes very simple. It has five parts:
 
 1. **Intake:** every AI use case comes in through one short form.
 2. **Risk tiering:** the answers on the form put it in a tier.
@@ -708,7 +317,7 @@ The difference: planes do not change engines overnight without a signature. A mo
 
 The register is also how you answer the plumber. "Renewal risk nudge v2" processed her renewal. The register shows that it reads the claims and payments data products.
 
-It makes a *suggestion* that an underwriter accepts or rejects. It was last tested in month 6. That is a real answer, sent within the legal one-month limit for a subject access request.
+It makes a *suggestion* that an underwriter accepts or rejects. It was last tested in month 8. That is a real answer, sent within the legal one-month limit for a subject access request.
 
 #### Worked example: the model retirement drill
 
@@ -1006,7 +615,7 @@ It gets quiet. That was the marketing team's real problem: a SaaS tool, no contr
 
 > **Boundary check:** a lawful basis makes processing legal. It does not make it fair or needed. So data minimisation (use as little as possible) still applies. And a DPIA is a living document. When the model, the data or the purpose changes, you open it again. For example, you open it when the claims summariser starts to read photos, too.
 
-> **Mini-challenge:** Pricing wants to fine-tune (further train) a model on five years of claim notes to predict renewal risk. Name three problems. One of them is hiding in Template 1.
+> **Mini-challenge:** Pricing wants to fine-tune (further train) a model on five years of claim notes to predict renewal risk. Name three problems. One of them is hiding in [Template 1 of Chapter 8](#ea-data/h-template-1-data-product-canvas).
 
 <details><summary>Answer</summary>
 
@@ -1052,7 +661,7 @@ flowchart LR
     REG["Model and agent<br/>register"]
   end
   subgraph data["Governed data"]
-    DP["Data products<br/>via Microsoft Purview"]
+    DP["Data products<br/>with owner and label"]
   end
   T1 --> GW
   T2 --> GW
@@ -1152,27 +761,25 @@ The data source is the **AI gateway's measurement of each call**. It counts toke
 
 **In plain English:** the operating model says who decides what, how often they meet, and what the platform does automatically. So most decisions never need a meeting.
 
-Who does what, week by week? This is the operating model you agree with Vikram, Nisha and Sanjay. It is small on purpose.
+Who does what, week by week? This is the operating model you agree with Vikram, Nisha and Sanjay. It is small on purpose. It's the AI half of the council from [Chapter 8](#ea-data/h-putting-it-together-who-decides-about-data).
 
 ```mermaid
 flowchart TB
-  subgraph council["Data and AI council, monthly, 60 minutes"]
-    C1["Nisha, chair for data"]
+  subgraph council["Council, AI half, monthly"]
     C2["Sanjay, chair for AI risk"]
     C3["DPO, legal, EA, Platform"]
   end
-  subgraph fed["Federated owners"]
-    O1["Domain data owners<br/>and stewards"]
+  subgraph fed["In the teams"]
     O2["AI use-case owners"]
+    O1["Data owners<br/>and stewards"]
   end
   subgraph plat["Platform, enforced in code"]
-    P1["Purview labels and DLP"]
     P2["Azure Policy on AI resources"]
     P3["AI gateway and register"]
   end
   council -->|"sets rules and tiers"| plat
   council -->|"handles Tier 3<br/>and exceptions"| fed
-  fed -->|"publish products<br/>submit intake"| plat
+  fed -->|"submit intake"| plat
   plat -->|"metrics and<br/>exceptions"| council
 ```
 
@@ -1183,7 +790,7 @@ The council does not review every use case. It sets the rules, handles Tier 3 ca
 - how many exceptions;
 - how many incidents.
 
-Everything else happens in the teams of the domain owners, and the platform enforces the rules.
+Everything else happens in the teams, and the platform enforces the rules.
 
 **The everyday example:** a football league. The league writes the rules and hears appeals and serious disciplinary cases. Referees apply the rules in every match.
 
@@ -1204,9 +811,9 @@ This is an example month, month 9, with illustrative numbers. 23 intake forms ar
 
 "Yes," says Sanjay. "That's the good news."
 
-The council's 60 minutes cover that one case, two exceptions and the dashboard.
+The council's half hour for AI covers that one case, two exceptions and the dashboard.
 
-> **Boundary check:** a monthly council is far too slow for an incident. The kill switch belongs to the use-case owner and Platform on-call, not to the council. And domain ownership works only if owners have time for it written into their goals. If not, "owner" is only a title.
+> **Boundary check:** a monthly council is far too slow for an incident. The kill switch belongs to the use-case owner and Platform on-call, not to the council.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -1215,22 +822,18 @@ Every rule costs product teams time. For example, 23 forms of 15 minutes are alm
 **Think of it like this:** a kitchen knife needs a little care. A chainsaw needs training, a guard and a checklist.
 
 > [!IMPORTANT]
-> Name a business owner for each important dataset first. You can't govern AI on data nobody owns.
+> Make a list of every AI in use first. You can't sort, test or stop what you can't see.
 
 ### When to use it
 
-Not every company needs every part of this chapter on day one. Use these size and stage triggers:
+Not every company needs every part of this chapter on day one. Use these triggers:
 
 | Practice | Start it when… | NexaCorp in month 7 |
 |---|---|---|
-| Named data owners | You have more than one team producing data others use. In practice, from about 50 engineers. | Late |
-| Classification scheme (4 levels) | You hold any personal data, so almost always | Exists on paper, not enforced |
-| Data catalogue | More than about 20 important datasets, or analysts keep asking "where is…?" | Needed |
-| Data contracts | A producer's change has broken a consumer at least twice | Yes: the revenue dashboard |
-| MDM registry | The same real-world thing is in 3 or more systems with different IDs | Yes: "customer" ×6 |
-| Data mesh principles in full | More than about 8 domains that produce data, each with data engineers, plus a platform team | Not yet: hub and spoke |
 | AI intake and tiers | Any AI use on personal or confidential data, or any AI that affects customers | Urgent |
 | Model and agent register | More than about 3 AI systems in production, or any Tier 2 or 3 system | Urgent |
+| Evaluation with a pass mark | An AI answer changes what somebody does | Urgent for claims and fraud |
+| AI platform as a paved road | Two or more teams pay for models on their own | Yes: 6 subscriptions |
 | ISO/IEC 42001 certification | Customers or regulators ask for it, or AI is a main part of your product | Year 2 decision |
 
 ### When NOT to use it
@@ -1243,11 +846,10 @@ Here is where governance goes too far:
 
 | Situation | Heavy governance looks like | Why it hurts | Lighter alternative |
 |---|---|---|---|
-| A 15-person startup | A data council, MDM and a catalogue programme | Nobody is left to build the product | One owner per database, a README, a classification column |
 | Internal Tier 0 tools | A risk assessment for a code assistant or a search over public documents | Teams learn that governance is only for show | Approve automatically on the paved road |
 | Experiments in notebooks on made-up or public data | Intake forms and DPIAs | Stops experiments | A sandbox with no Confidential data, set by policy |
-| Every schema change | Council approval | Turns contracts into a queue | Contracts checked automatically in CI; people only for breaking changes |
 | Every new model version | A full new review | Teams stay on old models for ever | Run the tests again; review only if pass marks fail |
+| A 15-person startup | An AI council | Nobody is left to build the product | One list of AI uses, one person who may say no |
 
 > **Ivory tower alert:** Maybe your AI council meets every week and reviews every use case. Then you have rebuilt the nine-week architecture queue from [Chapter 1](#ea-what-is) with a new name. The council should see **only** Tier 3 cases and exceptions. If it is reviewing Tier 1 ideas, something is wrong. The tiers are wrong or the platform is missing a control.
 
@@ -1274,7 +876,7 @@ journey
 
 <details><summary>Answer</summary>
 
-Not the heavy parts: no MDM, no mesh, no council. They get the "15-person" row: an owner for each database, a README and a classification column. But the intake and the paved road apply fully, because tickets hold customer data. It is probably Tier 1, with a check for parts of card numbers.
+The intake and the paved road apply fully, because tickets hold customer data. It is probably Tier 1, with a check for parts of card numbers. It gets one line in the register and a small test. The heavy parts don't apply: no council, no risk assessment, no certification.
 
 </details>
 
@@ -1284,111 +886,20 @@ Every practice here can go wrong when pushed too far:
 
 | Practice | Failure when taken too far | Warning sign | Correction |
 |---|---|---|---|
-| Ownership | Owners become gatekeepers who refuse all access | Access requests take weeks | Allow Internal data by default; owner review only for Confidential and above |
-| Data products | Everything becomes a "product" with an SLA (service promise) | 200 products, 20 used | Make products only from data with two or more users |
-| Classification | Everything labelled Highly Confidential "to be safe" | DLP blocks normal work; people learn to get around it | Make Internal the default; also check for labels that are too strict |
-| Contracts | Contracts so strict that nothing can change | Producers copy tables to avoid them | Versions and notice periods before removal |
-| Data mesh | Domains own data they cannot run | Broken pipelines, nobody on call | Hub and spoke until there are enough people |
 | AI intake | The form grows to 12 pages | Shadow AI comes back | Keep it at 15 minutes; ask only what changes the tier |
 | Risk tiers | Every use case goes into Tier 2 "to be safe" | Middle approval time grows above a week | Adjust using real examples; check the mix of tiers every month |
 | Register | A spreadsheet nobody updates | Entries older than six months | Create entries from the platform; block deployments without one |
 | Evaluation | Very detailed tests for Tier 0 tools | Teams avoid the platform | Match the evidence to the tier |
 | Human oversight | People approve thousands of items an hour | Almost nobody changes the AI's answer | Take samples, size the workload, measure changes by people |
-
-### Choosing the data operating model
-
-| | Centralised data team | Hub and spoke | Data mesh |
-|---|---|---|---|
-| **Ownership** | The central team owns most data | Domains own meaning; the centre builds | Domains own meaning and build |
-| **Best size** | Up to about 100 engineers or 5 domains | About 100–500 engineers, mixed maturity | Large, many mature domains |
-| **Speed for consumers** | Slow when the centre is busy | Medium | Fast, if the platform is good |
-| **Consistency** | High | High | Depends on shared governance in code |
-| **Main risk** | The central team becomes a bottleneck | Unclear split of duties | Data swamps spread everywhere |
-| **NexaCorp** | Too slow for 22 teams | **Chosen for now** | Year 2 target for mature domains |
+| Paved road | It offers one old model and a long queue | Teams pay for models with a card again | Add models on request, with a target time |
 
 ### How to choose
 
-> **The rule:** Govern data and AI in proportion to **who could be hurt and how badly**, and enforce it in the platform, not in meetings. If a use case can't harm a person, leak Confidential data or spend serious money, it should go through in a day. If it can, it gets an owner, evidence and a human who has the time and authority to say no.
+> **The rule:** Govern AI in proportion to **who could be hurt and how badly**, and enforce it in the platform, not in meetings. If a use case can't harm a person, leak Confidential data or spend serious money, it should go through in a day. If it can, it gets an owner, evidence and a human who has the time and authority to say no.
 
 ## Templates and artefacts
 
-Copy these, change the names and use them on Monday. Each one is filled in with real NexaCorp content, so you can see what "good" looks like. The full library is on the [template library page](#ea-templates).
-
-### Template 1 · Data product canvas
-
-```markdown
-# Data product canvas: claims.claim-events
-
-| Field | Value |
-|---|---|
-| Product name | claims.claim-events |
-| Domain | Claims (capability: Claims handling) |
-| Data owner | Head of Claims |
-| Data steward | Senior claims analyst, Claims domain |
-| Engineering team | Claims platform team (custodian) |
-| Support channel | #claims-data in Teams; on-call via the claims platform rota |
-| Purpose | One trusted stream of claim life-cycle events for reporting, fraud and AI use cases |
-| Consumers today | Finance reporting, Fraud signals agent, Claims summariser |
-| Output ports | Delta tables in OneLake (daily and hourly); events on Service Bus topic claims.events |
-| Classification | Highly confidential (contains injury notes); a Confidential view without free text is published as claims.claim-events-redacted |
-| Freshness promise | Hourly table updated by :15 past the hour, 99.5% of hours per month |
-| Quality promises | claim_id unique; status from the claim-status reference list; less than 0.1% null policy_id |
-| Retention | 7 years from claim closure, then deleted; free-text notes 3 years |
-| Lineage | LedgerOne claims module, then CDC, then claims lake, then this product |
-| Contract | claims.claim-events contract v2 (see registry) |
-| Catalogue entry | Microsoft Purview Unified Catalog, governance domain Claims |
-| Allowed AI uses | Registered Tier 1–2 use cases on the redacted view; Tier 2+ with DPIA for full view |
-| Not allowed | Marketing use; training third-party models; export outside the EU/UK regions |
-| Cost owner | Claims cost centre CC-4102 |
-| Review date | Quarter 1, year 2 |
-```
-
-### Template 2 · Data contract
-
-The part for people goes in the catalogue. The part for machines lives next to the producer's code and is checked in CI. The structure below is loosely based on the Open Data Contract Standard. Check its current version for the exact fields.
-
-```markdown
-# Data contract: payments.transactions v3
-
-## Summary
-- Producer: Payments domain, payments-ledger team
-- Owner: VP Engineering, Commerce (Sandeep), delegated to the payments data steward
-- Consumers: Finance revenue reporting, Fraud signals agent, Customer 360
-- Status: Active. v2 deprecated, removal in 60 days.
-- Classification: Confidential. Card numbers are never present (PCI scope stays in the vault).
-
-## Schema
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| transaction_id | string (UUID) | yes | Unique per transaction; never reused |
-| nexa_customer_id | string | yes | Golden customer ID from the registry |
-| merchant_id | string | yes | Merchant account in the payments system |
-| amount_minor_units | integer | yes | Amount in pence or cents. Never negative except type = refund |
-| currency | string (ISO 4217) | yes | GBP or EUR |
-| type | enum | yes | payment, refund, chargeback |
-| created_at | timestamp (UTC) | yes | When the payment was authorised |
-
-## Quality rules
-- transaction_id is unique across the table.
-- Nulls in merchant_id are below 0.1% per day.
-- currency is in the currency reference list.
-- Daily row count is within 30% of the 28-day average, or an alert fires.
-
-## Service levels
-- Freshness: available within 15 minutes of authorisation, 99.5% of the time.
-- Retention: 7 years (financial records).
-
-## Change policy
-- Additive changes (new optional field): allowed, announce in the changelog.
-- Breaking changes (rename, type or unit change, removal): new major version,
-  both versions published side by side for at least 60 days, consumers notified.
-- Contract checks run in the producer's pipeline; a breaking change to an active
-  version fails the build.
-
-## Allowed uses
-- Reporting, fraud detection, Customer 360.
-- AI use cases: registered Tier 1+ only, through the AI platform.
-```
+Copy these, change the names and use them on Monday. Each one is filled in with real NexaCorp content, so you can see what "good" looks like. Templates 1 and 2, the data product canvas and the data contract, are in [Chapter 8](#ea-data/h-templates-and-artefacts). The full library is on the [template library page](#ea-templates).
 
 ### Template 3 · AI use-case intake form, with risk tier
 
@@ -1502,13 +1013,13 @@ Use this one only for Tier 2 and Tier 3. Its sections follow the NIST AI RMF fun
 | Can it act? | Drafts a fraud case only. Cannot block payments, refund or contact customers. |
 | Identity | Managed identity; read-only on data products; write on fraud-case drafts only |
 | Human oversight | On the loop: fraud analysts review every drafted case before it opens |
-| Evaluation evidence | Month 7 run: precision 0.71, recall 0.83 on 1,500 labelled cases; threshold precision at least 0.65 |
+| Evaluation evidence | Month 8 run: precision 0.71, recall 0.83 on 1,500 labelled cases; threshold precision at least 0.65 |
 | Online signals | Analyst acceptance rate, false-positive complaints, cost per 1,000 transactions |
 | Monthly cost (illustrative) | £6K; quota £10K at the AI gateway |
 | Kill switch | Feature flag fraud-agent-enabled; gateway route can be disabled by Platform on-call |
 | Logs | Tool calls and decisions to Log Analytics, 1-year retention, no prompt content |
-| Last reviewed | Month 7 |
-| Next review | Month 10, or on model change or incident |
+| Last reviewed | Month 8 |
+| Next review | Month 11, or on model change or incident |
 | Status | Production |
 ```
 
@@ -1518,28 +1029,22 @@ Use this one only for Tier 2 and Tier 3. Its sections follow the NIST AI RMF fun
 
 You do not need every Microsoft product to do this. But NexaCorp uses Azure and Microsoft 365, so the tools match the ideas well. Product names here change often, so check the current docs for exact names and features.
 
-"If we buy all sixteen rows, are we finished?" asks Vikram.
+"If we buy all ten rows, are we finished?" asks Vikram.
 
-"Then we own sixteen tools," says Nisha. "And still nobody says: that data is mine."
+"Then we own ten tools," says Sanjay. "And still nobody can tell me who may switch the thing off."
 
 | Concept | Microsoft tooling | What it gives you | Hedge |
 |---|---|---|---|
-| Data map and lineage | **Microsoft Purview** Data Map | Scans Azure and other sources, classifies data, records lineage from supported pipelines | How much lineage you get depends on the source and tool |
-| Catalogue, domains, data products | **Purview Unified Catalog** | Governance domains, data products, glossary terms, data quality and health views | The features are still changing; check current docs |
-| Sensitivity labels | **Purview Information Protection** | Labels on files, emails, meetings and, more and more, data assets; labels can turn on encryption | Label support is different for each data source |
-| Data loss prevention | **Purview DLP** | Blocks or warns when labelled or sensitive data goes where it should not, including some AI apps | Coverage for outside AI apps varies |
-| AI data security view | Purview data security posture management for AI | Shows which AI apps people use and what sensitive data goes to them | The name and scope have changed; check docs |
-| Analytics platform and domains | **Microsoft Fabric** and **OneLake** | One logical data lake (large store), Fabric domains to group workspaces by business domain, shortcuts instead of copies | Fabric features change fast; check current docs |
 | AI platform | **Microsoft Foundry** | List of models and deployments, projects, agents, tracing, evaluations | Formerly Azure AI Foundry |
 | AI safety | **Azure AI Content Safety**, Prompt Shields, groundedness detection | Filters harmful content, finds prompt injection, checks answers against sources | |
 | Evaluations | Foundry evaluations | Quality and safety checkers, run in CI or when you ask | |
 | Guardrails as code | **Azure Policy** | Block public network access on AI resources, require key-based sign-in to be off, limit regions and SKUs, require diagnostic settings | Built-in policy names differ; some customers write their own for approved models |
 | AI security posture | **Defender for Cloud** | AI security posture management in Defender CSPM and threat protection for AI services | Plans and names change; check docs |
+| AI data security view | Purview data security posture management for AI | Shows which AI apps people use and what sensitive data goes to them | The name and scope have changed; check docs |
 | Identity for apps and agents | **Microsoft Entra** | Managed identities, Conditional Access; identities for agents are still new | Check the status of Entra agent identity features |
 | AI gateway | **Azure API Management** | Token limits, measuring use per team, switching between deployments when one fails | |
 | Cost | **Cost Management**, FinOps toolkit | Budgets, tags, showback for AI resources | Token-level detail comes from the gateway |
 | Compliance mapping | Purview Compliance Manager | Assessment templates for regulations | Check which AI regulations have templates |
-| EA repository | SAP LeanIX, Ardoq and similar | Link AI use cases to capabilities, applications and data; some offer AI inventory features | Features depend on the supplier and edition |
 
 This is how the parts fit together for the claims summariser, after the fix:
 
@@ -1563,7 +1068,7 @@ flowchart LR
   APIM --> CS
   CS --> FDY
   OL --> FDY
-  PV -->|"labels and lineage"| OL
+  PV -->|"labels"| OL
   POL -->|"deny public access"| FDY
   DEF -->|"posture and alerts"| FDY
   FDY --> MON["Azure Monitor"]
@@ -1571,32 +1076,27 @@ flowchart LR
 
 Some practical notes from NexaCorp's rollout:
 
-- **Start Purview with scanning, not by labelling everything.** Scan the 30 databases and the data lake. Look at what the classifiers (automatic detectors) find, and fix the ten biggest surprises. Nisha's first scan found sort codes (UK bank branch numbers) in a marketing table.
 - **Use Azure Policy to make the paved road the only road.** Ritu assigns an initiative at the landing zone management group. It blocks AI resources with public network access or key-based sign-in. That alone stopped three new "sandbox" deployments in the first week.
 - **Make the register come automatically.** The same platform template creates the Foundry project, the gateway route and the register entry. So the register cannot go out of date.
 - **Turn on Defender for Cloud's AI posture features** in the subscriptions that run AI. Then Sanjay sees wrong settings and suspicious prompts in the same place as his other alerts.
 
-> **Boundary check:** tools find, label and block. They do not decide. Purview can tell you a table has sort codes. Only an owner can say if marketing should have it. If you buy the whole suite without named owners, you get very detailed reports about a problem nobody is responsible for.
+> **Boundary check:** tools block, measure and record. They do not decide. A gateway can tell you that a use case costs three times as much as last month. Only its owner can say if it's still worth it. And a safety filter can't know that the claims summariser must never decide a claim.
 
 > 🔗 **Deep dive:** For Azure Policy ideas for AI resources and the APIM policy for measuring use, see [Agentic SDLC · Ch 9 · Azure Policy ideas](#agentic-enterprise/h-8-azure-policy-ideas). For the Bicep shape for private Foundry, see [Bicep: private Foundry, the gateway and the wiring](#agentic-enterprise/h-1-bicep-private-foundry-the-gateway-and-the-wiring-shape-only).
 >
 > For built-in Foundry guardrails, see [Azure AI Playbook · Built-in guardrails in Microsoft Foundry](#azure-production/h-built-in-guardrails-in-microsoft-foundry). For governance as code in general, see [Chapter 7](#ea-governance).
 
-This is the 90-day plan you give Rajesh, on one page:
+This is the AI part of the 90-day plan you give Rajesh:
 
 ```mermaid
 gantt
-  title Data and AI governance, first 90 days
+  title AI governance, first 90 days
   dateFormat YYYY-MM-DD
   axisFormat Week %W
   section Stop the bleeding
     Pause public chatbot use for Confidential data :a1, 2026-01-05, 7d
     Pause premium finance scoring and CV screener :a2, 2026-01-05, 7d
     AI inventory of every pilot :a3, 2026-01-05, 14d
-  section Ownership and data
-    Owners for top 30 datasets :b1, 2026-01-12, 21d
-    Purview scan and classification :b2, 2026-01-12, 35d
-    First two data products with contracts :b3, 2026-01-26, 42d
   section AI front door
     Intake form and tiers live :c1, 2026-01-19, 14d
     AI paved road v1 on Foundry :c2, 2026-01-19, 42d
@@ -1606,26 +1106,19 @@ gantt
     Legal classification of Tier 3 candidates :d2, 2026-01-19, 49d
 ```
 
-The dates are there only so the chart can draw. Read them as weeks 1–13 from the start of month 7.
+The dates are there only so the chart can draw. Read them as weeks 1–13 from the end of month 7. The data part of the plan is in [Chapter 8](#ea-data/h-the-microsoft-and-azure-ecosystem).
 
 ## War stories
 
-Three stories from other companies. Each time, the idea was good, and one question came too late.
-
-> [!CAUTION]
-> Try a blocking rule in audit mode first. It can stop normal business work you did not expect.
-
-> **War story: the label that blocked payroll.** A company rolled out sensitivity labels. It set its DLP policy to block any file labelled "Highly confidential" from leaving the tenant. Two weeks later, payroll failed. The payroll export to the outside provider was labelled automatically, because it had bank details. Nobody had listed the proper data flows first.
->
-> **Lesson:** run DLP in audit mode for a month. Look at what it *would* have blocked. Write clear exceptions for real business flows. Then enforce.
-
-> **War story: the data mesh with no mesh.** A large retailer announced a data mesh and made each of 30 domains "own" its data. Most domains had no data engineers. Within a year there were 30 half-built pipelines and no shared standards. A central team was quietly rebuilding the important ones. The principles were good. The conditions were not there.
->
-> **Lesson:** first adopt the ownership and contract principles. Move the building work to a domain only when it has people to run it.
+Two stories from other companies. Each time, the idea was good, and one question came too late.
 
 > **War story: the model that learned the wrong lesson.** An insurer trained a model on old investigations to predict claim fraud. It scored claims from some postcodes as high risk. In the past, investigators had looked there more often, so they found more fraud there. Nobody had checked the training data for that bias, and nobody owned the question.
 >
 > **Lesson:** an AI risk assessment must ask where the training labels came from. Evaluation must include fairness checks across the groups that matter. At NexaCorp, this story is why the fraud agent drafts cases for analysts instead of blocking payments.
+
+> **War story: the ban that worked for a week.** A company blocked every public AI tool on its network and sent a strict email. In the first week, the reports showed no AI use at all, and everybody was pleased. Then somebody noticed that more and more people were working with their own phone beside the keyboard. The work still went through AI, but now outside of every log and every filter.
+>
+> **Lesson:** a block without an approved alternative doesn't remove the use. It removes your view of it. Open the paved road first, then close the side doors.
 
 ## Interview corner
 
@@ -1641,17 +1134,6 @@ Don't ban everything, because people will then hide it.
 4. **Start the paved road**, so the safe way is the fast way.
 
 The longer version is in [Tier 3 · Q44](#ea-interview-tier3/h-q44-rajesh-the-ceo-comes-back-from-a-conference-and-says-i-want-ai-everywhere-in-this-company-by-next-quarter-how-do-you-respond) and [Q58](#ea-interview-tier3/h-q58-nexacorp-sells-to-eu-customers-and-uses-ai-in-claims-fraud-and-premium-finance-as-cto-design-the-ai-governance-programme-in-light-of-the-eu-ai-act).
-
-**Q: Should we adopt data mesh?**
-
-Ask if you have the conditions: many domains that produce data, data engineers inside them, and a platform team for self-service tools. Without those, use the principles you can use now:
-
-- domains own the meaning;
-- data as a product;
-- contracts;
-- governance in code.
-
-Keep a central or hub-and-spoke way of building. Set a measurable point at which you will hand more to the domains.
 
 **Q: How do you explain the EU AI Act to a CEO?**
 
@@ -1677,23 +1159,7 @@ Automate what a machine can check. Keep the council for Tier 3 and exceptions. T
 
 ## Check your understanding
 
-1. Why does the chapter insist that a data owner is a business leader, not the database team?
-
-<details><summary>Answer</summary>
-
-Because the owner makes decisions about **purpose**: may injury notes train a summariser? May marketing use payment data? Engineers remain the custodians.
-
-</details>
-
-2. A producer keeps a field's name and type but starts writing pence instead of pounds. Will a schema check in CI catch it?
-
-<details><summary>Answer</summary>
-
-No. A schema check sees the same name and type, so it passes. The contract's semantics and quality rules catch a change of meaning, such as checks on the range and spread of values.
-
-</details>
-
-3. Premium-finance scoring has an underwriter who reviews every result. Why is it still Tier 3?
+1. Premium-finance scoring has an underwriter who reviews every result. Why is it still Tier 3?
 
 <details><summary>Answer</summary>
 
@@ -1701,7 +1167,7 @@ Because judging the credit of natural persons is on the EU AI Act's high-risk li
 
 </details>
 
-4. Reviewers approve 400 AI suggestions an hour. What does that tell you?
+2. Reviewers approve 400 AI suggestions an hour. What does that tell you?
 
 <details><summary>Answer</summary>
 
@@ -1709,7 +1175,7 @@ That is nine seconds for each item. They are almost certainly approving without 
 
 </details>
 
-5. Your evaluation shows zero invented facts in 200 test files. Can you say the summariser never invents facts?
+3. Your evaluation shows zero invented facts in 200 test files. Can you say the summariser never invents facts?
 
 <details><summary>Answer</summary>
 
@@ -1717,35 +1183,46 @@ No. By the rule of three, the true rate is probably below about 1.5%, not zero. 
 
 </details>
 
+4. A team wants to give the support copilot a new power: it may close tickets on its own. Nothing in the model changes. Does it need a new review?
+
+<details><summary>Answer</summary>
+
+Yes. The tier belongs to the use, not to the model. The copilot now acts without a person, so it goes through the front door again, and its register entry gets a new line for what it may do.
+
+</details>
+
+5. The register says that an agent may only draft fraud cases. A customer asks what it did with her payment. Is the register enough?
+
+<details><summary>Answer</summary>
+
+No. The register says what a system is **allowed** to do. The logs say what it **did**. You need both for an honest answer.
+
+</details>
+
 ## Key takeaways
 
-- **Data ownership comes before AI governance.** Name a business owner for every important dataset, using the capability map to find them.
-- **Treat important data as products** with owners, contracts, classifications and catalogue entries. Use data mesh principles, but move the building work only to domains that can run it.
-- **Master and reference data** need a golden identifier and an owner. Start with a registry, not one huge MDM programme.
-- **Use four classification levels and trace lineage.** Lineage is how you answer "which AI saw my data?"
-- **Data contracts, checked in CI,** turn silent breakage into a loud build failure, for dashboards and for models.
+- **The data work comes first.** Without owners, labels and lineage, every AI review becomes a search ([Chapter 8](#ea-data)).
 - **AI intake is a front door, not a wall.** One short form, four tiers, and a two-day answer for low-risk cases.
+- **The tier belongs to the use, not to the model.** Check it again when an AI gets new data or new powers.
 - **Register every model and agent,** with evaluation evidence, oversight design and a kill switch.
+- **Human oversight needs time and authority.** Someone who clicks "approve" 400 times an hour isn't a check.
+- **Prove it.** Set the pass mark before you look, and run the test after every change.
 - **Use ISO/IEC 42001 and the NIST AI RMF as references.** The EU AI Act has new high-risk dates under Regulation (EU) 2026/1744. They are now 2 December 2027 (Annex III) and 2 August 2028 (Annex I). Check EUR-Lex for later amendments.
 - **Privacy is part of the path:** lawful basis, purpose compatibility, Article 22 and DPIAs are built into the risk assessment, not added later.
 - **The paved road is the strongest control.** Make the governed way faster than the ungoverned way, and measure AI cost for each unit of value.
 
 ## Next steps
 
-- [Chapter 9 · Writing and presenting for executives](#ea-exec-communication)
-- [Chapter 7 · Governance as code, compliance and technical debt](#ea-governance)
+- [Chapter 10 · Writing and presenting for executives](#ea-exec-communication)
+- [Chapter 8 · Data governance: owners, products and contracts](#ea-data)
 
 ## Sources
 
-- The Open Group, *The TOGAF Standard, 10th Edition* (2022): the Data Architecture domain and architecture principles.
-- Zhamak Dehghani, *Data Mesh: Delivering Data-Driven Value at Scale* (O'Reilly, 2022).
-- DAMA International, *DAMA-DMBOK: Data Management Body of Knowledge*, 2nd edition.
-- Andrew Jones, *Driving Data Quality with Data Contracts* (Packt, 2023); Bitol project, Open Data Contract Standard (check the current version).
 - Regulation (EU) 2024/1689, the EU Artificial Intelligence Act. Regulation (EU) 2026/1744 (the Digital Omnibus), in force since 27 July 2026, which moves the high-risk dates; check EUR-Lex for later amendments.
 - ISO/IEC 42001:2023, *Information technology: Artificial intelligence: Management system*.
 - NIST, *AI Risk Management Framework (AI RMF 1.0)*, January 2023, and the Generative AI Profile (NIST AI 600-1), 2024.
 - Regulation (EU) 2016/679 (GDPR), Articles 5, 6, 9, 22, 28 and 35; the UK GDPR and Data Protection Act 2018.
 - UK Information Commissioner's Office, guidance on AI and data protection and on DPIAs.
-- Microsoft Learn: Microsoft Purview (Data Map, Unified Catalog, Information Protection, DLP, data security posture management for AI). Also Microsoft Fabric and OneLake, Microsoft Foundry (evaluations, Content Safety). Also Azure Policy, Defender for Cloud, Cloud Adoption Framework (AI scenario) and the Well-Architected Framework AI workload guidance.
+- Microsoft Learn: Microsoft Foundry (evaluations, Content Safety). Also Azure Policy, Defender for Cloud, Microsoft Purview (data security posture management for AI), Cloud Adoption Framework (AI scenario) and the Well-Architected Framework AI workload guidance.
 - Team Topologies, Matthew Skelton and Manuel Pais (IT Revolution, 2019): platform teams and the X-as-a-Service interaction mode.
-- Thoughtworks Technology Radar: entries on data products, data contracts and AI governance (check the current edition).
+- Thoughtworks Technology Radar: entries on AI governance (check the current edition).

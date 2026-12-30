@@ -736,7 +736,7 @@ slaProperties:
     unit: minutes
 ```
 
-> 🔗 **Deep dive:** To learn why contracts exist, and how teams agree on one, read [EA Ch 8 · Data contracts: an API for data](#ea-data-ai/h-data-contracts-an-api-for-data). [Chapter 8](#de-quality-governance) enforces them in the pipeline.
+> 🔗 **Deep dive:** To learn why contracts exist, and how teams agree on one, read [EA Ch 8 · Data contracts: an API for data](#ea-data/h-data-contracts-an-api-for-data). [Chapter 8](#de-quality-governance) enforces them in the pipeline.
 
 ## Quality check types
 

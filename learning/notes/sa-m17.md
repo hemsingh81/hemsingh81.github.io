@@ -4009,7 +4009,7 @@ The Microsoft Learn overview of Fabric governance lists no business glossary, cr
 >
 > **Quick answer:** Join two lineage graphs at a named handover point. Unity Catalog system tables give column lineage up to the gold table. Fabric lineage covers the mirrored catalog through to the semantic model and report. The data contract names the handover table. So the proof is two queries plus one contract, not a screenshot.
 
-> 🔗 **Go deeper:** [Purview data governance is retiring](#de-quality-governance/h-purview-data-governance-is-retiring-what-it-means-and-where-to-move) · [Lineage and catalogue options](#de-quality-governance/h-lineage-and-catalogue-options) · [Classification and lineage: labels and the family tree](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree)
+> 🔗 **Go deeper:** [Purview data governance is retiring](#de-quality-governance/h-purview-data-governance-is-retiring-what-it-means-and-where-to-move) · [Lineage and catalogue options](#de-quality-governance/h-lineage-and-catalogue-options) · [Classification and lineage: labels and the family tree](#ea-data/h-classification-and-lineage-labels-and-the-family-tree)
 
 ### Q849. Quality gates between drop and fail
 

@@ -958,7 +958,7 @@ It rejects the model. With x = 0, the statistic is −2 × 250 × ln(0.99) = 5.0
 
 "Then it needs a second pair of eyes."
 
-After the review, Nisha's VaR, Sharpe and rebalancing models stopped being spreadsheets. They became **governed models**: registered, documented, checked (validated) by someone who did not build them, and monitored. The Enterprise Architecture track uses the same discipline for AI models in [the model and agent register](#ea-data-ai/h-the-model-and-agent-register-your-memory). It applies to quant models too.
+After the review, Nisha's VaR, Sharpe and rebalancing models stopped being spreadsheets. They became **governed models**: registered, documented, checked (validated) by someone who did not build them, and monitored. The Enterprise Architecture track uses the same discipline for AI models in [the model and agent register](#ea-ai/h-the-model-and-agent-register-your-memory). It applies to quant models too.
 
 ```mermaid
 mindmap
