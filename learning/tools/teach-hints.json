@@ -12946,5 +12946,31 @@
 "azs-data",
 "Microsoft Fabric"
 ]
+],
+"ea-interview-tier3|Q44. Rajesh, the CEO, comes back from a conference and says: \"I want AI everywhere in this company by next quarter.\" How do you respond?": [
+[
+"ea-ai",
+"The meeting with Rajesh"
+],
+[
+"ea-ai",
+"AI governance: a front door, not a wall"
+]
+],
+"ea-interview-tier3|Q58. NexaCorp sells to EU customers and uses AI in claims, fraud and premium finance. As CTO, design the AI governance programme in light of the EU AI Act.": [
+[
+"ea-ai",
+"Risk tiering: four tiers, mapped to the law"
+]
+],
+"sa-m08|Q398. High-risk recruitment screening under the AI Act": [
+[
+"llmops-governance",
+"The EU AI Act, as amended by the Digital Omnibus"
+],
+[
+"ea-ai",
+"Risk tiering: four tiers, mapped to the law"
+]
 ]
 }

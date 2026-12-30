@@ -650,7 +650,7 @@ Every practice here can go wrong when pushed too far:
 | | Centralised data team | Hub and spoke | Data mesh |
 |---|---|---|---|
 | **Ownership** | The central team owns most data | Domains own meaning; the centre builds | Domains own meaning and build |
-| **Best size** | Up to about 100 engineers or 5 domains | About 100–500 engineers, mixed maturity | Large, many mature domains |
+| **Best size** | Up to about 100 engineers or 8 domains | About 100–500 engineers, mixed maturity | Large, many mature domains |
 | **Speed for consumers** | Slow when the centre is busy | Medium | Fast, if the platform is good |
 | **Consistency** | High | High | Depends on shared governance in code |
 | **Main risk** | The central team becomes a bottleneck | Unclear split of duties | Data swamps spread everywhere |
