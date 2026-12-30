@@ -448,7 +448,7 @@ flowchart LR
 
 The stages:
 
-1. **Legal reason first.** Prakash confirms that FinPulse's privacy notice allows using chats to improve and test the service. Chats from customers who opted out are left out. Use only the minimum data: you need the question and its context, not the customer's identity. The governance view is in [Privacy by design](#ea-data-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions).
+1. **Legal reason first.** Prakash confirms that FinPulse's privacy notice allows using chats to improve and test the service. Chats from customers who opted out are left out. Use only the minimum data: you need the question and its context, not the customer's identity. The governance view is in [Privacy by design](#ea-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions).
 2. **Leave out evaluation and test traffic.** Drop chats marked `eval_run` (from [Chapter 1](#llmops-why)'s harness) or from internal test tenants (accounts). If not, your own synthetic questions come back looking "real".
 3. **Stratified sample** (a sample taken from each group). Take cases per intent and risk tier, following the allocation plan. Take extra thumbs-down votes and escalations, because failures teach more than successes. **Record this extra weight**.
 4. **Cluster and deduplicate** (group and remove repeats). Fifty customers asking "what's my credit limit" is one case, not fifty. Embed the questions, group them, and take one or two from each group. Prefer the most typical wording and one unusual one.
@@ -842,7 +842,7 @@ If you skip step 2, the next new release gets a free 0.8-point "improvement" tha
 - **A policy changes during a run.** A nightly run that happens during a policy release scores half its cases on the old truth. Record the policy versions each run used, and run again if they changed.
 - **Evaluator versions change too.** A new judge prompt moves scores as much as a new dataset. Record fixed evaluator versions in each result, next to the dataset version.
 
-> 🔗 **Deep dive:** [Classification and lineage: labels and the family tree](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree) explains data classes and lineage across a company. Which dataset approved which release is covered in [Chapter 6](#llmops-cicd-gates), and the audit trail in [Chapter 10](#llmops-governance).
+> 🔗 **Deep dive:** [Classification and lineage: labels and the family tree](#ea-data/h-classification-and-lineage-labels-and-the-family-tree) explains data classes and lineage across a company. Which dataset approved which release is covered in [Chapter 6](#llmops-cicd-gates), and the audit trail in [Chapter 10](#llmops-governance).
 
 ### Annotation workflows and guidelines
 

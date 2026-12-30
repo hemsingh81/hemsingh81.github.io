@@ -334,7 +334,7 @@ The mistake people make is to like a candidate who is similar to them. Same scho
 - **Give stretch opportunities:** "Lead the design for the next module. Write the ADRs, and present it at the design review. I'll support you."
 - **Open doors:** "Join me on the next client architecture call as an observer."
 
-> 🔗 **More detail:** a fuller mentoring plan to help a senior engineer become an architect is in [Enterprise Architecture · Ch 10 · Mentoring senior engineers into architects](#ea-leading-influence/h-mentoring-senior-engineers-into-architects).
+> 🔗 **More detail:** a fuller mentoring plan to help a senior engineer become an architect is in [Enterprise Architecture · Ch 11 · Mentoring senior engineers into architects](#ea-leading-influence/h-mentoring-senior-engineers-into-architects).
 
 ### Scenario 3: Feedback while coaching
 

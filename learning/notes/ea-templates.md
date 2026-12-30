@@ -46,13 +46,13 @@ Each one has a one-line **when to use** and a link to the chapter that explains 
 | 17 | Cost-allocation tagging standard | Giving every pound of cost an owner | [Ch 6](#ea-finops) |
 | 18 | Governance policy request | Asking for a new safety rule or an exception | [Ch 7](#ea-governance) |
 | 19 | Tech-debt register | Tracking debt with its ongoing cost, not only its existence | [Ch 7](#ea-governance) |
-| 20 | Risk register entry | Recording one risk with an owner and a response | [Ch 7](#ea-governance), [Ch 8](#ea-data-ai) |
+| 20 | Risk register entry | Recording one risk with an owner and a response | [Ch 7](#ea-governance), [Ch 8](#ea-data), [Ch 9](#ea-ai) |
 | 21 | Architecture review checklist | Reviewing a design in 30 minutes | [Ch 3](#ea-adr-rfc), [Ch 7](#ea-governance) |
-| 22 | One-page executive memo | Asking an executive for a decision | [Ch 9](#ea-exec-communication) |
-| 23 | Six-page narrative outline | Making a strategic case that needs depth | [Ch 9](#ea-exec-communication) |
-| 24 | Stakeholder map | Planning who to persuade, and how | [Ch 10](#ea-leading-influence) |
-| 25 | Mentoring plan, senior to architect | Developing the next architect on purpose | [Ch 10](#ea-leading-influence) |
-| 26 | 30-60-90 plan | Starting a new architecture or leadership role | [Ch 1](#ea-what-is), [Ch 10](#ea-leading-influence) |
+| 22 | One-page executive memo | Asking an executive for a decision | [Ch 10](#ea-exec-communication) |
+| 23 | Six-page narrative outline | Making a strategic case that needs depth | [Ch 10](#ea-exec-communication) |
+| 24 | Stakeholder map | Planning who to persuade, and how | [Ch 11](#ea-leading-influence) |
+| 25 | Mentoring plan, senior to architect | Developing the next architect on purpose | [Ch 11](#ea-leading-influence) |
+| 26 | 30-60-90 plan | Starting a new architecture or leadership role | [Ch 1](#ea-what-is), [Ch 11](#ea-leading-influence) |
 
 ## How to use these templates
 
@@ -884,7 +884,7 @@ Some rules, debts and risks are known to everybody and written down by nobody. T
 
 ### 20. Risk register entry
 
-**When to use:** recording one important risk with an owner, a score and a response. For example, "security" is only a topic. "Somebody pastes a customer list into a public chatbot" is a risk. Explained in [Chapter 7](#ea-governance) and, for AI and data risks, [Chapter 8](#ea-data-ai).
+**When to use:** recording one important risk with an owner, a score and a response. For example, "security" is only a topic. "Somebody pastes a customer list into a public chatbot" is a risk. Explained in [Chapter 7](#ea-governance) and, for the risks of data and AI, in [Chapter 8](#ea-data) and [Chapter 9](#ea-ai).
 
 ```markdown
 # Risk R-NNN: [risk as "event, causing impact"]
@@ -982,7 +982,7 @@ Rajesh reads one page at most. So the first sentence must already say what you w
 
 ### 22. One-page executive memo
 
-**When to use:** asking an executive for a decision. Give the answer first (the Minto pyramid): the decision, then three reasons, then detail they can skip. Explained in [Chapter 9](#ea-exec-communication).
+**When to use:** asking an executive for a decision. Give the answer first (the Minto pyramid): the decision, then three reasons, then detail they can skip. Explained in [Chapter 10](#ea-exec-communication).
 
 ```markdown
 # [Decision needed, in one line]
@@ -1045,7 +1045,7 @@ We keep paying twice for every payment feature, and SME churn stays high.
 
 ### 23. Six-page narrative outline
 
-**When to use:** a strategy proposal that needs depth. People read it silently at the start of a meeting (the Amazon-style written memo, described generally). Explained in [Chapter 9](#ea-exec-communication).
+**When to use:** a strategy proposal that needs depth. People read it silently at the start of a meeting (the Amazon-style written memo, described generally). Explained in [Chapter 10](#ea-exec-communication).
 
 ```markdown
 # [Title: the strategy or decision]   Pages: 6 maximum, prose not bullets
@@ -1086,7 +1086,7 @@ The hardest part of this job is not a diagram. It's a person who listens politel
 
 ### 24. Stakeholder map
 
-**When to use:** planning whom you need to persuade, what each person cares about, and how often to talk. Explained in [Chapter 10](#ea-leading-influence).
+**When to use:** planning whom you need to persuade, what each person cares about, and how often to talk. Explained in [Chapter 11](#ea-leading-influence).
 
 | Stakeholder | Role | Influence (1–5) | Interest (1–5) | Cares about | Current stance | Desired stance | Approach | Cadence |
 |---|---|---|---|---|---|---|---|---|
@@ -1127,7 +1127,7 @@ quadrantChart
 
 ### 25. Mentoring plan: senior engineer to architect
 
-**When to use:** developing the next architect on purpose instead of hoping it happens. Explained in [Chapter 10](#ea-leading-influence).
+**When to use:** developing the next architect on purpose instead of hoping it happens. Explained in [Chapter 11](#ea-leading-influence).
 
 ```markdown
 # Mentoring plan: [mentee] → [target role]   Mentor:   Period: 6 months
@@ -1176,7 +1176,7 @@ pyramid principle.
 
 ### 26. 30-60-90 plan
 
-**When to use:** the first three months of a new architecture or leadership role. Explained in [Chapter 1](#ea-what-is) and [Chapter 10](#ea-leading-influence).
+**When to use:** the first three months of a new architecture or leadership role. Explained in [Chapter 1](#ea-what-is) and [Chapter 11](#ea-leading-influence).
 
 | Phase | Goal | Activities | Deliverables | Measure of success |
 |---|---|---|---|---|

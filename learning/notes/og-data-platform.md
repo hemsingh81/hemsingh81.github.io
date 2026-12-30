@@ -205,7 +205,7 @@ Banyan finds itself in the last row.
 
 ### Data products
 
-A **data product** is a dataset that somebody offers like a service. It has an owner, a description, a quality promise and a way to ask for changes. For Banyan, the first one is "Wells". It has 218 rows, and it's probably the most valuable table of the company. How to write such a promise is explained in [data and AI governance](#ea-data-ai).
+A **data product** is a dataset that somebody offers like a service. It has an owner, a description, a quality promise and a way to ask for changes. For Banyan, the first one is "Wells". It has 218 rows, and it's probably the most valuable table of the company. How to write such a promise is explained in [data governance](#ea-data).
 
 ## A digital twin without magic
 

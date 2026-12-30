@@ -779,8 +779,8 @@
 ],
 "ea-interview-tier2|Q39. What are the basics of data and AI governance an enterprise architect should put in place?": [
 [
-"ea-data-ai",
-"Data and AI governance in one picture"
+"ea-data",
+"Data governance in one picture"
 ]
 ],
 "ea-interview-tier2|Q40. How do you measure modernisation progress, and report it to executives?": [
@@ -1173,7 +1173,7 @@
 ],
 "llmops-interview-tier3|Q39. FinPulse now has 40 product teams that want to ship LLM features. Design the enterprise LLMOps platform they'll all use.": [
 [
-"ea-data-ai",
+"ea-ai",
 "The AI platform as a paved road"
 ]
 ],
@@ -1585,7 +1585,7 @@
 ],
 "mi-ai-governance|Q3 · A foundation gives money for studies. An AI suggests yes or no for each student, and an employee confirms it. How do you design the screen and the work, so that this person really decides?": [
 [
-"ea-data-ai",
+"ea-ai",
 "Human oversight: in, on or out of the loop"
 ]
 ],
@@ -1633,7 +1633,7 @@
 ],
 "mi-ai-safety|Q3 · A team wants to send customer conversations to an AI model from outside. What must be clear before you say yes?": [
 [
-"ea-data-ai",
+"ea-ai",
 "Privacy by design: lawful basis, DPIAs and the right questions"
 ]
 ],
@@ -3255,7 +3255,7 @@
 ],
 "mi-insurance-claims|Q3 · The board wants every claim to be decided by the system, with no people. Today our staff decide each one. Where would you start, and where would you stop?": [
 [
-"ea-data-ai",
+"ea-ai",
 "Letting a system decide without a person"
 ]
 ],
@@ -4261,7 +4261,7 @@
 ],
 "mi-saying-no|Q2 · Rajesh, the CEO of our furniture company, comes home from a trade fair: \"In eight weeks I want a chatbot on our website!\" You believe that the customers don't need it. He is looking at you. What do you say?": [
 [
-"ea-data-ai",
+"ea-ai",
 "The meeting with Rajesh"
 ]
 ],
@@ -9529,7 +9529,7 @@
 ],
 "sa-m08|Q399. Owning and retiring 1,400 sprawling agents": [
 [
-"ea-data-ai",
+"ea-ai",
 "The model and agent register: your memory"
 ]
 ],
@@ -11567,7 +11567,7 @@
 ],
 "services-interview-principal|Q46. How do you separate analytics from operational data? Would you use a data mesh?": [
 [
-"ea-data-ai",
+"ea-data",
 "Data mesh: the four principles, and when not to"
 ],
 [

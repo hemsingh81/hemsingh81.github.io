@@ -979,7 +979,7 @@ You cannot and should not remove every risk. **Risk management** is how leaders 
 **Worked example:** this is how R-017 in Template 5 was scored.
 
 - Before controls: likelihood 4 (it had already happened) and impact 5. Inherent risk (before controls) = 4 × 5 = 20.
-- The deny policy, logging, synthetic data and Purview scans cut likelihood to 1.
+- The deny policy, logging, synthetic data and the scans cut likelihood to 1.
 - Impact stays 5, because a breach would hurt just as much.
 - After controls: residual = 1 × 5 = 5.
 
@@ -1320,7 +1320,7 @@ notification costs, customer loss and contract breaches.
 | C-ACC-07 | Preventive  | Azure Policy deny on public blob access (NC-STG-01)  |
 | C-LOG-03 | Detective   | Diagnostic settings deployed by policy; alerts on anonymous access |
 | C-DAT-02 | Preventive  | Synthetic test data on the paved road; prod-data copy requires approval |
-| C-DAT-05 | Detective   | Microsoft Purview scans for personal data in non-prod (Chapter 8) |
+| C-DAT-05 | Detective   | Defender for Cloud scans for personal data in non-prod (Chapter 8) |
 
 ## Treatment
 Reduce. Target residual score ≤ 5 by month 8.
@@ -1386,7 +1386,7 @@ flowchart TB
 | Audit trail | **Azure Monitor**: the **Activity Log** exported through diagnostic settings; resource logs; Log Analytics | Evidence of who changed what |
 | Inventory and drift | **Azure Resource Graph** | Arjun's public-storage query, now a scheduled check |
 | Identity governance | **Microsoft Entra ID**: Privileged Identity Management, access reviews, Conditional Access | Admin access only when needed, with evidence |
-| Data governance | **Microsoft Purview**: data map, catalogue, sensitivity labels, DLP (stops data leaving; product names have changed; check the docs) | Finding personal and card data where it should not be. Covered in [Chapter 8](#ea-data-ai) |
+| Data protection | **Microsoft Purview**: sensitivity labels, DLP (stops data leaving). For a catalogue, use the **OneLake catalog**: the catalogue part of Purview retires in November 2027 | Finding personal and card data where it should not be. Covered in [Chapter 8](#ea-data) |
 | Work tracking | **Azure Boards** or **GitHub Issues and Projects** | The debt register and exceptions as tracked work items |
 | Architecture repository | EA tools such as **SAP LeanIX** or **Ardoq** | Linking applications to capabilities, controls and risks, depending on product features. Check what your edition supports |
 | Design review | **Well-Architected Framework** security and reliability pillars | Questions in the ADR template |
@@ -1444,7 +1444,7 @@ Three stories from NexaCorp. In each one, somebody had a reason that sounded goo
 
 > **War story:** **The debt item that paid for itself.** Arjun's debt register showed that TD-03 was not only an audit finding. TD-03 is the 31 services on out-of-support runtimes. Each one had its own patched base image, its own vulnerability exceptions and its own build problems. This cost about two engineer-days a month across teams. Upgrading them with the 20% rule took four months. The SOC 2 finding closed, and the interest stopped. When you showed it to Seema, you started with the interest, not the runtime versions. She asked why nobody had done it years ago.
 >
-> **Lesson:** debt with a stated interest gets money. Debt described only in technical words does not. You will see this again in [Chapter 9](#ea-exec-communication).
+> **Lesson:** debt with a stated interest gets money. Debt described only in technical words does not. You will see this again in [Chapter 10](#ea-exec-communication).
 
 ## Interview corner
 
@@ -1548,7 +1548,7 @@ If no NexaCorp server gets a card number, most of the platform leaves scope. The
 
 ## Next steps
 
-- [Chapter 8 · Data and AI architecture governance](#ea-data-ai)
+- [Chapter 8 · Data governance: owners, products and contracts](#ea-data)
 - [The template library](#ea-templates)
 
 ## Sources

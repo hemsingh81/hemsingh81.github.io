@@ -1,5 +1,5 @@
 ---
-title: Chapter 10 · Leading without authority, mentoring and influence
+title: Chapter 11 · Leading without authority, mentoring and influence
 track: Enterprise Architecture
 date: 2026-12-02
 summary: How an enterprise architect gets things done across 22 teams that run themselves, without managing any of them. You will help two VPs agree, fix a review board people call too slow, coach a very good but harsh engineer into an architect, and change culture through writing and communities of practice.
@@ -63,7 +63,7 @@ It is 07:52 on a Monday in month 9. You are on the platform at the station. Your
 
 Each email names the other person. Neither sent a copy to the other. Vikram's note to you is one line long. The train arrives and you do not get on it.
 
-The plan to merge the payment services from [Chapter 9](#ea-exec-communication) was approved. Tranche 1 (the first stage of money and work) went well. Then the hard part started: the people.
+The plan to merge the payment services from [Chapter 10](#ea-exec-communication) was approved. Tranche 1 (the first stage of money and work) went well. Then the hard part started: the people.
 
 ```mermaid
 timeline
@@ -338,7 +338,7 @@ The event is a switch-over plan that might expose card data. That is the fear in
 
 **The everyday analogy:** a good host asks about food allergies when inviting guests, not when the soup arrives. Guests do not mind each other's allergies. But stakeholders may not like what you give to others. So you must tell each person what the others asked for.
 
-You saw pre-wiring in [Chapter 9](#ea-exec-communication) and in the daily page's [pre-wiring scenario](#daily-stakeholder-management/h-scenario-3-pre-wiring-a-big-decision). In a large company, three more points matter:
+You saw pre-wiring in [Chapter 10](#ea-exec-communication) and in the daily page's [pre-wiring scenario](#daily-stakeholder-management/h-scenario-3-pre-wiring-a-big-decision). In a large company, three more points matter:
 
 1. **Order matters.** Talk **first** to the people most likely to object. Their worries then change the proposal before anyone else sees it. After that, talk to the decision-maker, with the objections already answered.
 2. **Pre-wire to get ideas, not votes.** Ask "what would make this work for you?", not "will you support me?". The first question builds a better proposal. The second builds a group on your side against others.
@@ -818,7 +818,7 @@ At NexaCorp, a writing culture means:
 - **RFCs** for proposals that affect more than one team (Tier 2 and Tier 3). They are written before the work starts, open for comments, and have a decision date.
 - **ADRs** for every important decision, in the code repository next to the code ([Chapter 3](#ea-adr-rfc)).
 - **Principles and standards**, short and with reasons, so that teams can make matching decisions without asking.
-- **Decision logs and memos** for decisions by senior leaders ([Chapter 9](#ea-exec-communication)).
+- **Decision logs and memos** for decisions by senior leaders ([Chapter 10](#ea-exec-communication)).
 - **Guides** written by the people who learned something the hard way, not by the EA (enterprise architecture) team.
 
 ```mermaid

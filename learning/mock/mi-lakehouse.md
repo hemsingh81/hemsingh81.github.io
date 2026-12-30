@@ -5,7 +5,7 @@ level: Architect
 minutes: 25
 interviewer: Sandeep
 role: Head of data
-read: de-warehouse-showdown, de-elt-medallion, de-quality-governance, ea-data-ai
+read: de-warehouse-showdown, de-elt-medallion, de-quality-governance, ea-data
 summary: Choose the platform, model data for reports, keep history, and agree on one truth.
 ---
 

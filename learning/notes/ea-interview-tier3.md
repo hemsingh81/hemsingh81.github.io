@@ -207,7 +207,7 @@ Notice what I do not say: Kubernetes node pools, how much is covered by reserved
 
 > **Watch out!** Never blame the last team or the engineers in a board meeting. "We scaled fast and didn't build cost ownership early enough" is honest and takes responsibility. "The previous architect over-engineered everything" makes the board wonder what you will say about them next year.
 
-> 🔗 **Deep dive:** unit economics, showback and the FinOps phases are in [Chapter 6 · FinOps and cloud economics on Azure](#ea-finops). Writing for a reader who has one page is in [Chapter 9](#ea-exec-communication).
+> 🔗 **Deep dive:** unit economics, showback and the FinOps phases are in [Chapter 6 · FinOps and cloud economics on Azure](#ea-finops). Writing for a reader who has one page is in [Chapter 10](#ea-exec-communication).
 
 **What great candidates add:**
 - They change the talk from **total cost** to **unit cost** (cost per customer, per policy, per payment). A growing bill can be healthy if unit cost is falling.
@@ -346,7 +346,7 @@ quadrantChart
 
 **5. Report value, not activity.** The update every quarter says "the claims summariser saved 1,800 handler hours (illustrative) this quarter", not "we have 40 pilots".
 
-> 🔗 **Deep dive:** for the intake, levels and paved road, see [Chapter 8 · AI governance: a front door, not a wall](#ea-data-ai/h-ai-governance-a-front-door-not-a-wall) and [The AI platform as a paved road](#ea-data-ai/h-the-ai-platform-as-a-paved-road). For choosing the right type of project, see [Azure AI Playbook · Which project type am I?](#azure-project-types/h-which-project-type-am-i).
+> 🔗 **Deep dive:** for the intake, levels and paved road, see [Chapter 9 · AI governance: a front door, not a wall](#ea-ai/h-ai-governance-a-front-door-not-a-wall) and [The AI platform as a paved road](#ea-ai/h-the-ai-platform-as-a-paved-road). For choosing the right type of project, see [Azure AI Playbook · Which project type am I?](#azure-project-types/h-which-project-type-am-i).
 
 **What great candidates add:**
 - They say that **data readiness** is usually what blocks progress: AI on data that nobody owns fails slowly.
@@ -422,7 +422,7 @@ flowchart TB
 
 **Publish the numbers.** Every week: number of decisions, median time to decide, and the share decided by teams compared with the forum. Give Divya the dashboard. Trust comes back fastest when the person who complained can watch the bottleneck number improve.
 
-> 🔗 **Deep dive:** ADRs and the advice process are in [Chapter 3](#ea-adr-rfc). Governance as code is in [Chapter 7](#ea-governance). The story of the ARB as a bottleneck is in [Chapter 10](#ea-leading-influence).
+> 🔗 **Deep dive:** ADRs and the advice process are in [Chapter 3](#ea-adr-rfc). Governance as code is in [Chapter 7](#ea-governance). The story of the ARB as a bottleneck is in [Chapter 11](#ea-leading-influence).
 
 **What great candidates add:**
 - They agree an **SLA** (promised reply time) for the forum (five working days), and a rule that no answer after that time means approval.
@@ -671,7 +671,7 @@ flowchart TB
   E -->|"yes"| W["Disagree and commit<br/>record it in an ADR"]
 ```
 
-> 🔗 **Deep dive:** explaining technical risk in business words is in [Chapter 9 · Writing and presenting for executives](#ea-exec-communication).
+> 🔗 **Deep dive:** explaining technical risk in business words is in [Chapter 10 · Writing and presenting for executives](#ea-exec-communication).
 
 **What great candidates add:**
 - They separate **"no, because it's wrong"** (legal and safety limits, which they hold) from **"no, because there's a better way"** (a negotiation).
@@ -836,7 +836,7 @@ quadrantChart
 
 NexaCorp's case: faster quoting raises conversion (quotes that become sales) by a few points on a very large number of quotes. This is worth much more than the team costs (illustrative, but this pattern is common).
 
-> 🔗 **Deep dive:** the full build or buy method and scorecard are in [Chapter 4 · Build vs buy vs open source](#ea-build-buy). Wardley mapping is in [Chapter 5](#ea-tech-strategy). AI governance for pricing models is in [Chapter 8 · Risk tiering: four tiers, mapped to the law](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law).
+> 🔗 **Deep dive:** the full build or buy method and scorecard are in [Chapter 4 · Build vs buy vs open source](#ea-build-buy). Wardley mapping is in [Chapter 5](#ea-tech-strategy). AI governance for pricing models is in [Chapter 9 · Risk tiering: four tiers, mapped to the law](#ea-ai/h-risk-tiering-four-tiers-mapped-to-the-law).
 
 **What great candidates add:**
 - They separate **"build the logic"** from **"build the platform"**: you can own the logic and run it on bought infrastructure.
@@ -1009,7 +1009,7 @@ The dates are only there so the chart can be drawn. Read them as waves over thre
 - **Scope creep** (the work slowly grows): a modernisation is not a rewrite with new features. New features go through the product's normal priority process.
 - **Progress nobody sees:** a one-page report every quarter with the money and risk measures, not story points.
 
-> 🔗 **Deep dive:** for writing the business case for senior leaders, see [Chapter 9](#ea-exec-communication). It includes why Seema refused a £500K refactor (code redesign) that was explained in terms of coupling. For replacing the old system safely with the strangler method, see [Services · Ch 2 · Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern).
+> 🔗 **Deep dive:** for writing the business case for senior leaders, see [Chapter 10](#ea-exec-communication). It includes why Seema refused a £500K refactor (code redesign) that was explained in terms of coupling. For replacing the old system safely with the strangler method, see [Services · Ch 2 · Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern).
 
 **What great candidates add:**
 - They choose a wave 1 that is **fast and visible**, even if it is not the most important technically.
@@ -1185,7 +1185,7 @@ flowchart TB
 
 **4. Decide the long-term platform with evidence.** After six to twelve months, decide whether to move to Azure. Base it on cost, skills and legal needs, not on "one cloud is tidier". If the answer is "move", let the bought team lead it, step by step (strangler), product by product.
 
-> 🔗 **Deep dive:** joining identity across organisations is in [Design Patterns · Ch 12 · Gatekeeper, federated identity and health](#dp-ops-security). Master data across systems is in [Chapter 8 · Master and reference data](#ea-data-ai/h-master-and-reference-data-the-customer-with-six-definitions).
+> 🔗 **Deep dive:** joining identity across organisations is in [Design Patterns · Ch 12 · Gatekeeper, federated identity and health](#dp-ops-security). Master data across systems is in [Chapter 8 · Master and reference data](#ea-data/h-master-and-reference-data-the-customer-with-six-definitions).
 
 **What great candidates add:**
 - They plan with HR how to **keep** key engineers before they announce any technical change.
@@ -1350,7 +1350,7 @@ flowchart TB
 
 **5. Measure flow.** Before and after: lead time for change, the number of teams needed for each feature, deployment frequency and a survey of engineers. If flow does not improve after two quarters, look at the design again.
 
-> 🔗 **Deep dive:** Conway's law says architecture copies the organisation chart. To learn more, see [Services · Ch 2 · Conway's Law: your architecture will copy your org chart](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart). For value streams and capability maps, see [Chapter 2](#ea-capabilities). For leading change across autonomous teams, see [Chapter 10](#ea-leading-influence).
+> 🔗 **Deep dive:** Conway's law says architecture copies the organisation chart. To learn more, see [Services · Ch 2 · Conway's Law: your architecture will copy your org chart](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart). For value streams and capability maps, see [Chapter 2](#ea-capabilities). For leading change across autonomous teams, see [Chapter 11](#ea-leading-influence).
 
 **What great candidates add:**
 - They bring in **HR and line managers** early: reorganisations change people's managers, careers and sometimes contracts.
@@ -1419,7 +1419,7 @@ flowchart LR
 
 **6. Fix the system.** The real failure was that the design lived in one person's head. From now on: ADRs for every important decision, architecture walk-throughs recorded every quarter, and at least two people who can explain each critical system.
 
-> 🔗 **Deep dive:** ADRs as the memory of the organisation are in [Chapter 3](#ea-adr-rfc). Mentoring an engineer towards architect is in [Chapter 10](#ea-leading-influence).
+> 🔗 **Deep dive:** ADRs as the memory of the organisation are in [Chapter 3](#ea-adr-rfc). Mentoring an engineer towards architect is in [Chapter 11](#ea-leading-influence).
 
 **What great candidates add:**
 - They check the **bus factor** (how many people must leave before the work stops) for all critical systems, not only this one.
@@ -1526,7 +1526,7 @@ That is a strategic decision, and it may change the build or buy answer for prem
 
 **6. Put the controls into the platform.** The AI paved road includes Microsoft Foundry, content safety and evaluations (tests of model quality). It also includes the AI gateway, Purview labels and DLP, and Azure Policy. With it, most duties happen by default: logging, approved models, using as little data as possible and tracking cost.
 
-> 🔗 **Deep dive:** for the full programme, templates and Azure mapping, see [Chapter 8 · Risk tiering: four tiers, mapped to the law](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law). Also see [The EU AI Act timeline](#ea-data-ai/h-the-eu-ai-act-timeline-with-the-hedge) and [The model and agent register](#ea-data-ai/h-the-model-and-agent-register-your-memory). For the set of model-risk evidence for agents, see [Agentic SDLC · Tier 3 · Q52](#agentic-interview-tier3/h-q52-rekha-must-sign-off-the-agent-platform-under-apexbank-s-model-risk-policy-what-evidence-do-you-give-her).
+> 🔗 **Deep dive:** for the full programme, templates and Azure mapping, see [Chapter 9 · Risk tiering: four tiers, mapped to the law](#ea-ai/h-risk-tiering-four-tiers-mapped-to-the-law). Also see [The EU AI Act timeline](#ea-ai/h-the-eu-ai-act-timeline-with-the-hedge) and [The model and agent register](#ea-ai/h-the-model-and-agent-register-your-memory). For the set of model-risk evidence for agents, see [Agentic SDLC · Tier 3 · Q52](#agentic-interview-tier3/h-q52-rekha-must-sign-off-the-agent-platform-under-apexbank-s-model-risk-policy-what-evidence-do-you-give-her).
 
 **What great candidates add:**
 - They separate **provider** and **deployer** duties, and notice when a build decision changes the role.

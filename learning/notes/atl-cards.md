@@ -492,9 +492,9 @@ The line between the box and the cloud may break. The machine goes on.
 | **Nearest neighbours** | A thin device only sends numbers. [Local-first](#h-local-first) has a person at the edge, and people have conflicts |
 | **Read more** | [Chapter 15 · The milk that phoned home](#atl-c15) |
 
-## Cards for data and AI
+## Cards for data
 
-These three shapes answer questions. Here the main risk is an answer that looks right and isn't.
+This shape answers questions with numbers. Here the main risk is a number that looks right and isn't.
 
 ### Lakehouse with one path
 
@@ -520,6 +520,10 @@ Old days and new days run through the same code.
 | **You've outgrown it when** | Many departments wait in one queue for one data team |
 | **Nearest neighbours** | A warehouse holds clean tables only. A lake holds files without firm tables. Data mesh is a way to share ownership, not a kind of storage |
 | **Read more** | [Chapter 16 · Two truths about Tuesday](#atl-c16) |
+
+## Cards for AI
+
+These two shapes answer in words, and one of them also acts. The main question is who decides the next step: your code or the model.
 
 ### Fixed AI workflow
 

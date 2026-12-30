@@ -1696,7 +1696,7 @@ The decisions, and why:
 
 **Shared or own?** (Q45 again.) Use shared deployments for general models that many teams use. Use **own** deployments, or provisioned throughput (reserved capacity), for a tier-1 workload that needs steady delay. Do the same for regulated data with a different residency rule.
 
-> 🔗 **Workload deep dive:** [EA · The AI platform as a paved road](#ea-data-ai/h-the-ai-platform-as-a-paved-road) covers governance: risk levels, the model register and the standard easy path. [Azure AI Playbook · Network: private by default](#azure-production/h-network-private-by-default) covers the app-level protections and private networking.
+> 🔗 **Workload deep dive:** [EA · The AI platform as a paved road](#ea-ai/h-the-ai-platform-as-a-paved-road) covers governance: risk levels, the model register and the standard easy path. [Azure AI Playbook · Network: private by default](#azure-production/h-network-private-by-default) covers the app-level protections and private networking.
 
 **What great candidates add:**
 - They treat **429 throttling** (the "too many requests" error) as an availability problem and design for it. The gateway retries with longer waits, there are several deployments, and live users come before batch jobs.

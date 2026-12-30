@@ -1,5 +1,5 @@
-LabFilm.kit("ea-data-ai", `
-# ea-data-ai | 🐕 | Whose dog / is this?
+LabFilm.kit("ea-ai", `
+# ea-ai | 🐕 | Whose dog / is this?
 @title 🐕 ❓
 - A friendly dog sits in the street. Seventeen people want to walk him. But whom do they ask? {hop 1}
 @scene home | Geeta, plumber

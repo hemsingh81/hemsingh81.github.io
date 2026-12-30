@@ -166,16 +166,23 @@ These three chapters leave the data centre. They go to a market at sunrise, a fo
 | [14 · No signal in the valley](#atl-c14) | **Van Rakshak**, a tree count. "Two guards counted sixty trees together. In the evening, their phones agreed on thirty." | The app sent the whole plot as one piece. The last phone to arrive replaced the other one's work | Local-first |
 | [15 · The milk that phoned home](#atl-c15) | **Doodh Dhara**, village milk chillers. "The machines were healthy, and there was power. The milk turned sour anyway." | The cloud decided when to cool. The network was cut, so nobody decided | Edge and IoT |
 
-### Part 5 · Data and AI
+### Part 5 · Data
 
-Here the question isn't only "does it run?" It's also "can I believe the answer?"
+Here the question isn't only "does it run?" It's also "can I believe the number?"
 
 | Chapter | The client tells you | What really happened | You learn |
 |---|---|---|---|
 | [16 · Two truths about Tuesday](#atl-c16) | **Bazaar Bharat**, 380 shops. "How much did we sell on Tuesday? We have two screens, and two answers." | The rule for "net sales" was written twice, in a live path and in a night path. The two copies grew apart | Lakehouse with one path |
+
+### Part 6 · AI
+
+One chapter about software that writes its own answers. Again, the question is what holds it together.
+
+| Chapter | The client tells you | What really happened | You learn |
+|---|---|---|---|
 | [17 · Nine agents for one letter](#atl-c17) | **Nagrik Mitra**, help with forms. "Nine AI agents need 70 seconds for a simple question. And each time we get another answer." | The steps of the job were known, but no part of the system held them. The agents invented them again each time | Fixed AI workflow, free AI agent |
 
-### Part 6 · Change and choose
+### Part 7 · Change and choose
 
 The last two chapters bring everything together: how to move an old system, and how to choose for a new one.
 

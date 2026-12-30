@@ -40,7 +40,7 @@ Key facts to remember (as of December 2026):
 
 > 🔗 **Deep dive:** for the *why*, see these:
 >
-> - Data governance, ownership, data products and data mesh: the Enterprise Architecture track's [Data and AI governance](#ea-data-ai) chapter, including [Data contracts: an API for data](#ea-data-ai/h-data-contracts-an-api-for-data).
+> - Data governance, ownership, data products and data mesh: the Enterprise Architecture track's [Data governance](#ea-data) chapter, including [Data contracts: an API for data](#ea-data/h-data-contracts-an-api-for-data).
 > - FinOps, showback and chargeback: [FinOps and cloud economics on Azure](#ea-finops) and [Cost optimisation architecture](#az-cost).
 >
 > This chapter is the engineering: the files, the gates, the queries and the numbers. A one-page list of contract fields, check types and FinOps actions is in the [cheat sheet](#de-cheatsheet).
@@ -877,7 +877,7 @@ The last row is the neat one. Since [Chapter 3](#de-adf-orchestration), all 500 
 - **Hidden dependencies.** If any labelling of Azure data sources depends on Data Map scans, ask Microsoft what happens to it.
 - **Audit evidence.** If auditors accepted Purview screens as proof of a control, export copies with dates before you shut it down.
 
-> **Watch out!** "We'll move everything to the OneLake catalog" is not a plan for a platform that is mostly Databricks. The OneLake catalog governs Fabric items. Unity Catalog governs Databricks assets. OmniRetail's answer is to use both, joined by OpenLineage and by contracts in Git that neither tool owns. The Enterprise Architecture track's [Classification and lineage: labels and the family tree](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree) explains why keeping them separate is healthy.
+> **Watch out!** "We'll move everything to the OneLake catalog" is not a plan for a platform that is mostly Databricks. The OneLake catalog governs Fabric items. Unity Catalog governs Databricks assets. OmniRetail's answer is to use both, joined by OpenLineage and by contracts in Git that neither tool owns. The Enterprise Architecture track's [Classification and lineage: labels and the family tree](#ea-data/h-classification-and-lineage-labels-and-the-family-tree) explains why keeping them separate is healthy.
 
 ### Data FinOps: where the $60K goes
 

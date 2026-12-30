@@ -869,7 +869,7 @@ AI is NexaCorp's newest and fastest-growing scope. You pay for models by tokens 
 
 > 🔗 **Deep dive:** For token maths, the break-even between provisioned and pay-as-you-go, and every way to cut an AI bill, see [Azure AI Playbook · Tokens and cost engineering](#azure-tokens-cost). Look especially at [Part 6: Every lever that cuts the bill](#azure-tokens-cost/h-part-6-every-lever-that-cuts-the-bill) and [Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team).
 >
-> For a company AI showback design, see [Agentic SDLC · Ch 9 · The enterprise playbook — the FinOps section](#agentic-enterprise/h-seema-s-finops). For data and AI governance for these pilots, see [Chapter 8](#ea-data-ai).
+> For a company AI showback design, see [Agentic SDLC · Ch 9 · The enterprise playbook — the FinOps section](#agentic-enterprise/h-seema-s-finops). For the rules that these pilots need, see [Chapter 9](#ea-ai).
 
 This is the summary table you took to Seema at the end of month 5. The numbers are **illustrative** monthly run-rate savings (the saving each month once the change is in place).
 
@@ -1489,7 +1489,7 @@ Cost data can arrive hours or a day late. So the alert fires after the money is 
 ## Next steps
 
 - [Chapter 7 · Governance as code, compliance and technical debt](#ea-governance)
-- [Chapter 9 · Writing and presenting for executives](#ea-exec-communication)
+- [Chapter 10 · Writing and presenting for executives](#ea-exec-communication)
 
 ## Sources
 

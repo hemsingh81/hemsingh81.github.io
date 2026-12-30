@@ -1189,7 +1189,7 @@ Rekha's third question became one SQL query over `column_lineage`, shown in the 
 >
 > For OmniRetail this means: Unity Catalog lineage for everything Databricks touches, the OneLake catalog for Fabric items, and OpenLineage events (an open lineage format) for the rest. [Chapter 8](#de-quality-governance) builds this.
 
-> 🔗 **Deep dive:** Why do lineage and classification matter to the business, and how do they fit into the way teams work? See [Classification and lineage: labels and the family tree](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree) in the Enterprise Architecture track.
+> 🔗 **Deep dive:** Why do lineage and classification matter to the business, and how do they fit into the way teams work? See [Classification and lineage: labels and the family tree](#ea-data/h-classification-and-lineage-labels-and-the-family-tree) in the Enterprise Architecture track.
 
 #### Catalog commits: transactions across tables
 

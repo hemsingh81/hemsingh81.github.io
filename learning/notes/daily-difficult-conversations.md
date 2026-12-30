@@ -259,7 +259,7 @@ timeline
 
 **Why it works:** it is private, **based on data** and offers **options**. You also offer to **share the hard talk**, not leave it to the manager.
 
-If your manager still chooses four weeks, say your worry once more in writing. Then support the decision fully. See [Enterprise Architecture · Ch 10 · Disagree and commit, done properly](#ea-leading-influence/h-disagree-and-commit-done-properly).
+If your manager still chooses four weeks, say your worry once more in writing. Then support the decision fully. See [Enterprise Architecture · Ch 11 · Disagree and commit, done properly](#ea-leading-influence/h-disagree-and-commit-done-properly).
 
 ### Scenario 4: The developer who keeps missing deadlines
 

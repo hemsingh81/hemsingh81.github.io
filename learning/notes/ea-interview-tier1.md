@@ -371,7 +371,7 @@ To answer, you need the chain from technology to application to capability. If o
 
 **What great candidates add:**
 - Most organisations are strong in one area (usually technology) and weak in business and data. Say where you would start, and why. That shows judgement.
-- **Data** causes the most compliance trouble: GDPR (data protection law), PCI scope and AI governance are all there. See [Chapter 8](#ea-data-ai).
+- **Data** causes the most compliance trouble: GDPR (data protection law), PCI scope and the rules for AI all start there. See [Chapter 8](#ea-data) and [Chapter 9](#ea-ai).
 - BDAT is a **checklist**, not four separate teams or documents.
 
 **Red flags:**
@@ -706,7 +706,7 @@ If planning and the bill do not use the map, it goes out of date within a quarte
 
 **Interviewer / CTO follow-up:** *Nisha asks where data fits on a capability map.*
 
-**Answer:** In two ways. "Data and insight" is an L1 capability of its own. And every capability has **data objects** that it owns or uses: Premium collection owns mandates and payment records. Linking data ownership to capabilities is how I will later name data owners in Purview (Microsoft's data governance tool). See [Chapter 8](#ea-data-ai).
+**Answer:** In two ways. "Data and insight" is an L1 capability of its own. And every capability has **data objects** that it owns or uses: Premium collection owns mandates and payment records. Linking data ownership to capabilities is how I will later name data owners in the data catalogue. See [Chapter 8](#ea-data).
 
 ---
 
@@ -877,7 +877,7 @@ The merge of the systems follows the change of teams. If you only merged the cod
 **What great candidates add:**
 - **Cognitive load** (how much a team must keep in mind) is the key idea in Team Topologies. If a team owns too much, quality and speed fall. Fourteen services across two teams was too much for both.
 - Interaction modes should be **chosen, with an end date**. Collaboration that never ends is a warning sign: the boundary is wrong.
-- EA and Team Topologies meet at the capability map: stable capabilities make good team boundaries. See [Chapter 10](#ea-leading-influence) for the people side.
+- EA and Team Topologies meet at the capability map: stable capabilities make good team boundaries. See [Chapter 11](#ea-leading-influence) for the people side.
 
 **Red flags:**
 - Treating Conway's law as a joke, not as a force that shapes design.
@@ -894,7 +894,7 @@ The merge of the systems follows the change of teams. If you only merged the cod
 - I give his team a clear new mission (merchant onboarding did not get enough attention).
 - I make sure that nobody's career story is "their thing got killed".
 
-Team changes fail because of people, not diagrams. See [Chapter 10](#ea-leading-influence).
+Team changes fail because of people, not diagrams. See [Chapter 11](#ea-leading-influence).
 
 **Interviewer / CTO follow-up:** *Where do architects sit in Team Topologies?*
 
@@ -1210,7 +1210,7 @@ journey
 
 **Answer:** With data, and without defending myself. "Last quarter the forum reviewed 23 items. The median reply time was 4 days, and 19 were approved the first time. Which item slowed you down? Let's look at it together after this meeting." If there is a real problem, fix it in public.
 
-If her teams are avoiding reviews that they should have, that is a separate, private talk. See [Chapter 10](#ea-leading-influence).
+If her teams are avoiding reviews that they should have, that is a separate, private talk. See [Chapter 11](#ea-leading-influence).
 
 **Interviewer / CTO follow-up:** *Should the ARB have veto power?*
 
@@ -1472,7 +1472,7 @@ If it does matter, the fix goes into next quarter's plan with a named owner. A c
 
 **Answer:** (Coupling means how much parts depend on each other.) Turn every measure into speed, cost or risk. "We release payment changes in 2 days instead of 3 weeks." "Cost per transaction is down 18% (illustrative)." "No public data stores for two quarters."
 
-The scorecard stays technical inside engineering. The board sees three sentences. See [Chapter 9](#ea-exec-communication).
+The scorecard stays technical inside engineering. The board sees three sentences. See [Chapter 10](#ea-exec-communication).
 
 ---
 

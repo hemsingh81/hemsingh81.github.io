@@ -189,7 +189,7 @@ Stay firm about your value, but do not point at their weakness. You would win th
 - **Anchoring.** The first clear number often sets the range. If your estimate is good, say it first. If they say a number first, go back to your criteria ("Here's how we sized it"). Do not just meet in the middle. For example, you sized the work at nine weeks and the client says "five". If you answer "seven", you can't explain the seven. Show the nine, line by line, and ask what can go.
 - **Discounts on the same scope** teach the client that your first price was too high on purpose. Change the scope or the phases instead.
 
-> 🔗 **More detail:** how to show a negotiation as a set of options for a senior leader: [Enterprise Architecture · Ch 9 · Writing and presenting for executives — The decision ask: three options, always](#ea-exec-communication/h-the-decision-ask-three-options-always).
+> 🔗 **More detail:** how to show a negotiation as a set of options for a senior leader: [Enterprise Architecture · Ch 10 · Writing and presenting for executives — The decision ask: three options, always](#ea-exec-communication/h-the-decision-ask-three-options-always).
 
 ## Real-life scenarios
 

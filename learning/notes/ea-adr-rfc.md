@@ -1532,7 +1532,7 @@ I measure before I defend. I look at the time from request to decision, the shar
 
 Decisions that can be undone move to "consult, not approve". I add SLAs with a "go ahead if late" rule, start office hours, and publish the numbers to the VP every month. I invite them to judge me on those numbers.
 
-That is what happened with Divya, and it is the theme of [Chapter 10](#ea-leading-influence).
+That is what happened with Divya, and it is the theme of [Chapter 11](#ea-leading-influence).
 
 **Q5. How do you stop the same decision being argued again?**
 

@@ -1637,7 +1637,7 @@ Cover the right column and answer aloud. For example, why is a refusal grounded,
 - [Tier 3](#llmops-interview-tier3): agent evaluation, red teaming, AI FinOps and global compliance.
 - [The FinPulse AI story and cross-link map](#llmops-story) and the [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet).
 - Chapters: [why DevOps and MLOps break](#llmops-why), [golden datasets](#llmops-golden-datasets), [evaluating RAG](#llmops-rag-eval), [LLM-as-a-judge](#llmops-llm-judge), [agent evaluation](#llmops-agent-eval), [CI/CD gates](#llmops-cicd-gates), [telemetry and drift](#llmops-telemetry), [guardrails and red teaming](#llmops-guardrails), [AI FinOps](#llmops-finops), [governance](#llmops-governance).
-- Related tracks: [the RAG and LLM Applications track](#rag-story) (how to build what this track evaluates) and [Azure AI Playbook: evaluation basics](#azure-production/h-7-evaluation-prove-it-don-t-feel-it). Also [Azure AI Playbook: tokens and cost](#azure-tokens-cost) and [Security: OWASP Top 10 for LLMs](#sec-owasp-llm). Also [Agentic SDLC: evaluating agents](#agentic-evals) and [Enterprise Architecture: evaluation evidence](#ea-data-ai/h-evaluation-evidence-prove-it-don-t-feel-it).
+- Related tracks: [the RAG and LLM Applications track](#rag-story) (how to build what this track evaluates) and [Azure AI Playbook: evaluation basics](#azure-production/h-7-evaluation-prove-it-don-t-feel-it). Also [Azure AI Playbook: tokens and cost](#azure-tokens-cost) and [Security: OWASP Top 10 for LLMs](#sec-owasp-llm). Also [Agentic SDLC: evaluating agents](#agentic-evals) and [Enterprise Architecture: evaluation evidence](#ea-ai/h-evaluation-evidence-prove-it-don-t-feel-it).
 
 ## Summary
 

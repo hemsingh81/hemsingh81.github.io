@@ -1583,7 +1583,7 @@ def silver_orders():
 
 Spark 4's **ANSI mode** (strict SQL rules), on by default since Spark 4.0, also helps. A bad type change such as `CAST('12,99' AS DECIMAL(18, 2))` now raises an error and does not silently give `NULL`. Pipelines that depended on silent nulls will start failing after an upgrade. This is usually good, but plan for it.
 
-> 🔗 **Deep dive:** [Chapter 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance) covers contracts, anomaly detection and the dollars-to-cents incident. The governance "why" is in the Enterprise Architecture track's [data contracts: an API for data](#ea-data-ai/h-data-contracts-an-api-for-data).
+> 🔗 **Deep dive:** [Chapter 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance) covers contracts, anomaly detection and the dollars-to-cents incident. The governance "why" is in the Enterprise Architecture track's [data contracts: an API for data](#ea-data/h-data-contracts-an-api-for-data).
 
 **What great candidates add:**
 - Row rules catch bad *values*. They do not catch a **unit change**. When `price` silently changes from dollars to cents, every row is valid. Only **distribution checks** (the average price jumped 100 times) or a **data contract** with the producer catch it.
@@ -1656,7 +1656,7 @@ Cover the right column and answer aloud. For example, does "stock on hand is?" n
 - [Tier 3](#de-interview-tier3): CDC at scale, platform trade-offs, vector sync and data FinOps.
 - [The OmniRetail Data story](#de-story) and the [cheat sheet](#de-cheatsheet).
 - Chapters: [ELT and medallion](#de-elt-medallion), [connecting operational databases](#de-oltp-ingestion), [ADF and orchestration](#de-adf-orchestration), [Spark internals](#de-spark-internals), [Delta and streaming](#de-delta-streaming), [warehouses](#de-warehouse-showdown), [vector pipelines](#de-vector-pipelines), [quality, governance and FinOps](#de-quality-governance).
-- Related tracks: [System Design: data pipelines](#sd-data-pipelines), [Messaging: delivery and idempotency](#messaging-delivery), [Databases: cloud migrations and CDC](#db-cloud-migrations), [Security: managed identities](#sec-managed-identity), [Enterprise Architecture: data and AI governance](#ea-data-ai), [Azure: private endpoints](#az-private-endpoints-dns).
+- Related tracks: [System Design: data pipelines](#sd-data-pipelines), [Messaging: delivery and idempotency](#messaging-delivery), [Databases: cloud migrations and CDC](#db-cloud-migrations), [Security: managed identities](#sec-managed-identity), [Enterprise Architecture: data governance](#ea-data), [Azure: private endpoints](#az-private-endpoints-dns).
 
 ## Summary
 

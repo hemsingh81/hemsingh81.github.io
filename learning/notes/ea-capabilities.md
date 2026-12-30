@@ -681,7 +681,7 @@ sequenceDiagram
 
 Notice who is missing: nobody asks which programming language either service uses. Those questions matter, and an RFC and an ADR will answer them in [Chapter 3](#ea-adr-rfc). But they are not the board's questions.
 
-Notice also what Seema *does not* do: she does not release a big budget just because of a heatmap. The full consolidation needs a business case with costs, and getting it past her is a separate story in [Chapter 9](#ea-exec-communication).
+Notice also what Seema *does not* do: she does not release a big budget just because of a heatmap. The full consolidation needs a business case with costs, and getting it past her is a separate story in [Chapter 10](#ea-exec-communication).
 
 #### Answering the CEO in his language
 
@@ -689,7 +689,7 @@ By Monday, Rajesh has his answer. It is one paragraph, written so he can repeat 
 
 > *"We have two payment services because two of our teams both needed to take money from customers. One team serves insurance customers and one serves our payments products. We never made one team responsible for taking money. It costs us roughly twice as much to run and secure. It doubles the size of our card-security audit. And every new way to pay, like open banking for the EU, gets built twice. From today we stop building payment features twice. We are forming one team to own taking money. We cannot double our EU merchants on time without joining the two services, so we will bring you a plan with costs. Finance will report savings only after the old service is switched off."*
 
-Notice what it has: the **cause** (no owner for a capability), the **impact** in money, risk and speed, the **link to strategy**, the **plan** and **honesty** about savings. Notice what it does not have: AKS, gRPC, Cosmos DB, microservices. [Chapter 9](#ea-exec-communication) is all about writing like this.
+Notice what it has: the **cause** (no owner for a capability), the **impact** in money, risk and speed, the **link to strategy**, the **plan** and **honesty** about savings. Notice what it does not have: AKS, gRPC, Cosmos DB, microservices. [Chapter 10](#ea-exec-communication) is all about writing like this.
 
 > **Try this Monday:** Take one question about technology that an executive asked last month. Write your answer again without any technology names. If you cannot, you do not yet have a capability map for that area.
 

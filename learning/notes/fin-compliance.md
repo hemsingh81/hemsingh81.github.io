@@ -1210,7 +1210,7 @@ If an AML case or a legal hold is open, those records stay until the hold is cle
 
 </details>
 
-> 🔗 **Deep dive:** privacy-by-design questions (lawful basis, DPIAs) are in [Privacy by design](#ea-data-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions). Deleting personal data from an event log you can only add to is in [GDPR in an append-only world](#messaging-kafka/h-gdpr-in-an-append-only-world).
+> 🔗 **Deep dive:** privacy-by-design questions (lawful basis, DPIAs) are in [Privacy by design](#ea-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions). Deleting personal data from an event log you can only add to is in [GDPR in an append-only world](#messaging-kafka/h-gdpr-in-an-append-only-world).
 
 ### Privacy traps: restored backups and hashed emails
 
@@ -1270,9 +1270,9 @@ Do not show internal scores, limits or model details, because a fraudster could 
 
 </details>
 
-When models make or support decisions about people, you need more than the record. You need validation, bias testing (checking for unfair results), drift monitoring and human oversight. The company-wide version is in [Human oversight: in, on or out of the loop](#ea-data-ai/h-human-oversight-in-on-or-out-of-the-loop).
+When models make or support decisions about people, you need more than the record. You need validation, bias testing (checking for unfair results), drift monitoring and human oversight. The company-wide version is in [Human oversight: in, on or out of the loop](#ea-ai/h-human-oversight-in-on-or-out-of-the-loop).
 
-The EU AI Act dates are in [The EU AI Act timeline, with the hedge](#ea-data-ai/h-the-eu-ai-act-timeline-with-the-hedge).
+The EU AI Act dates are in [The EU AI Act timeline, with the hedge](#ea-ai/h-the-eu-ai-act-timeline-with-the-hedge).
 
 ### The EU AMLA: one rulebook and a new supervisor
 

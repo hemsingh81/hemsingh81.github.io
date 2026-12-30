@@ -41,7 +41,7 @@ This chapter turns the frameworks into engineering:
 
 > **Watch out!** **This chapter isn't legal advice.** It explains how engineers build systems that create the proof that legal and compliance teams need. Only qualified lawyers can decide whether a system is "high-risk" under the EU AI Act, whether you are a provider or a deployer, and which duties apply. They must use the current official text. Dates and articles here are as of December 2026. Check EUR-Lex (the official EU law website) before you rely on them.
 
-> 🔗 **Deep dive:** Enterprise Architecture's [Data and AI governance](#ea-data-ai) covers the *why* of data and AI governance. This means ownership, intake of new projects, risk levels as a way of working, the model register and human oversight patterns. This chapter does not repeat it. It covers the engineering below it. These are the pipelines, logs and documents that let an auditor check that way of working on an LLM platform.
+> 🔗 **Deep dive:** Enterprise Architecture's [AI governance](#ea-ai) covers the *why* of AI governance. This means intake of new projects, risk levels as a way of working, the model register and human oversight patterns. This chapter does not repeat it. It covers the engineering below it. These are the pipelines, logs and documents that let an auditor check that way of working on an LLM platform.
 
 ## Words you need
 
@@ -484,7 +484,7 @@ They apply to **GPAI model providers**. FinPulse builds on those models (a downs
 
 **The everyday analogy:** the first check at a hospital. A hurt wrist and chest pain are both seen, but not with the same speed, staff or monitoring. This sorting stops emergency staff from being buried in paperwork for small injuries. Where the analogy breaks: patients do not change their symptoms after the check. An AI system can get a new tool next sprint and need a new tier.
 
-The Enterprise Architecture track explains why tiers exist and how new projects get one ([Risk tiering: four tiers, mapped to the law](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law)). Here is what FinPulse's tiers mean as **engineering controls**, which is what the bank's question 23 really asks:
+The Enterprise Architecture track explains why tiers exist and how new projects get one ([Risk tiering: four tiers, mapped to the law](#ea-ai/h-risk-tiering-four-tiers-mapped-to-the-law)). Here is what FinPulse's tiers mean as **engineering controls**, which is what the bank's question 23 really asks:
 
 | Control | Tier 0 Minimal | Tier 1 Limited | Tier 2 Elevated | Tier 3 High |
 |---|---|---|---|---|
@@ -1600,7 +1600,7 @@ The new end of the chain no longer matches the last anchor written to Azure conf
 
 <details><summary>Answer</summary>
 
-Redesign the review: show the proof and the agent's least certain point, limit queues and add known-wrong suggestions. A second person who also says yes without checking changes nothing. See [Human oversight: in, on or out of the loop](#ea-data-ai/h-human-oversight-in-on-or-out-of-the-loop).
+Redesign the review: show the proof and the agent's least certain point, limit queues and add known-wrong suggestions. A second person who also says yes without checking changes nothing. See [Human oversight: in, on or out of the loop](#ea-ai/h-human-oversight-in-on-or-out-of-the-loop).
 
 </details>
 

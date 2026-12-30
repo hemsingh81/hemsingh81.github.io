@@ -88,7 +88,7 @@ flowchart TB
 - **Your 30 minutes becomes 10 as you walk in.** Keep the hook, the big idea and the ask. Make each point one sentence. Cut the ask last.
 - **You are giving bad news.** Do not use a clever hook. A lively opening before "we're four weeks late" sounds like you are hiding the truth.
 
-> 🔗 **More detail:** the version for senior leaders, with a choice of three options, is in [Enterprise Architecture · Ch 9 · Writing and presenting for executives — The decision ask: three options, always](#ea-exec-communication/h-the-decision-ask-three-options-always).
+> 🔗 **More detail:** the version for senior leaders, with a choice of three options, is in [Enterprise Architecture · Ch 10 · Writing and presenting for executives — The decision ask: three options, always](#ea-exec-communication/h-the-decision-ask-three-options-always).
 
 ### Opening hooks that work
 

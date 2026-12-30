@@ -194,9 +194,10 @@ Behind each number stands somebody who has a bad week because of it. Look for th
 | Technology sprawl | 30 databases, 5 front-end frameworks | Hiring managers, Sanjay's security team | [Ch 5](#ea-tech-strategy) |
 | Bill shock | £400K a month, growing about 3× faster than revenue | Seema, then Anita | [Ch 6](#ea-finops) |
 | Audit pain | A SOC 2 audit run from spreadsheets; a public storage account | Sanjay, Ritu | [Ch 7](#ea-governance) |
-| Ungoverned AI | Five AI pilots, two using real customer data | Nisha, Sanjay | [Ch 8](#ea-data-ai) |
-| Lost in translation | A £500K refactor (code clean-up) explained with cyclomatic complexity (a code difficulty score) and rejected in five minutes | You, Seema | [Ch 9](#ea-exec-communication) |
-| Freedom vs shared direction | VP priorities that clash; a board that people say slows them down | Sandeep, Divya, Arjun | [Ch 10](#ea-leading-influence) |
+| Data without an owner | One customer in six systems, claims data in nine places | Nisha, Seema | [Ch 8](#ea-data) |
+| Ungoverned AI | Seventeen AI pilots on customer data, and nobody approved them | Sanjay, Nisha | [Ch 9](#ea-ai) |
+| Lost in translation | A £500K refactor (code clean-up) explained with cyclomatic complexity (a code difficulty score) and rejected in five minutes | You, Seema | [Ch 10](#ea-exec-communication) |
+| Freedom vs shared direction | VP priorities that clash; a board that people say slows them down | Sandeep, Divya, Arjun | [Ch 11](#ea-leading-influence) |
 
 This is where the money goes. These shares are **illustrative**. They show the kind of split a company like NexaCorp sees. They are not a real invoice.
 
@@ -288,15 +289,15 @@ These are the people of NexaCorp. Each one keeps the same role on every page of 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
 | **Rajesh** | CEO | The one-line request in week 1; the board report pack in month 8 | Customers, growth and risk. He reads one page at most, and reads the first paragraph twice |
-| **Seema** | CFO | The bill shock (Ch 6); rejecting the £500K refactor (Ch 9) | Unit economics: cost per policy, cost per payment, and whether a spend line has a name next to it |
-| **Vikram** | CTO and your boss | Promoting you; protecting your work when it gets political (Ch 10) | Enablement, not an ivory tower. He will support you once, if you have prepared well |
-| **Sandeep** | VP Engineering, Commerce | The duplicate payment services (Ch 2); the priority conflict with Divya (Ch 10) | His teams' freedom and their on-call workload. His teams built `commerce-payments` |
+| **Seema** | CFO | The bill shock (Ch 6); the wrong revenue report (Ch 8); rejecting the £500K refactor (Ch 10) | Unit economics: cost per policy, cost per payment, and whether a spend line has a name next to it |
+| **Vikram** | CTO and your boss | Promoting you; protecting your work when it gets political (Ch 11) | Enablement, not an ivory tower. He will support you once, if you have prepared well |
+| **Sandeep** | VP Engineering, Commerce | The duplicate payment services (Ch 2); the priority conflict with Divya (Ch 11) | His teams' freedom and their on-call workload. His teams built `commerce-payments` |
 | **Divya** | VP Product | Every chapter where "architecture" sounds like "delay" | Getting products out fast. She hates "architecture bottlenecks" (places where work gets stuck) and says so in roadmap meetings |
-| **Sanjay** | CISO (head of security) | The SOC 2 audit and PCI scope surprise (Ch 7); AI rules (Ch 8) | GDPR, SOC 2, PCI DSS and the EU AI Act (laws and security standards). He would rather prevent problems than find them later |
+| **Sanjay** | CISO (head of security) | The SOC 2 audit and PCI scope surprise (Ch 7); AI rules (Ch 9) | GDPR, SOC 2, PCI DSS and the EU AI Act (laws and security standards). He would rather prevent problems than find them later |
 | **Ritu** | Head of Platform Engineering | The paved road (Ch 5); landing zones and policy as code (Ch 7) | Golden paths (recommended ways) that teams choose because they are faster, not because they are forced |
-| **Nisha** | Head of Data | Data ownership and Microsoft Purview (Ch 8); combining databases (Ch 5) | Every data item type with one owner, one system of record (main trusted source) and one sensitivity label |
+| **Nisha** | Head of Data | Data ownership, one customer record and data contracts (Ch 8); combining databases (Ch 5) | Every data item type with one owner, one system of record (main trusted source) and one sensitivity label |
 | **Amit** | Engineering manager | Building `payhub` without asking (Ch 2); the build-or-buy argument about notifications (Ch 4) | Delivering. He went around the old board because it was nine weeks slow |
-| **Arjun** | Senior engineer you mentor (coach) towards architect | Finding out why the Cosmos DB vs Azure SQL question keeps coming back (Ch 3); being mentored (Ch 10) | Being right. Very clever but blunt. He is learning that being right does not mean people will follow you |
+| **Arjun** | Senior engineer you mentor (coach) towards architect | Finding out why the Cosmos DB vs Azure SQL question keeps coming back (Ch 3); being mentored (Ch 11) | Being right. Very clever but blunt. He is learning that being right does not mean people will follow you |
 | **Anita** | FinOps lead; joins in Chapter 6 | Sharing out costs, unit economics, FOCUS exports and FinOps hubs (Ch 6) | Showback (show costs) before chargeback (bill costs), and engineers who see their own cost the day they release |
 | **You** | NexaCorp's new principal and enterprise architect | Every chapter | Decisions that are right now, can be changed later, and fit on one page |
 
@@ -334,7 +335,7 @@ quadrantChart
   Arjun: [0.92, 0.2]
 ```
 
-> **Try this Monday:** Draw this grid for your own organisation from memory, in ten minutes. Then ask: who is top-left (powerful but not interested)? Most architecture efforts die quietly there. In [Chapter 10](#ea-leading-influence) you learn to move those people to the right. You talk about their problem, not yours.
+> **Try this Monday:** Draw this grid for your own organisation from memory, in ten minutes. Then ask: who is top-left (powerful but not interested)? Most architecture efforts die quietly there. In [Chapter 11](#ea-leading-influence) you learn to move those people to the right. You talk about their problem, not yours.
 
 ## The crisis map
 
@@ -349,9 +350,10 @@ Every chapter starts with a crisis in the company. Here is the full map, in stor
 | [5](#ea-tech-strategy) | Month 4 | 30 databases and 5 front-end frameworks. This makes hiring and security very hard, and nobody believes any roadmap. | Technology strategy, a tech radar (list of what to use or avoid), paved roads, and roadmaps people trust |
 | [6](#ea-finops) | Month 5 | A shocking bill: £400K a month, growing 3× faster than income. Nobody knows which feature spends the money. Anita joins. | FinOps phases, FOCUS, sharing out costs, unit economics, and ways to lower Azure costs |
 | [7](#ea-governance) | Month 6 | A SOC 2 audit and a PCI scope surprise. Checklists done by hand. A storage account found open to the public. Technical debt (old shortcuts in the system) that nobody manages. | Governance as code (rules enforced by software), landing zones, Azure Policy, compliance proof, and the tech-debt quadrant |
-| [8](#ea-data-ai) | Month 7 | Teams start AI trials with customer data. Nobody owns the data. The EU AI Act is coming. | Data ownership, Microsoft Purview, an AI platform with safety rules, and AI risk levels |
-| [9](#ea-exec-communication) | Month 8 | You ask for a £500K refactor and talk about coupling (how parts depend on each other) and cyclomatic complexity. Seema rejects it in five minutes. | The Pyramid Principle, BLUF, one-page memos, and explaining technology as risk, income, speed and cost |
-| [10](#ea-leading-influence) | Months 9–12 | Sandeep's and Divya's priorities clash. People say the review board slows work. You coach Arjun. You change habits across independent teams. | Leading without being the boss, influence, coaching architects, and changing habits in a large company |
+| [8](#ea-data) | Month 7, first week | A customer asks what NexaCorp holds about her. She is in six systems and nine places. Nobody owns the data. | Data ownership, one customer record, labels and lineage, data products and data contracts |
+| [9](#ea-ai) | Month 7, last week | Seventeen teams use AI on customer data, and nobody approved it. The EU AI Act is coming. | A fast front door for AI, risk levels, a register, human oversight and an AI platform with safety rules |
+| [10](#ea-exec-communication) | Month 8 | You ask for a £500K refactor and talk about coupling (how parts depend on each other) and cyclomatic complexity. Seema rejects it in five minutes. | The Pyramid Principle, BLUF, one-page memos, and explaining technology as risk, income, speed and cost |
+| [11](#ea-leading-influence) | Months 9–12 | Sandeep's and Divya's priorities clash. People say the review board slows work. You coach Arjun. You change habits across independent teams. | Leading without being the boss, influence, coaching architects, and changing habits in a large company |
 | — | Any time | You need the document to copy, not the chapter. | [The template library](#ea-templates): ADRs, RFCs, scorecards, principles, memos and more |
 | — | Before an interview | You need to say it aloud, under pressure. | Interview banks: [Tier 1](#ea-interview-tier1), [Tier 2](#ea-interview-tier2) and [Tier 3](#ea-interview-tier3) |
 
@@ -367,7 +369,7 @@ timeline
   Month 4 : Thirty databases and five front-end frameworks : The tech radar and the paved road
   Month 5 : Bill shock at £400K a month : Anita joins and unit economics arrive
   Month 6 : SOC 2 and a PCI scope surprise : Policy as code and landing zones
-  Month 7 : AI pilots with customer data : Purview and the AI platform
+  Month 7 : One customer in six systems : Data owners and contracts : AI pilots with customer data : A front door for AI
   Month 8 : The £500K refactor rejected in five minutes : The one-page memo
   Months 9 to 12 : Competing VPs and a board called a bottleneck : Influence, mentoring and culture
 ```
@@ -531,14 +533,15 @@ flowchart TB
 | Measure | Week 0 | Month 12, illustrative target | Chapter |
 |---|---|---|---|
 | Wait for an architecture decision | 9 weeks | 5 working days across teams; same day inside one team | [1](#ea-what-is), [3](#ea-adr-rfc) |
-| Payment services | 14, two duplicated | 5, one per capability, after combining them over two quarters | [2](#ea-capabilities), [9](#ea-exec-communication) |
+| Payment services | 14, two duplicated | 5, one per capability, after combining them over two quarters | [2](#ea-capabilities), [10](#ea-exec-communication) |
 | Databases in production | 30 engines and editions | 4 in the radar's "Adopt" ring (use these). The rest in "Hold" (stop using) with end dates | [5](#ea-tech-strategy) |
 | Front-end frameworks | 5 | 1 standard, 1 allowed, 3 being removed | [5](#ea-tech-strategy) |
 | Cloud bill growth vs income | About 3× faster | Slower than income, with cost per policy going down | [6](#ea-finops) |
 | Spend with a named owner | Under half | Over 95% | [6](#ea-finops) |
 | Proof for audits | Spreadsheets and screenshots | Policy compliance reports and dashboards | [7](#ea-governance) |
-| AI uses with a named data owner | 0 of 5 | Every one, with a risk level | [8](#ea-data-ai) |
-| Time for the board to approve a major spend | Three meetings | One meeting, one page | [9](#ea-exec-communication) |
+| Important datasets with a named owner | None | Every one | [8](#ea-data) |
+| AI uses with a named owner | 0 of 17 | Every one, with a risk level | [9](#ea-ai) |
+| Time for the board to approve a major spend | Three meetings | One meeting, one page | [10](#ea-exec-communication) |
 
 > **Watch out!** The month-12 numbers are targets in a story. They are not industry standards. Copy the *direction*: fewer queues, more defaults, money with owners' names. Set your own numbers from your own baseline (starting figures). Measure the baseline before you change anything.
 
@@ -560,7 +563,8 @@ gantt
   section Money and risk
   FinOps with Anita :m1, 2026-05-01, 120d
   Policy as code and landing zones :m2, 2026-06-01, 90d
-  Data and AI governance :m3, 2026-07-01, 90d
+  Data governance :m3, 2026-07-01, 90d
+  AI governance :m4, 2026-07-27, 90d
   section People
   Executive writing :p1, 2026-08-03, 60d
   Influence, mentoring and culture :p2, 2026-09-01, 120d
@@ -571,7 +575,7 @@ gantt
 > [!TIP]
 > Pay close attention to step 3 in each chapter. It shows when a method should not be used.
 
-Chapters 1 to 10 all use the same five steps, in the same order. After a few chapters, you can use the loop on problems in your own company.
+Chapters 1 to 11 all use the same five steps, in the same order. After a few chapters, you can use the loop on problems in your own company.
 
 ```mermaid
 flowchart LR
@@ -681,11 +685,11 @@ This is the full map. The left column is the company decision. The middle column
 | EA decision or topic | Where the technical depth lives | What this track adds |
 |---|---|---|
 | **Choosing a message broker** (a middle system that passes messages) as a company standard | [Messaging · Ch 7 — The five questions, in order](#messaging-choosing/h-the-five-questions-in-order); [The decision record](#messaging-choosing/h-the-decision-record); [The honest cost method](#messaging-choosing/h-the-honest-cost-method) | Should the broker be in the radar's "Adopt" ring? Who owns the platform? How to set one standard for 22 teams and still allow teams that need something else ([Ch 3](#ea-adr-rfc), [Ch 5](#ea-tech-strategy)) |
-| **Splitting a monolith** (one large application) and combining payment services | [Services · Ch 2 — Step 3: decide which module to extract first](#services-breaking-monolith/h-step-3-decide-which-module-to-extract-first); [The distributed monolith](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds); [Patterns · Ch 2 — Modular monolith](#dp-modular-monolith-ddd/h-pattern-modular-monolith) | Use the capability map to choose which of the 14 payment services to merge. Build the business case, and choose an order that keeps income safe ([Ch 2](#ea-capabilities), [Ch 9](#ea-exec-communication)) |
-| **Team boundaries and Conway's law** | [Services · Ch 2 — Conway's Law](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart); [Domain-Driven Design, made simple](#services-breaking-monolith/h-domain-driven-design-made-simple) | Team Topologies for a whole company: match 22 teams to capabilities, and change team shapes to get the system design you want (inverse Conway) ([Ch 1](#ea-what-is), [Ch 10](#ea-leading-influence)) |
-| **Data ownership** and systems of record | [Services · Ch 3 — Data ownership: the API is the only door](#services-data/h-data-ownership-the-api-is-the-only-door); [Database per service vs shared database](#services-data/h-database-per-service-vs-schema-per-service-vs-shared-database); [Deleting a customer across services](#services-data/h-deleting-a-customer-across-services-privacy-requests) | A named owner for each type of data, Microsoft Purview labelling, and a clear GDPR line of responsibility from the board to the database table ([Ch 8](#ea-data-ai)) |
+| **Splitting a monolith** (one large application) and combining payment services | [Services · Ch 2 — Step 3: decide which module to extract first](#services-breaking-monolith/h-step-3-decide-which-module-to-extract-first); [The distributed monolith](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds); [Patterns · Ch 2 — Modular monolith](#dp-modular-monolith-ddd/h-pattern-modular-monolith) | Use the capability map to choose which of the 14 payment services to merge. Build the business case, and choose an order that keeps income safe ([Ch 2](#ea-capabilities), [Ch 10](#ea-exec-communication)) |
+| **Team boundaries and Conway's law** | [Services · Ch 2 — Conway's Law](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart); [Domain-Driven Design, made simple](#services-breaking-monolith/h-domain-driven-design-made-simple) | Team Topologies for a whole company: match 22 teams to capabilities, and change team shapes to get the system design you want (inverse Conway) ([Ch 1](#ea-what-is), [Ch 11](#ea-leading-influence)) |
+| **Data ownership** and systems of record | [Services · Ch 3 — Data ownership: the API is the only door](#services-data/h-data-ownership-the-api-is-the-only-door); [Database per service vs shared database](#services-data/h-database-per-service-vs-schema-per-service-vs-shared-database); [Deleting a customer across services](#services-data/h-deleting-a-customer-across-services-privacy-requests) | A named owner for each type of data, sensitivity labels, and a clear GDPR line of responsibility from the board to the database table ([Ch 8](#ea-data)) |
 | **Database standards**: Cosmos DB vs Azure SQL, and 30 databases | [System Design · Ch 5 — Polyglot persistence](#sd-storage-engines/h-5-polyglot-persistence); [Services · Ch 3 — Polyglot persistence](#services-data/h-polyglot-persistence-the-right-store-for-each-job) | Turn a repeated technical argument into an ADR, a radar entry, and a plan to remove the many rarely used ones ([Ch 3](#ea-adr-rfc), [Ch 5](#ea-tech-strategy)) |
-| **Multi-region and disaster recovery** | [System Design · Ch 11 — RPO and RTO](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything); [Choosing a DR strategy](#sd-multi-region/h-choosing-a-dr-strategy); [Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty) | Turn RTO (time to recover) and RPO (data you may lose) into a board decision about accepted risk. Price each level of DR. Treat keeping data in the UK and EU as a legal decision ([Ch 7](#ea-governance), [Ch 9](#ea-exec-communication)) |
+| **Multi-region and disaster recovery** | [System Design · Ch 11 — RPO and RTO](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything); [Choosing a DR strategy](#sd-multi-region/h-choosing-a-dr-strategy); [Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty) | Turn RTO (time to recover) and RPO (data you may lose) into a board decision about accepted risk. Price each level of DR. Treat keeping data in the UK and EU as a legal decision ([Ch 7](#ea-governance), [Ch 10](#ea-exec-communication)) |
 | **Resilience standards** (staying up when parts fail) | [Patterns · Ch 9 — How these patterns combine](#dp-resilience/h-how-these-patterns-combine); [Services · Ch 5 — Retries done right](#services-resilience/h-retries-done-right); [Services · Ch 11 — SLIs, SLOs, SLAs and error budgets](#services-scale/h-slis-slos-slas-and-error-budgets) | Make resilience a default on the paved road. Make an SLO (service target) a business promise, not a team's personal choice ([Ch 5](#ea-tech-strategy), [Ch 7](#ea-governance)) |
 | **API gateway and BFF** (a back end made for one front end) as shared platforms | [Patterns · Ch 7 — Backends for Frontends](#dp-gateway-bff/h-pattern-backends-for-frontends); [Who owns the BFF?](#dp-gateway-bff/h-who-owns-the-bff); [Services · Ch 7 — Azure API Management](#services-gateways/h-azure-api-management-the-reception-desk) | Who pays for and owns the shared gateway, the partner API product for brokers, and how teams work with the platform team ([Ch 1](#ea-what-is), [Ch 4](#ea-build-buy)) |
 | **Landing zones, identity and security baselines** | [Services · Ch 10 — Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance); [Identity is the new perimeter](#services-security/h-identity-is-the-new-perimeter); [Patterns · Ch 12 — Gatekeeper](#dp-ops-security/h-pattern-gatekeeper) | The levels of Azure management groups, groups of policies matched to SOC 2 and PCI DSS, exceptions with end dates, and proof for audits ([Ch 7](#ea-governance)) |
@@ -693,10 +697,10 @@ This is the full map. The left column is the company decision. The middle column
 | **Observability standards** and the telemetry (system data) bill | [Services · Ch 4 — Monitoring vs observability](#services-observability/h-monitoring-vs-observability); [Step 11: keeping the telemetry bill boring](#services-observability/h-step-11-keeping-the-telemetry-bill-boring) | Observability on the paved road, and log collection as a cost line with an owner ([Ch 5](#ea-tech-strategy), [Ch 6](#ea-finops)) |
 | **Where code runs** and its total cost | [Services · Ch 8 — The decision tree](#services-compute/h-the-decision-tree); [Total cost of ownership](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see) | A small set of approved hosting platforms, and TCO (total cost) that includes the people who run them ([Ch 4](#ea-build-buy), [Ch 5](#ea-tech-strategy)) |
 | **Choosing and combining patterns** | [Patterns · Ch 13 — Choosing in five questions](#dp-selection-matrix/h-choosing-in-five-questions); [Complexity budget](#dp-selection-matrix/h-complexity-budget); [The review checklist](#dp-selection-matrix/h-the-review-checklist) | When a pattern choice needs a review across teams and when the team decides alone. A limit on complexity that the review board can apply ([Ch 3](#ea-adr-rfc)) |
-| **Agentic SDLC governance** (rules for AI agents that help build software) | [Agentic · Ch 9 — The paved road](#agentic-enterprise/h-the-paved-road); [Human approval gates](#agentic-enterprise/h-human-approval-gates); [Agentic · Ch 10 — Measuring what actually matters](#agentic-change-roi/h-measuring-what-actually-matters); [Agentic · Ch 11 — Start with a threat model](#agentic-security/h-start-with-a-threat-model-not-a-settings-file) | Coding agents as a company ability: approved tools, limits on data, ROI (return on money) that the CFO accepts, and clear responsibility for code written by agents ([Ch 7](#ea-governance), [Ch 8](#ea-data-ai)) |
-| **The AI platform on Azure** | [Agentic · Ch 9 — APIM as the AI gateway](#agentic-enterprise/h-apim-as-the-ai-gateway); [Azure AI · Production — Responsible AI](#azure-production/h-5-responsible-ai-build-it-in-don-t-bolt-it-on); [Azure AI · The Azure AI service map](#azure-big-picture/h-the-azure-ai-service-map) | One AI platform instead of five trials, AI risk levels, getting ready for the EU AI Act, and Purview labels that stay with data inside prompts ([Ch 8](#ea-data-ai)) |
+| **Agentic SDLC governance** (rules for AI agents that help build software) | [Agentic · Ch 9 — The paved road](#agentic-enterprise/h-the-paved-road); [Human approval gates](#agentic-enterprise/h-human-approval-gates); [Agentic · Ch 10 — Measuring what actually matters](#agentic-change-roi/h-measuring-what-actually-matters); [Agentic · Ch 11 — Start with a threat model](#agentic-security/h-start-with-a-threat-model-not-a-settings-file) | Coding agents as a company ability: approved tools, limits on data, ROI (return on money) that the CFO accepts, and clear responsibility for code written by agents ([Ch 7](#ea-governance), [Ch 9](#ea-ai)) |
+| **The AI platform on Azure** | [Agentic · Ch 9 — APIM as the AI gateway](#agentic-enterprise/h-apim-as-the-ai-gateway); [Azure AI · Production — Responsible AI](#azure-production/h-5-responsible-ai-build-it-in-don-t-bolt-it-on); [Azure AI · The Azure AI service map](#azure-big-picture/h-the-azure-ai-service-map) | One AI platform instead of seventeen trials, AI risk levels, getting ready for the EU AI Act, and Purview labels that stay with data inside prompts ([Ch 9](#ea-ai)) |
 | **FinOps, scaling and cost** | [Services · Ch 11 — FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters); [Azure AI · Tokens and cost — Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team); [Services · Ch 11 — The Well-Architected review](#services-scale/h-11-the-well-architected-review) | The FinOps way of working: Inform, Optimize, Operate. FOCUS exports. Showback before chargeback. Unit economics that Seema can take to the board ([Ch 6](#ea-finops)) |
-| **Updating old systems**: LedgerOne | [Patterns · Ch 6 — Strangler fig](#dp-strangler-acl/h-pattern-strangler-fig); [Anti-corruption layer](#dp-strangler-acl/h-pattern-anti-corruption-layer); [Agentic · Ch 13 — Migration programmes with agents](#agentic-legacy/h-step-6-migration-programmes-with-agents) | Pay for the updates as a set of investments, order them by capability, and keep the board patient over several years ([Ch 5](#ea-tech-strategy), [Ch 9](#ea-exec-communication)) |
+| **Updating old systems**: LedgerOne | [Patterns · Ch 6 — Strangler fig](#dp-strangler-acl/h-pattern-strangler-fig); [Anti-corruption layer](#dp-strangler-acl/h-pattern-anti-corruption-layer); [Agentic · Ch 13 — Migration programmes with agents](#agentic-legacy/h-step-6-migration-programmes-with-agents) | Pay for the updates as a set of investments, order them by capability, and keep the board patient over several years ([Ch 5](#ea-tech-strategy), [Ch 10](#ea-exec-communication)) |
 | **Front-end standards**: five frameworks | [React · Ch 17 — Trade-offs and anti-patterns](#react-architecture/h-trade-offs-and-anti-patterns); [Angular · Ch 15 — Modern vs legacy, and the trade-offs](#ng-micro-frontends/h-modern-vs-legacy-and-the-trade-offs) | Choose one standard on the radar, explain the hiring and security reasons, and plan removal without stopping new features ([Ch 5](#ea-tech-strategy)) |
 
 > **Watch out!** A deep-dive link is not a decision. "See the messaging tutorial" does not tell a team if Azure Service Bus is NexaCorp's standard. The ADR does. Links explain *how*. This track explains *who decides, why, and what it costs*.
@@ -717,9 +721,10 @@ You don't have to start at the top. Look for the question that somebody asked yo
 | 5 | [Technology strategy, tech radar and roadmaps](#ea-tech-strategy) | How do 30 databases become four, and how do you write a roadmap that people believe? |
 | 6 | [FinOps and cloud economics on Azure](#ea-finops) | Why is the bill £400K a month, and what's the cost of one policy? |
 | 7 | [Governance as code, compliance and technical debt](#ea-governance) | How do you pass SOC 2 and PCI DSS without spreadsheets, and manage technical debt on purpose? |
-| 8 | [Data and AI architecture governance](#ea-data-ai) | Who owns the data, and how do AI trials become a managed platform? |
-| 9 | [Writing and presenting for executives](#ea-exec-communication) | How do you get a £500K decision made in one meeting? |
-| 10 | [Leading without authority, mentoring and influence](#ea-leading-influence) | How do you lead VPs who do not report to you, and develop the next architects? |
+| 8 | [Data governance: owners, products and contracts](#ea-data) | Whose data is this, what does it mean, and where did it go? |
+| 9 | [AI governance: front door, risk tiers and register](#ea-ai) | Which AI do we have, who could it hurt, and how do trials become a managed platform? |
+| 10 | [Writing and presenting for executives](#ea-exec-communication) | How do you get a £500K decision made in one meeting? |
+| 11 | [Leading without authority, mentoring and influence](#ea-leading-influence) | How do you lead VPs who do not report to you, and develop the next architects? |
 | — | [Interview bank · Tier 1](#ea-interview-tier1) | ADRs, governance, capability maps and TOGAF |
 | — | [Interview bank · Tier 2](#ea-interview-tier2) | FinOps, build vs buy, strategy and modernisation |
 | — | [Interview bank · Tier 3](#ea-interview-tier3) | Executive scenarios and CTO-level cases |
@@ -732,9 +737,9 @@ Start from what you need in the next three months:
 flowchart TB
   q{"Where are you starting from?"}
   p1["New architect<br/>story, 1, 2, 3, 5, 7,<br/>cheat sheet, then the rest"]
-  p2["Engineer moving into leadership<br/>1, 3, 9, 10, then 2, 4, 6"]
+  p2["Engineer moving into leadership<br/>1, 3, 10, 11, then 2, 4, 6"]
   p3["Interview soon<br/>cheat sheet, then Tiers 1, 2 and 3"]
-  p4["Talking to executives<br/>2, 6, 9, then the memo templates"]
+  p4["Talking to executives<br/>2, 6, 10, then the memo templates"]
   q -->|"new in the role"| p1
   q -->|"senior engineer stepping up"| p2
   q -->|"interviewing"| p3
@@ -743,10 +748,10 @@ flowchart TB
 
 | You are | Read in this order | Why |
 |---|---|---|
-| **A new enterprise or principal architect** | This page → [1](#ea-what-is) → [2](#ea-capabilities) → [3](#ea-adr-rfc) → [5](#ea-tech-strategy) → [7](#ea-governance) → [cheat sheet](#ea-cheatsheet) → [4](#ea-build-buy), [6](#ea-finops), [8](#ea-data-ai), [9](#ea-exec-communication), [10](#ea-leading-influence) | First the basics. Then the documents people will ask you for in month 1 (maps, ADRs, a radar, safety rules). Then money, data and people. Use the cheat sheet's 30-60-90 plan as your own. |
-| **An engineer moving into leadership** | [1](#ea-what-is) → [3](#ea-adr-rfc) → [9](#ea-exec-communication) → [10](#ea-leading-influence) → [2](#ea-capabilities) → [4](#ea-build-buy) → [6](#ea-finops) | You already know the technology. What is new: deciding through other people, writing for executives, and influencing without being the boss. Skip the deep-dive boxes. You have probably done that work. |
+| **A new enterprise or principal architect** | This page → [1](#ea-what-is) → [2](#ea-capabilities) → [3](#ea-adr-rfc) → [5](#ea-tech-strategy) → [7](#ea-governance) → [cheat sheet](#ea-cheatsheet) → [4](#ea-build-buy), [6](#ea-finops), [8](#ea-data), [9](#ea-ai), [10](#ea-exec-communication), [11](#ea-leading-influence) | First the basics. Then the documents people will ask you for in month 1 (maps, ADRs, a radar, safety rules). Then money, data, AI and people. Use the cheat sheet's 30-60-90 plan as your own. |
+| **An engineer moving into leadership** | [1](#ea-what-is) → [3](#ea-adr-rfc) → [10](#ea-exec-communication) → [11](#ea-leading-influence) → [2](#ea-capabilities) → [4](#ea-build-buy) → [6](#ea-finops) | You already know the technology. What is new: deciding through other people, writing for executives, and influencing without being the boss. Skip the deep-dive boxes. You have probably done that work. |
 | **Preparing for an interview** | [Cheat sheet](#ea-cheatsheet) → [Tier 1](#ea-interview-tier1) → [Tier 2](#ea-interview-tier2) → [Tier 3](#ea-interview-tier3), reading chapters when an answer feels weak | Principal and EA interviews test limits ("when would you not use an ARB?") and translation ("explain this to the CFO"). Step 3 and step 5 of each chapter are very useful. |
-| **Someone who talks to executives** (head of architecture, VP, CTO) | [2](#ea-capabilities) → [6](#ea-finops) → [9](#ea-exec-communication) → [templates](#ea-templates) → [10](#ea-leading-influence) → [Tier 3](#ea-interview-tier3) | Boards understand capability maps and unit economics best. Chapter 9 turns them into one-page memos. Tier 3 lets you practise hard conversations. |
+| **Someone who talks to executives** (head of architecture, VP, CTO) | [2](#ea-capabilities) → [6](#ea-finops) → [10](#ea-exec-communication) → [templates](#ea-templates) → [11](#ea-leading-influence) → [Tier 3](#ea-interview-tier3) | Boards understand capability maps and unit economics best. Chapter 10 turns them into one-page memos. Tier 3 lets you practise hard conversations. |
 
 **A ten-day plan** for an interview or a new role (about an hour a day):
 
@@ -759,8 +764,8 @@ flowchart TB
 | 5 | Tier 1 bank | Answer every question in under two minutes |
 | 6 | Chapters 4 and 5 | Build or buy for notifications. Put five technologies on a radar and defend your choices |
 | 7 | Chapters 6 and 7 | Explain the £400K bill to Seema in unit economics; name three Azure Policy effects and when to use each |
-| 8 | Tier 2 bank, Chapter 8 | Time yourself: three minutes per answer, limits first |
-| 9 | Chapters 9 and 10 | Rewrite the £500K refactor request as a one-page memo with the answer first |
+| 8 | Tier 2 bank, Chapters 8 and 9 | Time yourself: three minutes per answer, limits first |
+| 9 | Chapters 10 and 11 | Rewrite the £500K refactor request as a one-page memo with the answer first |
 | 10 | Tier 3 bank | One full situation: tell a panel about your first 90 days as NexaCorp's enterprise architect |
 
 ## Vocabulary
@@ -779,7 +784,7 @@ Don't learn this list. Come back to it when a chapter uses a word that you've fo
 | **Architecture principle** | A long-lasting rule written as name, statement, rationale (reason) and implications (what follows) | [Ch 1](#ea-what-is) |
 | **Team Topologies** | A model with four team types (stream-aligned, enabling, complicated-subsystem, platform) and three ways teams work together | [Ch 1](#ea-what-is) |
 | **Conway's law** | Systems end up copying how people in the company communicate | [Ch 1](#ea-what-is) |
-| **Inverse Conway manoeuvre** | Changing team structure on purpose, so the system design you want comes naturally | [Ch 10](#ea-leading-influence) |
+| **Inverse Conway manoeuvre** | Changing team structure on purpose, so the system design you want comes naturally | [Ch 11](#ea-leading-influence) |
 | **Business capability** | Something the business does, whoever does it and however, such as "Take payment" or "Settle a claim" | [Ch 2](#ea-capabilities) |
 | **Capability map** | A picture of all capabilities in levels (level 1 to level 3), used to link applications, teams and spending to the business | [Ch 2](#ea-capabilities) |
 | **Value stream** | All the steps, from start to end, that give a customer value, such as "Quote to policy" | [Ch 2](#ea-capabilities) |
@@ -798,11 +803,11 @@ Don't learn this list. Come back to it when a chapter uses a word that you've fo
 | **Landing zone** | A ready-made Azure environment with identity, networking, rules and management already set up | [Ch 7](#ea-governance) |
 | **Policy as code** | Rules written as code (Azure Policy definitions and initiatives, which are groups of rules) and applied automatically | [Ch 7](#ea-governance) |
 | **Technical debt quadrant** | Fowler's four-box grid of debt: careless or careful, combined with on purpose or by accident | [Ch 7](#ea-governance) |
-| **Data owner** | The named business person responsible for the quality, access and legal use of one type of data | [Ch 8](#ea-data-ai) |
-| **AI risk tier** | A level given to an AI use by how much harm it could do. It decides how many rules it needs | [Ch 8](#ea-data-ai) |
-| **Pyramid Principle** | Barbara Minto's structure: give the answer first, then group the reasons under it | [Ch 9](#ea-exec-communication) |
-| **BLUF** | Bottom line up front: put the decision or request in the first sentence | [Ch 9](#ea-exec-communication) |
-| **Power–interest grid** | A map of people: how much each can affect a decision, and how much they care | [Ch 10](#ea-leading-influence) |
+| **Data owner** | The named business person responsible for the quality, access and legal use of one type of data | [Ch 8](#ea-data) |
+| **AI risk tier** | A level given to an AI use by how much harm it could do. It decides how many rules it needs | [Ch 9](#ea-ai) |
+| **Pyramid Principle** | Barbara Minto's structure: give the answer first, then group the reasons under it | [Ch 10](#ea-exec-communication) |
+| **BLUF** | Bottom line up front: put the decision or request in the first sentence | [Ch 10](#ea-exec-communication) |
+| **Power–interest grid** | A map of people: how much each can affect a decision, and how much they care | [Ch 11](#ea-leading-influence) |
 | **DORA metrics** | Deployment frequency, change lead time, change fail rate and failed-deployment recovery time | [Ch 1](#ea-what-is), [Ch 7](#ea-governance) |
 
 ## A promise before you begin

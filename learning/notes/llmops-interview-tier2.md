@@ -1793,7 +1793,7 @@ flowchart LR
   H["Human escalation cost"] --> FL
 ```
 
-> 🔗 **Deep dive:** the general token cost formula is in the Azure AI Playbook's [tokens and cost engineering](#azure-tokens-cost/h-part-4-the-universal-cost-formula). Unit economics (cost per unit of value) for AI are in Enterprise Architecture's [cost of AI](#ea-data-ai/h-the-cost-of-ai-unit-economics-not-surprise-invoices). [Chapter 9](#llmops-finops) builds FinPulse's dashboard.
+> 🔗 **Deep dive:** the general token cost formula is in the Azure AI Playbook's [tokens and cost engineering](#azure-tokens-cost/h-part-4-the-universal-cost-formula). Unit economics (cost per unit of value) for AI are in Enterprise Architecture's [cost of AI](#ea-ai/h-the-cost-of-ai-unit-economics-not-surprise-invoices). [Chapter 9](#llmops-finops) builds FinPulse's dashboard.
 
 **What great candidates add:**
 - Split it **by intent**. Card-replacement questions may resolve 90% of the time for $0.05. Disputes may resolve 40% of the time for $0.60. Each needs a different fix.
@@ -2051,7 +2051,7 @@ Give the short answer first, then the weak side of it. For example: "Shadow has 
 - [Tier 3](#llmops-interview-tier3): agent evaluation, red-team programmes, AI FinOps at scale and global compliance.
 - [The FinPulse AI story](#llmops-story) and the [cheat sheet](#llmops-cheatsheet).
 - Chapters: [LLM-as-a-judge](#llmops-llm-judge), [CI/CD gates](#llmops-cicd-gates), [telemetry and drift](#llmops-telemetry), [guardrails and red teaming](#llmops-guardrails), [AI FinOps and semantic caching](#llmops-finops), [evaluating RAG](#llmops-rag-eval), [agent evaluation](#llmops-agent-eval), [governance](#llmops-governance).
-- Related tracks: [RAG: chunking](#rag-chunking) and [hybrid search and reranking](#rag-hybrid-rerank). [Services: observability](#services-observability) and [Services: zero-downtime deployments](#services-deployments). [System Design: caching](#sd-caching), [Azure AI Playbook: tokens and cost](#azure-tokens-cost) and [Security: OWASP Top 10 for LLMs](#sec-owasp-llm). [Agentic SDLC: evaluating agents](#agentic-evals) and [Enterprise Architecture: data and AI governance](#ea-data-ai).
+- Related tracks: [RAG: chunking](#rag-chunking) and [hybrid search and reranking](#rag-hybrid-rerank). [Services: observability](#services-observability) and [Services: zero-downtime deployments](#services-deployments). [System Design: caching](#sd-caching), [Azure AI Playbook: tokens and cost](#azure-tokens-cost) and [Security: OWASP Top 10 for LLMs](#sec-owasp-llm). [Agentic SDLC: evaluating agents](#agentic-evals) and [Enterprise Architecture: AI governance](#ea-ai).
 
 ## Summary
 
