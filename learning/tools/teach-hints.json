@@ -12600,5 +12600,281 @@
 "st-busy",
 "The light that's burning for nobody"
 ]
+],
+"ds-interview-tier1|Q1. A new colleague starts on Monday. Her boss writes: \"Just give her the same rights as Kavya.\" What do you do?": [
+[
+"ds-own-keys",
+"A role is a ring of keys"
+],
+[
+"ds-own-keys",
+"Somebody comes, somebody goes"
+]
+],
+"ds-interview-tier1|Q2. You've taken a right away from Pankaj. The database said yes. The next day, he can still read the table. Why?": [
+[
+"ds-own-keys",
+"Who wins: GRANT, REVOKE and DENY"
+]
+],
+"ds-interview-tier1|Q3. Last month, you gave a report program the right to read all tables. Today, somebody creates a new one. Can the program read it?": [
+[
+"ds-own-keys",
+"A new table begins closed"
+]
+],
+"ds-interview-tier1|Q4. The password that everybody uses is on a yellow note at the screen. It has to go by tonight. What's your plan?": [
+[
+"ds-own-keys",
+"Take the old key away slowly"
+]
+],
+"ds-interview-tier1|Q5. Your app writes \"WHERE house = ...\" into every query. Why do you also want a rule at the table?": [
+[
+"ds-rows",
+"The first idea: a WHERE in the question"
+]
+],
+"ds-interview-tier1|Q6. You add a second rule, so that people who've moved out aren't shown any more. Now Pankaj sees eight people. Before, there were five. What has happened?": [
+[
+"ds-rows",
+"One word is missing, and all doors are open"
+]
+],
+"ds-interview-tier1|Q7. A manager wants to move Usha to another house. The database says: \"new row violates row-level security policy\". Is the lock broken?": [
+[
+"ds-rows",
+"Writing needs a rule, too"
+]
+],
+"ds-interview-tier1|Q8. Your test says: \"No manager sees a row of another house.\" It's green. An hour later, all the lists are empty. Why was the test green?": [
+[
+"ds-rows",
+"Test with numbers"
+]
+],
+"ds-interview-tier1|Q9. Your app has ten thousand users. A colleague wants to create ten thousand users in the database, so that each policy can use the real name. What do you say?": [
+[
+"ds-one-login",
+"Why not nine names?"
+]
+],
+"ds-interview-tier1|Q10. In set_config, the last word is true or false. A colleague says: \"I tried both, and there's no difference.\" What do you show them?": [
+[
+"ds-one-login",
+"What a connection pool does"
+],
+[
+"ds-one-login",
+"A paper cup: the number ends with the transaction"
+]
+],
+"ds-interview-tier1|Q11. Row security is switched on, and all the policies are right. But in the app, every user sees every row. Where do you look?": [
+[
+"ds-rows",
+"Who isn't stopped by it"
+]
+],
+"ds-interview-tier1|Q12. It's eight in the evening, and the page is busy. A user calls: \"It says good evening to somebody else.\" What do you do?": [
+[
+"ds-one-login",
+"In the yard"
+],
+[
+"ds-one-login",
+"Thursday, 4:00: on the stairs"
+]
+],
+"ds-interview-tier1|Q13. On Monday at nine, you order something in a small shop. The next Monday at nine, you order again. Your orders have the numbers 48,210 and 49,330. What do you know now?": [
+[
+"ds-side-channels",
+"A number that counts"
+]
+],
+"ds-interview-tier1|Q14. Your page says: \"This email address is already registered.\" The product manager wants to keep the sentence, because it helps people. What do you say?": [
+[
+"ds-side-channels",
+"Which answer is the right one?"
+]
+],
+"ds-interview-tier1|Q15. A report shows the sick days for each team, without names. Teams with fewer than five people are left out. Is that enough?": [
+[
+"ds-side-channels",
+"How big must a group be?"
+]
+],
+"ds-interview-tier1|Q16. Three programs say SELECT * on the same table. Today, somebody adds the column \"allergy\". What does each of them see tomorrow?": [
+[
+"ds-columns",
+"Tuesday, 18:00: a new number"
+],
+[
+"ds-columns",
+"A list, a window or a table of its own?"
+]
+],
+"ds-interview-tier1|Q17. An app shows the name of a neighbour. In the background, the server sends the whole row, with the telephone number and the birthday. A colleague says: \"Nobody sees that.\" What do you say?": [
+[
+"ds-columns",
+"What the program hands out"
+]
+],
+"ds-interview-tier1|Q18. You're testing a page. By accident, you see something private about a colleague. What do you do?": [
+[
+"ds-side-channels",
+"Friday, 9:30: the brown bag"
+],
+[
+"ds-one-login",
+"Sunday: a number too many"
+]
+],
+"ds-interview-tier2|Q20. An analyst sees only zeros in the salary column, because it's masked. She writes her own queries. How many questions does she need to find one salary?": [
+[
+"ds-masks",
+"Before the question or after it?"
+],
+[
+"ds-masks",
+"The same in Azure SQL"
+]
+],
+"ds-interview-tier2|Q21. When somebody calls, the support team must check who it is. Now their screen shows the date of birth, so that they can compare. How would you do it?": [
+[
+"ds-masks",
+"A friendly no"
+],
+[
+"ds-masks",
+"Who needs the answer?"
+]
+],
+"ds-interview-tier2|Q22. A provider writes to you: \"All data is encrypted.\" Which two questions do you ask?": [
+[
+"ds-sealed",
+"Three thieves and three locks"
+]
+],
+"ds-interview-tier2|Q23. With Always Encrypted, a colleague wants to encrypt the column \"town\" in the deterministic way, because a report counts the patients for each town. Do you agree?": [
+[
+"ds-sealed",
+"The same in Azure SQL, and one big difference"
+]
+],
+"ds-interview-tier2|Q24. On Friday, somebody deleted a key in the key vault, because \"nobody knew what it was for\". On Monday, the app can't open a column. What do you do?": [
+[
+"ds-sealed",
+"When you change the key"
+],
+[
+"ds-sealed",
+"Two keys, two places"
+]
+],
+"ds-interview-tier2|Q25. Sealed letters are stored in a table, and only one person has the key. From now on, a colleague should read them, too. Do you give him the key?": [
+[
+"ds-sealed",
+"A letter with its own small key"
+],
+[
+"ds-sealed",
+"When you change the key"
+]
+],
+"ds-interview-tier2|Q26. A student gets a list of 1,000 patients, without names. How do you find out if it's safe?": [
+[
+"ds-test-copy",
+"No Sugar and Two Sugars"
+]
+],
+"ds-interview-tier2|Q27. Marketing says: \"We don't give any addresses to the advertising company. We only send them the hash of each email address.\" Is that anonymous?": [
+[
+"ds-test-copy",
+"Ten thousand telephone numbers"
+]
+],
+"ds-interview-tier2|Q28. You need a copy of the real system for one night, because of a difficult mistake. What do you do before you switch it on?": [
+[
+"ds-test-copy",
+"Wednesday, 23:10: nine telephones"
+],
+[
+"ds-test-copy",
+"When only the real data is wrong"
+]
+],
+"ds-interview-tier2|Q29. Each month, a customer gets an Excel file. A colleague takes last month's file, and deletes what the customer mustn't see. What do you change?": [
+[
+"ds-exports",
+"Look into the file before you send it"
+],
+[
+"ds-exports",
+"An export needs a name and a last day"
+]
+],
+"ds-interview-tier2|Q30. In Power BI, each regional manager sees only her region. One of them asks if she may correct a title, so somebody makes her a Contributor. On Tuesday, she can see all regions. Why?": [
+[
+"ds-exports",
+"A report with a door at the back"
+]
+],
+"ds-interview-tier2|Q31. Your data is in a lake. In SQL, each branch sees only its own rows. A colleague opens the same table in a notebook, and he sees everything. Where's the mistake?": [
+[
+"ds-exports",
+"Rights in the lake"
+]
+],
+"ds-interview-tier2|Q32. \"We're safe. We log every access, two million lines a day.\" What do you ask?": [
+[
+"ds-who-looked",
+"Which looks are worth a line?"
+],
+[
+"ds-who-looked",
+"Monday, 30 November: Shweta reads the book"
+]
+],
+"ds-interview-tier2|Q33. A customer has asked you to delete her data. You did it. Three weeks later, she gets a birthday card from you. What has happened?": [
+[
+"ds-exports",
+"What's deleted is still in the lake"
+],
+[
+"ds-who-looked",
+"The night broom"
+]
+],
+"ds-interview-tier2|Q34. In the log, you see that a colleague has opened the record of his neighbour, fourteen times in a month. He has the right to open it. What do you do?": [
+[
+"ds-who-looked",
+"Allowed isn't the same as right"
+],
+[
+"ds-who-looked",
+"Friday, 27 November: the same question again"
+]
+],
+"ds-interview-tier2|Q35. \"You live with eight people, and all of them are in your database. Tell us about the worst thing that has ever come out.\"": [
+[
+"ds-side-channels",
+"What may be told?"
+]
+],
+"ds-interview-tier2|Q36. \"Do you have a question for us?\"": [
+[
+"ds-who-looked",
+"Friday, 20 November, 17:10: three lines and no answer"
+],
+[
+"ds-who-looked",
+"What a log can know"
+]
+],
+"ds-interview-tier2|Q19. A list hides two of the six digits of each staff number. The first two digits are the year in which somebody started. How well is the person hidden?": [
+[
+"ds-masks",
+"What everybody knows already"
+]
 ]
 }
