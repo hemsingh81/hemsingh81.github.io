@@ -524,7 +524,7 @@ The table was built again from the raw files at night, and the customer was stil
 - **Practise it:** in the lab [The suitcase with a false bottom](#labs/lab-ds-exports), you build an export that packs only what's needed, and an inspector looks under the bottom.
 - **Before this page:** [Ch 8 · Good evening, Geeta!](#ds-test-copy) makes a copy for testing in which nobody is real.
 - **More about Power BI:** [Who sees what: roles and sharing](#pbi-sharing).
-- **Next chapter:** who has looked? How do you find out who read Radha's row, and how do you keep that list without making a new secret?
+- **Next chapter:** [Ch 10 · Reason: the goat](#ds-who-looked) Who has looked? How do you find out who read Radha's row, and how do you keep that list without making a new secret?
 
 ## Sources
 
