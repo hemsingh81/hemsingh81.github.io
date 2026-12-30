@@ -519,7 +519,7 @@ He takes the ninth bar of chocolate out of his pocket. It has become a bit soft.
 >
 > **The woman:** "I didn't understand half of it. So I wrote it down word for word. That's what you do."
 
-Then she takes off her raincoat. The left pocket is torn.
+Then she takes off her coat. The left pocket is torn.
 
 > **The woman:** "Since I'm here," she says.
 
@@ -619,7 +619,7 @@ One case was missing in it: the same room number in more than one house. A quest
 - **Practise it:** in the lab [The birthday that nobody has](#labs/lab-ds-test-copy), you turn a real guest list into test data, and a strict guard looks for real people in it.
 - **Before this page:** [Ch 7 · Please don't tell Raju](#ds-sealed) locks a text so that even the owner can't read it.
 - **Masks for readers, not for copies:** [Ch 6 · How many times may I ask?](#ds-masks).
-- **Next chapter:** a chart is only a picture. Or is it? What travels with a report, an Excel file and a data lake?
+- **Next chapter:** [Ch 9 · Who's Radha?](#ds-exports) A chart is only a picture. Or is it? What travels with a report, an Excel file and a data lake?
 
 ## Sources
 
