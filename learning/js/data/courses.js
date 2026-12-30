@@ -1188,4 +1188,9 @@ export const MOVED = {
   "azs-ai-data/h-microsoft-fabric": "azs-data/h-microsoft-fabric",
   "azs-ai-data/h-azure-databricks": "azs-data/h-azure-databricks",
   "azs-integration/h-azure-data-factory": "azs-data/h-azure-data-factory",
+  "azs-story/h-ai-and-data-analytics-chapter-8": "azs-story/h-ai-services-chapter-9",
+  "azs-story/h-operations-ai-and-data": "azs-story/h-operations",
+  "azs-chooser/h-data": "azs-chooser/h-databases",
+  "azs-interview-tier2/h-data": "azs-interview-tier2/h-databases",
+  "azs-interview-tier2/h-operations-and-ai": "azs-interview-tier2/h-operations",
 };

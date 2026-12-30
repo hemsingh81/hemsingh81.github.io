@@ -31,10 +31,13 @@ The questions cover:
 
 - **networking:** the four load balancers, NAT Gateway and SNAT exhaustion (running out of outgoing ports), Private Link DNS, VPN vs ExpressRoute, Azure Firewall vs NSGs;
 - **storage:** Blob immutability (data that cannot be changed), Files vs Blob vs managed disks, Premium SSD v2;
-- **data:** SQL Database vs Managed Instance vs a VM, PostgreSQL vs Cosmos DB, and moving from Azure Cache for Redis;
-- **integration (connecting services):** Service Bus vs Event Grid vs Event Hubs, API Management tiers, Logic Apps vs Functions, ADF vs Fabric Data Factory;
+- **databases:** SQL Database vs Managed Instance vs a VM, PostgreSQL vs Cosmos DB, and moving from Azure Cache for Redis;
+- **integration (connecting services):** Service Bus vs Event Grid vs Event Hubs, API Management tiers, Logic Apps vs Functions;
+- **data platforms:** Azure Data Factory (ADF) vs Fabric Data Factory;
 - **security and governance:** Entra ID vs External ID, Defender for Cloud plans, the Purview changes;
-- **operations and AI:** Managed Grafana vs Workbooks, Foundry deployment types, AI Search tiers, and Container Apps vs AKS.
+- **operations:** Managed Grafana vs Workbooks;
+- **AI services:** Foundry deployment types and AI Search tiers;
+- **containers:** Container Apps vs AKS.
 
 > **Aha!** Every good Tier 2 answer names **the limit** that forces the choice. "Front Door is global" scores little. A good answer is: "Front Door works at layer 7 (web traffic) at the edge. So it cannot carry the TCP data from the warehouse scanners. That is why the scanners use Load Balancer." Limits, not features, decide the design.
 
@@ -926,7 +929,7 @@ az disk update -g rg-horizon-finance-prod-uks -n disk-horizon-finrpt01-sqllog-pr
 
 ---
 
-## Data
+## Databases
 
 "Everything goes to SQL Database," says the candidate.
 
@@ -1359,6 +1362,10 @@ flowchart LR
 
 ---
 
+## Data platforms
+
+A message is one order. A data pipeline is last night's 200,000 orders, all at once. So the questions change, too: who starts the copy, who sees that it failed, and what happens if it runs twice?
+
 ### Q31. Azure Data Factory or Fabric Data Factory for Horizon Insights' new pipelines?
 
 > **The idea:** A tool can be supported and still not be the best place for new work. Separate new pipelines from the ones you already run.
@@ -1616,7 +1623,7 @@ timeline
 **Answer:** No. Sensitivity labels, DLP and DSPM for AI belong to Purview's security and compliance part, which is not retiring. Those controls keep working.
 
 ---
-## Operations and AI
+## Operations
 
 Before you choose a tool, ask who will look at it. For example, two teams show the same number in two tools, and the numbers differ. Now they have a meeting, and nobody repairs anything.
 
@@ -1676,6 +1683,10 @@ flowchart LR
 **Answer:** For data that is only in Azure, that is fine. For Kubernetes with many Prometheus metrics, and dashboards shared with teams who know Grafana, Managed Grafana is the better tool. Choose by data source and audience.
 
 ---
+
+## AI services
+
+With a model, two limits decide more than the name of the model. Where may the text be processed? And how many requests fit into one minute?
 
 ### Q36. Explain the Microsoft Foundry model deployment types. Which would HorizonCloud use for its AI assistant?
 
@@ -1821,6 +1832,12 @@ flowchart TB
 It can also write an answer with citations. It suits questions with several parts. Simple keyword searches do not need it.
 
 ---
+
+## Containers
+
+"AKS can do everything," says the candidate.
+
+"It can," says Ritu. "Who does it at three in the morning?"
 
 ### Q38. Azure Container Apps or AKS for Horizon Learn's growing set of services?
 

@@ -1131,7 +1131,7 @@ There are thirty-six, grouped by area.
 21. **Premium SSD v2 for data disks, never the OS disk.** It can't be an OS disk anyway.
 22. **Turn off anonymous blob access and shared keys where you can.** Use managed identity and RBAC.
 
-### Data
+### Databases
 
 23. **vCore, not DTU, for anything new on Azure SQL.**
 24. **Choose the Cosmos DB partition key before the container exists.** Changing it later is now possible, but it's a migration, not a setting.
@@ -1139,12 +1139,15 @@ There are thirty-six, grouped by area.
 26. **New caches are Azure Managed Redis.** Not Flash Optimized if you need vectors or a semantic cache.
 27. **Put vectors where the data already lives until you need hybrid ranking or ACLs at scale.** Then use Foundry IQ.
 
+### Data platforms
+
+28. **New data pipelines on Fabric Data Factory.** Keep working ADF pipelines and plan the move.
+
 ### Integration
 
-28. **Jobs go on Service Bus, news goes on Event Grid, streams go on Event Hubs.**
-29. **Messages over 256 KB mean Service Bus Premium or a claim check.** Usually a claim check.
-30. **API Management v2 tiers for new gateways.** Developer for non-production. Never a classic Premium for a proof of concept (a small test).
-31. **New data pipelines on Fabric Data Factory.** Keep working ADF pipelines and plan the move.
+29. **Jobs go on Service Bus, news goes on Event Grid, streams go on Event Hubs.**
+30. **Messages over 256 KB mean Service Bus Premium or a claim check.** Usually a claim check.
+31. **API Management v2 tiers for new gateways.** Developer for non-production. Never a classic Premium for a proof of concept (a small test).
 
 ### Security and operations
 
@@ -1190,10 +1193,11 @@ mindmap
       vCore not DTU
       Partition key first
       Managed Redis
+    Data platforms
+      Fabric Data Factory
     Integration and security
       Jobs news streams
       APIM v2
-      Fabric Data Factory
       Identity before Key Vault
       Policy denies Defender detects
     AI
