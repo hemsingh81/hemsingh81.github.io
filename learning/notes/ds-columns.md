@@ -729,7 +729,7 @@ A wrong birthday is only a wrong value. But the policy for the managers asks for
 - **Practise it:** in the lab [The school trip list](#labs/lab-ds-columns), you open a list for a bus driver, a teacher and the parents.
 - **Before this page:** [Ch 4 · Nobody told Sonu](#ds-side-channels) explains how views and functions walk around a policy.
 - **More about safe web pages:** [Web API security](#sec-owasp-web-api).
-- **Next chapter:** two stars and two digits. What does a mask really hide, and what can you find out with enough questions?
+- **Next chapter:** [Ch 6 · How many times may I ask?](#ds-masks). Two stars and two digits. What does a mask really hide, and what can you find out with enough questions?
 
 ## Sources
 
