@@ -28,7 +28,7 @@ In month 7, NexaCorp finds seventeen AI pilots (trials) running on customer data
 At the same time, the EU AI Act is starting to apply in stages. So NexaCorp must govern (control) AI **without becoming the department that always says no**. Six ideas help:
 
 - **The data comes first.** You cannot govern AI on data that nobody owns. Owners, labels and lineage are the work of [Chapter 8](#ea-data). AI governance is a thin layer on top.
-- **AI gets a front door, not a wall.** One short intake form gives every use case a risk tier (level). Low-risk ideas get through in a day. High-risk ones get the full process: risk assessment, DPIA (privacy impact check), human oversight and evaluation evidence.
+- **AI gets a front door, not a wall.** One short intake form gives every use case a risk tier (level). Low-risk ideas get an answer in two days at most. High-risk ones get the full process: risk assessment, DPIA (privacy impact check), human oversight and evaluation evidence.
 - **A register is your memory.** Every model and agent in production has an entry. It lists the owner, purpose, data, tier, test results and a kill switch (a way to turn it off).
 - **Proof beats feeling.** A test with a pass mark runs after every change. And a person who checks the AI needs time and the right to say no.
 - **Use standards as references, not as holy rules.** ISO/IEC 42001 and the NIST AI RMF give you shared words and checklists. The EU AI Act gives you deadlines. The Digital Omnibus (Regulation (EU) 2026/1744) has moved the high-risk ones to December 2027 and August 2028. Check EUR-Lex for later changes.

@@ -1,38 +1,33 @@
 LabFilm.kit("ea-ai", `
-# ea-ai | 🐕 | Whose dog / is this?
-@title 🐕 ❓
-- A friendly dog sits in the street. Seventeen people want to walk him. But whom do they ask? {hop 1}
-@scene home | Geeta, plumber
-- Geeta repairs pipes. Tonight, she reads a letter about her insurance. {table ✉️🔧}
-Geeta: Reviewed with the help of AI. {sign 🤖 With the help of AI}
-Geeta: Which AI? What did it see? And who decided my price? {look geeta}
-@scene office | Nisha, head of data ; Sanjay, head of security
-Nisha: I asked every team: do you use AI on customer data? {table 📋}
-Sanjay: And? Three teams?
-Nisha: I hoped for three. {num 17 | AI trials}
-Sanjay: Whose data do they use? Who said yes?
-- Nisha turns the page. There's nothing on the other side. {dark}
+# ea-ai | 🚪 | The hole / in the fence
+@title 🚪 ❓
+- The gate of the park is locked. So why is the park full of people? {hop 1}
 @stall
-p: The brown dog at the corner? Everybody feeds him. Nobody owns him. {table 🐕🥣}
-j: So nobody can say no, when a stranger takes him away.
-r: Data is the same. First, it needs one owner, with a name. {sign 🙋 One owner, with a name}
+p: They locked the gate last week. Now there's a hole in the fence. {table 🌳🚧}
+j: Then somebody must close the hole!
+p: They did. The next morning, there were two. {sign 🕳️🕳️ Two holes}
+@scene office | Kavya, claims support ; Nisha, head of data
+Kavya: The chatbot reads our long files. We go home on time! {table 📄🤖}
+Nisha: The public one? With the names of our customers?
+Kavya: I know. But there was nobody to ask. {look kavya}
+- Nisha asks the other teams, too. {num 17 | AI trials, and no list}
 @map a 💡 AI idea > b 🚪 Front door > c ⚡ Quick yes ; b > +d 🔎 Close look
-- Then AI ideas get a front door. One form, 15 minutes. {a>b 15 minutes}
-- Small risk? You get an answer in two days. {b>c small risk} {ok c}
-- A price, a job, a loan? Then people look closely. {show d} {b>d big risk} {hot d}
-@decide The 17 trials are still running | 📋
-- Now you. Some trials really help. Some worry you. What do you do on Monday?
-A Stop all 17 today = Then they go on in secret. C is better: count them all, pause only the dangerous ones.
-B Let them all run = Then Geeta gets no answer. C is better: count them all, pause only the dangerous ones.
-C* Count all, pause the dangerous = Good choice! Nobody has to hide, and the good ideas live.
-@scene home | Geeta, plumber
-- The answer comes in time. Geeta reads it at the kitchen table. {table ✉️🥪}
-Geeta: It read my claims and my payments. {sign 🤖 It read claims and payments}
-Geeta: It made a suggestion. A person decided. {hop geeta}
-- She has one more question, about the price. But that's another letter. {rule First an owner for the data, | then the AI.}
-@lesson 🐕 | Data needs an owner first. | Small risk, quick answer. | Ask the owner, then walk the dog
-r: Give your data an owner with a name.
-j: Then open a door for the good ideas.
-p: And the brown dog? He's mine now. He signed with his foot. {hop thing}
-- On the page, you follow the plumber's letter back, system by system.
+- So the company opens a gate. One form, 15 minutes. {a>b 15 minutes}
+- Small risk? The answer comes in two days. {b>c small risk} {ok c}
+- A loan? A job? There, a person could be hurt. {show d} {b>d big risk} {hot d}
+@decide What about the public chatbot? | 🤖
+- Now you. Files leave the company every day. But the work must go on. What do you do?
+A Block it tonight = Then they use their own phones, and you see nothing. C is better: first a safe tool, then the block.
+B Say nothing = Then the files keep leaving. C is better: first a safe tool, then the block.
+C* First a safe tool, then block = Good choice! Now the safe way is the easy way.
+@scene home | Radha, plumber
+- And a customer gets an answer. {table ✉️🔧}
+Radha: Which AI, what it read, and who decided. {sign 🙋 A person decided}
+Radha: It's all in here. I can go back to my pipes. {hop radha}
+- The list of machines knew it. {rule Open the gate first, | then close the hole.}
+@lesson 🚪 | One quick door for every AI idea. | Big risk, close look. | Open the gate first
+r: Give every AI idea one quick door.
+j: And look closely when a person could be hurt.
+p: The hole is closed now. Only the cat is angry. {hop thing}
+- On the page, you sort seventeen AI ideas. Two of them are dangerous.
 `);
