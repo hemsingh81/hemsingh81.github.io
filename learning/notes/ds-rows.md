@@ -332,7 +332,7 @@ Everybody looks at her. Last week, all of them had forgotten it. This time, she'
 
 > **Shweta:** "Do you want to write it yourself?"
 
-Kavya writes it herself. It's her first policy:
+Kavya writes it herself. It's her first policy. (If you're typing along, the post needs its name and its key first: `CREATE ROLE birthday_post LOGIN;` and `GRANT SELECT ON residents TO birthday_post;`.)
 
 ```sql
 CREATE POLICY birthdays ON residents

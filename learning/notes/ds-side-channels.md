@@ -800,7 +800,7 @@ No. As `house_page`, he should only see the rows of one resident. The view looks
 - **Practise it:** in the lab [The hotel that says too much](#labs/lab-ds-side-channels), you close five such holes.
 - **Before this page:** [Ch 3 · Somebody else's sugar](#ds-one-login) explains how the page tells the database who's asking.
 - **More about safe web pages:** [Web API security](#sec-owasp-web-api).
-- **Next chapter:** the birthday post may read all nine rows. But why does it also know the telephone number? Now it's about the columns.
+- **Next chapter:** [Ch 5 · Happy birthday from the milk van](#ds-columns). The birthday post may read all nine rows. But why does it also know the telephone number? Now it's about the columns.
 
 ## Sources
 
