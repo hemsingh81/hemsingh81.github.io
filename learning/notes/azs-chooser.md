@@ -188,7 +188,7 @@ Sixty-six scenarios, grouped by area. **Best** is HorizonCloud's standard answer
 | 34 | A CMS that only runs on MySQL | Azure Database for MySQL flexible server | PostgreSQL flexible server, if the app supports it | Managed MySQL with zone-redundant HA; check supported versions first | [4](#azs-databases) |
 | 35 | Assistant chat history and activity events for UK and EU users, low latency from both regions | Azure Cosmos DB for NoSQL, autoscale | Azure SQL Hyperscale | Partitioned writes at scale, multi-region options, tunable consistency and vector search in the same store | [4](#azs-databases) |
 | 36 | Session state and rate-limit counters | Azure Managed Redis, Balanced tier | Cosmos DB with TTL, when you need durability | Sub-millisecond reads with zone redundancy; Azure Cache for Redis is retiring | [4](#azs-databases) |
-| 37 | Vectors next to existing operational data | The vector features of the database you already run: Azure SQL, Cosmos DB or pgvector | Foundry IQ (Azure AI Search) | One store, one backup, one security model; move to Foundry IQ when you need hybrid ranking at scale | [4](#azs-databases), [8](#azs-ai-data) |
+| 37 | Vectors next to existing operational data | The vector features of the database you already run: Azure SQL, Cosmos DB or pgvector | Foundry IQ (Azure AI Search) | One store, one backup, one security model; move to Foundry IQ when you need hybrid ranking at scale | [4](#azs-databases), [9](#azs-ai) |
 | **Integration** | | | | | |
 | 38 | Order commands processed once, in order per customer, with a dead-letter queue | Service Bus Premium with sessions | Service Bus Standard | Sessions order per customer, DLQ and transactions; Premium for isolation, private endpoints and large messages | [5](#azs-integration) |
 | 39 | Start transcoding when a video lands in storage | Event Grid system topic on the storage account | A blob-triggered function | Push notification of the event in seconds, with retries and filtering | [5](#azs-integration) |
@@ -198,7 +198,7 @@ Sixty-six scenarios, grouped by area. **Best** is HorizonCloud's standard answer
 | 43 | Three partners need keys, quotas and a developer portal | API Management Standard v2 | Basic v2, for low volume | Products, subscriptions, rate limits and policies in one gateway | [5](#azs-integration) |
 | 44 | Per-team token limits and metrics in front of model deployments | API Management v2 with `llm-token-limit` and `llm-emit-token-metric` | A custom proxy on Container Apps | Token budgets per counter key and a semantic cache, without writing a gateway | [5](#azs-integration) |
 | 45 | A business process across many SaaS apps with approvals | Logic Apps Standard | Logic Apps Consumption, for a few low-volume workflows | Hundreds of connectors; Standard for VNet integration and many workflows per app | [5](#azs-integration) |
-| 46 | Nightly copy from an on-premises SQL Server into the lake | Fabric Data Factory Copy job through the on-premises data gateway | Azure Data Factory with a self-hosted integration runtime | Microsoft recommends Fabric Data Factory for new work; ADF remains fine for existing pipelines | [5](#azs-integration), [8](#azs-ai-data) |
+| 46 | Nightly copy from an on-premises SQL Server into the lake | Fabric Data Factory Copy job through the on-premises data gateway | Azure Data Factory with a self-hosted integration runtime | Microsoft recommends Fabric Data Factory for new work; ADF remains fine for existing pipelines | [5](#azs-integration), [8](#azs-data) |
 | **Identity and security** | | | | | |
 | 47 | Customer sign-up and sign-in for the shop | Microsoft Entra External ID | Azure AD B2C, existing tenants only | B2C ended sales to new customers on 1 May 2025 and gets no new features | [6](#azs-security) |
 | 48 | An app reads SQL and storage with no secrets | Managed identity with data-plane RBAC roles | A Key Vault secret, only where the service can't use Entra | Nothing for a human to copy, rotate or leak | [6](#azs-security) |
@@ -206,7 +206,7 @@ Sixty-six scenarios, grouped by area. **Best** is HorizonCloud's standard answer
 | 50 | A third-party API key the app must use | Key Vault Standard with Azure RBAC, referenced from the app's settings | App Configuration with a Key Vault reference | One audited place for the secret, read by the app's managed identity | [6](#azs-security) |
 | 51 | A regulator requires single-tenant HSM custody of keys | Key Vault Managed HSM | Key Vault Premium | Single-tenant, FIPS 140-3 Level 3; Premium is also Level 3 but multi-tenant | [6](#azs-security) |
 | 52 | Enforce "no public storage" and mandatory tags everywhere | Azure Policy at the management group | Defender for Cloud recommendations | Policy can deny; Defender finds and reports | [6](#azs-security) |
-| 53 | A data catalogue and lineage for the auditor, started in 2026 | Fabric OneLake catalog | Unity Catalog, if your systems are mainly on Databricks | Purview data governance is retiring, with end of support on 12 November 2027 | [6](#azs-security), [8](#azs-ai-data) |
+| 53 | A data catalogue and lineage for the auditor, started in 2026 | Fabric OneLake catalog | Unity Catalog, if your systems are mainly on Databricks | Purview data governance is retiring, with end of support on 12 November 2027 | [6](#azs-security), [8](#azs-data) |
 | **Observability and DevOps** | | | | | |
 | 54 | Traces and metrics from .NET, Node.js and Python services | Application Insights with the Microsoft OpenTelemetry Distro | An OpenTelemetry Collector sending OTLP to Azure Monitor | One distro per language, workspace-based storage, standard OpenTelemetry APIs | [7](#azs-observability-devops) |
 | 55 | Two years of audit logs, rarely queried | Log Analytics table on the Auxiliary / Lake plan | Export to Blob Storage with immutability | Cheap retention with queries when needed; it can't drive alerts | [7](#azs-observability-devops) |
@@ -214,14 +214,14 @@ Sixty-six scenarios, grouped by area. **Best** is HorizonCloud's standard answer
 | 57 | Turn the new checkout on for 5% of shoppers | App Configuration Standard, feature flags | Container Apps revision traffic splitting | Change behaviour without a new deployment, with an SLA and private access | [7](#azs-observability-devops) |
 | 58 | Prove the shop survives a zone outage | Azure Chaos Studio | A manual game day | Repeatable, scoped experiments with stop conditions | [7](#azs-observability-devops) |
 | **AI and analytics** | | | | | |
-| 59 | A merchant assistant over private documents, with citations and permissions | Microsoft Foundry with Foundry IQ agentic retrieval and a current GPT-5.6 model | Vectors in Cosmos DB or Azure SQL with your own retrieval code | Hybrid search, semantic ranking and document-level ACLs are GA; you write less connecting code | [8](#azs-ai-data) |
-| 60 | Invoices and receipts with stable layouts | Document Intelligence prebuilt models | Content Understanding | Purpose-built extraction with predictable output; still supported | [8](#azs-ai-data) |
-| 61 | Mixed documents, images and recordings into one schema | Content Understanding | Document Intelligence plus your own LLM calls | Generative extraction, classification and confidence across modalities | [8](#azs-ai-data) |
-| 62 | Block prompt injection in user prompts and retrieved documents | Content Safety Prompt Shields through Foundry guardrails | APIM `llm-content-safety` policy | Detects user and document attacks before the model sees them; use both, so that one backs up the other | [8](#azs-ai-data) |
-| 63 | Steady, high-volume model traffic with a latency target | Provisioned throughput deployment with spillover to Standard | Global or Data Zone Standard deployment | Reserved capacity for the baseline; spillover handles the peaks at Standard rates. Check spillover's current status before you rely on it | [8](#azs-ai-data) |
-| 64 | An agent that calls tools and needs approvals for writes | Foundry Agent Service | Microsoft Agent Framework hosted on Container Apps | Managed runs, threads and tracing; approval gates for write tools | [8](#azs-ai-data) |
-| 65 | One analytics platform, Power BI-heavy, many business analysts | Microsoft Fabric | Azure Databricks | SaaS on OneLake with lakehouse, warehouse and Power BI in one capacity | [8](#azs-ai-data) |
-| 66 | Heavy Spark engineering and ML, governed across clouds | Azure Databricks with Unity Catalog | Microsoft Fabric | Spark-first platform, serverless workspaces, Unity Catalog governance | [8](#azs-ai-data) |
+| 59 | A merchant assistant over private documents, with citations and permissions | Microsoft Foundry with Foundry IQ agentic retrieval and a current GPT-5.6 model | Vectors in Cosmos DB or Azure SQL with your own retrieval code | Hybrid search, semantic ranking and document-level ACLs are GA; you write less connecting code | [9](#azs-ai) |
+| 60 | Invoices and receipts with stable layouts | Document Intelligence prebuilt models | Content Understanding | Purpose-built extraction with predictable output; still supported | [9](#azs-ai) |
+| 61 | Mixed documents, images and recordings into one schema | Content Understanding | Document Intelligence plus your own LLM calls | Generative extraction, classification and confidence across modalities | [9](#azs-ai) |
+| 62 | Block prompt injection in user prompts and retrieved documents | Content Safety Prompt Shields through Foundry guardrails | APIM `llm-content-safety` policy | Detects user and document attacks before the model sees them; use both, so that one backs up the other | [9](#azs-ai) |
+| 63 | Steady, high-volume model traffic with a latency target | Provisioned throughput deployment with spillover to Standard | Global or Data Zone Standard deployment | Reserved capacity for the baseline; spillover handles the peaks at Standard rates. Check spillover's current status before you rely on it | [9](#azs-ai) |
+| 64 | An agent that calls tools and needs approvals for writes | Foundry Agent Service | Microsoft Agent Framework hosted on Container Apps | Managed runs, threads and tracing; approval gates for write tools | [9](#azs-ai) |
+| 65 | One analytics platform, Power BI-heavy, many business analysts | Microsoft Fabric | Azure Databricks | SaaS on OneLake with lakehouse, warehouse and Power BI in one capacity | [8](#azs-data) |
+| 66 | Heavy Spark engineering and ML, governed across clouds | Azure Databricks with Unity Catalog | Microsoft Fabric | Spark-first platform, serverless workspaces, Unity Catalog governance | [8](#azs-data) |
 
 That is 66 rows, numbered in one series. So you can quote them in a design review: "scenario 38, Service Bus Premium with sessions".
 
@@ -912,7 +912,7 @@ flowchart TD
 
 - **ADF isn't retiring.** It has no retirement date. But Microsoft recommends Fabric Data Factory for new work. ADF's Managed Airflow has taken no new instances since 1 January 2026.
 - **Fabric capacity.** F SKUs run from F2 to F8192. Below F64, report viewers need Pro or PPU licences. The trial capacity is an F4 or an F64.
-- **If you use both, give each one a clear rule.** HorizonCloud runs Fabric for Horizon Insights' BI. It runs Databricks for Horizon Learn's recommendations team. Metadata mirroring joins them, so there is one copy of the data ([Chapter 8](#azs-ai-data)).
+- **If you use both, give each one a clear rule.** HorizonCloud runs Fabric for Horizon Insights' BI. It runs Databricks for Horizon Learn's recommendations team. Metadata mirroring joins them, so there is one copy of the data ([Chapter 8](#azs-data)).
 
 **An everyday comparison:** Fabric is a shared kitchen with everything installed, where even beginners can cook at once. Databricks is a professional kitchen with special equipment, great for serious cooks. Data Factory and mirroring are the food deliveries. Two kitchens usually means two fridges. Metadata mirroring lets both kitchens see one fridge.
 
@@ -1295,7 +1295,7 @@ No. Cool's 30-day minimum means an early-deletion charge for the remaining 20 da
 ## Where to go next
 
 - For the full picture of HorizonCloud and the master matrix of every service, read [the HorizonCloud story](#azs-story).
-- For the production checklist of any service named on this page, open its chapter: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), or [AI and data](#azs-ai-data).
+- For the production checklist of any service named on this page, open its chapter: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), or [AI and data](#azs-ai).
 - To practise saying these answers out loud, use the interview banks: [Tier 1](#azs-interview-tier1), [Tier 2](#azs-interview-tier2) and [Tier 3](#azs-interview-tier3).
 - For the AZ-305 view of the same decisions, see the [AZ-305 decision cheat sheet](#az-cheatsheet/h-rules-of-thumb).
 

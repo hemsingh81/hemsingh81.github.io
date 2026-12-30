@@ -170,7 +170,7 @@ Do not use it, or do not use the Analytics plan, when:
 
 - there is **a lot of data that is rarely read**, such as detailed debug logs, firewall flow logs or raw CDN access logs. Put these on Basic or Auxiliary / Lake, or remove them in the DCR so they never arrive.
 - the data is **metrics**. Platform metrics are already collected without a workspace. Prometheus metrics belong in an Azure Monitor workspace, not in a Log Analytics table.
-- you need to **study business events over years**. That is a data platform job, covered with Fabric and Databricks in [Chapter 8](#azs-ai-data).
+- you need to **study business events over years**. That is a data platform job, covered with Fabric and Databricks in [Chapter 8](#azs-data).
 
 "So sending everything was wrong?" Amit asks.
 
@@ -447,7 +447,7 @@ Use Application Insights when:
 - you run **HTTP APIs, web apps, Functions or workers** on Azure and want request, dependency and error data with the least work;
 - you want **distributed tracing** (following a request across services) through services and Service Bus, with an application map;
 - you want **availability tests** (automatic test calls from several regions) and alerts on failure rates and response times;
-- you build on **Foundry**. Foundry's tracing uses OpenTelemetry and stores traces in Application Insights ([Chapter 8](#azs-ai-data)).
+- you build on **Foundry**. Foundry's tracing uses OpenTelemetry and stores traces in Application Insights ([Chapter 9](#azs-ai)).
 
 Think twice when:
 
@@ -1954,7 +1954,7 @@ Only jobs in the `production` environment have passed its required reviewers. A 
 
 ## Next steps
 
-- [Chapter 8: AI and data analytics services](#azs-ai-data)
+- [Chapter 9: AI services](#azs-ai)
 - [Which Azure service should I pick?](#azs-chooser)
 - [Interview bank, Tier 3](#azs-interview-tier3)
 

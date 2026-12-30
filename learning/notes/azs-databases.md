@@ -185,7 +185,7 @@ Two notes on that diagram.
 
 Notice that the Shop ends up with two stores: orders in SQL and product list pages in Redis. The diagram chooses the **system of record** (the main source of truth). A cache is a second decision on top of it.
 
-> **Boundary check:** the diagram is the normal choice, not a law. It does not know about where data must legally stay, a vendor's support rules, licences you already own, or your team's on-call skills. Any of these can change the answer. It also does not cover analytics (large data analysis). None of these databases is a data warehouse. Large-scale reporting belongs on the data platform in [Chapter 8](#azs-ai-data).
+> **Boundary check:** the diagram is the normal choice, not a law. It does not know about where data must legally stay, a vendor's support rules, licences you already own, or your team's on-call skills. Any of these can change the answer. It also does not cover analytics (large data analysis). None of these databases is a data warehouse. Large-scale reporting belongs on the data platform in [Chapter 8](#azs-data).
 
 **Edge cases and exceptions:**
 
@@ -1664,7 +1664,7 @@ There are two Redis instances, on purpose. The session and product list cache di
 They are also in different regions, on purpose:
 
 - The session and product list cache, `amr-horizon-cache-prod-uks`, is in UK South, next to the APIs that read it on every request.
-- The semantic cache, `amr-horizon-semcache-prod-weu`, is in West Europe, next to the Foundry resource from [Chapter 8](#azs-ai-data). So saved prompts and answers stay in the same EU data zone as the model calls they replace.
+- The semantic cache, `amr-horizon-semcache-prod-weu`, is in West Europe, next to the Foundry resource from [Chapter 9](#azs-ai). So saved prompts and answers stay in the same EU data zone as the model calls they replace.
 
 #### Configure it
 

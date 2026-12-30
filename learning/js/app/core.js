@@ -1,5 +1,5 @@
 /* Small tools and page parts that every other file uses */
-import { TRACKS, SHELVES } from "lab/courses";
+import { TRACKS, SHELVES, MOVED } from "lab/courses";
 
 export const V = "20261546a";
 export const label = { done: "Done", progress: "In progress", planned: "Planned" };
@@ -21,6 +21,11 @@ export const all = [...bySlug.values()];
 SHELVES.flatMap((sh) => TRACKS.filter((t) => t.shelf === sh.id)).forEach((t, i) => { t.tone = "t-" + (i % 8); });
 
 /* ---------- Your reading progress (kept in this browser only) ---------- */
+// A page has a new name (MOVED in courses.js): your marks, places and cards move along
+try { Object.keys(localStorage).filter((k) => k.startsWith("lab-")).forEach((k) => {
+  const was = localStorage.getItem(k), now = Object.entries(MOVED).filter(([a]) => !a.includes("/")).reduce((s, [a, b]) => s.replaceAll(`"${a}"`, `"${b}"`).replaceAll(`"${a}~`, `"${b}~`), was);
+  if (now !== was) localStorage.setItem(k, now);
+}); } catch (e) { /* private mode */ }
 export const store = {
   get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } },

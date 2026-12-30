@@ -1154,7 +1154,7 @@ pgvector. The set is small, the products are already there, and a filter on pric
 - Token limits for each team at the gateway: [API Management](#why-apim)
 - Where the PDFs live: [Storage](#why-storage), and how the work is queued: [Service Bus and queues](#why-messaging)
 - RAG from the start: [RAG fundamentals](#rag-fundamentals) and [embeddings and indexes](#rag-embeddings-indexes)
-- The status of all AI services: [AI and data services](#azs-ai-data)
+- The status of all AI services: [AI and data services](#azs-ai)
 - The bigger picture: [Design questions](#why-architecture)
 
 ## Sources

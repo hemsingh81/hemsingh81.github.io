@@ -4340,7 +4340,7 @@ There is a second, less obvious problem: **do 12 replicas even give eight times 
 >
 > **Quick answer:** Because 36 SU with six partitions is still only 6 replicas. And you do not know if 6, or even 12, can do eight times the load. The test decides both the layout and how big the gap is that caching must close.
 
-> 🔗 **Go deeper:** [Foundry IQ (Azure AI Search)](#azs-ai-data/h-foundry-iq-azure-ai-search) · [Q72. Hedging search requests against a 900 ms tail](#perf-m02/h-q72-hedging-search-requests-against-a-900-ms-tail)
+> 🔗 **Go deeper:** [Foundry IQ (Azure AI Search)](#azs-ai/h-foundry-iq-azure-ai-search) · [Q72. Hedging search requests against a 900 ms tail](#perf-m02/h-q72-hedging-search-requests-against-a-900-ms-tail)
 
 ### Q254. Twenty-two facets push category search to 900 ms
 

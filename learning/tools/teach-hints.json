@@ -6953,7 +6953,7 @@
 "Isolating one busy tenant at every shared layer"
 ],
 [
-"azs-ai-data",
+"azs-data",
 "Microsoft Fabric"
 ]
 ],
@@ -9211,7 +9211,7 @@
 ],
 "sa-m07|Q304. Assistants threads to Responses and Foundry IQ": [
 [
-"azs-ai-data",
+"azs-ai",
 "Moving off an API that kept your state"
 ]
 ],

@@ -33,7 +33,7 @@ This chapter:
 - shows SwiftLaunch deciding in one week, and ApexBank running a six-week bake-off (a fair test of the options);
 - ends with working setups for both, and a small test program that turns "which is better?" into numbers.
 
-> **Related tracks:** [Azure Services Field Guide: Ch 8 · AI and data analytics services](#azs-ai-data).
+> **Related tracks:** [Azure Services Field Guide: Ch 9 · AI services](#azs-ai).
 
 ## Words you need
 

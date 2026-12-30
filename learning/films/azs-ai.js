@@ -1,5 +1,5 @@
-LabFilm.kit("azs-ai-data", `
-# azs-ai-data | 🗝️ | The helper with / every key
+LabFilm.kit("azs-ai", `
+# azs-ai | 🗝️ | The helper with / every key
 @title 🤖 🗝️
 - This helper answers every question. Really every question. {hop 1}
 @scene desk | Nisha, data and AI lead ; Kavita, architect

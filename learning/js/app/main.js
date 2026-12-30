@@ -1,5 +1,6 @@
 /* Start here: which page to show for the address */
 import { app } from "lab/state";
+import { MOVED } from "lab/courses";
 import { bySlug, tree, detail, q, setSide } from "lab/core";
 import { pathById, pracBadge } from "lab/progress";
 import { practice } from "lab/extras";
@@ -18,6 +19,8 @@ import "lab/awake";
 
 /* ---------- Routing: /learning/#<slug> ---------- */
 const route = () => {
+  const h = location.hash.slice(1), to = MOVED[h] || (MOVED[h.split("/")[0]] && MOVED[h.split("/")[0]] + h.slice(h.split("/")[0].length));      // an old link
+  if (to) history.replaceState(history.state, "", "#" + to);
   const raw = location.hash.slice(1);
   const st = history.state || {};
   const page = bySlug.get(raw.split("/")[0]);

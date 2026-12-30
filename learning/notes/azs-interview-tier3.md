@@ -1226,7 +1226,7 @@ The permission filter still applies to each query. I would start with plain hybr
 
 Choose **Azure Databricks** if the centre of the work is heavy Spark engineering (large data processing), ML at large scale or data across several clouds. Using "both" is valid only with **one copy of the data** and one owner of the catalog, not two platforms side by side.
 
-That is HorizonCloud's real answer ([Chapter 8](#azs-ai-data)). Use **Fabric for the BI (reports) of Horizon Insights** and **Databricks for the recommendations team of Horizon Learn**. They are joined by **metadata mirroring** (sharing table descriptions, not copying data).
+That is HorizonCloud's real answer ([Chapter 8](#azs-data)). Use **Fabric for the BI (reports) of Horizon Insights** and **Databricks for the recommendations team of Horizon Learn**. They are joined by **metadata mirroring** (sharing table descriptions, not copying data).
 
 **Full answer:**
 
@@ -1304,7 +1304,7 @@ I would show the item, the owner and the fix. If it keeps happening, I would mov
 
 **Answer:** Only if their OneLake security role allows it. OneLake security supports row-level and column-level security on tables, enforced by the Fabric engines. In Databricks, Unity Catalog ABAC uses controlled tags with row filters and column masks (hiding values). In both cases, the rule lives in the catalog, not in each notebook.
 
-> 🔗 **Deep dive:** the platform contest and how capacity works are in [Snowflake, Databricks SQL and Fabric](#de-warehouse-showdown/h-fabric-capacity-f-skus-bursting-smoothing-and-throttling). The service summary is in [AI and data analytics services](#azs-ai-data).
+> 🔗 **Deep dive:** the platform contest and how capacity works are in [Snowflake, Databricks SQL and Fabric](#de-warehouse-showdown/h-fabric-capacity-f-skus-bursting-smoothing-and-throttling). The service summary is in [Data platforms and analytics](#azs-data).
 
 ---
 ## Part D · Retirements and shared platforms
@@ -2192,7 +2192,7 @@ At the end, it's your turn. For example, ask about the last failure that they pr
 ## Where to go next
 
 - If you have not read them, start with [the HorizonCloud story](#azs-story) and the [master chooser](#azs-chooser).
-- More detail on each service by chapter: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops) and [AI and data](#azs-ai-data).
+- More detail on each service by chapter: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops) and [AI and data](#azs-ai).
 - Warm up with [Tier 1](#azs-interview-tier1) and [Tier 2](#azs-interview-tier2). Then come back here to practise with a timer: 20 minutes for each situation, speaking aloud, with a whiteboard.
 - For deeper architecture study beyond this track: [AZ-305 architect scenarios](#az-interview-tier3), [principal messaging design](#messaging-interview-principal) and [RAG system design](#rag-interview-tier3).
 

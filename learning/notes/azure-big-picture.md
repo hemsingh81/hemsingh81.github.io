@@ -30,7 +30,7 @@ All of it runs on Microsoft Azure. It uses the security, identity and governance
 
 We build **one real product** together, chapter by chapter. We start with a single prompt and end with a production system.
 
-> **Related tracks:** Read [RAG and LLM Applications: The DocuMind AI story and cross-link map](#rag-story). Read [LLMOps and AI Evaluation: The FinPulse AI story and cross-link map](#llmops-story). Also read [Azure Services Field Guide: Ch 8 · AI and data analytics services](#azs-ai-data).
+> **Related tracks:** Read [RAG and LLM Applications: The DocuMind AI story and cross-link map](#rag-story). Read [LLMOps and AI Evaluation: The FinPulse AI story and cross-link map](#llmops-story). Also read [Azure Services Field Guide: Ch 9 · AI services](#azs-ai).
 
 ## Words you need
 

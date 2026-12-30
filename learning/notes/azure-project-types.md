@@ -32,7 +32,7 @@ This page lists 17 project types that you will meet again and again. For each on
 
 Find your project type first. After that, everything is easier.
 
-> **Related tracks:** [RAG and LLM Applications: The DocuMind AI story and cross-link map](#rag-story); [Azure Services Field Guide: Ch 8 · AI and data analytics services](#azs-ai-data).
+> **Related tracks:** [RAG and LLM Applications: The DocuMind AI story and cross-link map](#rag-story); [Azure Services Field Guide: Ch 9 · AI services](#azs-ai).
 
 ## Words you need
 
