@@ -39,7 +39,7 @@ def lab(meta, body, err, row):
     if meta.get("level") not in ("Easy", "Medium", "Hard"): err.append("level")
     clean = re.sub(r"```.*?```", lambda m: re.sub(r"^#", " ", m[0], flags=re.M), body, flags=re.S)
     h = re.findall(r"^## (.+?)\s*$", clean, re.M)
-    need = ["Story", "Your task"] + (["Setup"] if k == "sql" else []) + ["Starter", "Check", "Hint 1", "Hint 2", "Hint 3", "Solution", "Why it works", "Try next"]
+    need = ["Story", "Your task"] + (["Setup"] if k == "sql" or (k == "python" and "Setup" in h) else []) + ["Starter", "Check", "Hint 1", "Hint 2", "Hint 3", "Solution", "Why it works", "Try next"]
     if h != need: err.append(f"headings are {h}")
     for s in re.split(r"^## ", clean, flags=re.M)[1:]:
         t = s.split("\n")[0].strip()

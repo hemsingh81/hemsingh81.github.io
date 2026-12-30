@@ -1,12 +1,14 @@
 /* "Run it" under a block of Python: the code really runs in the reader's browser (js/extra/lab-run.js).
    The blocks of a page belong together like a notebook: block 5 first runs 1 to 4 again without a word, so nothing old is left over.
+   A block in <details> that begins with "# files" makes the files of the page. It runs before each run, in a clean folder.
    "Change it" opens a copy to play with; the block above stays as it was. Nothing is loaded before the first press. */
 import { esc } from "lab/core";
 import { practice } from "lab/extras";
 
 export const placePython = (prose, signal) => {
   const all = [...prose.querySelectorAll("pre > code.language-python")].filter((c) => !c.closest("details")); if (!all.length) return;
-  const first = all.map((c) => c.textContent.replace(/\n$/, "")), now = [...first]; let busy = false;
+  const first = all.map((c) => c.textContent.replace(/\n$/, "")), now = [...first],
+    setup = [...prose.querySelectorAll("details pre > code.language-python")].map((c) => c.textContent).filter((s) => s.startsWith("# files")).join("\n"); let busy = false;
   all.forEach((c, k) => {
     const pre = c.parentElement, box = document.createElement("div"); box.className = "py-run";
     box.innerHTML = `<div class="py-bar"><button type="button" class="btn-go" data-p="run">▶ Run it</button><button type="button" data-p="edit">✎ Change it</button><span>block ${k + 1}</span></div><div class="py-out" role="status" aria-live="polite"></div>`;
@@ -14,7 +16,7 @@ export const placePython = (prose, signal) => {
     const out = box.querySelector(".py-out"), edit = box.querySelector('[data-p="edit"]'); let ta = null;
     const run = async () => {
       if (busy) return; busy = true; out.innerHTML = `<p class="lab-wait">Running…</p>`;
-      let r; try { r = await (await practice()).run({ kind: "python", cells: now, upto: k }, (m) => { out.innerHTML = `<p class="lab-wait">${esc(m)}</p>`; }); } catch (e) { r = { log: [], error: "Python couldn't be started. Check your connection and try again." }; }
+      let r; try { r = await (await practice()).run({ kind: "python", cells: now, upto: k, setup }, (m) => { out.innerHTML = `<p class="lab-wait">${esc(m)}</p>`; }); } catch (e) { r = { log: [], error: "Python couldn't be started. Check your connection and try again." }; }
       busy = false;
       out.innerHTML = `${r.log.length ? `<pre>${esc(r.log.join("\n"))}</pre>` : ""}${r.error ? `<pre class="py-err">${esc(r.error)}</pre>` : ""}${r.log.length || r.error ? "" : `<p class="lab-wait">✓ It ran. It prints nothing.</p>`}`;
     };

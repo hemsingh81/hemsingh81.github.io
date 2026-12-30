@@ -1,13 +1,13 @@
 /* Runs one lab in a worker: the learner's code, then the checks. Also used by
    .claude/skills/labs-and-interviews/check-labs.mjs in Node, so the same rules hold in both.
-   In: { kind, code, setup, check }; Python on a page: { kind, cells, upto }   Out: { step } while loading, then { tests, log, table, error } */
+   In: { kind, code, setup, check }; Python on a page: { kind, cells, upto, setup }   Out: { step } while loading, then { tests, log, table, error } */
 const PG = "https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.3.14/dist/index.js";
 const YAML = "https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.mjs";
 const PYO = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 /* Python: real CPython (Pyodide), about 14 MB with pandas, loaded on the first run. The learner's code is a "file" with its own name (your code, block 3),
    so an error message looks like the one on their own computer; lines from inside the libraries are left out. */
 const PY = String.raw`
-import ast, contextlib, io, json, linecache, traceback
+import ast, contextlib, io, json, linecache, os, shutil, traceback
 class Out(io.StringIO):
     def write(self, s):
         if self.tell() > 40000: raise RuntimeError("Your code printed too much, so it was stopped. Is there a loop that never ends?")
@@ -32,12 +32,15 @@ def play(src, ns, name, last=True):
                 if v is not None: print(repr(v))
         except BaseException as e: err = tidy(e)
     return out.getvalue(), err
-def cells(blocks, upto):
-    ns = {"__name__": "__main__"}
+def folder():
+    # each run begins in the same clean folder, so a file from the last run can't help or harm
+    os.chdir("/"); shutil.rmtree("/work", ignore_errors=True); os.makedirs("/work"); os.chdir("/work")
+def cells(blocks, upto, setup=""):
+    folder(); exec(setup, {}); ns = {"__name__": "__main__"}
     for k, b in enumerate(blocks[:upto + 1]): out, err = play(b, ns, f"block {k + 1}")
     return json.dumps({"log": out, "error": err})
-def lab(code, check):
-    ns = {"__name__": "__main__"}; out, err = play(code, ns, "your code"); tests = []
+def lab(code, check, setup=""):
+    folder(); exec(setup, {}); ns = {"__name__": "__main__"}; out, err = play(code, ns, "your code"); tests = []
     def test(name): return lambda f: tests.append((name, f)) or f
     def ok(c, m="This isn't true yet."):
         if not c: raise AssertionError(m)
@@ -59,12 +62,12 @@ def lab(code, check):
     return json.dumps({"log": out, "error": err, "tests": done})
 `;
 let pyodide = null;
-async function runPython({ code, check, cells, upto }, tell) {
+async function runPython({ code, check, setup, cells, upto }, tell) {
   if (!pyodide) { tell("Starting Python in your browser. The first time takes a few seconds…"); pyodide = (await import(PYO + "pyodide.mjs")).loadPyodide({ indexURL: PYO }).then((p) => { p.runPython(PY); return p; }); }
   const py = await pyodide.catch((e) => { pyodide = null; throw e; }), all = cells ? cells.slice(0, upto + 1).join("\n") : code;
   if (/^\s*(import|from)\s/m.test(all)) { tell("Fetching what your code imports…"); await py.loadPackagesFromImports(all).catch(() => {}); }
   tell("Running your Python…", true);
-  const fn = py.globals.get(cells ? "cells" : "lab"), list = cells && py.toPy(cells), r = JSON.parse(cells ? fn(list, upto) : fn(code, check));
+  const fn = py.globals.get(cells ? "cells" : "lab"), list = cells && py.toPy(cells), r = JSON.parse(cells ? fn(list, upto, setup || "") : fn(code, check, setup || ""));
   if (list) list.destroy(); fn.destroy();
   return { tests: r.tests || [], log: r.log ? r.log.replace(/\n$/, "").split("\n").slice(0, 400) : [], table: null, error: r.error };
 }

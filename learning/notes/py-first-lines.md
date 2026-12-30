@@ -179,7 +179,7 @@ Why does the bus have quotes at all, if it looks like a number? Because nobody c
 
 > **What decides it?** Ask: "Would I ever add it up?" If not, keep it as text. Think of a bus stop with the number `"0417"`. As a number, the zero at the front would be gone.
 
-An error looks unfriendly, but it's on your side. Nothing is broken. The lines above the mistake did run, and the rest didn't. In the next chapter, we'll read these messages from top to bottom.
+An error looks unfriendly, but it's on your side. Nothing is broken. The lines above the mistake did run, and the rest didn't. In the next chapter, we'll read the whole message, from the bottom to the top.
 
 ## Seven things on a shelf
 
@@ -805,7 +805,7 @@ On Tuesday morning, a girl comes to the door of Khoya Paya on one foot. She leav
 - Do it yourself, here in the browser: [The bicycle with the wrong bell](#labs/lab-py-first-lines). It takes 25 minutes, and the page checks your code.
 - The same question in another language: [Ch 1 · Ask one table a question](#sql-select).
 - What happens when each new event has to be checked at once: [Ch 1 · The report that was never late](#st-first-stream).
-- Next in this track: Chapter 2, about files. Next Monday, the first list from another depot comes as a file, and half of it is question marks.
+- Next in this track: [Ch 2 · Eight questions from Kota](#py-files). Next Monday, the first list from another depot comes as a file, and half of it is question marks.
 
 ## Sources
 

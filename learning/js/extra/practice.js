@@ -250,7 +250,7 @@ window.LabPractice = ((c) => {
     const pane = page(`<p class="crumb"><a href="#labs">${icon("code")}Hands-on labs</a></p><h1>${esc(x.title)}</h1><p class="lead">${esc(x.about)}</p>
       <p class="note-meta">${esc(x.topic)} · ${KIND[x.kind]} · ${esc(x.level)} · about ${x.min} min${labs[id] && labs[id].ok ? ` · <span class="lvl">✓ Done</span>` : ""}</p>
       <div class="prose">${md(l.p.Story)}<h2>Your task</h2>${md(l.p["Your task"])}</div>
-      ${l.setup ? `<details class="mi-good"><summary>The tables and data</summary><pre><code class="language-sql">${esc(l.setup)}</code></pre></details>` : ""}
+      ${l.setup ? `<details class="mi-good"><summary>${x.kind === "python" ? "How the files are made" : "The tables and data"}</summary><pre><code class="language-${x.kind === "python" ? "python" : "sql"}">${esc(l.setup)}</code></pre></details>` : ""}
       <div class="lab-ed"><div class="lab-bar"><b>${KIND[x.kind]}</b><button type="button" data-a="reset">Start again</button></div>
         <textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Your code" aria-describedby="lab-tip"></textarea>
         <div class="lab-bar"><button type="button" class="btn-go" data-a="run">▶ Run and check</button><span id="lab-tip">Ctrl or ⌘ + Enter runs it. Esc, then Tab, leaves the box.</span></div></div>
