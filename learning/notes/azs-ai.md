@@ -2,10 +2,10 @@
 title: Chapter 9 · AI services
 track: Azure Services Field Guide
 date: 2026-12-02
-summary: How HorizonCloud chooses and sets up Microsoft Foundry, Azure OpenAI, Foundry IQ (Azure AI Search), Azure AI Content Safety, Document Intelligence and Content Understanding, Microsoft Fabric and Azure Databricks. It gives the current model and API status, production checklists, reference designs and Bicep for each one.
+summary: How HorizonCloud chooses and sets up Microsoft Foundry, Azure OpenAI, Foundry IQ (Azure AI Search), Azure AI Content Safety, Document Intelligence and Content Understanding. It gives the current model and API status, production checklists, reference designs and Bicep for each one. A table shows the other AI services, and which parts of them end soon.
 ---
 
-Somebody asks a harmless question about prices. The assistant answers at once, politely and in detail, with something that almost nobody should read. After this chapter, you can run AI models on Azure, give them the right documents, and choose where your data should live.
+Somebody asks a harmless question about prices. The assistant answers at once, politely and in detail, with something that almost nobody should read. After this chapter, you can run AI models on Azure and give them the right documents. And you can make sure that nobody gets an answer they may not see.
 
 ## Learning objectives
 
@@ -14,31 +14,30 @@ After reading this page, you'll be able to:
 - Explain what Microsoft Foundry does.
 - Describe how retrieval gives a model the right text.
 - Compare Document Intelligence with Content Understanding.
-- Choose between Microsoft Fabric and Azure Databricks.
+- Recognise the other AI services, and say which parts of them end soon.
 
 ## In short
 
-Four groups of services turn HorizonCloud's data into answers:
+Three groups of services turn HorizonCloud's data into answers:
 
 - the **AI platform** that runs models and agents;
 - the **retrieval and safety** services around it (retrieval means finding the right text for the model);
-- the **document** services that read paper and video;
-- the **analytics platforms** that hold the data everything else learns from.
+- the **document** services that read paper and video.
 
 - **Microsoft Foundry** (the old name is Azure AI Foundry) is the platform. It has a Foundry resource with **projects**, a **model catalogue** (list of models), deployments, agents, evaluation (testing quality) and tracing (following each request).
 - **Azure OpenAI** is the OpenAI model family that this platform serves. As of December 2026, the current families are **GPT-6.x** and **GPT-5.6**. **All o-series reasoning models retired on 2026-11-19.** New code uses the **v1 API** and the **Responses API**. The **model router** can choose a model for each request.
 - **Foundry IQ (Azure AI Search)** is the new name for Azure AI Search. It does vector (by meaning), keyword and **hybrid** (both) search, with the **semantic ranker** (re-orders the best results). **Agentic retrieval** and **document-level access control** (who may see each document) are GA (generally available) in REST API **`2026-10-01`**.
 - **Azure AI Content Safety** checks prompts and answers for harmful content. **Groundedness detection (is the answer based on the sources?) is still in preview and retires on 2027-04-30.**
 - **Document Intelligence** is still supported, and **Content Understanding** is GA. They do similar things. "Which one would you choose?" is a popular interview question.
-- **Microsoft Fabric** is the SaaS (ready-to-use online) analytics platform built on **OneLake** (one shared data store). **Azure Databricks** is the managed lakehouse (data lake with database features) built around **Unity Catalog** (its permissions and data list). They work together more than they compete.
+- **The data itself** isn't in this chapter. Where it lives, and who may see it, is in [Chapter 8](#azs-data). Read it first if you can.
 
 These things changed in 2026, and you must get them right:
 
 1. Azure OpenAI **On Your Data retired on 2026-10-14**, and the **Assistants API is retired**. Use Responses, Foundry Agent Service and Foundry IQ.
 2. On **Chat Completions**, the newest GPT-6.x models **reject function tools** (they will not call your functions there). Do tool calling on **Responses**.
-3. **Purview data governance** (Unified Catalog and Data Map) is **retiring**. It was announced on 2026-11-12, and support ends on 2027-11-12. Governance moves to the **Fabric OneLake catalog**. Purview security and compliance stay.
+3. Some **older AI services are ending**, or parts of them. For example, Image Analysis in **Azure Vision** shuts down on 2028-09-25. The table in [Which other AI services do you meet?](#azs-ai/h-which-other-ai-services-do-you-meet) shows them all.
 
-> **Aha!** In 2024 the AI question was "which model?". In 2026 it is "which **platform contract**?" (the stable things your code depends on). That means: which API (Responses on v1), which retrieval layer (Foundry IQ with permissions), which guardrails (safety checks), and which data platform feeds them. Models now change every few months. The contract keeps you out of trouble when they do.
+> **Aha!** In 2024 the AI question was "which model?". In 2026 it is "which **platform contract**?" (the stable things your code depends on). That means: which API (Responses on v1), which retrieval layer (Foundry IQ with permissions), which guardrails (safety checks), and which data feeds them ([Chapter 8](#azs-data)). Models now change every few months. The contract keeps you out of trouble when they do.
 
 ## Words you need
 
@@ -57,14 +56,14 @@ These things changed in 2026, and you must get them right:
 | Guardrail | A safety check on what goes in and out |
 | Groundedness | The answer is based on the given sources |
 | OCR | Reading text from an image |
-| Lakehouse | Files in a data lake with database features |
-| Catalogue | The list of data, with owners and permissions |
+| Grounding | Giving the model sources, so that its answer rests on them |
+| Legacy | Old. It still works, but nobody should build new things on it |
 
 ## The business problem
 
 It is 08:40 on a Tuesday in month 11. Nisha, the data and AI lead, puts her laptop on your desk without a word. The screen shows the Horizon Insights assistant. A Horizon Learn instructor asked it a harmless question. It answered with a table of business discounts from a finance spreadsheet.
 
-"That was a test account," she says. "Next time it's a customer." Horizon Insights is the analytics product with an AI assistant, and it has paying customers now. Nisha has four problems to show you in one meeting.
+"That was a test account," she says. "Next time it's a customer." Horizon Insights is the analytics product with an AI assistant, and it has paying customers now. Nisha has three problems to show you in one meeting.
 
 **The prototype will not last.** In month 5, Amit built the first assistant in one afternoon. He used:
 
@@ -80,18 +79,15 @@ Nobody blames Amit. There was no AI standard then, and every choice he made was 
 
 **The pile of invoices.** Horizon Shop's marketplace receives supplier invoices as PDFs and phone photos. Four people type them in by hand. Horizon Learn also wants chapter summaries and searchable transcripts (written text of speech) for 6,000 hours of video.
 
-**Two data platforms by accident.** The BI (business reporting) analysts started in Microsoft Fabric, because they work in Power BI. Horizon Learn's recommendations team started in Azure Databricks, because they write Spark and train models.
+One more problem, two data platforms by accident, belongs to [Chapter 8](#azs-data). It comes first, because an assistant can only be as right and as safe as the data and the rights below it.
 
-Ashok, the FinOps analyst, sees two bills. Shweta, the security engineer, sees two permission systems and a governance tool, Purview Data Map, whose retirement was announced back in month 6 ([Chapter 6](#azs-security)).
-
-Sunita, the CEO, gives you three months. She says: "Make the assistant safe and current, automate the invoices, and tell me if we need both data platforms." Before you draw anything, you write the four problems on the whiteboard. Next to each, you write the part of this chapter that solves it:
+Sunita, the CEO, gives you three months. She says: "Make the assistant safe and current, and automate the invoices." Before you draw anything, you write the three problems on the whiteboard. Next to each, you write the part of this chapter that solves it:
 
 | Nisha's problem | What it really is | Where it's fixed |
 |---|---|---|
 | The prototype that will not last | Three retired APIs and models in one app | Foundry and Azure OpenAI: the v1 API, Responses, a GPT-5.6 deployment |
 | The near-leak | Search that does not know who may read what | Foundry IQ document-level access control, plus Content Safety |
 | The pile of invoices | Typing by hand that a model can do, if money stays exact | Document Intelligence and Content Understanding |
-| Two data platforms | Two bills and two permission systems, by accident | Fabric and Databricks, one rule each |
 
 This is the design you are aiming for:
 
@@ -106,8 +102,7 @@ flowchart LR
   SAFE["Azure AI Content Safety<br/>guardrails"]
   SEARCH["Foundry IQ<br/>Azure AI Search knowledge base"]
   CU["Content Understanding<br/>and Document Intelligence"]
-  FAB["Microsoft Fabric<br/>OneLake, Power BI"]
-  DBX["Azure Databricks<br/>Unity Catalog"]
+  FAB["Microsoft Fabric<br/>gold tables from Chapter 8"]
   SP["SharePoint and<br/>Storage Account"]
   USER --> APIM
   APIM --> SAFE
@@ -116,11 +111,10 @@ flowchart LR
   AGENT -->|"retrieve with user token"| SEARCH
   SP --> CU
   CU --> SEARCH
-  DBX -->|"metadata mirroring"| FAB
-  FAB -->|"OneLake knowledge source"| SEARCH
+  FAB -->|"data agent, preview"| SEARCH
 ```
 
-> **Watch out!** Many names changed in 2025–26. "Azure AI Studio" became "Azure AI Foundry" and then **Microsoft Foundry**. "Azure Cognitive Search" became "Azure AI Search" and is now **Foundry IQ (Azure AI Search)**. "Delta Live Tables" became **Lakeflow Spark Declarative Pipelines**. In interviews, use the new name, then say the old one once so everyone follows.
+> **Watch out!** Many names changed in 2025–26. "Azure AI Studio" became "Azure AI Foundry" and then **Microsoft Foundry**. "Azure Cognitive Search" became "Azure AI Search" and is now **Foundry IQ (Azure AI Search)**. In interviews, use the new name, then say the old one once so everyone follows.
 
 ## AI platform services
 
@@ -264,7 +258,7 @@ Foundry compared with related tools:
 4. Merchants see slightly slower answers, not errors.
 5. When the breaker's test request works again, traffic slowly returns.
 
-The catch is data location. The second region must also be inside the EU data zone, with the same deployment names. If not, failover silently breaks the promise Shweta made to business customers.
+The catch is data location. The second region must also be inside the EU data zone, with the same deployment names. If not, failover silently breaks the promise that Shweta, the security engineer, made to business customers.
 
 **Special cases:**
 
@@ -1068,7 +1062,7 @@ Change the query to **hybrid**. The keyword half finds the exact number. RRF mov
 
 ## Document services
 
-Four people type invoices by hand, and two teams have started two data platforms. The services in this group deal with both.
+Four people type invoices by hand. The services in this group take that work over. After them come two topics that you meet sooner or later: moving off an old API, and the other AI services of Azure.
 
 ### Azure AI Document Intelligence vs Content Understanding
 
@@ -1301,6 +1295,33 @@ A new model or new history rules change the answers, even when the code works. S
 
 The mistake is to translate the calls one by one and forget what the old service did quietly.
 
+### Which other AI services do you meet?
+
+"Which service listens to people?" asks Amit. "And which one looks at pictures?"
+
+"There's one for each," Nisha says. "But first look at the last date in the row."
+
+Azure has AI services that do one kind of job each. Most of them are older than the big language models, and some of their jobs have moved to those models. Microsoft now calls them "Foundry Tools". The states were checked on 30 December 2026.
+
+| Service | What it's for | Take it when | State in December 2026 | More |
+|---|---|---|---|---|
+| **Azure Speech** | Speech to text, text to speech, translating speech, talking agents (Voice Live) | You need only the words, or you need them live | Current. Speaker recognition and intent recognition are gone | [Part 4: Ears](#azure-beyond-text/h-part-4-ears-azure-ai-speech) |
+| **Azure Language** | Finding things in text: personal data (PII), names, the language, medical terms | The same small job on many texts, with a fixed list of things to find | These four are current. Sentiment, key phrases, summaries, question answering, custom text sorting and other parts are **legacy**. Language Studio ends on 2027-03-20 | [Part 6: Words across languages](#azure-beyond-text/h-part-6-words-across-languages-language-and-translator) |
+| **Azure Vision** | Tags, captions and text from pictures (Image Analysis) | Only if you already use it | **Shuts down on 2028-09-25**, its text reading, too. **Custom Vision** ends on the same day | [Part 3: Eyes](#azure-beyond-text/h-part-3-eyes-part-two-azure-ai-vision) |
+| **Azure Translator** | Translating text and whole documents | A document must keep its layout, or there's a lot to translate | Current. The newest text API, `2026-06-06`, can also use a large language model | [Part 6: Words across languages](#azure-beyond-text/h-part-6-words-across-languages-language-and-translator) |
+| **Azure Machine Learning** | Training, testing and running your own models | You have your own data and want your own model, for example a forecast | Current. Its **prompt flow** ends on 2027-04-20. SDK v1 has been without support since 2026-06-30 | [Option A: a classic model](#azure-beyond-text/h-option-a-a-classic-ml-model-with-azure-machine-learning) |
+| **Microsoft Copilot Studio** | Building agents with little code, for Teams, Microsoft Copilot or a website | The people who build it know the work, but don't write code | Current. Some parts are in preview | [Part 9: Copilot Studio](#azure-agents/h-part-9-copilot-studio-agents-without-much-code) |
+
+**An everyday example:** a big kitchen machine chops, mixes and cooks. But for a hundred onions every morning, you still take the onion cutter. It does one thing, it's fast, and the pieces always look the same.
+
+If you use Azure Vision today, sort your calls by job. Each job has a different new home:
+
+- reading text goes to **Document Intelligence**;
+- finding faces goes to the **Face** service;
+- describing pictures goes to a GPT model in **Foundry**, or to **Content Understanding**;
+- Custom Vision models go to **AutoML** in Azure Machine Learning.
+
+> **What decides it?** Ask if the job is one small thing, done very often, that must come out the same way each time. Then take the specialist. Is the job different each time, or does it need several steps? Then take a model in Foundry. Taking names out of thousands of support chats is work for Azure Language. Answering the instructor is work for a model.
 
 ## Decision matrix for this chapter
 
@@ -1324,12 +1345,11 @@ Read the last column before you trust the first choice. The reason matters more 
 | Groundedness check before a release | **Foundry groundedness evaluations** plus source checks | Content Safety groundedness detection | The detection API is in preview and retires 2027-04-30 |
 | Many forms with fixed layouts | **Document Intelligence** v4.0 | Content Understanding | Same result every time, cheap per page, containers available |
 | Mixed documents, video, generated fields | **Content Understanding** (`2025-11-01`) | Document Intelligence plus an LLM (large language model) | Analyzers that extract, classify and generate, with grounding |
-| Analytics led by reporting with Power BI | **Microsoft Fabric** | Databricks SQL | One SaaS platform, OneLake, mirroring, Direct Lake |
-| Machine learning engineering and large Spark systems | **Azure Databricks** (Premium) | Fabric Data Science | Unity Catalog, Photon, full model lifecycle, VNet injection |
-| Data governance and catalogue for new work | **Fabric OneLake catalog** or **Unity Catalog** | Purview Unified Catalog | Purview governance retires 2027-11-12 |
-| New data integration pipelines | **Fabric Data Factory** | Azure Data Factory | Microsoft's recommendation for new work; ADF remains supported |
+| Only the words of a recording or a live talk | **Azure Speech** | Content Understanding | You need no summary and no fields, only the text |
+| Finding personal data in many texts | **Azure Language** (PII) | A small GPT model | The same small job every time, with a fixed list of types |
+| Sorting or describing pictures, new work | A **GPT model in Foundry** or **Content Understanding** | Azure Vision, only if it's there already | Image Analysis shuts down on 2028-09-25 |
 
-> **Know the limit:** this table goes out of date faster than any other in the track. Most rows depend on a model, API or retirement that changed in 2025 or 2026. Before you quote a row in a design review, check its service against the retirement schedule and the current API version. The timeline below lists what changed.
+> **Know the limit:** this table goes out of date faster than any other in the track. For data platforms, use the one in [Chapter 8](#azs-data/h-decision-matrix-for-this-chapter). Most rows depend on a model, API or retirement that changed in 2025 or 2026. Before you quote a row in a design review, check its service against the retirement schedule and the current API version. The timeline below lists what changed.
 
 **Special cases:**
 
@@ -1340,21 +1360,19 @@ Hold any blog post or interview answer about this chapter against these dates:
 
 ```mermaid
 timeline
-  title AI and data service changes, 2025 to 2027
+  title AI service changes, 2025 to 2028
   2025-11 : Content Understanding GA, API 2025-11-01
           : Model router GA version 2025-11-18
-  2026-01-30 : Databricks serverless workspaces GA
-  2026-03-02 : Lakebase GA on Azure Databricks
-  2026-04-28 : Unity Catalog ABAC GA
   2026-07-09 : GPT-5.6 released
   2026-09-13 : AI Search serverless billing begins
   2026-10-01 : Agentic retrieval and document-level ACLs GA
   2026-10-14 : Azure OpenAI On Your Data retired
-  2026-11-12 : Purview governance retirement announced
   2026-11-17 : GPT-6.2 released
   2026-11-19 : All o-series models retired
+  2027-03-20 : Language Studio retires
+  2027-04-20 : Prompt flow retires
   2027-04-30 : Groundedness detection retires
-  2027-11-12 : Purview governance end of support
+  2028-09-25 : Image Analysis and Custom Vision end
 ```
 
 One question in Horizon Insights passes through almost every part of this chapter:
@@ -1366,18 +1384,22 @@ sequenceDiagram
   participant S as Content Safety
   participant A as Foundry agent
   participant K as Foundry IQ
-  participant F as Fabric gold tables
+  participant F as Fabric data agent
   U->>G: Which courses drove Q3 upsell in the EU
   G->>S: Prompt Shields on the question
   S-->>G: no attack
   G->>A: Responses call via model-router
   A->>K: knowledge_base_retrieve with user token
-  K->>F: OneLake knowledge source, trimmed
-  F-->>K: rows and documents the user may see
+  K->>F: ask the gold tables, as this user
+  F-->>K: numbers from rows the user may see
   K-->>A: grounding data with references
   A-->>G: answer with citations
   G-->>U: answer, model and token metrics logged
 ```
+
+The question is about sales numbers, so the answer sits in tables and not in documents. A **Fabric data agent** turns the question into a query on the gold tables of [Chapter 8](#azs-data). It asks with the user's own token, so the rights set there count here, too.
+
+Using it as a source for Foundry IQ is still in preview (December 2026). So HorizonCloud tries it in test first. An indexed OneLake source is GA, but it reads files, not tables.
 
 > **Mini-challenge:** Horizon Shop wants an assistant that answers suppliers' questions about their own invoices and payment status. A supplier must never see another supplier's data. Invoices arrive as PDFs, and finance wants exact totals. Choose the services from this chapter, and say where each permission check happens.
 
@@ -1419,14 +1441,12 @@ Sunita has two minutes. "Which line would you read first?"
 - [ ] Guardrails on every deployment, Prompt Shields on prompts and retrieved documents, decisions logged without content.
 - [ ] No new dependency on groundedness detection or rapid custom categories (retiring 2027-04-30). Check groundedness with Foundry evaluations.
 
-**Documents and data**
+**Documents and other AI services**
 
 - [ ] Document Intelligence for many documents with fixed layouts. Content Understanding for mixed content, including images, audio and video. Money fields extracted, never generated.
 - [ ] Move any Document Intelligence v2.1 use before 2027-09-15.
-- [ ] Separate Fabric capacities by how critical the work is, pause dev capacities, and turn on usage alerts.
-- [ ] New governance work goes in the OneLake catalog or Unity Catalog. Plan the move from Purview governance before 2027-11-12.
-- [ ] Databricks on Premium with VNet injection, no public IPs, Private Link, Unity Catalog managed tables, liquid clustering and predictive optimization.
-- [ ] One copy of the data across Fabric and Databricks, connected by mirroring or shortcuts, not by copying.
+- [ ] No new work on parts that end: Image Analysis, Custom Vision, prompt flow and the legacy parts of Azure Language. Existing uses have an owner and a date.
+- [ ] Questions about company numbers go to the gold tables of [Chapter 8](#azs-data), with the rights of the person who asks.
 
 ## Check your understanding
 
@@ -1470,11 +1490,11 @@ Do not build on it. It is in preview and retires on 2027-04-30. Use Foundry grou
 
 </details>
 
-6. Monday 09:00 dashboards time out because of a notebook set for 08:30 on the same Fabric capacity. What is the fix to the design?
+6. A teammate wants to add tags to all course pictures with Azure Vision Image Analysis. What do you say?
 
 <details><summary>Answer</summary>
 
-Separate capacities for workloads that must not block each other, plus an alert on how full the capacity is. Capacity is a shared fuel tank, not a budget per workspace.
+Don't start there. Image Analysis shuts down on 2028-09-25, so the new work would have to move again. Use a GPT model in Foundry or Content Understanding. Test it on a few hundred pictures first, and check the cost.
 
 </details>
 
@@ -1486,10 +1506,12 @@ Separate capacities for workloads that must not block each other, plus an alert 
 4. **Foundry IQ (Azure AI Search)** does hybrid search with RRF and the semantic ranker. **Agentic retrieval** and **document-level ACLs** are GA in `2026-10-01`. But ACLs are saved copies, with no instant removal.
 5. **Content Safety** Prompt Shields protect against direct and indirect attacks. **Groundedness detection retires on 2027-04-30**, so use evaluations instead.
 6. **Document Intelligence** extracts. **Content Understanding** extracts, classifies and generates. Both are supported, so choose for each workload.
-7. **Fabric** is the SaaS platform on OneLake, led by reporting. **Databricks** is the engineering and machine learning platform on Unity Catalog. Connect them with mirroring, and plan for **Purview governance retiring** in favour of the OneLake catalog.
+7. The **other AI services** do one job each. **Look at the state first.** Azure Vision ends in 2028, and large parts of Azure Language are legacy. Speech, Translator, Azure Machine Learning and Copilot Studio are current.
+8. **Data first, then AI.** The assistant uses the tables and the rights from [Chapter 8](#azs-data).
 
 ## Next steps
 
+- [Chapter 8 · Data platforms and analytics](#azs-data): the data and the rights that the assistant builds on
 - [Which Azure service should I pick?](#azs-chooser)
 - [Interview bank, Tier 3](#azs-interview-tier3)
 - [The HorizonCloud story and Azure service map](#azs-story)
@@ -1524,23 +1546,18 @@ Separate capacities for workloads that must not block each other, plus an alert 
 - Content Understanding overview: https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview
 - Content Understanding what's new: https://learn.microsoft.com/azure/ai-services/content-understanding/whats-new
 - Choosing Document Intelligence or Content Understanding: https://devblogs.microsoft.com/foundry/choosing-azure-document-intelligence-and-content-understanding/
-- Microsoft Fabric overview: https://learn.microsoft.com/en-us/fabric/fundamentals/microsoft-fabric-overview
-- Fabric IQ overview: https://learn.microsoft.com/en-us/fabric/iq/overview
-- Fabric licences and F SKUs: https://learn.microsoft.com/en-us/fabric/enterprise/licenses
-- Fabric throttling: https://learn.microsoft.com/en-us/fabric/enterprise/throttling
-- Fabric on-demand billing: https://learn.microsoft.com/en-us/fabric/enterprise/on-demand-billing
-- Fabric mirroring: https://learn.microsoft.com/en-us/fabric/mirroring/overview
-- Fabric lakehouse vs warehouse: https://learn.microsoft.com/en-us/fabric/fundamentals/decision-guide-lakehouse-warehouse
-- Fabric runtime: https://learn.microsoft.com/en-us/fabric/data-engineering/runtime
-- OneLake security: https://learn.microsoft.com/en-us/fabric/onelake/security/get-started-security
-- Fabric Data Factory upgrade paths from ADF: https://learn.microsoft.com/fabric/data-factory/upgrade-paths
-- Purview governance retirement announcement: https://learn.microsoft.com/en-us/partner-center/announcements/2026-november
-- Azure Databricks release notes, 2026: https://learn.microsoft.com/azure/databricks/release-notes/product/2026/january
-- Lakeflow Spark Declarative Pipelines: https://learn.microsoft.com/en-us/azure/databricks/ldp/
-- Unity Catalog ABAC: https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/abac/
-- Unity Catalog managed tables: https://learn.microsoft.com/en-us/azure/databricks/tables/managed
-- Liquid clustering: https://learn.microsoft.com/en-us/azure/databricks/tables/clustering
-- Predictive optimization: https://learn.microsoft.com/en-us/azure/databricks/optimizations/predictive-optimization
-- Lakebase GA announcement: https://techcommunity.microsoft.com/blog/azure-databricks/azure-databricks-lakebase-is-now-generally-available/4498779
-- OpenSharing (formerly Delta Sharing): https://learn.microsoft.com/en-us/azure/databricks/opensharing/
 - Migrate to Foundry Agent Service: https://learn.microsoft.com/azure/foundry/agents/how-to/migrate
+- Knowledge sources in Foundry IQ: https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-overview
+- Fabric data agent as a knowledge source (preview): https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-how-to-fabric-data-agent
+- OneLake files indexer: https://learn.microsoft.com/en-us/azure/search/search-how-to-index-onelake-files
+- Azure Speech: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview
+- Azure Speech release notes: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/releasenotes
+- Azure Language, current and legacy features: https://learn.microsoft.com/en-us/azure/ai-services/language-service/overview
+- Azure Language what's new: https://learn.microsoft.com/en-us/azure/ai-services/language-service/whats-new
+- Azure Vision: https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/overview
+- Moving off Image Analysis: https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/migration-options
+- Custom Vision: https://learn.microsoft.com/en-us/azure/ai-services/custom-vision-service/overview
+- Azure Translator: https://learn.microsoft.com/en-us/azure/ai-services/translator/overview
+- Azure Machine Learning: https://learn.microsoft.com/en-us/azure/machine-learning/overview-what-is-azure-machine-learning
+- Azure Machine Learning, moving from v1: https://learn.microsoft.com/en-us/azure/machine-learning/how-to-migrate-from-v1
+- Microsoft Copilot Studio: https://learn.microsoft.com/en-us/microsoft-copilot-studio/fundamentals-what-is-copilot-studio
