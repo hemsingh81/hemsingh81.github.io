@@ -193,7 +193,7 @@ The last two chapters bring everything together: how to move an old system, and 
 
 ## From your problem to a shape
 
-You don't need to read in order. Start with the pain. This drawing shows five kinds of pain, and the shapes that often help with each one.
+You don't need to read in order. Start with the pain. This drawing shows six kinds of pain, and the shapes that often help with each one.
 
 ```mermaid
 flowchart TD
@@ -202,17 +202,20 @@ flowchart TD
   p2["Waiting for<br/>other teams"]
   p3["Load, or<br/>big failures"]
   p4["Slow screens,<br/>no network"]
-  p5["Answers we<br/>can't trust"]
+  p5["Numbers we<br/>can't trust"]
+  p6["AI replies we<br/>can't trust"]
   s1["Layers, slices,<br/>hexagonal,<br/>modular<br/>monolith,<br/>plug-ins"]
   s2["Service-based,<br/>microservices,<br/>events, hub,<br/>micro-<br/>frontends"]
   s3["Queue, batch,<br/>pipeline,<br/>functions,<br/>actors, cells,<br/>space-based,<br/>tenants"]
   s4["Server pages,<br/>local-first,<br/>edge"]
-  s5["Lakehouse,<br/>AI workflow,<br/>AI agent"]
+  s5["Lakehouse"]
+  s6["AI workflow,<br/>AI agent"]
   q --> p1 --> s1
   q --> p2 --> s2
   q --> p3 --> s3
   q --> p4 --> s4
   q --> p5 --> s5
+  q --> p6 --> s6
 ```
 
 - The drawing holds all 24 shapes. It gives you candidates, not an answer.

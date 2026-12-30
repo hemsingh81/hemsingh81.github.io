@@ -1226,4 +1226,5 @@ export const MOVED = {
   "atl-story/h-part-5-data-and-ai": "atl-story/h-part-5-data",
   "atl-story/h-part-6-change-and-choose": "atl-story/h-part-7-change-and-choose",
   "atl-cards/h-cards-for-data-and-ai": "atl-cards/h-cards-for-data",
+  "ea-cheatsheet/h-data-ai-and-compliance": "ea-cheatsheet/h-data-and-compliance",
 };
