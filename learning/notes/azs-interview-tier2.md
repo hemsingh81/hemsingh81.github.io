@@ -1378,7 +1378,7 @@ Use the "mount ADF in Fabric" option and the migration tools.
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** Amit's data factory, `adf-horizon-supply-prod-uks`, had loaded the supplier price files since month 3 ([Chapter 5](#azs-integration)). Then the finance team asked for a nightly data export from the ERP, and the new Horizon Insights work was planned in Fabric.
+**HorizonCloud's month-6 story.** Amit's data factory, `adf-horizon-supply-prod-uks`, had loaded the supplier price files since month 3 ([Chapter 8](#azs-data)). Then the finance team asked for a nightly data export from the ERP, and the new Horizon Insights work was planned in Fabric.
 
 Two such tools would mean two sets of connections, two sets of monitoring and two skill sets. The decision:
 
@@ -1595,7 +1595,7 @@ timeline
 | Sensitivity labels, DLP, audit | Not affected | Keep and extend |
 | DSPM for AI | Not affected. A unified DSPM is in preview | Use it to watch what data the AI assistant can expose |
 
-> 🔗 **Deep dive:** [Chapter 9 · AI services](#azs-ai) and [Chapter 6 · Identity, secrets, security posture and governance](#azs-security). For AI governance, see [LLMOps: AI governance and compliance](#llmops-governance).
+> 🔗 **Deep dive:** [Chapter 6 · Identity, secrets, security posture and governance](#azs-security). Fabric and its OneLake catalog are in [Chapter 8 · Data platforms and analytics](#azs-data). For AI governance, see [LLMOps: AI governance and compliance](#llmops-governance).
 
 **What great candidates add:**
 - Lineage from sources outside Fabric (for example, lineage found by scanning Databricks or Snowflake) needs a new place. Check what the OneLake catalog covers before you commit.
@@ -1941,7 +1941,7 @@ Ask a friend to read the questions, and not in this order. A real interview jump
 - [Tier 1](#azs-interview-tier1): one core service per question, with its production settings.
 - [Tier 3](#azs-interview-tier3): real production situations that use many services.
 - Start of the track: [the HorizonCloud story and Azure service map](#azs-story) and [the master chooser](#azs-chooser).
-- Chapters: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [AI and data](#azs-ai).
+- Chapters: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [data platforms](#azs-data), [AI services](#azs-ai).
 - Related tracks: [Azure: global and regional load balancing](#az-load-balancing), [Azure: private endpoints and DNS](#az-private-endpoints-dns) and [Azure: hub-and-spoke](#az-hub-spoke). Also [Messaging: choosing a broker](#messaging-choosing), [Databases: cloud migrations](#db-cloud-migrations) and [Security: Entra ID and External ID](#sec-entra-authz). Also [AKS vs Azure Container Apps](#k8s-aks-vs-aca), [Data Engineering: ADF and orchestration](#de-adf-orchestration) and [Azure AI Playbook: models](#azure-models).
 
 ## Summary

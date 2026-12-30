@@ -1209,7 +1209,7 @@ Their Entra token also changes. Group membership is checked when tokens are crea
 
 The permission filter still applies to each query. I would start with plain hybrid search (keywords plus vectors) to get the ACL design right. Then I would turn agentic retrieval on where tests show it helps.
 
-> 🔗 **Deep dive:** ways to filter search by permission are in [Memory and security-trimmed RAG](#rag-memory-security/h-security-trimming-filter-in-the-query). The gateway is in [API Management as your AI gateway](#azure-production/h-api-management-as-your-ai-gateway).
+> 🔗 **Deep dive:** ways to filter search by permission are in [Memory and security-trimmed RAG](#rag-memory-security/h-security-trimming-filter-in-the-query). The gateway is in [API Management as your AI gateway](#azure-production/h-api-management-as-your-ai-gateway). The settings of each service are in [AI services](#azs-ai).
 
 ---
 
@@ -2192,7 +2192,7 @@ At the end, it's your turn. For example, ask about the last failure that they pr
 ## Where to go next
 
 - If you have not read them, start with [the HorizonCloud story](#azs-story) and the [master chooser](#azs-chooser).
-- More detail on each service by chapter: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops) and [AI and data](#azs-ai).
+- More detail on each service by chapter: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [data platforms](#azs-data) and [AI services](#azs-ai).
 - Warm up with [Tier 1](#azs-interview-tier1) and [Tier 2](#azs-interview-tier2). Then come back here to practise with a timer: 20 minutes for each situation, speaking aloud, with a whiteboard.
 - For deeper architecture study beyond this track: [AZ-305 architect scenarios](#az-interview-tier3), [principal messaging design](#messaging-interview-principal) and [RAG system design](#rag-interview-tier3).
 
