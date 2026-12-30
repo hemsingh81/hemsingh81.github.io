@@ -317,7 +317,7 @@ The difference: planes do not change engines overnight without a signature. A mo
 
 The register is also how you answer the plumber. "Renewal risk nudge v2" processed her renewal. The register shows that it reads the claims and payments data products.
 
-It makes a *suggestion* that an underwriter accepts or rejects. It was last tested in month 6. That is a real answer, sent within the legal one-month limit for a subject access request.
+It makes a *suggestion* that an underwriter accepts or rejects. It was last tested in month 8. That is a real answer, sent within the legal one-month limit for a subject access request.
 
 #### Worked example: the model retirement drill
 
@@ -1013,13 +1013,13 @@ Use this one only for Tier 2 and Tier 3. Its sections follow the NIST AI RMF fun
 | Can it act? | Drafts a fraud case only. Cannot block payments, refund or contact customers. |
 | Identity | Managed identity; read-only on data products; write on fraud-case drafts only |
 | Human oversight | On the loop: fraud analysts review every drafted case before it opens |
-| Evaluation evidence | Month 7 run: precision 0.71, recall 0.83 on 1,500 labelled cases; threshold precision at least 0.65 |
+| Evaluation evidence | Month 8 run: precision 0.71, recall 0.83 on 1,500 labelled cases; threshold precision at least 0.65 |
 | Online signals | Analyst acceptance rate, false-positive complaints, cost per 1,000 transactions |
 | Monthly cost (illustrative) | £6K; quota £10K at the AI gateway |
 | Kill switch | Feature flag fraud-agent-enabled; gateway route can be disabled by Platform on-call |
 | Logs | Tool calls and decisions to Log Analytics, 1-year retention, no prompt content |
-| Last reviewed | Month 7 |
-| Next review | Month 10, or on model change or incident |
+| Last reviewed | Month 8 |
+| Next review | Month 11, or on model change or incident |
 | Status | Production |
 ```
 
