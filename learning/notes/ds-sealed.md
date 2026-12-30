@@ -759,7 +759,7 @@ Probably everything. Most people have no debts, so the rare value means *yes*. A
 - **Practise it:** in the lab [The songs in the tin box](#labs/lab-ds-sealed), you shut messages for one person, and you find out what still leaks.
 - **Before this page:** [Ch 6 · How many times may I ask?](#ds-masks) shows why stars aren't a lock.
 - **The same question for a whole company:** [Zero trust](#sec-zero-trust) compares encryption on the disk, on the way and in the app.
-- **Next chapter:** Raju's old computer is at the tea stall, and it knows everybody. How do you make a copy for testing in which nobody is real?
+- **Next chapter:** [Ch 8 · Good evening, Geeta!](#ds-test-copy) Raju's old computer is at the tea stall, and it knows everybody. How do you make a copy for testing in which nobody is real?
 
 ## Sources
 
