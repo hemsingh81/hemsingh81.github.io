@@ -615,6 +615,7 @@ export const TRACKS = [
       { group: "1 · The right key", title: "Ch 4 · Nobody told Sonu", desc: "What a page gives away without showing a row: numbers, error messages, time and sums. Functions and views that walk around the policy, and how to make a policy fast.", status: "done", md: "ds-side-channels" },
       { group: "2 · The right column", title: "Ch 5 · Happy birthday from the milk van", desc: "Open only the columns that somebody needs: rights for columns, a REVOKE that does nothing, a view as a window, changes only where they're allowed, and a new column that everybody can read on the first day.", status: "done", md: "ds-columns" },
       { group: "2 · The right column", title: "Ch 6 · How many times may I ask?", desc: "What stars really hide: masks with a view and in Azure SQL, guessing a number with eight questions, a limit with holes, a form that saves the stars, and why the best mask is a value that isn't there.", status: "done", md: "ds-masks" },
+      { group: "2 · The right column", title: "Ch 7 · Please don't tell Raju", desc: "Lock data so that even the owner of the database can't read it: against which thief each lock helps, an open padlock for everybody and one key, sealed letters in the browser, Always Encrypted in Azure SQL, and what happens when the key is gone.", status: "done", md: "ds-sealed" },
     ],
   },
   {
@@ -1105,7 +1106,7 @@ export const PATHS = [
   { id: "q-streaming", kind: "subject", icon: "activity", title: "Streaming data", blurb: "Data that never stops: events, logs, windows, late data, and the engines that handle them.",
     steps: "sql-select sql-grouping st-story st-first-stream st-log st-time st-windows st-late st-memory st-joins st-stream-analytics st-cdc st-engines st-restart st-busy st-cheatsheet why-events messaging-kafka de-delta-streaming st-interview-tier1 st-interview-tier2".split(" ") },
   { id: "q-access", kind: "subject", icon: "users", title: "Who may see what", blurb: "Rights in a database: roles, rows, columns, masks and copies, so that each one sees only what the work needs.",
-    steps: "sql-select sql-change sql-subqueries ds-own-keys ds-rows ds-one-login ds-side-channels ds-columns ds-masks pbi-sharing sec-entra-authz sec-managed-identity services-security".split(" ") },
+    steps: "sql-select sql-change sql-subqueries ds-own-keys ds-rows ds-one-login ds-side-channels ds-columns ds-masks ds-sealed pbi-sharing sec-entra-authz sec-managed-identity services-security".split(" ") },
   { id: "q-security", kind: "subject", icon: "lock", title: "Security and identity", blurb: "Tokens, sign-in, secrets, zero trust and safe pipelines, then the questions about what goes wrong.",
     steps: "sec-story sec-tokens sec-oauth-flows sec-entra-authz sec-managed-identity sec-owasp-web-api sec-owasp-llm sec-zero-trust sec-devsecops sec-threat-modeling azs-security sec-cheatsheet k8s-security k8s-secrets-config services-security why-identity az-governance-policy az-load-balancing az-iac k8s-gitops services-deployments db-schema-migrations sec-interview-tier1 sec-interview-tier2 sec-interview-tier3 sa-m18 sa-m19".split(" ") },
   { id: "q-sre", kind: "subject", icon: "activity", title: "Observability and SRE", blurb: "See what the system does, promise only what you can keep, and stay calm when it breaks, then the questions.",

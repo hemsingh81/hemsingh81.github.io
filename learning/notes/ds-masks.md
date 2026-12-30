@@ -783,7 +783,7 @@ Neither yes nor no, and you don't correct it, either. "I can't say who lives her
 - **Practise it:** in the lab [The lost green bag](#labs/lab-ds-masks), a green bag has to go back to the right person, and a stranger has already said yes.
 - **Before this page:** [Ch 5 · Happy birthday from the milk van](#ds-columns) closes whole columns.
 - **The short version for architects:** [Data masking is not a security boundary](#services-security/h-data-masking-is-not-a-security-boundary).
-- **Next chapter:** half a sentence that Raju shouldn't have read. How do you lock something so that even the owner of the database can't open it?
+- **Next chapter:** [Ch 7 · Please don't tell Raju](#ds-sealed). Half a sentence that Raju shouldn't have read. How do you lock something so that even the owner of the database can't open it?
 
 ## Sources
 
