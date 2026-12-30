@@ -12876,5 +12876,75 @@
 "ds-masks",
 "What everybody knows already"
 ]
+],
+"de-interview-tier1|Q11. What are the main components of Azure Data Factory, and how do they fit together?": [
+[
+"azs-data",
+"Azure Data Factory"
+]
+],
+"azs-interview-tier3|Q55. A large EU customer will only buy Horizon Insights if its data is stored and processed in the EU, including the AI assistant, logs and backups. HorizonCloud's platform is UK-centred. Design it.": [
+[
+"azs-ai",
+"Azure OpenAI"
+],
+[
+"azs-ai",
+"Microsoft Foundry"
+]
+],
+"azs-interview-tier3|Q47. Nisha wants a Horizon Insights assistant that answers staff questions from contracts, HR policies and finance reports in SharePoint and ADLS. Each person must only see answers from documents they're allowed to open. Design it on Microsoft Foundry and Foundry IQ (Azure AI Search).": [
+[
+"azs-ai",
+"Foundry IQ (Azure AI Search)"
+],
+[
+"azs-ai",
+"Microsoft Foundry"
+]
+],
+"azs-interview-tier3|Q48. Nisha must choose a data platform for Horizon Insights: Microsoft Fabric or Azure Databricks. The sources are Azure SQL, Cosmos DB and clickstream events. Users are analysts in Power BI and three data scientists. Recommend one, or both.": [
+[
+"azs-data",
+"Azure Databricks"
+],
+[
+"azs-data",
+"Microsoft Fabric"
+]
+],
+"azs-interview-tier3|Q51. Five HorizonCloud teams now call Foundry models directly, each with its own deployment and key. Design an API Management AI gateway they all share.": [
+[
+"azs-ai",
+"Microsoft Foundry"
+]
+],
+"azs-interview-tier2|Q36. Explain the Microsoft Foundry model deployment types. Which would HorizonCloud use for its AI assistant?": [
+[
+"azs-ai",
+"Azure OpenAI"
+]
+],
+"azs-interview-tier2|Q37. Which Azure AI Search tier and capacity would you choose for Horizon Learn's course search and the assistant's retrieval?": [
+[
+"azs-ai",
+"Foundry IQ (Azure AI Search)"
+]
+],
+"azs-interview-tier2|Q31. Azure Data Factory or Fabric Data Factory for Horizon Insights' new pipelines?": [
+[
+"azs-data",
+"Azure Data Factory"
+]
+],
+"de-interview-tier2|Q37. How does Microsoft Fabric capacity work: CUs, bursting, smoothing and throttling?": [
+[
+"de-warehouse-showdown",
+"Fabric capacity: F SKUs, bursting, smoothing and throttling"
+],
+[
+"azs-data",
+"Microsoft Fabric"
+]
 ]
 }
