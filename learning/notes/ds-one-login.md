@@ -780,7 +780,7 @@ That doesn't work. When the app starts, nobody has signed in yet. And the driver
 - **Practise it:** in the lab [The tablets at the music school](#labs/lab-ds-one-login), you repair a program that lends out the same connection again and again.
 - **The same idea for companies:** [Each tenant sees only its own rows](#labs/lab-sql-row-security).
 - **Before this page:** [Ch 2 · The mother at the gate](#ds-rows) explains policies from the beginning.
-- **Next chapter:** nobody can see the letter. But Sonu knows that it's there. What else do numbers, error messages and time tell?
+- **Next chapter:** [Ch 4 · Nobody told Sonu](#ds-side-channels). Nobody can see the letter. But Sonu knows that it's there. What else do numbers, error messages and time tell?
 
 ## Sources
 

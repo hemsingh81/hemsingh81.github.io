@@ -168,6 +168,8 @@
     chaabi4: ["w19", "Radha, resident", {cloth: "#e8e2d6", trim: "#7d5a94", skin: "#bd8050", style: "plait", bindi: 1, hair: "#1f1b1a"}],
     chaabi5: ["w21", "Lata, resident", {cloth: "#3d6f8e", trim: "#dcc48c", skin: "#a96b3d", style: "bob", bindi: 1, hair: "#1f1b1a"}],
     chaabi6: ["m25", "Shyam, resident", {cloth: "#5a8a5f", skin: "#b97a4b", style: "short", hair: "#2a211d"}],
+    chaabi7: ["m20", "Sonu, resident", {cloth: "#46618a", skin: "#94592f", style: "side", hair: "#1f1b1a"}],
+    chaabi8: ["w24", "Asha, resident", {cloth: "#a65a4a", trim: "#e3d3a6", skin: "#b97a4b", style: "long", bindi: 1, hair: "#1f1b1a"}],
     lajwanti: ["w48", "Radha, a customer", {cloth: "#a6583c", skin: "#bd8050", style: "plait", shawl: "#dcc48c", hair: "#8d8681"}],
     sunaina: ["w58", "Geeta, a tailor", {cloth: "#b0812f", skin: "#a96b3d", style: "long", bindi: 1, hair: "#1f1b1a"}],
     ganpat: ["m53", "Raju, volunteer", {cloth: "#5c6f9e", skin: "#94592f", style: "curly", hair: "#2a211d"}],
