@@ -164,5 +164,17 @@
 "Web Crypto API|SubtleCrypto|Web Crypto": "The Web Crypto API is a part of each modern browser. With it, a page can make keys and shut a text before it's sent.",
 "who_is_who": "who_is_who is the list with the old numbers and the new ones. Whoever has it can turn the whole masked copy back.",
 "WITH CHECK": "With check is the part of a policy that looks at a row before it's written. If the answer is no, an error comes, and nothing is written.",
-"yard_evenings": "yard_evenings is the table for booking the yard. Each evening can be there only once, and each resident only sees their own bookings."
+"yard_evenings": "yard_evenings is the table for booking the yard. Each evening can be there only once, and each resident only sees their own bookings.",
+"app_person": "app_person is a small function that reads the number of the person who's asking. A row rule can use it, and it gives nothing when no number was set.",
+"BEGIN": "BEGIN starts a transaction. The steps after it belong together, and nothing is kept for good until you end it. It's like opening a draft.",
+"COMMIT": "COMMIT ends a transaction and keeps what you did. A setting that was made only for that transaction is gone again at this moment.",
+"Delta|Delta files": "Delta is a way to store tables as files in a data lake. It keeps older files for a while, so deleted data doesn't disappear at once.",
+"DROP ROLE": "DROP ROLE removes a role from the database server for good. Do it last, when the role has no rights left and nothing belongs to it.",
+"EXECUTE AS USER": "EXECUTE AS USER lets you act as another user for a while in Azure SQL. You use it to test what that person can really see and do.",
+"has_column_privilege": "has_column_privilege is a question you can ask PostgreSQL. It answers true or false, whether a role may use one column, also through other roles.",
+"HTTPS": "HTTPS is the safe way for a browser to talk to a server. It scrambles what travels between them, so somebody listening on the way can't read it.",
+"pg_policies": "pg_policies is a list that PostgreSQL keeps of all the rules for rows. You look there to see which rules a table has and who they're for.",
+"row_security": "row_security is a setting in PostgreSQL. When you turn it off, a query that a rule would filter stops with an error, instead of quietly showing less.",
+"Soft delete": "Soft delete means a deleted thing is kept for a while instead of vanishing at once. If somebody removes it by mistake, you can still bring it back.",
+"superuser|superusers|Superuser|Superusers": "superuser is the strongest kind of database login. It can do anything and walks past the rules for rows, so very few people should ever use one."
 }
