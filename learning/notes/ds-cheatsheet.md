@@ -5,7 +5,7 @@ date: 2026-12-30
 summary: The ten chapters on one page. Look for the sentence that somebody says, and find the question that helps. You also get a table with eight locks and what they don't stop, rules for rows and columns, six blocks of SQL to copy, two drawings for the moment when somebody sees too much or nothing at all, numbers to look up, and ten mistakes without an error message. The PostgreSQL on the page ran for real.
 ---
 
-Shweta lifts Sonu's bag with one finger. It's heavy.
+Shweta wants to lift Sonu's bag with one finger. It doesn't move.
 
 "Your notebook," she says. "All of it?"
 
@@ -35,7 +35,7 @@ Use this page in three situations:
 - **When something is wrong:** somebody sees too much, or nothing at all. Go to one of the two drawings.
 - **Before an interview:** read only the headings, and say aloud what you'd write there. Then look.
 
-Each card links to the place where the reasons are. If the topic is new for you, begin with [Ch 1 · The list on the fridge](#ds-own-keys).
+Each card links to the place where the reasons are. If the topic is new for you, begin with [the form with ten lines](#ds-story).
 
 > [!NOTE]
 > The house and its people are invented. The PostgreSQL blocks ran on a real database. What the page says about Azure, Fabric and Power BI comes from Microsoft's documentation, checked in December 2026. We haven't run it. For questions of law, ask an expert.
@@ -68,7 +68,7 @@ At the top, in the right corner, he writes his name, as he did at school. He loo
 
 Then he writes down his rule: **no name, no house, and no number that fits only one person.** For each line, he asks the same question: *how many people could it be?* If the answer is *one*, the line goes.
 
-The cards on this page are his sheet, only with more space between the lines.
+On his sheet, there are only the short words. On this page, you also get the tables, the commands and the reasons.
 
 ## What have you just heard?
 
@@ -101,7 +101,7 @@ It's very quiet in the office today. Before the middle of January, hardly anybod
 >
 > **Sonu:** "Everybody."
 
-Sanjay laughs. That's a good line for the sheet. If everybody says it, it doesn't give anybody away.
+Sanjay laughs, and Sonu writes it down.
 
 ## Which lock helps against whom?
 
@@ -110,12 +110,12 @@ No lock helps against everybody. So first say **who** mustn't see it, and then l
 | Lock | It stops | It doesn't stop |
 |---|---|---|
 | A right (`GRANT`) | Everybody who hasn't got it | The owner, the administrators. And it opens all the rows |
-| A rule for rows | Somebody who asks for the rows of others | A login that skips the rules, or a clever sum |
+| A rule for rows | Somebody who asks for the rows of others | A login that skips the rules, or a view with the rights of such a login |
 | A mask | Somebody who only walks past | Somebody who writes their own queries |
 | The way is encrypted (HTTPS) | Somebody who listens on the way | Everybody on the server |
 | The disk is encrypted | Somebody who steals the disk or the files | Everybody who may ask the database |
 | A column, with the key in the app | The people of the database | The people of the app |
-| A sealed letter, with the key at the reader | Everybody in between, also the administrator | Somebody who holds the reader's telephone |
+| A text that's shut before it's sent, with the key at the reader | Everybody in between, also the administrator | Somebody who holds the reader's telephone, or who can change the page |
 | A log | Nobody. It only tells you afterwards | – |
 
 The locks don't replace each other. And the strongest one isn't in the table: it's a column that isn't there. What you don't store needs no key.
@@ -148,9 +148,9 @@ Four things surprise people:
 - Rights add up. If you take one away, another one can still open the door.
 - `PUBLIC` means everybody, also those who come later.
 - *All tables* can mean *all of today*, or *all for ever*. Ask which one it is.
-- Turn an old login off first. Delete it when it's been quiet for longer than the slowest job needs.
+- Turn an old login off first, and end its open connections. If a job runs once a month, wait for longer than a month. Only then delete it.
 
-More: [Three questions before any lock](#ds-own-keys/h-three-questions-before-any-lock) and [A new table begins closed](#ds-own-keys/h-a-new-table-begins-closed).
+More: [Three questions before any lock](#ds-own-keys/h-three-questions-before-any-lock), [A new table begins closed](#ds-own-keys/h-a-new-table-begins-closed), and [Take the old key away slowly](#ds-own-keys/h-take-the-old-key-away-slowly).
 
 ## The rule for rows on one card
 
@@ -160,18 +160,18 @@ A right opens a table. A rule for rows, called a **policy**, decides row by row.
 |---|---|---|
 | `TO` | For which role? | It's for everybody |
 | `FOR` | For reading, or also for writing? | It's for both |
-| `USING` | May you touch the row as it is? | For reading and changing, you need it |
+| `USING` | May you touch the row as it is? | This policy doesn't show any rows |
 | `WITH CHECK` | May the row look like this afterwards? | PostgreSQL takes `USING` for both |
 
-- **No policy, no rows.** As soon as the switch is on, the table is closed for all normal roles. So write all the policies first, and turn the switch on last.
-- **Closed rows are silent.** A forbidden old row is simply missing, or you read `UPDATE 0`. Only a forbidden new row brings an error.
+- **No policy, no rows.** The switch is `ALTER TABLE … ENABLE ROW LEVEL SECURITY`. As soon as it's on, the table is closed for all normal roles. So write all the policies first, and turn the switch on last.
+- **Closed rows are silent.** A forbidden old row is simply missing, or you read `UPDATE 0`. Normally, only a forbidden new row brings an error.
 - **Two normal policies are joined with *or*.** Each one opens a little more. For *and*, write `AS RESTRICTIVE`. But a restrictive one alone opens nothing.
 - **Who belongs to what is in a table.** Whoever can write into this table can open every door.
 - **The column that the policy asks for needs an index.**
 
 These walk past the rules: superusers, roles with `BYPASSRLS`, and the owner of the table, if you don't say `FORCE`. A view or a function that runs with the rights of such a role does it, too. And `TRUNCATE` doesn't look at rows at all.
 
-More: [One word is missing, and all doors are open](#ds-rows/h-one-word-is-missing-and-all-doors-are-open) and [Who isn't stopped by it](#ds-rows/h-who-isn-t-stopped-by-it).
+More: [One word is missing, and all doors are open](#ds-rows/h-one-word-is-missing-and-all-doors-are-open), [Writing needs a rule, too](#ds-rows/h-writing-needs-a-rule-too), and [Who isn't stopped by it](#ds-rows/h-who-isn-t-stopped-by-it).
 
 ## Many people behind one login
 
@@ -195,7 +195,7 @@ Or should each person get a real database user? Compare:
 
 > **What decides it?** How many people ask, and do they come through an app?
 
-Test it with a pool of one connection and two people who take turns. Then an old number can't hide.
+An app keeps a few open connections and lends them out. This is called a *pool*. Test it with a pool of only one connection, and with two people who take turns. Then an old number can't hide.
 
 More: [A paper cup: the number ends with the transaction](#ds-one-login/h-a-paper-cup-the-number-ends-with-the-transaction).
 
@@ -249,7 +249,7 @@ Don't count the stars. Count what's left, for somebody who knows a little. In th
 | `70**` | Half is hidden | 100 numbers |
 | `****` | Everything is hidden | 100 numbers, too |
 
-And if only twelve people are on the list, there are never more than twelve left. So count people, and not only digits.
+But perhaps somebody already has all twelve numbers on the list, and only doesn't know whose they are. Then there are never more than twelve left. So ask what the reader knows already, and don't only count digits.
 
 Then ask the second question: **does the filter see the stars, or the real value?**
 
@@ -271,13 +271,13 @@ More: [Before the question or after it?](#ds-masks/h-before-the-question-or-afte
 
 - [ ] **Against whom?** Say it in one sentence, for example: *the people of the database mustn't read it.*
 - [ ] **Where is it opened again?** Everybody who stands behind this place sees the text.
-- [ ] **Where's the key?** If it lies beside the data or in the settings file, it's under the doormat.
+- [ ] **Where's the key?** If it lies beside the data or in the settings file, it's like a key under the doormat. That's where a thief looks first.
 - [ ] **How many copies of the key are there?** Two, in two places. And you've opened something with each of them.
 - [ ] **What happens when somebody deletes it?** A vault can bring it back, but only for some time.
 - [ ] **What stays visible?** Who, when, how often, how long.
 - [ ] **Is the old readable text gone?** Also from the backups and the copies.
 
-If two people have to read a sealed text, don't share the key. Each reader gets their own padlock and their own small box.
+If two people have to read a text that's shut, don't share the key. Each reader gets their own pair: a public key that shuts, and a private one that opens. The text is shut once, and its key is packed once for each reader.
 
 > **What decides it?** Can the thief stand at the place where it's opened? If yes, the lock is at the wrong door.
 
@@ -322,18 +322,18 @@ She gives it back. She doesn't say anything, but she makes a copy of it for hers
 | Somebody outside who wants to look | A PDF or a picture, with only this number | Nothing is behind it |
 | Somebody outside who calculates | A new file, with only their columns | You know each cell in it |
 | Many people inside, each week | A report. They're *Viewers* | You can take it back |
-| A colleague who builds reports | The right to build, on a clean model | They get what's in the model, and no more |
+| A colleague who builds reports | The right to build, on the tables behind the report | They get all that's in there. So put nothing private into it |
 | A program | Its own role for one view | You can switch it off |
 
 - **Begin with an empty file.** Whoever begins with everything has to find each secret, each time.
 - **An embedded chart carries the whole workbook with it.** A hidden column is still there.
 - **The rules don't travel with a file.** It shows what the person who made it could see.
-- **In a lake, programs read the files themselves.** A rule that's only written in SQL doesn't count for them. Try each door.
+- **A data lake is a big store of files, and programs read these files themselves.** A rule that's only written in SQL doesn't count for them. Try each door.
 - **In Power BI, the rules for rows only stop readers.** Whoever may change the model walks past them.
 
-> **What decides it?** Do you have to be able to take it back? A report can be switched off. A file can't.
+> **What decides it?** Do you have to be able to take it back? A report can be switched off. A file can't. And what somebody exports from a report is a file, too.
 
-More: [Which way for which reader?](#ds-exports/h-which-way-for-which-reader) and [Rights in the lake](#ds-exports/h-rights-in-the-lake).
+More: [A picture with a whole workbook behind it](#ds-exports/h-a-picture-with-a-whole-workbook-behind-it), [Which way for which reader?](#ds-exports/h-which-way-for-which-reader), and [Rights in the lake](#ds-exports/h-rights-in-the-lake).
 
 ## Who looked?
 
@@ -349,7 +349,7 @@ Rights say who may look. A log says who did. And you can't switch it on for yest
 
 - **First the line, then the door.** If the line and the look are in the same transaction, a `ROLLBACK` takes the line away. But nobody can un-read what they've read.
 - **Few looks, and somebody who reads them.** Choose what could really hurt somebody.
-- **Whoever is in the log mustn't be able to change it.** Send a fingerprint of each day to somebody outside.
+- **Whoever is in the log mustn't be able to change it.** Each day, calculate a short code from all the lines, a *fingerprint*, and send it to somebody outside. If somebody changes a line later, the code doesn't fit any more.
 - **The log is a secret, too.** It gets its own lock and its own last day.
 - **Show people who has looked at their data.**
 
@@ -372,7 +372,7 @@ The ideas are the same, but some doors open in the other direction:
 | The number of the person | A setting, for one transaction | A value in the session. It can be read-only |
 | Mask | A view, or an extension | Built in. The filter sees the real value |
 | Test as somebody else | `SET ROLE` | `EXECUTE AS USER` |
-| Log of what was read | pgAudit, or your own door | Auditing |
+| Log of the commands | pgAudit. It only knows the login | Auditing. It only knows the login |
 
 Two lines are dangerous if you change from one to the other:
 
@@ -383,7 +383,9 @@ More: [The same lock in Azure SQL](#ds-rows/h-the-same-lock-in-azure-sql) and [T
 
 ## Blocks to copy: a key and a rule
 
-These blocks are for PostgreSQL, and they belong together. Run them in order, as the administrator, in a test database that you can throw away.
+These blocks are for PostgreSQL, and they belong together. Run them in order, as the administrator, in a test database that you can throw away. The roles belong to the whole server, and not to the database. So throw them away last: `DROP ROLE lead_north, team_lead, app, door_screen;`
+
+Run the lines of a check one by one. Some of them must bring an error, and after it, the `ROLLBACK` still has to run.
 
 **Block 1: a role for the work, with named columns.** The telephone number isn't on the list:
 
@@ -450,13 +452,15 @@ ROLLBACK;
 
 The first `UPDATE` wants to fetch somebody from the other team, and this role can't see that row. The second one wants to give somebody away, and the new row would be in *south*.
 
+More: [Writing needs a rule, too](#ds-rows/h-writing-needs-a-rule-too).
+
 ## Blocks to copy: an app, a window and a search
 
 **Block 3: one login for many people.** Without a number, the page shows nothing:
 
 ```sql
 CREATE ROLE app LOGIN;
-GRANT SELECT ON people TO app;
+GRANT SELECT (id, name) ON people TO app;
 
 CREATE FUNCTION app_person() RETURNS int
 LANGUAGE sql STABLE
@@ -546,29 +550,31 @@ HAVING count(*) = 1;
 
 One line comes out: *south*. In this list, *the person from the south* is a name.
 
-More: [Who can walk around the lock?](#ds-side-channels/h-who-can-walk-around-the-lock)
+More: [the number in the transaction](#ds-one-login/h-a-paper-cup-the-number-ends-with-the-transaction), [the window](#ds-columns/h-what-may-they-know), [who can walk around the lock](#ds-side-channels/h-who-can-walk-around-the-lock), and [who's alone](#ds-test-copy/h-no-sugar-and-two-sugars).
 
 ## Somebody sees too much: where do I look first?
 
-First stop the harm: turn the page off, or take the right away. Tell the person whose data it was. Then look for the reason, from the top to the bottom:
+First stop the harm: turn the page off, or take the right away. Save the log. At work, call the person who's responsible for data protection. Decide together who tells the person whose data it was, and do it today. Then look for the reason, from the top to the bottom:
 
 ```mermaid
 flowchart TB
   A{"Too many columns<br/>or too many rows?"} -->|"columns"| B["A right for the<br/>whole table"]
-  A -->|"rows"| C{"Does this login<br/>skip the rules?"}
+  A -->|"rows"| S{"Is the switch of<br/>this table on?"}
+  S -->|"no"| T["Policies first,<br/>then turn it on"]
+  S -->|"yes"| C{"Does this login<br/>skip the rules?"}
   C -->|"yes"| D["Owner or a<br/>special role"]
   C -->|"no"| E{"Is there a view or<br/>function between?"}
   E -->|"yes"| F["The eyes of<br/>its owner"]
   E -->|"no"| G{"More than<br/>one policy?"}
   G -->|"yes"| H["They add up"]
-  G -->|"no"| I["Switch or number"]
+  G -->|"no"| I["A wrong rule, or<br/>an old number"]
 ```
 
-- **A right for the whole table:** ask the database, and not your memory. `has_column_privilege` says *true* or *false*, and it counts all the ways.
+- **A right for the whole table:** ask the database, and not your memory. `SELECT has_column_privilege('lead_north', 'people', 'phone', 'SELECT');` says *true* or *false*, and it also counts the rights that come through roles. But it doesn't know what a view hands out.
 - **Owner or a special role:** the app needs a login of its own that owns nothing.
-- **The eyes of its owner:** write `security_invoker = true`, or make the view smaller.
-- **They add up:** look into `pg_policies`. Is one of them for `public`, or does it say `true`?
-- **Switch or number:** is the switch of this table on at all? If yes, look at the number that the app sends. Perhaps it's from the person before.
+- **The eyes of its owner:** make the view smaller, or write `security_invoker = true`. Then the reader also needs a right to the table. So the table needs its own rule first.
+- **They add up:** look into `pg_policies`. Each one opens a little more.
+- **A wrong rule, or an old number:** does the policy say `true`, or is `TO` missing? If not, look at the number that the app sends. Perhaps it's from the person before.
 
 Is all of that right? Then it didn't come from the table. Look for a copy, a file, or a report that has imported the rows.
 
@@ -607,14 +613,14 @@ They were checked in December 2026. Limits change, so open the link before you p
 
 | What | How much | Look here |
 |---|---|---|
-| A deleted key in Azure Key Vault comes back for | 90 days. When you make the vault, you can choose 7 to 90. Purge protection is off, if you don't switch it on | [Soft delete](https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview) |
+| You can bring back a deleted key in Azure Key Vault for | 90 days. When you make the vault, you can choose 7 to 90. Somebody with a special right can still delete it for ever before that. *Purge protection* stops this, but you have to switch it on | [Soft delete](https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview) |
 | Azure SQL can go back in time for | 7 days, if you don't change it. 1 to 35 are possible, in Basic 1 to 7 | [Backups](https://learn.microsoft.com/en-us/azure/azure-sql/database/automated-backups-overview) |
 | Encrypted files in Azure SQL | On for new databases. An exported file isn't encrypted | [TDE](https://learn.microsoft.com/en-us/azure/azure-sql/database/transparent-data-encryption-tde-overview) |
 | `UNMASK` for one single column | Since SQL Server 2022, and in Azure SQL | [Masks](https://learn.microsoft.com/en-us/sql/relational-databases/security/dynamic-data-masking) |
-| Rules for writing in a Fabric warehouse | None. Only filters | [Row security](https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security) |
+| Rules for writing in a Fabric warehouse | None. The filters are for reading. `GRANT` has to stop the writing | [Row security](https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security) |
 | Export from a Power BI chart | CSV 30,000 rows, Excel 150,000. With a live connection, 500,000 | [Export](https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-export-data) |
-| `VACUUM` leaves old Delta files for | 7 days, if you don't change it | [Vacuum](https://learn.microsoft.com/en-us/azure/databricks/tables/operations/vacuum) |
-| The audit log in Purview keeps most entries for | 180 days, if you don't change it | [Audit log](https://learn.microsoft.com/en-us/purview/audit-log-retention-policies) |
+| `VACUUM` leaves old Delta files for | 7 days, if you don't change it. They only go when it runs again after that | [Vacuum](https://learn.microsoft.com/en-us/azure/databricks/tables/operations/vacuum) |
+| The audit log in Purview keeps most entries for | 180 days, if you don't change it. With an E5 licence, some of them stay for a year | [Audit log](https://learn.microsoft.com/en-us/purview/audit-log-retention-policies) |
 | Views with the eyes of the one who asks | Since PostgreSQL 15 | [Views](https://www.postgresql.org/docs/current/sql-createview.html) |
 
 If you delete a person today, they can still be in a backup or in an old file next week. So each deletion also needs a second date.
@@ -631,12 +637,12 @@ There's no error here. Everything is green, and it's wrong:
 | The page says *Saved*, and nothing has changed | `UPDATE 0` | Look at the number of rows |
 | All rules are right, and everybody sees everything | The app owns the tables | A login that owns nothing |
 | Now and then, the wrong name | A number from the person before | `true`, and the same transaction |
-| A view shows more than its reader may see | It looks with the eyes of its owner | `security_invoker = true` |
+| A view shows more than its reader may see | It looks with the eyes of its owner | `security_invoker = true`, and a rule at the table |
 | A new column is in an old list | A `*`, or a right for the table | Name the columns |
-| The copy gets smaller every night | The job only sees its own rows | A role of its own, and compare the counts |
+| One morning, half of the copy is gone | The job only sees its own rows | A role of its own, and compare the counts |
 | There are stars in the table | A form has saved the mask | A rule for the column. Only save what was changed |
 
-What helps against all ten? Write down the number **before** you look. Then you notice a nine, and you also notice a zero. And run your test once with a broken rule. A test that has never been red hasn't shown you anything yet.
+What helps against most of them? Write down how many rows **and which columns** you expect, before you look. Then you notice too many, and you also notice zero. And run your test once with a broken rule. A test that has never been red hasn't shown you anything yet.
 
 ## Before you switch something on
 
@@ -652,7 +658,7 @@ One *I don't know* is enough to wait until tomorrow:
 - [ ] I know how to switch it off again, and whom to tell if something goes wrong.
 - [ ] Somebody whose data it is would nod if they read my reason.
 
-More: [What a good answer sounds like](#ds-interview-tier1/h-what-a-good-answer-sounds-like).
+More: [Test with numbers](#ds-rows/h-test-with-numbers) and [The same table for the database](#ds-who-looked/h-the-same-table-for-the-database).
 
 ## Monday, ten past six: the window that rattles
 
@@ -699,7 +705,7 @@ More: [An example without a person](#ds-interview-tier2/h-an-example-without-a-p
 
 <details><summary>Show answer</summary>
 
-Only B. *The only woman on the night shift* is one person, for everybody who knows the company. The number of a customer is also one person, for everybody who can look it up. With B, nobody knows who it was.
+Only B. *The only woman on the night shift* is one person, for everybody who knows the company. The number of a customer is also one person, for everybody who can look it up. With B, somebody who finds the sheet can't tell who it was.
 
 </details>
 
@@ -751,11 +757,11 @@ Very slowly, he turns his head. The old woman has shut her eyes, as always. Betw
 
 The bus drives through a hole. The window rattles.
 
-> **The woman with the carrots:** "Put it back," she says, and she doesn't open her eyes. "There's a draught."
+> **The woman with the carrots:** "Put it back," she says, and she doesn't open her eyes. "It's cold."
 
 He copies her line onto the back of his hand. Then he folds the paper four times, and he pushes it into the gap. It's quiet again.
 
-It's probably still there. You can't do that with a page that has a secret in it.
+It's probably still there.
 
 - Write your notes so that you may lose them. For each line, ask how many people it could be.
 - Say first who mustn't see it. Then choose the lock.

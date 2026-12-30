@@ -19,7 +19,7 @@ r: So don't look for names. Ask: how many people could it be? {sign How many peo
 - Now you. Which one can you lose on a bus?
 A Customer 48,210 = One look into the list, and you know who it is. C is better: nobody can look it up.
 B The only woman on nights = Everybody at work knows her. C is better: it fits many people.
-C* A small group, one evening = Good choice! Nobody can say who it was. And you still remember what you've learned.
+C* A small group, one evening = Good choice! Whoever finds it can't tell who it was. And you still remember what you've learned.
 @scene station night | Sonu, on his way home
 - In the evening, the bus drives away. And his pocket is empty. {dark}
 Sonu: The sheet! It's still on the bus! {shake sonu}
