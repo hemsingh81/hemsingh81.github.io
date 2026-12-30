@@ -611,6 +611,7 @@ export const TRACKS = [
     topics: [
       { group: "1 · The right key", title: "Ch 1 · The list on the fridge", desc: "Why everybody needs a name of their own: users, roles as rings of keys, GRANT, REVOKE and DENY, a table of its own for what's private, a test as somebody else, and an old login that is turned off slowly.", status: "done", md: "ds-own-keys" },
       { group: "1 · The right key", title: "Ch 2 · The mother at the gate", desc: "Which rows are yours? Row security with policies, a table that says who has which house, USING and WITH CHECK, and why closed rows never bring an error.", status: "done", md: "ds-rows" },
+      { group: "1 · The right key", title: "Ch 3 · Somebody else's sugar", desc: "One app login for many people: who is asking, a number for each transaction, connection pools that remember too much, and what to do when somebody sees the wrong page.", status: "done", md: "ds-one-login" },
     ],
   },
   {
@@ -1101,7 +1102,7 @@ export const PATHS = [
   { id: "q-streaming", kind: "subject", icon: "activity", title: "Streaming data", blurb: "Data that never stops: events, logs, windows, late data, and the engines that handle them.",
     steps: "sql-select sql-grouping st-story st-first-stream st-log st-time st-windows st-late st-memory st-joins st-stream-analytics st-cdc st-engines st-restart st-busy st-cheatsheet why-events messaging-kafka de-delta-streaming st-interview-tier1 st-interview-tier2".split(" ") },
   { id: "q-access", kind: "subject", icon: "users", title: "Who may see what", blurb: "Rights in a database: roles, rows, columns, masks and copies, so that each one sees only what the work needs.",
-    steps: "sql-select sql-change sql-subqueries ds-own-keys ds-rows pbi-sharing sec-entra-authz sec-managed-identity services-security".split(" ") },
+    steps: "sql-select sql-change sql-subqueries ds-own-keys ds-rows ds-one-login pbi-sharing sec-entra-authz sec-managed-identity services-security".split(" ") },
   { id: "q-security", kind: "subject", icon: "lock", title: "Security and identity", blurb: "Tokens, sign-in, secrets, zero trust and safe pipelines, then the questions about what goes wrong.",
     steps: "sec-story sec-tokens sec-oauth-flows sec-entra-authz sec-managed-identity sec-owasp-web-api sec-owasp-llm sec-zero-trust sec-devsecops sec-threat-modeling azs-security sec-cheatsheet k8s-security k8s-secrets-config services-security why-identity az-governance-policy az-load-balancing az-iac k8s-gitops services-deployments db-schema-migrations sec-interview-tier1 sec-interview-tier2 sec-interview-tier3 sa-m18 sa-m19".split(" ") },
   { id: "q-sre", kind: "subject", icon: "activity", title: "Observability and SRE", blurb: "See what the system does, promise only what you can keep, and stay calm when it breaks, then the questions.",
