@@ -7,7 +7,7 @@ summary: The map of the track. On the last evening of the year, a friendly form 
 
 On the last afternoon of the year, Kavya puts a sheet of paper on the kitchen table. It's a form for new people, and she's proud of it. It has ten lines, and a small sun in the corner.
 
-By midnight, three of these lines are left, and one is new. And on the same evening, a man has to paint a sign, and nobody can tell him what to write on it.
+By midnight, two of these lines are left, and two are new. And on the same evening, a man has to paint a sign, and nobody can tell him what to write on it.
 
 After this page, you know what the ten chapters are about, and which one you need first.
 
@@ -29,15 +29,7 @@ Two long words belong to it:
 - **Authentication** asks: are you really the person that you say you are?
 - **Authorisation** asks: and what may you see and do now?
 
-This track is about the second one. It teaches it from zero, in ten chapters:
-
-- Chapters 1 to 3: the right person. Names, rows, and an app with many users.
-- Chapters 4 to 6: what gets out, although everything is locked.
-- Chapter 7: a lock against the person who builds the locks.
-- Chapters 8 and 9: copies and files that leave the house.
-- Chapter 10: who has looked?
-
-After them, there are two pages with 36 interview questions.
+This track is about the second one. It teaches it from zero, in ten chapters. After them, there are two pages with 36 interview questions.
 
 Hardly anybody in these chapters wants to do something bad. They're in a hurry, or they want to help. **That's how most secrets get out here.**
 
@@ -50,10 +42,12 @@ Most of these words fit a form on paper, too:
 
 | Word | Simple meaning |
 |---|---|
+| Database | A program that keeps tables, and answers questions about them |
 | Table | All the filled-in forms together |
 | Row | One form, so one person |
 | Column | The same line on all the forms, for example all the telephone numbers |
 | Right | Somebody may do one thing with a table, for example read it |
+| Owner | The one that a table belongs to. The owner can change its locks |
 | Role | A group of rights for one kind of work, like a ring of keys |
 | Policy | A rule at the table. It decides for each row if you may see it |
 | Mask | A part of the value is hidden, for example `**15` |
@@ -63,7 +57,9 @@ Most of these words fit a form on paper, too:
 
 It's Thursday, 31 December 2026. In the kitchen of Neem House, it smells of carrots and sugar. Radha is stirring halwa, a sweet dish, in the biggest pot of the house. It takes hours.
 
-**Chaabi Ghar** has three houses in Jaipur, with nine residents. *Chaabi* means key. Sunita founded it, and Kavya and Pankaj look after the houses. Now there's a fourth one. The paint is dry, the rooms are empty, and the first new people come in January.
+**Chaabi Ghar** has three houses in Jaipur, with nine residents. *Chaabi* means key. Sunita founded it, and Kavya and Pankaj look after the houses. Now there's a fourth one, and the bank has lent her money for it. The paint is dry, the rooms are empty, and the first new people come in January.
+
+It's full in the kitchen this evening. Radha, Lata, Geeta and Babu live here, and so do some others. You don't have to remember all the names now. There's a table further down.
 
 > **Kavya:** "This is for them," she says. "I promised it for this year. So I'll print it before midnight."
 
@@ -73,7 +69,7 @@ This is her form:
 |---|---|
 | 1 | Your name, your room, your birthday, and what you like. It's only for a list on our fridge! |
 | 2 | When are you at home? It's only for the parcel man |
-| 3 | Our page: sign in as *new*, with the password *welcome*. It's the same for all of you, but only for the first week |
+| 3 | Our page doesn't know your number yet. So sign in as *new*, with the code *1234*. It's the same for all of you, but only for the first week |
 | 4 | How much rent can you pay? We only show the total for each house |
 | 5 | Your telephone number and your birthday, for the screen at the tea stall. It's only one day a year |
 | 6 | Beside the telephone, there's a list with your number. It only shows the last two digits |
@@ -92,7 +88,7 @@ Then the telephone rings in the office. Pankaj runs. All the doors are open beca
 
 He comes back. It was the man who paints the sign for the new house. He wants to know what it's called.
 
-That's a good question. Neem, Peepal and Mango are named after the trees in the yard. In the new yard, there's a tree as well. At the moment, it's a stick. Sunita bought it at the market on Sunday, with four leaves and a label. Moti ate both. Moti is the goat from across the road. She wears small bells, but only on three of her feet. That's [a story of its own](#ds-interview-tier1).
+That's a good question. Neem, Peepal and Mango are named after the trees in the yard. In the new yard, there's a tree as well. At the moment, it's a stick. Sunita bought it at the market on Sunday, with four leaves and a label. Moti ate both. Moti is the goat from across the road. She wears small bells on her feet.
 
 > **Pankaj:** "And what was on the label?"
 >
@@ -106,7 +102,7 @@ Geeta is sure that it's a guava tree. Gopal has brought tea from his stall, and 
 
 Now it's your turn. Imagine that you're moving in. You don't know anybody, and somebody friendly gives you this sheet.
 
-Go back to the form, and answer all nine lines, honestly. But do it only in your head. Please don't write it down, and not on this page, either.
+Go back to the form. Where a line asks you something, answer it honestly. At the other lines, ask yourself: is that all right for me? But do it only in your head. Please don't write it down, and not on this page, either.
 
 At which line did you wait for a moment? And did you answer it anyway?
 
@@ -118,7 +114,7 @@ Now each line meets somebody in this kitchen who says *stop*. They know why. Sin
 
 ## Lines 1 to 3: who's asking?
 
-Radha reads line 1, and she says nothing. She puts down her spoon, goes to the fridge, and leans her back against it. Now nobody can hang anything there.
+Radha reads line 1, and she says nothing. She puts down her spoon, goes to the fridge, and stands in front of it. Now nobody can hang anything there.
 
 > **Kavya:** "But it's only names, rooms, birthdays and what they like! There's no rent on it. I've learned that much."
 >
@@ -138,9 +134,9 @@ Pankaj reads line 2 standing up, because he's listening for the telephone.
 
 Pankaj looks after two houses. In September, he could see the rows of all three. Then two people called, one after the other. One got no answer, and one got every answer, and it was the wrong way round. That's [chapter 2](#ds-rows).
 
-At line 3, Lata holds up her telephone, and she speaks like Raju's page.
+At line 3, Lata holds up her telephone. Raju lives here, too, and he's built a page for all nine of them. Now she speaks like this page.
 
-> **Lata:** "*Good evening, New!*" She looks round. "Who's that? Me, or the one in the next room?"
+> **Lata:** "*Good evening, New!*" she says, and she looks round. "Who's that? Me, or the one in the next room?"
 >
 > **Raju:** "It was only on one evening," says Raju, and he goes a little red.
 
@@ -152,27 +148,23 @@ With one name for everybody, the page can't tell people apart. And behind the pa
 
 ## Lines 4 to 6: three small answers
 
-Sonu pulls the sheet towards him. He asks questions all day. From Monday on, somebody will even pay him for it.
+Sonu pulls the sheet towards him. He asks questions all day.
 
 > **Sonu:** "In the first week, there'll be two new people, right? And a room costs 6,000 rupees."
 >
 > **Kavya:** "That's on the sign at the gate."
 >
-> **Sonu:** "Then make up a total for the house."
+> **Sonu:** "Then give me a total for the first week. Any number."
 >
 > **Kavya:** "9,000," she says. "You see? There's no name in it!"
 
 Stop here for a second. You're one of the two new people, and you pay 6,000. What do you know now?
 
-You know what the other one pays. Nobody told you. Your head simply did it.
+You know what the other one pays. Nobody told you. But you know it.
 
-> **Sonu:** "I once found out something like that about somebody in this kitchen."
->
-> **Geeta:** "About whom?"
->
-> **Sonu:** "I can't say."
+> **Sonu:** "I didn't want to know it, either," he says. "My head did it alone."
 
-Kavya was by the sea that week. She looks at him, and then at the others, and then she crosses out line 4 very quickly. That's [chapter 4](#ds-side-channels).
+Kavya crosses out line 4. That's [chapter 4](#ds-side-channels).
 
 At line 5, it's Asha who puts down her needle.
 
@@ -192,13 +184,13 @@ And line 6? There will be stars in front of the two digits, says Kavya. Raju had
 
 > **Raju:** "For five days."
 >
-> **Geeta:** "And I didn't tell the man anything! Not one digit! I only said no!"
+> **Geeta:** "And I only said no. A very friendly no!"
 
-Geeta is still a bit angry about it. How can a friendly *no* give something away? That's [chapter 6](#ds-masks).
+She still shakes her head about it. How can a friendly *no* give something away? That's [chapter 6](#ds-masks).
 
 At six, the telephone rings again.
 
-> **Pankaj:** "No, we still don't know. … Because it hasn't got any leaves! … I can't say." He comes back. "He's mixed the paint now. Blue. It dries quickly, he says."
+> **Pankaj:** "Hello? The line's very bad. … The tree? It hasn't got any leaves! … The name? I can't say." He comes back. "He's mixed the paint now. Blue. It dries quickly, he says."
 
 ## Line 7: one word too many
 
@@ -208,7 +200,7 @@ At six, the telephone rings again.
 >
 > **Raju:** "I know. I said that, too."
 
-There's a box for letters to Sunita on his page. In September, he wrote above it: *Only she can read it.* He really believed it. But the table with the letters belonged to him, and no right and no policy could stop him.
+There's a box for letters to Sunita on his page. In September, he wrote above it: *Only she can read it.* He really believed it. But the table with the letters belonged to him. So he could switch off each lock himself.
 
 He takes the pencil, and he doesn't cross out the whole line. He crosses out one word. Now it says: *A message for Sunita. She can read it.*
 
@@ -216,13 +208,13 @@ Sunita puts her hand on the ring of keys at her belt. Between the keys, there's 
 
 It's quiet for a moment. Then somebody speaks who hasn't said a word since four o'clock.
 
-> **Shyam:** "It's in all nine lines."
+> **Shyam:** "It was in all nine lines."
 >
-> **Kavya:** "What is?"
+> **Kavya:** "What was?"
 >
-> **Shyam:** "That word."
+> **Shyam:** "The word that Raju has crossed out."
 
-They bend over the sheet and look for it. *Only for a list on our fridge. Only for the parcel man. Only for the first week.* He's right. It's there nine times.
+They bend over the sheet and count. He's right: nine lines, nine times *only*.
 
 *Only* isn't a lie. The person who says it believes it. But it's a promise, and the data doesn't know anything about it. The list doesn't know that it should stay on the fridge.
 
@@ -234,7 +226,7 @@ They bend over the sheet and look for it. *Only for a list on our fridge. Only f
 
 She can even prove it. For three weeks, there's been a shoe box on the shelf: *Ideas for the new house. Please without your name!* She takes a piece of paper out of it, and she reads it aloud:
 
-> *In our house, the warm water starts at six. But I go to work before six, and I wash with ice-cold water. There are fewer than four of us, so perhaps nobody else has noticed.*
+> *In our house, the warm water starts at six. But I go to work before six, and I wash with ice-cold water. We're a small house, fewer than four people, and nobody else gets up so early.*
 
 > **Kavya:** "You see? That could be anybody."
 
@@ -242,12 +234,12 @@ Could it? Play along. This table shows the nine residents, with things that ever
 
 | Who | House | What everybody knows |
 |---|---|---|
-| Geeta | Neem | Bakes cakes, and talks to everybody |
-| Raju | Neem | Builds the page, mostly at night |
-| Sonu | Neem | Studies, and asks questions |
+| Geeta | Neem | Bakes cakes, and is never up before eight |
+| Raju | Neem | Builds the page at night, and gets up late |
+| Sonu | Neem | Studies, and his first lesson is at nine |
 | Radha | Neem | Is in the bakery at five in the morning |
 | Asha | Peepal | Sews, from ten to six |
-| Babu | Peepal | Is always the first one to say good night |
+| Babu | Peepal | Leaves at eight, and is the first one to say good night |
 | Usha | Peepal | Works in a laboratory, during the day |
 | Lata | Mango | Sleeps until seven |
 | Shyam | Mango | Works at the post office, on the early shift |
@@ -257,6 +249,8 @@ Take your time. Who wrote it?
 In the kitchen, it takes four seconds. One after the other, they all look at Shyam.
 
 > **Shyam:** "It's only water," he says, and his ears turn red.
+>
+> **Kavya:** "I'm sorry, Shyam. I shouldn't have read that aloud."
 
 Here's what each sentence gives away:
 
@@ -267,9 +261,9 @@ Here's what each sentence gives away:
 | The person goes to work before six | 2, Radha and Shyam |
 | Both together | 1 |
 
-Each sentence alone is harmless. Together, they're a name. So don't ask: "Is there a name in it?" Ask: how many people could it be? That's [chapter 8](#ds-test-copy). There, somebody tests a program late in the evening, with data without names, and nine telephones begin to ring.
+Each sentence alone is harmless. Together, they're a name. So don't ask: "Is there a name in it?" Ask: how many people could it be? That's [chapter 8](#ds-test-copy).  
 
-Pankaj gets up. Beside the boiler in Mango House, there's a small clock, and it has always said six.
+Pankaj gets up. In the cellar of Mango House, there's a machine that makes the warm water. It has a small clock, and the clock has always said six.
 
 > **Pankaj:** "Three?" he asks. Shyam nods, and Pankaj goes across the yard.
 >
@@ -281,7 +275,7 @@ Pankaj gets up. Beside the boiler in Mango House, there's a small clock, and it 
 
 > **Sunita:** "What does the bank do with that?" she asks at line 9.
 >
-> **Kavya:** "Nothing," says Kavya slowly. "It has its two numbers, and we've got the loan. I found that line on another form, and I thought it belonged there."
+> **Kavya:** "Nothing," says Kavya slowly. "It's already lent us the money. I found that line on another form, and I thought it belonged there."
 
 Many lines get into a form like that. And then they travel, in an email or behind a chart. In November, something left this house that looked quite harmless. Two people had checked it.
 
@@ -293,7 +287,7 @@ It's nearly nine. The halwa is ready, and Gopal wants to pour the tea. He lifts 
 
 There's a sun in the corner.
 
-Kavya has gone quite still.
+Kavya doesn't move.
 
 > **Kavya:** "That's mine. I filled it in at three o'clock. I wanted to see if the lines were long enough."
 >
@@ -305,7 +299,7 @@ She shakes her head. It's all there, in her handwriting: her birthday, what she 
 
 Everybody looks into their glass.
 
-Then she sees something. All three rings are on the white side. So somebody had turned the sheet over before the first glass stood on it. They didn't want the others to see it. That was kind. But who was it? And how far had they read?
+Then she sees something. All three rings are on the white side. So somebody had turned the sheet over before the first glass stood on it. Perhaps they didn't want the others to see it. That would be kind. But who was it? And how far had they read?
 
 Nobody says it.
 
@@ -315,13 +309,17 @@ Shweta has been sitting at the window all evening, with a bowl of peanuts. She l
 
 And Kavya writes: *Who has read this?*
 
-Nine lines ask the new person something. This is the first one that the new person may ask the house. And you can't answer it if you only begin to write things down on the day when somebody asks. That's [chapter 10](#ds-who-looked).
+Nine lines want something from the new person. This is the first one that the new person may ask the house. And you can't answer it if you only begin to write things down on the day when somebody asks. That's [chapter 10](#ds-who-looked).
 
 ## What's left of ten lines
 
 Kavya takes a new sheet. For each line, they ask one thing: *what stops in January if we don't know it?*
 
 The birthday? Nothing stops. The rent? If somebody can't pay all of it, they talk to Sunita, and not to a sheet of paper. The job, the hours at home, the message? Nothing.
+
+> **Usha:** "And if one of them falls down the stairs? Whom do we call?"
+
+Nobody has thought of that. So one line is new.
 
 At a quarter past nine, this is the form:
 
@@ -332,11 +330,9 @@ At a quarter past nine, this is the form:
 | 3. Whom do we call in an emergency? | An emergency, and nothing else | The day when you move out |
 | 4. What would you like to ask **us**? | This line is yours | As long as you like |
 
-The 200 days have a reason, and it's in chapter 10. At line 3, Raju clears his throat.
+The 200 days have a reason, and it's in chapter 10.
 
-> **Raju:** "Not for cakes," he says, very kindly, and Kavya turns red up to her hair. That's in chapter 10, too.
-
-Line 4 takes up half the page. Below it, there's one sentence in small letters: *For example: who has read this?*
+Line 4 takes up half the page. Below it, there are two sentences in small letters: *For example: who has read this? And please don't write anything private here.*
 
 > **Lata:** "It looks a bit empty now."
 
@@ -344,11 +340,11 @@ They all look at Kavya. She worked on that form for a whole week. But she doesn'
 
 > **Kavya:** "Yes," she says. "It looks as if somebody could fill it in."
 
-She puts the sheet with the three rings into the stove. Then she sits down beside the peanuts.
+She tears the sheet with the three rings into very small pieces. Then she sits down beside the peanuts.
 
 > **Kavya:** "Why didn't you say anything? The whole evening?"
 >
-> **Shweta:** "In September, I'd have had to say all of it." She cracks a nut open. "Today, nobody needed me."
+> **Shweta:** "In September, I was the only one who said stop." She cracks a nut open. "Today, nobody needed me."
 
 She looks very pleased.
 
@@ -365,9 +361,7 @@ That's the choice behind the whole evening. For each thing that you'd like to kn
 | When you need it later | It's there | You have to ask again |
 | Good for | What the work really needs | "Perhaps we'll need it one day" |
 
-> **The fact that decides:** can you name what stops, and on which day, if you don't know it? Then ask for it, say what it's for, and lock it. If you can't name anything, leave it out.
-
-Most chapters are about the left column, because every company has data that it really needs. But in some of them, the best repair is to leave something out.
+> **The fact that decides:** can you name what stops if you don't know it? Then ask for it, say what it's for, and lock it. If you can't name anything, leave it out.
 
 ## Three ways out for one number
 
@@ -389,13 +383,17 @@ flowchart TB
 
 - **Through a person.** Somebody may open the table. They see more than their work needs, and one day, they print it or say it.
 - **Through a page or a screen.** A program reads the number. It shows it to the wrong person, it shows too much of it, or it answers one question too many.
-- **Through a copy or a file.** The locks belong to the table. The copy leaves without them.
+- **Through a copy or a file.** The locks belong to the table. A copy or a file normally leaves without them.
 
-The table itself belongs to somebody, too, and the normal locks don't stop this person. That's chapter 7. Chapter 10, at the bottom, doesn't stop anybody. But it can tell you what happened.
+The table itself belongs to somebody, too, and this person can switch off the normal locks. That's chapter 7. Chapter 10, at the bottom, doesn't stop anybody. But if you've begun in time, it can tell you who has looked.
 
 If you close one of the three ways, the number still has two others. **So one good lock isn't enough.**
 
 The drawing also helps when something has already got out. Go backwards. Did the stranger hear it, was it on a screen, or was it in a file? Then you know which chapters you need.
+
+At half past nine, the telephone rings for the third time. The line is even worse now, so Pankaj speaks very slowly and very clearly.
+
+> **Pankaj:** "I … can't … say." He listens. He looks surprised. Then he comes back into the kitchen, and he's happy. "He understood me at last," he says. "He's even writing it down, word for word. A very careful man."
 
 ## Ten lines, ten questions
 
@@ -413,8 +411,6 @@ Behind each *stop*, there's a question. It's more important than the commands, b
 | 8 · Without your name | How many people could it be? | [Ch 8 · Good evening, Geeta!](#ds-test-copy): make test data in which nobody is real |
 | 9 · For the bank | What else is in it? | [Ch 9 · Who's Radha?](#ds-exports): send a file with only what the reader needs |
 | 10 · The empty line | Who has looked, and why? | [Ch 10 · Reason: the goat](#ds-who-looked): keep a book that can answer this |
-
-The ten chapters are one long story, from September to December. But each one explains its own problem from the start.
 
 ## What people say before it happens
 
@@ -435,10 +431,6 @@ At work, hardly anybody says: "I have a problem with row-level security." People
 
 None of these people is lying. And there it is again, ten times: Shyam's word.
 
-At half past nine, the telephone rings for the third time. The line is bad, so Pankaj speaks very slowly and very clearly.
-
-> **Pankaj:** "I … can't … say." He listens. He looks surprised. Then he comes back into the kitchen, and he's happy. "He understood me at last," he says. "He's even writing it down, word for word. A very careful man."
-
 ## Where should you begin?
 
 Choose the line that sounds like you:
@@ -449,6 +441,7 @@ Choose the line that sounds like you:
 | **You build** pages or programs for other people | [1](#ds-own-keys), [2](#ds-rows), [3](#ds-one-login) | [4](#ds-side-channels), [5](#ds-columns), [8](#ds-test-copy) |
 | **You pass data on**, in lists, reports and files | [1](#ds-own-keys), [9](#ds-exports) | [6](#ds-masks), [8](#ds-test-copy), [10](#ds-who-looked) |
 
+- **You don't write code?** Read the story and the tables, and skip the code.
 - **Chapters 1 to 3 are one road.** Chapter 3 is hard to follow without the policies from chapter 2.
 - **Chapter 7 is the hardest one**, and part of its code is JavaScript. Take it slowly.
 - **Do you have an interview soon?** Use [part 1](#ds-interview-tier1) and [part 2](#ds-interview-tier2), and cover the answers. Then you see which chapter you still need.
@@ -474,7 +467,7 @@ Each chapter has a lab with a small story of its own. It runs here in your brows
 | 9 | [The suitcase with a false bottom](#labs/lab-ds-exports) | 35 |
 | 10 | [The visitors' book](#labs/lab-ds-who-looked) | 35 |
 
-Do the lab on the day after the chapter. If you have to think for a moment first, you'll remember it better.
+Labs 1, 2 and 5 use SQL. The other seven use a little JavaScript.
 
 > **Watch out!** If you want to type along with the chapters, use a PostgreSQL database of your own, with invented names in it.
 
@@ -496,7 +489,7 @@ None of these pages is legal advice. If you work with data of real people, talk 
 
 <details><summary>Show answer</summary>
 
-At the gate, somebody can see who's really standing there. That's authentication: are you who you say you are? If this person may then hear the number of a room, that's authorisation. You need both, and in this order.
+At the gate, the resident can see who's really standing there. That's authentication. Then the resident decides if this person may come in. That's authorisation. You need both, and in this order.
 
 </details>
 
@@ -508,23 +501,15 @@ Probably not. In a team of six, one or two of these answers often fit only one p
 
 </details>
 
-**3. The rights at a table are correct, and you've tested them. But a stranger has a number from it. Where do you look next?**
-
-<details><summary>Show answer</summary>
-
-At the other ways out. Did a page or a screen show it? Did somebody say it? Is it in a copy or in a file? The rights at the table don't travel with it. Ask where the stranger saw it, and go backwards from there.
-
-</details>
-
 ## Key takeaways
 
-The printer has printed thirty sheets. Kavya has filled in the first one. It took her one minute. In line 4, there's a question: *What's our new house called?*
+The printer has printed thirty sheets. Kavya has filled in the first one. It took her one minute, and this time, she keeps it in her hand. In line 4, there's a question: *What's our new house called?*
 
-At twenty to twelve, somebody knocks. It's the man who paints signs. He has blue paint on both hands, and under his arm, there's something big, in a blanket.
+At twenty to twelve, somebody knocks. It's the man who paints signs. He has blue paint on both hands, and under his arm, there's a big, flat box.
 
 > **The man with the sign:** "I said this year," he says. "And it's still this year."
 
-He puts it down on the table, between the halwa and the peanuts. It isn't quite dry. He takes the blanket away very carefully.
+He puts it down on the table, between the halwa and the peanuts. It isn't quite dry. He opens the box very carefully.
 
 It's the most beautiful sign in the whole street. The letters are dark blue, with a thin golden line around them. He didn't know which tree it was, so on the edge, he has painted one leaf of each kind that he knows. And in the middle, it says:
 
@@ -550,9 +535,7 @@ Radha isn't laughing any more. She's standing in front of the sign, with the big
 >
 > **Radha:** "Yes." She looks at the fridge, and not at the sign. "In September, something hung in this house, and it told everybody everything about me. If I came here now, and the first thing that I read was *this*, I'd put my suitcase down."
 
-It's quiet for a while. Then Sunita turns the sign over. She takes Kavya's pencil, and she writes on the back, in small letters: *Until the first leaf.* Everything in these houses has a last day now.
-
-Kavya looks at her sheet, at line 4. Then she looks at the sign. It's the first question that somebody has asked the new house, and it already has an answer.
+It's quiet for a while. Then Sunita turns the sign over. She takes Kavya's pencil, and she writes on the back, in small letters: *Until the first leaf.*
 
 At midnight, the sky over the yard is green and red and gold. At four minutes past twelve, the telephone rings in the office. Pankaj runs. All the doors are still open.
 
@@ -567,14 +550,13 @@ For a moment, they hear nothing.
 - When you hear *only*, ask who makes sure of it.
 - One value has several ways out: people, pages and copies. One lock isn't enough.
 - *Without a name* doesn't mean *nobody*. Count who's left.
-- What you never asked for can't get out.
+- What you don't have can't get out.
 - Give people a line in which they may ask **you** something.
 - If you buy a tree, read the label in the shop.
 
 ## Next steps
 
-- Begin with the list with eight columns: [Ch 1 · The list on the fridge](#ds-own-keys).
-- Do you know roles and policies already? Try the labs of [chapter 3](#labs/lab-ds-one-login) and [chapter 4](#labs/lab-ds-side-channels). If both are easy, begin with [chapter 5](#ds-columns).
+- Do you know roles and policies already? Try the labs of [chapter 1](#labs/lab-ds-own-keys) and [chapter 2](#labs/lab-ds-rows). If both are easy, begin with [chapter 3](#ds-one-login).
 - Do you only need a reminder? [The cheat sheet](#ds-cheatsheet) has all ten chapters on one page.
 - Take a form that your own team uses. Look for the word *only*, and for the line that nobody needs.
 
