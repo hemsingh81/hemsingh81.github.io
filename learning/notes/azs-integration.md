@@ -2,7 +2,7 @@
 title: Chapter 5 · Messaging, events, APIs and workflows
 track: Azure Services Field Guide
 date: 2026-12-02
-summary: How HorizonCloud chooses, sets up and secures Azure Service Bus, Event Grid, Event Hubs, API Management, Logic Apps and Data Factory. It has production checklists, reference designs, CLI and Bicep, and two decision tables for messaging and workflows.
+summary: How HorizonCloud chooses, sets up and secures Azure Service Bus, Event Grid, Event Hubs, API Management and Logic Apps. It has production checklists, reference designs, CLI and Bicep, and two decision tables for messaging and workflows.
 ---
 
 A customer presses "Pay". A small circle turns, and nothing happens. So they press it again. After this chapter you can say what kind of message stands behind such a button, and choose the Azure service that carries it. You also know what happens to the message when nobody is there to take it.
@@ -14,11 +14,12 @@ After reading this page, you'll be able to:
 - Tell a command, a notice, a stream and a simple job apart.
 - Choose between Service Bus, Event Grid, Event Hubs and Queue Storage.
 - Handle messages that fail.
-- Choose between API Management, Logic Apps and Data Factory.
+- Say what API Management does in front of your APIs.
+- Choose a workflow tool: Logic Apps, Functions or Data Factory.
 
 ## In short
 
-Six Azure services carry almost every message, event, API call and timed job that moves between systems in a modern Azure setup. They look similar in the portal. They behave very differently in production.
+Five Azure services carry almost every message, event, API call and business workflow that moves between systems in a modern Azure setup. They look similar in the portal. They behave very differently in production.
 
 Think of a city's post and transport system:
 
@@ -27,7 +28,8 @@ Think of a city's post and transport system:
 - **Azure Event Hubs** is the **moving belt** in a sorting office. Millions of small items pass by, in order within each lane, and you can rewind the belt to see them again. It is for telemetry (measurement data) and streams, not for jobs.
 - **Azure API Management (APIM)** is the **front desk** of the building. Nobody enters an office without passing it. It checks identity, limits usage, changes request formats and now counts the tokens your AI models use.
 - **Azure Logic Apps** is the **office manager with a very thick phone book**: hundreds of ready-made connectors. It links SaaS (online software) systems, approvals and now AI agents, with little or no code.
-- **Azure Data Factory (ADF)** is the **moving van** for data. It moves tables and files on a schedule between databases, data lakes and warehouses. It is still supported, but Microsoft now points new data work to **Fabric Data Factory**.
+
+Copying whole tables or thousands of files every night is a different job. That is the work of a data tool: **Azure Data Factory (ADF)** or **Fabric Data Factory**. You meet both in [Chapter 8](#azs-data).
 
 The chapter explains each service in the same six parts:
 
@@ -85,11 +87,11 @@ The warehouse webhook (its web address for receiving events) was down for a long
 
 In the same meeting, **Ashok** from FinOps (cloud cost) shows a chart. The AI assistant's token bill doubled in two weeks, and nobody can say which team or customer caused it.
 
-**Friday.** The finance team asks for the nightly ERP (business system) data export to arrive in the data lake by 06:00. Today, someone runs a script on a laptop.
+**Friday.** The finance team asks for the nightly ERP (business system) data export to arrive in the data lake by 06:00. Today, someone runs a script on a laptop. This one is not a message at all. It's a large copy of data, so a data tool solves it in [Chapter 8](#azs-data).
 
 **Vikram**, the CTO, asks you to suggest an integration standard before the next sale. **Ritu**, the cloud platform lead, will own it. **Shweta** from security wants every service private and without passwords. **Sunita**, the CEO, asks one question: "Will the next sale lose orders?"
 
-The answer is the integration layer below. Every arrow you draw in this chapter fixes one of the week's failures.
+The answer is the integration layer below. Every arrow you draw in this chapter fixes one of the failures from Monday to Thursday.
 
 ```mermaid
 flowchart LR
@@ -102,9 +104,8 @@ flowchart LR
     SB["Service Bus<br/>orders and payments"]
     EG["Event Grid<br/>notifications"]
   end
-  subgraph stream["Streams and data"]
+  subgraph stream["Streams"]
     EH["Event Hubs<br/>clickstream"]
-    ADF["Data Factory<br/>nightly ERP"]
   end
   LA["Logic Apps<br/>partner onboarding"]
   AOAI["Azure OpenAI<br/>assistant"]
@@ -115,11 +116,10 @@ flowchart LR
   SB --> LA
   EG --> SB
   WEB --> EH
-  ADF --> LAKE["Azure Data Lake Storage"]
-  EH --> LAKE
+  EH --> LAKE["Azure Data Lake Storage"]
 ```
 
-The six services, one job each:
+The five services, one job each. Only the ERP script needs a tool from another chapter:
 
 | Week's failure | Root cause | Service that fixes it |
 |---|---|---|
@@ -129,7 +129,7 @@ The six services, one job each:
 | Partner API with no limits | No gateway | API Management with subscriptions, `validate-jwt` (check the sign-in token) and rate limits |
 | Click data in SQL | A stream written as rows | Event Hubs with Capture to the lake |
 | Token bill doubled | No counting per customer | APIM AI gateway policies |
-| ERP script on a laptop | No tool to run and watch jobs | Data Factory today; Fabric Data Factory as the target |
+| ERP script on a laptop | No tool to run and watch jobs | None of the five. It's a data copy, see [Chapter 8](#azs-data) |
 | Partner sign-up by email | A manual process | Logic Apps workflow with an approval step |
 
 ## Messaging and events
@@ -988,7 +988,7 @@ Now Ashok runs a weekly check. It compares the current TU count with last week's
 
 ## APIs and workflows
 
-The next three services sit above the messaging layer. API Management controls who may call what. Logic Apps joins business steps together. Data Factory moves large amounts of data.
+The next two services sit above the messaging layer. API Management controls who may call what. Logic Apps joins business steps together.
 
 ### Azure API Management
 
@@ -1246,7 +1246,7 @@ resource ptu 'Microsoft.ApiManagement/service/backends@2024-05-01' = {
   parent: apim
   name: 'aoai-ptu'
   properties: {
-    url: 'https://aif-horizon-prod-weu.openai.azure.com/openai'   // the Foundry resource from Chapter 8
+    url: 'https://aif-horizon-prod-weu.openai.azure.com/openai'   // the Foundry resource from Chapter 9
     protocol: 'http'
     circuitBreaker: {
       rules: [
@@ -1470,7 +1470,7 @@ sequenceDiagram
 
 - The work is **heavy calculation**: reading large files, complex data changes, tight loops. Use Azure Functions or a container.
 - You need **very fast, high-volume** message processing (thousands per second). The extra work per action adds both delay and cost.
-- You are **moving large amounts of data** between databases and data lakes. Use Data Factory or Fabric Data Factory.
+- You are **moving large amounts of data** between databases and data lakes. Use Data Factory or Fabric Data Factory ([Chapter 8](#azs-data)).
 - Your team prefers **code with unit tests** for complex flows. Durable Functions gives you the same kind of long-running flows in C#, Python, JavaScript or Java.
 
 | Compared with | Choose Logic Apps if | Choose the other if |
@@ -1836,6 +1836,8 @@ Start with a different question: **what kind of work are you running?**
 - **Moving large amounts of data** on schedules, in an existing Azure system, points to **Azure Data Factory**.
 - **New data integration** that goes into OneLake, or uses Copy job, mirroring, dbt jobs or Airflow jobs, points to **Fabric Data Factory**.
 
+Logic Apps is in this chapter, and Functions is in [Chapter 1](#azs-compute). The two data tools are in [Chapter 8](#azs-data). They're in this table because teams often use a workflow tool for a data copy, or the other way round.
+
 | Question | Logic Apps | Azure Functions | Azure Data Factory | Fabric Data Factory |
 |---|---|---|---|---|
 | Unit of work | A business process with steps | One function call; Durable Functions for long flows | A pipeline of data activities | A pipeline, Copy job, Dataflow Gen2, Airflow job or dbt job |
@@ -1878,14 +1880,14 @@ flowchart TB
 
 ### Production checklist
 
-Ritu puts sixteen rules on one page of HorizonCloud's integration standard. Rule 5 is Tuesday, and rule 10 is Wednesday:
+Ritu puts fifteen rules on one page of HorizonCloud's integration standard. Rule 5 is Tuesday, and rule 10 is Wednesday:
 
 | # | Rule | Applies to |
 |---|---|---|
 | 1 | Commands go to Service Bus, notices to Event Grid, streams to Event Hubs. Write the choice in the design document | All messaging |
 | 2 | No SAS keys or access keys: `disableLocalAuth` on, a managed identity for each app, data roles on one item only | Service Bus, Event Hubs, Event Grid |
-| 3 | Public network access off, Private Endpoints in the spoke, private DNS zones linked from the hub | All six services, using a tier that supports it |
-| 4 | TLS 1.2 minimum everywhere | All six services |
+| 3 | Public network access off, Private Endpoints in the spoke, private DNS zones linked from the hub | All five services, using a tier that supports it |
+| 4 | TLS 1.2 minimum everywhere | All five services |
 | 5 | Every Service Bus queue and topic has a `maxDeliveryCount` chosen on purpose, dead-lettering on expiry and a DLQ alert. Every Event Grid subscription has a dead-letter destination (enforced by Azure Policy) | Service Bus, Event Grid |
 | 6 | `MessageId` comes from the business key, so duplicate detection works. Receivers are safe to repeat anyway | Service Bus |
 | 7 | Nothing still uses SBMP or the old `WindowsAzure.ServiceBus` library (SBMP retired 2026-09-30) | Service Bus clients |
@@ -1894,10 +1896,9 @@ Ritu puts sixteen rules on one page of HorizonCloud's integration standard. Rule
 | 10 | Partner and AI traffic only through APIM. Back ends accept traffic only from APIM | APIM |
 | 11 | Tokens checked with `validate-azure-ad-token` or `validate-jwt`. Rate limits and quotas per partner use a checked identity, never a header the caller sets | APIM |
 | 12 | AI calls use `llm-token-limit`, `llm-emit-token-metric`, `llm-content-safety` and a semantic cache with `vary-by`. Backend pools have circuit breakers that follow `Retry-After` | APIM AI gateway |
-| 13 | APIs, products and policies are in Git and deployed by pipeline. No changes in the portal in production | APIM, Logic Apps, ADF |
+| 13 | APIs, products and policies are in Git and deployed by pipeline. No changes in the portal in production | APIM, Logic Apps |
 | 14 | Workflows that touch private resources run on Logic Apps Standard with VNet integration. Agent workflows get the smallest set of tools, with approval before writes | Logic Apps |
-| 15 | New data integration starts in Fabric Data Factory. ADF only with a written reason and a review date | ADF and Fabric |
-| 16 | No Memory Optimized data flows (they retire 2027-04-01). No new Managed Airflow in ADF. Tumbling windows have max concurrency | ADF |
+| 15 | Large data copies don't run in a workflow tool. They go to a data tool, with the rules of [Chapter 8](#azs-data) | Logic Apps, Functions |
 
 "So, will the next sale lose orders?" asks Sunita.
 
@@ -1949,7 +1950,7 @@ A caller can change the header to spend other customers' budgets or read their s
 
 <details><summary>Answer</summary>
 
-Fabric Data Factory: it is new work moving large data into OneLake. Logic Apps is for business processes. ADF is for existing systems or a written gap such as SSIS. Also set the trigger's time zone.
+Fabric Data Factory: it is new work moving large data into OneLake. Logic Apps is for business processes. ADF is for existing systems or a written gap such as SSIS. [Chapter 8](#azs-data) builds this export.
 
 </details>
 
@@ -1961,8 +1962,8 @@ Fabric Data Factory: it is new work moving large data into OneLake. Logic Apps i
 - **Event Hubs:** Basic, Standard (TUs, auto-inflate), Premium (PUs) and Dedicated (CUs). The Kafka endpoint is on Standard and above. Kafka Streams and transactions are preview on Premium and Dedicated. Capture is the cheapest way into the data lake. There is no DLQ, so build "set aside and skip".
 - **API Management:** the v2 tiers are GA (Premium v2 since November 2025; Basic v2 and Standard v2 up to 10 units, Premium v2 up to 30). Use `validate-azure-ad-token` or `validate-jwt`, `rate-limit-by-key` and quotas that use a checked identity. Use the AI gateway policies for token limits, measurements, caching and content safety.
 - **Logic Apps:** Consumption is shared (multitenant), with one workflow per resource. Standard is only yours (single-tenant), with many workflows and private networking. Agent workflows are preview on Consumption, and use Azure OpenAI or a Foundry project (preview) on Standard.
-- **Data Factory:** supported, with no end date, but Microsoft recommends Fabric Data Factory for new work. Know the gaps (SSIS, managed private endpoints) and the parts being retired (Managed Airflow, Memory Optimized data flows).
-- **Security is the same six times:** managed identity, no keys, Private Endpoints, TLS 1.2, and the smallest role at the smallest level.
+- **Large data copies** are not workflows. They belong to Fabric Data Factory, or to an existing Azure Data Factory. [Chapter 8](#azs-data) covers both.
+- **Security is the same five times:** managed identity, no keys, Private Endpoints, TLS 1.2, and the smallest role at the smallest level.
 
 On the Monday of the next sale, Sunita's question has an answer. The orders queue grew to 38,000 messages at peak and emptied in eleven minutes. No order was lost and no customer was charged twice. The DLQ held nine messages, each with a reason, and all nine were sent again before lunch.
 
@@ -1971,6 +1972,7 @@ On the Monday of the next sale, Sunita's question has an answer. The orders queu
 ## Next steps
 
 - [Chapter 6: Identity, secrets, security posture and governance](#azs-security)
+- [Chapter 8: Data platforms and analytics](#azs-data), for the ERP export of Friday
 - [Which Azure service should I pick?](#azs-chooser)
 - [Interview bank, Tier 2](#azs-interview-tier2)
 
@@ -2002,11 +2004,8 @@ On the Monday of the next sale, Sunita's question has an answer. The orders queu
 - API Management backends, load balancing and circuit breaker: https://learn.microsoft.com/azure/api-management/backends
 - Logic Apps single-tenant vs multitenant: https://learn.microsoft.com/azure/logic-apps/single-tenant-overview-compare
 - Logic Apps agent workflows: https://learn.microsoft.com/azure/logic-apps/agent-workflows-concepts
-- Azure Data Factory introduction: https://learn.microsoft.com/azure/data-factory/introduction
 - Fabric Data Factory upgrade paths: https://learn.microsoft.com/fabric/data-factory/upgrade-paths
 - Compare Fabric Data Factory and Azure Data Factory: https://learn.microsoft.com/fabric/data-factory/compare-fabric-data-factory-and-azure-data-factory
-- Fabric Copy job: https://learn.microsoft.com/fabric/data-factory/what-is-copy-job
-- ADF Workflow Orchestration Manager (archived): https://learn.microsoft.com/previous-versions/azure/data-factory/concepts-workflow-orchestration-manager
 - Azure Functions hosting options: https://learn.microsoft.com/azure/azure-functions/functions-scale
 - Azure Communication Services retirement guide: https://learn.microsoft.com/azure/communication-services/acs-retirement-and-breaking-changes-guide
 - Azure Notification Hubs overview: https://learn.microsoft.com/azure/notification-hubs/notification-hubs-push-notification-overview

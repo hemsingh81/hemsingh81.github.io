@@ -43,7 +43,7 @@ export const TRACKS = [
     blurb: "Every major Azure service: what it solves, when to pick it, and the production configuration people get wrong.",
     topics: [
       { group: "Start here", title: "The HorizonCloud story and Azure service map", desc: "The premise, cast, master quick-lookup matrix and links to every deep-dive track.", status: "done", md: "azs-story" },
-      { group: "Start here", title: "Which Azure service should I pick?", desc: "45+ scenarios with the best service, the runner-up and why, plus decision flowcharts.", status: "done", md: "azs-chooser" },
+      { group: "Start here", title: "Which Azure service should I pick?", desc: "66 scenarios with the best service, the runner-up and why, plus decision flowcharts.", status: "done", md: "azs-chooser" },
       { group: "1 · Compute and networking", title: "Ch 1 · Azure compute", desc: "VMs and scale sets, App Service, Functions, Container Apps, AKS, ACI and ACR.", status: "done", md: "azs-compute" },
       { group: "1 · Compute and networking", title: "Ch 2 · Networking and connectivity", desc: "VNets, NSGs, NAT Gateway, Bastion, load balancers, Front Door, Firewall, Private Link, DNS, VPN and ExpressRoute.", status: "done", md: "azs-networking" },
       { group: "2 · Storage and databases", title: "Ch 3 · Storage accounts and disks", desc: "Blob, Files, Queue and Table storage, and managed disks.", status: "done", md: "azs-storage" },
@@ -1188,4 +1188,9 @@ export const MOVED = {
   "azs-ai-data/h-microsoft-fabric": "azs-data/h-microsoft-fabric",
   "azs-ai-data/h-azure-databricks": "azs-data/h-azure-databricks",
   "azs-integration/h-azure-data-factory": "azs-data/h-azure-data-factory",
+  "azs-story/h-ai-and-data-analytics-chapter-8": "azs-story/h-ai-services-chapter-9",
+  "azs-story/h-operations-ai-and-data": "azs-story/h-operations",
+  "azs-chooser/h-data": "azs-chooser/h-databases",
+  "azs-interview-tier2/h-data": "azs-interview-tier2/h-databases",
+  "azs-interview-tier2/h-operations-and-ai": "azs-interview-tier2/h-operations",
 };

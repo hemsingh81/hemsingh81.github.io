@@ -1954,7 +1954,7 @@ Only jobs in the `production` environment have passed its required reviewers. A 
 
 ## Next steps
 
-- [Chapter 9: AI services](#azs-ai)
+- [Chapter 8: Data platforms and analytics](#azs-data)
 - [Which Azure service should I pick?](#azs-chooser)
 - [Interview bank, Tier 3](#azs-interview-tier3)
 
