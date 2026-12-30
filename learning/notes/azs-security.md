@@ -1871,7 +1871,7 @@ resource keepUntilExported 'Microsoft.Authorization/locks@2020-05-01' = {
 >
 > </details>
 
-> 🔗 **Deep dive:** [Purview data governance is retiring: what it means and where to move](#de-quality-governance/h-purview-data-governance-is-retiring-what-it-means-and-where-to-move) works through the move for a data platform. It is also an interview scenario in [Q47 of the Data Engineering Tier 3 bank](#de-interview-tier3/h-q47-microsoft-announced-on-2026-11-12-that-purview-s-data-governance-features-unified-catalog-data-map-are-retiring-with-end-of-support-on-2027-11-12-omniretail-uses-purview-for-scanning-glossary-and-adf-lineage-what-s-your-plan). DSPM for AI in an AI governance programme is in [DSPM for AI in Microsoft Purview](#llmops-governance/h-dspm-for-ai-in-microsoft-purview). [Chapter 8](#azs-ai-data) covers Fabric and the OneLake catalog.
+> 🔗 **Deep dive:** [Purview data governance is retiring: what it means and where to move](#de-quality-governance/h-purview-data-governance-is-retiring-what-it-means-and-where-to-move) works through the move for a data platform. It is also an interview scenario in [Q47 of the Data Engineering Tier 3 bank](#de-interview-tier3/h-q47-microsoft-announced-on-2026-11-12-that-purview-s-data-governance-features-unified-catalog-data-map-are-retiring-with-end-of-support-on-2027-11-12-omniretail-uses-purview-for-scanning-glossary-and-adf-lineage-what-s-your-plan). DSPM for AI in an AI governance programme is in [DSPM for AI in Microsoft Purview](#llmops-governance/h-dspm-for-ai-in-microsoft-purview). [Chapter 8](#azs-data) covers Fabric and the OneLake catalog.
 
 ---
 

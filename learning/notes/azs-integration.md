@@ -2,7 +2,7 @@
 title: Chapter 5 · Messaging, events, APIs and workflows
 track: Azure Services Field Guide
 date: 2026-12-02
-summary: How HorizonCloud chooses, sets up and secures Azure Service Bus, Event Grid, Event Hubs, API Management, Logic Apps and Data Factory. It has production checklists, reference designs, CLI and Bicep, and two decision tables for messaging and workflows.
+summary: How HorizonCloud chooses, sets up and secures Azure Service Bus, Event Grid, Event Hubs, API Management and Logic Apps. It has production checklists, reference designs, CLI and Bicep, and two decision tables for messaging and workflows.
 ---
 
 A customer presses "Pay". A small circle turns, and nothing happens. So they press it again. After this chapter you can say what kind of message stands behind such a button, and choose the Azure service that carries it. You also know what happens to the message when nobody is there to take it.
@@ -14,11 +14,12 @@ After reading this page, you'll be able to:
 - Tell a command, a notice, a stream and a simple job apart.
 - Choose between Service Bus, Event Grid, Event Hubs and Queue Storage.
 - Handle messages that fail.
-- Choose between API Management, Logic Apps and Data Factory.
+- Say what API Management does in front of your APIs.
+- Choose a workflow tool: Logic Apps, Functions or Data Factory.
 
 ## In short
 
-Six Azure services carry almost every message, event, API call and timed job that moves between systems in a modern Azure setup. They look similar in the portal. They behave very differently in production.
+Five Azure services carry almost every message, event, API call and business workflow that moves between systems in a modern Azure setup. They look similar in the portal. They behave very differently in production.
 
 Think of a city's post and transport system:
 
@@ -27,7 +28,8 @@ Think of a city's post and transport system:
 - **Azure Event Hubs** is the **moving belt** in a sorting office. Millions of small items pass by, in order within each lane, and you can rewind the belt to see them again. It is for telemetry (measurement data) and streams, not for jobs.
 - **Azure API Management (APIM)** is the **front desk** of the building. Nobody enters an office without passing it. It checks identity, limits usage, changes request formats and now counts the tokens your AI models use.
 - **Azure Logic Apps** is the **office manager with a very thick phone book**: hundreds of ready-made connectors. It links SaaS (online software) systems, approvals and now AI agents, with little or no code.
-- **Azure Data Factory (ADF)** is the **moving van** for data. It moves tables and files on a schedule between databases, data lakes and warehouses. It is still supported, but Microsoft now points new data work to **Fabric Data Factory**.
+
+Copying whole tables or thousands of files every night is a different job. That is the work of a data tool: **Azure Data Factory (ADF)** or **Fabric Data Factory**. You meet both in [Chapter 8](#azs-data).
 
 The chapter explains each service in the same six parts:
 
@@ -85,11 +87,11 @@ The warehouse webhook (its web address for receiving events) was down for a long
 
 In the same meeting, **Ashok** from FinOps (cloud cost) shows a chart. The AI assistant's token bill doubled in two weeks, and nobody can say which team or customer caused it.
 
-**Friday.** The finance team asks for the nightly ERP (business system) data export to arrive in the data lake by 06:00. Today, someone runs a script on a laptop.
+**Friday.** The finance team asks for the nightly ERP (business system) data export to arrive in the data lake by 06:00. Today, someone runs a script on a laptop. This one is not a message at all. It's a large copy of data, so a data tool solves it in [Chapter 8](#azs-data).
 
 **Vikram**, the CTO, asks you to suggest an integration standard before the next sale. **Ritu**, the cloud platform lead, will own it. **Shweta** from security wants every service private and without passwords. **Sunita**, the CEO, asks one question: "Will the next sale lose orders?"
 
-The answer is the integration layer below. Every arrow you draw in this chapter fixes one of the week's failures.
+The answer is the integration layer below. Every arrow you draw in this chapter fixes one of the failures from Monday to Thursday.
 
 ```mermaid
 flowchart LR
@@ -102,9 +104,8 @@ flowchart LR
     SB["Service Bus<br/>orders and payments"]
     EG["Event Grid<br/>notifications"]
   end
-  subgraph stream["Streams and data"]
+  subgraph stream["Streams"]
     EH["Event Hubs<br/>clickstream"]
-    ADF["Data Factory<br/>nightly ERP"]
   end
   LA["Logic Apps<br/>partner onboarding"]
   AOAI["Azure OpenAI<br/>assistant"]
@@ -115,11 +116,10 @@ flowchart LR
   SB --> LA
   EG --> SB
   WEB --> EH
-  ADF --> LAKE["Azure Data Lake Storage"]
-  EH --> LAKE
+  EH --> LAKE["Azure Data Lake Storage"]
 ```
 
-The six services, one job each:
+The five services, one job each. Only the ERP script needs a tool from another chapter:
 
 | Week's failure | Root cause | Service that fixes it |
 |---|---|---|
@@ -129,7 +129,7 @@ The six services, one job each:
 | Partner API with no limits | No gateway | API Management with subscriptions, `validate-jwt` (check the sign-in token) and rate limits |
 | Click data in SQL | A stream written as rows | Event Hubs with Capture to the lake |
 | Token bill doubled | No counting per customer | APIM AI gateway policies |
-| ERP script on a laptop | No tool to run and watch jobs | Data Factory today; Fabric Data Factory as the target |
+| ERP script on a laptop | No tool to run and watch jobs | None of the five. It's a data copy, see [Chapter 8](#azs-data) |
 | Partner sign-up by email | A manual process | Logic Apps workflow with an approval step |
 
 ## Messaging and events
@@ -988,7 +988,7 @@ Now Ashok runs a weekly check. It compares the current TU count with last week's
 
 ## APIs and workflows
 
-The next three services sit above the messaging layer. API Management controls who may call what. Logic Apps joins business steps together. Data Factory moves large amounts of data.
+The next two services sit above the messaging layer. API Management controls who may call what. Logic Apps joins business steps together.
 
 ### Azure API Management
 
@@ -1246,7 +1246,7 @@ resource ptu 'Microsoft.ApiManagement/service/backends@2024-05-01' = {
   parent: apim
   name: 'aoai-ptu'
   properties: {
-    url: 'https://aif-horizon-prod-weu.openai.azure.com/openai'   // the Foundry resource from Chapter 8
+    url: 'https://aif-horizon-prod-weu.openai.azure.com/openai'   // the Foundry resource from Chapter 9
     protocol: 'http'
     circuitBreaker: {
       rules: [
@@ -1470,7 +1470,7 @@ sequenceDiagram
 
 - The work is **heavy calculation**: reading large files, complex data changes, tight loops. Use Azure Functions or a container.
 - You need **very fast, high-volume** message processing (thousands per second). The extra work per action adds both delay and cost.
-- You are **moving large amounts of data** between databases and data lakes. Use Data Factory or Fabric Data Factory.
+- You are **moving large amounts of data** between databases and data lakes. Use Data Factory or Fabric Data Factory ([Chapter 8](#azs-data)).
 - Your team prefers **code with unit tests** for complex flows. Durable Functions gives you the same kind of long-running flows in C#, Python, JavaScript or Java.
 
 | Compared with | Choose Logic Apps if | Choose the other if |
@@ -1644,253 +1644,6 @@ Another common failure: a Consumption workflow calls a back end on a Private End
 > Keep the stream in Event Hubs. Process it with Stream Analytics, Functions or Databricks. Give analysts what they need through measurements and the data lake.
 >
 > If a *business* step follows from the stream (for example, a person must check a suspicious account), the stream processor can put a message on a queue. A Logic App then handles that one case, with full run history.
->
-> </details>
-
-### Azure Data Factory
-
-#### What it is and the problem it solves
-
-**In plain English:** Data Factory moves and changes large amounts of data on a schedule. It takes these tables or files from there and puts them here, every night, and tells you if it failed.
-
-Azure Data Factory (ADF) is a managed **data integration and orchestration** service (it moves data and runs the steps in order). You define:
-
-- **linked services** (connections);
-- **datasets** (the shapes of data);
-- **activities** (copy, data flow, stored procedure, notebook, web call);
-- **pipelines** (activities in order, with dependencies).
-
-**Triggers** start pipelines on a schedule, in fixed time windows (tumbling windows) or when a file arrives. **Integration runtimes (IRs)** are the machines that do the work:
-
-- the **Azure IR** in Microsoft's cloud;
-- a **self-hosted IR** on a machine inside your network;
-- a **Managed VNet IR** that can reach private endpoints;
-- the **Azure-SSIS IR** for moved SSIS packages.
-
-**The everyday analogy:** the moving van. ADF does not live in your house or own your furniture. It arrives on schedule, loads from one address, maybe repacks on the way, unloads at another and leaves a delivery note. The self-hosted IR is a van parked inside your gated housing area, because the gate will not open for outside vans.
-
-Where this comparison stops working: a moving van makes one trip. ADF makes the same trip every night. If last night's trip failed halfway, tonight's trip must not leave two sofas in the new house. So pipelines must be safe to run again.
-
-##### Status in late 2026: supported, but not where new work starts
-
-"Is Data Factory being switched off?" asks Vikram.
-
-"No," you say. "But the new things are built in Fabric. So we keep the pipelines that work, and start new ones there."
-
-- **ADF is still supported.** Microsoft has announced no end date for ADF itself.
-- **Microsoft recommends Fabric Data Factory for new work.** The ADF introduction page now calls Fabric Data Factory "the next generation of Azure Data Factory". New users should start in Fabric. Existing work can be upgraded.
-- **There are ways to upgrade.** You can **mount an existing ADF in Fabric** (show it inside Fabric). You can run an **assessment tool (preview)** and use a **PowerShell migration module**. **Global parameters become variable libraries** in Fabric. Suitable Mapping Data Flows upgrade to **MDF transforms** in Dataflow Gen2, which run on Spark and are GA.
-- **Parts of ADF are being retired:**
-  - **Workflow Orchestration Manager** (Managed Airflow in ADF) has accepted no new instances since 2026-01-01. It is replaced by the **Apache Airflow job** in Fabric.
-  - **Memory Optimized data flows retire on 2027-04-01**; use General Purpose. Compute Optimized data flows retired in 2024.
-- **Fabric does not yet do everything ADF does.**
-  - About **90% of ADF activities** are available in Fabric.
-  - **SSIS has no Fabric replacement** yet ("to be determined").
-  - The **self-hosted IR** is replaced by the **on-premises data gateway** (Windows only, no containers, up to 10 nodes).
-  - The closest match to the **Managed VNet IR** is the **VNet data gateway**, which you set up in your own VNet.
-  - **Managed VNets and private endpoints in Fabric Data Factory** are listed as "to be determined".
-
-```mermaid
-flowchart TB
-  START["New data movement need"] --> Q1{"Already on Fabric capacity,<br/>or planning to be?"}
-  Q1 -->|"Yes"| FDF["Fabric Data Factory<br/>pipelines, Copy job, Dataflow Gen2"]
-  Q1 -->|"No"| Q2{"Hard need Fabric cannot meet today?<br/>SSIS, managed private endpoints"}
-  Q2 -->|"Yes"| ADF1["Azure Data Factory<br/>record the reason and a review date"]
-  Q2 -->|"No"| FDF
-  EXIST["Existing ADF factory"] --> Q3{"Works, and no driver to move?"}
-  Q3 -->|"Yes"| KEEP["Keep on ADF, avoid retiring features,<br/>run the assessment tool yearly"]
-  Q3 -->|"No"| MIG["Mount in Fabric, assess,<br/>migrate pipeline by pipeline"]
-```
-
-> 🔗 **Deep dive:** for how ADF works inside, see [Azure Data Factory and choosing an orchestrator](#de-adf-orchestration). This covers the framework driven by configuration data, triggers and floods of backfill runs. Read especially [ADF's status in 2026, and the Fabric path](#de-adf-orchestration/h-adf-s-status-in-2026-and-the-fabric-path) and [Integration runtimes: Azure, Self-Hosted and Managed VNet](#de-adf-orchestration/h-integration-runtimes-azure-self-hosted-and-managed-vnet). Fabric is covered in [Chapter 8](#azs-ai-data).
-
-#### When to use it and when not
-
-**Use ADF when:**
-
-- You already run ADF pipelines that work, and nothing forces you to move. Keep them healthy and away from features being retired.
-- You need to **move SSIS packages without changes**, through the Azure-SSIS IR.
-- Your security rules **require managed private endpoints** from a Microsoft-run integration runtime, and Fabric does not yet offer this for your case.
-- Your company has **no Fabric capacity** and no plan to buy it, and the work is normal scheduled copying and step control across Azure data services.
-
-**Use Fabric Data Factory instead when:**
-
-- The work is **new**, especially if the data goes into OneLake (Fabric's data lake), a Lakehouse or a Fabric Warehouse.
-- You want one of these in the same platform. **Copy job** copies only new or changed data (incremental or CDC) without building a pipeline. **Mirroring** keeps a copy in step with no ETL (data loading code). You can also use **dbt jobs** or **Apache Airflow jobs**.
-
-**Use neither when:**
-
-- The work is **joining business processes**, with approvals and events from online services. That is Logic Apps.
-- The work is **processing one event at a time** with delays of milliseconds. That is Functions or a streaming engine.
-- The data is already in Databricks and you run the steps with Databricks tools. **Lakeflow Jobs** may be the simpler tool.
-
-| Compared with | Choose ADF if | Choose the other if |
-|---|---|---|
-| Fabric Data Factory | You already use it, need SSIS, or have a strict private network rule | New work, data going to OneLake, Copy job, mirroring |
-| Logic Apps | Moving large amounts of data on a schedule | Business events, approvals, linking online services |
-| Databricks Lakeflow Jobs | Many different sources and targets across Azure | The pipeline is mostly notebooks and tables inside Databricks |
-| Apache Airflow | Low-code steps that are native to Azure | Flows written as code (DAGs) that can move between clouds |
-
-**Worked example: a safe backfill** (loading past data again). In month 8, the supplier prices pipeline must load a year of history again after a fix. It runs on a daily tumbling-window trigger, and each window takes about six minutes (illustrative).
-
-| Setting | Without a limit | With max concurrency 4 |
-|---|---|---|
-| Windows to run | 365 | 365 |
-| Runs at the same time | Up to 365 | 4 |
-| Load on the SQL pricing database | Hundreds of connections in the first minute | Four steady copies |
-| Time to finish | Fails partway because the database slows requests | About nine hours, overnight |
-
-Each window writes with an upsert (update or insert) keyed on supplier, product and date. So a window that fails and runs again replaces its own rows and adds no duplicates.
-
-> **Boundary check:** ADF runs steps and copies data. It is not the right tool for every data change. Heavy data changes are better in Spark, SQL or dbt, with ADF calling them. It does not make your pipelines safe to rerun for you. And Microsoft does not add new features to it. New work should start in Fabric Data Factory, unless one of the listed gaps applies.
-
-#### Production configuration checklist
-
-| Area | Dev/test | Production |
-|---|---|---|
-| Factories | One shared factory | **One factory for each environment**. Git connected to the **dev factory only**. Test and production are deployed by pipeline from the published ARM templates or Bicep |
-| Networking | Azure IR, public endpoints | **Managed VNet IR** with **managed private endpoints** to SQL, storage and Key Vault. **Public network access off** on the factory, with a Private Endpoint for editing (check the current docs for the factory's private link options). **Self-hosted IR** on at least two machines for on-premises sources |
-| Identity | Keys in linked services | **System-assigned managed identity** for every Azure linked service. Secrets for outside sources in **Key Vault**, through a Key Vault linked service. Data roles on the target (for example **Storage Blob Data Contributor** on one container) |
-| Encryption | Default | Your own key only where required |
-| Data flows | Any compute | **General Purpose** compute; no Memory Optimized (retires 2027-04-01). Set a **time to live** on the data flow IR, so runs close together reuse a warm cluster |
-| Triggers | Manual | Schedule or tumbling-window triggers with **max concurrency** (most runs at once) set, so a backfill does not start hundreds of runs together |
-| Monitoring | Monitor tab | Diagnostics to Log Analytics (a table per resource type). Alerts on **failed pipeline runs** and **activities that run long**. Your own run log table |
-| HA and DR | n/a | The factory definitions in Git are your disaster recovery; deploy again to the paired region. Self-hosted IR with several machines. Pipelines must be **safe to rerun** (idempotent) |
-| Cost traps | n/a | Copy **DIUs** (units of copy power) left on Auto for tiny tables. **Data flow clusters** started for every run with no TTL. Managed VNet IR adds start time and cost per activity. Charges per activity when you use thousands of tiny Lookup and Set Variable runs. Pipelines that check again and again with Until loops |
-
-**Edge cases and exceptions:**
-
-- **Time zones and the 06:00 deadline.** A schedule trigger set in UTC runs at 07:00 UK time all summer. Set the trigger's time zone clearly, so British Summer Time does not move the finance deadline.
-- **Self-hosted IR on one machine.** With one machine, every on-premises copy stops when it is patched or restarted. Run at least two, and patch them on different nights.
-- **Insert after a partial failure.** A copy that inserts rows and fails at 80% leaves 80% of the rows. The next run inserts them again. Use upserts, staging (temporary) tables, or delete then load for each section.
-- **Managed VNet start time.** The Managed VNet IR starts compute for each activity unless a time to live keeps it warm. So a pipeline with many tiny activities spends more time starting than copying.
-
-#### Reference architecture
-
-HorizonCloud's existing factory runs the supplier price feeds that Amit built in month 3. The platform team keeps them healthy while new work goes to Fabric:
-
-```mermaid
-flowchart LR
-  subgraph onprem["Supplier SFTP and on-premises ERP"]
-    SFTP["SFTP server"]
-    SHIR["Self-hosted IR<br/>2 nodes"]
-  end
-  subgraph adf["adf-horizon-supply-prod-uks"]
-    PIPE["Data Factory pipeline<br/>supplier-prices"]
-    MVNET["Managed VNet IR"]
-  end
-  KV["Key Vault"]
-  ADLS["Azure Data Lake Storage<br/>bronze/suppliers"]
-  SQL["Azure SQL Database<br/>pricing"]
-  LAW["Log Analytics"]
-  SFTP --> SHIR
-  SHIR --> PIPE
-  PIPE --> MVNET
-  MVNET -->|"managed private endpoint"| ADLS
-  MVNET -->|"managed private endpoint"| SQL
-  MVNET -->|"managed private endpoint"| KV
-  adf -.->|"diagnostics"| LAW
-```
-
-Friday's nightly ERP export is new work. So, following Microsoft's advice and Ritu's new standard, it is built as a Fabric **Copy job** in incremental mode (only new data). It runs through an **on-premises data gateway** next to the ERP. [Chapter 8](#azs-ai-data) describes this design.
-
-#### Configure it
-
-This creates a factory with a managed identity and a Managed VNet IR (you need the `datafactory` CLI extension; the option names show the shape only):
-
-```bash
-RG=rg-horizon-supply-prod-uks
-az extension add --name datafactory
-
-az datafactory create \
-  --resource-group $RG --name adf-horizon-supply-prod-uks --location uksouth \
-  --public-network-access Disabled
-
-az datafactory managed-virtual-network create \
-  --resource-group $RG --factory-name adf-horizon-supply-prod-uks --name default
-
-az datafactory integration-runtime managed create \
-  --resource-group $RG --factory-name adf-horizon-supply-prod-uks \
-  --name ir-managed-vnet --managed-virtual-network reference-name=default type=ManagedVirtualNetworkReference
-```
-
-The same in Bicep (shape only — check the current API version):
-
-```bicep
-resource adf 'Microsoft.DataFactory/factories@2018-06-01' = {
-  name: 'adf-horizon-supply-prod-uks'
-  location: 'uksouth'
-  identity: { type: 'SystemAssigned' }
-  properties: {
-    publicNetworkAccess: 'Disabled'
-  }
-}
-
-resource mvnet 'Microsoft.DataFactory/factories/managedVirtualNetworks@2018-06-01' = {
-  parent: adf
-  name: 'default'
-  properties: {}
-}
-
-resource lakePe 'Microsoft.DataFactory/factories/managedVirtualNetworks/managedPrivateEndpoints@2018-06-01' = {
-  parent: mvnet
-  name: 'mpe-lake'
-  properties: {
-    privateLinkResourceId: lake.id
-    groupId: 'dfs'
-  }
-}
-
-resource ir 'Microsoft.DataFactory/factories/integrationRuntimes@2018-06-01' = {
-  parent: adf
-  name: 'ir-managed-vnet'
-  properties: {
-    type: 'Managed'
-    managedVirtualNetwork: { referenceName: 'default', type: 'ManagedVirtualNetworkReference' }
-    typeProperties: {
-      computeProperties: { location: 'AutoResolve' }
-    }
-  }
-  dependsOn: [ mvnet ]
-}
-```
-
-The target resource must **approve** managed private endpoints (the storage account owner sees a waiting connection). Build that approval into the pipeline that deploys the factory. Otherwise the first run fails with a connection error.
-
-This linked service uses the factory's managed identity instead of a key (shape only):
-
-```json
-{
-  "name": "ls_lake",
-  "properties": {
-    "type": "AzureBlobFS",
-    "typeProperties": { "url": "https://sthorizonlakeprod.dfs.core.windows.net" },
-    "connectVia": { "referenceName": "ir-managed-vnet", "type": "IntegrationRuntimeReference" }
-  }
-}
-```
-
-With no credential in `typeProperties`, ADF uses its system-assigned managed identity. Give that identity **Storage Blob Data Contributor** on the target container.
-
-#### Field notes
-
-> **War story:** in month 7, the supplier feeds failed every night for a week with a general connection error. As part of Shweta's private-by-default work, the factory had moved to a Managed VNet IR. The managed private endpoint to the SQL pricing database was still waiting for approval. The deployment had created the endpoint, but nobody owned the approval step on the database side. Now the deployment pipeline approves the connection with the CLI, and fails clearly if the approval does not happen.
-
-A second common failure is a flood of backfill runs. Someone sets a tumbling-window trigger's start date a year back with no limit on runs at once. ADF starts hundreds of runs together against the source database. Always set max concurrency on tumbling windows.
-
-> 🔗 **Deep dive:** for the backfill flood in numbers, and the fix, see [The backfill storm, in numbers](#de-adf-orchestration/h-the-backfill-storm-in-numbers). For the same framework rebuilt on Fabric, see [The same framework on Fabric Data Factory](#de-adf-orchestration/h-11-the-same-framework-on-fabric-data-factory).
-
-**Interview check:** *"Is ADF being retired?"* In one line: no. ADF is supported with no end date, but Microsoft recommends Fabric Data Factory for new work. Managed Airflow in ADF takes no new instances, and Memory Optimized data flows retire on 2027-04-01.
-
-> **Mini-challenge:** an ADF pipeline replaces Finance's laptop script. Every night it copies the ERP's `invoices` table into the data lake with a simple insert into a folder named by date. One night the copy fails at 70%, and the operator runs it again. What do the analysts find the next morning, and how should the pipeline have been built?
->
-> <details><summary>Answer</summary>
->
-> They find 170% of that night's invoices: the 70% from the failed run plus the full second run, all in the same dated folder. So every total for that day is too high.
->
-> Build each run to own its output. Either write to a temporary path and switch it in only on success, or delete the night's folder before the copy starts. Then a rerun replaces data instead of adding it.
->
-> That is what "pipelines must be idempotent" means in the production checklist. For this new work, the same rule applies to the Fabric Copy job that replaces it.
 >
 > </details>
 
@@ -2083,6 +1836,8 @@ Start with a different question: **what kind of work are you running?**
 - **Moving large amounts of data** on schedules, in an existing Azure system, points to **Azure Data Factory**.
 - **New data integration** that goes into OneLake, or uses Copy job, mirroring, dbt jobs or Airflow jobs, points to **Fabric Data Factory**.
 
+Logic Apps is in this chapter, and Functions is in [Chapter 1](#azs-compute). The two data tools are in [Chapter 8](#azs-data). They're in this table because teams often use a workflow tool for a data copy, or the other way round.
+
 | Question | Logic Apps | Azure Functions | Azure Data Factory | Fabric Data Factory |
 |---|---|---|---|---|
 | Unit of work | A business process with steps | One function call; Durable Functions for long flows | A pipeline of data activities | A pipeline, Copy job, Dataflow Gen2, Airflow job or dbt job |
@@ -2125,14 +1880,14 @@ flowchart TB
 
 ### Production checklist
 
-Ritu puts sixteen rules on one page of HorizonCloud's integration standard. Rule 5 is Tuesday, and rule 10 is Wednesday:
+Ritu puts fifteen rules on one page of HorizonCloud's integration standard. Rule 5 is Tuesday, and rule 10 is Wednesday:
 
 | # | Rule | Applies to |
 |---|---|---|
 | 1 | Commands go to Service Bus, notices to Event Grid, streams to Event Hubs. Write the choice in the design document | All messaging |
 | 2 | No SAS keys or access keys: `disableLocalAuth` on, a managed identity for each app, data roles on one item only | Service Bus, Event Hubs, Event Grid |
-| 3 | Public network access off, Private Endpoints in the spoke, private DNS zones linked from the hub | All six services, using a tier that supports it |
-| 4 | TLS 1.2 minimum everywhere | All six services |
+| 3 | Public network access off, Private Endpoints in the spoke, private DNS zones linked from the hub | All five services, using a tier that supports it |
+| 4 | TLS 1.2 minimum everywhere | All five services |
 | 5 | Every Service Bus queue and topic has a `maxDeliveryCount` chosen on purpose, dead-lettering on expiry and a DLQ alert. Every Event Grid subscription has a dead-letter destination (enforced by Azure Policy) | Service Bus, Event Grid |
 | 6 | `MessageId` comes from the business key, so duplicate detection works. Receivers are safe to repeat anyway | Service Bus |
 | 7 | Nothing still uses SBMP or the old `WindowsAzure.ServiceBus` library (SBMP retired 2026-09-30) | Service Bus clients |
@@ -2141,10 +1896,9 @@ Ritu puts sixteen rules on one page of HorizonCloud's integration standard. Rule
 | 10 | Partner and AI traffic only through APIM. Back ends accept traffic only from APIM | APIM |
 | 11 | Tokens checked with `validate-azure-ad-token` or `validate-jwt`. Rate limits and quotas per partner use a checked identity, never a header the caller sets | APIM |
 | 12 | AI calls use `llm-token-limit`, `llm-emit-token-metric`, `llm-content-safety` and a semantic cache with `vary-by`. Backend pools have circuit breakers that follow `Retry-After` | APIM AI gateway |
-| 13 | APIs, products and policies are in Git and deployed by pipeline. No changes in the portal in production | APIM, Logic Apps, ADF |
+| 13 | APIs, products and policies are in Git and deployed by pipeline. No changes in the portal in production | APIM, Logic Apps |
 | 14 | Workflows that touch private resources run on Logic Apps Standard with VNet integration. Agent workflows get the smallest set of tools, with approval before writes | Logic Apps |
-| 15 | New data integration starts in Fabric Data Factory. ADF only with a written reason and a review date | ADF and Fabric |
-| 16 | No Memory Optimized data flows (they retire 2027-04-01). No new Managed Airflow in ADF. Tumbling windows have max concurrency | ADF |
+| 15 | Large data copies don't run in a workflow tool. They go to a data tool, with the rules of [Chapter 8](#azs-data) | Logic Apps, Functions |
 
 "So, will the next sale lose orders?" asks Sunita.
 
@@ -2196,7 +1950,7 @@ A caller can change the header to spend other customers' budgets or read their s
 
 <details><summary>Answer</summary>
 
-Fabric Data Factory: it is new work moving large data into OneLake. Logic Apps is for business processes. ADF is for existing systems or a written gap such as SSIS. Also set the trigger's time zone.
+Fabric Data Factory: it is new work moving large data into OneLake. Logic Apps is for business processes. ADF is for existing systems or a written gap such as SSIS. [Chapter 8](#azs-data) builds this export.
 
 </details>
 
@@ -2208,8 +1962,8 @@ Fabric Data Factory: it is new work moving large data into OneLake. Logic Apps i
 - **Event Hubs:** Basic, Standard (TUs, auto-inflate), Premium (PUs) and Dedicated (CUs). The Kafka endpoint is on Standard and above. Kafka Streams and transactions are preview on Premium and Dedicated. Capture is the cheapest way into the data lake. There is no DLQ, so build "set aside and skip".
 - **API Management:** the v2 tiers are GA (Premium v2 since November 2025; Basic v2 and Standard v2 up to 10 units, Premium v2 up to 30). Use `validate-azure-ad-token` or `validate-jwt`, `rate-limit-by-key` and quotas that use a checked identity. Use the AI gateway policies for token limits, measurements, caching and content safety.
 - **Logic Apps:** Consumption is shared (multitenant), with one workflow per resource. Standard is only yours (single-tenant), with many workflows and private networking. Agent workflows are preview on Consumption, and use Azure OpenAI or a Foundry project (preview) on Standard.
-- **Data Factory:** supported, with no end date, but Microsoft recommends Fabric Data Factory for new work. Know the gaps (SSIS, managed private endpoints) and the parts being retired (Managed Airflow, Memory Optimized data flows).
-- **Security is the same six times:** managed identity, no keys, Private Endpoints, TLS 1.2, and the smallest role at the smallest level.
+- **Large data copies** are not workflows. They belong to Fabric Data Factory, or to an existing Azure Data Factory. [Chapter 8](#azs-data) covers both.
+- **Security is the same five times:** managed identity, no keys, Private Endpoints, TLS 1.2, and the smallest role at the smallest level.
 
 On the Monday of the next sale, Sunita's question has an answer. The orders queue grew to 38,000 messages at peak and emptied in eleven minutes. No order was lost and no customer was charged twice. The DLQ held nine messages, each with a reason, and all nine were sent again before lunch.
 
@@ -2218,6 +1972,7 @@ On the Monday of the next sale, Sunita's question has an answer. The orders queu
 ## Next steps
 
 - [Chapter 6: Identity, secrets, security posture and governance](#azs-security)
+- [Chapter 8: Data platforms and analytics](#azs-data), for the ERP export of Friday
 - [Which Azure service should I pick?](#azs-chooser)
 - [Interview bank, Tier 2](#azs-interview-tier2)
 
@@ -2249,11 +2004,8 @@ On the Monday of the next sale, Sunita's question has an answer. The orders queu
 - API Management backends, load balancing and circuit breaker: https://learn.microsoft.com/azure/api-management/backends
 - Logic Apps single-tenant vs multitenant: https://learn.microsoft.com/azure/logic-apps/single-tenant-overview-compare
 - Logic Apps agent workflows: https://learn.microsoft.com/azure/logic-apps/agent-workflows-concepts
-- Azure Data Factory introduction: https://learn.microsoft.com/azure/data-factory/introduction
 - Fabric Data Factory upgrade paths: https://learn.microsoft.com/fabric/data-factory/upgrade-paths
 - Compare Fabric Data Factory and Azure Data Factory: https://learn.microsoft.com/fabric/data-factory/compare-fabric-data-factory-and-azure-data-factory
-- Fabric Copy job: https://learn.microsoft.com/fabric/data-factory/what-is-copy-job
-- ADF Workflow Orchestration Manager (archived): https://learn.microsoft.com/previous-versions/azure/data-factory/concepts-workflow-orchestration-manager
 - Azure Functions hosting options: https://learn.microsoft.com/azure/azure-functions/functions-scale
 - Azure Communication Services retirement guide: https://learn.microsoft.com/azure/communication-services/acs-retirement-and-breaking-changes-guide
 - Azure Notification Hubs overview: https://learn.microsoft.com/azure/notification-hubs/notification-hubs-push-notification-overview

@@ -2535,7 +2535,7 @@ A newer option changes the numbers. The **Serverless** pricing model, billed sin
 >
 > **Quick answer:** Yes, if the 3% shows as fewer add-to-baskets in the live test, because its revenue is worth more than one index's cost. If only the offline score changed and the A/B test showed no business change, keep it shared and check again next quarter.
 
-> 🔗 **Go deeper:** [Foundry IQ (Azure AI Search)](#azs-ai-data/h-foundry-iq-azure-ai-search) · [Q253. Search units for an eightfold sale query peak](#perf-m05/h-q253-search-units-for-an-eightfold-sale-query-peak)
+> 🔗 **Go deeper:** [Foundry IQ (Azure AI Search)](#azs-ai/h-foundry-iq-azure-ai-search) · [Q253. Search units for an eightfold sale query peak](#perf-m05/h-q253-search-units-for-an-eightfold-sale-query-peak)
 
 ### Q391. Green fleet p99 hides 140 suffering merchants
 

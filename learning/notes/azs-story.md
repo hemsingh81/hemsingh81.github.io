@@ -246,7 +246,7 @@ Each person has one fixed role on every page of this track. Read the last column
 | **Ritu** | Cloud platform lead; owns the landing zone and the service standards | The hub-and-spoke network and egress (Ch 2), the catalogue itself (every chapter) | One way to do each thing, written down, enforced by policy |
 | **Amit** | Developer who picked the first service that worked in the portal | The "before" picture in most chapters. Later he is the best reviewer of new standards | Never again being the person whose default setting failed |
 | **Shweta** | Security engineer | Thursday's scan; the insurer's security questionnaire (Ch 6) | No secrets a human can read, no public endpoints without a reason |
-| **Nisha** | Data and AI lead | The Insights assistant, Foundry and the data platform choice (Ch 8) | Models and data platforms that will not be retired while she still needs them |
+| **Nisha** | Data and AI lead | The data platform choice (Ch 8), the Insights assistant and Foundry (Ch 9) | Models and data platforms that will not be retired while she still needs them |
 | **Ashok** | FinOps analyst | The first invoice (week 1), the storage bill (Ch 3), the log bill (Ch 7) | Every resource tagged, every steady workload committed, every log on the right plan |
 | **You** | HorizonCloud's new principal Azure architect | Every chapter | Decisions that still work on the busiest day of the year |
 
@@ -273,10 +273,11 @@ Every chapter starts with a business problem. That problem forces the choices in
 | [2](#azs-networking) | Month 2 | A new subnet that can't reach the payment partner, three VNets on the same address space, and SSH open on four VMs | VNets and NSGs, NAT Gateway, Bastion, Load Balancer vs Application Gateway vs Front Door vs Traffic Manager, Azure Firewall, Private Link, DNS, VPN and ExpressRoute to Milton Keynes |
 | [3](#azs-storage) | Month 3 | The storage bill doubles because every Learn video is Hot; anonymous read and an account key; auditors want invoices kept unaltered; a failing office file server; Azure does not allow Premium SSD v2 as an OS disk | Blob tiers and lifecycle rules, immutable storage, redundancy, Files with File Sync, Queue and Table storage, managed disk types, and Elastic SAN |
 | [4](#azs-databases) | Month 5 | The spring sale keeps the DTU orders database stuck at 100%. A vendor needs SQL Agent and CLR. Learn's PostgreSQL runs out of connections. A MySQL-only CMS. Chat history for UK and EU users. The Redis retirement notice | Azure SQL vCore and Hyperscale, Managed Instance, SQL Server on VMs, PostgreSQL and MySQL flexible server, Cosmos DB, and Azure Managed Redis |
-| [5](#azs-integration) | Month 6 | A flash sale (short, very busy sale). Checkout waits for a slow warehouse call. Customers are charged twice. Orders are lost because commands were sent as events. A partner wants an API. Clickstream data goes into SQL row by row. The token bill doubles | Service Bus vs Event Grid vs Event Hubs, API Management and its AI gateway policies, Logic Apps, and Data Factory vs Fabric Data Factory |
+| [5](#azs-integration) | Month 6 | A flash sale (short, very busy sale). Checkout waits for a slow warehouse call. Customers are charged twice. Orders are lost because commands were sent as events. A partner wants an API. Clickstream data goes into SQL row by row. The token bill doubles | Service Bus vs Event Grid vs Event Hubs, API Management and its AI gateway policies, and Logic Apps vs Functions for workflows |
 | [6](#azs-security) | Month 6 | An insurer's 140-question security questionnaire: SMS MFA, permanent Owners, a password table they built themselves, keys in settings, an old Key Vault, a free-tier Defender, no policies, and a Purview retirement banner | Entra ID and Entra External ID, managed identities and federation, Key Vault and Managed HSM, Defender for Cloud, Azure Policy, and Purview's split future |
 | [7](#azs-observability-devops) | Month 9 | The Black Friday rehearsal: checkout latency jumps from 400 ms to 6 s with no traces, the log bill jumps from £900 to £7,400, and a bad release takes 40 minutes to roll back | Azure Monitor and Log Analytics, Application Insights with OpenTelemetry, Managed Prometheus and Grafana, Chaos Studio, App Configuration, and Azure DevOps vs GitHub Actions |
-| [8](#azs-ai-data) | Month 11 | The assistant uses On Your Data, `o3-mini` and the Assistants API, which are all retired. It almost shows a private finance spreadsheet. People type supplier invoices in again by hand. The company got two data platforms without planning it | Microsoft Foundry and its models, Foundry IQ (Azure AI Search), Content Safety, Document Intelligence vs Content Understanding, Fabric vs Databricks |
+| [8](#azs-data) | Month 11 | The company got two data platforms without planning it, so it has two bills and two permission systems. An older Azure Data Factory still brings in the supplier prices. And finance's nightly ERP export started as a script on a laptop | Azure Data Factory vs Fabric Data Factory, Microsoft Fabric vs Azure Databricks, and one copy of the data for both |
+| [9](#azs-ai) | Month 11 | The assistant uses On Your Data, `o3-mini` and the Assistants API, which are all retired. It almost shows a private finance spreadsheet. People type supplier invoices in again by hand | Microsoft Foundry and its models, Foundry IQ (Azure AI Search), Content Safety, Document Intelligence vs Content Understanding |
 | [I–III](#azs-interview-tier1) | Any time | The interview loop for HorizonCloud's next cloud hire, and for yours | 56 questions in three tiers, each with follow-ups |
 
 The same story, laid out in time:
@@ -365,7 +366,8 @@ Nobody does. That arrow is the anonymous read from Thursday's scan. So read the 
 | Direct calls between services, and later, commands sent as events | Not on the diagram yet, and that is the problem | [Ch 5](#azs-integration) |
 | Keys in settings, public endpoints, an old Key Vault, no policies | Almost every arrow | [Ch 6](#azs-security) |
 | Logs without traces, and no plan for what gets logged where | Not on the diagram at all | [Ch 7](#azs-observability-devops) |
-| An assistant prototype with no model, data or guardrail standard | The GPU box | [Ch 8](#azs-ai-data) |
+| No plan for where the data of three products comes together | Not on the diagram, and nobody has asked yet | [Ch 8](#azs-data) |
+| An assistant prototype with no model or guardrail standard | The GPU box | [Ch 9](#azs-ai) |
 
 ### After: a standard for every box
 
@@ -424,8 +426,8 @@ For example, follow the nightly report. In month 2, it has a whole VM for one cr
 | Customer sign-in | A password table they built themselves | Microsoft Entra External ID | [Ch 6](#azs-security) |
 | Secrets | Keys in settings, an old Key Vault | Managed identities everywhere; Key Vault with Azure RBAC and purge protection | [Ch 6](#azs-security) |
 | Observability and delivery | Logs without trace IDs, every diagnostic setting on one plan, a pipeline secret | OpenTelemetry traces, table plans by value, feature flags, federated pipelines | [Ch 7](#azs-observability-devops) |
-| AI assistant | On Your Data, `o3-mini` and the Assistants API | Foundry, a current model on the Responses API, Foundry IQ with document-level access, Content Safety | [Ch 8](#azs-ai-data) |
-| Data platforms | Fabric and Databricks, each started by a different team | Fabric for Horizon Insights' BI, Databricks for Horizon Learn's recommendations team, joined by metadata mirroring so there is one copy of the data | [Ch 8](#azs-ai-data) |
+| Data platforms | Fabric and Databricks, each started by a different team | Fabric for Horizon Insights' BI, Databricks for Horizon Learn's recommendations team, joined by metadata mirroring so there is one copy of the data | [Ch 8](#azs-data) |
+| AI assistant | On Your Data, `o3-mini` and the Assistants API | Foundry, a current model on the Responses API, Foundry IQ with document-level access, Content Safety | [Ch 9](#azs-ai) |
 
 > **Why Service Bus for commands, and not Event Grid?** "Take the payment" is an order to one worker, and it must not get lost. Service Bus holds it until the worker says that it's done. Event Grid pushes at its own speed, so a slow payment service gets even more calls on Black Friday. **I'd change when** the message only says that something has happened, such as "the picture is ready". [Duel in detail](#why-messaging/h-service-bus-or-event-grid)
 
@@ -486,7 +488,7 @@ journey
 
 ## The Master Azure Services Quick-Lookup Matrix
 
-This is the catalogue that Ritu keeps on the platform team's wiki. It has every service in the eight chapters, one row each. One row tells you:
+This is the catalogue that Ritu keeps on the platform team's wiki. It has every service in the nine chapters, one row each. One row tells you:
 
 - what the service is for;
 - where to start;
@@ -570,7 +572,6 @@ If you only want the "which one?" answer for a scenario, go straight to [the cho
 | **Azure Event Hubs** | Event streaming | High-volume telemetry and clickstream, with a Kafka-compatible endpoint | Standard → Premium for isolation; Dedicated for the largest workloads | Standard goes up to 40 throughput units. Partition count is a long-term decision | [5](#azs-integration) |
 | **Azure API Management** | API gateway | Partner and public APIs, developer portal, rate limits, and an AI gateway | Developer for non-production → Basic v2 or Standard v2; Premium v2 (GA November 2025) for the largest and most isolated workloads. HorizonCloud runs Premium v2 with VNet injection, because every backend is private | v2 scale limits: Basic v2 and Standard v2 up to 10 units, Premium v2 up to 30. An old classic Premium instance that nobody remembers can cost a lot | [5](#azs-integration) |
 | **Azure Logic Apps** | Low-code workflows | Integrations with SaaS connectors, approvals and business processes | Consumption (multitenant, one workflow per resource) → Standard (single-tenant, many workflows, VNet integration) | Agent workflows are preview on Consumption. Consumption charges per action, so busy workflows can cost more than you expect | [5](#azs-integration) |
-| **Azure Data Factory** | Data integration | Copying and orchestrating data movement, including from on-premises | Keep for existing pipelines → Microsoft recommends Fabric Data Factory for new work | No new Managed Airflow instances since 1 January 2026. Memory Optimized data flows retire 1 April 2027 | [5](#azs-integration) |
 
 ### Identity, secrets and governance (Chapter 6)
 
@@ -598,19 +599,25 @@ If you only want the "which one?" answer for a scenario, go straight to [the cho
 | **Azure App Configuration** | Configuration and feature flags | Central settings and feature flags, with snapshots | Developer for dev → Standard for production | Free and Developer have no SLA. Private Link works from Developer up. CMK, soft delete and geo-replication are Standard and Premium only | [7](#azs-observability-devops) |
 | **Azure DevOps and GitHub Actions** | CI/CD | Build, test and deploy with approvals and environments | Hosted runners with workload identity federation → protected environments, deployment stacks and what-if checks | Stored service principal secrets in pipelines; federate instead | [7](#azs-observability-devops) |
 
-### AI and data analytics (Chapter 8)
+### Data platforms (Chapter 8)
 
 | Service | Category | What it's for | Start with | Watch out | Ch |
 |---|---|---|---|---|---|
-| **Microsoft Foundry** | AI platform | Projects, model deployments, agents, evaluations, tracing and guardrails in one place | A Foundry resource and project per team → per environment, private networking, managed identity | Formerly Azure AI Foundry. Names move fast; check the current portal terms | [8](#azs-ai-data) |
-| **Azure OpenAI in Foundry Models** | Hosted LLMs | GPT-family chat, reasoning and embedding models with Azure data boundaries | Standard deployment of a current GPT-5.6 or GPT-6.x model on the v1 API with the Responses API → plus provisioned throughput for steady load | The o-series retired on 19 November 2026. "On Your Data" retired on 14 October 2026, and the Assistants API is retired | [8](#azs-ai-data) |
-| **Foundry Agent Service** | Hosted agents | Agents with tools, threads and tracing, run by Azure | A single agent with read-only tools → agents with approval for write tools and allow-listed MCP tools | It replaces the Assistants API. Treat tool output as untrusted input | [8](#azs-ai-data) |
-| **Foundry IQ (Azure AI Search)** | Retrieval and search | Hybrid keyword and vector search, semantic ranking, agentic retrieval over your content | Free or Basic for dev → S1 or higher Dedicated tier, or Serverless (billed in compute units since 13 September 2026) | Agentic retrieval and native document-level ACLs are GA in REST API 2026-10-01. Purview labels and OneLake permissions are still preview | [8](#azs-ai-data) |
-| **Azure AI Content Safety** | AI guardrails | Prompt Shields, harm-category filters, protected material and task adherence | Foundry guardrails on every deployment → plus the APIM `llm-content-safety` policy at the gateway | Groundedness detection is preview and retires on 30 April 2027 | [8](#azs-ai-data) |
-| **Azure Content Understanding** | Multimodal extraction | Fields, classifications and Markdown from documents, images, audio and video using generative models | Prebuilt analyzers → custom analyzers with confidence and grounding | GA with API 2025-11-01. You bring your own Foundry model deployments, so model quota applies | [8](#azs-ai-data) |
-| **Azure Document Intelligence** | Document extraction | Layout, tables and prebuilt forms such as invoices and receipts | `prebuilt-layout` on REST API v4.0 (2024-11-30) → custom models where forms are stable | Still supported; Microsoft doesn't require existing workloads to move to Content Understanding | [8](#azs-ai-data) |
-| **Microsoft Fabric** | SaaS analytics | Lakehouse, warehouse, pipelines, real-time intelligence and Power BI on OneLake | Trial capacity (equal to F64) → an F SKU sized from measured CU use | Throttling depends on smoothing and bursting. Below F64, viewers need Pro or PPU licences. The Fabric IQ workload is still preview | [8](#azs-ai-data) |
-| **Azure Databricks** | Spark lakehouse | Large-scale data engineering, ML and SQL on Delta with Unity Catalog | Serverless workspace (GA January 2026) → Unity Catalog governance, job compute and private networking | Lakebase (managed Postgres) went GA in March 2026; Unity Catalog ABAC changed how view policies evaluate | [8](#azs-ai-data) |
+| **Azure Data Factory** | Data integration | Copying and orchestrating data movement, including from on-premises | Keep for existing pipelines → Microsoft recommends Fabric Data Factory for new work | No new Managed Airflow instances since 1 January 2026. Memory Optimized data flows retire 1 April 2027 | [8](#azs-data) |
+| **Microsoft Fabric** | SaaS analytics | Lakehouse, warehouse, pipelines, real-time intelligence and Power BI on OneLake | Trial capacity (equal to F64) → an F SKU sized from measured CU use | Throttling depends on smoothing and bursting. Below F64, viewers need Pro or PPU licences. The Fabric IQ workload is still preview | [8](#azs-data) |
+| **Azure Databricks** | Spark lakehouse | Large-scale data engineering, ML and SQL on Delta with Unity Catalog | Serverless workspace (GA January 2026) → Unity Catalog governance, job compute and private networking | Lakebase (managed Postgres) went GA in March 2026; Unity Catalog ABAC changed how view policies evaluate | [8](#azs-data) |
+
+### AI services (Chapter 9)
+
+| Service | Category | What it's for | Start with | Watch out | Ch |
+|---|---|---|---|---|---|
+| **Microsoft Foundry** | AI platform | Projects, model deployments, agents, evaluations, tracing and guardrails in one place | A Foundry resource and project per team → per environment, private networking, managed identity | Formerly Azure AI Foundry. Names move fast; check the current portal terms | [9](#azs-ai) |
+| **Azure OpenAI in Foundry Models** | Hosted LLMs | GPT-family chat, reasoning and embedding models with Azure data boundaries | Standard deployment of a current GPT-5.6 or GPT-6.x model on the v1 API with the Responses API → plus provisioned throughput for steady load | The o-series retired on 19 November 2026. "On Your Data" retired on 14 October 2026, and the Assistants API is retired | [9](#azs-ai) |
+| **Foundry Agent Service** | Hosted agents | Agents with tools, threads and tracing, run by Azure | A single agent with read-only tools → agents with approval for write tools and allow-listed MCP tools | It replaces the Assistants API. Treat tool output as untrusted input | [9](#azs-ai) |
+| **Foundry IQ (Azure AI Search)** | Retrieval and search | Hybrid keyword and vector search, semantic ranking, agentic retrieval over your content | Free or Basic for dev → S1 or higher Dedicated tier, or Serverless (billed in compute units since 13 September 2026) | Agentic retrieval and native document-level ACLs are GA in REST API 2026-10-01. Purview labels and OneLake permissions are still preview | [9](#azs-ai) |
+| **Azure AI Content Safety** | AI guardrails | Prompt Shields, harm-category filters, protected material and task adherence | Foundry guardrails on every deployment → plus the APIM `llm-content-safety` policy at the gateway | Groundedness detection is preview and retires on 30 April 2027 | [9](#azs-ai) |
+| **Azure Content Understanding** | Multimodal extraction | Fields, classifications and Markdown from documents, images, audio and video using generative models | Prebuilt analyzers → custom analyzers with confidence and grounding | GA with API 2025-11-01. You bring your own Foundry model deployments, so model quota applies | [9](#azs-ai) |
+| **Azure Document Intelligence** | Document extraction | Layout, tables and prebuilt forms such as invoices and receipts | `prebuilt-layout` on REST API v4.0 (2024-11-30) → custom models where forms are stable | Still supported; Microsoft doesn't require existing workloads to move to Content Understanding | [9](#azs-ai) |
 
 That is 67 rows. Here is how they divide between the chapters:
 
@@ -621,10 +628,11 @@ pie showData
   "Ch 2 Networking" : 13
   "Ch 3 Storage" : 7
   "Ch 4 Databases" : 8
-  "Ch 5 Integration" : 6
+  "Ch 5 Integration" : 5
   "Ch 6 Security" : 8
   "Ch 7 Observability" : 8
-  "Ch 8 AI and data" : 9
+  "Ch 8 Data platforms" : 3
+  "Ch 9 AI services" : 7
 ```
 
 Here is the same catalogue as a map that is easy to remember:
@@ -652,7 +660,7 @@ mindmap
       Files Queues Tables
       Managed disks
       Elastic SAN
-    Data
+    Databases
       Azure SQL, SQL MI and SQL on VMs
       PostgreSQL and MySQL
       Cosmos DB
@@ -661,7 +669,7 @@ mindmap
       Service Bus
       Event Grid and Event Hubs
       API Management
-      Logic Apps and Data Factory
+      Logic Apps
     Security
       Entra ID and External ID
       Managed identities
@@ -673,12 +681,15 @@ mindmap
       Prometheus and Grafana
       Chaos Studio
       App Configuration and pipelines
-    AI and analytics
+    Data platforms
+      Data Factory
+      Fabric
+      Databricks
+    AI services
       Foundry and models
       Foundry IQ
       Content Safety
       Content Understanding and Document Intelligence
-      Fabric and Databricks
 ```
 
 > **Interview tip:** An interviewer may ask "which service would you use for X?". In one short answer, name the service, the tier and the runner-up (second-best choice). For example: "Service Bus Premium; Event Grid if it's a notification nobody has to process exactly once." The runner-up shows that you made a choice and did not just remember a name.
@@ -698,14 +709,14 @@ Ritu's fourth whiteboard line became its own page. It lists retirements and end 
 | 31 Mar 2026 | Default outbound access ended for new VNets; new subnets are private | NAT Gateway, Load Balancer outbound rules or a firewall | [2](#azs-networking) |
 | 28 Apr 2026 | Application Gateway v1 retired | Application Gateway v2 | [2](#azs-networking) |
 | 30 Sep 2026 | Service Bus SBMP protocol retired | AMQP, through current SDKs | [5](#azs-integration) |
-| 14 Oct 2026 | Azure OpenAI "On Your Data" retired | Foundry IQ and the Responses API | [8](#azs-ai-data) |
-| 19 Nov 2026 | All o-series reasoning models retired | `gpt-5.6-sol` or `gpt-5.6-terra` | [8](#azs-ai-data) |
+| 14 Oct 2026 | Azure OpenAI "On Your Data" retired | Foundry IQ and the Responses API | [9](#azs-ai) |
+| 19 Nov 2026 | All o-series reasoning models retired | `gpt-5.6-sol` or `gpt-5.6-terra` | [9](#azs-ai) |
 | 30 Nov 2026 | AKS app routing's managed NGINX stopped getting patches | Gateway API through app routing on Istio, or Application Gateway for Containers | [1](#azs-compute) |
 | 31 Jan 2027 | Azure Blueprints API switched off | Template Specs and Deployment Stacks | [6](#azs-security) |
 | 28 Feb 2027 | The first Key Vault control-plane preview API versions retire (stable versions: date put off) | Current API versions, Azure CLI 2.90 or later | [6](#azs-security) |
 | 31 Mar 2027 | Front Door (classic) and Azure Cache for Redis Enterprise retire; Managed Grafana Essential fully deprecated | Front Door Standard or Premium; Azure Managed Redis; Grafana Standard | [2](#azs-networking), [4](#azs-databases), [7](#azs-observability-devops) |
-| 1 Apr 2027 | ADF Memory Optimized data flows retire | General Purpose data flows, or Fabric Data Factory | [5](#azs-integration) |
-| 30 Apr 2027 | Content Safety groundedness detection (preview) retires | Groundedness evaluators and your own evidence checks | [8](#azs-ai-data) |
+| 1 Apr 2027 | ADF Memory Optimized data flows retire | General Purpose data flows, or Fabric Data Factory | [8](#azs-data) |
+| 30 Apr 2027 | Content Safety groundedness detection (preview) retires | Groundedness evaluators and your own evidence checks | [9](#azs-ai) |
 | 30 Sep 2027 | Azure CDN Standard from Microsoft (classic) retires | Front Door Standard or Premium | [2](#azs-networking) |
 | 12 Nov 2027 | Purview data governance end of support | Fabric OneLake catalog; Purview keeps security and compliance | [6](#azs-security) |
 | 31 Mar 2028 | AKS kubenet retires | Azure CNI Overlay, ideally powered by Cilium | [1](#azs-compute) |
@@ -887,7 +898,9 @@ flowchart LR
     c12["Ch 1 and 2<br/>compute and networking"]
     c34["Ch 3 and 4<br/>storage and databases"]
     c56["Ch 5 and 6<br/>integration and security"]
-    c78["Ch 7 and 8<br/>operations, AI and data"]
+    c7["Ch 7<br/>operations"]
+    c8["Ch 8<br/>data platforms"]
+    c9["Ch 9<br/>AI services"]
   end
   az["Azure Infrastructure<br/>landing zones, network, BCDR, cost"]
   k8s["Kubernetes and AKS<br/>AKS vs ACA, ingress"]
@@ -905,9 +918,9 @@ flowchart LR
   az -.-> c34
   msg -.-> c56
   sec -.-> c56
-  sre -.-> c78
-  ai -.-> c78
-  de -.-> c78
+  sre -.-> c7
+  de -.-> c8
+  ai -.-> c9
 ```
 
 The chapters link to these detailed pages most. If you have read a linked section, read the matching service section here quickly for the tier and the checklist.
@@ -952,21 +965,32 @@ The chapters link to these detailed pages most. If you have read a linked sectio
 | **Zero Trust network** | [Security Ch 5 · Private Endpoints and VNet integration](#sec-zero-trust/h-private-endpoints-and-vnet-integration) | Which services can be fully private and which can't ([Ch 2](#azs-networking), [Ch 6](#azs-security)) |
 | **Policy** | [Azure Infrastructure Ch 2 · All eleven effects](#az-governance-policy/h-all-eleven-effects); [Ch 2 · Deployment stacks](#az-governance-policy/h-deployment-stacks-lifecycle-plus-deny-settings) | The policies that enforce each service's checklist ([Ch 6](#azs-security)) |
 
-### Operations, AI and data
+### Operations
 
 | Topic | Deep dive | What this track adds |
 |---|---|---|
 | **Azure Monitor, KQL and chaos** | The Observability and SRE track's [Azure Monitor architecture and cost](#sre-azure-monitor), [KQL for production forensics](#sre-kql) and [Postmortems and chaos engineering](#sre-postmortems-chaos) | Service-by-service diagnostic settings, table plans and Grafana tiers ([Ch 7](#azs-observability-devops)) |
 | **Secretless pipelines** | [Azure Infrastructure Ch 6 · Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation) | The pipeline standard for every service's Bicep ([Ch 7](#azs-observability-devops)) |
-| **Foundry, models and the v1 API** | [AI Playbook · Step 2: the Foundry resource and project](#azure-workbench/h-step-2-the-foundry-resource-and-project); [AI Playbook · How to choose a deployment](#azure-models/h-how-to-choose-a-deployment) | Foundry's production checklist: network, identity, quota, regions ([Ch 8](#azs-ai-data)) |
-| **Search and retrieval** | [AI Playbook · Step 11: Foundry IQ and agentic retrieval](#azure-rag-search/h-step-11-foundry-iq-and-agentic-retrieval); [RAG · Choosing where vectors live](#rag-embeddings-indexes/h-choosing-where-vectors-live) | Foundry IQ tiers, serverless billing and the security-trimming settings ([Ch 8](#azs-ai-data)) |
-| **Guardrails and the AI gateway** | [LLMOps · Foundry guardrails: the same features, a different name](#llmops-guardrails/h-foundry-guardrails-the-same-features-a-different-name); [LLMOps · APIM as the cost referee](#llmops-finops/h-apim-as-the-cost-referee) | Content Safety features by status, and APIM AI gateway policies by tier ([Ch 5](#azs-integration), [Ch 8](#azs-ai-data)) |
-| **Data platforms** | [Data Engineering cheat sheet · Platform chooser](#de-cheatsheet/h-platform-chooser-databricks-vs-snowflake-vs-fabric); [Data Engineering · ADF's status in 2026 and the Fabric path](#de-adf-orchestration/h-adf-s-status-in-2026-and-the-fabric-path) | Fabric and Databricks as services: capacity, workspaces, networking and identity ([Ch 8](#azs-ai-data)) |
+
+### Data platforms
+
+| Topic | Deep dive | What this track adds |
+|---|---|---|
+| **Moving data with pipelines** | [Data Engineering · ADF's status in 2026 and the Fabric path](#de-adf-orchestration/h-adf-s-status-in-2026-and-the-fabric-path) | When to keep Azure Data Factory, when to start in Fabric, and the production checklist for a factory ([Ch 8](#azs-data)) |
+| **Fabric and Databricks** | [Data Engineering cheat sheet · Platform chooser](#de-cheatsheet/h-platform-chooser-databricks-vs-snowflake-vs-fabric) | Fabric and Databricks as services: capacity, workspaces, networking and identity ([Ch 8](#azs-data)) |
 | **Purview's retirement** | [Data Engineering · Purview data governance is retiring](#de-quality-governance/h-purview-data-governance-is-retiring-what-it-means-and-where-to-move) | What stays in Purview for security and compliance ([Ch 6](#azs-security)) |
+
+### AI services
+
+| Topic | Deep dive | What this track adds |
+|---|---|---|
+| **Foundry, models and the v1 API** | [AI Playbook · Step 2: the Foundry resource and project](#azure-workbench/h-step-2-the-foundry-resource-and-project); [AI Playbook · How to choose a deployment](#azure-models/h-how-to-choose-a-deployment) | Foundry's production checklist: network, identity, quota, regions ([Ch 9](#azs-ai)) |
+| **Search and retrieval** | [AI Playbook · Step 11: Foundry IQ and agentic retrieval](#azure-rag-search/h-step-11-foundry-iq-and-agentic-retrieval); [RAG · Choosing where vectors live](#rag-embeddings-indexes/h-choosing-where-vectors-live) | Foundry IQ tiers, serverless billing and the security-trimming settings ([Ch 9](#azs-ai)) |
+| **Guardrails and the AI gateway** | [LLMOps · Foundry guardrails: the same features, a different name](#llmops-guardrails/h-foundry-guardrails-the-same-features-a-different-name); [LLMOps · APIM as the cost referee](#llmops-finops/h-apim-as-the-cost-referee) | Content Safety features by status, and APIM AI gateway policies by tier ([Ch 5](#azs-integration), [Ch 9](#azs-ai)) |
 
 ## Master table of contents
 
-Thirteen pages. Read the right column first, and open the page that has your problem in it.
+Fourteen pages. Read the right column first, and open the page that has your problem in it.
 
 | # | Page | One line |
 |---|---|---|
@@ -976,10 +1000,11 @@ Thirteen pages. Read the right column first, and open the page that has your pro
 | 2 | [Core networking, load balancing and hybrid connectivity](#azs-networking) | VNets, NSGs, NAT Gateway, Bastion, the four load balancers, Firewall, Private Link, DNS, VPN and ExpressRoute |
 | 3 | [Storage accounts and managed disks](#azs-storage) | Blob tiers, Files, Queue and Table storage, managed disks and Elastic SAN |
 | 4 | [Relational, NoSQL and caching databases](#azs-databases) | Azure SQL, Managed Instance, SQL Server on VMs, PostgreSQL, MySQL, Cosmos DB and Azure Managed Redis |
-| 5 | [Messaging, events, APIs and workflows](#azs-integration) | Service Bus, Event Grid, Event Hubs, API Management, Logic Apps and Data Factory |
+| 5 | [Messaging, events, APIs and workflows](#azs-integration) | Service Bus, Event Grid, Event Hubs, API Management and Logic Apps |
 | 6 | [Identity, secrets, security posture and governance](#azs-security) | Entra ID and External ID, managed identities, Key Vault, Defender for Cloud, Policy and Purview |
 | 7 | [Observability, DevOps and developer platform services](#azs-observability-devops) | Azure Monitor, Application Insights, Prometheus, Grafana, Chaos Studio, App Configuration and pipelines |
-| 8 | [AI and data analytics services](#azs-ai-data) | Foundry, Azure OpenAI, Foundry IQ, Content Safety, document AI, Fabric and Databricks |
+| 8 | [Data platforms and analytics](#azs-data) | Azure Data Factory, Microsoft Fabric and Azure Databricks |
+| 9 | [AI services](#azs-ai) | Foundry, Azure OpenAI, Foundry IQ, Content Safety, Document Intelligence and Content Understanding |
 | I | [Interview bank · Tier 1](#azs-interview-tier1) | Core services and configuration, Q1 to Q16 |
 | II | [Interview bank · Tier 2](#azs-interview-tier2) | Comparisons and trade-offs in networking, storage and messaging, Q17 to Q38 |
 | III | [Interview bank · Tier 3](#azs-interview-tier3) | Multi-service production scenarios, Q39 to Q56 |
@@ -994,16 +1019,18 @@ flowchart TB
   p1["Pick a service today<br/>chooser, then the matching chapter"]
   p2["Build a platform standard<br/>this page, 2, 6, 7, then 1 to 5"]
   p3["Ship an app<br/>chooser, 1, 4, 5, then 6"]
-  p4["AI or data work<br/>8, 4, 5, then 6"]
+  p4["Data work<br/>8, 4, 5, then 6"]
+  p6["AI work<br/>9, 6, 4, then 5"]
   p5["Interview soon<br/>chooser, matrix, then the three banks"]
   q -->|"I have a decision to make"| p1
   q -->|"I run the platform"| p2
   q -->|"I build product features"| p3
-  q -->|"I build AI or data products"| p4
+  q -->|"I build data pipelines and reports"| p4
+  q -->|"I build AI features"| p6
   q -->|"I have an interview"| p5
 ```
 
-"I only need Chapter 8," says Nisha.
+"I only need Chapters 8 and 9," says Nisha.
 
 "And who may read the documents that your assistant finds?" asks Shweta.
 
@@ -1014,7 +1041,8 @@ Nisha adds Chapter 6 to her list. Most paths have such a chapter that you didn't
 | **Making one decision** | [Chooser](#azs-chooser) → the chapter for that service → its deep-dive link | The chooser gives you the answer and the runner-up; the chapter gives you the production settings |
 | **A platform engineer** | This page → [2](#azs-networking) → [6](#azs-security) → [7](#azs-observability-devops) → [1](#azs-compute) to [5](#azs-integration) | Network, identity and observability standards apply to every other service, so set them first |
 | **An application developer** | [Chooser](#azs-chooser) → [1](#azs-compute) → [4](#azs-databases) → [5](#azs-integration) → [6](#azs-security) | Compute, data and messaging are the services you use every day; identity is how they talk safely |
-| **An AI or data engineer** | [8](#azs-ai-data) → [4](#azs-databases) → [5](#azs-integration) → [6](#azs-security) | Models and data platforms depend on the stores, pipelines and identities around them |
+| **A data engineer** | [8](#azs-data) → [4](#azs-databases) → [5](#azs-integration) → [6](#azs-security) | The data platform reads from the databases and the event streams, and identity decides who may see each table |
+| **An AI engineer** | [9](#azs-ai) → [6](#azs-security) → [4](#azs-databases) → [5](#azs-integration) | The assistant may show only what its reader is allowed to see. Then it needs a store for its chats, and a gateway that counts its tokens |
 | **Preparing for an interview** | [Chooser](#azs-chooser) → the matrix above → [Tier 1](#azs-interview-tier1) → [Tier 2](#azs-interview-tier2) → [Tier 3](#azs-interview-tier3) | Interviewers often ask about pairs that people mix up: Service Bus vs Event Grid, Front Door vs Application Gateway, ACA vs AKS, SQL vs Cosmos DB |
 
 **A ten-day interview plan** (about an hour a day):
@@ -1029,7 +1057,7 @@ Nisha adds Chapter 6 to her list. Most paths have such a chapter that you didn't
 | 6 | Chapters 3 and 4 | Pick a blob tier for video; pick SQL, PostgreSQL or Cosmos DB for carts and explain why |
 | 7 | Chapters 5 and 6 | Service Bus vs Event Grid vs Event Hubs; managed identity end to end |
 | 8 | Tier 2 bank | Three minutes per answer, trade-offs first |
-| 9 | Chapters 7 and 8 | Log Analytics table plans; Content Understanding vs Document Intelligence |
+| 9 | Chapters 7, 8 and 9 | Log Analytics table plans; Fabric vs Databricks; Content Understanding vs Document Intelligence |
 | 10 | Tier 3 bank | One full scenario: HorizonCloud's Black Friday architecture, as if presenting to Sunita |
 
 ## Vocabulary
@@ -1062,11 +1090,11 @@ Don't learn this list by heart. Come back when a word stops you.
 | **CSPM** | Cloud security posture management: finding misconfigurations before attackers do | [Ch 6](#azs-security) |
 | **Table plan** | Analytics, Basic or Auxiliary / Lake: how a Log Analytics table is stored, queried and billed | [Ch 7](#azs-observability-devops) |
 | **OpenTelemetry distro** | A packaged OpenTelemetry SDK that exports to Azure Monitor | [Ch 7](#azs-observability-devops) |
-| **Foundry project** | The workspace where a team deploys models, builds agents and runs evaluations | [Ch 8](#azs-ai-data) |
-| **Provisioned throughput (PTU)** | Reserved model capacity, for steady and latency-sensitive load | [Ch 8](#azs-ai-data) |
-| **Agentic retrieval** | Foundry IQ planning several searches from one question and merging the results | [Ch 8](#azs-ai-data) |
-| **Prompt Shields** | Content Safety's detector for prompt injection in user input and documents | [Ch 8](#azs-ai-data) |
-| **Capacity unit (CU)** | Fabric's unit of compute; an F64 has 64 | [Ch 8](#azs-ai-data) |
+| **Capacity unit (CU)** | Fabric's unit of compute; an F64 has 64 | [Ch 8](#azs-data) |
+| **Foundry project** | The workspace where a team deploys models, builds agents and runs evaluations | [Ch 9](#azs-ai) |
+| **Provisioned throughput (PTU)** | Reserved model capacity, for steady and latency-sensitive load | [Ch 9](#azs-ai) |
+| **Agentic retrieval** | Foundry IQ planning several searches from one question and merging the results | [Ch 9](#azs-ai) |
+| **Prompt Shields** | Content Safety's detector for prompt injection in user input and documents | [Ch 9](#azs-ai) |
 | **Retirement** | Microsoft's announced end of a service, tier, API or model, often in stages | This page |
 
 ## A promise before you begin

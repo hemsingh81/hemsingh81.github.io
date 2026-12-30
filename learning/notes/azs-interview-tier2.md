@@ -31,10 +31,13 @@ The questions cover:
 
 - **networking:** the four load balancers, NAT Gateway and SNAT exhaustion (running out of outgoing ports), Private Link DNS, VPN vs ExpressRoute, Azure Firewall vs NSGs;
 - **storage:** Blob immutability (data that cannot be changed), Files vs Blob vs managed disks, Premium SSD v2;
-- **data:** SQL Database vs Managed Instance vs a VM, PostgreSQL vs Cosmos DB, and moving from Azure Cache for Redis;
-- **integration (connecting services):** Service Bus vs Event Grid vs Event Hubs, API Management tiers, Logic Apps vs Functions, ADF vs Fabric Data Factory;
+- **databases:** SQL Database vs Managed Instance vs a VM, PostgreSQL vs Cosmos DB, and moving from Azure Cache for Redis;
+- **integration (connecting services):** Service Bus vs Event Grid vs Event Hubs, API Management tiers, Logic Apps vs Functions;
+- **data platforms:** Azure Data Factory (ADF) vs Fabric Data Factory;
 - **security and governance:** Entra ID vs External ID, Defender for Cloud plans, the Purview changes;
-- **operations and AI:** Managed Grafana vs Workbooks, Foundry deployment types, AI Search tiers, and Container Apps vs AKS.
+- **operations:** Managed Grafana vs Workbooks;
+- **AI services:** Foundry deployment types and AI Search tiers;
+- **containers:** Container Apps vs AKS.
 
 > **Aha!** Every good Tier 2 answer names **the limit** that forces the choice. "Front Door is global" scores little. A good answer is: "Front Door works at layer 7 (web traffic) at the edge. So it cannot carry the TCP data from the warehouse scanners. That is why the scanners use Load Balancer." Limits, not features, decide the design.
 
@@ -926,7 +929,7 @@ az disk update -g rg-horizon-finance-prod-uks -n disk-horizon-finrpt01-sqllog-pr
 
 ---
 
-## Data
+## Databases
 
 "Everything goes to SQL Database," says the candidate.
 
@@ -1287,7 +1290,7 @@ flowchart LR
 
 **Interviewer follow-up:** *How would APIM share load between two model deployments in different regions?*
 
-**Answer:** Use a backend pool with priority or weights. The West Europe Foundry deployment ([Chapter 8](#azs-ai-data)) has priority 1, and the backup region's deployment has priority 2. A circuit breaker on 429s respects the `Retry-After` header. Lower-priority backends get traffic only when the higher-priority ones have been cut off.
+**Answer:** Use a backend pool with priority or weights. The West Europe Foundry deployment ([Chapter 9](#azs-ai)) has priority 1, and the backup region's deployment has priority 2. A circuit breaker on 429s respects the `Retry-After` header. Lower-priority backends get traffic only when the higher-priority ones have been cut off.
 
 **Interviewer follow-up:** *Why is a token limit at the gateway better than one in each app?*
 
@@ -1359,6 +1362,10 @@ flowchart LR
 
 ---
 
+## Data platforms
+
+A message is one order. A data pipeline is last night's 200,000 orders, all at once. So the questions change, too: who starts the copy, who sees that it failed, and what happens if it runs twice?
+
 ### Q31. Azure Data Factory or Fabric Data Factory for Horizon Insights' new pipelines?
 
 > **The idea:** A tool can be supported and still not be the best place for new work. Separate new pipelines from the ones you already run.
@@ -1378,7 +1385,7 @@ Use the "mount ADF in Fabric" option and the migration tools.
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** Amit's data factory, `adf-horizon-supply-prod-uks`, had loaded the supplier price files since month 3 ([Chapter 5](#azs-integration)). Then the finance team asked for a nightly data export from the ERP, and the new Horizon Insights work was planned in Fabric.
+**HorizonCloud's month-6 story.** Amit's data factory, `adf-horizon-supply-prod-uks`, had loaded the supplier price files since month 3 ([Chapter 8](#azs-data)). Then the finance team asked for a nightly data export from the ERP, and the new Horizon Insights work was planned in Fabric.
 
 Two such tools would mean two sets of connections, two sets of monitoring and two skill sets. The decision:
 
@@ -1386,7 +1393,7 @@ Two such tools would mean two sets of connections, two sets of monitoring and tw
 - the first one is the ERP export, as a Copy job that takes only new changes, through an on-premises data gateway;
 - the existing ADF pipelines are mounted in Fabric so people can see them, and are moved in groups (waves), starting with simple copy pipelines.
 
-Shop orders need no pipeline at all. They reach OneLake (Fabric's central data store) through mirroring ([Chapter 8](#azs-ai-data)).
+Shop orders need no pipeline at all. They reach OneLake (Fabric's central data store) through mirroring ([Chapter 8](#azs-data)).
 
 ```mermaid
 flowchart LR
@@ -1412,7 +1419,7 @@ flowchart LR
 | Managed Airflow | Apache Airflow job |
 | SSIS | No equivalent yet |
 
-> 🔗 **Deep dive:** [Chapter 8 · AI and data analytics services](#azs-ai-data). To learn how to choose a tool that runs pipelines (orchestrator), read [Data Engineering: Azure Data Factory and choosing an orchestrator](#de-adf-orchestration).
+> 🔗 **Deep dive:** [Chapter 8 · Data platforms and analytics](#azs-data). To learn how to choose a tool that runs pipelines (orchestrator), read [Data Engineering: Azure Data Factory and choosing an orchestrator](#de-adf-orchestration).
 
 **What great candidates add:**
 - ADF's Workflow Orchestration Manager (managed Airflow) has not accepted new instances since 1 January 2026. The Fabric Apache Airflow job replaces it. But when this was written, its docs listed only Airflow 2.10.5, so check Airflow 3 support.
@@ -1595,7 +1602,7 @@ timeline
 | Sensitivity labels, DLP, audit | Not affected | Keep and extend |
 | DSPM for AI | Not affected. A unified DSPM is in preview | Use it to watch what data the AI assistant can expose |
 
-> 🔗 **Deep dive:** [Chapter 8 · AI and data analytics services](#azs-ai-data) and [Chapter 6 · Identity, secrets, security posture and governance](#azs-security). For AI governance, see [LLMOps: AI governance and compliance](#llmops-governance).
+> 🔗 **Deep dive:** [Chapter 6 · Identity, secrets, security posture and governance](#azs-security). Fabric and its OneLake catalog are in [Chapter 8 · Data platforms and analytics](#azs-data). For AI governance, see [LLMOps: AI governance and compliance](#llmops-governance).
 
 **What great candidates add:**
 - Lineage from sources outside Fabric (for example, lineage found by scanning Databricks or Snowflake) needs a new place. Check what the OneLake catalog covers before you commit.
@@ -1616,7 +1623,7 @@ timeline
 **Answer:** No. Sensitivity labels, DLP and DSPM for AI belong to Purview's security and compliance part, which is not retiring. Those controls keep working.
 
 ---
-## Operations and AI
+## Operations
 
 Before you choose a tool, ask who will look at it. For example, two teams show the same number in two tools, and the numbers differ. Now they have a meeting, and nobody repairs anything.
 
@@ -1677,6 +1684,10 @@ flowchart LR
 
 ---
 
+## AI services
+
+With a model, two limits decide more than the name of the model. Where may the text be processed? And how many requests fit into one minute?
+
 ### Q36. Explain the Microsoft Foundry model deployment types. Which would HorizonCloud use for its AI assistant?
 
 > **The idea:** A deployment type decides where your requests are processed and how you pay. Data location rules may decide for you.
@@ -1695,7 +1706,7 @@ A **provisioned** deployment is added when traffic is steady, with spillover to 
 
 **Full answer:**
 
-**HorizonCloud's month-11 story.** During the rebuild ([Chapter 8](#azs-ai-data)), the first test deployment of the Horizon Insights assistant used Global Standard, because it had the most quota. Then Shweta asked where prompts with customer order details were processed.
+**HorizonCloud's month-11 story.** During the rebuild ([Chapter 9](#azs-ai)), the first test deployment of the Horizon Insights assistant used Global Standard, because it had the most quota. Then Shweta asked where prompts with customer order details were processed.
 
 "Anywhere in the world" did not pass the data protection review. Nisha put `assistant-default` (`gpt-5.6-terra`) on Data Zone Standard for the EU, in `aif-horizon-prod-weu`. The long analysis tasks behind `assistant-deep` (`gpt-6.2-sol`) were steady in the working day, and users felt any delay.
 
@@ -1727,7 +1738,7 @@ flowchart LR
 - token metrics through APIM;
 - content filters and guardrails set up for each deployment.
 
-> 🔗 **Deep dive:** [Chapter 8 · AI and data analytics services](#azs-ai-data). To choose models and learn how to call them, read the Azure AI Playbook: [choosing and customising models](#azure-models) and [calling the model](#azure-api-calls).
+> 🔗 **Deep dive:** [Chapter 9 · AI services](#azs-ai). To choose models and learn how to call them, read the Azure AI Playbook: [choosing and customising models](#azure-models) and [calling the model](#azure-api-calls).
 
 **What great candidates add:**
 - Check that your region belongs to the data zone you need. UK South is not in the EU. So check in the current docs which data zone and regions apply to UK data.
@@ -1776,7 +1787,7 @@ For Horizon Learn, start with **S1 and 2 replicas**. Use more replicas for an SL
 
 **HorizonCloud's month-11 story.** Amit had built the first search on a Basic service. Then the assistant started to index lecture transcripts with embeddings (text turned into numbers). The vector index quota filled up in a few weeks.
 
-Basic's limits on indexes and partitions stopped more growth. Nisha worked out the size properly: vectors per chunk (piece of text) × dimensions × bytes, plus overhead, compared with the quota per partition. They moved to S1, `srch-horizon-insights-prod-weu` ([Chapter 8](#azs-ai-data)), with two replicas and one partition.
+Basic's limits on indexes and partitions stopped more growth. Nisha worked out the size properly: vectors per chunk (piece of text) × dimensions × bytes, plus overhead, compared with the quota per partition. They moved to S1, `srch-horizon-insights-prod-weu` ([Chapter 9](#azs-ai)), with two replicas and one partition.
 
 They used scalar quantisation (storing each number with less precision) to keep the vectors inside that partition's quota. They add the next partition when the size calculation says so.
 
@@ -1798,7 +1809,7 @@ flowchart TB
 | L1, L2 | Made for storage | Large sets of documents that rarely change |
 | Serverless | Pay for compute units and storage | Changing or new workloads. Check in the current docs that it has the same features |
 
-> 🔗 **Deep dive:** [Chapter 8 · AI and data analytics services](#azs-ai-data). For index design and good search results, read [RAG: embeddings and vector indexes](#rag-embeddings-indexes) and [hybrid search and reranking](#rag-hybrid-rerank).
+> 🔗 **Deep dive:** [Chapter 9 · AI services](#azs-ai). For index design and good search results, read [RAG: embeddings and vector indexes](#rag-embeddings-indexes) and [hybrid search and reranking](#rag-hybrid-rerank).
 
 **What great candidates add:**
 - HNSW is the only approximate search method in AI Search (fast, nearly exact). Vector compression (scalar or binary quantisation) makes the quota go much further.
@@ -1821,6 +1832,12 @@ flowchart TB
 It can also write an answer with citations. It suits questions with several parts. Simple keyword searches do not need it.
 
 ---
+
+## Containers
+
+"AKS can do everything," says the candidate.
+
+"It can," says Ritu. "Who does it at three in the morning?"
 
 ### Q38. Azure Container Apps or AKS for Horizon Learn's growing set of services?
 
@@ -1941,7 +1958,7 @@ Ask a friend to read the questions, and not in this order. A real interview jump
 - [Tier 1](#azs-interview-tier1): one core service per question, with its production settings.
 - [Tier 3](#azs-interview-tier3): real production situations that use many services.
 - Start of the track: [the HorizonCloud story and Azure service map](#azs-story) and [the master chooser](#azs-chooser).
-- Chapters: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [AI and data](#azs-ai-data).
+- Chapters: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [data platforms](#azs-data), [AI services](#azs-ai).
 - Related tracks: [Azure: global and regional load balancing](#az-load-balancing), [Azure: private endpoints and DNS](#az-private-endpoints-dns) and [Azure: hub-and-spoke](#az-hub-spoke). Also [Messaging: choosing a broker](#messaging-choosing), [Databases: cloud migrations](#db-cloud-migrations) and [Security: Entra ID and External ID](#sec-entra-authz). Also [AKS vs Azure Container Apps](#k8s-aks-vs-aca), [Data Engineering: ADF and orchestration](#de-adf-orchestration) and [Azure AI Playbook: models](#azure-models).
 
 ## Summary

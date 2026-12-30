@@ -1,11 +1,11 @@
 ---
-title: Chapter 8 · AI and data analytics services
+title: Chapter 9 · AI services
 track: Azure Services Field Guide
 date: 2026-12-02
-summary: How HorizonCloud chooses and sets up Microsoft Foundry, Azure OpenAI, Foundry IQ (Azure AI Search), Azure AI Content Safety, Document Intelligence and Content Understanding, Microsoft Fabric and Azure Databricks. It gives the current model and API status, production checklists, reference designs and Bicep for each one.
+summary: How HorizonCloud chooses and sets up Microsoft Foundry, Azure OpenAI, Foundry IQ (Azure AI Search), Azure AI Content Safety, Document Intelligence and Content Understanding. It gives the current model and API status, production checklists, reference designs and Bicep for each one. A table shows the other AI services, and which parts of them end soon.
 ---
 
-Somebody asks a harmless question about prices. The assistant answers at once, politely and in detail, with something that almost nobody should read. After this chapter, you can run AI models on Azure, give them the right documents, and choose where your data should live.
+Somebody asks a harmless question about prices. The assistant answers at once, politely and in detail, with something that almost nobody should read. After this chapter, you can run AI models on Azure and give them the right documents. And you can make sure that nobody gets an answer they may not see.
 
 ## Learning objectives
 
@@ -14,31 +14,30 @@ After reading this page, you'll be able to:
 - Explain what Microsoft Foundry does.
 - Describe how retrieval gives a model the right text.
 - Compare Document Intelligence with Content Understanding.
-- Choose between Microsoft Fabric and Azure Databricks.
+- Recognise the other AI services, and say which parts of them end soon.
 
 ## In short
 
-Four groups of services turn HorizonCloud's data into answers:
+Three groups of services turn HorizonCloud's data into answers:
 
 - the **AI platform** that runs models and agents;
 - the **retrieval and safety** services around it (retrieval means finding the right text for the model);
-- the **document** services that read paper and video;
-- the **analytics platforms** that hold the data everything else learns from.
+- the **document** services that read paper and video.
 
 - **Microsoft Foundry** (the old name is Azure AI Foundry) is the platform. It has a Foundry resource with **projects**, a **model catalogue** (list of models), deployments, agents, evaluation (testing quality) and tracing (following each request).
 - **Azure OpenAI** is the OpenAI model family that this platform serves. As of December 2026, the current families are **GPT-6.x** and **GPT-5.6**. **All o-series reasoning models retired on 2026-11-19.** New code uses the **v1 API** and the **Responses API**. The **model router** can choose a model for each request.
 - **Foundry IQ (Azure AI Search)** is the new name for Azure AI Search. It does vector (by meaning), keyword and **hybrid** (both) search, with the **semantic ranker** (re-orders the best results). **Agentic retrieval** and **document-level access control** (who may see each document) are GA (generally available) in REST API **`2026-10-01`**.
 - **Azure AI Content Safety** checks prompts and answers for harmful content. **Groundedness detection (is the answer based on the sources?) is still in preview and retires on 2027-04-30.**
 - **Document Intelligence** is still supported, and **Content Understanding** is GA. They do similar things. "Which one would you choose?" is a popular interview question.
-- **Microsoft Fabric** is the SaaS (ready-to-use online) analytics platform built on **OneLake** (one shared data store). **Azure Databricks** is the managed lakehouse (data lake with database features) built around **Unity Catalog** (its permissions and data list). They work together more than they compete.
+- **The data itself** isn't in this chapter. Where it lives, and who may see it, is in [Chapter 8](#azs-data). Read it first if you can.
 
 These things changed in 2026, and you must get them right:
 
 1. Azure OpenAI **On Your Data retired on 2026-10-14**, and the **Assistants API is retired**. Use Responses, Foundry Agent Service and Foundry IQ.
 2. On **Chat Completions**, the newest GPT-6.x models **reject function tools** (they will not call your functions there). Do tool calling on **Responses**.
-3. **Purview data governance** (Unified Catalog and Data Map) is **retiring**. It was announced on 2026-11-12, and support ends on 2027-11-12. Governance moves to the **Fabric OneLake catalog**. Purview security and compliance stay.
+3. Some **older AI services are ending**, or parts of them. For example, Image Analysis in **Azure Vision** shuts down on 2028-09-25. The table in [Which other AI services do you meet?](#azs-ai/h-which-other-ai-services-do-you-meet) shows them all.
 
-> **Aha!** In 2024 the AI question was "which model?". In 2026 it is "which **platform contract**?" (the stable things your code depends on). That means: which API (Responses on v1), which retrieval layer (Foundry IQ with permissions), which guardrails (safety checks), and which data platform feeds them. Models now change every few months. The contract keeps you out of trouble when they do.
+> **Aha!** In 2024 the AI question was "which model?". In 2026 it is "which **platform contract**?" (the stable things your code depends on). That means: which API (Responses on v1), which retrieval layer (Foundry IQ with permissions), which guardrails (safety checks), and which data feeds them ([Chapter 8](#azs-data)). Models now change every few months. The contract keeps you out of trouble when they do.
 
 ## Words you need
 
@@ -57,14 +56,14 @@ These things changed in 2026, and you must get them right:
 | Guardrail | A safety check on what goes in and out |
 | Groundedness | The answer is based on the given sources |
 | OCR | Reading text from an image |
-| Lakehouse | Files in a data lake with database features |
-| Catalogue | The list of data, with owners and permissions |
+| Grounding | Giving the model sources, so that its answer rests on them |
+| Legacy | Old. It still works, but nobody should build new things on it |
 
 ## The business problem
 
 It is 08:40 on a Tuesday in month 11. Nisha, the data and AI lead, puts her laptop on your desk without a word. The screen shows the Horizon Insights assistant. A Horizon Learn instructor asked it a harmless question. It answered with a table of business discounts from a finance spreadsheet.
 
-"That was a test account," she says. "Next time it's a customer." Horizon Insights is the analytics product with an AI assistant, and it has paying customers now. Nisha has four problems to show you in one meeting.
+"That was a test account," she says. "Next time it's a customer." Horizon Insights is the analytics product with an AI assistant, and it has paying customers now. Nisha has three problems to show you in one meeting.
 
 **The prototype will not last.** In month 5, Amit built the first assistant in one afternoon. He used:
 
@@ -80,18 +79,15 @@ Nobody blames Amit. There was no AI standard then, and every choice he made was 
 
 **The pile of invoices.** Horizon Shop's marketplace receives supplier invoices as PDFs and phone photos. Four people type them in by hand. Horizon Learn also wants chapter summaries and searchable transcripts (written text of speech) for 6,000 hours of video.
 
-**Two data platforms by accident.** The BI (business reporting) analysts started in Microsoft Fabric, because they work in Power BI. Horizon Learn's recommendations team started in Azure Databricks, because they write Spark and train models.
+One more problem, two data platforms by accident, belongs to [Chapter 8](#azs-data). It comes first, because an assistant can only be as right and as safe as the data and the rights below it.
 
-Ashok, the FinOps analyst, sees two bills. Shweta, the security engineer, sees two permission systems and a governance tool, Purview Data Map, whose retirement was announced back in month 6 ([Chapter 6](#azs-security)).
-
-Sunita, the CEO, gives you three months. She says: "Make the assistant safe and current, automate the invoices, and tell me if we need both data platforms." Before you draw anything, you write the four problems on the whiteboard. Next to each, you write the part of this chapter that solves it:
+Sunita, the CEO, gives you three months. She says: "Make the assistant safe and current, and automate the invoices." Before you draw anything, you write the three problems on the whiteboard. Next to each, you write the part of this chapter that solves it:
 
 | Nisha's problem | What it really is | Where it's fixed |
 |---|---|---|
 | The prototype that will not last | Three retired APIs and models in one app | Foundry and Azure OpenAI: the v1 API, Responses, a GPT-5.6 deployment |
 | The near-leak | Search that does not know who may read what | Foundry IQ document-level access control, plus Content Safety |
 | The pile of invoices | Typing by hand that a model can do, if money stays exact | Document Intelligence and Content Understanding |
-| Two data platforms | Two bills and two permission systems, by accident | Fabric and Databricks, one rule each |
 
 This is the design you are aiming for:
 
@@ -106,8 +102,7 @@ flowchart LR
   SAFE["Azure AI Content Safety<br/>guardrails"]
   SEARCH["Foundry IQ<br/>Azure AI Search knowledge base"]
   CU["Content Understanding<br/>and Document Intelligence"]
-  FAB["Microsoft Fabric<br/>OneLake, Power BI"]
-  DBX["Azure Databricks<br/>Unity Catalog"]
+  FAB["Microsoft Fabric<br/>gold tables from Chapter 8"]
   SP["SharePoint and<br/>Storage Account"]
   USER --> APIM
   APIM --> SAFE
@@ -116,11 +111,10 @@ flowchart LR
   AGENT -->|"retrieve with user token"| SEARCH
   SP --> CU
   CU --> SEARCH
-  DBX -->|"metadata mirroring"| FAB
-  FAB -->|"OneLake knowledge source"| SEARCH
+  FAB -->|"data agent, preview"| SEARCH
 ```
 
-> **Watch out!** Many names changed in 2025–26. "Azure AI Studio" became "Azure AI Foundry" and then **Microsoft Foundry**. "Azure Cognitive Search" became "Azure AI Search" and is now **Foundry IQ (Azure AI Search)**. "Delta Live Tables" became **Lakeflow Spark Declarative Pipelines**. In interviews, use the new name, then say the old one once so everyone follows.
+> **Watch out!** Many names changed in 2025–26. "Azure AI Studio" became "Azure AI Foundry" and then **Microsoft Foundry**. "Azure Cognitive Search" became "Azure AI Search" and is now **Foundry IQ (Azure AI Search)**. In interviews, use the new name, then say the old one once so everyone follows.
 
 ## AI platform services
 
@@ -264,7 +258,7 @@ Foundry compared with related tools:
 4. Merchants see slightly slower answers, not errors.
 5. When the breaker's test request works again, traffic slowly returns.
 
-The catch is data location. The second region must also be inside the EU data zone, with the same deployment names. If not, failover silently breaks the promise Shweta made to business customers.
+The catch is data location. The second region must also be inside the EU data zone, with the same deployment names. If not, failover silently breaks the promise that Shweta, the security engineer, made to business customers.
 
 **Special cases:**
 
@@ -1066,9 +1060,9 @@ Change the query to **hybrid**. The keyword half finds the exact number. RRF mov
 
 </details>
 
-## Document and data platform services
+## Document services
 
-Four people type invoices by hand, and two teams have started two data platforms. The services in this group deal with both.
+Four people type invoices by hand. The services in this group take that work over. After them come two topics that you meet sooner or later: moving off an old API, and the other AI services of Azure.
 
 ### Azure AI Document Intelligence vs Content Understanding
 
@@ -1273,452 +1267,6 @@ Run both on a sample of ten courses, and compare the summaries with the instruct
 
 > 🔗 **Deep dive:** reading document layout for RAG is in [Ingestion and layout-aware parsing](#rag-ingestion). All the vision, speech and document services are in [Part 5: Reading paper, Document Intelligence and Content Understanding](#azure-beyond-text/h-part-5-reading-paper-document-intelligence-and-content-understanding). Turning the parsed output into vectors at large scale is in [Production vector data pipelines](#de-vector-pipelines).
 
-### Microsoft Fabric
-
-#### What it is and the problem it solves
-
-**In plain English:** Fabric is analytics as one product. You buy a block of computing power (capacity). Every tool in it, from data pipelines to Power BI, reads and writes the same data lake. You give up detailed control and get far fewer parts to put together.
-
-**Microsoft Fabric** is a **SaaS analytics platform** (ready-to-use online software). It is one product, bought as **capacity**, that covers data integration, data engineering, data warehousing, real-time analytics, data science and Power BI. Its base is **OneLake**: **one data lake per tenant**, built on ADLS Gen2.
-
-It is organised as tenant → workspaces → items, and every workload stores its tables in **Delta** format (an open table format). For example, the sales table that a pipeline loads tonight can feed tomorrow's Power BI report, with no second copy.
-
-Learn lists these workloads: Power BI, Databases, Data Factory, Industry Solutions, Real-Time Intelligence, Data Engineering, Data Science, Data Warehouse and **Fabric IQ**. The IQ workload is still in preview, although some parts of it, such as Fabric data agents, are GA.
-
-**An everyday comparison:** a shopping centre or a street of separate shops.
-
-- Before Fabric, analytics on Azure was a street. Data Factory was here, Synapse there, a storage account at the end and Power BI across the road. You walked between them carrying the data.
-- Fabric is a shopping centre with one roof, one car park and one security desk. Every shop opens onto the same corridor (OneLake). You pay one service charge (capacity), not a separate rent for each shop.
-
-But in a real shopping centre, one shop's queue does not slow the shop next door. In Fabric, workloads on the same capacity share one fuel tank, as the "Aha" box below explains.
-
-These are the parts you set up most often:
-
-- **Capacity (F SKUs).**
-  - Sizes go from F2 to **F8192**. The number is the count of capacity units (CUs).
-  - You buy it through Azure. It is billed per second, at least one minute, and you can **pause** it.
-  - With **F64 or larger**, users with free licences can view Power BI content.
-  - **Bursting** lets a job use more than the size for a short time. **Smoothing** then spreads that use over later 30-second time slots.
-  - If you overuse for a long time, **throttling** (slowing down) gets worse step by step. First, new interactive jobs (ones a user waits for) get a 20-second delay. Then interactive jobs are refused. Then everything is refused.
-  - **On-demand billing** and an **F0** capacity with nothing reserved are in preview.
-- **Lakehouse or Warehouse.** Both store Delta in OneLake and share a SQL engine. Spark developers and unstructured data → **Lakehouse**. T-SQL developers and changes across several tables in one transaction → **Warehouse**. A Lakehouse's SQL analytics endpoint is read-only.
-- **Mirroring.** Copies business databases into OneLake as Delta almost in real time, without pipelines. GA sources include Azure SQL Database, PostgreSQL, Azure Databricks (metadata mirroring), Snowflake, BigQuery, Oracle, SAP Datasphere and SQL Server. Cosmos DB and SQL Managed Instance are still marked as preview on Microsoft Learn (December 2026).
-- **Shortcuts.** Links to data in other lakehouses, ADLS, S3, GCS and more, with no copy.
-- **Runtime 2.0** (Spark 4.1, Delta 4.2, Python 3.13) is GA and the default for new workspaces. **Materialized lake views** (saved query results) are GA.
-- **OneLake security**: workspace roles to manage things, and OneLake security roles for tables, folders and schemas, with row-level and column-level security.
-- **Fabric Data Factory** is what Microsoft recommends for **new** data integration work. Azure Data Factory is still supported, and there are tools to move.
-
-**Governance is moving.** On 2026-11-12, Microsoft announced that **Purview data governance** will retire: Unified Catalog, Data Map and classic governance. Support ends on **2027-11-12**, and you cannot create new governance accounts. Governance and finding data move to the **Fabric OneLake catalog**. **Purview security and compliance** (information protection, DLP, audit, DSPM for AI) **stay**.
-
-> **Aha!** The capacity model matters here. A runaway notebook (code that uses too much) in one workspace can slow Power BI reports in another workspace **on the same capacity**. Capacity is a shared fuel tank, not a budget for each workspace. Use separate tanks for workloads that must not block each other.
-
-#### When to use it and when not
-
-Use Fabric when:
-
-- the company works in **Power BI** and wants analytics without putting together many Azure services;
-- you want **mirroring** from Azure SQL, Cosmos DB or PostgreSQL into a lake without building CDC (change data capture) pipelines;
-- a small data team needs one platform with one bill and one permission system;
-- you need **real-time intelligence** (Eventstreams, Eventhouse, KQL) close to your reports.
-
-Think twice when:
-
-- the main work is **heavy machine learning and model training** with MLOps, or very large Spark systems where you need detailed cluster control. Azure Databricks is usually stronger there;
-- you need **exactly-once streaming** (each event processed one time only). Fabric Eventstreams promise at-least-once;
-- you need every compute node **in your own VNet with full network control**. Fabric is SaaS. Check the current docs for its private link and outbound protection options;
-- the workload is **OLTP** (many small live transactions). Fabric SQL database exists for operational data in Fabric. But your main system of record still belongs in Azure SQL, PostgreSQL or Cosmos DB ([Chapter 4](#azs-databases)), mirrored into Fabric.
-
-| Need | Fabric | Azure Databricks |
-|---|---|---|
-| Analytics led by reporting, Power BI Direct Lake | **Strong** | Possible, through SQL warehouses and mirroring |
-| Mirroring business databases with no pipelines | **Strong** | Lakeflow Connect |
-| Machine learning engineering, feature stores (reusable model inputs), model serving | Data Science workload | **Strong** |
-| Detailed permissions across engines | OneLake security, OneLake catalog | **Unity Catalog** with ABAC (rules based on attributes) |
-| Keeping compute isolated on the network | SaaS controls | **VNet injection, Private Link** |
-
-Ashok has both bills in his hand. "Two platforms. Which one do I cancel?"
-
-"Which team do you want to tell?" Nisha asks. "The analysts live in Power BI. The recommendations team trains models. Look at the bold words in the table, then at the people."
-
-**A worked example: pausing the dev capacity (illustrative).** The Insights dev capacity is only used on weekdays, about 08:00 to 19:00.
-
-| | Always on | Paused out of hours |
-|---|---|---|
-| Hours running per week | 168 | 55 (11 hours × 5 days) |
-| Share of the always-on compute bill | 100% | About a third |
-
-Capacity is billed per second, at least one minute, so the saving is almost in line with the hours. That is why the script in "Configure it" exists, and why "a dev capacity never paused" is in the cost traps.
-
-> **Know the limit:** Fabric is SaaS. You get private links and outbound protection, but not full control over every compute node. It is also not where your system of record lives. Orders stay in Azure SQL and are mirrored in.
-
-**Special cases:**
-
-- **Pausing with a debt.** Smoothed usage that has not yet been counted is billed at once when you pause. Expect a higher bill on the day you pause, not a free reset.
-- **At-least-once streams.** Eventstreams promise at-least-once, so the same event can arrive twice. Remove duplicates using a business key in the silver layer (the cleaned data layer).
-- **The read-only SQL endpoint.** A Lakehouse's SQL analytics endpoint is read-only. A team that needs T-SQL writes and transactions across tables needs a Warehouse, not a workaround.
-
-#### Production configuration checklist
-
-| Area | HorizonCloud standard |
-|---|---|
-| Capacity | Production has its own capacity (`fchorizoninsightsprodweu`: capacity names do not allow hyphens, so the usual name pattern is squeezed together; check the current naming rules). Size it from the capacity metrics app after a month on a trial or a smaller F SKU. Use **F64 or larger** if users with free licences must view reports. A separate, smaller dev capacity is **paused** out of hours. |
-| Workspaces | One per product and stage: `Horizon Insights [Dev]`, `[Test]`, `[Prod]`. Production workspaces only on the production capacity. |
-| CI/CD | **Git integration** on dev workspaces. **Deployment pipelines** for Dev → Test → Prod. **Variable libraries** for settings per stage. `fabric-cicd` (1.4.0, open source) to deploy from code where needed. |
-| Loading data | **Mirroring** for Azure SQL and Cosmos DB sources. **Fabric Data Factory** for everything else. Use shortcuts instead of copies where possible. |
-| Security | OneLake security roles for access to tables, rows and columns. Workspace roles through Entra groups only. Purview information protection labels on sensitive items. |
-| Networking | Private links for the tenant or workspace, and outbound access protection, where policy requires them. Check the current docs for which items support them. Fabric reaches a firewalled ADLS through trusted workspace access with a workspace identity. |
-| Governance | New governance work goes in the **OneLake catalog**, not in Purview Unified Catalog or Data Map. Make a plan to move any existing Purview governance content before 2027-11-12. |
-| Throttling | Alert on how full the capacity is and on carried-forward use. Keep heavy background jobs off the capacity that serves leadership dashboards. Know your options: a bigger size, pause and resume (which bills the saved-up usage) or capacity overage (paying extra). |
-| Cost traps | A dev capacity never paused. One big capacity shared by everything, so one bad notebook slows reports. Copying data that could be a shortcut. Extended mirroring options turned on with no need. |
-
-#### Reference architecture
-
-```mermaid
-flowchart LR
-  subgraph ops["Operational stores"]
-    SQL["Azure SQL Database<br/>Horizon Shop orders"]
-    COSMOS["Azure Cosmos DB<br/>Insights activity and chat"]
-    EH["Event Hubs<br/>clickstream"]
-  end
-  subgraph fabric["Microsoft Fabric, prod capacity"]
-    MIR["Mirrored databases"]
-    ES["Eventstream to Eventhouse"]
-    LH["Lakehouse<br/>bronze, silver, gold"]
-    WH["Warehouse<br/>finance marts"]
-    PBI["Power BI<br/>Direct Lake"]
-  end
-  CAT["OneLake catalog<br/>governance"]
-  DBX["Azure Databricks<br/>mirrored catalog"]
-  SQL --> MIR
-  COSMOS --> MIR
-  EH --> ES
-  MIR --> LH
-  ES --> LH
-  LH --> WH
-  WH --> PBI
-  LH --> PBI
-  DBX -->|"metadata mirroring"| LH
-  LH --> CAT
-```
-
-**The nightly ERP extract.** [Chapter 5](#azs-integration) gave this platform one job. The finance team's nightly ERP extract (a data copy from the business system) must be in the lake by 06:00. It used to be a script on a laptop.
-
-It is new work, so it is built in **Fabric Data Factory** as a **Copy job** in **incremental** mode. Each night it copies only the rows that changed since the last run's watermark (a saved point).
-
-The ERP runs on the company's own servers. So the Copy job reaches it through an **on-premises data gateway** installed on Windows servers next to the ERP. The gateway runs on Windows only, has no container option and can have up to 10 nodes. HorizonCloud runs two so one can fail.
-
-The rows arrive as Delta tables in the bronze layer (raw data) of the Insights lakehouse. A failed run alerts the data team well before the 06:00 deadline. Check the current docs for which sources support incremental copy in Copy job.
-
-#### Configure it
-
-Fabric capacity is the only Fabric resource you create in Azure. Workspaces and items live in the Fabric service. **Shape only, so check the current API version and CLI extension**:
-
-```bash
-az extension add --name microsoft-fabric
-
-az fabric capacity create \
-  --resource-group rg-horizon-data-prod-weu \
-  --capacity-name fchorizoninsightsprodweu \
-  --location westeurope \
-  --sku "{name:F64,tier:Fabric}" \
-  --administration "{members:[horizon-fabric-admins@horizoncloud.example]}"
-
-# Pause the dev capacity out of hours (from an Automation runbook or pipeline)
-az fabric capacity suspend \
-  --resource-group rg-horizon-data-dev-weu \
-  --capacity-name fchorizoninsightsdevweu
-```
-
-```bicep
-// Shape only — check the current API version
-resource fabricCapacity 'Microsoft.Fabric/capacities@2023-11-01' = {
-  name: 'fchorizoninsightsprodweu'
-  location: 'westeurope'
-  sku: { name: 'F64', tier: 'Fabric' }
-  properties: {
-    administration: {
-      members: [ 'horizon-fabric-admins@horizoncloud.example' ]
-    }
-  }
-}
-```
-
-Deploy items stored in Git format from code with `fabric-cicd`:
-
-```python
-from fabric_cicd import FabricWorkspace, publish_all_items, unpublish_all_orphan_items
-
-ws = FabricWorkspace(
-    workspace_id="<prod-workspace-guid>",
-    repository_directory="./fabric/horizon-insights",
-    environment="PROD",                      # selects values from parameter.yml
-    item_type_in_scope=["Lakehouse", "Notebook", "DataPipeline", "SemanticModel"],
-)
-publish_all_items(ws)
-unpublish_all_orphan_items(ws)
-```
-
-#### Field notes
-
-> **Mini-challenge:** to save money, Ashok suggests moving the production Insights capacity from F64 to F32. Forty internal users with free licences view the sales reports. What happens to them, and how do you compare the options?
-
-<details><summary>Answer</summary>
-
-Below F64, users with free licences cannot view Power BI content, so all forty lose their reports. Compare F64 with F32 *plus* forty Pro (or PPU) licences. Also check that F32's capacity units can do the work without throttling.
-
-Often the bigger capacity wins when you count licences. Sometimes, with few viewers, the smaller one wins. Do the sum before you downgrade.
-
-</details>
-
-**War story.** In month 10, every Monday at 09:00, the leadership sales dashboard in Horizon Insights timed out. The cause was a data scientist's weekly notebook that prepares model inputs. It was set for 08:30 on the same F capacity.
-
-Its background use was spread over 24 hours. The carried-forward use pushed the capacity into interactive delay, then refusal, just when the leaders opened their reports.
-
-The fix was a second, smaller capacity for data science, and an alert on how full the capacity is. Ashok noted that two capacities of the right size cost less than the one larger capacity they had nearly bought.
-
-> **Interview check:** Purview data governance is retiring. Where does governance go for Fabric, and what stays in Purview? **Answer:** Governance and finding data move to the Fabric OneLake catalog by 2027-11-12. Purview's security and compliance features, such as information protection, DLP, audit and DSPM for AI, stay.
-
-> 🔗 **Deep dive:** Fabric compared with Databricks SQL and Snowflake is in [Snowflake, Databricks SQL and Fabric](#de-warehouse-showdown) and the [platform chooser](#de-cheatsheet/h-platform-chooser-databricks-vs-snowflake-vs-fabric). Medallion design (bronze, silver and gold data layers) is in [ETL vs ELT and the medallion architecture](#de-elt-medallion). Loading data and mirroring are in [Ingesting from operational databases](#de-oltp-ingestion). ADF vs Fabric Data Factory is in [Azure Data Factory and choosing an orchestrator](#de-adf-orchestration).
-
-### Azure Databricks
-
-#### What it is and the problem it solves
-
-**In plain English:** Databricks is a platform for teams that write code against large data. They run Spark jobs, streaming and machine learning, all managed by one catalogue. It gives you more control than Fabric, but you have more to run.
-
-**Azure Databricks** is the Databricks data and AI platform, run as an official Azure service. It is built on **Apache Spark** with the **Photon** engine (a faster way to run queries). It stores tables as **Delta Lake** (and now managed **Iceberg**, another table format) in your storage.
-
-**Unity Catalog** manages permissions and the list of data. It covers data engineering, SQL analytics, streaming, machine learning and, since March 2026, **Lakebase**, a managed Postgres database. For example, one rule can hide learner emails from an analyst, whether they open a report or a notebook.
-
-**An everyday comparison:** a professional workshop you rent by the hour, with your own locks on the doors. Fabric is the shopping centre where everything is ready. Databricks gives you the work benches, the power tools and the control panel for every machine.
-
-You get more controls and more power, and you must set them yourself.
-
-But a workshop's meter stops when you leave. A cluster left running keeps charging all night unless you set auto-termination (automatic shut down).
-
-Many things were renamed, so here are the current names and features:
-
-| Today's name | Was | Status |
-|---|---|---|
-| **Lakeflow Spark Declarative Pipelines** (Lakeflow pipelines) | Delta Live Tables (DLT) | Current. Needs the Premium plan. `from pyspark import pipelines as dp` |
-| **Lakeflow Jobs** | Workflows / Jobs | Current |
-| **Lakeflow Connect** | | Managed connectors; query-based database connectors GA 2026-05-29 |
-| **Declarative Automation Bundles** | Databricks Asset Bundles | Current |
-| **OpenSharing** | Delta Sharing | Renamed 2026-06-10. Nothing breaks. |
-| **Serverless workspaces** | | GA 2026-01-30 |
-| **Lakebase** (managed Postgres) | | GA on Azure 2026-03-02 |
-| **Unity Catalog ABAC** | | GA 2026-04-28. Policies on views now check the **session user** (the person running the query). This is a breaking change. |
-| **Catalog commits** (transactions across several tables) | | GA 2026-05-08 |
-| **Managed Iceberg tables** and Iceberg v3 features | | GA 2026-05-21 |
-
-"My tutorial says Delta Live Tables," Amit says. "Is that gone?"
-
-"It only has a new name," Nisha says. "Learn both. You need the new one for the docs and the old one for the blog posts."
-
-Other facts that shape production:
-
-- **Unity Catalog managed tables** are the default and recommended table type. Other engines reach them through the Unity REST API or the Iceberg REST catalog, which gives them temporary access credentials.
-- **Liquid clustering** (a newer way to group data for fast queries) replaces partitioning and ZORDER for new tables. `CLUSTER BY AUTO` lets the platform choose the keys.
-- **Predictive optimization** is on by default for UC (Unity Catalog) managed tables (Premium). It runs OPTIMIZE, VACUUM and ANALYZE (table clean-up and statistics) for you.
-- **Photon** is always on for serverless compute and SQL warehouses.
-- **Working with Fabric:** Fabric can mirror an Azure Databricks catalog (metadata mirroring, GA). Unity Catalog can publish a catalog to Fabric as a read-only mirrored catalog (Beta). Unity Catalog can use OneLake as an external location (preview).
-
-#### When to use it and when not
-
-Use Azure Databricks when:
-
-- you run **large or complex Spark** work, or **streaming** that needs exactly-once (Auto Loader into Delta, Structured Streaming, real-time mode on supported runtimes);
-- you do serious **machine learning engineering**: preparing features (model inputs), training, a model registry and serving;
-- you need **detailed permissions across engines** with Unity Catalog, ABAC, lineage (where data came from) and system tables;
-- you need to **isolate compute on the network**: VNet injection, no public IPs and Private Link.
-
-Think twice when:
-
-- the team is small, mostly does reporting and works in Power BI. Fabric needs less running;
-- the work is just a few nightly copies. Fabric Data Factory or ADF is enough;
-- nobody will own cluster policies, Unity Catalog and cost controls. Databricks rewards teams that manage it and punishes neglect.
-
-**A worked example: the nightly recommendations job (illustrative).** Learn's feature job runs for 40 minutes each night.
-
-| | On an all-purpose cluster left running | On job or serverless compute |
-|---|---|---|
-| Compute running per day | 24 hours | About 40 minutes |
-| Share of hours billed | 100% | About 3% |
-| Who notices | Ashok, at the end of the month | Nobody, which is the goal |
-
-Two rules are worth more than any tuning of the job itself. A cluster policy bans jobs on all-purpose clusters. Auto-termination shuts down interactive clusters.
-
-> **Know the limit:** Databricks gives you network isolation, permissions across engines and the full machine learning lifecycle. But someone must own every one of these settings. Without cluster policies, Unity Catalog grants and cost dashboards from system tables, it is the most expensive way to run a few nightly copies.
-
-**Special cases:**
-
-- **Serverless is not in your VNet.** Classic compute uses VNet injection. Serverless compute reaches your storage through network connectivity settings with private endpoints. If a workspace uses both, design both paths.
-- **IP addresses for VNet injection.** The two subnets (host and container) take addresses from the spoke's range. Size them for the number of clusters you will have in two years. Changing the size means rebuilding the workspace's network.
-- **OpenSharing tokens that expire.** Open-recipient tokens (for outside data users) issued before 2026-02-25 expire on 2027-02-25. Put this in a calendar, or a user's dashboard breaks that morning.
-
-HorizonCloud's answer to Sunita's question "do we need both?": **yes, for now, with one rule each**.
-
-- Fabric is the reporting and analytics platform for Horizon Insights.
-- Databricks is the machine learning platform for Horizon Learn's recommendations team.
-
-Databricks gold tables (the final, clean data) reach Fabric through **metadata mirroring**. So there is one copy of the data, with two engines reading it. The team reviews this decision every six months against cost and team skills.
-
-```mermaid
-quadrantChart
-  title Platform fit by team profile
-  x-axis BI and SQL first --> Code and ML first
-  y-axis Small platform team --> Large platform team
-  quadrant-1 Azure Databricks
-  quadrant-2 Fabric plus Databricks
-  quadrant-3 Microsoft Fabric
-  quadrant-4 Databricks serverless
-  Horizon Insights BI: [0.2, 0.3]
-  Horizon Learn recommendations: [0.8, 0.35]
-  Finance reporting: [0.1, 0.15]
-  Future data platform team: [0.6, 0.75]
-```
-
-#### Production configuration checklist
-
-| Area | HorizonCloud standard |
-|---|---|
-| Tier | **Premium**. Unity Catalog features, Lakeflow pipelines and predictive optimization need it. Check the current docs for the status of other tiers. |
-| Workspaces | One workspace per environment (`dbw-horizon-learn-prod-weu`). Think about **serverless workspaces** for teams that do not need classic compute. |
-| Networking | Classic compute: **VNet injection** with **secure cluster connectivity** (no public IPs), **Private Link** for user access and internal traffic, public network access off. Serverless compute: network connectivity settings with private endpoints to your storage (check the current docs). Outgoing traffic goes through the hub firewall. |
-| Unity Catalog | One metastore (top-level catalogue store) per region. An **access connector** (managed identity) per workspace, with **Storage Blob Data Contributor** on the catalog storage. **Managed tables** by default. Catalogs for each environment and business area. |
-| Access control | Entra groups synced to the account. Grants on catalogs and schemas. **ABAC** with governed tags for PII (personal data) columns. Test views again after the session-user change in ABAC GA. |
-| Compute rules | **Cluster policies** for classic compute. Serverless where possible. Auto-termination on all interactive clusters. SQL warehouses sized small, with auto-stop. |
-| Tables | Liquid clustering (`CLUSTER BY AUTO`) for new tables. Leave predictive optimization on. No new designs with partitioning or ZORDER. |
-| CI/CD | **Declarative Automation Bundles** deployed from GitHub Actions with OIDC ([Chapter 7](#azs-observability-devops)). |
-| Monitoring and cost | Query the **system tables** for billing, lineage and job runs into a cost dashboard. Tag every job and warehouse so costs can be shared out. |
-| DR | Code and settings in Git. Data in zone-redundant or geo-redundant storage (copied to other zones or regions). A written plan to recreate the workspace and its metastore link in another region. |
-| Cost traps | All-purpose clusters left running. Jobs on all-purpose clusters instead of job or serverless compute. SQL warehouses too large and without auto-stop. Open-recipient OpenSharing tokens issued before 2026-02-25, which expire on 2027-02-25 and break data users. |
-
-#### Reference architecture
-
-```mermaid
-flowchart LR
-  subgraph spoke["Learn spoke VNet, West Europe"]
-    subgraph dbw["Azure Databricks workspace, Premium"]
-      JOBS["Lakeflow Jobs<br/>and pipelines"]
-      SQLW["SQL warehouse<br/>Photon"]
-      ML["ML training<br/>and serving"]
-    end
-    PE["Private Endpoint<br/>front end and back end"]
-  end
-  UC["Unity Catalog metastore<br/>ABAC, lineage"]
-  AC["Access connector<br/>managed identity"]
-  ADLS["Storage Account<br/>ADLS Gen2, managed tables"]
-  FW["Azure Firewall<br/>egress"]
-  FAB["Microsoft Fabric<br/>mirrored catalog"]
-  GH["GitHub Actions<br/>bundles via OIDC"]
-  JOBS --> UC
-  SQLW --> UC
-  ML --> UC
-  UC --> AC
-  AC --> ADLS
-  dbw --> FW
-  PE --> dbw
-  UC -->|"metadata mirroring"| FAB
-  GH --> PE
-```
-
-#### Configure it
-
-```bash
-# Shape only — check the current CLI flags
-# vnet-horizon-learn-prod-weu is 10.52.0.0/20 in the address plan (Chapter 2); snet-dbw-host and snet-dbw-container are carved from it
-az databricks workspace create \
-  --name dbw-horizon-learn-prod-weu \
-  --resource-group rg-horizon-data-prod-weu \
-  --location westeurope \
-  --sku premium \
-  --vnet /subscriptions/<sub-id>/resourceGroups/rg-horizon-learn-prod-weu/providers/Microsoft.Network/virtualNetworks/vnet-horizon-learn-prod-weu \
-  --public-subnet snet-dbw-host \
-  --private-subnet snet-dbw-container \
-  --enable-no-public-ip \
-  --public-network-access Disabled \
-  --required-nsg-rules NoAzureDatabricksRules
-
-# Access connector for Unity Catalog storage
-az databricks access-connector create \
-  --name dbac-horizon-learn-prod-weu \
-  --resource-group rg-horizon-data-prod-weu \
-  --location westeurope \
-  --identity-type SystemAssigned
-```
-
-```bicep
-// Shape only — check the current API version and parameter names
-resource dbw 'Microsoft.Databricks/workspaces@2024-05-01' = {
-  name: 'dbw-horizon-learn-prod-weu'
-  location: 'westeurope'
-  sku: { name: 'premium' }
-  properties: {
-    managedResourceGroupId: subscriptionResourceId('Microsoft.Resources/resourceGroups', 'rg-horizon-dbw-managed-prod-weu')
-    publicNetworkAccess: 'Disabled'
-    requiredNsgRules: 'NoAzureDatabricksRules'
-    parameters: {
-      customVirtualNetworkId: { value: learnVnetWeu.id }
-      customPublicSubnetName: { value: 'snet-dbw-host' }
-      customPrivateSubnetName: { value: 'snet-dbw-container' }
-      enableNoPublicIp: { value: true }
-    }
-  }
-}
-
-resource accessConnector 'Microsoft.Databricks/accessConnectors@2024-05-01' = {
-  name: 'dbac-horizon-learn-prod-weu'
-  location: 'westeurope'
-  identity: { type: 'SystemAssigned' }
-}
-```
-
-A new table written the 2026 way. It is a Unity Catalog managed table, the platform chooses liquid clustering automatically, and a declarative pipeline replaces DLT:
-
-```sql
-CREATE TABLE learn_prod.gold.course_engagement (
-  course_id STRING,
-  learner_region STRING,
-  week DATE,
-  minutes_watched BIGINT
-)
-CLUSTER BY AUTO;
-```
-
-```python
-from pyspark import pipelines as dp
-
-@dp.table(comment="Raw player events landed by Auto Loader")
-def player_events_bronze():
-    return (spark.readStream.format("cloudFiles")
-            .option("cloudFiles.format", "json")
-            .load("abfss://landing@sthznlearnlakeprodweu.dfs.core.windows.net/player/"))
-```
-
-#### Field notes
-
-**War story.** When Unity Catalog ABAC went GA, a Horizon Learn analyst's dashboard suddenly hid learner emails. The day before, it showed them in full. The view behind it had used the **view owner's** rights. At GA, ABAC rules on views started to check the **session user**. The analyst was not in the group allowed to see the full emails.
-
-The platform was behaving correctly. The old behaviour had been showing too much without anyone noticing. The team tested every view over ABAC-protected tables again and added this change to its upgrade checklist.
-
-> **Interview check:** A team wants to add ZORDER and date partitioning to a new Delta table on Databricks. What do you suggest instead? **Answer:** Liquid clustering, best with `CLUSTER BY AUTO` on a Unity Catalog managed table with predictive optimization. It replaces both partitioning and ZORDER for new tables.
-
-> 🔗 **Deep dive:** how Spark runs and Photon are in [Spark internals on Azure Databricks](#de-spark-internals). Delta, Unity Catalog and streaming are in [Delta Lake, Unity Catalog and streaming](#de-delta-streaming). Data contracts (agreed data formats), quality and governance are in [Data contracts, quality, governance and FinOps](#de-quality-governance).
-
-> **Mini-challenge:** finance wants card payment events from the clickstream (the record of user clicks) stored in the lake. They are for daily reconciliation (checking that the numbers match), with no payment counted twice. Fabric's Eventstreams promise at-least-once. Does that rule out Fabric, and must you use Databricks?
-
-<details><summary>Answer</summary>
-
-No to both. At-least-once means duplicates can happen, not that the result must be wrong.
-
-- Save events in bronze as they arrive.
-- Build silver with an idempotent `MERGE` (safe to repeat) keyed on the payment ID. A duplicate then updates the same row instead of adding one.
-
-Databricks Structured Streaming can give exactly-once into Delta. But choosing a whole platform for one promise you can get from a business key is the wrong way round. Keep the stream where Insights' reporting already lives, and make the reconciliation safe to repeat.
-
-</details>
-
 ### Moving off an API that kept your state
 
 Some APIs remember things for you. The retired Assistants API kept conversation threads, decided what history to send to the model, and searched uploaded files. When such an API goes, each job needs a new owner.
@@ -1747,6 +1295,33 @@ A new model or new history rules change the answers, even when the code works. S
 
 The mistake is to translate the calls one by one and forget what the old service did quietly.
 
+### Which other AI services do you meet?
+
+"Which service listens to people?" asks Amit. "And which one looks at pictures?"
+
+"There's one for each," Nisha says. "But first look at the last date in the row."
+
+Azure has AI services that do one kind of job each. Most of them are older than the big language models, and some of their jobs have moved to those models. Microsoft now calls them "Foundry Tools". The states were checked on 30 December 2026.
+
+| Service | What it's for | Take it when | State in December 2026 | More |
+|---|---|---|---|---|
+| **Azure Speech** | Speech to text, text to speech, translating speech, talking agents (Voice Live) | You need only the words, or you need them live | Current. Speaker recognition and intent recognition are gone | [Part 4: Ears](#azure-beyond-text/h-part-4-ears-azure-ai-speech) |
+| **Azure Language** | Finding things in text: personal data (PII), names, the language, medical terms | The same small job on many texts, with a fixed list of things to find | These four are current. Sentiment, key phrases, summaries, question answering, custom text sorting and other parts are **legacy**. Language Studio ends on 2027-03-20 | [Part 6: Words across languages](#azure-beyond-text/h-part-6-words-across-languages-language-and-translator) |
+| **Azure Vision** | Tags, captions and text from pictures (Image Analysis) | Only if you already use it | **Shuts down on 2028-09-25**, its text reading, too. **Custom Vision** ends on the same day | [Part 3: Eyes](#azure-beyond-text/h-part-3-eyes-part-two-azure-ai-vision) |
+| **Azure Translator** | Translating text and whole documents | A document must keep its layout, or there's a lot to translate | Current. The newest text API, `2026-06-06`, can also use a large language model | [Part 6: Words across languages](#azure-beyond-text/h-part-6-words-across-languages-language-and-translator) |
+| **Azure Machine Learning** | Training, testing and running your own models | You have your own data and want your own model, for example a forecast | Current. Its **prompt flow** ends on 2027-04-20. SDK v1 has been without support since 2026-06-30 | [Option A: a classic model](#azure-beyond-text/h-option-a-a-classic-ml-model-with-azure-machine-learning) |
+| **Microsoft Copilot Studio** | Building agents with little code, for Teams, Microsoft Copilot or a website | The people who build it know the work, but don't write code | Current. Some parts are in preview | [Part 9: Copilot Studio](#azure-agents/h-part-9-copilot-studio-agents-without-much-code) |
+
+**An everyday example:** a big kitchen machine chops, mixes and cooks. But for a hundred onions every morning, you still take the onion cutter. It does one thing, it's fast, and the pieces always look the same.
+
+If you use Azure Vision today, sort your calls by job. Each job has a different new home:
+
+- reading text goes to **Document Intelligence**;
+- finding faces goes to the **Face** service;
+- describing pictures goes to a GPT model in **Foundry**, or to **Content Understanding**;
+- Custom Vision models go to **AutoML** in Azure Machine Learning.
+
+> **What decides it?** Ask if the job is one small thing, done very often, that must come out the same way each time. Then take the specialist. Is the job different each time, or does it need several steps? Then take a model in Foundry. Taking names out of thousands of support chats is work for Azure Language. Answering the instructor is work for a model.
 
 ## Decision matrix for this chapter
 
@@ -1770,12 +1345,11 @@ Read the last column before you trust the first choice. The reason matters more 
 | Groundedness check before a release | **Foundry groundedness evaluations** plus source checks | Content Safety groundedness detection | The detection API is in preview and retires 2027-04-30 |
 | Many forms with fixed layouts | **Document Intelligence** v4.0 | Content Understanding | Same result every time, cheap per page, containers available |
 | Mixed documents, video, generated fields | **Content Understanding** (`2025-11-01`) | Document Intelligence plus an LLM (large language model) | Analyzers that extract, classify and generate, with grounding |
-| Analytics led by reporting with Power BI | **Microsoft Fabric** | Databricks SQL | One SaaS platform, OneLake, mirroring, Direct Lake |
-| Machine learning engineering and large Spark systems | **Azure Databricks** (Premium) | Fabric Data Science | Unity Catalog, Photon, full model lifecycle, VNet injection |
-| Data governance and catalogue for new work | **Fabric OneLake catalog** or **Unity Catalog** | Purview Unified Catalog | Purview governance retires 2027-11-12 |
-| New data integration pipelines | **Fabric Data Factory** | Azure Data Factory | Microsoft's recommendation for new work; ADF remains supported |
+| Only the words of a recording or a live talk | **Azure Speech** | Content Understanding | You need no summary and no fields, only the text |
+| Finding personal data in many texts | **Azure Language** (PII) | A small GPT model | The same small job every time, with a fixed list of types |
+| Sorting or describing pictures, new work | A **GPT model in Foundry** or **Content Understanding** | Azure Vision, only if it's there already | Image Analysis shuts down on 2028-09-25 |
 
-> **Know the limit:** this table goes out of date faster than any other in the track. Most rows depend on a model, API or retirement that changed in 2025 or 2026. Before you quote a row in a design review, check its service against the retirement schedule and the current API version. The timeline below lists what changed.
+> **Know the limit:** this table goes out of date faster than any other in the track. For data platforms, use the one in [Chapter 8](#azs-data/h-decision-matrix-for-this-chapter). Most rows depend on a model, API or retirement that changed in 2025 or 2026. Before you quote a row in a design review, check its service against the retirement schedule and the current API version. The timeline below lists what changed.
 
 **Special cases:**
 
@@ -1786,21 +1360,19 @@ Hold any blog post or interview answer about this chapter against these dates:
 
 ```mermaid
 timeline
-  title AI and data service changes, 2025 to 2027
+  title AI service changes, 2025 to 2028
   2025-11 : Content Understanding GA, API 2025-11-01
           : Model router GA version 2025-11-18
-  2026-01-30 : Databricks serverless workspaces GA
-  2026-03-02 : Lakebase GA on Azure Databricks
-  2026-04-28 : Unity Catalog ABAC GA
   2026-07-09 : GPT-5.6 released
   2026-09-13 : AI Search serverless billing begins
   2026-10-01 : Agentic retrieval and document-level ACLs GA
   2026-10-14 : Azure OpenAI On Your Data retired
-  2026-11-12 : Purview governance retirement announced
   2026-11-17 : GPT-6.2 released
   2026-11-19 : All o-series models retired
+  2027-03-20 : Language Studio retires
+  2027-04-20 : Prompt flow retires
   2027-04-30 : Groundedness detection retires
-  2027-11-12 : Purview governance end of support
+  2028-09-25 : Image Analysis and Custom Vision end
 ```
 
 One question in Horizon Insights passes through almost every part of this chapter:
@@ -1812,18 +1384,22 @@ sequenceDiagram
   participant S as Content Safety
   participant A as Foundry agent
   participant K as Foundry IQ
-  participant F as Fabric gold tables
+  participant F as Fabric data agent
   U->>G: Which courses drove Q3 upsell in the EU
   G->>S: Prompt Shields on the question
   S-->>G: no attack
   G->>A: Responses call via model-router
   A->>K: knowledge_base_retrieve with user token
-  K->>F: OneLake knowledge source, trimmed
-  F-->>K: rows and documents the user may see
+  K->>F: ask the gold tables, as this user
+  F-->>K: numbers from rows the user may see
   K-->>A: grounding data with references
   A-->>G: answer with citations
   G-->>U: answer, model and token metrics logged
 ```
+
+The question is about sales numbers, so the answer sits in tables and not in documents. A **Fabric data agent** turns the question into a query on the gold tables of [Chapter 8](#azs-data). It asks with the user's own token, so the rights set there count here, too.
+
+Using it as a source for Foundry IQ is still in preview (December 2026). So HorizonCloud tries it in test first. An indexed OneLake source is GA, but it reads files, not tables.
 
 > **Mini-challenge:** Horizon Shop wants an assistant that answers suppliers' questions about their own invoices and payment status. A supplier must never see another supplier's data. Invoices arrive as PDFs, and finance wants exact totals. Choose the services from this chapter, and say where each permission check happens.
 
@@ -1865,14 +1441,12 @@ Sunita has two minutes. "Which line would you read first?"
 - [ ] Guardrails on every deployment, Prompt Shields on prompts and retrieved documents, decisions logged without content.
 - [ ] No new dependency on groundedness detection or rapid custom categories (retiring 2027-04-30). Check groundedness with Foundry evaluations.
 
-**Documents and data**
+**Documents and other AI services**
 
 - [ ] Document Intelligence for many documents with fixed layouts. Content Understanding for mixed content, including images, audio and video. Money fields extracted, never generated.
 - [ ] Move any Document Intelligence v2.1 use before 2027-09-15.
-- [ ] Separate Fabric capacities by how critical the work is, pause dev capacities, and turn on usage alerts.
-- [ ] New governance work goes in the OneLake catalog or Unity Catalog. Plan the move from Purview governance before 2027-11-12.
-- [ ] Databricks on Premium with VNet injection, no public IPs, Private Link, Unity Catalog managed tables, liquid clustering and predictive optimization.
-- [ ] One copy of the data across Fabric and Databricks, connected by mirroring or shortcuts, not by copying.
+- [ ] No new work on parts that end: Image Analysis, Custom Vision, prompt flow and the legacy parts of Azure Language. Existing uses have an owner and a date.
+- [ ] Questions about company numbers go to the gold tables of [Chapter 8](#azs-data), with the rights of the person who asks.
 
 ## Check your understanding
 
@@ -1916,11 +1490,11 @@ Do not build on it. It is in preview and retires on 2027-04-30. Use Foundry grou
 
 </details>
 
-6. Monday 09:00 dashboards time out because of a notebook set for 08:30 on the same Fabric capacity. What is the fix to the design?
+6. A teammate wants to add tags to all course pictures with Azure Vision Image Analysis. What do you say?
 
 <details><summary>Answer</summary>
 
-Separate capacities for workloads that must not block each other, plus an alert on how full the capacity is. Capacity is a shared fuel tank, not a budget per workspace.
+Don't start there. Image Analysis shuts down on 2028-09-25, so the new work would have to move again. Use a GPT model in Foundry or Content Understanding. Test it on a few hundred pictures first, and check the cost.
 
 </details>
 
@@ -1932,10 +1506,12 @@ Separate capacities for workloads that must not block each other, plus an alert 
 4. **Foundry IQ (Azure AI Search)** does hybrid search with RRF and the semantic ranker. **Agentic retrieval** and **document-level ACLs** are GA in `2026-10-01`. But ACLs are saved copies, with no instant removal.
 5. **Content Safety** Prompt Shields protect against direct and indirect attacks. **Groundedness detection retires on 2027-04-30**, so use evaluations instead.
 6. **Document Intelligence** extracts. **Content Understanding** extracts, classifies and generates. Both are supported, so choose for each workload.
-7. **Fabric** is the SaaS platform on OneLake, led by reporting. **Databricks** is the engineering and machine learning platform on Unity Catalog. Connect them with mirroring, and plan for **Purview governance retiring** in favour of the OneLake catalog.
+7. The **other AI services** do one job each. **Look at the state first.** Azure Vision ends in 2028, and large parts of Azure Language are legacy. Speech, Translator, Azure Machine Learning and Copilot Studio are current.
+8. **Data first, then AI.** The assistant uses the tables and the rights from [Chapter 8](#azs-data).
 
 ## Next steps
 
+- [Chapter 8 · Data platforms and analytics](#azs-data): the data and the rights that the assistant builds on
 - [Which Azure service should I pick?](#azs-chooser)
 - [Interview bank, Tier 3](#azs-interview-tier3)
 - [The HorizonCloud story and Azure service map](#azs-story)
@@ -1970,23 +1546,18 @@ Separate capacities for workloads that must not block each other, plus an alert 
 - Content Understanding overview: https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview
 - Content Understanding what's new: https://learn.microsoft.com/azure/ai-services/content-understanding/whats-new
 - Choosing Document Intelligence or Content Understanding: https://devblogs.microsoft.com/foundry/choosing-azure-document-intelligence-and-content-understanding/
-- Microsoft Fabric overview: https://learn.microsoft.com/en-us/fabric/fundamentals/microsoft-fabric-overview
-- Fabric IQ overview: https://learn.microsoft.com/en-us/fabric/iq/overview
-- Fabric licences and F SKUs: https://learn.microsoft.com/en-us/fabric/enterprise/licenses
-- Fabric throttling: https://learn.microsoft.com/en-us/fabric/enterprise/throttling
-- Fabric on-demand billing: https://learn.microsoft.com/en-us/fabric/enterprise/on-demand-billing
-- Fabric mirroring: https://learn.microsoft.com/en-us/fabric/mirroring/overview
-- Fabric lakehouse vs warehouse: https://learn.microsoft.com/en-us/fabric/fundamentals/decision-guide-lakehouse-warehouse
-- Fabric runtime: https://learn.microsoft.com/en-us/fabric/data-engineering/runtime
-- OneLake security: https://learn.microsoft.com/en-us/fabric/onelake/security/get-started-security
-- Fabric Data Factory upgrade paths from ADF: https://learn.microsoft.com/fabric/data-factory/upgrade-paths
-- Purview governance retirement announcement: https://learn.microsoft.com/en-us/partner-center/announcements/2026-november
-- Azure Databricks release notes, 2026: https://learn.microsoft.com/azure/databricks/release-notes/product/2026/january
-- Lakeflow Spark Declarative Pipelines: https://learn.microsoft.com/en-us/azure/databricks/ldp/
-- Unity Catalog ABAC: https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/abac/
-- Unity Catalog managed tables: https://learn.microsoft.com/en-us/azure/databricks/tables/managed
-- Liquid clustering: https://learn.microsoft.com/en-us/azure/databricks/tables/clustering
-- Predictive optimization: https://learn.microsoft.com/en-us/azure/databricks/optimizations/predictive-optimization
-- Lakebase GA announcement: https://techcommunity.microsoft.com/blog/azure-databricks/azure-databricks-lakebase-is-now-generally-available/4498779
-- OpenSharing (formerly Delta Sharing): https://learn.microsoft.com/en-us/azure/databricks/opensharing/
 - Migrate to Foundry Agent Service: https://learn.microsoft.com/azure/foundry/agents/how-to/migrate
+- Knowledge sources in Foundry IQ: https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-overview
+- Fabric data agent as a knowledge source (preview): https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-how-to-fabric-data-agent
+- OneLake files indexer: https://learn.microsoft.com/en-us/azure/search/search-how-to-index-onelake-files
+- Azure Speech: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview
+- Azure Speech release notes: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/releasenotes
+- Azure Language, current and legacy features: https://learn.microsoft.com/en-us/azure/ai-services/language-service/overview
+- Azure Language what's new: https://learn.microsoft.com/en-us/azure/ai-services/language-service/whats-new
+- Azure Vision: https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/overview
+- Moving off Image Analysis: https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/migration-options
+- Custom Vision: https://learn.microsoft.com/en-us/azure/ai-services/custom-vision-service/overview
+- Azure Translator: https://learn.microsoft.com/en-us/azure/ai-services/translator/overview
+- Azure Machine Learning: https://learn.microsoft.com/en-us/azure/machine-learning/overview-what-is-azure-machine-learning
+- Azure Machine Learning, moving from v1: https://learn.microsoft.com/en-us/azure/machine-learning/how-to-migrate-from-v1
+- Microsoft Copilot Studio: https://learn.microsoft.com/en-us/microsoft-copilot-studio/fundamentals-what-is-copilot-studio

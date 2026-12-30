@@ -28,7 +28,7 @@ Before you build anything clever, you need a good workshop. In this chapter you:
 
 At the end, your **AirPure Support Copilot** can read Geeta's ticket and fill its first form.
 
-> **Related tracks:** [Azure Services Field Guide: Ch 8 · AI and data analytics services](#azs-ai-data).
+> **Related tracks:** [Azure Services Field Guide: Ch 9 · AI services](#azs-ai).
 
 ## Words you need
 

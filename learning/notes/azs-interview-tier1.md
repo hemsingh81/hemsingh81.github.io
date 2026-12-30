@@ -1869,7 +1869,7 @@ Cover the right column with your hand. One line is enough for each answer.
 - [Tier 2](#azs-interview-tier2): comparing services, and choices in networking, storage and messaging, including the NAT Gateway and SNAT (outgoing port) question.
 - [Tier 3](#azs-interview-tier3): real production situations that use many services.
 - Start of the track: [the HorizonCloud story and Azure service map](#azs-story) and [the master chooser](#azs-chooser).
-- Chapters: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [AI and data](#azs-ai-data).
+- Chapters: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [data platforms](#azs-data), [AI services](#azs-ai).
 - Related tracks: [Services: where do services live?](#services-compute), [Azure: hub-and-spoke](#az-hub-spoke) and [Azure: private endpoints and DNS](#az-private-endpoints-dns). Also [Security: managed identities and Key Vault](#sec-managed-identity) and [Messaging: Service Bus](#messaging-service-bus). Also [Databases: Cosmos DB partitioning](#db-cosmos-partitioning) and [AKS vs Azure Container Apps](#k8s-aks-vs-aca).
 
 ## Summary
