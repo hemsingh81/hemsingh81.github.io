@@ -1,0 +1,21 @@
+{
+"a function": "A function is a piece of work with a name. You write it once, and then you use it by its name as often as you like.",
+"a key|by key": "A key is the label of a value in a dictionary. You use it to ask for that value, so you don't need to know any position.",
+"a list": "A list holds many values in a fixed order, under one name. You ask for a value by its position. Think of a numbered row of boxes.",
+"a list comprehension|list comprehension": "List comprehension is a short way to build a new list in one line. It says which value to take, from which things, and when.",
+"a loop": "A loop repeats the same step, once for each thing in a group. You write the step only once, even for a thousand things.",
+"a method": "A method is a piece of work that belongs to one kind of value. You write the value, then a dot, then the name of the method.",
+"a slice": "A slice is a part cut out of a list or a text. You say where it starts and where it stops, and you get a new piece.",
+"append": "Append adds one value at the end of a list. It changes that list itself, and doesn't make a new one.",
+"dictionary|dictionaries|dict": "Dictionary is Python's way to keep the details of one thing. Each value has a label, and you ask for the value with that label.",
+"IndexError": "IndexError means you asked for a position that the list doesn't have. Remember that counting starts at zero.",
+"KeyError": "KeyError is Python's way of saying that you asked for a label that isn't there. Check the spelling of the label first.",
+"notebook": "Notebook is a page where you write code in small blocks and run them one at a time. Each answer appears right under its block.",
+"pandas": "Pandas is a free tool for Python that works with tables. It helps you read, clean, join and sum up rows without writing long loops.",
+"parameter": "Parameter is a name inside a function for something you hand to it. The function uses that name to work with what you gave.",
+"Python": "Python is a language for telling a computer what to do, step by step. It's easy to read, and it has many free tools for working with data.",
+"string|String": "String is Python's word for a piece of text. You write it in quotes. The computer treats it as letters and signs, not as a number you can calculate with.",
+"SyntaxError": "SyntaxError means Python can't read what you wrote, so it doesn't start at all. Look for a missing quote, bracket or colon.",
+"TypeError": "TypeError means you mixed kinds of values that don't work together. For example, you tried to add a number to a piece of text.",
+"variable": "Variable is a name that stands for a value. Later you can use the name instead of the value, or give the name a new value."
+}

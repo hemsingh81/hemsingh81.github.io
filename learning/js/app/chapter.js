@@ -1,6 +1,7 @@
 /* Opens one chapter */
 import { placeFigures } from "lab/wide";
 import { codeTalksOf, placeCode } from "lab/code-walk";
+import { placePython } from "lab/py-run";
 import { stagesOf, placeStages, autoStage } from "lab/stage";
 import { app } from "lab/state";
 import { esc, icon, script, kebab, bySlug, detail, status, isCv } from "lab/core";
@@ -155,7 +156,7 @@ export const showTopic = async (x, section, y, query) => {
   }
   searchBar(pane, prose, query, section);
   colourSections(prose);
-  placeCode(prose, codes); placeScreens(prose, x.slug);
+  placeCode(prose, codes); if (/^py-/.test(x.slug)) placePython(prose, signal); placeScreens(prose, x.slug);
   placeStages(prose, stages);                          // moving 3D pictures written by hand
   callouts(prose);
   learnLayer(x, pane, prose);

@@ -529,6 +529,17 @@ export const TRACKS = [
     ],
   },
   {
+    id: "pyzero",
+    icon: "code",
+    shelf: "data",
+    level: "Beginner",
+    title: "Python for Data, from Zero",
+    blurb: "Read messy files, clean them, compare them and trust the answer. Told in a lost property room with too many umbrellas. You need no programming, and you install nothing: the Python on these pages runs in your browser.",
+    topics: [
+      { group: "1 · Python itself", title: "Ch 1 · Nine times no", desc: "Your first Python, and it runs on the page: names, lists, dictionaries, loops, conditions and functions. Nine people get a no in the morning, and by the evening two of the answers are wrong.", status: "done", md: "py-first-lines" },
+    ],
+  },
+  {
     id: "databases",
     icon: "database",
     shelf: "data",
@@ -1110,6 +1121,8 @@ export const PATHS = [
     steps: "sql-story sql-select sql-joins sql-grouping sql-subqueries sql-windows sql-change sql-modelling sql-normal-forms sql-history sql-star sql-cheatsheet db-story db-storage-internals db-indexing db-execution-plans db-concurrency db-postgres-mvcc db-postgres-scale db-cosmos-partitioning db-cosmos-modeling db-schema-migrations db-cloud-migrations db-cheatsheet azs-databases sd-storage-engines sd-replication-sharding sd-consistency why-sql why-cosmos de-oltp-ingestion services-scale services-security sd-multi-region azs-storage sql-interview-tier1 sql-interview-tier2 db-interview-tier1 db-interview-tier2 db-interview-tier3 sa-m12 sa-m13 sa-m14".split(" ") },
   { id: "q-powerbi", kind: "subject", icon: "trending", title: "Power BI", blurb: "From a table to a star, and from the star to a page that people can click.",
     steps: "sql-select sql-joins sql-grouping sql-modelling sql-star pbi-story pbi-first-report pbi-power-query pbi-relationships pbi-measures pbi-calculate pbi-iterators pbi-time pbi-page pbi-refresh pbi-sharing pbi-slow pbi-cheatsheet pbi-interview-tier1 pbi-interview-tier2".split(" ") },
+  { id: "q-python", kind: "subject", icon: "code", title: "Python for data", blurb: "Python from the first line, for people who work with lists, files and tables.",
+    steps: "py-first-lines sql-select sql-joins".split(" ") },
   { id: "q-data", kind: "subject", icon: "server", title: "Data engineering", blurb: "Move data, clean it, stream it and pay less for it, then the questions about Spark, Delta and warehouses.",
     steps: "de-story de-elt-medallion de-oltp-ingestion de-adf-orchestration de-spark-internals de-delta-streaming de-warehouse-showdown de-vector-pipelines de-quality-governance de-cheatsheet services-security db-indexing de-interview-tier1 de-interview-tier2 de-interview-tier3 sa-m15 sa-m17".split(" ") },
   { id: "q-streaming", kind: "subject", icon: "activity", title: "Streaming data", blurb: "Data that never stops: events, logs, windows, late data, and the engines that handle them.",

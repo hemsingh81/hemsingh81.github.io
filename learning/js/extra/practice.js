@@ -44,7 +44,7 @@ window.LabPractice = ((c) => {
   let open = store.get("lab-mock-now", {});         // id -> { i: question, got, at: the points ticked now }: an interview that isn't finished
   let labs = store.get("lab-labs", {});             // id -> { t, ok: 1 } and the code you wrote in "lab-code"
   const pick = {};                                  // the topic chosen in each list
-  const KIND = { js: "JavaScript", sql: "SQL", yaml: "YAML" };
+  const KIND = { js: "JavaScript", sql: "SQL", yaml: "YAML", python: "Python" };
   const LEVELS = ["Easy", "Junior", "Medium", "Senior", "Hard", "Architect"];
   const showList = async (kind) => {
     const id = enter(), mock = kind === "mock"; let xs;
@@ -230,10 +230,12 @@ window.LabPractice = ((c) => {
     // JavaScript gets a new worker each time; the database stays loaded between runs
     if (worker && workerKind === "js") { worker.terminate(); worker = null; }
     if (worker && workerKind !== job.kind) { worker.terminate(); worker = null; }
-    if (!worker) { worker = new Worker(`js/extra/lab-run.js?v=${V}`); workerKind = job.kind; }
+    if (!worker) { worker = new Worker(`js/extra/lab-run.js?v=${V}`, job.kind === "python" ? { type: "module" } : undefined); workerKind = job.kind; }
     const w = worker, stop = (r) => { clearTimeout(t); w.onmessage = w.onerror = null; ok(r); };
-    const t = setTimeout(() => { w.terminate(); worker = null; stop({ tests: [], log: [], error: job.kind === "js" ? "Your code ran longer than 6 seconds, so it was stopped. Is there a loop that never ends?" : "This took too long and was stopped. Check your connection and try again." }); }, job.kind === "js" ? 6000 : 60000);
-    w.onmessage = (e) => { if (e.data.step) { if (tell) tell(e.data.step); } else stop(e.data); };
+    const late = (s, error) => setTimeout(() => { w.terminate(); if (worker === w) worker = null; stop({ tests: [], log: [], error }); }, s * 1000), LOOP = (s) => `Your code ran longer than ${s} seconds, so it was stopped. Is there a loop that never ends?`;
+    // Python: loading may take long, but then the code itself has ten seconds
+    let t = job.kind === "js" ? late(6, LOOP(6)) : late(job.kind === "python" ? 120 : 60, "This took too long and was stopped. Check your connection and try again.");
+    w.onmessage = (e) => { if (e.data.step) { if (e.data.go) { clearTimeout(t); t = late(10, LOOP(10)); } if (tell) tell(e.data.step); } else stop(e.data); };
     w.onerror = (e) => { w.terminate(); worker = null; stop({ tests: [], log: [], error: e.message || "The code couldn't be started." }); };
     w.postMessage(job);
   });
@@ -268,8 +270,8 @@ window.LabPractice = ((c) => {
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); return void go(); }
       if (e.key === "Escape") { free = true; return; }
       const put = (t) => { e.preventDefault(); if (!document.execCommand("insertText", false, t)) { ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end"); size(); keep(); } };
-      if (e.key === "Tab" && !free && !e.shiftKey) put("  ");
-      else if (e.key === "Enter" && !e.isComposing) { const row = ta.value.slice(ta.value.lastIndexOf("\n", ta.selectionStart - 1) + 1, ta.selectionStart); put("\n" + row.match(/^\s*/)[0]); }
+      if (e.key === "Tab" && !free && !e.shiftKey) put(x.kind === "python" ? "    " : "  ");
+      else if (e.key === "Enter" && !e.isComposing) { const row = ta.value.slice(ta.value.lastIndexOf("\n", ta.selectionStart - 1) + 1, ta.selectionStart); put("\n" + row.match(/^\s*/)[0] + (x.kind === "python" && /:\s*$/.test(row) ? "    " : "")); }
       if (e.key !== "Shift") free = false;
     });
     const after = (won) => {
@@ -323,7 +325,7 @@ window.LabPractice = ((c) => {
     return { lab: one(a, (x) => labs[x.id] && labs[x.id].ok), mock: one(b, (x) => mocks[x.id]) };
   };
   // From the console: every lab's starter must fail and its solution must pass, in this browser
-  const checkAll = async (kinds = ["sql", "yaml", "js"], ids = null) => {
+  const checkAll = async (kinds = ["sql", "yaml", "js", "python"], ids = null) => {
     const bad = []; let n = 0;
     for (const x of (await list("labs")).filter((z) => kinds.includes(z.kind) && (!ids || ids.includes(z.id)))) {
       const l = await labOf(x.id), job = { kind: x.kind, setup: l.setup, check: l.check }; n++;
@@ -341,5 +343,5 @@ window.LabPractice = ((c) => {
     const newer = (a, b) => { Object.entries(b || {}).forEach(([k, v]) => { if (v && v.t && (!a[k] || v.t > a[k].t)) a[k] = { ...v, ...(a[k] && a[k].ok ? { ok: 1 } : {}) }; }); return a; };
     store.set("lab-mock", mocks = newer(mocks, d.mock)); store.set("lab-labs", labs = newer(labs, d.labs)); store.set("lab-code", { ...(d.code || {}), ...store.get("lab-code", {}) });
   };
-  return { show, cardsOf, title: async (id) => ((await list("mock")).find((x) => x.id === id) || { title: id }).title, forChapter, forPath, suggest, counts, backup, merge, checkAll };
+  return { show, cardsOf, title: async (id) => ((await list("mock")).find((x) => x.id === id) || { title: id }).title, forChapter, forPath, suggest, counts, backup, merge, checkAll, run, stop: () => { if (worker) { worker.terminate(); worker = null; } } };
 })(window.LabPracticeKit);

@@ -35,7 +35,7 @@ def out(kind, make):
     return len(rows)
 def lab(meta, body, err, row):
     k = row["kind"] = meta.get("kind")
-    if k not in ("js", "sql", "yaml"): err.append("kind")
+    if k not in ("js", "sql", "yaml", "python"): err.append("kind")
     if meta.get("level") not in ("Easy", "Medium", "Hard"): err.append("level")
     clean = re.sub(r"```.*?```", lambda m: re.sub(r"^#", " ", m[0], flags=re.M), body, flags=re.S)
     h = re.findall(r"^## (.+?)\s*$", clean, re.M)

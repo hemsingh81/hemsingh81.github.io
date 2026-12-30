@@ -1,8 +1,73 @@
 /* Runs one lab in a worker: the learner's code, then the checks. Also used by
    .claude/skills/labs-and-interviews/check-labs.mjs in Node, so the same rules hold in both.
-   In: { kind, code, setup, check }   Out: { step } while loading, then { tests, log, table, error } */
+   In: { kind, code, setup, check }; Python on a page: { kind, cells, upto }   Out: { step } while loading, then { tests, log, table, error } */
 const PG = "https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.3.14/dist/index.js";
 const YAML = "https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.mjs";
+const PYO = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+/* Python: real CPython (Pyodide), about 14 MB with pandas, loaded on the first run. The learner's code is a "file" with its own name (your code, block 3),
+   so an error message looks like the one on their own computer; lines from inside the libraries are left out. */
+const PY = String.raw`
+import ast, contextlib, io, json, linecache, traceback
+class Out(io.StringIO):
+    def write(self, s):
+        if self.tell() > 40000: raise RuntimeError("Your code printed too much, so it was stopped. Is there a loop that never ends?")
+        return super().write(s)
+MINE = set()
+def tidy(e):
+    te = traceback.TracebackException(type(e), e, e.__traceback__); x = te
+    while x:
+        mine = [f for f in (x.stack or []) if f.filename in MINE]
+        x.stack = traceback.StackSummary.from_list(mine) if mine else None
+        x = x.__cause__ or x.__context__
+    return "".join(te.format()).strip()
+def play(src, ns, name, last=True):
+    MINE.add(name); linecache.cache[name] = (len(src), None, src.splitlines(True), name)
+    out, err = Out(), ""
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        try:
+            tree = ast.parse(src, name); end = tree.body.pop() if last and tree.body and isinstance(tree.body[-1], ast.Expr) else None
+            exec(compile(tree, name, "exec"), ns)
+            if end is not None:
+                v = eval(compile(ast.Expression(end.value), name, "eval"), ns)
+                if v is not None: print(repr(v))
+        except BaseException as e: err = tidy(e)
+    return out.getvalue(), err
+def cells(blocks, upto):
+    ns = {"__name__": "__main__"}
+    for k, b in enumerate(blocks[:upto + 1]): out, err = play(b, ns, f"block {k + 1}")
+    return json.dumps({"log": out, "error": err})
+def lab(code, check):
+    ns = {"__name__": "__main__"}; out, err = play(code, ns, "your code"); tests = []
+    def test(name): return lambda f: tests.append((name, f)) or f
+    def ok(c, m="This isn't true yet."):
+        if not c: raise AssertionError(m)
+    def equal(a, b, m=""):
+        if type(a) is bool or type(b) is bool: same = a is b
+        else: same = a == b
+        if not same: raise AssertionError((m + " " if m else "") + f"Expected {b!r}, but got {a!r}.")
+    done = []
+    if not err:
+        ns.update(test=test, ok=ok, equal=equal, printed=out, source=code)
+        _, err = play(check, ns, "the check", False)
+        for name, f in tests:
+            why = ""
+            try:
+                with contextlib.redirect_stdout(Out()): f()
+            except AssertionError as e: why = str(e) or "This isn't true yet."
+            except BaseException as e: why = f"{type(e).__name__}: {e}"
+            done.append({"name": name, "ok": not why, "why": why})
+    return json.dumps({"log": out, "error": err, "tests": done})
+`;
+let pyodide = null;
+async function runPython({ code, check, cells, upto }, tell) {
+  if (!pyodide) { tell("Starting Python in your browser. The first time takes a few seconds…"); pyodide = (await import(PYO + "pyodide.mjs")).loadPyodide({ indexURL: PYO }).then((p) => { p.runPython(PY); return p; }); }
+  const py = await pyodide.catch((e) => { pyodide = null; throw e; }), all = cells ? cells.slice(0, upto + 1).join("\n") : code;
+  if (/^\s*(import|from)\s/m.test(all)) { tell("Fetching what your code imports…"); await py.loadPackagesFromImports(all).catch(() => {}); }
+  tell("Running your Python…", true);
+  const fn = py.globals.get(cells ? "cells" : "lab"), list = cells && py.toPy(cells), r = JSON.parse(cells ? fn(list, upto) : fn(code, check));
+  if (list) list.destroy(); fn.destroy();
+  return { tests: r.tests || [], log: r.log ? r.log.replace(/\n$/, "").split("\n").slice(0, 400) : [], table: null, error: r.error };
+}
 const show = (v) => { if (typeof v === "string") return v; if (v instanceof Error) return `${v.name}: ${v.message}`; try { return JSON.stringify(v, (k, x) => (typeof x === "bigint" ? String(x) : x instanceof Map ? [...x] : x instanceof Set ? [...x] : x)) ?? String(v); } catch (e) { return String(v); } };
 const same = (a, b) => {
   if (Object.is(a, b)) return true;
@@ -14,7 +79,9 @@ const same = (a, b) => {
 };
 const Async = (async () => {}).constructor;
 
-async function runLab({ kind, code, setup, check }, tell = () => {}) {
+async function runLab(job, tell = () => {}) {
+  if (job.kind === "python") return runPython(job, tell).catch((e) => ({ tests: [], log: [], table: null, error: `Python couldn't be started. ${e && e.message ? e.message : e}` }));
+  const { kind, code, setup, check } = job;
   const log = [], list = [], out = { tests: [], log, table: null, error: "" };
   const put = (...a) => { if (log.length < 200) log.push(a.map(show).join(" ")); };
   const kit = {
@@ -55,4 +122,4 @@ async function runLab({ kind, code, setup, check }, tell = () => {}) {
   if (db) await db.close().catch(() => {});
   return out;
 }
-if (typeof WorkerGlobalScope !== "undefined") self.onmessage = async (e) => self.postMessage(await runLab(e.data, (step) => self.postMessage({ step })));
+if (typeof WorkerGlobalScope !== "undefined") self.onmessage = async (e) => self.postMessage(await runLab(e.data, (step, go) => self.postMessage({ step, go })));
