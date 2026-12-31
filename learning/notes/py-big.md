@@ -633,15 +633,15 @@ You can read it nearly like pandas. `pl.len()` counts the rows of each group, an
 | Polars | Large tables on one computer, with many steps in Python | You're writing something new, and pandas is too slow or needs too much memory |
 | Spark | Data that's too big for one computer, or that already lies in a data platform | It needs many computers, or it's already there |
 
-So you can go this way:
+So you can go this way. (*Fits* means two or three times, as you know now.)
 
 ```mermaid
 flowchart TB
-  A[The program is too slow] --> B{Is there a loop over rows?}
+  A[The program is too slow] --> B{Loop over rows?}
   B -->|yes| C[Use columns or merge]
-  B -->|no| D{Does the table fit into memory two or three times?}
+  B -->|no| D{Fits into memory?}
   D -->|yes| E[Stay with pandas]
-  D -->|no| F{Is one computer enough?}
+  D -->|no| F{One computer enough?}
   F -->|yes| G[DuckDB or Polars]
   F -->|no| H[Spark]
 ```
