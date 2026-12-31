@@ -783,7 +783,7 @@ jodhpur = """1,Bag,black,18,19-06-26,
 20,Phone,white,66,06-07-26,
 21,umbrela,red,45,07-07-26,
 22,toy (car),red,45,08-07-26,
-23,Slippers,black,45,08-07-26,size 42
+23,Slippers,black,45,yesterday,size 42
 24,Scarf ,yellow,45,09-07-26,"from Udaipur, no. 16"
 25,bat,brown,45,09-07-26,
 26,UMBRELLA,Black,66,10-07-26,
