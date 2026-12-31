@@ -397,7 +397,7 @@ Suresh wants to be sure, so he calls Jodhpur. A friendly voice puts the phone do
 
 He calls Shyam at once: "We have your blue book! Tomorrow at 11:40, open your window." Shyam says thank you three times, and "coach four". Then he has to go on packing.
 
-Now Kiran can cross out the lines that aren't needed any more. `duplicated` gives you the mask for exactly the rows that `drop_duplicates` throws out:
+Now Kiran can cross out some lines. `duplicated` gives you the mask for exactly the rows that `drop_duplicates` throws out:
 
 ```python
 removed = clean[clean.duplicated(subset=key)]
