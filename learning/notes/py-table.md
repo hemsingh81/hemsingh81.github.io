@@ -715,7 +715,7 @@ At nine, Usha comes. She smells the bananas, she sees the scarf, and she sits do
 - Do it yourself, here in the browser: [The shoe box from the choir](#labs/lab-py-table). It takes 25 minutes.
 - The same trap in a database: [Ch 1 · Ask one table a question](#sql-select).
 - Before this page: [Ch 2 · Eight questions from Kota](#py-files).
-- Next in this track: Chapter 4, about cleaning. The lists from Jodhpur and Udaipur are still waiting. One of them writes *umbrella* in five ways, and some things seem to be on both.
+- Next in this track: [Ch 4 · The same book twice](#py-clean). The lists from Jodhpur and Udaipur are still waiting. One of them writes *umbrella* in seven ways, and some things seem to be on both.
 
 Do you want to go on with this page on your own computer? Then you need its file. These lines make it:
 
