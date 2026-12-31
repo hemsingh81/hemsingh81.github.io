@@ -114,7 +114,9 @@ def lab(code, check, setup=""):
 let pyodide = null;
 async function runPython({ code, check, setup, cells, upto }, tell) {
   if (!pyodide) { tell("Starting Python in your browser. The first time takes a few seconds…"); pyodide = (await import(PYO + "pyodide.mjs")).loadPyodide({ indexURL: PYO }).then((p) => { p.runPython(PY); return p; }); }
-  const py = await pyodide.catch((e) => { pyodide = null; throw e; }), all = (setup || "") + "\n" + (cells ? cells.slice(0, upto + 1).join("\n") : code);
+  const py = await pyodide.catch((e) => { pyodide = null; throw e; }), all = (setup || "") + "\n" + (cells ? cells.slice(0, upto + 1).join("\n") : code)
+    // pandas needs pyarrow for Parquet files, and it looks for it only once, when it starts. So it's there from the first block of such a page
+    + (/parquet/.test((cells || [code]).join("\n")) ? "\nimport pyarrow" : "");
   // the notebook's own lines (%%writefile, !python) aren't Python, so they're left out here
   if (/^(\s*(import|from)\s|!pytest\b)/m.test(all)) { tell("Fetching what your code imports…"); await py.loadPackagesFromImports(all.replace(/^!pytest\b.*$/gm, "import pytest").replace(/^(%%|!).*$/gm, "")).catch(() => {}); }
   tell("Running your Python…", true);

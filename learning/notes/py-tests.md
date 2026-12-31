@@ -823,7 +823,7 @@ It's quiet on the hill.
 - Do it yourself, here in the browser: [Nobody stays on the shore](#labs/lab-py-tests). In this lab, you write the tests. It takes 25 minutes.
 - Before this page: [Ch 8 · Forty-seven cells](#py-program).
 - How a whole company agrees on rules for data: [Chapter 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance).
-- Next in this track: Chapter 10, about big data on a small computer. Anita has shown the list to the head office. Now they'd like the same for every room in the state, and for the last eleven years. The first try takes forty minutes.
+- Next in this track: [Ch 10 · Forty minutes for one question](#py-big), about big data on a small computer. Anita has shown the list to the head office. Now they'd like the same for every room in the state, and for the last eleven years. The first try takes forty minutes.
 
 Do you want to go on with this page on your own computer? Then you need its files. These lines make them:
 

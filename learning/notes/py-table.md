@@ -597,7 +597,7 @@ The fact that decides: **do you ask the whole column, or do you do something wit
 
 Honestly: for one evening, the filter in Excel would've been enough, too. You'd even have seen the word *(Blanks)*. But next Monday, two more lists have to be read, and then the work begins again. A program does it once more in a second.
 
-And do you have to be afraid of loops? For nine colours, no. For nine million rows, yes. Chapter 10 shows how large the difference is.
+And do you have to be afraid of loops? For nine colours, no. For nine million rows, yes. [Ch 10 · Forty minutes for one question](#py-big) shows how large the difference is.
 
 ## Production checklist: before you trust a filter
 

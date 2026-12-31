@@ -545,6 +545,7 @@ export const TRACKS = [
       { group: "2 · Tables", title: "Ch 7 · The worst room of the four", desc: "Groups with pandas: groupby, agg, pivot tables and one honest chart. One of the four rooms has to close, and the numbers point at the wrong one.", status: "done", md: "py-groups" },
       { group: "3 · Trust it", title: "Ch 8 · Forty-seven cells", desc: "From a notebook to a program: hidden memory, functions, modules, arguments, uv and a log. Four rooms need the list at eight each morning, and the only person who knows the order of the cells gets on a train.", status: "done", md: "py-program" },
       { group: "3 · Trust it", title: "Ch 9 · Nearly nothing", desc: "Tests with pytest and checks for the data itself: red before green, one test with many cases, a whole program in an empty folder. Suresh has changed the program, and it still runs. Then Radha calls about her book.", status: "done", md: "py-tests" },
+      { group: "4 · Bigger", title: "Ch 10 · Forty minutes for one question", desc: "Big tables on a small computer: find the slow line, columns instead of loops, merge instead of searching, Parquet, DuckDB, Polars, and when pandas is enough. Suresh's program takes forty minutes, and there's one question that he doesn't want to ask.", status: "done", md: "py-big" },
     ],
   },
   {
@@ -1130,7 +1131,7 @@ export const PATHS = [
   { id: "q-powerbi", kind: "subject", icon: "trending", title: "Power BI", blurb: "From a table to a star, and from the star to a page that people can click.",
     steps: "sql-select sql-joins sql-grouping sql-modelling sql-star pbi-story pbi-first-report pbi-power-query pbi-relationships pbi-measures pbi-calculate pbi-iterators pbi-time pbi-page pbi-refresh pbi-sharing pbi-slow pbi-cheatsheet pbi-interview-tier1 pbi-interview-tier2".split(" ") },
   { id: "q-python", kind: "subject", icon: "code", title: "Python for data", blurb: "Python from the first line, for people who work with lists, files and tables.",
-    steps: "py-first-lines py-files py-table py-clean py-dates py-merge py-groups py-program py-tests sql-select sql-joins".split(" ") },
+    steps: "py-first-lines py-files py-table py-clean py-dates py-merge py-groups py-program py-tests py-big sql-select sql-joins".split(" ") },
   { id: "q-data", kind: "subject", icon: "server", title: "Data engineering", blurb: "Move data, clean it, stream it and pay less for it, then the questions about Spark, Delta and warehouses.",
     steps: "de-story de-elt-medallion de-oltp-ingestion de-adf-orchestration de-spark-internals de-delta-streaming de-warehouse-showdown de-vector-pipelines de-quality-governance de-cheatsheet services-security db-indexing de-interview-tier1 de-interview-tier2 de-interview-tier3 sa-m15 sa-m17".split(" ") },
   { id: "q-streaming", kind: "subject", icon: "activity", title: "Streaming data", blurb: "Data that never stops: events, logs, windows, late data, and the engines that handle them.",
