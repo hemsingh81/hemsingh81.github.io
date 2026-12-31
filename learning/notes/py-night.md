@@ -62,7 +62,7 @@ It's Thursday, 27 August 2026, six in the morning. In 38 rooms, people look at t
 For a moment, it's quiet.
 
 > **Rahul:** "The one on the alarm clock."
-
+>
 > **Suresh:** "Can't it start by itself?"
 >
 > **Rahul:** "My reports do. But this one's new. I wanted to watch it for the first few nights."
