@@ -594,7 +594,7 @@ Udaipur      118  122.3  -4.3
 
 > **Suresh:** "Eighteen more! So I have the best room. Write that at the top."
 >
-> **Nisha:** "I can write that yours isn't the worst. The best, I don't know. For phones, you have 35, and 32 would be usual. Three phones can also be luck. And six of your bags belong to one family. Without them, you're only just ahead of Kota."
+> **Nisha:** "I can write that yours isn't the worst. The best, I don't know. For phones, you have 35, and 32 would be usual. Three phones can also be luck. And six of your bags belong to one family. Without them, your share for bags is nearly the same as Kota's."
 
 The other three rooms are 4 to 8 things below. In Jodhpur, it's 8 things in 26 weeks, so one thing in about three weeks. That isn't a bad room.
 
