@@ -12972,5 +12972,357 @@
 "ea-ai",
 "Risk tiering: four tiers, mapped to the law"
 ]
+],
+"py-interview-tier1|Q1. A colleague keeps telephone numbers and bus stops as numbers. \"They only have digits,\" he says. What do you answer?": [
+[
+"py-first-lines",
+"A bus number isn't a number"
+],
+[
+"py-table",
+"Bus 14 has become 14.0"
+]
+],
+"py-interview-tier1|Q2. A small loop removes all the umbrellas from a list. Afterwards, one umbrella is still there. Why?": [
+[
+"py-first-lines",
+"The glasses in the drawer"
+],
+[
+"py-first-lines",
+"The short way to write a loop"
+]
+],
+"py-interview-tier1|Q3. Some of your dictionaries have no label \"owner\". Should the program stop there, or go on?": [
+[
+"py-first-lines",
+"One thing with three labels"
+],
+[
+"py-files",
+"Catch an error, but don't lose the word"
+]
+],
+"py-interview-tier1|Q4. Your program stops at a strange letter in a file. A colleague tells Python to ignore such errors, and now it runs. Is it repaired?": [
+[
+"py-files",
+"A question mark can't be repaired"
+],
+[
+"py-files",
+"The new file can't be opened, either"
+]
+],
+"py-interview-tier1|Q5. Each morning, your program writes a list for other people. Today, it stopped in the middle. What do they see?": [
+[
+"py-files",
+"Write it so that Kota can read it"
+],
+[
+"py-night",
+"The same result, however often it runs"
+]
+],
+"py-interview-tier1|Q6. A JSON file holds people, and each person has a list of lost things. Somebody wants it as one flat table. How many rows will it have?": [
+[
+"py-files",
+"JSON: what Suresh knows goes into a file"
+],
+[
+"py-files",
+"CSV, JSON, Excel or a database"
+]
+],
+"py-interview-tier1|Q7. Here's one line of pandas. Please explain it to somebody who has never programmed.": [
+[
+"py-table",
+"Ask a whole column"
+],
+[
+"py-table",
+"Two questions at the same time"
+]
+],
+"py-interview-tier1|Q8. \"On average, things are fetched after two days,\" says the report. What do you ask?": [
+[
+"py-table",
+"Three kinds of empty"
+],
+[
+"py-groups",
+"The family with the six bags"
+]
+],
+"py-interview-tier1|Q9. In the column \"owner\", 40 of 200 fields are empty. A colleague writes: \"40 things have no owner.\" What do you say?": [
+[
+"py-table",
+"Three kinds of empty"
+],
+[
+"py-groups",
+"An empty field is an answer here"
+]
+],
+"py-interview-tier1|Q10. A column holds the names of 40 towns, written in 300 different ways. Where do you begin?": [
+[
+"py-clean",
+"Spaces, capitals and brackets"
+],
+[
+"py-clean",
+"A dictionary that says when it doesn't know"
+]
+],
+"py-interview-tier1|Q11. A table has 1,000 rows. 20 of them are exact copies of another row. What do you do?": [
+[
+"py-clean",
+"Two black umbrellas are two umbrellas"
+],
+[
+"py-clean",
+"From 65 to 51"
+]
+],
+"py-interview-tier1|Q12. A column with weights holds texts such as \"2 kg\", \"500 g\" and \"1.5 kg\". You need numbers. What do you look out for?": [
+[
+"py-clean",
+"The number in the remark"
+]
+],
+"py-interview-tier1|Q13. A thing was found at half past eleven at night, and somebody fetched it one hour later. How many days was it here?": [
+[
+"py-dates",
+"How many days until Friday?"
+],
+[
+"py-dates",
+"Ten past one at night"
+]
+],
+"py-interview-tier1|Q14. On 1 January, 300 things were found. On all the other days, it's about six. What has happened?": [
+[
+"py-dates",
+"Found in September"
+],
+[
+"py-dates",
+"Nine numbers for Kota"
+]
+],
+"py-interview-tier1|Q15. Your program reads one file each day. Until 31 August, the dates looked right. Since 1 September, they've been wrong, and nobody has changed anything. What is it?": [
+[
+"py-dates",
+"The date that turns itself round"
+],
+[
+"py-dates",
+"One format for each room"
+]
+],
+"py-interview-tier1|Q16. What's the difference between an inner, a left and an outer join? Please explain it with this room.": [
+[
+"py-merge",
+"Who gets no answer?"
+],
+[
+"py-merge",
+"The one that doesn't fit on any shelf"
+]
+],
+"py-interview-tier1|Q17. Before the join, you had 200 rows. After it, you have 200 rows. Is everything all right?": [
+[
+"py-merge",
+"One call, three phones"
+],
+[
+"py-merge",
+"The side that nobody has checked"
+]
+],
+"py-interview-tier1|Q18. After the join, three things are left over. Nobody has asked for them. What do you tell your boss?": [
+[
+"py-merge",
+"The one that doesn't fit on any shelf"
+],
+[
+"py-merge",
+"Who gets no answer?"
+]
+],
+"py-interview-tier2|Q19. Two workshops have both become faster. But together, they need longer than before. Who has made a mistake?": [
+[
+"py-groups",
+"Both tables are true"
+],
+[
+"py-groups",
+"Move the umbrellas and count again"
+]
+],
+"py-interview-tier2|Q20. You count the cakes for each day, and then you take the mean. The result is too high. What's missing?": [
+[
+"py-groups",
+"One line for each room"
+],
+[
+"py-groups",
+"An empty field is an answer here"
+]
+],
+"py-interview-tier2|Q21. You need the newest order of each customer. A colleague takes the maximum of every column. What comes out?": [
+[
+"py-groups",
+"One line for each room"
+],
+[
+"py-clean",
+"From 65 to 51"
+]
+],
+"py-interview-tier2|Q22. A colleague is on holiday. You get her notebook with sixty cells, and the report has to be out at four. What do you do?": [
+[
+"py-program",
+"Restart and run all"
+],
+[
+"py-program",
+"The numbers beside the cells"
+]
+],
+"py-interview-tier2|Q23. A function gives the right answer on the first call and a wrong one on the second. The question was the same. What do you look for?": [
+[
+"py-program",
+"Three pieces with a name"
+],
+[
+"py-program",
+"The cell that was only for looking"
+]
+],
+"py-interview-tier2|Q24. On your laptop, the program finds 1,204 rows. On the server, it finds 1,190. It's the same code. Where do you look?": [
+[
+"py-program",
+"It works on Nisha's laptop"
+],
+[
+"py-night",
+"Two clocks, one moment"
+]
+],
+"py-interview-tier2|Q25. A colleague shows you a test that has been green for a whole year. What do you do before you trust it?": [
+[
+"py-tests",
+"Make it red"
+]
+],
+"py-interview-tier2|Q26. There are 2,000 lines of code, and not one test. You have one day. Where do you begin?": [
+[
+"py-tests",
+"A small question with a known answer"
+],
+[
+"py-tests",
+"The whole program, in an empty folder"
+]
+],
+"py-interview-tier2|Q27. At night, 90,000 rows come in, and three of them have a price below zero. Should the program stop?": [
+[
+"py-tests",
+"All green, and two things with number 12"
+],
+[
+"py-tests",
+"Who can make the mistake?"
+]
+],
+"py-interview-tier2|Q28. A loop looks up the price for each order, and it takes forty minutes. You make it fast. How do you show that the answer is still right?": [
+[
+"py-big",
+"Fast, but is it still right?"
+],
+[
+"py-big",
+"All the questions at once"
+]
+],
+"py-interview-tier2|Q29. A CSV file has 3 GB, and the computer has 8 GB of memory. Does it fit?": [
+[
+"py-big",
+"Too big for this computer"
+],
+[
+"py-big",
+"When is pandas enough?"
+]
+],
+"py-interview-tier2|Q30. You move a report from pandas to DuckDB, and now it has one line more. Which of the two is right?": [
+[
+"py-big",
+"Ask the files"
+],
+[
+"py-groups",
+"One line for each room"
+]
+],
+"py-interview-tier2|Q31. A Spark job hung at 199 of 200. A colleague has added one filter, and now it takes four minutes. Do you accept the change?": [
+[
+"py-spark",
+"Four minutes"
+],
+[
+"py-spark",
+"Stuck at 199 of 200"
+]
+],
+"py-interview-tier2|Q32. After a Spark job, there are 4,000 tiny files in the folder. Where do they come from, and is it bad?": [
+[
+"py-spark",
+"When the rows have to travel"
+],
+[
+"py-spark",
+"Don't bring everything home"
+]
+],
+"py-interview-tier2|Q33. In pandas, your program keeps the newest of two double rows. In Spark, it sometimes keeps the old one. Why?": [
+[
+"py-spark",
+"When the rows have to travel"
+],
+[
+"py-spark",
+"The same questions in other words"
+]
+],
+"py-interview-tier2|Q34. Your job starts at three. The supplier's file usually comes at half past two. Last night, it came at four. What did your job do?": [
+[
+"py-night",
+"The same result, however often it runs"
+],
+[
+"py-night",
+"Two clocks, one moment"
+]
+],
+"py-interview-tier2|Q35. \"It's green, and every check has passed. Is everything all right?\"": [
+[
+"py-night",
+"Somebody who notices the silence"
+],
+[
+"py-tests",
+"Who can make the mistake?"
+]
+],
+"py-interview-tier2|Q36. \"Do you have a question for us?\"": [
+[
+"py-night",
+"Somebody who notices the silence"
+],
+[
+"py-night",
+"Nobody at three"
+]
 ]
 }
