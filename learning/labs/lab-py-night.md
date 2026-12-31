@@ -10,15 +10,15 @@ summary: Geeta's bakery gets its list at half past two at night, from a program 
 
 ## Story
 
-Geeta has a bakery. In the evening, the shops and the schools send their orders for the next morning. At half past two at night, a program in Azure adds them up, and a list comes out of the printer: so many rolls, so many loaves. Then the oven is switched on. On Friday, Geeta baked 400 sweet rolls for a school that had ordered them for Thursday. On Saturday, everything stood on the list twice, and the van couldn't close its doors. And on Sunday, the printer said nothing at all.
+Geeta has a bakery. In the evening, the shops and the schools send their orders for the next morning. At half past two at night, a program in Azure adds them up, and a list comes out of the printer: so many rolls, so many loaves. Then the oven is switched on. On Friday, Geeta baked 400 sweet rolls for a school that had ordered them for Thursday. On Saturday, everything stood on the list twice, and the van couldn't close its doors. And on Sunday, the printer said nothing at all. Had nobody ordered anything? Or had nobody started the program?
 
 ## Your task
 
 The folder `orders` holds one file for each day, for example `orders/2026-08-28.csv`, with `shop`, `bread` and `pieces`. The lists go into the folder `lists`. All the days are given as real dates. Repair or write five functions:
 
-1. `cron_for(hour, minute)`: the cron line that starts a job each day at this time **in India**. The schedule is read in UTC.
+1. `cron_for(hour, minute)`: the cron line that starts a job each day at this time **in India**. The schedule is read in UTC. Write the numbers without a zero in front.
 2. `baking_day(now)`: the day for which the program bakes. It's the date in India at the moment `now`.
-3. `write_list(day)`: adds up the pieces for each `bread` and writes `lists/<day>.csv` with the columns `bread` and `pieces`. You can run it as often as you like, and it always shows what's in the orders now. No other file stays behind in `lists`.
+3. `write_list(day)`: adds up the pieces for each `bread` and writes `lists/<day>.csv` with the columns `bread` and `pieces`. You can run it as often as you like, and it always shows what's in the orders now. Also when nobody has ordered anything, there's a list. It just has no rows. No other file stays behind in `lists`.
 4. `look(day)`: gives back `""` if the list is there and has as many pieces as the orders. If not, it gives back a sentence, and the day stands in it.
 5. `catch_up(days)`: writes the lists that are missing, and gives back their days. It doesn't touch the lists that are there.
 
@@ -96,6 +96,9 @@ def _clean():
     for f in _P("lists").iterdir():
         f.unlink()
 
+def _cron(line):
+    return [int(x) if x.isdigit() else x for x in str(line).split()]
+
 def _want(day):
     o = _pd.read_csv(f"orders/{day}.csv")
     return {k: int(v) for k, v in o.groupby("bread")["pieces"].sum().items()}
@@ -110,15 +113,17 @@ def _got(day):
 
 @test("cron_for starts the job at the right time in India")
 def _():
-    equal(cron_for(2, 30), "0 21 * * *", "02:30 in India is 21:00 UTC.")
-    equal(cron_for(6, 0), "30 0 * * *", "06:00 in India is 00:30 UTC.")
-    equal(cron_for(23, 15), "45 17 * * *", "23:15 in India is 17:45 UTC.")
+    equal(_cron(cron_for(2, 30)), [0, 21, "*", "*", "*"], "02:30 in India is 21:00 UTC.")
+    equal(_cron(cron_for(6, 0)), [30, 0, "*", "*", "*"], "06:00 in India is 00:30 UTC.")
+    equal(_cron(cron_for(23, 15)), [45, 17, "*", "*", "*"], "23:15 in India is 17:45 UTC.")
 
 @test("baking_day is the date in India")
 def _():
     equal(baking_day(_dt(2026, 8, 27, 21, 0, tzinfo=_tz.utc)), _date(2026, 8, 28), "At half past two at night in India, it's already Friday there.")
     equal(baking_day(_dt(2026, 8, 27, 12, 0, tzinfo=_tz.utc)), _date(2026, 8, 27), "In the afternoon, both clocks have the same date.")
     equal(baking_day(_dt(2026, 8, 27, 18, 29, tzinfo=_tz.utc)), _date(2026, 8, 27), "One minute before midnight in India.")
+    body = source.split("def baking_day")[1].split("\ndef ")[0]
+    ok("INDIA" in body or "Kolkata" in body, "Whose clock is it? On a computer in another country, this gives another day. Say it in the code.")
 
 @test("write_list gives the same result when it runs twice")
 def _():
@@ -146,6 +151,8 @@ def _():
     write_list(d); equal(look(d), "", "The list is there and right, so look should give back an empty text.")
     t = _pd.read_csv(f"lists/{d}.csv"); t.iloc[:-1].to_csv(f"lists/{d}.csv", index=False)
     ok("2026-08-28" in str(look(d)), "One kind of bread is missing on the list, and look hasn't noticed it.")
+    t.loc[0, "pieces"] += 5; t.to_csv(f"lists/{d}.csv", index=False)
+    ok("2026-08-28" in str(look(d)), "All kinds of bread are there, but one number is wrong, and look hasn't noticed it.")
 
 @test("An empty day isn't a missing day")
 def _():
@@ -232,7 +239,7 @@ print([look(day) for day in week])
 - `write_list` never adds anything. It always writes the whole day, so a second run also brings in the orders that came late.
 - `look` compares the list with the orders, and not with the feeling that everything's fine. An empty day has a list with no rows, and that's an answer, too.
 
-And the 400 sweet rolls on Friday? Geeta put them into a basket in front of the school, with a sign: *From yesterday*. At ten, the basket was empty. On Monday, the school ordered 400 sweet rolls. "But the ones from yesterday, please."
+And the 400 sweet rolls on Friday? Geeta put them into a basket in front of the school, with a sign: *Ordered for yesterday*. At ten, the basket was empty. On Monday, the school ordered 400 sweet rolls. "But one day too late again, please."
 
 ## Try next
 

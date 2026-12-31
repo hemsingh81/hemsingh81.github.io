@@ -5,7 +5,7 @@ date: 2026-12-31
 summary: A program that starts by itself, every night, in Azure. Which clock it follows, for which day it works, what happens when it runs twice, and who notices when it doesn't run at all. Rahul has pressed a button at three at night. It was the wrong one.
 ---
 
-Your program works. You start it, you look at the result, and everything's fine. But now it has to run every night, and you want to sleep. Then nobody sees the error, nobody types the day, and nobody starts it a second time. After this page, you can build a program that does without you, choose the right place for it in Azure, and find out when it's silent for the wrong reason.
+Your program works. You start it, you look at the result, and everything's fine. But now it has to run every night, and you want to sleep. Then nobody sees the error, nobody types the day, and nobody starts it a second time. After this page, you can build a program that doesn't need you, choose the right place for it in Azure, and notice when it hasn't started.
 
 ## Learning objectives
 
@@ -23,14 +23,14 @@ After reading this page, you'll be able to:
 | You want to | How |
 |---|---|
 | Start at 03:00 in India, each night | cron `30 21 * * *`, because the clock is UTC |
-| The right day | `datetime.now(ZoneInfo("Asia/Kolkata")).date()` |
+| Today's date in India, also in the cloud | `datetime.now(ZoneInfo("Asia/Kolkata")).date()` |
 | Run for another day | `night.py --day 2026-08-27` |
 | Run twice without harm | One file for each day. Write it beside, then `replace` |
 | Say that something went wrong | An exit code that isn't 0 |
 | Notice silence | A second program, in another place: is yesterday's list there? |
-| Fetch the missing days | All the days that should be there, without the days that are |
+| Fetch the missing days | Take all the days that you want, and take away the days that you have |
 
-You'll need functions, arguments and the exit code from [Ch 8 · The numbers beside the cells](#py-program), and time zones from [Ch 5 · A suit from the seventh of March](#py-dates).
+You'll need functions, arguments and the exit code from [Ch 8 · Forty-seven cells](#py-program), and time zones from [Ch 5 · A suit from the seventh of March](#py-dates).
 
 ## Words you need
 
@@ -45,15 +45,15 @@ You'll need functions, arguments and the exit code from [Ch 8 · The numbers bes
 | Idempotent | You can run it twice, and the result is the same as after one time |
 | Backfill | Run the job later for days that are missing |
 | Alert | A message to a person, because something isn't as it should be |
-| Managed identity | A name tag for your program in Azure. With it, the program may open the storage, and there's no password in the code |
+| Managed identity | A name tag for your program in Azure. With it, the program may use other services, and there's no password in the code |
 
 ## The wrong button
 
-Since Monday, all 38 rooms get one list. For each thing, it says in which town they should ask. The last bus comes in at half past two at night, and at six, the first rooms open. So the list has to be made at three.
+Since Monday, all 38 rooms get one list. For each thing, it says in which town they should ask. The last bus comes in at half past two at night. It still belongs to the day before, because a trip belongs to the day on which it began. And at six, the rooms open. So the list has to be made at three. At midnight, the screens in the rooms go empty. After that, they show the list that's written in the night.
 
-On Tuesday at three, Rahul got up and pressed the button. On Wednesday at three, he got up and pressed the button.
+On Monday evening, Rahul started the program with a cup of tea beside him. For Tuesday's list, he got up at three at night and pressed the button.
 
-It's Thursday, 27 August 2026, six in the morning. In 38 rooms, people look at the screen. There's nothing there. Suresh calls Rahul. It rings for a long time.
+It's Thursday, 27 August 2026, six in the morning. In 38 rooms, people look at the screen. There's nothing there. Suresh calls Rahul. He calls again and again. At a quarter to eight, Rahul picks up.
 
 > **Rahul:** "But I was awake! The alarm clock rang, and I pressed the button."
 >
@@ -62,6 +62,10 @@ It's Thursday, 27 August 2026, six in the morning. In 38 rooms, people look at t
 For a moment, it's quiet.
 
 > **Rahul:** "The one on the alarm clock."
+
+> **Suresh:** "Can't it start by itself?"
+>
+> **Rahul:** "My reports do. But this one's new. I wanted to watch it for the first few nights."
 
 At eight, he makes the list for Wednesday by hand, and Suresh works with it all day. In the evening at half past five, Nisha comes. Rahul is on the telephone, and he's putting something into green paper. You can hear it.
 
@@ -75,7 +79,7 @@ On this day, a sister ties a thread around her brother's wrist, and he brings he
 
 ## Does it need twenty computers?
 
-On Monday, the cluster read the tickets of three years. That was necessary once. But each night, only one day is new: 30,000 tickets, and between two and three hundred things. One small computer does that in a few seconds.
+On Monday, the cluster read the tickets of three years. That was necessary once. But each night, only one day is new: 30,000 tickets, and about 250 things. One small computer does that in a few seconds.
 
 Only one part needs all the years: for the village buses, nobody knows the seats. For them, the cluster has worked out where most people get out on each line. That doesn't change every night. It's a small table, `stops.csv`.
 
@@ -145,9 +149,9 @@ if __name__ == "__main__":
 Writing night.py
 ```
 
-`mode="a"` means *append*: the new rows go to the end of the file. So each room is saved as soon as it's ready. And `--day`, with the two dashes, is an argument with a name. You may leave it out.
+`mode="a"` means *append*: the new rows go to the end of the file. So each room is saved as soon as it's ready. `header=not target.exists()` writes the names of the columns only once, when the file doesn't exist yet. And `--day`, with the two dashes, is an argument with a name. You may leave it out.
 
-Before you read on: there are two mistakes in this program, and it'll run without an error for two nights. Do you see one?
+Before you read on: there are two mistakes in this program, and neither of them shows you an error message. Do you see one?
 
 ## A computer that nobody switches off
 
@@ -156,8 +160,12 @@ Before you read on: there are two mistakes in this program, and it'll run withou
 > **Nisha:** "Is it on at three at night?"
 >
 > **Suresh:** "Of course not. I've switched it off every evening for eleven years."
+>
+> **Nisha:** "And if you leave it on?"
+>
+> **Suresh:** "Then the electricity goes off at two, and nobody switches it on again."
 
-So it has to be a computer that somebody else looks after. In Azure, there are several places that can start a program at a fixed time. You'll find the comparison further down. Tonight, one question is enough: what do we have? A small program with its files, `pyproject.toml` and `uv.lock`. It doesn't need a notebook, and it doesn't need Spark. That fits a **Container Apps job**: Azure takes a container, starts it at a fixed time, and when the program ends, the container goes away again.
+It could also make the list at six, when Suresh switches it on. But at six, 38 rooms open. If Suresh's bus is late, all of them wait for him. So it has to be a computer that somebody else looks after. In Azure, there are several places that can start a program at a fixed time. You'll find the comparison further down. Tonight, one question is enough: what do we have? A small program with its files, `pyproject.toml` and `uv.lock`. It doesn't need a notebook, and it doesn't need Spark. That fits a **Container Apps job**: Azure takes a container, starts it at a fixed time, and when the program ends, the container goes away again.
 
 A **container** is a closed box with your program and everything that it needs, also Python itself. How the box is packed stands in a small file, the `Dockerfile`:
 
@@ -173,7 +181,7 @@ CMD ["uv", "run", "night.py"]
 
 Read it like a recipe. Take a small Linux with Python 3.12. Put `uv` into it. Copy the program. Fetch exactly the packages from the lock file, without the ones that only the tests need. And when the box is opened, start `night.py`.
 
-The folders `in` and `lists` don't belong in the box. When the job ends, the box is gone, and everything in it, too. They lie on a file share in Azure, and the job sees them as two normal folders.
+The folders `in` and `lists` don't belong in the box. When the job ends, the box is gone, and everything in it, too. So they lie on a file share in Azure, and the job sees them as two normal folders. Suresh's computer and Nisha's laptop are connected to the same share. And so that `COPY` leaves them out, a small file with the name `.dockerignore` lists them: `in`, `lists` and `.venv`.
 
 (This page can't start anything in Azure. You see the commands as they stand in Microsoft's documentation. The Python code is real, and you can run it here.)
 
@@ -201,7 +209,7 @@ def runs(cron, first, days):
     minute, hour, _, _, weekdays = cron.split()
     for n in range(days):
         moment = (first + timedelta(days=n)).replace(hour=int(hour), minute=int(minute))
-        if weekdays == "*" or int(weekdays[0]) <= moment.isoweekday() <= int(weekdays[-1]):
+        if weekdays == "*" or int(weekdays[0]) <= moment.isoweekday() % 7 <= int(weekdays[-1]):
             yield moment
 
 def show(cron, first, days):
@@ -218,17 +226,22 @@ Thu 27 Aug 03:00 UTC   Thu 27 Aug 08:30 in India
 Thu 27 Aug 21:30 UTC   Fri 28 Aug 03:00 in India
 ```
 
-- `yield` gives back one value and then goes on with the loop. So `runs` gives you one start after the other.
-- `isoweekday()` is 1 for Monday and 7 for Sunday.
+- `split` cuts the line into its five fields. The two `_` mean: I don't need these. `weekdays[0]` is the first sign of the last field, and `weekdays[-1]` is its last sign.
+- `yield` gives back one value and waits. When somebody wants the next one, the function goes on from there. (`return` would end it.)
+- `isoweekday()` is 1 for Monday and 7 for Sunday. With `% 7`, Sunday becomes 0, as in cron.
 - `astimezone` shows the same moment on another clock.
 
+This little function only knows a star, one day, or a range like `1-5`. For all the other cron lines, take a real tool.
+
 With `0 3`, the list comes at half past eight in the morning. The rooms have been open for a long time by then. With `30 21`, it starts at three. And look at the day: in UTC, it's still Thursday evening.
+
+India never changes its clocks, so this line is right all year. In Paris or New York, it would be one hour wrong for half of the year. There, you need a place that knows time zones, or somebody who changes the line twice a year.
 
 > **Nisha:** "Half past nine in the evening, UTC. Have you got a line like that, Rahul?"
 
 Rahul is on the bus by now. Behind him, somebody's singing.
 
-> **Rahul:** "I've got an old job that makes a report for the offices. Take that line. Thirty, twenty-one, star, star, one to five. I've used it for two years. It's never let me down."
+> **Rahul:** "I've got an old job that makes a report for the offices. Take that line. Thirty, twenty-one, star, star, one to five. I've used it for two years. It's always worked."
 
 She writes it down, and she checks the next two starts. You never trust a cron line that you haven't seen on a calendar:
 
@@ -245,7 +258,13 @@ Tonight at three, and tomorrow night at three. Right.
 
 ## Everything's green
 
-Now she tells Azure about the job. The head office already has a place for such containers, the *environment*:
+First, the box has to go to Azure. This line sends the folder there, builds the box, and puts it into the *registry*, the shelf for such boxes. `night:1` is its name and its number:
+
+```bash
+az acr build --registry <your-registry> --image night:1 .
+```
+
+Now she tells Azure about the job. The head office already has a place for containers, the *environment*:
 
 ```bash
 az containerapp job create \
@@ -259,10 +278,12 @@ az containerapp job create \
   --cpu 1 --memory 2Gi
 ```
 
-- `--replica-timeout 1800`: after 30 minutes, Azure stops the program. A job that hangs mustn't hang until the next night.
+- `--replica-timeout 1800`: after 30 minutes, Azure stops the program, and then it doesn't try again, either. A job that hangs mustn't hang until the next night.
 - `--replica-retry-limit 1`: if the program fails, Azure tries once more. Failing means: the exit code isn't 0.
 - `--mi-system-assigned` gives the job a name tag of its own, a **managed identity**. The registry and other services know it by this name, so no password stands in the code.
 - `parallelism` and `completion-count` are 1, because one container does all the work.
+
+One thing isn't in this command: the file share. You connect it to the environment once, and then a YAML file says which folder of the share stands where in the box. Careful, a share isn't opened by the name tag of the job. Either the environment has a name tag of its own for it (that's still a preview), or you give it the key of the storage account. A key is a password, so it never belongs in the code.
 
 Before you leave a job alone, you start it once by hand: `az containerapp job start`. It's a quarter to nine in the evening. On this page, the day is written out:
 
@@ -293,7 +314,7 @@ Then you hear only the engine, and something else.
 
 > **Suresh:** "Rahul?"
 >
-> **Nisha:** "He's asleep. He's been up at three for two nights. Let him sleep."
+> **Nisha:** "He's asleep. He hasn't slept well this week. Let him sleep."
 
 She deletes the file of the trial, so that the night begins with a clean folder:
 
@@ -331,9 +352,9 @@ Suresh looks at the list of all the rooms.
 
 > **Suresh:** "Something green, yes. But no parcel. No."
 
-He puts down the receiver. He's said no for eleven years, and he knows how a good one feels. This one feels wrong. He reads his own list again, slowly. Yellow slippers, line 14. He looks at his shelf. There are no slippers there. He gave them back yesterday at noon, and the man was very happy about them.
+He puts down the receiver. He's said no many times in his life, and this one came too quickly. He reads his own list again, slowly. Yellow slippers, line 14. He looks at his shelf. There are no slippers there. He gave them back yesterday at noon, and the man was very happy about them.
 
-This list isn't new. It's the list from Wednesday.
+This list isn't new. It's the list from Wednesday. He calls Nisha.
 
 ## Two clocks, one moment
 
@@ -376,13 +397,15 @@ INFO 2026-08-27: 246 things in, 246 things out
 Udaipur   21640 parcel  green   27   431    22   Ajmer ticket
 ```
 
+Suresh calls Ajmer.
+
 > **Suresh:** "Rahul, which seat did you have on the bus?"
 >
 > **Rahul:** "Why? There are 30,000 tickets a day."
 >
 > **Suresh:** "I only need one."
 
-It takes a while until the answer comes. He's standing in front of his sister's door with empty hands. He didn't want to say anything. He looks after the list of all the lost things, and he's lost one himself.
+It takes a while until the answer comes. He's sitting in his sister's kitchen. At noon, she'll tie the thread, and he has nothing to give her. He's known it since nine o'clock last night. But he looks after the list of all the lost things, and he's lost one himself. He didn't want to say it.
 
 > **Rahul:** "Twenty-two."
 >
@@ -415,7 +438,7 @@ def yesterday(now=None):
 Writing clock.py
 ```
 
-Without an argument, `yesterday()` looks at the real clock. In a test, you hand it any moment that you like. The tests from [Ch 9 · The hill and the telephone](#py-tests) now show both hours, the evening and the night:
+Without an argument, `yesterday()` looks at the real clock. In a test, you hand it any moment that you like. The tests from [Ch 9 · Nearly nothing](#py-tests) now show both hours, the evening and the night:
 
 ```python
 %%writefile test_clock.py
@@ -450,7 +473,15 @@ Writing test_clock.py
 
 In `night.py`, only one line changes: `default=yesterday()` instead of `date.today() - timedelta(days=1)`. (On Windows and in a small container, Python may not have a list of the time zones. `uv add tzdata` brings it along.)
 
-Then she builds the box again and gives it the number 2, `night:2`. Changing the file on her laptop isn't enough, because in Azure, there's still the old box.
+Changing the file on her laptop isn't enough. In Azure, there's still the old box. So she builds a new one with the number 2, and tells the job to take it:
+
+```bash
+az acr build --registry <your-registry> --image night:2 .
+az containerapp job update --name khoya-night --resource-group khoya \
+  --image <your-registry>.azurecr.io/night:2
+```
+
+The second command is easy to forget. Without it, the job goes on with number 1, night after night.
 
 Two more things go in. The date stands on top of each list now, in large letters. Suresh would have seen it at once. And the log says for which day it worked. It already did that, but nobody had read it. A line that nobody reads doesn't help anybody.
 
@@ -464,7 +495,7 @@ Saturday, half past six in the morning. The day on the list is right. Gopal help
 >
 > **Gopal:** "Because I called twice, about the same umbrella. And at the Banyan, too."
 
-What happened? In the history of the job, there are two tries for this night. In the first one, the connection to the file share broke when the program had written 19 rooms. The exit code wasn't 0, so Azure did what Nisha had told it to do: it started the job again. The second try went through. You can play that here:
+What happened? In the history of the job, the night is green. But in the log, there are two tries. In the first one, the connection to the file share broke when the program had written 19 rooms. The exit code wasn't 0, so Azure did what Nisha had told it to do: it started the program again. The second try worked. You can play that here:
 
 ```python
 from night import write_list
@@ -492,6 +523,8 @@ The retry was right. The connection was back after a minute, and without a secon
 > **Rahul:** "Then switch the retry off."
 >
 > **Nisha:** "No. Then a broken connection of one minute costs us the whole morning."
+
+But she does one more thing. From now on, Azure looks into the log, and when it finds an error there, Suresh gets a mail. That's called an **alert**.
 
 ## The same result, however often it runs
 
@@ -558,11 +591,13 @@ INFO 2026-08-28: 284 things in, 284 things out
 284 rows in the list
 ```
 
+This is box number 3, and the job gets it in the same way as number 2.
+
 In a database, it's the same idea: in one transaction, delete the rows of this day, then write them new. Or use `MERGE`, which changes a row that's there already and adds only the new ones.
 
-## No message is no news
+## No message, no list
 
-Sunday, 30 August, six o'clock. On Sundays, Suresh only comes in for an hour. The screen is empty. He looks for a message in his post box, and there's none.
+Sunday, 30 August, six o'clock. On Sundays, Suresh only comes in for an hour. The screen is empty. He looks for a message among his mails, and there's none.
 
 > **Suresh:** "No list. But no message either. So nothing went wrong."
 
@@ -574,11 +609,11 @@ He says it to the night watchman, who's just finishing his work. Each night, the
 >
 > **Watchman:** "Nothing. That's why they woke up."
 
-Suresh looks at his empty post box again. Then he calls Nisha.
+Suresh looks at his mails again. Then he calls Nisha.
 
 A program that breaks can shout. It has an exit code and a log, and Azure can send a message. But a program that never started says nothing at all. "No message" can mean two things: everything's fine, or nobody was there. From the outside, they look the same.
 
-In the history of the job, there's no try for this night, not even a broken one. Now Nisha looks at a whole week, and not only at two days:
+In Azure, `az containerapp job execution list` shows the last runs of a job. For this night, there's none, not even a broken one. Now Nisha looks at a whole week, and not only at two days:
 
 ```python
 show("30 21 * * 1-5", thursday, 7)
@@ -603,7 +638,7 @@ az containerapp job update --name khoya-night --resource-group khoya \
 
 ## Somebody who notices the silence
 
-The line is right now. But there are other ways to be silent. Somebody switches the job off for a test and forgets it. In Fabric, a schedule ends when the person behind it hasn't signed in for 90 days. The next reason will be one that nobody has thought of.
+The line is right now. But there are other ways to be silent. Somebody switches the job off for a test and forgets it. In Fabric, a schedule ends when the person behind it hasn't signed in for 90 days. And after about ten failures one after the other, Fabric switches it off, until somebody switches it on again. The next reason will be one that nobody has thought of.
 
 So don't ask: did the job send an error? Ask for the thing that you want to have: **is yesterday's list there?**
 
@@ -622,8 +657,8 @@ from tools import HERE, read_day
 def look(day):
     target = HERE / "lists" / f"{day}.csv"
     if not target.exists():
-        newest = max(file.stem for file in target.parent.glob("*.csv"))
-        return f"NO LIST for {day}. The newest one is for {newest}."
+        newest = max((file.stem for file in target.parent.glob("*.csv")), default="none")
+        return f"NO LIST for {day}. The newest one is: {newest}"
     things, _ = read_day(day)
     rows = len(pd.read_csv(target))
     if rows != len(things):
@@ -650,15 +685,15 @@ print("exit code", _exit_code)
 
 ```text
 The list is there, and it's complete.
-NO LIST for 2026-08-29. The newest one is for 2026-08-28.
+NO LIST for 2026-08-29. The newest one is: 2026-08-28
 exit code 1
 ```
 
-And where does this program run? Not in the same job. A watchman who's asleep can't report that he's asleep. It also shouldn't hang on the same clock and the same account, or both are silent together.
+And where does this program run? Not in the same job. A watchman who's asleep can't report that he's asleep. It also needs its own clock and its own account. If they share them, one fault stops both.
 
 > **Suresh:** "Then take my computer. I switch it on every morning at six."
 
-That's really a good place. It's a different computer, it has a different clock, and there's a person sitting in front of it. When it starts, `look.py` starts, too. If the list is there, there's a small green line. If not, the screen turns red, and there's a telephone number on it.
+That's really a good place. It's a different computer, it has a different clock, and there's a person sitting in front of it. When it starts, `look.py` starts, too. If the list is there, there's a small green line. If not, the screen turns red, and there's a telephone number on it. And when Suresh is ill? The same program starts in all 38 rooms, on 38 computers. One of them is always on.
 
 ```mermaid
 flowchart LR
@@ -669,9 +704,9 @@ flowchart LR
   E --> F["One person gets a call"]
 ```
 
-Follow the two arrows to the list. One program writes it, and the other one only looks. They start in two places, and neither of them knows the other one.
+Follow the two arrows to the list. One program writes it, and the other one only looks. They start in two places. But they share `clock.py`. That's why it has tests: if it's wrong, both are wrong together.
 
-> **Why not simply an alert in Azure?** For "the job has failed", yes, and you should have that one, too. The log goes to Azure Monitor, and a rule can send a message when it finds a line with an error. But Microsoft itself writes that such log alerts work best when they look for something that's there, and not for something that's missing.
+> **Why not simply an alert in Azure?** For "the job has failed", yes, and you should have that one, too. The log goes to Azure Monitor, and a rule can send a message when it finds a line with an error. But Microsoft itself writes that such log alerts work best when they look for something that's there, and not for something that's missing. For that, it recommends another kind, the *metric alert*. But that one only sees numbers about the job, too, and not your list.
 
 Now the missing day. Nobody should have to think about which days are missing. The program can find out itself:
 
@@ -696,7 +731,9 @@ INFO 2026-08-29: 262 things in, 262 things out
 The list is there, and it's complete.
 ```
 
-This is called a **backfill**. Here, it's only one day. After a holiday, it would be a loop over `missing`. It's only this easy because the program takes a day and can run as often as you like. The two repairs from Friday and Saturday have paid for Sunday.
+This is called a **backfill**. Here, it's only one day. After a holiday, it would be a loop over `missing`. It's only this easy because the program takes a day and can run as often as you like. Without the two repairs from Friday and Saturday, Sunday would be hard work.
+
+Nisha does this on her laptop. You can also start the job in Azure once with another day, but then you have to hand over its whole description as a YAML file.
 
 And who gets the message? One person, with a name, and each week it's another one. When a message goes to everybody, each of them thinks that somebody else is looking after it.
 
@@ -707,22 +744,22 @@ In Azure, there are four usual places for a Python program that runs each night:
 | | Fabric Python notebook | Databricks job | Container Apps job | Timer in Azure Functions |
 |---|---|---|---|---|
 | What it starts | A notebook on one computer, 2 cores and 16 GB to begin with, up to 64 cores | A notebook or a program, also with Spark on many computers | Any program in a container, up to 4 cores and 8 GB in the normal plan | A function in an app, with up to 4 GB in the Flex plan |
-| The clock | You click it together | You click it, or you use cron. You choose the time zone | Cron with five fields, always UTC | Cron with six fields, the first one is seconds. UTC, and with Linux in the Flex plan, you can't change that |
+| The clock | You choose days, times and a time zone in a form | A form, or another kind of cron (Quartz: seconds first, and Sunday is 1). You choose the time zone | Cron with five fields, always UTC | Cron with six fields, the first one is seconds. UTC, and with Linux in the Flex plan, you can't change that |
 | Who it works as | The person who made the schedule or changed it last | The person who made the job. Better: an account for programs, a *service principal* | The managed identity of the job | The managed identity of the app |
-| When it fails | A mail to the people you choose | Retries, a mail or a message in Teams, also when it takes too long | It tries again as often as you say. You build the message yourself | A timer doesn't try again. The next chance is the next night |
+| When it fails | A mail to the people you choose | Retries, a mail or a message in Teams, also when it takes too long | It tries again as often as you say. You build the message yourself, with an alert on the log | By itself, it waits for the next night. You can add a rule in the code that tries again |
 | Take it when | The data is in Fabric already, and a notebook does the work | The work needs Spark, or it has many steps that wait for each other | You have a program with tests, and it should run anywhere | The work is short, and you have a Functions app already |
 
 The fact that decides: **what do you have in your hands?** Is it a notebook whose data already lies in Fabric? Then leave it there. Is it work that one computer can't do in time? Then it's Databricks, or a Spark notebook in Fabric. Is it a program with a lock file and tests? Then put it into a container.
 
-That's why Khoya Paya will soon have two. The small list stays in its container. The routes of the 500 buses come in September, 35 million rows a day. They need the cluster, so they become a Databricks job. There, Rahul chooses the time zone himself.
+That's why Khoya Paya will soon have two. The small list stays in its container. The routes of the 500 buses come in September. One day has 35 million rows, and one strong computer could still do that. But the work needs all the days, nearly thirteen billion rows in a year, and they already lie on the cluster. So it becomes a Databricks job. The work goes to the data.
 
-All four have three things in common. They don't know which day you mean. They may start your program twice. And none of them tells you by itself that it was never asked. Those three stay your work, no matter which one you take.
+All four have three things in common. They don't know which day you mean. (Databricks can at least tell your program when it was started, and it has a button for a backfill.) Your program may run twice. And none of them tells you by itself that it was never asked. Those three stay your work, no matter which one you take.
 
-One more thing for all of them: don't let the job run under the name of a person. People go on holiday, they change their password, and they change their work. And think about who may start the job: whoever can start it with other settings can also use what its identity may open.
+One more thing for all of them: don't let the job run under the name of a person. People go on holiday, and they change their work. If you can't avoid it, as with a schedule in Fabric, write down whose name it is, and think of it when this person leaves. And think about who may start the job: whoever can start it with other settings can also use what its identity may open.
 
 ## Nobody at three
 
-The night to Monday, 31 August. Suresh can't sleep. At ten to three, he sits down in the yard beside the watchman. At three, the watchman gets up and hits the ground with his stick, three times. Then they wait.
+It's the night from Sunday to Monday, 31 August. Suresh can't sleep. At ten to three, he sits down in the yard beside the watchman. At three, the watchman gets up and hits the ground with his stick, three times. Then they wait.
 
 Nothing happens. No light goes on. Nobody gets up. Behind the houses, a dog turns over.
 
@@ -763,7 +800,7 @@ Jaipur, 2026-08-30: 0 new things. 38 rooms, 198 things.
 >
 > **Nisha:** "Not on Sunday."
 
-He reads the line three times. Then he turns the sign on the door to *Back soon*, for the first time in eleven years, and goes out for a tea.
+He reads the line three times. Then he turns the sign on the door to *Back soon* and goes out for a tea. He's never done that at six in the morning.
 
 Rahul is already standing at the stall. Around his wrist, there's a red thread.
 
@@ -782,8 +819,9 @@ The watchman is drinking his last tea before he goes home. He's been thinking ab
 ## Production checklist: before you let it run alone
 
 - [ ] I've seen the next seven starts on a calendar, in my own time, and not only the next one.
-- [ ] I know in which time zone the schedule is read, and in which one the program thinks.
+- [ ] I know in which time zone the schedule is read, and in which one the program thinks. I've also thought of summer time.
 - [ ] The day comes in as an argument. Without it, the program takes the day of the place where the people live.
+- [ ] After a change, the job in Azure really uses the new box.
 - [ ] I've run it twice for the same day, and the result was the same.
 - [ ] It writes beside the real file, and changes the name only at the end.
 - [ ] It has a time limit, and it tries again at least once.
@@ -847,7 +885,7 @@ I look at what's there. If the data lies in Fabric and a notebook does the work,
 <details>
 <summary>Show answer</summary>
 
-The platform stops it after thirty minutes, and there's never a list. A second try doesn't help, because it hits the same limit. A retry is good against trouble that goes away by itself, like a broken connection. It doesn't help against something that's always the same.
+The platform stops it after thirty minutes, and there's never a list. There's no second try, either: when the time limit is over, a Container Apps job doesn't try again. In another place, the second try would hit the same limit. A retry is good against trouble that goes away by itself, like a broken connection. It doesn't help against something that's always the same.
 
 </details>
 
@@ -886,7 +924,9 @@ The table: delete the rows of this day, and run the day once more. For that, eac
 - [Microsoft Fabric · Use Python experience on notebooks](https://learn.microsoft.com/fabric/data-engineering/using-python-experience-on-notebook)
 - [Microsoft Fabric · Job scheduler](https://learn.microsoft.com/fabric/fundamentals/job-scheduler)
 - [Azure Databricks · Lakeflow Jobs](https://learn.microsoft.com/azure/databricks/jobs/)
+- [Azure Container Apps · Storage mounts](https://learn.microsoft.com/azure/container-apps/storage-mounts)
 - [Azure Functions · Timer trigger](https://learn.microsoft.com/azure/azure-functions/functions-bindings-timer)
+- [Azure Functions · Error handling and retries](https://learn.microsoft.com/azure/azure-functions/functions-bindings-error-pages)
 - [Azure Monitor · Types of alerts](https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-types)
 - [uv · Using uv in Docker](https://docs.astral.sh/uv/guides/integration/docker/)
 - [Python · datetime](https://docs.python.org/3/library/datetime.html)

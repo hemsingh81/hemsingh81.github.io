@@ -9,7 +9,10 @@ LabFilm.kit("py-night", `
 @scene desk | Nisha, data engineer ; Suresh, keeps the room
 Suresh: So tonight, the program starts by itself. {sign ⏰ 03:00, each night}
 Nisha: Yes. And if something breaks, we get a message.
-Suresh: And on Sunday? There was no list, and no message. {shake suresh}
+Suresh: And if nothing starts at all? {shake suresh}
+@time Fri 📋 A list | +Sat 📋 A list | +Sun 📭 Nothing
+- For two nights, a list comes. {show 2}
+- On Sunday, there's no list. And there's no message, either. {show 3} {hot 3}
 @stall
 p: My rooster crows at five, each day. Once, I came to the stall at nine. {table 🐓🍵}
 j: Did he crow too late?
@@ -30,5 +33,5 @@ Nisha: It isn't broken. Nobody has lost anything. {hop nisha}
 r: The clock in the cloud isn't the clock on your wall.
 j: And when it runs twice, the list must stay the same!
 p: I've got two roosters now. {hop thing}
-- On the page, you find out what was in the green parcel.
+- Rahul has lost something, too. On the page, you find out what was in his green parcel.
 `);
