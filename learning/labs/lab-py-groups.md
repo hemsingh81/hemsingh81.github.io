@@ -1,5 +1,5 @@
 ---
-title: The boy who dropped the most balls
+title: The man who dropped the most balls
 kind: python
 topic: Data
 level: Medium
@@ -10,7 +10,7 @@ summary: Compare people who don't get the same work. Babu's cricket team has one
 
 ## Story
 
-On Sunday, Babu's cricket team has a match. Nine places are taken. For the last two, there are three players: Sonu, Raju and Shyam. So one of them has to sit on the bench. Babu wants to be fair. The whole month, he's written down each ball that came to one of the three, and if it was caught. His program says: *Sonu catches the smallest share.* Sonu looks at the ground and says nothing. But his small daughter has watched every training. "Papa always has to stand where the fast ones come," she says.
+In September, Babu's cricket team has its last match of the year. Nine places are taken. For the last two, there are three players: Sonu, Raju and Shyam. So one of them has to sit on the bench. Babu wants to be fair. The whole month, he's written down each ball that came to one of the three, and if it was caught. His program says: *Sonu catches the smallest share.* Sonu looks at the ground and says nothing. But his small daughter has watched every training. "Papa always has to stand where the fast ones come," she says.
 
 ## Your task
 
@@ -152,7 +152,7 @@ print(fair(catches))
 - `size` counts rows, and `count` counts values. Here the difference is five balls.
 - `dropna(...)` gives you a new table. With `copy()`, everybody can see that you want one of your own. So the new column never gets into the table that came in.
 
-The fair numbers are 1.6, 0.1 and minus 1.6. That's less than two balls in a whole month. Nobody should have to sit on a bench for that. So Babu asks them: "Who'd like to stay out on Sunday?" Shyam puts up his hand at once. He's brought a book.
+The fair numbers are 1.6, 0.1 and minus 1.6. That's less than two balls in a whole month. Nobody should have to sit on a bench for that. So Babu asks them: "Who'd like to stay out this time?" Shyam puts up his hand at once. He's brought a book.
 
 ## Try next
 

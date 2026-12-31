@@ -33,7 +33,7 @@ After reading this page, you'll be able to:
 
 One thing needs care: a number for a group doesn't say what's in the group.
 
-This page is easier after [Ch 3 · Not one red thing in four hundred](#py-table). You should know masks, `loc` and empty fields. When a block draws a chart, **Run it** shows the chart, too. The first one takes a little longer, because the page has to fetch the drawing tool.
+This page is easier after [Ch 3 · Not one red thing in four hundred](#py-table). You should know masks, `loc` and empty fields. When a block draws a chart, **Run it** shows it, too. The first one takes a little longer.
 
 ## Words you need
 
@@ -50,11 +50,13 @@ This page is easier after [Ch 3 · Not one red thing in four hundred](#py-table)
 
 ## Money for three rooms
 
-It's Thursday, 30 July 2026, half past six in the evening. Nine people have just gone home, each of them with a black umbrella. Their wet shoes have left marks all over the floor. Nisha is putting on her jacket. It's her fourth evening here this week. Then a message comes.
+It's Thursday, 30 July 2026, half past six in the evening. Nine people have just gone home, each of them with a black umbrella. Their wet shoes have left marks all over the floor.
+
+Nisha takes her phone out of her pocket. While they were all standing in the yard with their tea, a message came. She's read it, and she hasn't said a word. She wanted nine people to go home happy first. Now she reads it aloud:
 
 > **Anita:** "From August, I can pay for three rooms, not for four. So one of them has to close. I'll close the one that gives back the smallest share of its things. Please send me the numbers by nine tomorrow."
 
-Suresh reads it twice. There are four rooms. Jaipur is his. Kota is Kavya's. In Jodhpur, five people take turns. And in Udaipur, there's Kiran. Her old room in Ajmer closed ten days ago, so it isn't in the numbers.
+Suresh asks her to read it again. There are four rooms. Jaipur is his. Kota is Kavya's. In Jodhpur, five people take turns. And in Udaipur, there's Kiran. Her old room in Ajmer closed ten days ago, so it isn't in the numbers.
 
 > **Suresh:** "Kiran has just lost one room! And the new one has a window."
 >
@@ -64,7 +66,7 @@ Suresh reads it twice. There are four rooms. Jaipur is his. Kota is Kavya's. In 
 >
 > **Nisha:** "Then she'll ask *how* good. She has to choose, and she wants to be fair about it. She could've just closed the smallest one."
 
-Nisha takes off her jacket again. In all four rooms, somebody has written down each thing that was found this year, and how long it took until the owner came. She's already put the four lists together into one file.
+Nisha opens her laptop. For the half-year report, all four rooms sent in their lists last week: each thing that was found, and how long it took until the owner came. She's put them into one file, and she's cleaned the words with the dictionary from Monday. Otherwise, Jodhpur would now have seven piles of umbrellas.
 
 ## An empty field is an answer here
 
@@ -89,16 +91,16 @@ from 2026-01 to 2026-06
 ```
 
 - There are 1,200 rows, one for each thing. `found` is only the month.
-- `min()` and `max()` give the smallest and the largest value. With text like `2026-01`, these are also the first month and the last one.
+- `min()` and `max()` give the smallest and the largest value. With text like `2026-01`, that's the first and the last month.
 - `days` says how many days it took until the owner came. A 0 means that it was the same day.
 
-July isn't in the file, and Nisha has done that on purpose. Somebody who lost a bag on Tuesday may still come on Saturday. If she counted such things now, each new bag would look like a failure.
+The file ends in June, and that's good. Somebody who lost a bag on Tuesday may still come on Saturday. If July were in here, each new bag would look like a failure.
 
 > **Nisha:** "480 of these things are from here. But on Tuesday, there were only 41 on your list. Where are all the others?"
 >
 > **Suresh:** "At the end of June, the school shop asked for old things. When somebody asks, a thing may leave."
 
-And the empty fields in `days`? In chapter 3, you learned to ask what an empty field means. Here, everybody in the four rooms gives the same answer: nobody came. So Nisha can make a yes-or-no column from it. `notna()` is the opposite of `isna()`:
+And the empty fields in `days`? In chapter 3, you learned to ask what an empty field means. Here, all four rooms give the same answer: nobody came. So Nisha can make a yes-or-no column from it with `notna()`, the opposite of `isna()`:
 
 ```python
 history["fetched"] = history["days"].notna()
@@ -114,7 +116,7 @@ print(history["fetched"].mean())
 0.48
 ```
 
-You know that `sum()` counts True as 1 and False as 0. The next step is `mean()`. It divides this sum by the number of rows. So **the mean of a yes-or-no column is the share of yes**. Here it's 0.48, and that's 48 percent.
+`sum()` counts True as 1 and False as 0. `mean()` divides this sum by the number of rows. So **the mean of a yes-or-no column is the share of yes**. Here it's 0.48, and that's 48 percent.
 
 > **Suresh:** "Not even half."
 >
@@ -122,7 +124,7 @@ You know that `sum()` counts True as 1 and False as 0. The next step is `mean()`
 
 ## One line for each room
 
-She could write a filter for Jaipur, then one for Kota, and so on. But there's a tool that does it for all the rooms at once:
+She could write four filters. But there's a tool that does it for all the rooms at once:
 
 ```python
 print(history.groupby("room")["fetched"].mean())
@@ -137,7 +139,7 @@ Udaipur    0.545455
 Name: fetched, dtype: float64
 ```
 
-Read it from left to right: *take the history, make a pile for each room, look at the column fetched, and give me the mean.* The documentation of pandas calls these steps split, apply and combine:
+Read it from left to right: *take the history, make a pile for each room, look at the column fetched, and give me the mean.*
 
 ```mermaid
 flowchart LR
@@ -146,9 +148,11 @@ flowchart LR
   C --> D["One table with 4 lines"]
 ```
 
+If you stop after `groupby("room")`, there's no table yet. The piles are ready, but you haven't said what to do with them. And always name the column. pandas can't make a mean of words.
+
 Suresh is looking at the first line. He doesn't say anything.
 
-A share alone isn't enough, because it doesn't say how many things are behind it. Nisha asks for several numbers at once. For that, there's `agg`:
+A share doesn't say how many things are behind it. So Nisha asks for several numbers at once. For that, there's `agg`, short for *aggregate*:
 
 ```python
 rooms = history.groupby("room").agg(
@@ -175,25 +179,36 @@ Jaipur     480        466      196   40.8
 - Each line in `agg` makes one new column: `new name=("column", "what to do with it")`.
 - `size` counts all the rows of the pile. `count` counts only the rows with a value in this column. So 480 things were found in Jaipur, but only for 466 of them somebody has written down what it was.
 - `round(1)` keeps one digit after the point.
-- The rooms have become the index. They stand at the left edge, where the row numbers were before.
+- The rooms have become the index at the left edge.
 
 > **Suresh:** "Count mine again."
 
 She does, with a filter and without `groupby`. 196 of 480. It's 41 percent, and it's the smallest share of the four. The program is right.
 
+> **Suresh:** "But look at the other column. 196! Nobody gives back more than I do."
+>
+> **Nisha:** "You also get twice as many. She's asked for the share."
+
 ## Make my bar longer
 
-For Anita, Nisha wants to draw it. In a chart, you see in one second what you'd have to calculate in a table.
+For Anita, Nisha wants to draw it. In a chart, you see at once what you'd have to calculate in a table.
+
+```python
+import matplotlib.pyplot as plt
+
+rooms["share"].plot.barh()
+plt.show()
+```
+
+Three lines, and you have a chart. `barh` draws bars. The *h* stands for horizontal, so they lie on their side, and long names have room. The first row is at the bottom. `plt.show()` puts the chart on the screen.
 
 > **Suresh:** "Then make my bar longer."
 >
 > **Nisha:** "I can't do that. But I can show you how somebody would make it shorter."
 
-She draws the same four numbers twice. Only the beginning of the axis is different:
+She draws the same four numbers twice more. Only the beginning of the axis is different:
 
 ```python
-import matplotlib.pyplot as plt
-
 plt.rcParams["font.size"] = 13
 fig, (cut, honest) = plt.subplots(2, 1, figsize=(5, 6))
 
@@ -215,14 +230,14 @@ Axis from 38 on: Kota's bar is 7.1 times as long
 Axis from 0 on: Kota's bar is 1.4 times as long
 ```
 
-- `subplots(2, 1)` makes one picture with two places for a chart, one above the other. `figsize` is the size in inches.
-- `ax` is one of these places. `plot.barh` draws into it. The *h* stands for horizontal, so the bars lie on their side, and long names have room.
+- `subplots(2, 1)` makes one picture, `fig`, with two places for a chart, one above the other. `ax` is one of these places.
 - `set_xlim` says where the axis begins and where it ends.
-- `barh` puts the first row at the bottom. So Kota is at the bottom here, and Jaipur is at the top.
+- `rcParams` sets the size of the letters, and `tight_layout` moves everything so that no text is cut off.
+- `fig.savefig("rooms.png")` would write the picture into a file. Then you can send it.
 
-In the upper chart, Jaipur has a tiny bar, and Kota's is seven times as long. In the lower chart, it's 1.4 times as long, no more. No number is wrong in either of them.
+In the upper chart, Jaipur has a tiny bar, and Kota's is seven times as long. In the lower chart, it's only 1.4 times as long. No number is wrong in either of them.
 
-A bar shows its value by its **length**. Cut off the beginning, and the length says something that isn't true. A line or a row of points is different: they show a value by their *place*, so there the axis may begin somewhere else.
+A bar shows its value by its **length**. Cut off the beginning, and the length says something that isn't true. A line shows a value by its *place*, so there the axis may begin somewhere else.
 
 > **Rule:** The axis of a bar chart begins at zero. If you don't touch it, matplotlib does that by itself.
 
@@ -282,11 +297,11 @@ Six bags, all from the same month, and all of them for 160 days. Suresh begins t
 >
 > **Suresh:** "Until June. Then they wanted to go on holiday again."
 
-The **mean** adds up all the days and divides the sum by 196 things. These six bags alone bring 960 days with them. So they pull the average up for everybody. The **median** does something else. It puts all 196 values in a row by size and takes the one in the middle. (If there are two in the middle, it takes the mean of these two.) Six very old bags can't move it much. There, Suresh has 3 days, and nobody is faster.
+The **mean** adds up all the days and divides the sum by 196 things. These six bags alone bring 960 days with them. Without them, the mean would be 3.5 days, and not 8.2. The **median** does something else. It puts all 196 values in a row by size and takes the one in the middle. Six very old bags hardly move it. There, Suresh has 3 days, and nobody is faster.
 
-> **What decides it?** Do you want to know how long a *normal* thing waits? Take the median. Do you want to know how many days your shelf is full in all? Take the mean, because it belongs to the sum. If the two are far apart, look for the few values that do it.
+> **What decides it?** Do you want to know how long a *normal* thing waits? Take the median. Do you want to plan how much room you need? Take the mean, because the six bags really did stand there. If the two are far apart, look for the few values that do it.
 
-And one more thing: both leave out the empty fields. So these numbers are only about things that somebody has fetched. A room could have a wonderful median and give back nearly nothing.
+Both leave out the empty fields. So these numbers are only about things that somebody has fetched.
 
 > **Suresh:** "Write to Anita that I'm the fastest!"
 >
@@ -302,9 +317,9 @@ Nisha sends the table and the lower chart. The answer comes after five minutes:
 
 ## Who takes the umbrellas?
 
-For a while, you can only hear the rain. Nisha doesn't know what to say. She has no other number.
+For a while, you can only hear the rain. Nisha looks for her keys, because she doesn't know where else to look.
 
-Suresh has begun to pack. He doesn't pack his own things. He takes the umbrellas from the wall and ties them together, ten at a time.
+Suresh has begun to pack. He doesn't pack his own things. He takes the umbrellas from the wall and ties them together, five at a time.
 
 > **Suresh:** "These will go to Kota, I think. The 61 takes them. Do you know how many hooks Kavya has for umbrellas?"
 >
@@ -318,13 +333,13 @@ He pulls the string tight.
 >
 > **Nisha:** "Why? She works well. She'll work in the same way next summer."
 >
-> **Suresh:** "But she'll have my umbrellas! A phone rings. In a bag, there's a letter with a name. An umbrella doesn't say anything, and there's a new one at the next corner. So hardly anybody comes."
+> **Suresh:** "But she'll have my umbrellas! A phone rings. In a bag, there's a letter with a name. An umbrella doesn't say anything, and there's a new one at the next corner. So hardly anybody comes. Nine on one day, like today, that has never happened in eleven years."
 >
-> **Nisha:** "This week, nine people came for one."
+> **Nisha:** "Why haven't you told me that?"
 >
-> **Suresh:** "Nine on one day! In eleven years, that was the first time."
+> **Suresh:** "Told you what? That it rains? Everybody knows that!"
 
-Nisha has stopped looking for her keys. She's asked four rooms how good they are. She's never asked what's in them. So this time, she makes a pile for each kind of thing:
+Nisha has stopped looking for her keys. She's asked how good the four rooms are, but never what's in them. So now she makes a pile for each kind of thing:
 
 ```python
 kinds = history.groupby("what")["fetched"].agg(["size", "mean"])
@@ -344,7 +359,7 @@ phone      176  0.807
 1164 things in all groups
 ```
 
-Of 100 phones, about 81 go home. Of 100 umbrellas, only 23 do. That's a much bigger difference than the one between the rooms!
+Of 100 phones, about 81 go home. Of 100 umbrellas, only 23 do. That's a much bigger difference than between the rooms!
 
 But Suresh has been adding up with his pencil.
 
@@ -371,16 +386,16 @@ phone      176  0.807
 1200 things in all groups
 ```
 
-In all four rooms, somebody was sometimes in a hurry and wrote no kind. It was visible an hour ago, in the difference between `size` and `count`, and even in the very first row of the file. Today, nobody can say what these 36 things were. They stay in the numbers for the rooms, and here they get their own line.
+In all four rooms, somebody was sometimes in a hurry and wrote no kind. It was visible the whole evening, in the difference between `size` and `count`, and even in the very first row of the file. Today, nobody can say what these 36 things were. They stay in the numbers for the rooms, and here they get their own line.
 
 > [!NOTE]
-> SQL does it differently. There, `GROUP BY` puts all the rows with an empty key into one group of their own. So the same question can give one line more in the database than in pandas.
+> SQL does it differently. There, `GROUP BY` puts all the rows with an empty key into one group of their own. So the same question can give one line more there.
 
 > **Rule:** After each `groupby`, add up the sizes. If the sum isn't the number of rows, some keys are empty.
 
 ## The same rooms, kind by kind
 
-Now Nisha needs both questions at once: which room, and which kind of thing? `groupby` takes a list, too. Then there's a pile for each combination:
+Now Nisha needs both questions at once: which room, and which kind of thing? With a list, `groupby` makes a pile for each combination:
 
 ```python
 both = history.groupby(["what", "room"])["fetched"].agg(["size", "mean"])
@@ -405,7 +420,7 @@ glasses Jaipur      6  0.833
 20 groups
 ```
 
-In the first table, the index has two levels: the kind, and inside it the room. `bag` is only written once, but it belongs to four rows. `reset_index()` makes normal columns out of the index again. You need that when you want to filter the result, or write it into a file.
+In the first table, the index has two levels: the kind, and inside it the room. `bag` is written once, but it belongs to four rows. `reset_index()` makes normal columns out of the index again.
 
 Twenty lines are hard to compare. It's easier when the rooms stand side by side. That's a **pivot table**:
 
@@ -434,7 +449,7 @@ Suresh puts on his glasses and reads the first line aloud, from left to right. T
 
 > **Suresh:** "Bags, 70. That's the highest. Keys, 65. The highest. Phones, 87 and a half. Umbrellas... Nisha, your program has mixed up the rooms."
 
-It's strange enough to check. `idxmax` gives the name of the column with the highest value in each line, and `idxmin` the one with the lowest:
+So Nisha checks it. `idxmax` gives the name of the column with the highest value in each line, and `idxmin` the one with the lowest. Here, `axis="columns"` means: go from column to column. It isn't the axis of a chart.
 
 ```python
 print(pd.DataFrame({
@@ -453,11 +468,27 @@ phone     Jaipur     Kota
 umbrella  Jaipur  Udaipur
 ```
 
-In every kind of thing, Jaipur gives back the largest share. And taken together, it gives back the smallest one. It's the same file, and it's the same 480 things.
+In every kind of thing, Jaipur gives back the largest share. And taken together, it gives back the smallest one. It's the same file. Only Suresh's 14 things without a kind are missing here, and they don't change the picture.
 
 ## Both tables are true
 
-How can the best room in every line be the last one in the total? Count how many things of each kind the rooms have. `margins=True` adds the sums at the edge:
+How can the best room in every line be the last one in the total? Nisha takes a pencil and makes it small: two rooms, and ten things in each.
+
+| Fetched | First room | Second room |
+|---|---|---|
+| Umbrellas | 2 of 8 | 1 of 5 |
+| Phones | 2 of 2 | 4 of 5 |
+| Together | 4 of 10 | 5 of 10 |
+
+Begin at the bottom. Four of ten against five of ten. The second room looks better.
+
+Now take only the umbrellas. Two of eight is a quarter. One of five is only a fifth. The first room is better.
+
+Now the phones. The first room gives back both of them. The second one gives back four of five. The first room is better again.
+
+It's better both times. It just has more umbrellas, and umbrellas pull the total down.
+
+Is it the same in the real rooms? Nisha counts how many things of each kind they have. `margins=True` adds the sums at the edge:
 
 ```python
 counts = history.pivot_table(index="room", columns="what", values="fetched",
@@ -485,11 +516,9 @@ dtype: float64
 
 `count` is right here, because `fetched` is never empty. And now look at the column *umbrella*. In Kota, about one thing in six is an umbrella. In Jaipur, it's two of three.
 
-So Suresh's 41 percent are mostly made of umbrellas. He gives back 26 of 100 umbrellas. That's more than anybody else, but it's a small number, and it counts for two thirds of his room. Kavya's 58 percent are mostly made of bags and phones, and nearly everybody wants those back.
+So Suresh's 41 percent are mostly made of umbrellas. He gives back 26 of 100 umbrellas. That's more than anybody else, but it's a small number, and it counts for two thirds of his room. Kavya's 58 percent are mostly made of bags and phones, and most people come back for those.
 
-Think of two bus drivers. She drives through the city at five in the afternoon, and he drives on an empty road at night. She's late more often. But on the same road at the same hour, she'd be late less often than he is. Would you send her home?
-
-When each group says one thing and the total says the opposite, it's called **Simpson's paradox**. Nobody has made a mistake in the calculation. The groups in the total are just not filled with the same things.
+When each group says one thing and the total says the opposite, it's called **Simpson's paradox**. Nobody has made a mistake in the calculation. The groups are just not filled with the same things.
 
 These are two answers to two questions:
 
@@ -498,11 +527,11 @@ These are two answers to two questions:
 | Which room gives back the smallest share of its things? | One line for each room | Jaipur, 41 percent |
 | Which room gives back less than others, if they get the same things? | Kind by kind | Not Jaipur. And no other room is last in every kind |
 
-Anita has asked the first question. But she wants to close a room and lose as little as possible. For that, she needs the second one.
+Anita has asked the first question. But why does she ask? She wants to close the room that works worst. The first number can't tell her that, because the rooms don't get the same things. So she needs the second one.
 
-> **What decides it?** Ask what somebody wants to do with the number. Do they only want to know how many things went home? Then the total is right. Do they want to compare how well the rooms work? Then compare the same things with the same things.
+> **What decides it?** Ask what somebody wants to do with the number. To know how many things went home, take the total. To compare how well the rooms work, compare the same things with the same things.
 
-You know a similar problem if you've read [Ch 4 · Forty dresses at the average price](#pbi-measures). There, too, the size of the groups decided the average.
+Split by something that a room can't choose, like the kind of thing that people lose. Don't try one column after the other until you like the result.
 
 ## Move the umbrellas and count again
 
@@ -510,7 +539,7 @@ You know a similar problem if you've read [Ch 4 · Forty dresses at the average 
 >
 > **Nisha:** "Then I'll do what you said about Kavya. I'll give her your umbrellas, and I'll count again."
 
-She does it in a copy of the table. And she's friendly to Kota: of these 320 umbrellas, just as many are fetched there as here.
+She does it in a copy of the table. And she makes it easy for Kota. There, only 20 of 100 umbrellas are fetched. But she lets all 83 that were fetched here find their owner in Kota, too.
 
 ```python
 after = history.copy()
@@ -531,9 +560,9 @@ Udaipur    54.5
 Name: fetched, dtype: float64
 ```
 
-An hour ago, Kota was the best room with 58 percent. Now it's the worst one, with 40. And the best one is Jaipur, with 71! Not one more thing has found its owner, and not one less. *The worst room* has just moved, together with the umbrellas. And next year, Anita would close Kota.
+Earlier this evening, Kota was the best room with 58 percent. Now it's the worst one, with 40. And the best one is Jaipur, with 71! Not one more thing has found its owner, and not one less. *The worst room* has just moved, together with the umbrellas. And next year, Anita would close Kota.
 
-One question is still open. What would be a fair number for a room? Nisha needs to know, for each single thing, how often this *kind* of thing is fetched. `transform` does that. `agg` gives one line for each pile, but `transform` gives every row its own answer back:
+One question is still open. What would be a fair number for a room? For that, Nisha needs to know beside each single thing how often this *kind* of thing is fetched. `agg` gives one line for each pile, but `transform` gives every row the number of its pile:
 
 ```python
 known = history.dropna(subset=["what"]).copy()
@@ -558,17 +587,16 @@ Kota         137  142.2  -5.2
 Udaipur      118  122.3  -4.3
 ```
 
-- `dropna(subset=["what"])` leaves out the 36 things without a kind. For them, nobody can say what's usual.
+- `dropna(subset=["what"])` leaves out the 36 things without a kind.
 - Beside each umbrella stands 0.228, and beside each phone 0.807. Add them up for one room, and you know how many things *usually* go home from a shelf like this one.
-- With Suresh's shelf, 173 would be usual. He's given back 191. The other five of his 196 are among the things without a kind.
+- With Suresh's shelf, 173 would be usual. He's given back 191. The other five of his 196 have no kind.
+- His own umbrellas are in this *usual*, too. If Nisha compared him only with the other three rooms, he'd look even better.
 
 > **Suresh:** "Eighteen more! So I have the best room. Write that at the top."
 >
-> **Nisha:** "I can write that yours isn't the worst. The best, I don't know. For phones, you have 35, and 32 would be usual. Three phones can also be luck."
+> **Nisha:** "I can write that yours isn't the worst. The best, I don't know. For phones, you have 35, and 32 would be usual. Three phones can also be luck. And six of your bags belong to one family. Without them, you're only just ahead of Kota."
 
-She's right to be careful. Look at the glasses: Suresh has had six, and five were fetched. That's 83 percent. With one less, it would be 67. Behind a share, there should always be the number of things that it's made of.
-
-The other three rooms are 4 to 8 things below. In Jodhpur, 8 things are missing in 26 weeks. That's one thing in about three weeks. It isn't a bad room.
+The other three rooms are 4 to 8 things below. In Jodhpur, it's 8 things in 26 weeks, so one thing in about three weeks. That isn't a bad room.
 
 > **Suresh:** "And if the second table had been bad for me, too?"
 >
@@ -576,7 +604,7 @@ The other three rooms are 4 to 8 things below. In Jodhpur, 8 things are missing 
 
 ## One chart for nine o'clock
 
-It's nine in the evening. Anita has already read one chart today, and it was clear. Now she needs another one, and it has to be just as clear. Before Nisha writes any code, she answers six questions on paper:
+It's nine in the evening. Anita has already read one chart today, and it was clear. The new one has to be just as clear. Before Nisha writes any code, she answers six questions:
 
 1. **What's the question?** Does it depend on the room, or on the thing?
 2. **Which form?** Shares are compared by their length, so it's bars. The names need room, so the bars lie on their side.
@@ -597,8 +625,8 @@ table.plot.barh(ax=ax, width=0.85, color=grey + ["#e8833a"], legend=False)
 for room, bars in zip(table.columns, ax.containers):
     ax.bar_label(bars, labels=[room, "", "", ""], label_type="center", fontsize=12)
 
-ax.set_title("It depends on the thing,\nnot on the room", loc="left", fontweight="bold")
-ax.text(30, 3, "320 of Jaipur's 480\nthings are umbrellas", va="center")
+ax.set_title("It depends on the thing\nmore than on the room", loc="left", fontweight="bold")
+ax.text(30, 3, "Orange is Jaipur:\n320 of its 480 things\nare umbrellas", va="center")
 ax.set_xlim(0, 100)
 ax.set_xlabel("fetched by the owner, in percent")
 ax.set_ylabel("")
@@ -607,25 +635,24 @@ fig.tight_layout()
 plt.show()
 ```
 
-This is the chart that the code draws:
+The code draws this chart:
 
-![A chart with horizontal bars in four groups, one bar for each room. Umbrellas: 15 to 26 percent. Keys: 57 to 65. Bags: 61 to 70. Phones: 75 to 88. In each group, the bar of Jaipur is the longest one, and it's orange. Beside the umbrellas, it says: 320 of Jaipur's 480 things are umbrellas](files/py-groups-chart.webp)
+![A chart with horizontal bars in four groups, one bar for each room. Umbrellas: 15 to 26 percent. Keys: 57 to 65. Bags: 61 to 70. Phones: 75 to 88. In each group, the bar of Jaipur is the longest one. The title says: It depends on the thing more than on the room. Beside the umbrellas, it says: Orange is Jaipur, 320 of its 480 things are umbrellas](files/py-groups-chart.webp)
 
-- Here, `loc` gets two lists. It chooses the kinds and the rooms, and it also puts them into this order. `barh` begins at the bottom, so *umbrella* stands last and comes out at the top.
-- `ax.containers` holds the bars of each room. `zip` walks through two lists at the same time, so each room gets its own bars.
-- `bar_label` writes the names of the rooms into the bars for the phones. So nobody has to look into a legend and back again.
-- `ax.text` writes a sentence into the chart. The 30 and the 3 are its place: at 30 percent, in the group number 3. The groups are counted from the bottom, beginning at 0. And `\n` begins a new line.
-- `spines` are the four lines of the frame. Two of them say nothing, so they're gone.
+- The `loc` of the table chooses the kinds and the rooms, and it puts them into this order. `barh` begins at the bottom, so *umbrella* stands last.
+- `ax.containers` holds the bars of each room. `zip` walks through two lists at the same time.
+- `bar_label` writes the names of the rooms into the lowest group. `labels` has one text for each group, and three of them are empty.
+- In `set_title`, `loc` only means the place. It has nothing to do with the `loc` of a table.
 
-First look at the four groups. They're far apart. Then look inside one group. There, the bars are much closer together, and the orange one is never the shortest.
+First look at the umbrellas at the top. They're far away from all the others. Then look inside one group. There, the bars are much closer together, and the orange one is the longest, each time.
 
-What isn't in it has to be said, too. So Nisha writes below it: *28 pairs of glasses aren't shown, that's too few. For 36 things, nobody wrote down what they were.*
+Nisha also says what isn't in it: *Behind each grey bar, there are between 36 and 96 things. The 28 pairs of glasses aren't shown, because that's too few to compare. For 36 things, nobody wrote down what they were.*
 
-At ten to ten, the chart goes out. She doesn't hide the first number, because it's still correct:
+At ten to ten, the chart goes out. She doesn't hide the first number. It's still correct:
 
 > **Nisha:** "Your question was: which room gives back the smallest share? That's Jaipur, with 41 percent. Please look at this chart before you close it."
 
-Three minutes later, there's an answer. It isn't long.
+Three minutes later, there's a very short answer.
 
 > **Anita:** "I'll come at nine."
 
@@ -636,15 +663,15 @@ Nearly every tool for data can make groups. Which one should Nisha take?
 | Tool | Good at | Weak at | Take it when |
 |---|---|---|---|
 | `groupby` and `pivot_table` in pandas | Steps that build on each other, like *move the umbrellas and count again* | Only people who write Python can ask the next question | You're still looking for the right question |
-| `GROUP BY` in SQL | Millions of rows, and they stay where they are | Two steps in one query are hard to read | The data is in a database, and you know the question |
+| `GROUP BY` in SQL | Millions of rows, and they stay where they are | Many small steps, one after the other, become a long query | The data is in a database, and you know the question |
 | A pivot table in Excel | You drag a field, and you see the answer at once | What you did to the data before that isn't written down | It's a small table, and you're alone with it |
 | A report in Power BI | Many readers, always new data, and everybody can filter | Somebody has to build it and look after it | The same question comes back each week |
 
-The fact that decides: **who asks the next question, you or the reader?** Tonight, it was always Nisha or Suresh, and each answer brought up a new question. So pandas was right. If Anita wants to look at the rooms and the kinds by herself each month, she needs a report where she can click.
+The fact that decides: **who asks the next question, you or the reader?** Tonight, it was always Nisha or Suresh, and each answer brought up a new question. So pandas was right. If Anita wants to look by herself each month, she needs a report where she can click.
 
-Honestly: for four rooms and five kinds, a pivot table in Excel would've shown the same surprise. The tool wasn't the difficult part. Somebody had to say the word *umbrella*.
+Honestly: for four rooms and five kinds, a pivot table in Excel would've shown the same surprise, if you give it a column with 1 for fetched and 0 for not fetched. The tool wasn't the difficult part. Somebody had to say the word *umbrella*.
 
-How the same piles look in a database, you can read in [Ch 3 · Groups and sums](#sql-grouping). And for the report, there's [Ch 4 · Forty dresses at the average price](#pbi-measures).
+The same piles in a database: [Ch 3 · Groups and sums](#sql-grouping). In a report: [Ch 4 · Forty dresses at the average price](#pbi-measures).
 
 ## Production checklist: before you compare groups
 
@@ -652,7 +679,6 @@ How the same piles look in a database, you can read in [Ch 3 · Groups and sums]
 - [ ] The sizes of all groups add up to the number of rows. If not, I've looked with `dropna=False`.
 - [ ] Beside each share, there's the number of things behind it.
 - [ ] I've asked what's in the groups, and if they're filled with the same things.
-- [ ] I've looked at one more column before I call a group good or bad.
 - [ ] Things that are too new to have a result aren't counted, and I say so.
 - [ ] I've compared the mean with the median.
 - [ ] The bars begin at zero, and the title says the message.
@@ -664,7 +690,7 @@ How the same piles look in a database, you can read in [Ch 3 · Groups and sums]
 
 <details><summary>Show answer</summary>
 
-`size` counts the rows of each group. `count` counts, for a column, only the rows that have a value there. In SQL, that's `COUNT(*)` and `COUNT(column)`. If the two are different, there are empty fields. In the story, the count of `days` is the number of things that were fetched, because `days` is empty for all the others.
+`size` counts the rows of each group. `count` counts, for a column, only the rows that have a value there. In SQL, that's `COUNT(*)` and `COUNT(column)`. If the two are different, there are empty fields.
 
 </details>
 
@@ -674,17 +700,15 @@ How the same piles look in a database, you can read in [Ch 3 · Groups and sums]
 
 Some rows have an empty key. pandas leaves them out, and it gives no message. With `dropna=False`, they become a group of their own. In SQL, they're one group without asking. So I compare the sum of the sizes with the number of rows, and I report the rest.
 
-A weak answer looks for the mistake in the sum. The sum is right. The rows were never on a pile.
-
 </details>
 
 **3. Team A solves 70 percent of its tickets in one day, and team B only 50. Is team A better?**
 
 <details><summary>Show answer</summary>
 
-I can't say it yet. I'd ask which tickets each team gets. Perhaps team B gets most of the hard ones. So I compare the same kind of ticket with the same kind. If team B is better in each kind, but worse in total, that's Simpson's paradox. I'd show both tables, together with the number of tickets, and ask what the comparison is for.
+I can't say it yet. I'd ask which tickets each team gets. Perhaps team B gets the hard ones. So I compare the same kind of ticket with the same kind. If team B is better in each kind, but worse in total, that's Simpson's paradox. I'd show both tables, together with the number of tickets, and ask what the comparison is for.
 
-A strong answer adds: I also ask *how* a ticket gets to a team. That tells me which column to split by. If I split by enough columns, I'll always find one that shows what I'd like to see.
+A strong answer adds: I also ask *how* a ticket gets to a team. That tells me which column to split by. If I try enough columns, sooner or later I'll find one that shows what I'd like to see.
 
 </details>
 
@@ -692,7 +716,7 @@ A strong answer adds: I also ask *how* a ticket gets to a team. That tells me wh
 
 <details><summary>Show answer</summary>
 
-`agg` makes the table smaller: one line for each group. `transform` keeps all the rows, and each row gets the value of its group. I use it when I want to compare a row with its own group, for example a thing with what's usual for its kind. The other way would be `agg` and then a `merge` back to the rows. `transform` does it in one step. In SQL, a window function does the same: `AVG(...) OVER (PARTITION BY ...)`.
+`agg` makes the table smaller: one line for each group. `transform` keeps all the rows, and each row gets the value of its group. I use it when I want to compare a row with its own group, for example a thing with what's usual for its kind. In SQL, a window function does the same: `AVG(...) OVER (PARTITION BY ...)`.
 
 </details>
 
@@ -702,7 +726,7 @@ A strong answer adds: I also ask *how* a ticket gets to a team. That tells me wh
 
 <details><summary>Show answer</summary>
 
-`orders.groupby("shop")["paid"].mean()`. True counts as 1 and False as 0, so the mean is the share. Take the size with it, or nobody knows if 100 percent means 200 orders or one.
+`orders.groupby("shop")["paid"].mean()`. True counts as 1 and False as 0, so the mean is the share. Take the size with it: 100 percent of one order says little.
 
 </details>
 
@@ -710,7 +734,7 @@ A strong answer adds: I also ask *how* a ticket gets to a team. That tells me wh
 
 <details><summary>Show answer</summary>
 
-Most people waited for a short time, and a few waited very long. The few pull the mean up. Sort by the waiting time and look at the largest values. Perhaps they're real, like the six bags. Perhaps somebody forgot to press *finished*.
+A few people waited very long, and they pull the mean up. Sort by the waiting time and look at the largest values. Perhaps they're real, like the six bags. Perhaps somebody forgot to press *finished*.
 
 </details>
 
@@ -726,7 +750,7 @@ The axis begins at 94. Then the bars have the lengths 1 and 3. From zero on, the
 
 <details><summary>Show answer</summary>
 
-Two thirds of its things are umbrellas, and umbrellas are hardly ever fetched. In the total, each room's share is a mean of its kinds, and the kind with the most things counts most.
+Two thirds of its things are umbrellas, and umbrellas are hardly ever fetched. In the total, the kind with the most things counts most.
 
 </details>
 
@@ -748,9 +772,11 @@ It's very quiet. Then Nisha turns her laptop round. Anita looks at the chart for
 >
 > **Suresh:** "Three hundred and twenty. And yours."
 
-No room closes. But the money is still missing. So the letter on the door comes true for all four: each room becomes smaller, and it's one shelf more than planned. At noon, a van takes away what's older than thirty days and has no owner. Only the umbrellas come back out again, 34 of them. The school shop has enough.
+No room closes. But the money is still missing. So Anita calculates once more. If each of the four rooms gives up a quarter of its space, that's one whole room, too. So the letter on the door comes true for all four, and Anita stays until the evening and measures shelves.
 
-A thing leaves only when somebody has asked for it. And for these, nobody has. Suresh thinks about that until the next rain begins. Then he hangs all 34 at stand number 5, and above them a sign: *Take one. Bring it back.*
+At noon, a van comes and takes what's older than thirty days. From this room, it's three things. But the driver also carries something in: 34 umbrellas. They went to the school shop at the end of June, and nobody there wants one more.
+
+A thing leaves only when somebody has asked for it. The school shop had asked for old things, but not for umbrellas. Suresh thinks about that until the next rain begins. Then he hangs all 34 at stand number 5, and above them a sign: *Take one. Bring it back.* When Anita goes home, it's still raining.
 
 On Monday, 31 of them are hanging there again.
 
@@ -767,14 +793,12 @@ The other three are on the new list of lost things. In the first line, it says: 
 - Rows with an empty key are on no pile. `dropna=False` brings them back.
 - A few very large values pull the mean up. The median hardly moves.
 - A total can say the opposite of all its parts, when the groups are filled with different things.
-- Before you compare, ask what somebody wants to do with the answer.
 - `agg` gives one line for each group, and `transform` gives each row the number of its group.
 - Bars begin at zero, one colour has a meaning, and the title says the message.
 
 ## Next steps
 
-- Do it yourself, here in the browser: [The boy who dropped the most balls](#labs/lab-py-groups). It takes 25 minutes.
-- The same piles in a database: [Ch 3 · Groups and sums](#sql-grouping).
+- Do it yourself, here in the browser: [The man who dropped the most balls](#labs/lab-py-groups). It takes 25 minutes.
 - Before this page: [Ch 6 · Nine people for one umbrella](#py-merge).
 - Next in this track: Chapter 8, about programs. Anita wants the new list every morning at eight, from all four rooms, and without Nisha. She'll find herself in the first line. But the list lives in 47 small pieces of code on Nisha's laptop. They only work if you run them in the right order, and only Nisha knows it.
 
@@ -782,7 +806,7 @@ Do you want to go on with this page on your own computer? Then you need its file
 
 <details><summary>How the file on this page is made</summary>
 
-The page has run these lines for you before each block. The table at the top holds the real numbers of the story: for each room and each kind, how many things were found, and how many were fetched.
+The page has run these lines for you before each block. In `numbers`, there are two numbers for each room and kind: things found, and things fetched.
 
 ```python
 # files
