@@ -177,5 +177,5 @@ The ladder has card 031, and nobody has this card. Usha looks at her note again.
 ## Try next
 
 1. Add `indicator=True` to the join, and count `_merge`.
-2. Which members haven't borrowed anything? Use `how="left_anti"`, with the members on the left.
+2. Which members haven't borrowed anything? Use `how="left_anti"`, with the members on the left. Is Sonu in your answer? If not, why?
 3. Leave out the line with `notna()`. Which check fails, and what does the list say about Sonu?

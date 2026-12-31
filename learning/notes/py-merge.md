@@ -5,7 +5,7 @@ date: 2026-12-31
 summary: Join two tables with pandas, and learn why 57 rows can become 296. Merge, left and outer, validate and indicator, and empty fields that fit together. Suresh calls sixteen people and says "We have it!". In the evening they stand in the yard, and more than half of them want the same thing.
 ---
 
-On one side are 57 people who have lost something. On the other side are 122 things that nobody has fetched. One line of code puts them together. After this page, you can write this line, and you know how it can go wrong without an error. You can check both sides of a join, and you can say who gets nothing.
+On one side are 57 people who have lost something. On the other side are 122 things that nobody has fetched. One line of code puts them together. It runs without an error, and in the evening nine people are standing in the rain.
 
 ## Learning objectives
 
@@ -30,33 +30,27 @@ A **join** puts the rows of two tables side by side when they have something in 
 | See where each row comes from | `…, indicator=True)` |
 | Stop if a key is there more than once | `…, validate="one_to_one")` |
 
-The line is short, and it nearly always runs. So the work isn't in the line. It's in the question before it: how often can each row find a partner?
+The line nearly always runs. The work is in the question before it: how often can each row find a partner?
 
 ## Words you need
 
 | Word | Simple meaning |
 |---|---|
-| Join, merge | Put the rows of two tables side by side |
 | Key | The columns that must be equal, so that two rows belong together |
-| Inner join | Keeps only the rows that have a partner. That's what `merge` does if you say nothing |
-| Left join | Keeps all rows from the left table. Where there's no partner, the fields stay empty |
-| Outer join | Keeps all rows from both tables |
 | Many-to-many | A key is there several times on both sides. Then each row meets each other one |
 | Anti join | Only the rows that have **no** partner |
 
 ## Fifty-seven calls in an exercise book
 
-It's Wednesday, 29 July 2026, half past five. On Friday at noon, everything without an owner is given away. The last buses that can bring something from the other three rooms come tomorrow. So tonight, Suresh has to know who gets what.
+It's Wednesday, 29 July 2026, half past five. On Friday at noon, a van takes what's older than thirty days. Nobody has checked if somebody is looking for one of these things. And the last buses that can bring something from the other rooms before that come tomorrow. So tonight, Suresh has to know who gets what.
 
-On his table lies a school exercise book. It smells of tea.
+On his table lie two books. One is his own, with the nine calls from the first Monday. The other one is a school exercise book, and it smells of tea. For three weeks, his line was busy, because he was talking to the other rooms. So people called Gopal's tea stall. He wrote down what they had lost, and last night he brought the book.
 
-> **Suresh:** "It's Gopal's. Well, it's mine. The first page is mine."
+Today, Suresh has typed both books into one list. With two fingers. For each thing, he's taken the word that Nisha's dictionary knows.
 
-For three weeks, he's been on the telephone with the other rooms, and his line was always busy. So people walked over to the tea stall at the gate. Gopal wrote down what they had lost, and promised that Suresh would call them. Last night, the book was full. Gopal put it on the table, and since then Suresh has typed. With two fingers.
+> **Suresh:** "Sixty-five calls. Eight are crossed out. The last one was Raju, with his keys and his suit. So there are 57. And nobody has ever looked for Gopal's people. He doesn't know my shelves."
 
-> **Suresh:** "Sixty-five calls. Eight are crossed out, because these people have their things. So there are 57. And nobody has ever looked for them. Gopal doesn't know my shelves."
-
-The other table is ready since last night. It has all the things from the four rooms, numbered through from 1 to 124. Two have gone, so there are 122.
+The other table is yesterday's, with the things from all four rooms. Nisha has numbered them through from 1 to 124. The suit and Shyam's book have gone, so there are 122. And today, the rooms have sent some more remarks.
 
 ```python
 import pandas as pd
@@ -66,7 +60,7 @@ things = pd.read_csv("things.csv", dtype={"number": str, "bus": str})
 
 print(len(calls), "calls,", len(things), "things")
 print(calls.head(4))
-print(things.head(4))
+print(things.head(3))
 ```
 
 ```text
@@ -80,20 +74,19 @@ print(things.head(4))
 0      1  slipper  black   7  Jaipur    NaN
 1      2      hat  white   9  Jaipur    NaN
 2      3  glasses   grey  14  Jaipur    NaN
-3      4     book  black  14  Jaipur    NaN
 ```
 
-Nobody adds up numbers of things or bus lines, so Nisha has read them as text. For the calls, she hasn't done it. Suresh sees it at once.
+Nobody adds up bus lines, or the number on a tag. So Nisha has read both as text. For the calls, she's forgotten it. Suresh sees it at once.
 
 > **Suresh:** "Bus 14.0! It's back!"
 >
 > **Nisha:** "I see it. But we don't need the bus today. People mix up the lines, above all when it rains. If somebody says 61 and it was the 16, he'd get nothing. Let's compare what it is and which colour. I'd rather find too much than too little."
 
-That sounds sensible. Suresh nods.
+Suresh nods. It sounds sensible.
 
-At the top stands call number 5, in his own handwriting. It's the only one from the first page that's still open. He knows it by heart.
+At the top stands call number 5. It's the only one from his own book that's still open. (The bottle from Ajmer was really Asha's.) He doesn't need to read it.
 
-> **Suresh:** "Lata, green umbrella, bus 14. You can leave her out. There's a green one in Udaipur, number 103. I asked her on Monday if she's ever been there. She laughed. *And who waters my plants then?* And the 14 doesn't go to Udaipur. It isn't hers."
+> **Suresh:** "Lata, green umbrella, bus 14. You can leave her out. There's a green one in Udaipur, number 113. I asked her this morning if she's ever been there. She laughed. *And who waters my plants then?* And the 14 doesn't go to Udaipur. It isn't hers."
 
 ## One call, three phones
 
@@ -109,7 +102,7 @@ print(pairs.loc[one, ["call", "what", "colour", "bus_call", "number", "bus_thing
 ```text
    call   what colour  bus_call number bus_thing     room
 1    10  phone  black      72.0     63        52     Kota
-2    10  phone  black      72.0     75        71  Jodhpur
+2    10  phone  black      72.0     75        66  Jodhpur
 3    10  phone  black      72.0     80        72  Jodhpur
 ```
 
@@ -117,10 +110,12 @@ print(pairs.loc[one, ["call", "what", "colour", "bus_call", "number", "bus_thing
 - `on` names the **key**: the columns that must be equal in both tables. Here it's two of them.
 - Both tables have a column `bus`. So pandas has to give them two names. If you say nothing, they're called `bus_x` and `bus_y`. With `suffixes`, you choose better endings.
 
-Call number 10 is there three times. That isn't a mistake. There are three black phones, and `merge` makes **one row for each pair that fits**. It doesn't choose one. It shows you all of them.
+Call number 10 is there three times. There are three black phones, and `merge` makes **one row for each pair that fits**. It doesn't choose one. It shows you all of them.
+
+Two other people are looking for a black phone, too. So three calls meet three phones, each with each. That's nine rows, for three people.
 
 > [!NOTE]
-> Always write `on`. Without it, pandas takes all columns that have the same name in both tables. Tomorrow, somebody adds a column `remark` to the calls, and then your join quietly asks for the same remark, too. If the names differ, write `left_on="kind", right_on="what"`.
+> Always write `on`. Without it, pandas takes all columns that have the same name in both tables. If the names differ, write `left_on="kind", right_on="what"`.
 
 How many rows are there in all?
 
@@ -139,7 +134,7 @@ print(calls_black.sum(), "x", things_black.sum(), "=", calls_black.sum() * thing
 
 > **Suresh:** "Two hundred and ninety-six? We don't even have so many things!"
 
-Nine people are looking for a black umbrella, and there are 26 black umbrellas. Each of the nine calls meets each of the 26 umbrellas. That alone makes 234 rows.
+The umbrellas do it. Nine people are looking for a black one, and there are 26 of them. That alone makes 234 rows.
 
 ```mermaid
 flowchart LR
@@ -147,7 +142,7 @@ flowchart LR
   B["26 black umbrellas"] --> C
 ```
 
-That's called **many-to-many**: the key is there more than once on the left **and** on the right. With 57 calls, it's only a long list. With two tables of a million rows, it can fill the whole memory.
+That's called **many-to-many**: the key is there more than once on the left **and** on the right.
 
 ## One thing for each caller
 
@@ -163,11 +158,11 @@ print(len(first), "rows, each call only once:", first["call"].is_unique)
 45 rows, each call only once: True
 ```
 
-`is_unique` answers the question: is each value there only once? It's `True`. So 45 of the 57 callers have exactly one thing. For the other 12, there's nothing of this kind and colour in any of the four rooms.
+`is_unique` answers the question: is each value there only once? It's `True`. So 45 of the 57 callers have exactly one row. For the other 12, there's nothing of this kind and colour in any of the four rooms.
 
 > **Nisha:** "Forty-five!"
 
-Suresh gets up and sits down again. Then he has an idea. Tomorrow, the things come from Kota, Jodhpur and Udaipur, and there'll be a crowd. But what's in his own room can go tonight.
+Then Suresh has an idea. Tomorrow, the things come from Kota, Jodhpur and Udaipur, and there'll be a crowd. But what's in his own room can go tonight.
 
 ```python
 tonight = first[first["room"] == "Jaipur"]
@@ -185,13 +180,13 @@ print(tonight[["call", "colour", "what", "number", "remark"]].head(4))
 66    21    red      book     10            NaN
 ```
 
-Everything goes quickly now. Nisha prints the list and cuts it into sixteen slips of paper. She folds them, so that the rain can't get at the writing. On the outside of each slip, she writes the number of the call. Gopal gets them all, because he knows the faces.
+Nisha prints the list and cuts it into sixteen slips of paper. She folds them, so that the rain can't get at the writing. On the outside of each slip, she writes the number of the call. Gopal gets them all, because he knows the voices.
 
 Suresh has the exercise book in front of him, with the telephone numbers. He calls all sixteen, and he's never enjoyed his telephone so much:
 
 > **Suresh:** "We have it! Yes, we have it! Come at half past seven. Gopal at the gate will give you a slip of paper with your number."
 
-Have you looked at the last list? Then you know already what's coming.
+In the last list, number 17 is there twice. Nobody notices it.
 
 ## Half past seven, in the rain
 
@@ -203,7 +198,7 @@ The next one has a cello on his back, and he's put his own coat over it. His sli
 
 > **A woman:** "Excuse me. I've got seventeen, too."
 
-Suresh thinks that Gopal has mixed up two slips. He lifts the umbrella over his head and calls out into the rain:
+Suresh thinks that Gopal has mixed up two slips. He holds up the umbrella and calls into the rain:
 
 > **Suresh:** "Who's got number 17?"
 
@@ -217,9 +212,13 @@ Of course none of the nine has an umbrella with them. That's why they've come.
 
 > **The man with the cello:** "Then give me any black one. You've got more of them in there!"
 >
-> **Suresh:** "Ten more. And each one belongs to somebody. If I give you the wrong one, then tomorrow *that* person is standing here."
+> **Suresh:** "Ten more. If I put them all on the table, each of you finds one that looks right. And tomorrow, its real owner is standing here."
+>
+> **The man with the cello:** "I'd know mine!"
+>
+> **Suresh:** "Five of you know this one."
 
-Now he'd have to ask each of them for the bus and the day, and then look on four shelves in four cities. But most of them have to catch their own bus at ten to eight. So he does something that he's never done in eleven years. He makes a promise.
+The bus of each caller is in the exercise book. But it's twenty to eight, and most of them have to catch their own bus at ten to eight. So Suresh does something that he's never done in eleven years. He makes a promise.
 
 > **Suresh:** "Please come again tomorrow at six. Then there'll be an umbrella here for each of you. And it'll be your own."
 
@@ -227,11 +226,13 @@ Gopal says nothing. He takes the blue plastic sheet off his stall. Nine people a
 
 ## The side that nobody has checked
 
-Nisha has seen it all from the door.
+When Suresh comes in, Nisha is already typing.
 
-> **Nisha:** "I cut out these slips myself. I folded them. Nine times the same number."
+> **Nisha:** "I cut out these slips myself, and I folded them. Nine times the same number."
 >
 > **Suresh:** "And I said *we have it* nine times. I only looked into the book."
+>
+> **Nisha:** "On Monday, I learned to look at what's gone. Today, I only looked at what's left."
 
 There was no error. There was even a check, but only for one of the two sides. Each **call** is there once. What about each **thing**?
 
@@ -250,7 +251,7 @@ number
 Name: count, dtype: int64
 ```
 
-Number 17 was promised nine times, and number 63, a phone in Kota, three times. Why always the 17? It's the first black umbrella in the table, and `drop_duplicates` keeps the first row. Suresh's room stands at the top. If Kota stood there, it'd be another umbrella, and again the same one for all nine.
+Number 17 was promised nine times, and number 63, a phone in Kota, three times. Why always the 17? It's the first black umbrella in the table, and `drop_duplicates` keeps the first row.
 
 pandas can check such a promise by itself. With `validate`, you say what you expect **before** the tables are joined:
 
@@ -280,7 +281,9 @@ umbrella  black
 umbrella  black ...
 ```
 
-It's a `MergeError`. The keys aren't unique on the left, and they aren't unique on the right. It even shows the first few of them. At five to six, this one word would have stopped the program.
+It's a `MergeError`. The keys aren't unique on the left, and they aren't unique on the right. It even shows some of them. At five to six, this one word would have stopped the program.
+
+But `validate` only checks the keys. It doesn't know that an umbrella can be given away only once. You check that at the end.
 
 | `validate=` | It stops if | Take it when |
 |---|---|---|
@@ -288,17 +291,15 @@ It's a `MergeError`. The keys aren't unique on the left, and they aren't unique 
 | `"many_to_one"` | A key is there twice on the right | Many things, and each one gets the address of its room |
 | `"one_to_many"` | A key is there twice on the left | One room, and all of its things |
 
-`"many_to_many"` exists as well, but it checks nothing.
-
 > **What decides it?** Ask one question before each join: may one row on the left meet more than one row on the right? If not, say so with `validate`. And if you can't answer it yet, compare the number of rows before and after.
 
-Now they know what went wrong. But the nine umbrellas still aren't found. *Black umbrella* fits 26 things. So the key has to say more.
+But the nine umbrellas still aren't found. *Black umbrella* fits 26 things. So the key has to say more.
 
 > **Suresh:** "Nearly all of them told Gopal which bus it was. It's in the book!"
 
 ## The bus has a point again
 
-The bus was on the screen the whole time. Look at the three phones again: `bus_call` said 72.0, and beside it stood `bus_thing` with 52, 71 and 72. Nisha puts it into the key:
+The bus was on the screen the whole time. For the three phones, `bus_call` said 72.0, and beside it stood `bus_thing` with 52, 66 and 72. Nisha puts it into the key:
 
 ```python
 key = ["what", "colour", "bus"]
@@ -315,7 +316,7 @@ ValueError: You are trying to merge on float64 and str columns for key 'bus'. If
 
 In `calls`, the bus is a number with a point. In `things`, it's text. `14.0` and `"14"` are never equal, and pandas knows that. So it stops, instead of giving you an empty table.
 
-The first sentence of the message is right. The second one isn't good advice here. `pd.concat` puts tables **under** each other. You'd get 179 rows in one long table, and no pairs.
+The second half of the message isn't good advice here. `pd.concat` puts tables **under** each other, so you'd get no pairs.
 
 The better repair is where the mistake began, when the file was read:
 
@@ -330,11 +331,11 @@ print(len(calls), "calls in,", len(fits), "rows out")
 57 calls in, 49 rows out
 ```
 
-Why not change the column afterwards, with `astype(str)`? Because it would make the text `"14.0"` from 14.0. Then there's no error any more, but `"14.0"` and `"14"` still don't fit.
+Why not change the column afterwards, with `astype(str)`? It would make the text `"14.0"` from 14.0. Then there's no error, but `"14.0"` and `"14"` still don't fit.
 
-> **Rule:** Before a join, compare the types of the key columns on both sides. An error is the good case. The bad case is two texts that look nearly the same.
+> **Rule:** Before a join, compare the types of the key columns on both sides.
 
-From 296 rows, 49 are left. That's fewer than the 57 calls, and it looks very healthy.
+From 296 rows, 49 are left. That's fewer than the 57 calls, and it looks right.
 
 > **Suresh:** "Then I'll begin to call!"
 >
@@ -342,7 +343,7 @@ From 296 rows, 49 are left. That's fewer than the 57 calls, and it looks very he
 
 ## Two empty fields that fit together
 
-Five people didn't know their bus. In the table, this field is empty. In chapter 3, you learned that an empty field never equals anything, not even another empty field. So these five calls should have no partner. Do they?
+Five people didn't know their bus. In the table, this field is empty. `==` never finds two empty fields equal. `drop_duplicates` does, as you saw in chapter 4. And `merge`?
 
 ```python
 no_bus = fits["bus"].isna()
@@ -353,22 +354,22 @@ print(fits.loc[no_bus, ["call", "what", "colour", "bus", "number", "room", "rema
 
 ```text
 8 rows without a bus
-    call      what  colour  bus number     room               remark
-18    34  umbrella   black  NaN     34   Jaipur                  NaN
-19    34  umbrella   black  NaN     40   Jaipur               broken
-20    34  umbrella   black  NaN     55     Kota                  NaN
-21    34  umbrella   black  NaN     74  Jodhpur           red string
-22    34  umbrella   black  NaN    119  Udaipur                  NaN
-23    35      keys  silver  NaN     95  Jodhpur    with a small bell
-24    35      keys  silver  NaN    114  Udaipur            four keys
-40    55       toy    blue  NaN    104  Udaipur  a car, three wheels
+    call      what  colour  bus number     room                   remark
+18    34  umbrella   black  NaN     34   Jaipur                      NaN
+19    34  umbrella   black  NaN     40   Jaipur                   broken
+20    34  umbrella   black  NaN     55     Kota                      NaN
+21    34  umbrella   black  NaN     74  Jodhpur               red string
+22    34  umbrella   black  NaN    120  Udaipur                      NaN
+23    35      keys  silver  NaN     95  Jodhpur        with a small bell
+24    35      keys  silver  NaN    115  Udaipur                four keys
+40    55       toy    blue  NaN    103  Udaipur  a car with three wheels
 ```
 
-They do have partners, and one of them even has five. **In a `merge`, pandas puts empty keys together.** An empty field on the left fits every empty field on the right, if the rest is equal. The documentation warns about it, because databases do it differently. In SQL, an empty key finds no partner in a normal join.
+They do have partners, and one of the calls even has five. **In a `merge`, pandas puts empty keys together.** An empty field on the left fits every empty field on the right, if the rest is equal. Databases do it differently: in SQL, an empty key finds no partner in a normal join.
 
 > **Suresh:** "But that's nonsense! One of them says *I don't know which bus*. And the other thing was perhaps never on a bus at all."
 
-That's the point. Two empty fields say two different things here, and pandas makes a pair of them. The last row is the most dangerous one. One blue toy, one call, exactly one partner. It looks like a sure thing. But it only says that nobody knows the bus.
+Two empty fields say two different things here. The last row is the most dangerous one. One blue toy, one call, one partner. It looks sure, but it only says that nobody knows the bus.
 
 So the calls without a bus need their own list, before the join:
 
@@ -383,13 +384,13 @@ print(len(known), "with a bus,", len(unknown), "without")
 52 with a bus, 5 without
 ```
 
-`notna()` is the opposite of `isna()`. One empty side is enough to stop these pairs. The things without a bus can stay in their table, because nothing on the left fits them now.
+It's enough to take the empty ones out on one side. The things without a bus can stay, because no call without a bus is left.
 
 ## Who gets no answer?
 
-Up to now, `merge` was an **inner join**. It keeps only the pairs that fit. Whoever has no partner is gone, without a word. So at five to six, 12 people disappeared from the list. Nisha saw it only because she compared 45 with 57.
+Up to now, `merge` was an **inner join**. It keeps only the pairs that fit. A row without a partner is gone, and pandas doesn't tell you. So at five to six, 12 people disappeared from the list. Nisha saw it only because she compared 45 with 57.
 
-With `how="left"`, all rows from the left table stay. And with `indicator=True`, you get one more column, `_merge`. It says where each row comes from:
+With `how="left"`, it's a **left join**: all rows from the left table stay. And with `indicator=True`, you get one more column, `_merge`. It says where each row comes from:
 
 ```python
 result = known.merge(things, on=key, how="left", indicator=True)
@@ -412,16 +413,16 @@ Name: count, dtype: int64
 ```
 
 - `both` means: the row has a partner.
-- `left_only` means: this call has found nothing. The fields from the right side are empty.
-- `right_only` would be things that nobody has asked for. In a left join, there are none. For that, you'd need `how="outer"`, which keeps both sides. (There's also `how="right"`. It's the same as left, with the tables the other way round.)
+- `left_only` means: this call has found nothing. Its fields from the right side are empty.
+- `right_only` would be things that nobody has asked for. You only see them in an **outer join**, with `how="outer"`. It keeps both sides.
 
-Fifteen people get nothing, and Lata is one of them. The short key had given her number 103, the umbrella that Suresh doesn't believe in. Now she has none. Nisha keeps these fifteen calls for later.
+Count once more: 41 and 15 is 56, but only 52 calls went in. A left join loses no call, but it can still make more rows. Some calls have found two things.
 
-> **Rule:** If every row on the left needs an answer, take `how="left"`. An inner join answers only the ones that fit, and it doesn't mention the others.
+Fifteen calls have found nothing, and Lata's is one of them. Nisha keeps them for later.
 
 ## One call and one thing
 
-Is each of the 41 pairs now a sure one? Not yet. Two people from the same bus can be looking for a black umbrella. So Nisha asks both sides, the calls and the things. She uses `duplicated`, as in chapter 4. With `keep=False`, it marks **every** row that's there more than once, also the first one:
+Is each of the 41 pairs now a sure one? Not yet. May one call meet more than one thing? Yes: there are two black umbrellas from bus 14. So `validate` would only stop the program, and Nisha has to see the double ones. She asks both sides, with `duplicated` and `keep=False` from chapter 4:
 
 ```python
 pairs = result[result["_merge"] == "both"]
@@ -441,18 +442,18 @@ print(ask[["call", "what", "colour", "bus", "number", "room", "remark"]])
 8     18  umbrella  black  14     17   Jaipur       wooden handle
 9     18  umbrella  black  14     23   Jaipur  tape on the handle
 17    27       hat   grey  45     67  Jodhpur                 NaN
-18    28       bag  brown  61     49     Kota           one strap
+18    28       bag  brown  61     50     Kota           one strap
 19    28       bag  brown  61     61     Kota     a letter inside
 30    41  umbrella  black  14     17   Jaipur       wooden handle
 31    41  umbrella  black  14     23   Jaipur  tape on the handle
 41    51       hat   grey  45     67  Jodhpur                 NaN
-46    57       bag  brown  61     49     Kota           one strap
+46    57       bag  brown  61     50     Kota           one strap
 47    57       bag  brown  61     61     Kota     a letter inside
 ```
 
-Thirty-one calls have exactly one thing, and nobody else wants this thing. The seven people from the yard are among them. They really did get their own.
+Thirty-one calls have exactly one thing, and nobody else **with a bus** wants it. The seven people from the yard are among them.
 
-The other ten rows belong to six calls. No program can decide them, because the two umbrellas from bus 14 are the same in all three columns. But the last column shows how they differ. So each of these six gets **one more question** on the telephone, and not a thing.
+The other ten rows belong to six calls. No program can decide them, because the two umbrellas from bus 14 are the same in all three columns. But the last column shows how they differ. So these six people get **one more question** on the telephone, not a thing.
 
 ```mermaid
 flowchart LR
@@ -461,7 +462,7 @@ flowchart LR
   A --> D["15 without a thing"]
 ```
 
-The five calls without a bus belong to the middle pile, too. 31 plus 11 plus 15 is 57. Nobody is missing.
+The five calls without a bus belong to the middle pile, too. 31 plus 11 plus 15 is 57. But a caller without a bus could want one of the sure things. Call 14 is looking for a grey scarf, and there's only one. So before the scarf leaves, Suresh asks both people.
 
 It's twenty past eight. Suresh takes the telephone, and this time he doesn't say *we have it*. He asks.
 
@@ -471,7 +472,7 @@ It's twenty past eight. Suresh takes the telephone, and this time he doesn't say
 >
 > **Call number 41:** "There's tape on it. I put it there myself. It isn't beautiful."
 
-So number 17 belongs to call 18, and number 23 to call 41. The two people with the grey hat need only one call. It's a husband and wife. He's asked Gopal, and she's asked Gopal, and neither of them has told the other. One hat, one family. For the two brown bags, nobody answers the telephone. Suresh will try again tomorrow morning.
+So number 17 belongs to call 18, and number 23 to call 41. The two people with the grey hat need only one call. It's a husband and wife. Both of them have called Gopal, and neither has told the other. One hat, one family. The two brown bags are in Kota, and there's a letter in one of them. But Kavya has gone home. Tomorrow morning, she'll read what's on the envelope.
 
 And then there's number 34, who didn't know the bus.
 
@@ -504,7 +505,7 @@ print(len(no_thing), "calls and", len(no_call), "things without a partner")
 15 calls and 86 things without a partner
 ```
 
-`left_anti` is new since pandas 3.0. In an older version, you take `how="left"` with `indicator=True`, and keep the rows with `left_only`. The columns from the other table come along, but they're all empty. So Nisha keeps only the ones that she needs. `["call"] + key` is one list with four names, because the plus joins two lists.
+`left_anti` is new in pandas 3.0. In an older version, take `how="left"` with `indicator=True`, and keep `left_only`. `["call"] + key` is one list with four names, because the plus joins two lists.
 
 Now she lets the two leftovers meet once more, with the short key:
 
@@ -516,17 +517,17 @@ print(nearly[["call", "what", "colour", "bus_call", "bus_thing", "number", "rema
 
 ```text
    call      what colour bus_call bus_thing number                    remark
-0     5  umbrella  green       14       NaN    103  doesn't fit on any shelf
+0     5  umbrella  green       14       NaN    113  doesn't fit on any shelf
 1    32       bag   blue       16        61     53                       NaN
-2    44   glasses  brown       45        85    122                       NaN
-3    60   slipper   grey       71        72     88                       NaN
+2    44   glasses  brown       45        36    123                       NaN
+3    60   slipper   grey       36        66     88                       NaN
 ```
 
-It's the same key as at five to six. But now it can't do any damage, because everything that has found a partner is gone. And it isn't an answer any more. It's a list of questions: four pairs where everything fits, only not the bus. For the other eleven calls, there's really nothing in any room.
+It's the short key again. But everything with a partner is gone now, so this isn't an answer. It's a list of four questions. For the other eleven calls, there's really nothing in any room.
 
 Suresh takes his pencil and begins at the bottom.
 
-> **Suresh:** "71 and 72, perhaps somebody has mixed them up. I'll ask. The glasses, I'll ask, too. And bus 16? There is none. Gopal wrote 61, and I typed it the wrong way round."
+> **Suresh:** "The slipper. In Gopal's handwriting, 36 and 66 look the same. The glasses, I'll have to ask. And bus 16? There is none. Gopal wrote 61, and I typed it the wrong way round."
 
 Then he comes to the first line, and he shakes his head.
 
@@ -546,11 +547,11 @@ He calls Udaipur. Kiran is still there.
 >
 > **Suresh:** "And why is there no bus in the list?"
 >
-> **Kiran:** "Because nobody knows it. There's only a note on it: *From the roof. Workshop.*"
+> **Kiran:** "Because nobody knows it. There's only a note on it: *From the roof. Workshop.* I've asked there. They have thirty buses a week, and nobody remembers."
 
 Suresh closes his eyes. He isn't looking for a thing now. He's looking for a morning.
 
-> **Suresh:** "On the seventh of July, the 14 didn't come. I stood at my stop for forty minutes. It had been taken to the workshop, for new tyres. The workshop is in Udaipur."
+> **Suresh:** "On the first Saturday in July, the 14 didn't come. I stood at my stop for forty minutes, until another one came. It had been taken to the workshop, for new tyres. The workshop is in Udaipur."
 
 The **line** 14 has never been in Udaipur. But the bus has. And up on its roof was an umbrella that nobody had seen from below.
 
@@ -570,11 +571,11 @@ Two minutes later, he has Lata on the line.
 
 ## Nine callers, nine numbers
 
-Now the plan for tomorrow. The 31 sure pairs come first, and seven of these people have been here already. Below them go the five answers that Suresh got by asking. That's the right work for `concat`: the same columns, more rows. The small table is made from a dictionary. Each label is a column, and beside it stands the list of its values.
+Now the plan for tomorrow. The 31 sure pairs come first. Then come the five that Suresh knows from the telephone. That's work for `concat`: the same columns, more rows.
 
 ```python
 answers = pd.DataFrame({"call": [5, 18, 27, 34, 41],
-                        "number": ["103", "17", "67", "74", "23"]})
+                        "number": ["113", "17", "67", "74", "23"]})
 final = pd.concat([sure[["call", "number"]], answers])
 
 plan = final.merge(things, on="number", validate="one_to_one")
@@ -585,9 +586,11 @@ print(len(final), "rows in,", len(plan), "rows out")
 36 rows in, 36 rows out
 ```
 
-It's a `merge` again, but a quiet one. The key is the number of the thing, and each number is there only once, on both sides. `validate` has checked it and has nothing to say. This is how a join looks when it has a real key.
+In the dictionary, each label is a column with its list of values. Some questions are still open: the bags, the keys, the toy car, the glasses and the slipper. Suresh will ask tomorrow.
 
-One thing is missing: when does each thing arrive? That depends only on the room, and there are four rooms. For such a small list, you don't need a second table. A dictionary and `map` are enough:
+The last line is a `merge` again, but now the key is the number of the thing. It's there only once on both sides, so `validate` is quiet.
+
+And when does each thing arrive? That depends only on the room. For four rooms, you don't need a second table. A dictionary and `map` are enough:
 
 ```python
 arrives = {"Jaipur": "here", "Kota": "16:40", "Jodhpur": "17:15", "Udaipur": "18:00"}
@@ -606,13 +609,13 @@ print(plan.loc[black, ["call", "number", "bus", "room", "arrives", "remark"]].so
 34    34     74  NaN  Jodhpur   17:15          red string
 35    41     23   14   Jaipur    here  tape on the handle
 18    47     43   52     Kota   16:40                 NaN
-25    56     76   71  Jodhpur   17:15                 NaN
-29    63    115   88  Udaipur   18:00                 NaN
+25    56     76   66  Jodhpur   17:15                 NaN
+29    63    116   18  Udaipur   18:00                 NaN
 ```
 
-Nine callers, and nine **different** numbers. Suresh goes through them with his finger. He does it twice, first from the left side, and then from the right one.
+Nine callers, and nine **different** numbers. Suresh goes through them with his finger. First he checks the callers: nobody is there twice. Then he checks the numbers: no umbrella is there twice. Tomorrow at six, it's about these nine. The others on the plan can come on Friday morning.
 
-Then he calls the three rooms, and he reads out what should be on the buses tomorrow. In Udaipur, he needs a little longer.
+On Thursday at eight, he calls the three rooms, and he reads out what should be on the buses today. In Udaipur, he needs a little longer.
 
 > **Suresh:** "And the green one."
 >
@@ -622,31 +625,29 @@ Then he calls the three rooms, and he reads out what should be on the buses tomo
 
 ## merge, map, concat or a join in SQL
 
-All four of them bring data together. They do different work:
+All four bring data together, in different ways:
 
 | Tool | Good at | Weak at | Take it when |
 |---|---|---|---|
 | `merge` | Several key columns, all kinds of joins, and it can check the keys | It can multiply rows, and it puts empty keys together | Two tables in Python have something in common |
-| `map` with a dictionary | It never changes the number of rows. An unknown value stays empty | One key and one new column, not more | You look up one value, like the arrival time of a room |
+| `map` with a dictionary | It never changes the number of rows. A value that isn't in the dictionary becomes empty | One key and one new column, not more | You look up one value, like the arrival time of a room |
 | `concat` | Puts tables with the same columns under each other | It compares nothing | More rows of the same kind, like the lists of two rooms |
 | A join in SQL | The data stays where it is, and the database can find a partner with an index | No `validate`. A rule for the keys belongs in the table itself | Both tables are already in the same database |
 
-The fact that decides: **may one row on the left meet more than one on the right?** If not, and you only need one value, `map` is the safest, because it can't add rows. If not, and you need more columns, take `merge` with `validate`. If yes, take `merge` and count the rows, because then they *should* become more.
+The fact that decides: **may one row on the left meet more than one on the right?** If not, and you need one value: `map`. If not, and you need more columns: `merge` with `validate`. If yes: `merge`, and count the rows.
 
-Do you know `XLOOKUP` from Excel? It does what Nisha did at five to six. It gives you the first match, and it doesn't tell you that there are more. For a list of prices with one row for each product, that's fine. For black umbrellas, it isn't.
+`XLOOKUP` in Excel does what Nisha did at five to six. It gives you the first match, and it doesn't tell you that there are more. For a price list, that's fine. For black umbrellas, it isn't.
 
 In a database, a table normally has a **primary key**, a number that can't be there twice. How joins look there, you can read in [Ch 2 · Join two tables](#sql-joins).
 
 ## Production checklist: before you trust a join
 
 - [ ] I can say in one sentence what one row is, on the left and on the right.
-- [ ] `on` is written out. I don't leave it to the column names.
 - [ ] The key columns have the same type on both sides, and the same spelling.
 - [ ] I know how many keys are empty, and they've got their own list.
 - [ ] `validate` says what I expect.
 - [ ] The program prints the number of rows before and after.
 - [ ] I've looked at the rows without a partner, on both sides.
-- [ ] If I keep only one of several matches, I can say why this one.
 - [ ] I've checked that nothing has been given away twice.
 
 ## Interview corner
@@ -655,33 +656,25 @@ In a database, a table normally has a **primary key**, a number that can't be th
 
 <details><summary>Show answer</summary>
 
-I compare the number of rows before and after. If there are more, the key isn't unique on the side where I expected only one row, for example two addresses for one customer. I find them with `duplicated(key, keep=False)`. Then I ask why there are two, and choose one with a real rule, such as the newest address. And I add `validate="many_to_one"`, so that the program stops next time.
+I compare the number of rows before and after. If there are more, the key is there twice on one side, for example two addresses for one customer. I find them with `duplicated(key, keep=False)`. Then I ask why there are two, and choose one with a real rule, such as the newest address. And I add `validate="many_to_one"`, so that the program stops next time.
 
 A weak answer calls `drop_duplicates()` after the join. The total gets smaller, but perhaps two real orders with the same amount have become one.
 
 </details>
 
-**2. What's the difference between an inner, a left and an outer join?**
+**2. Your join in pandas gives more rows than the same join in SQL. What could be the reason?**
 
 <details><summary>Show answer</summary>
 
-An inner join keeps only the pairs. A left join also keeps the rows of the left table that have no partner, with empty fields. An outer join does that for both sides. I choose by asking who needs an answer. For *all customers with their orders*, it's a left join. To compare two systems, I take an outer join with `indicator=True`, because I want to see what's missing on each side.
+Empty keys. pandas puts NaN together with NaN, and a normal join in SQL never puts NULL together with NULL. I count the empty keys on both sides first. Then I take them out before the join and decide what they mean.
 
 </details>
 
-**3. Your join in pandas gives more rows than the same join in SQL. What could be the reason?**
+**3. How do you find the customers who have never ordered anything?**
 
 <details><summary>Show answer</summary>
 
-Empty keys. pandas puts NaN together with NaN, and a normal join in SQL never puts NULL together with NULL. With a hundred empty keys on each side, that's ten thousand rows more. I count the empty keys on both sides first. Then I take them out before the join and decide what they mean. If the number still differs, I compare the types and the spelling of the keys.
-
-</details>
-
-**4. How do you find the customers who have never ordered anything?**
-
-<details><summary>Show answer</summary>
-
-With an anti join. In pandas 3, it's `customers.merge(orders, on="customer_id", how="left_anti")`. Before that, it's a left join with `indicator=True`, and I keep `left_only`. If I only need the yes or no, `customers[~customers["customer_id"].isin(orders["customer_id"])]` is enough, and it can't add any rows. In SQL, I'd write `NOT EXISTS`.
+With an anti join. In pandas 3, it's `customers.merge(orders, on="customer_id", how="left_anti")`. If I only need the yes or no, `customers[~customers["customer_id"].isin(orders["customer_id"])]` is enough, and it can't add any rows. In SQL, I'd write `NOT EXISTS`.
 
 </details>
 
@@ -695,27 +688,11 @@ The inner join has 2 times 3, so 6 rows. B has no partner. The left join keeps B
 
 </details>
 
-**2. After the join, `is_unique` for the calls is `True`. Is each thing given out only once?**
-
-<details><summary>Show answer</summary>
-
-You don't know yet. You've checked one side. Ask the same question about the number of the thing.
-
-</details>
-
-**3. You join on `postcode`. There's no error, and there are no pairs at all. What do you look at?**
+**2. You join on `postcode`. There's no error, and there are no pairs at all. What do you look at?**
 
 <details><summary>Show answer</summary>
 
 At real values from both sides, for example with `head(3).tolist()`. Perhaps one side has `"0417"` and the other one `"417"`, or there's a space at the end. Both are text, so pandas sees no problem.
-
-</details>
-
-**4. When does `how="left"` give you more rows than the left table has?**
-
-<details><summary>Show answer</summary>
-
-When a key is there more than once on the right. *Left* only promises that no row from the left is lost. It doesn't promise that each one stays single. For that, you need `validate="many_to_one"`, or `"one_to_one"`.
 
 </details>
 
@@ -731,15 +708,13 @@ Four men lift it down. Lata puts it up in the middle of the yard, and the rain s
 
 He calls out one number after the other, and he shows each umbrella first. The wooden handle. The tape. The red string. The last one is for the man with the cello, and he opens it at once. He holds it over the cello.
 
-Now everybody has their own. The last buses go at ten to eight, and they could all walk to the stands. But nobody goes. Nine people with nine black umbrellas under their arms are standing dry under Lata's green one, and Gopal brings the tea.
+Now everybody has their own, and they could all go home. But nobody goes. Nine people with nine black umbrellas under their arms are standing dry under Lata's green one, and Gopal brings the tea.
 
-Nisha's phone hums. It's Anita. Nisha reads the message twice. Then she puts the phone back into her pocket, and takes a glass of tea first.
+Nisha's phone hums. It's Anita. Nisha reads the message, and says nothing. First, she drinks her tea.
 
 - `merge` makes one row for each pair that fits. If a key is there 9 times on the left and 26 times on the right, that's 234 rows.
 - "Keep the first one" makes the number of rows right, and the answer wrong.
-- Check both sides: each call once, and each thing once.
-- `validate` stops a join before it multiplies. It costs one word.
-- An inner join doesn't mention who's missing. `how="left"` and `indicator=True` show it.
+- `validate` stops a join before it multiplies.
 - pandas puts empty keys together, and SQL doesn't. Take them out first.
 - What's left over on both sides is worth a second look, and then a telephone call.
 
@@ -748,78 +723,65 @@ Nisha's phone hums. It's Anita. Nisha reads the message twice. Then she puts the
 - Do it yourself, here in the browser: [A cement mixer for Sonu](#labs/lab-py-merge). It takes 25 minutes.
 - The same work in a database: [Ch 2 · Join two tables](#sql-joins).
 - Before this page: [Ch 4 · The same book twice](#py-clean) and [Ch 5 · A suit from the seventh of March](#py-dates).
-- Next in this track: [Ch 7 · The worst room of the four](#py-groups). Anita's message says that one of the four rooms has to close. Tomorrow at nine, she'll decide which one.
+- Next in this track: [Ch 7 · The worst room of the four](#py-groups). Nisha hasn't told anybody yet what's in the message.
 
-Do you want to go on with this page on your own computer? Then you need its files. These lines make them:
+For your own computer, these lines make the files of this page:
 
 <details><summary>How the files on this page are made</summary>
 
-The page has run these lines for you before each block. They write down the two tables as short text, and mix the rows with a fixed start number. So you get the same order each time.
+The page has run these lines for you before each block.
 
 ```python
 # files
-import csv, random
-rooms = {  # kind, colour, bus. A - means: no bus is known
-    "Jaipur": """umbrella blue 3, umbrella red 7, bag green 7, scarf yellow 3, book red 21, bottle blue 14, hat brown 9,
-        umbrella blue 9, umbrella grey 14, umbrella grey -, umbrella yellow 21, umbrella brown 3, umbrella red 61,
-        umbrella blue 14, bag black 3, bag black 14, bag black -, slipper black 7, slipper black 21, slipper green 14,
-        hat white 9, hat white 3, glasses grey 14, scarf blue 21, scarf black 61, lunch_box green 7, toy green 3,
-        book black 14, shoe white 9, bottle white -, umbrella black 14 wood, umbrella black 14 tape, umbrella black 3,
-        umbrella black 21, umbrella black 7, umbrella black 7, umbrella black 9, umbrella black 9, umbrella black 19,
-        umbrella black -, umbrella black - broken""",
-    "Kota": """lunch_box silver 61, keys yellow 52, slipper blue 8 left, phone black 52, jacket blue 61, bag brown 61 letter,
-        bag brown 61 strap, bag blue 61, umbrella black 61, umbrella black 52, umbrella black 8, umbrella black -,
-        umbrella red 8, umbrella blue 61, umbrella grey 52, book red 52 maths, bag black 61, scarf black 8,
-        slipper black 52, toy green 61, shoe white 8, hat white 61""",
-    "Jodhpur": """phone black 71, phone black 72, glasses black 45, scarf grey 72, shoe brown 71, bottle silver 72,
-        book green 45, hat grey 45, slipper grey 72, keys silver - bell, umbrella black 71, umbrella black 45,
-        umbrella black 45, umbrella black 72, umbrella black 72, umbrella black 73, umbrella black - string,
-        umbrella red 45, umbrella grey 71, umbrella blue 72, umbrella yellow 45, umbrella brown -, bag black 45,
-        bag black 72, bag black 71, bag grey 45, slipper black 45, slipper white 71, hat white 72, hat white 45,
-        glasses grey 72, scarf black 45, scarf blue 71, shoe white 45, book blue 45 maps, book black 72,
-        toy green 71, bottle white 45""",
-    "Udaipur": """lunch_box silver 88, keys silver 85, book green 88, jacket black 85, phone silver 45, glasses brown 85,
-        toy blue - wheels, keys silver - four, umbrella black 88, umbrella black 45, umbrella black 85, umbrella black -,
-        umbrella green - shelf, umbrella red 85, umbrella grey 45, bag black 45, bag grey 88, scarf black 88,
-        hat white 85, slipper white 88, shoe white 45"""}
-notes = {"wood": "wooden handle", "tape": "tape on the handle", "broken": "broken", "left": "only the left one",
-         "letter": "a letter inside", "strap": "one strap", "maths": "maths, class 9", "bell": "with a small bell",
-         "string": "red string", "maps": "with maps", "wheels": "a car, three wheels", "four": "four keys",
-         "shelf": "doesn't fit on any shelf"}
-rnd = random.Random(35)
-split = lambda text: [thing.split() + [""] for thing in text.split(",")]
-table, number = [], 0
+import csv
+rooms = {  # kind, colour, bus, remark. A - means: no bus is known
+    "Jaipur": """slipper black 7, hat white 9, glasses grey 14, book black 14, bottle white -, lunch_box green 7, toy green
+    3, scarf blue 21, umbrella yellow 21, book red 21, scarf black 61, bag black 14, umbrella brown 3, slipper
+    green 14, umbrella blue 3, hat brown 9, umbrella black 14 wooden handle, umbrella black 9, umbrella black
+    21, umbrella red 7, umbrella black 3, umbrella black 7, umbrella black 14 tape on the handle, bag black -,
+    umbrella grey 14, scarf yellow 3, hat white 3, bag black 3, bottle blue 14, umbrella black 9, umbrella blue
+    9, umbrella grey -, umbrella red 61, umbrella black -, umbrella black 19, bag green 7, shoe white 9, slipper
+    black 21, umbrella black 7, umbrella black - broken, umbrella blue 14""",
+    "Kota": """keys yellow 52, umbrella black 52, shoe white 8, slipper black 52, jacket blue 61, umbrella grey 52, bag
+    black 61, bag brown 61 one strap, umbrella black 8, umbrella black 61, bag blue 61, slipper blue 8 only the
+    left one, umbrella black -, umbrella blue 61, jacket brown 52, book red 52 class 9, lunch_box silver 61,
+    umbrella red 8, bag brown 61 a letter inside, shawl white 61, phone black 52, scarf black 8""",
+    "Jodhpur": """shoe brown 66, hat white 72, hat grey 45, toy green 66, umbrella black 45, bag black 45, umbrella black 72,
+    book black 72, umbrella red 45, umbrella black - red string, phone black 66, umbrella black 66, bottle white
+    45, umbrella blue 72, umbrella black 72, phone black 72, umbrella yellow 45, bag grey 45, glasses grey 72,
+    book green 45, scarf blue 66, glasses black 45, bag black 66, slipper grey 66, umbrella brown -, book blue
+    45 with maps, scarf black 45, scarf grey 72, slipper black 45, bag black 72, keys silver - with a small
+    bell, umbrella black 36, slipper white 66, umbrella black 45, bottle silver 72, hat white 45, shoe white 45,
+    umbrella grey 66""",
+    "Udaipur": """toy blue - a car with three wheels, scarf black 18, keys silver 36, lunch_box silver 18, umbrella grey 45,
+    toy_elephant grey 45, shoe white 45, slipper white 18, phone silver 45, umbrella green - doesn't fit on any
+    shelf, bag black 45, keys silver - four keys, umbrella black 18, jacket black 36, book green 18, bag grey
+    18, umbrella black -, umbrella red 36, umbrella black 45, glasses brown 36, umbrella black 36"""}
+number, table = 0, [("number", "what", "colour", "bus", "room", "remark")]
 for room, text in rooms.items():
-    lot = sorted(split(text), key=lambda _: rnd.random())
-    if room == "Jaipur":  # the umbrella from the sack is the first black one, number 17
-        black = [t for t in lot if t[:2] == ["umbrella", "black"]]
-        black.sort(key=lambda t: t[3] != "wood")
-        other = [t for t in lot if t not in black]
-        lot = other[:16] + black[:1] + sorted(other[16:] + black[1:], key=lambda _: rnd.random())
-    for what, colour, bus, note, *_ in lot:
-        number += 1 + (number + 1 in (50, 110))  # the grey suit and the blue book have gone
-        table.append((number, what.replace("_", " "), colour, bus.strip("-"), room, notes.get(note, "")))
+    for thing in text.split(","):
+        what, colour, bus, *remark = thing.split()
+        number += 1 + (number + 1 in (48, 111))  # Raju's suit and Shyam's book have gone
+        table.append((number, what.replace("_", " "), colour, bus.strip("-"), room, " ".join(remark)))
 with open("things.csv", "w", encoding="utf-8", newline="") as f:
-    csv.writer(f).writerows([("number", "what", "colour", "bus", "room", "remark")] + table)
+    csv.writer(f).writerows(table)
 
-fixed = {5: "umbrella green 14", 12: "umbrella black 3", 18: "umbrella black 14", 23: "umbrella black 61",
-         29: "umbrella black 21", 34: "umbrella black -", 41: "umbrella black 14", 47: "umbrella black 52",
-         56: "umbrella black 71", 63: "umbrella black 88"}
-rest = """umbrella blue 3, umbrella red 7, bag green 7, scarf yellow 3, book red 21, bottle blue 14, hat brown 9,
-    lunch_box silver 61, keys yellow 52, slipper blue 8, phone black 52, jacket blue 61, phone black 71, phone black 72,
-    glasses black 45, scarf grey 72, shoe brown 71, bottle silver 72, book green 45, lunch_box silver 88, keys silver 85,
-    book green 88, jacket black 85, phone silver 45, bag brown 61, bag brown 61, hat grey 45, hat grey 45, bag blue 16,
-    glasses brown 45, slipper grey 71, keys silver -, toy blue -, scarf grey -, jacket red -, phone white 14, shoe black 3,
-    keys gold 61, hat red 7, book brown 45, scarf white 52, lunch_box blue 14, toy yellow 21, bottle red 61, bag white 72,
-    glasses red 88, slipper white 71"""
-rest = iter(sorted(split(rest), key=lambda _: rnd.random()))
-lines = []
-for call in [5, *range(10, 66)]:
-    what, colour, bus, *_ = fixed[call].split() if call in fixed else next(rest)
-    day = 6 if call == 5 else 7 + (call - 10) * 22 // 55
-    lines.append((call, what.replace("_", " "), colour, bus.strip("-"), f"2026-07-{day:02}"))
+lost = """umbrella green 14, phone black 72, keys gold 61, umbrella black 3, umbrella red 7, scarf grey -, bottle red
+    61, scarf white 52, jacket black 36, umbrella black 14, keys silver 36, jacket red -, book red 21, bottle
+    silver 72, umbrella black 61, scarf grey 72, slipper white 66, hat red 7, hat grey 45, bag brown 61,
+    umbrella black 21, glasses red 18, bag green 7, bag blue 16, phone black 66, umbrella black -, keys silver
+    -, phone silver 45, bag white 72, shoe black 3, lunch_box blue 14, bottle blue 14, umbrella black 14, book
+    brown 45, jacket blue 61, glasses brown 45, lunch_box silver 18, shoe brown 66, umbrella black 52, lunch_box
+    silver 61, umbrella blue 3, book green 18, hat grey 45, keys yellow 52, glasses black 45, book green 45, toy
+    blue -, umbrella black 66, bag brown 61, hat brown 9, phone white 14, slipper grey 36, phone black 52,
+    slipper blue 8, umbrella black 18, scarf yellow 3, toy yellow 21"""
+table = [("call", "what", "colour", "bus", "called")]
+for call, text in zip([5, *range(10, 66)], lost.split(",")):
+    what, colour, bus = text.split()
+    day = 6 if call == 5 else 7 + (call - 10) * 21 // 55
+    table.append((call, what.replace("_", " "), colour, bus.strip("-"), f"2026-07-{day:02}"))
 with open("calls.csv", "w", encoding="utf-8", newline="") as f:
-    csv.writer(f).writerows([("call", "what", "colour", "bus", "called")] + lines)
+    csv.writer(f).writerows(table)
 ```
 
 </details>
@@ -831,6 +793,5 @@ with open("calls.csv", "w", encoding="utf-8", newline="") as f:
 - pandas documentation: [Comparison with SQL](https://pandas.pydata.org/docs/getting_started/comparison/comparison_with_sql.html)
 - pandas documentation: [What's new in 3.0.0](https://pandas.pydata.org/docs/whatsnew/v3.0.0.html)
 - pandas documentation: [Series.map](https://pandas.pydata.org/docs/reference/api/pandas.Series.map.html)
-- pandas documentation: [concat](https://pandas.pydata.org/docs/reference/api/pandas.concat.html)
 - PostgreSQL documentation: [Comparison functions and operators](https://www.postgresql.org/docs/current/functions-comparison.html)
 - Microsoft Support: [XLOOKUP function](https://support.microsoft.com/en-us/office/xlookup-function-b7fd680e-6d10-43e6-84f9-88eae8bf5929)
