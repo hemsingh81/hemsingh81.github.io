@@ -2,7 +2,10 @@
 /* ---------- 1. Written text → what a person would say ---------- */
 const SAY = [
   [/https?:\/\/\S+/g, "the link on screen"],
+  [/\b(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?(?:(Z)|\+00:00)?(?![\d:])/g, (m, day, h, min) => `${day}, ${+h}:${min}${/(Z|\+00:00)$/.test(m) ? " UTC" : ""}`],
   [/\b(\d{4})-(\d\d)-(\d\d)\b/g, (m, y, mo, d) => (+mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31 ? `${+d} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][mo - 1]} ${y}` : m)],
+  // 07/03/2026 and 08-07-26: only the numbers, because nobody knows which one is the month
+  [/\b(\d\d?)\/(\d\d?)\/(\d{4})\b/g, (m, a, b, y) => `${+a} slash ${+b} slash ${y}`], [/\b(\d\d)-(\d\d)-(\d\d)\b/g, (m, a, b, y) => `${+a}, ${+b}, ${+y}`],
   [/\be\.g\.,?/gi, "for example,"], [/\bi\.e\.,?/gi, "that is,"], [/\betc\./gi, "and so on."], [/\bvs\.?(?=\s)/gi, "versus"],
   [/\bCI\/CD\b/g, "C I C D"], [/\bTCP\/IP\b/g, "T C P I P"], [/\bI\/O\b/g, "I O"], [/\bRU\/s\b/g, "R U per second"], [/\b24\/7\b/g, "24 7"], [/\bpub\/sub\b/gi, "pub sub"], [/\bCh\.? (?=\d)/g, "Chapter "], [/\bpublish\/subscribe\b/gi, "publish subscribe"],
   [/₹\s?([\d,.]*\d)/g, "$1 rupees"], [/€\s?([\d,.]*\d)/g, "$1 euros"], [/\s*−\s*(?=\d)/g, " minus "], [/\s+–\s+/g, ", "],
