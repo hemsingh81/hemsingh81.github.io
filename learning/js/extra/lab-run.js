@@ -36,9 +36,14 @@ def fresh(argv):
         forget(); sys.argv = old[0]; root.handlers[:] = old[2]; root.setLevel(old[3])
         sys.modules.update({n: m for n, m in old[1].items() if (getattr(m, "__file__", None) or "").startswith("/work/")})
 def shell(line, ns):
-    # "!python NAME ..." of a Jupyter notebook: starts the file as a program of its own, and leaves its exit code in _exit_code
+    # "!python NAME ..." of a Jupyter notebook: starts the file as a program of its own, and leaves its exit code in _exit_code; "!pytest ..." runs the tests
     w, code = shlex.split(line, comments=True), 0
-    if w[:1] != ["python"] or len(w) < 2: raise RuntimeError("Here, a line that begins with ! can only start a Python file, for example: !python khoya.py")
+    if w[:1] == ["pytest"]:
+        import pytest
+        os.environ["COLUMNS"] = "80"
+        with fresh(w): code = int(pytest.main(w[1:]))
+        ns["_exit_code"] = code; return
+    if w[:1] != ["python"] or len(w) < 2: raise RuntimeError("Here, a line that begins with ! can only start a Python file or the tests, for example: !python khoya.py")
     with fresh(w[1:]):
         try: runpy.run_path(os.path.abspath(w[1]), run_name="__main__") if os.path.exists(w[1]) else print(f"python: can't open file '{w[1]}': No such file or directory") or sys.exit(2)
         except SystemExit as e:
@@ -61,7 +66,7 @@ def play(src, ns, name, last=True):
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
         try:
             if re.search(r"^(%%writefile |!)", src, re.M): src = notebook(src, ns)
-            tree = ast.parse(src, name); end = tree.body.pop() if last and tree.body and isinstance(tree.body[-1], ast.Expr) else None
+            tree = ast.parse(src, name); end = tree.body.pop() if last and not src.rstrip().endswith(";") and tree.body and isinstance(tree.body[-1], ast.Expr) else None
             exec(compile(tree, name, "exec"), ns)
             if end is not None:
                 v = eval(compile(ast.Expression(end.value), name, "eval"), ns)
@@ -111,7 +116,7 @@ async function runPython({ code, check, setup, cells, upto }, tell) {
   if (!pyodide) { tell("Starting Python in your browser. The first time takes a few seconds…"); pyodide = (await import(PYO + "pyodide.mjs")).loadPyodide({ indexURL: PYO }).then((p) => { p.runPython(PY); return p; }); }
   const py = await pyodide.catch((e) => { pyodide = null; throw e; }), all = (setup || "") + "\n" + (cells ? cells.slice(0, upto + 1).join("\n") : code);
   // the notebook's own lines (%%writefile, !python) aren't Python, so they're left out here
-  if (/^\s*(import|from)\s/m.test(all)) { tell("Fetching what your code imports…"); await py.loadPackagesFromImports(all.replace(/^(%%|!).*$/gm, "")).catch(() => {}); }
+  if (/^(\s*(import|from)\s|!pytest\b)/m.test(all)) { tell("Fetching what your code imports…"); await py.loadPackagesFromImports(all.replace(/^!pytest\b.*$/gm, "import pytest").replace(/^(%%|!).*$/gm, "")).catch(() => {}); }
   tell("Running your Python…", true);
   const fn = py.globals.get(cells ? "cells" : "lab"), list = cells && py.toPy(cells), r = JSON.parse(cells ? fn(list, upto, setup || "") : fn(code, check, setup || ""));
   if (list) list.destroy(); fn.destroy();
