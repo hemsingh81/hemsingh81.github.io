@@ -2,10 +2,10 @@
 title: Interview bank · Tier 2, groups, programs, tests, big tables and nights
 track: Python for Data, from Zero
 date: 2026-12-31
-summary: Eighteen questions for people whose code runs without them. Two workshops that both get faster and together get slower, a test that can't be red, a fast program with eight rows too many, and a job at 199 of 200 that somebody has repaired too well. You can run the Python on the page. At the end, everything is green, and Neha has to say if everything is all right.
+summary: Eighteen questions for people whose code runs without them. Two workshops that both get faster and together get slower, a test that can't be red, a fast program with eight rows too many, and a job at 199 of 200 that somebody has repaired too well. You can run the Python on the page. At the end, there's a question that isn't on the sheet.
 ---
 
-Eight mornings, and all of them green. Every check that we know has passed. At eleven o'clock today, somebody will ask Neha if everything is all right, and he'd like to hear a yes.
+Eight mornings, and all of them green. Rahul is proud of it. At eleven o'clock, he'll ask Neha one question that isn't on his sheet.
 
 After this page, you know 18 questions for people whose programs run without them. And you know what to say when you don't know the answer yet.
 
@@ -15,7 +15,7 @@ After reading this page, you'll be able to:
 
 - Answer 18 questions about groups, programs, tests, big tables, Spark and jobs in the night.
 - Say "I don't know yet" in a way that shows what you can do.
-- Find a mistake that passes every check, because every number is possible.
+- Say what a green check has really looked at, and what it can't see.
 - Ask your interviewer a question that you really want to know the answer to.
 
 ## In short
@@ -26,11 +26,11 @@ In part 1, you sit in front of the table and look at it. Here, nobody looks any 
 
 If you're new to this, read chapters 7 to 12 first.
 
-The Python on this page runs in your browser. In question 33, DuckDB does the work behind the commands of Spark, as in [Ch 11 · The last of two hundred](#py-spark). Nothing on this page was run on a real cluster or in Azure. Those sentences come from the documentation, December 2026.
+The Python on this page runs in your browser. In question 33, DuckDB does the work behind the commands of Spark, as in [Ch 11 · The last of two hundred](#py-spark). Nothing on this page was run on a real cluster or in Azure. What it says about them comes from the documentation, December 2026.
 
 ## Monday, ten o'clock: 204 things
 
-It's Monday, 7 September 2026. On Friday, Neha answered eighteen questions in Suresh's lost property room at the bus depot. Today, she's at the head office for the other eighteen. She's carrying a green folder, and it's tied to her wrist with a string.
+It's Monday, 7 September 2026. On Friday, Neha answered eighteen questions in Suresh's lost property room at the bus depot. On Friday, she also read the labels on Suresh's shelf: a cricket bat, a grey laptop with a camel on it, three left shoes and a birdcage. Today, there's no shelf. She's at the head office for the other eighteen. She's carrying a green folder, and it's tied to her wrist with a string.
 
 The door opens before she can knock.
 
@@ -46,7 +46,7 @@ Is that a lot? Neha would like to ask. But he's already begun.
 
 ## You may say "I don't know yet"
 
-At this level, many questions can't be answered. Something is missing in them, and that's on purpose. If you guess, nobody can see how you think. There's a better way, and it has three sentences:
+At this level, you often can't answer at once. Something is missing in the question, and that's on purpose. If you guess, nobody can see how you think. There's a better way, and it has three sentences:
 
 1. **"I don't know yet."** Say it first, and say it calmly.
 2. **"I'd look at this number."** Name one thing that you can measure or count.
@@ -128,7 +128,7 @@ Freq: D
 
 Twelve cakes in six days are two a day, and not four. `groupby` only knew three of the days.
 
-**Weak answer:** "I'd take the median." (The median of three days doesn't know the other three, either.)
+**Weak answer:** "I'd use `fillna(0)`." (There's no empty field to fill. The whole row is missing.)
 
 **Interviewer follow-up:** *Where else does this happen?*
 
@@ -182,7 +182,7 @@ These questions belong to chapter 8, [Forty-seven cells](#py-program).
 
 > **The idea:** Before you make today's report, make an old one. You know what must come out.
 
-**A good answer:** "First I make a copy, and I only work in the copy. And I don't begin with today. I take last week, because there I've got the finished report. I set the old day, restart the kernel, and run everything from the top. If the same numbers come out, I do today's. If not, I look at the small numbers beside the cells. They show in which order she ran them the last time. If it still doesn't fit at three o'clock, I say so at three, and not at four."
+**A good answer:** "First I make a copy, and I only work in the copy. And I don't begin with today. I take last week, because there I've got the finished report. I read what the cells write or send. In my copy, they write into my own folder, and they send nothing. Then I set the old day, restart the kernel, so that its memory is empty, and run everything from the top. If the same numbers come out, I do today's. If not, I look at the small numbers beside the cells. They show in which order she ran them the last time. If it still doesn't fit at three o'clock, I say so at three, and not at four."
 
 **Weak answer:** "I press *Run all* and send the report." (It may run without an error and still be wrong. You'd have nothing to compare it with.)
 
@@ -202,7 +202,7 @@ def add_room(room, rooms=[]):
     return rooms
 
 print(add_room("Jaipur"))
-print(add_room("Kota"))
+print(add_room("Jaipur"))
 
 def add_room_safely(room, rooms=None):
     if rooms is None:
@@ -210,19 +210,19 @@ def add_room_safely(room, rooms=None):
     return rooms + [room]
 
 print(add_room_safely("Jaipur"))
-print(add_room_safely("Kota"))
+print(add_room_safely("Jaipur"))
 ```
 
 ```text
 ['Jaipur']
-['Jaipur', 'Kota']
+['Jaipur', 'Jaipur']
 ['Jaipur']
-['Kota']
+['Jaipur']
 ```
 
-On the second line, Jaipur is still in the list, although nobody has asked for it. The second function has no memory.
+The second call has the same question and another answer, because the first Jaipur is still in the list. The second function has no memory.
 
-**Weak answer:** "I'd restart Python before each call." (Then it's gone, and you still don't know why.)
+**Weak answer:** "It must be the data." (The question was the same. Look at what's left over from the first call.)
 
 **Interviewer follow-up:** *How do you find it in a function with 200 lines?*
 
@@ -230,13 +230,13 @@ On the second line, Jaipur is still in the list, although nobody has asked for i
 
 ### Q24. On your laptop, the program finds 1,204 rows. On the server, it finds 1,190. It's the same code. Where do you look?
 
-> **The idea:** Don't guess the reason. Find the fourteen rows. They'll tell you.
+> **The idea:** Don't guess the reason. Look at the rows that are different. They'll tell you.
 
-**A good answer:** "I don't know yet. If the code is the same, then something around it is different: the data, the versions of the packages, or the place, so the clock, the folder, the settings. First I read both logs. Which day did each of them work for, and how many rows came in? If the input is different, I'm nearly finished. If not, I save both results, and find the fourteen rows with an anti join. Then I read them, and ask what they have in common. And I compare the versions. If both use the same lock file, it isn't the packages."
+**A good answer:** "I don't know yet. If the code is the same, then something around it is different: the data, the versions of the packages, or the computer itself: its clock, its folders, its settings. First I read both logs. Which day did each of them work for, and how many rows came in? If the input is different, I'm nearly finished. If not, I save both results, and I look for the rows that are only on the left, and then for the ones that are only on the right. Perhaps it's fourteen. Perhaps it's twenty, and six others are new. Then I read them, and ask what they have in common. And I compare the versions. If both use the same lock file, the list with the exact versions, it isn't the packages."
 
 **Weak answer:** "I'd install everything again on the server." (Perhaps the 14 rows come back. But then you don't know if they'll stay.)
 
-**Interviewer follow-up:** *You've found them. All fourteen are from the time between midnight and half past five in the morning.*
+**Interviewer follow-up:** *You've found them. There are fourteen, only on the laptop, and all of them are from the time between midnight and half past five in the morning.*
 
 **Answer:** "Then it's the clock. The server lives in UTC, and India is five and a half hours ahead of it. So for the server, these rows still belong to the day before. I'd give the program the time zone of the people, as in [Ch 12](#py-night/h-two-clocks-one-moment)."
 
@@ -250,30 +250,30 @@ These questions belong to chapter 9, [Nearly nothing](#py-tests).
 
 > **The idea:** Break the program for a moment. A good test wakes up.
 
-> **Scenario:** Orders over 100 get ten percent off. The test goes through the result and looks at each price.
+> **Scenario:** Orders over 100 get ten percent off. The function gives back only these orders, with the new price. The test goes through the result and looks at each price.
 
-**A good answer:** "I break the code, and look if the test gets red. Here, I take out the discount. If the test is still green, it never looked at the discount. And I see why. The test has two orders, for 40 and for 100, and neither of them is *over* 100. So the result is empty, the loop runs zero times, and nothing is compared. An empty loop is always happy. I'd write it in another way: one order, for 200, and the answer is 180. I know that answer from my head, and not from the program."
+**A good answer:** "I break the code, and look if the test gets red. Here, I take out the discount. If the test is still green, it never looked at the discount. And I see why. The test has two orders, for 40 and for 100, and neither of them is *over* 100. So the result is empty, the loop runs zero times, and nothing is compared. An empty loop finds no mistake. I'd write it in another way: one order for 200, and the answer is 180. And one for exactly 100, and it mustn't be in the result. I know these answers from my head, and not from the program."
 
 ```python
-def with_discount(orders):
+def big_orders_with_discount(orders):
     big = orders[orders["price"] > 100]
     return big.assign(price=big["price"] * 0.9)
 
 def test_every_big_order_gets_cheaper():
     orders = pd.DataFrame({"price": [40, 100]})
-    for price in with_discount(orders)["price"]:
+    for price in big_orders_with_discount(orders)["price"]:
         assert price < 100
 
 test_every_big_order_gets_cheaper()
 print("green")
 
-def with_discount(orders):          # somebody takes out the discount
+def big_orders_with_discount(orders):          # somebody takes out the discount
     return orders[orders["price"] > 100]
 
 test_every_big_order_gets_cheaper()
 print("still green")
 
-result = with_discount(pd.DataFrame({"price": [200]}))
+result = big_orders_with_discount(pd.DataFrame({"price": [200]}))
 print("200 becomes", result["price"].tolist(), "and it should be [180.0]")
 ```
 
@@ -295,7 +295,7 @@ still green
 
 > **The idea:** First hold the program still. Then ask the people what must never go wrong.
 
-**A good answer:** "With one large test, and not with fifty small ones. I take the input of one real day, let the program run, and save the result. The test does the same again, and compares. That doesn't tell me if the program is right. It only tells me when something changes. But then I can touch the code without being afraid. In the afternoon, I ask the people who use the result: what has gone wrong before, and what would hurt somebody? From that, I make three or four small tests with tiny tables, and *they* tell me the right answers. In the evening, I say what's tested, and what isn't."
+**A good answer:** "With one large test, and not with fifty small ones. I take the input of one real day, let the program run, and save the result. I give it a fixed day, because with today's date, the test would be red tomorrow. The test does the same again, and compares. That doesn't tell me if the program is right. It only tells me when something changes. But then I can touch the code without being afraid. In the afternoon, I ask the people who use the result: what has gone wrong before, and what would hurt somebody? From that, I make three or four small tests with tiny tables, and *they* tell me the right answers. In the evening, I say what's tested, and what isn't."
 
 **Weak answer:** "I'd write a test for each function, from the top to the bottom." (In the evening, you've got as far as line 200, and nothing important is tested.)
 
@@ -305,9 +305,9 @@ still green
 
 ### Q27. At night, 90,000 rows come in, and three of them have a price below zero. Should the program stop?
 
-> **The idea:** Stop, warn, or put aside. Somebody has to decide it in daylight, and not the program at three.
+> **The idea:** Stop, warn, or put aside. A person decides that during the day, and then the program knows it at night.
 
-**A good answer:** "First I'd ask what a price below zero means here. Perhaps that's how the shop writes it when somebody brings something back. Then my check is wrong, and not the row. If it's really a mistake, I don't stop the whole night because of three rows. I put them aside into their own file, with the reason, and go on. And what goes in must be what comes out, plus what lies aside. But there has to be a limit, for example one in a hundred. Above that, the whole file is probably wrong, and I'd stop. I don't choose this limit alone."
+**A good answer:** "First I'd ask what a price below zero means here. Perhaps that's how the shop writes it when somebody brings something back. Then my check is wrong, and not the row. If it's really a mistake, I don't stop the whole night because of three rows. I put them aside into their own file, with the reason, and go on. The log says *three rows put aside*, and one person gets this file in the morning. Then I add up: the rows in the result, and the rows in the other file. Together, that must be 90,000. But there has to be a limit, for example one in a hundred. Above that, the whole file is probably wrong, and I'd stop. I don't choose this limit alone."
 
 **Weak answer:** "I'd filter them out." (Without a word? Then somebody will look for three rows in half a year.)
 
@@ -370,7 +370,7 @@ Eight orders were for product P7, and each of them came out twice. The loop went
 
 > **The idea:** The size on the disk isn't the size in the memory. Weigh a small piece.
 
-**A good answer:** "I don't know yet, but I can find out in two minutes. I read only 100,000 rows, with `nrows`, and ask how much memory they need. An example: if 100,000 rows have 10 MB in the file, then 3 GB are about 30 million rows. If one row weighs 200 bytes in the memory, that's 6 GB. And pandas often makes copies, so the table should fit two or three times into what's free. Then my answer is no. But perhaps we only need three of forty columns. Then I read only those. If not, I ask the file directly with DuckDB."
+**A good answer:** "I don't know yet, but I can find out in two minutes. I read only 100,000 rows, with `nrows`, and ask how much memory they need, with `memory_usage(deep=True)`. An example: if 100,000 rows have 10 MB in the file, then 3 GB are about 30 million rows. If one row weighs 200 bytes in the memory, that's 6 GB. Of the 8 GB, perhaps 5 are free. So it doesn't even fit once, and pandas often makes copies. A table should fit two or three times. Then my answer is no. But perhaps we only need three of forty columns. Then I read only those. If not, I ask the file directly with DuckDB."
 
 **Weak answer:** "Yes, 3 is less than 8." (A date or a word can be much heavier in the memory than in the file, or lighter. It depends on the types.)
 
@@ -434,7 +434,7 @@ These questions belong to chapter 11, [The last of two hundred](#py-spark).
 
 > **Scenario:** An online shop joins its orders with its customers. The new line leaves out all the orders with customer number 0.
 
-**A good answer:** "Not yet. First I'd like to see how many orders go in, and how many come out. Let's say, a million go in, and 610,000 come out. Then he's thrown 390,000 orders away, and that's why it's fast. So I ask what the 0 means. In a shop, it's often the guests, the people who buy without an account. Those are real orders, and they don't need this join, because there's no customer to look for. So I'd let only the others go through the join. The guests get the word *guest*, and then I put both parts together again. Then a million come out. If the 0 is really rubbish, it can go, but the number stands beside the result."
+**A good answer:** "Not yet. First I'd like to see how many orders go in, and how many come out. Let's say, a million go in, and 610,000 come out. Then he's thrown 390,000 orders away, and that's why it's fast. So I ask what the 0 means. Often, it's the guests, the people who buy without an account. Those are real orders, and they don't need this join, because there's no customer to look for. So I'd let only the others go through the join. That's a left join, and each customer may be in the customer table only once. The guests get the word *guest*, and then I put both parts together again. A million must come out, and I count them. If the 0 is really rubbish, it can go, but the number stands beside the result."
 
 **Weak answer:** "Yes. The tests are green, and it's ten times faster." (Has a test counted the rows?)
 
@@ -448,11 +448,11 @@ Rahul looks out of the window while he asks this.
 
 > **The idea:** Each task writes its own file. Many small tasks make many small files.
 
-**A good answer:** "In Spark, the workers write the result themselves, each task its own piece. That's why the result is a folder, and not a file. For example: a job has 200 pieces at the end, and it writes one folder for each of 20 days. If each piece has rows for each day, that makes 4,000 files. No row is missing, so it isn't wrong. But the next program has to find and open 4,000 files, and with tiny files, that takes longer than reading them. So I make fewer pieces before I write, for example with `coalesce(8)`. Or I let the platform do it: Delta tables have the command `OPTIMIZE` for that."
+**A good answer:** "In Spark, the workers write the result themselves, each task its own piece. That's why the result is a folder, and not a file. For example: a job has 200 pieces at the end, and it writes one folder for each of 20 days. If each piece has rows for each day, that makes 4,000 files. No row is missing, so it isn't wrong. But the next program has to find and open 4,000 files, and with tiny files, that takes longer than reading them. So before I write, I bring the rows of one day together, with `repartition("day")`. That's a shuffle, but then each day has one file. If one day is very large, I leave it more pieces. `coalesce(8)` is cheaper, because nothing travels. But then the steps before it may also run in only eight pieces. Or I let the platform do it: tables in the Delta format, as in Databricks and Fabric, have the command `OPTIMIZE` for that."
 
 (You can't run this here, because the browser has no workers.) More about it: [Azure Databricks and Apache Spark internals](#de-spark-internals).
 
-**Weak answer:** "I'd delete the small ones." (Each of them holds rows that aren't in any other file.)
+**Weak answer:** "That's normal in Spark." (Yes, it is. And each program that reads this folder pays for it, every day.)
 
 **Interviewer follow-up:** *Then why not `coalesce(1)`, always one beautiful file?*
 
@@ -460,7 +460,7 @@ Rahul looks out of the window while he asks this.
 
 ### Q33. In pandas, your program keeps the newest of two double rows. In Spark, it sometimes keeps the old one. Why?
 
-> **The idea:** In Spark, there's no *last* row, until you say what it's the last of.
+> **The idea:** In Spark, no row is the *last* one, until you name the order.
 
 **A good answer:** "In pandas, I sort the table and keep the last row. That works, because a pandas table has an order. In Spark, the rows lie on many computers. When it looks for double rows, it brings the rows of each customer together, and nobody promises which one comes first. So sorting *before* it doesn't help. I have to write the rule into the question itself: for each customer, I number the rows, the newest one first, and keep number one. If two have the same day, a second column decides. Then the same row comes out each time."
 
@@ -501,7 +501,7 @@ spark.sql("""
 
 **Interviewer follow-up:** *How do you find out that a result isn't the same each time?*
 
-**Answer:** "I run it twice on the same data and compare the two results, row by row. Counting isn't enough, because the number of rows is the same."
+**Answer:** "I run it twice on the same data and compare the two results, row by row. If they're different, I know it. If they're the same, it can be luck. So I also ask the data: is there a customer with two rows that my rule can't tell apart? If yes, the rule needs one more column."
 
 ## Group 12: The night
 
@@ -517,7 +517,7 @@ These questions belong to chapter 12, [The wrong button at three](#py-night).
 
 **Interviewer follow-up:** *At four, the file is there. But it's only half finished, because it's still being copied.*
 
-**Answer:** "Then I need a sign that it's complete. The supplier can write it under another name first, and rename it at the end. Or they send the number of rows with it, and I compare."
+**Answer:** "Then I need a sign that it's complete. The supplier sends the large file first, and at the end a tiny second one, for example `ready.txt`, with the number of rows in it. My job waits for the tiny one, and then it compares. If the job starts by the clock, they can also write under another name first, and rename it at the end."
 
 More about starting with a clock or with a file: [Azure Data Factory](#de-adf-orchestration/h-triggers-schedule-tumbling-window-and-storage-event).
 
@@ -529,7 +529,7 @@ It's five past eleven. There's one line left on Rahul's sheet. But he turns his 
 
 > **The idea:** A check compares the result with what came in. It can't see what never came in.
 
-> **Rahul:** "Look at that! Eight mornings, and all green. As many things out as in. The list is there, it's complete, the day is right, 38 rooms. At half past eleven, I'm going to show it to everybody next door." He's beaming. "This isn't on my sheet. I only wanted to hear it from you, too. Is everything all right?"
+> **Rahul:** "Look at that! Eight mornings, and all green. As many things out as in. The list is there, it's complete, the day is right, 38 rooms. At half past eleven, I'm going to show it to everybody next door." He's smiling all over his face. "This isn't on my sheet. I only wanted to hear it from you, too. Is everything all right?"
 
 He's so proud of it, and he's been so nice for a whole hour. She knows these checks from [Ch 12](#py-night/h-somebody-who-notices-the-silence), and all of them have passed.
 
@@ -577,22 +577,22 @@ All the rooms together look healthy. But yesterday, three of them had nothing at
 >
 > **Neha:** "Once, yes. But is it normal for *these* rooms?"
 
-In a large room, eight things are normal, and in a small one, it's one. So she compares each room with itself. For *usual*, she takes the median, the value in the middle, because a few strange days hardly move it. Four times this number should've come in during the last four days:
+In a large room, eight things are normal, and in a small one, it's one. So she compares each room with itself. *Usual* is the median of the first eight days, the value in the middle. The last four days aren't in it, because they're the ones that she wants to test. And she takes four days together, so that one quiet Sunday can't decide it. In these four days, four times the usual number should've come in:
 
 ```python
-last = daily.columns[-4:]
-look = pd.DataFrame({"usual": daily.median(axis="columns"),
+before, last = daily.columns[:-4], daily.columns[-4:]
+look = pd.DataFrame({"usual": daily[before].median(axis="columns"),
                      "four_days": daily[last].sum(axis="columns")})
 look["missing"] = look["usual"] * 4 - look["four_days"]
 
-print(look.sort_values("missing", ascending=False).head(4))
+print(look.sort_values("missing", ascending=False, kind="stable").head(4))
 print(daily.loc[["Anupgarh", "Bikaner"]].T.tail(6))
 ```
 
 ```text
            usual  four_days  missing
 room
-Bikaner      6.0          0     24.0
+Bikaner      6.5          0     26.0
 Tonk         8.0         28      4.0
 Anupgarh     1.0          1      3.0
 Bharatpur    6.0         21      3.0
@@ -606,11 +606,11 @@ day
 2026-09-06         0        0
 ```
 
-Anupgarh has had nothing for three days. But it's a small room, and one thing a day is usual there. In Bikaner, it's six things a day. And since Thursday, it's none.
+Anupgarh has had nothing for three days. But it's a small room, and one thing a day is usual there. In Bikaner, it's six or seven things a day. And since Thursday, it's none.
 
 > **Neha:** "One zero is an answer," she says. "Four of them are a question."
 
-About 24 things are missing, out of nearly a thousand. Between a Friday and a Sunday, the difference is much larger than that. Nobody could've seen it on this screen.
+About 26 things are missing, out of nearly a thousand. Between a Friday and a Sunday, the difference is much larger than that. Nobody could've seen it on this screen.
 
 > **Rahul:** "But the program has written a zero!"
 >
@@ -622,7 +622,7 @@ About 24 things are missing, out of nearly a thousand. Between a Friday and a Su
 
 **Interviewer follow-up:** *Should the program send a message for each zero from now on?*
 
-**Answer:** "No. In these twelve days, there were 14 zeros, and only four of them mean something. Soon, nobody would read the messages. I'd say: a room that usually has three or more, and two empty days in a row. That would've been one single message, on Saturday morning. And when there's nothing, the room should say so itself, with one click: *nothing today*. Then a zero is an answer, and an empty field is a question."
+**Answer:** "No. In these twelve days, there were 14 zeros, and we know only four that mean something. Soon, nobody would read the messages. I'd say: a room that usually has three or more, and two empty days in a row. And the message comes only on the day when that begins. Here, it would've been one, on Saturday morning. For the small rooms, this rule doesn't help. So the room should say it itself, with one click: *nothing today*. Then a zero is an answer, and an empty field is a question."
 
 Rahul has already picked up the telephone. In Bikaner, somebody answers after the first ring.
 
@@ -636,11 +636,13 @@ It's quiet for a long time.
 >
 > **Pankaj:** "I wanted to say it today," he says. "It's gone."
 
-It comes out piece by piece. The laptop of his room only worked with the cable in it. So in the night to Thursday, he took it to Jaipur with bus 40, to have it repaired. He slept for eight hours, and at ten past five, he got out, half asleep. In the shop, he opened his bag, and there was only the cable in it.
+It comes out piece by piece. The laptop of his room only worked with the cable in it. So in the night to Thursday, he took it to Jaipur with bus 40, to have it repaired. He took it out of his bag, because the bag was his pillow, and he pushed it under the seat. He slept for eight hours, and at ten past five, he got out, half asleep. In the shop, he opened his bag, and there was only the cable in it.
 
 > **Rahul:** "And why didn't you go to Suresh? You were in the same town!"
 >
-> **Pankaj:** "Because of Gopal's kettle. That stayed on bus 40, too, and in the evening, it was back in Bikaner. So I went home and waited for the laptop. Since then, I've looked under the seats of every bus 40. Nothing!" He's silent for a moment. "I look after a lost property room, Rahul. Whom should I tell that I've lost it?"
+> **Pankaj:** "Because of Gopal's kettle. That stayed on bus 40, too, and in the evening, it was back in Bikaner. So I went home and waited for the laptop. Since then, I've looked under the seats of every bus 40. The drivers asked me what I was looking for. I said: a button." He's silent for a moment. "I look after a lost property room, Rahul. Whom should I tell that I've lost it?"
+>
+> **Rahul:** "Me," he says. For once, he says it slowly. "In August, I lost an alarm clock on a bus. I didn't tell anybody, either."
 
 Neha is holding her green folder with both hands.
 
@@ -667,9 +669,9 @@ Since the story with the kettle, the drivers walk through the bus at the last st
 And why has nobody noticed it for four days? Go through them, one after the other:
 
 - **The program** gets one table from all the rooms. It would notice a missing table, but not a missing row.
-- **The check at six in the morning** runs on the computer in each room. In Bikaner, there was no computer. The other 37 were green.
+- **The check at six in the morning** runs on the computer in each room. In Bikaner, there was no computer, so there was no check. The other 37 were green. Nobody had counted the green lines. That's the silence from [Ch 12](#py-night/h-somebody-who-notices-the-silence) again: no red line can also mean that nobody looked.
 - **The first line**, *Bikaner: 0 new things*, only stands on the list for Bikaner. Nobody there could open it.
-- **Suresh** couldn't switch the laptop on without its cable, so he didn't know whose it was. By the ticket, the owner had got out in Jaipur. So the note hung at the bus stand there, and nobody thought of the town where the journey had begun. That was already the mistake with the kettle.
+- **Suresh** did think of Bikaner. Since the kettle, he always calls the town where the bus began. He called on Thursday at seven, and nobody answered, because Pankaj was in Jaipur. The laptop didn't start without its cable, so it couldn't tell him anything, either. And by the ticket, which he'd looked up himself, the owner had got out in Jaipur. So the note hung at the bus stand there.
 - **Pankaj** knew it, and he was ashamed.
 
 Each of them had one piece of the story. Rahul dials Jaipur on the other telephone.
@@ -696,7 +698,7 @@ Neha looks at the green screen. It's still green.
 
 Rahul takes a breath, and lets it out again.
 
-> **Anita:** "Nobody," she says. "That's the honest answer. Until now, it was Nisha's one evening and Rahul's good heart. I've got money for one person. If this person is ill, we're where we were this morning. I don't like that." She sits down. "What would you do?"
+> **Anita:** "On paper, there's another name each week," she says. "But there are only two names on that paper. One has one evening a week, and the other one has a good heart and too many meetings. So the honest answer is: nobody. I've got money for one person. If this person is ill, we're back where we were this morning. I don't like that." She sits down. "What would you do?"
 >
 > **Neha:** "I'd write one page: what to do when it's red, and what to do when it's green and strange. Then I'd give it to somebody else, and stay at home for a day, to see if it works."
 >
@@ -721,7 +723,7 @@ Rahul takes a breath, and lets it out again.
 | Did the program end well? | The exit code and the log | A program that never started |
 | Is the result there, complete, and for the right day? | A second program that looks from outside | Rows that never came in |
 | Is it as usual? | A comparison of each part with its own past | A mistake that has always been there |
-| Is it true? | A person who knows the place | Nothing, if you ask them. But you can't ask them each night |
+| Is it true? | A person who knows the place | What this person doesn't know, or doesn't like to say. And you can't ask them each night |
 
 ```mermaid
 flowchart LR
@@ -734,7 +736,7 @@ The first two belong in every job. The third one needs some history, and twelve 
 
 The fourth one is a telephone call. It's slow, it doesn't fit into any program, and today, only this one found the exercise book.
 
-> **Limit:** *as usual* doesn't mean *right*. If a room has always forgotten a third of its things, the comparison is happy. It only finds a change.
+> **Limit:** *as usual* doesn't mean *right*. If a room has always forgotten a third of its things, the comparison finds nothing. It only sees a change.
 
 ## Rapid-fire round
 
@@ -763,7 +765,7 @@ Cover the right column with your hand, and answer each one in one short sentence
 
 At half past eleven, Rahul goes next door. Before that, he changes one word on his first slide. Now it says *37 rooms*.
 
-Neha stays in his office. The laptop goes home with the next bus 40, tied to the seat behind the driver with a belt. But it won't be in Bikaner before the evening. And 26 things are written in the exercise book. For four days, nobody has looked for their owners.
+Neha stays in his office. The laptop goes home with the next bus 40, tied to the seat behind the driver with a belt. But it won't be in Bikaner before the evening. And in the exercise book, there are 26 things. Neha had calculated 26. It's nearly never so exact, and she knows that. For four days, nobody has looked for their owners.
 
 > **Neha:** "Read them to me," she says into the telephone. "I'll type."
 
@@ -787,7 +789,7 @@ The door opens. It's only ten to twelve, and Rahul is back. Behind him comes Ani
 
 > **Rahul:** "They asked if everything is all right. I said: I don't know yet." He says it slowly, one word after the other. "It was the shortest meeting of the year. Now they want to know what's normal."
 
-Anita looks at Neha. She's sitting at Rahul's desk, with the telephone between her ear and her shoulder. The green folder is lying on the floor.
+Anita looks at Neha. She's sitting at Rahul's desk, with the telephone between her ear and her shoulder. The green folder is lying on the floor. The string is still tied to her wrist.
 
 > **Anita:** "Why is she working?" she asks. "I haven't even told her that she gets the job."
 
