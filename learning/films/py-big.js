@@ -7,7 +7,7 @@ LabFilm.kit("py-big", `
 Nisha: What are you doing?
 Suresh: I'm waiting. It takes forty minutes! {sign ⏳ 40 minutes}
 Nisha: And how many questions have you asked today?
-Suresh: Two. And there's a third one, but it isn't worth it. {look suresh}
+Suresh: Two. And there's one more, but it isn't worth it. {look suresh}
 @map a ❓ Question > b 📦 All things
 - For each question, the program looks at half a million things. {a>b 1}
 - Then it takes the next question, and looks at all of them again. {a>b 2} {hot b}
@@ -15,15 +15,15 @@ Suresh: Two. And there's a third one, but it isn't worth it. {look suresh}
 @stall
 r: Gopal, how do you find the pepper so quickly?
 p: My spice box! Each spice has its own place. {table 🌶️🧂🌿}
-j: So you sort once, and then you only open one lid? {sign Sort once, look once}
+j: So you fill it once, and then you only open one lid? {sign Each thing in its place}
 @decide The program is too slow | ⏳
 - Now you. What does Nisha do first?
-A* Ask all the questions at once = Good choice! She sorts the things once, with a merge. Then each question opens one drawer.
+A* Ask all the questions at once = Good choice! With a merge, each thing goes into a drawer once. Then each question opens one drawer.
 B Buy a faster computer = It would do the same silly work, only faster. A is better: ask all the questions at once.
 C Take only the last two years = Then you never know what was in the other nine. A is better: ask all the questions at once.
 @bars How often it looks at all the things | Loop = 50000 = 50,000 | +Merge = 1 = once
 - The loop goes along the whole shelf 50,000 times. {hot 1}
-- The merge goes along it once. {show 2} {rule Sort once. | Then open one drawer.}
+- The merge goes along it once. {show 2} {rule Fill the drawers once. | Then open only one.}
 @scene desk | Suresh, keeps the room ; Nisha, data engineer
 Suresh: It's broken. It stopped at once! {shake suresh}
 Nisha: It's finished. {sign ✅ Finished} {hop nisha}

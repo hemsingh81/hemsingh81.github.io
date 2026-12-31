@@ -5,12 +5,12 @@ topic: Data
 level: Medium
 minutes: 25
 read: py-big
-summary: A counter under the road has written down every vehicle in front of the school. The program that reads it is right, but far too slow. Make it fast, and don't change a single answer.
+summary: A camera beside the road has written down every vehicle in front of the school. The program that reads it is right, but far too slow. Make it fast, and don't change a single answer.
 ---
 
 ## Story
 
-Usha stands in the road every morning and stops the trucks, so that the children can cross. She'd like to have a red light there. The town says: "Show us that you need one." So they've put a counter under the road, and it has written down every vehicle for weeks. Babu has written a program for her. It's right, but on his old computer, it needs twenty minutes for each answer. The meeting begins in half an hour, and Usha has five more questions.
+Usha stands in the road every morning and stops the trucks, so that the children can cross. She'd like to have a red light there. The town says: "Show us that you need one." So they've put a camera beside the road, and it has written down every vehicle for weeks. Babu has written a program for her. It's right, but on his old computer, the question about the owners takes many minutes. The meeting begins in half an hour, and Usha has five more questions.
 
 ## Your task
 
@@ -22,7 +22,7 @@ Babu's three functions are right, but slow. Write a fast version of each one. Th
 2. `per_hour(passes)`: a dictionary with the number of vehicles for each hour, for example `{7: 812, 8: 640}`.
 3. `per_owner(passes, owners)`: a dictionary with the number of passes for each owner. Plates that nobody knows are left out.
 
-Use no loop over the rows, and no `apply`. The check compares your functions with Babu's on a small piece. Then it runs yours with 300,000 vehicles.
+Use no loop and no `apply` in these functions, only whole columns and `merge`. The check compares your functions with Babu's on a small piece. Then it runs yours with 300,000 vehicles.
 
 ## Setup
 
@@ -83,6 +83,7 @@ print(per_owner(small, owners))
 ## Check
 
 ```python
+import ast as _ast
 from time import perf_counter as _clock
 
 _small, _all = passes.iloc[1000:1400], passes
@@ -97,7 +98,19 @@ def _count(values):
 def _plain(d):
     return {k: int(v) for k, v in dict(d).items()}
 
+def _loops(name):
+    """What the task doesn't allow: loops, and methods that are loops inside."""
+    for f in _ast.walk(_ast.parse(source)):
+        if isinstance(f, _ast.FunctionDef) and f.name == name:
+            for x in _ast.walk(f):
+                if isinstance(x, (_ast.For, _ast.While, _ast.comprehension)):
+                    return "a loop"
+                if isinstance(x, _ast.Attribute) and x.attr in ("apply", "iterrows", "itertuples"):
+                    return x.attr
+    return ""
+
 def _fast(name, call, right, limit=1.5):
+    ok(not _loops(name), f"There's still {_loops(name)} in {name}. Can you calculate with the whole column?")
     start = _clock()
     call(_all.head(3_000))
     guess = (_clock() - start) * 100
@@ -105,7 +118,7 @@ def _fast(name, call, right, limit=1.5):
     start = _clock()
     result = call(_all)
     seconds = _clock() - start
-    ok(seconds < limit, f"{name} needs {seconds:.1f} seconds for all the vehicles.")
+    ok(seconds < limit, f"{name} needs {seconds:.1f} seconds for all the vehicles. Does it go through the rows one by one?")
     equal(right(result), True, f"{name} is fast, but the answer for all the vehicles is wrong.")
 
 @test("too_fast gives the same answer as before")
@@ -187,7 +200,7 @@ print(per_owner(morning, owners))
 - `how="inner"` keeps only the plates that are in both tables. `validate="many_to_one"` stops the program if a plate has two owners. Without it, some vehicles would be counted twice.
 - The check compares your functions with a slow and simple count. That's a good use for an old, slow program.
 
-In the meeting, Usha has an answer to every question before it's finished. How many are too fast? Which hour is the worst? Then somebody from the town asks who drives past a school at ten to eight. It must be the trucks. Usha has the last line of the solution on her screen. It isn't the trucks. Nine out of ten are the parents, and they're in a hurry, because they're bringing their children to school. Three people in the room look at their shoes. The red light is there three weeks later. Usha still stands beside it, with her sign. "The light doesn't wave back," she says.
+In the meeting, Usha has an answer to every question before it's finished. How many are too fast? Which hour is the worst? Then somebody from the town asks who drives past a school at ten to eight. It must be the trucks. Usha has the last line of the solution on her screen. It isn't the trucks. Nine out of ten are the parents, who are bringing their children to school. Three people in the room look at their shoes. The red light is there three weeks later. Usha still stands beside it, with her sign. "The light doesn't wave back," she says.
 
 ## Try next
 
