@@ -285,5 +285,17 @@
 "withColumn": "withColumn gives you a new table with one column added or replaced. The old table stays as it was, so keep the new one under a name.",
 "XLOOKUP": "XLOOKUP is an Excel tool that finds a value in one column and gives you what stands beside it. It normally gives only the first match.",
 "yield gives": "yield gives back one value and then waits. When somebody asks for the next one, the function goes on from the same place.",
-"ZoneInfo": "ZoneInfo is Python's tool for a time zone. You give it a name like Asia/Kolkata, and it knows the clock of that place."
+"ZoneInfo": "ZoneInfo is Python's tool for a time zone. You give it a name like Asia/Kolkata, and it knows the clock of that place.",
+"astype float|astype(float)": "Astype float turns a column into numbers that can have a point. A text that isn't a number makes it stop with an error.",
+"errors ignore|errors=\"ignore\"": "Errors ignore tells Python to skip every byte that it can't read. No message comes, but the letter is gone. So nobody notices that something is missing.",
+"errors replace|errors=\"replace\"": "Errors replace tells Python to put a special mark where it can't read a byte. The letter is still lost, but you can see the place and count such places.",
+"info method|info()": "Info method shows each column of a table with its type and how many fields are filled. It's a quick health check before you work with the table.",
+"int makes|key=int": "Int makes a whole number from a text, so you can calculate with it. But a zero at the front is lost, so a name made of digits should stay text.",
+"many to one|many_to_one": "Many to one is a rule for a merge. Several rows on the left may find the same row on the right, but the right side may have each value only once.",
+"method remove|remove takes": "Method remove takes the first entry with a given value out of a list. It changes the list itself. You don't get a new one.",
+"os.replace": "Os.replace puts one file in the place of another one in a single step. People see the old file or the new one, and never a half of each.",
+"product puts|import product": "Product puts each entry of one list together with each entry of the others. It's handy when you want to build a practice table.",
+"shape tells|in shape": "Shape tells you how big a table is. It gives two numbers, first the rows and then the columns.",
+"sorted gives|write sorted": "Sorted gives you a new list with the entries in order, and the old list stays as it is. Texts are put in order sign by sign.",
+"thing.get|You can give get": "Thing.get asks a dictionary for the value of a label. If the label isn't there, the program doesn't stop. You get an empty answer, or the value that you gave as a second choice."
 }
