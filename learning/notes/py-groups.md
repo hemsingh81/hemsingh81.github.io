@@ -800,7 +800,7 @@ The other three are on the new list of lost things. In the first line, it says: 
 
 - Do it yourself, here in the browser: [The man who dropped the most balls](#labs/lab-py-groups). It takes 25 minutes.
 - Before this page: [Ch 6 · Nine people for one umbrella](#py-merge).
-- Next in this track: Chapter 8, about programs. Anita wants the new list every morning at eight, from all four rooms, and without Nisha. She'll find herself in the first line. But the list lives in 47 small pieces of code on Nisha's laptop. They only work if you run them in the right order, and only Nisha knows it.
+- Next in this track: [Ch 8 · Forty-seven cells](#py-program), about programs. Anita wants the new list every morning at eight, from all four rooms, and without Nisha. She'll find herself in the first line. But the list lives in 47 small pieces of code on Nisha's laptop. They only work if you run them in the right order, and only Nisha knows it.
 
 Do you want to go on with this page on your own computer? Then you need its file. These lines make it:
 
