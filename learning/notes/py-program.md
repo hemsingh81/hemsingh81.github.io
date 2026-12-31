@@ -39,6 +39,7 @@ This page is easier after [Ch 3 · Not one red thing in four hundred](#py-table)
 | Notebook | A document with small pieces of code, and each result stands under its piece. Jupyter is the best-known one |
 | Cell | One such piece |
 | Kernel | The Python behind the notebook. It remembers every name until you restart it |
+| Terminal | A window where you type commands to the computer, line by line |
 | Module | A file with Python code that other code can import |
 | Argument | A value that you give to a function or a program when you start it |
 | Package | Code from other people that you install, like pandas |
@@ -60,7 +61,7 @@ It's Monday, 3 August 2026, half past six in the evening. Nisha has a suitcase w
 
 Something new has begun today. All four rooms have the same phone number now, and each day, another room answers. Today it was Jaipur. Tomorrow it's Kota, and then comes Udaipur. So Kavya will tell people about things that she's never seen. She'll have only one thing to look at: the new list.
 
-It holds everything that has come in since Friday, and four rooms need it every morning at eight. Each room puts its own file into a shared folder by half past seven. Nisha's laptop makes one list from the four files. Today, she did it herself.
+It holds everything that has come in since Friday, and four rooms need it every morning at eight. Each room puts its own file into a shared folder by half past seven. Since last week, all four write the day in the same way, with the year first. Only Jodhpur's words are still as free as before. Nisha's laptop makes one list from the four files. Today, she did it herself.
 
 > **Suresh:** "Then show me where to press."
 >
@@ -68,9 +69,9 @@ It holds everything that has come in since Friday, and four rooms need it every 
 
 ## The numbers beside the cells
 
-Nisha has worked in a notebook, and a notebook has cells. You run one, look at the result, and write the next one. That's a good way to find something out. In each program for notebooks, a number stands beside the cell. It says when the cell was run.
+Nisha has worked in a notebook, and a notebook has cells. You run one, look at the result, and write the next one. That's a good way to find something out. In Jupyter, a number stands beside each cell. It says when the cell was run.
 
-A notebook file is JSON, as in chapter 2. So a few lines can show all the numbers:
+The file of a Jupyter notebook ends in `.ipynb`, and inside, it's JSON, as in chapter 2. So a few lines can show all the numbers:
 
 ```python
 import json
@@ -101,9 +102,9 @@ Read the numbers from left to right. Cell 1 came first, but cell 2 has the numbe
 
 And there's something that you can't see here at all. The Python behind the notebook is called the **kernel**, and it has a memory. Each name that a cell has ever made stays in it, until you restart it. It stays even when you delete the cell.
 
-> **Suresh:** "So the paper and the memory don't have to agree."
+> **Suresh:** "So what you see and what it remembers can be different."
 >
-> **Nisha:** "No. And I only ever look at the paper."
+> **Nisha:** "Yes. And I only ever look at what I see."
 
 ## A card for Suresh
 
@@ -137,6 +138,8 @@ print(box["morning"][["room", "what", "colour", "found", "remark"]].head(3).to_s
 2  Jaipur  umbrella  black  2026-07-31           stand number 5, taken on Friday
 ```
 
+Nisha counts the cells from 1, and Python counts from 0. That's why there's a minus 1: cell 7 is `cells[6]`.
+
 It works. In the first line stands Anita's umbrella. She took it on Friday, in the rain, and hasn't brought it back yet.
 
 Suresh sits down with the card. One, two, three, four, seven, eight. Then the phone rings. It's about a pair of glasses. When he comes back, he isn't sure. Was he at eight, or was eight the next one? He runs it, to be safe.
@@ -158,6 +161,8 @@ for room in rooms:
     table["room"] = room.title()
     tables.append(table)
 ```
+
+The `f` in front of the quotes lets you put a value into a text. Python looks at the name in the curly brackets and writes its value there. So `f"{folder}/{room}.csv"` becomes `lists/2026-08-03/kota.csv`.
 
 Now each thing is there twice. Cell 7 makes an empty list, and cell 8 puts four tables into it. Run cell 8 again, and it puts four more into the same list. The cell doesn't begin from nothing. It goes on from what the memory holds.
 
@@ -203,7 +208,7 @@ No error. 47 cells, from the top to the bottom, in two seconds. The words are cl
 
 > **Nisha:** "One button. Tomorrow morning, I'll do it once more from home. And in the evening, we'll put it on your computer."
 
-She closes the laptop. Have you compared the last two results?
+She closes the laptop. For the first time this evening, she looks at her suitcase and smiles.
 
 ## The trucks stop for Suresh
 
@@ -211,7 +216,7 @@ On Tuesday at five to eight, Nisha is standing in her kitchen with a toothbrush 
 
 Suresh prints it and hangs it on the wall. He looks for the first line, the one with Anita's name. It isn't there. He smiles. Nisha has been kind, he thinks, and he tells nobody.
 
-At five past eight, the phone rings in Kota. It's Usha. She stops the trucks in front of the school in Jaipur, so that the children can cross. For two weeks, she did it with a yellow towel, and then with her red scarf. Now the school has given her a real sign. It's round and red, it stands on a stick, and since last night, it's gone.
+At five past eight, the phone rings in Kota. It's Usha. It's her work to stop the trucks at the school in Jaipur, so that the children can cross. For two weeks, she did it with a yellow towel, and then with her red scarf. Now the school has given her a real sign. It's round and red, it has a long stick, and since last night, it's gone.
 
 Kavya reads the list from the top to the bottom. Then she reads it again.
 
@@ -219,13 +224,17 @@ Kavya reads the list from the top to the bottom. Then she reads it again.
 
 At twenty-five past eight, Gopal brings the tea.
 
-> **Gopal:** "Usha is out there with the towel again. Why don't you give her the sign?"
+> **Gopal:** "Usha is out there with the towel again. Somebody has taken her sign."
 >
 > **Suresh:** "Which sign?"
 >
-> **Gopal:** "The one that I brought you last night. She'd left it at my stall."
+> **Gopal:** "A red one, on a stick. It says STOP."
 
-Suresh turns round. Behind him, in the corner, a red sign is leaning on the wall, and on it, it says STOP. He'd thought that it belonged to the road. He's even written it down himself, as number 12. He looks at the list on the wall. There's no number 12.
+He puts the tea down very slowly.
+
+> **Gopal:** "Suresh. What did I bring you last night?"
+
+Suresh turns round. Behind him, in the corner, a red sign is leaning on the wall. When Gopal closed his stall last night, it was standing beside the teapots. Nobody knew whose it was, and Suresh thought that it belonged to the road. He's even written it down himself, as number 12. He looks at the list on the wall. There's no number 12. Where has it gone? You've already seen the place.
 
 It's 700 metres to the school, and between them are two big roads. Suresh has never crossed them in less than ten minutes. Today, he runs, and he holds the sign up high, so that nobody breaks it. The first truck stops. Then the bus stops. Then everybody stops.
 
@@ -255,13 +264,15 @@ after cell 28 there are 36 things
 things = things.dropna(subset=["bus"])
 ```
 
-`enumerate(cells, 1)` gives each cell together with its number, and it begins at 1.
+- `enumerate(cells, 1)` gives each cell together with its number, and it begins at 1.
+- `"things" in box` asks if the table is there yet.
+- `before` keeps the last number of rows. A line is printed only when the number changes.
 
 Cell 28 throws away every thing without a bus. A sign from a tea stall has no bus. The umbrellas from stand number 5 have none, either.
 
-> **Suresh:** "That was my question! On Monday, I asked you which bus loses the most."
+> **Suresh:** "That was my question! On Saturday, on the phone, I asked you which bus loses the most."
 >
-> **Nisha:** "And for that, I needed only the ones with a bus. After it, I loaded everything again, further up, and went on. That's why I never noticed."
+> **Nisha:** "And for that, I needed only the things with a bus. Then the new day came, and I loaded everything again, further up. So for me, all the rows were back."
 
 In her order, the cell did no harm. From the top to the bottom, nothing is loaded again after it. So the list lost five things, without a word. It had already happened on Monday: 33 with the card, and 29 with the button. Both numbers were on the screen.
 
@@ -273,7 +284,13 @@ The cell has one real mistake. It writes a smaller table over the name `things`.
 
 > **Suresh:** "So take the cell out, and we're done. You still have time for dinner."
 >
-> **Nisha:** "And tomorrow? Somebody has to write the new day into cell 2. On my laptop. And my laptop is coming with me."
+> **Nisha:** "And tomorrow? Somebody has to write the new day into cell 2."
+>
+> **Suresh:** "Leave the laptop here. I can write a day."
+>
+> **Nisha:** "And on Thursday, you'll have a new question, and you'll write a cell for it. Then we're here again."
+
+A list that four rooms trust shouldn't live in the place where people try things out.
 
 ## Three pieces with a name
 
@@ -288,7 +305,7 @@ SPELLING = {"umbrela": "umbrella", "umbrellas": "umbrella", "chhata": "umbrella"
 COLUMNS = ["room", "number", "what", "colour", "bus", "found", "remark"]
 
 def read_room(day, room):
-    table = pd.read_csv(f"lists/{day}/{room}.csv", dtype={"bus": "Int64"})
+    table = pd.read_csv(f"lists/{day}/{room}.csv", dtype={"bus": str})
     return table.assign(room=room.title())
 
 def clean(things):
@@ -300,7 +317,7 @@ def morning_list(things):
 ```
 
 - `title()` writes a word with a large first letter, so `kota` becomes `Kota`.
-- `dtype={"bus": "Int64"}` keeps the bus a whole number, also when some fields are empty.
+- `dtype={"bus": str}` reads the bus as text. You know why from chapter 3: nobody adds up bus lines.
 - `assign` gives back a new table with a new column. The old table stays as it was.
 - `kind="stable"` keeps the order of the rooms when two things have the same day.
 - `ROOMS`, `SPELLING` and `COLUMNS` never change while the program runs. Large letters say so to people. Python doesn't check it.
@@ -360,7 +377,7 @@ COLUMNS = ["room", "number", "what", "colour", "bus", "found", "remark"]
 
 def read_room(day, room):
     file = HERE / "lists" / str(day) / f"{room}.csv"
-    return pd.read_csv(file, dtype={"bus": "Int64"}).assign(room=room.title())
+    return pd.read_csv(file, dtype={"bus": str}).assign(room=room.title())
 
 def clean(things):
     words = things["what"].str.strip().str.lower()
@@ -374,7 +391,7 @@ def morning_list(things):
 Writing rooms.py
 ```
 
-Only `HERE` is new. `__file__` is the place of this file, and `parent` is the folder around it. So the program finds the lists beside itself, no matter from where somebody starts it.
+Three things are new. The text in three quotes says what the file is for. `__file__` is the place of this file, and `parent` is the folder around it. And with a `Path`, the sign `/` puts a folder and a file together. So the program finds the lists beside itself, no matter from where somebody starts it. `str(day)` makes a text from the day, because soon it'll be a real date.
 
 The second file does the work:
 
@@ -434,7 +451,7 @@ One trap belongs to notebooks again. Python imports a module only once in each k
 
 > **Suresh:** "And tomorrow? It still says the fourth of August."
 
-The day stands in the program, and so the program is right for one day. A value that changes each time must come from outside. `argparse` belongs to Python, and it reads what stands behind the name of the file:
+The day stands in the program, and so the program is right for one day. A value that changes each time must come from outside. `argparse` belongs to Python. It reads the words that come after the name of the file. Only a few lines are new here, and all of them are about the day:
 
 ```python
 %%writefile khoya.py
@@ -464,6 +481,7 @@ if __name__ == "__main__":
 Overwriting khoya.py
 ```
 
+- The parser knows which words may come. `add_argument("day")` tells it about the day, and `parse_args().day` gives you what somebody has typed.
 - `nargs="?"` means that the day may be missing. Then the `default` is taken, and that's today.
 - `type=date.fromisoformat` turns the text into a real date, as in [Ch 5 · A suit from the seventh of March](#py-dates).
 
@@ -486,11 +504,11 @@ Why the day as an argument, and not only `date.today()`? Because some day, someb
 
 ## It works on Nisha's laptop
 
-At ten to eight, they sit down at Suresh's computer. Nisha copies the folder and starts the program. The answer is short: `ModuleNotFoundError: No module named 'pandas'`.
+At ten to eight, they sit down at Suresh's computer. Nisha copies her two files there. Beside them lies `lists`, the shared folder that all four rooms write into. She starts the program. The answer is short: `ModuleNotFoundError: No module named 'pandas'`.
 
 Of course. The program needs pandas, and pandas has only ever been on her laptop. She could install it with one line. But which version? In chapter 3, you saw that pandas 3 does some things differently. The program should get the version that it was written with.
 
-`uv` is a tool that looks after this. Nisha does it once on her laptop:
+`uv` is a tool that looks after this. Nisha does this once, on her laptop:
 
 ```bash
 uv init --bare khoya
@@ -503,13 +521,13 @@ uv add pandas
 
 > **What's the difference between the two files?** In `pyproject.toml`, it says what you want, for example *pandas, 3.1 or newer*. In `uv.lock`, it says what you got: each package, also the ones that pandas itself needs, with its exact version. People write the first one. Only `uv` writes the second one.
 
-`rooms.py` and `khoya.py` go into the same folder. On Suresh's computer, they first install `uv`. After that, one line is enough:
+`rooms.py` and `khoya.py` go into the same folder, and she tries the program here once more. Still 41 things. So the lock file holds versions that she's really tried. On Suresh's computer, they first install `uv`. After that, one line is enough:
 
 ```bash
 uv run khoya.py
 ```
 
-`uv` reads the two files, fetches the right Python and the right packages, and starts the program. The first time takes a minute and needs the internet. After that, everything is there. (These lines need a real computer, so the page can't run them for you.)
+`uv` reads the two files, looks for a Python that fits, fetches exactly the same packages, and starts the program. The first time takes a minute and needs the internet. After that, everything is there. (These lines need a real computer, so the page can't run them for you.)
 
 `.venv` stays where it was made. Copy the code and the two files, never `.venv`. The other computer makes its own one.
 
@@ -539,17 +557,19 @@ Traceback (most recent call last):
     tables = [read_room(day, room) for room in ROOMS]
               ~~~~~~~~~^^^^^^^^^^^
   File "block 7", line 9, in read_room
-    table = pd.read_csv(f"lists/{day}/{room}.csv", dtype={"bus": "Int64"})
+    table = pd.read_csv(f"lists/{day}/{room}.csv", dtype={"bus": str})
 FileNotFoundError: [Errno 44] No such file or directory: 'lists/2026-08-03/jodhpur.csv'
 ```
 
+(They put the file back at once. And on your own computer, the number in the square brackets is 2, as in chapter 2.)
+
 One file is missing, and there's no list at all. At eight in the morning, that means that four rooms have nothing to look at. Nisha could also jump over the missing room without a word. But they've already had a list like that today, and somebody in Kota said no.
 
-So the program should do three things. It goes on with what's there. It says what's missing, also in the name of the list. And it tells the outside world. Here is all of it:
+So the program should do three things. It goes on with what's there. It says what's missing, also in the name of the list. And it tells the outside world. The first and the last part, you know already. New are the log, the `try` inside the loop, and the number at the end:
 
 ```python
 %%writefile khoya.py
-"""Write the morning list of the four rooms."""
+"""Write the morning list."""
 import argparse
 import logging
 import sys
@@ -559,26 +579,28 @@ import pandas as pd
 
 from rooms import HERE, ROOMS, clean, morning_list, read_room
 
-log = logging.getLogger("khoya")
-
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Write the morning list.")
     parser.add_argument("day", nargs="?", type=date.fromisoformat, default=date.today())
     day = parser.parse_args().day
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    tables, missing = [], []
+
+    name, tables, exit_code = f"morning-{day}", [], 0
     for room in ROOMS:
         try:
-            tables.append(read_room(day, room))
-            log.info("%s: %s things", room, len(tables[-1]))
+            table = read_room(day, room)
         except FileNotFoundError:
-            missing.append(room)
-            log.warning("%s: no file", room)
+            logging.warning(f"{room}: no file")
+            name = f"{name}-without-{room}"
+            exit_code = 1
+        else:
+            logging.info(f"{room}: {len(table)} things")
+            tables.append(table)
+
     morning = morning_list(clean(pd.concat(tables, ignore_index=True)))
-    name = "-".join([f"morning-{day}", *(f"without-{room}" for room in missing)]) + ".csv"
-    morning.to_csv(HERE / name, index=False)
-    log.info("%s: %s things", name, len(morning))
-    return 1 if missing else 0
+    morning.to_csv(HERE / f"{name}.csv", index=False)
+    logging.info(f"{name}.csv: {len(morning)} things")
+    return exit_code
 
 if __name__ == "__main__":
     sys.exit(main())
@@ -589,8 +611,8 @@ Overwriting khoya.py
 ```
 
 - `logging` belongs to Python. A line can be `info`, `warning` or `error`. `basicConfig` says from which level on you want to see them. For real work, add `%(asctime)s` to the format, and each line begins with the time.
-- `except` names exactly one error. Any other mistake still stops the program, and that's right.
-- `sys.exit(1)` ends the program with the **exit code** 1. Everything that isn't 0 means: something went wrong. People don't see this number, but the tool that starts the program does.
+- `try`, `except` and `else` are from chapter 2. If the file is there, its table goes into the list. If not, the room goes into the name. Any other mistake still stops the program, and that's right.
+- `main` gives back 1 if a file is missing, and else 0. `sys.exit` hands this number to the outside. It's the **exit code**. Everything that isn't 0 means that something went wrong. People don't see this number, but the tool that starts the program does.
 - If all four files are missing, `concat` has nothing to do and stops with an error. Then there really is no list.
 
 At twenty to ten, the train leaves. Nisha has one bar of network until the first tunnel. She doesn't call. She writes: *Only one line. You can do it.*
@@ -617,7 +639,7 @@ In a notebook, `_exit_code` holds the number of the last command.
 >
 > **Suresh:** "It means that I have to call Jodhpur."
 
-In Jodhpur, there's been no electricity since five. The file from this morning is on a dark computer. But somebody finds the paper list, and reads by the light of a phone. Nothing has been fetched since yesterday, and two things are new. Suresh takes Jodhpur's file from yesterday, writes the two lines under it, and saves it in today's folder:
+In Jodhpur, there's been no electricity since five, so nobody could make the file. But they also have a book, and it's made of paper. Somebody carries it to the window and reads. Nothing has been fetched since yesterday, and two things are new. Suresh takes Jodhpur's file from yesterday, writes the two lines under it, and saves it in today's folder:
 
 ```python
 old = Path("lists/2026-08-04/jodhpur.csv").read_text(encoding="utf-8")
@@ -647,22 +669,24 @@ INFO morning-2026-08-05.csv: 48 things
 exit code 0
 ```
 
-35 and 13 are 48. He starts it a second time, and a third time. It's always 48. At eleven minutes past eight, four rooms have their list. At twenty past eight, somebody calls about a yellow bag. Kiran doesn't have to read to the end. "Does it smell of mangoes?" she asks.
+35 and 13 are 48. He starts it a second time, and a third time. It's always 48. He deletes the list without Jodhpur, and sends the full one to the other rooms, as Nisha did yesterday. At twenty past eight, somebody calls about a yellow bag. Kiran finds it nearly at the bottom, in line 45. "Does it smell of mangoes?" she asks.
 
-## A notebook, a program, or a notebook on a clock
+## A notebook, a program, or a notebook that starts by itself
 
 | Way | Good at | Weak at | Take it when |
 |---|---|---|---|
-| A notebook, by hand | Looking, trying, drawing. Each result stands beside its code | The memory and the paper can say different things | You don't know the answer yet |
+| A notebook, by hand | Looking, trying, drawing. Each result stands beside its code | What you see and what it remembers can be different | You don't know the answer yet |
 | A program in `.py` files | One line starts it. It can be tested and compared | You see less while you're building it | The same work comes back, and somebody else starts it |
-| A notebook on a clock, for example in Fabric or as a Databricks job | It runs from the top, at a fixed time, and keeps all its results | A cell that was only for looking runs, too, each night | The work is in such a platform already, and the notebook is short and clean |
+| A notebook that starts by itself, for example in Fabric or as a Databricks job | It runs from the top, at a fixed time, and you can look at each run for some weeks | A cell that was only for looking runs, too, each night | The work is in such a platform already, and the notebook is short and clean |
 | A notebook that keeps its own order, like marimo | When you change a cell, all the cells that need it run again | It's another tool, and the team has to know it | You like notebooks, and the order has hurt you before |
 
 The fact that decides: **is somebody looking while it runs?** If yes, a notebook is a good place. If not, each step has to be in the right order, and the code has to speak for itself. That's work for a program.
 
 It isn't one or the other. Nisha still asks her questions in a notebook. But now it begins with `from rooms import read_room, clean`, and it has nine cells.
 
-Many teams do let notebooks run at night. That can work, but then the notebook has to pass the same test: restart, run all, compare the numbers. Tuesday's mistake would have happened on a clock, too, each night at the same time.
+Many teams do let notebooks run at night. Then the notebook has to pass the same test: restart, run all, compare the numbers. Tuesday's mistake would have happened there, too, each night at the same time.
+
+A program can also start by itself at eight. That comes in chapter 12. Then the exit code becomes important, because nobody is sitting there and reading the log.
 
 ## Production checklist: before somebody else starts your code
 
@@ -714,11 +738,11 @@ It depends on what the reader does with the result. For a sum that goes to a cus
 
 ## Check your understanding
 
-**1. A notebook works in the afternoon. The next morning, after a restart, there's a `NameError`. Nobody has changed it. What happened?**
+**1. Why does `rooms.py` look for the lists with `HERE`, and not simply in `lists/`?**
 
 <details><summary>Show answer</summary>
 
-A cell needs a name that's made further down, or by a cell that has been deleted. In the afternoon, the name was still in the memory. After the restart, the cells run from the top, and the name isn't there yet.
+`lists/` alone means: in the folder where I am when I start the program. If somebody starts it from another folder, nothing is found. `HERE` is the folder of the file itself, and that's always right.
 
 </details>
 
@@ -742,7 +766,7 @@ Python loads each module only once in a running kernel. Restart the kernel, or s
 
 <details><summary>Show answer</summary>
 
-That would've repaired Tuesday's list. But the day would still stand in cell 2, the laptop would be in a train, a missing file would stop everything, and the next cell for looking would come with the next question.
+That would've repaired Tuesday's list. But the day would still stand in cell 2, a missing file would stop everything, and the next cell for looking would come with the next question.
 
 </details>
 
@@ -771,6 +795,10 @@ She reads it twice. Then she calls.
 > **Nisha:** "Suresh. I didn't write *Good morning, Kiran*."
 >
 > **Suresh:** "No. The other lines are so serious."
+>
+> **Nisha:** "But Kiran can't see your screen."
+>
+> **Suresh:** "She can. I've sent her a photo, too."
 >
 > **Nisha:** "You've changed the program?"
 >

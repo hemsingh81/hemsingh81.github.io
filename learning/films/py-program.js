@@ -9,14 +9,14 @@ Suresh: And who knows the right order?
 - Nisha looks at her suitcase. Her train leaves tomorrow. {look nisha}
 @bars The same work, twice | With the card = 33 = 33 things | +One button = 29 = 29 things
 - With the order from her card, she gets 33 things. {hot 1}
-- With one button, from the top to the bottom, it's 29. And there's no error. {show 2} {hot 2}
+- With one button, it's 29. Four things are gone, and there's no error. {show 2} {hot 2}
 @stall
 p: My aunt's soup is famous. Nobody else can cook it. {table 🥣}
 j: Doesn't she have a recipe?
 p: She does. But the salt isn't on it. That's only in her head! {sign 🧂 Only in her head}
 @map a 📓 Notebook > b 🧠 Memory > c 📋 List
 - A notebook works like that. It has a memory that nobody sees. {a>b}
-- Restart it, and run all of it. Then you see what the paper really says. {hot b} {b>c}
+- Restart it, and run all of it. Then you see what it really does. {hot b} {b>c}
 @decide 47 pieces, and she's leaving | 🧳
 - Now you. What does she leave for Suresh?
 A A card with the order = The phone rings once, and he's lost his place. B is better.

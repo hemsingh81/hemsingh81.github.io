@@ -10,7 +10,7 @@ summary: Turn a few notebook cells into a small program that somebody else can s
 
 ## Story
 
-Geeta teaches dancing. Three classes send her a small file each evening: which costumes they need the next day. Her nephew has written the program in a notebook, and on Monday it was perfect. On Tuesday, he pressed the button twice, and the tailor brought 24 skirts for 12 children. On Wednesday, the drummers forgot their file, the program stopped, and nobody had a costume at all. Now the nephew is back at school. Geeta has to start it herself.
+Geeta teaches dancing. Three classes send her a small file each evening: which costumes they need the next day. Her nephew has written the program in a notebook. Each evening, he wrote the new day into the code by hand. On Tuesday, he pressed the button twice, and the tailor brought 30 skirts for 15 children. Today is Wednesday. The drummers have forgotten their file, and the program stops with an error. The nephew is back at school. The tailor closes in one hour, and Geeta has to start it herself.
 
 ## Your task
 
@@ -19,7 +19,7 @@ The files are in folders, one for each day, for example `2026-08-04/singers.csv`
 1. `read_day(day)` gives back two things: one table with all the rows of this day, with a column `class`, and a list of the classes without a file. It gives the same answer each time you call it.
 2. `clean(costumes)` gives back a table with small letters and no spaces at the edges in `costume`. The table that it gets stays as it was.
 3. `totals(costumes)` gives back a dictionary: how many of each costume.
-4. `main(day)` prints the totals. If a class is missing, it prints a line with `WARNING` and the name of the class. It gives back 0 if all is well, and 1 if something is missing.
+4. `main(day)` prints the totals. If a class is missing, it prints a line with `WARNING` and the name of the class. Use `print` for this line. It gives back 0 if all is well, and 1 if something is missing.
 5. When somebody only imports the file, nothing is printed.
 
 ## Setup
@@ -181,7 +181,7 @@ if __name__ == "__main__":
 - `except FileNotFoundError` catches only this one problem. A broken file still stops the program.
 - The last two lines run only when somebody starts the file. The check imports it, and it stays silent.
 
-On Wednesday evening, Geeta starts the program herself. It says: *WARNING no file from the drummers.* She calls them. "We don't need any costumes," says the oldest one. "We stand in the dark." She lets the tailor sew six turbans anyway. They're orange, and you can see them in the dark.
+Geeta starts the program. It says: *WARNING no file from the drummers.* She calls them. "We don't need any costumes," says the oldest one. "We stand in the dark." She lets the tailor sew six turbans anyway. They're orange, and you can see them in the dark.
 
 ## Try next
 

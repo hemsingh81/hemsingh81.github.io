@@ -66,6 +66,7 @@ def play(src, ns, name, last=True):
             if end is not None:
                 v = eval(compile(ast.Expression(end.value), name, "eval"), ns)
                 if v is not None: print(repr(v))
+        except SystemExit as e: print(e.code) if isinstance(e.code, str) else None  # sys.exit(main()) is the right end of a program, not an error
         except BaseException as e: err = tidy(e)
     return out.getvalue(), err
 def folder():
