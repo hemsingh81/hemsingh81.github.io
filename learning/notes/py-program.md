@@ -894,7 +894,7 @@ Path("monday.ipynb").write_text(json.dumps({"nbformat": 4, "nbformat_minor": 5, 
 - Python documentation: [Modules](https://docs.python.org/3/tutorial/modules.html)
 - Python documentation: [`__main__`, the top level of a program](https://docs.python.org/3/library/__main__.html)
 - Python documentation: [argparse](https://docs.python.org/3/library/argparse.html)
-- Python documentation: [Logging HOWTO](https://docs.python.org/3/howto/logging.html)
+- Python documentation: [Logging, step by step](https://docs.python.org/3/howto/logging.html)
 - Python documentation: [sys.exit](https://docs.python.org/3/library/sys.html#sys.exit)
 - uv documentation: [Working on projects](https://docs.astral.sh/uv/guides/projects/)
 - uv documentation: [Locking and syncing](https://docs.astral.sh/uv/concepts/projects/sync/)
