@@ -351,7 +351,7 @@ flowchart LR
 
 By default, Spark makes 200 pieces for the journey. (`spark.sql.shuffle.partitions` is the name of this setting.) Remember the number 200.
 
-## 199 of 200
+## Stuck at 199 of 200
 
 At eight, everything's ready. Rahul shares his screen. It shows the *Spark UI*, the page on which you can watch Spark at work.
 
