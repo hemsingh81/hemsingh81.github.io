@@ -291,7 +291,7 @@ window.LabPractice = ((c) => {
       out.innerHTML = `${r.error ? `<div class="lab-err"><b>It stopped with an error</b><pre>${esc(r.error)}</pre></div>` : `<p class="lab-sum ${won ? "yes" : "no"}">${won ? `✓ All ${n} checks pass. Well done!` : `${n} of ${r.tests.length} checks pass`}</p>`}
         <ul class="lab-tests">${r.tests.map((t) => `<li class="${t.ok ? "yes" : "no"}"><b>${t.ok ? "✓" : "✗"}</b><span>${esc(t.name)}${t.ok ? "" : `<small>${esc(t.why)}</small>`}</span></li>`).join("")}</ul>
         ${r.table ? `<div class="lab-table"><p>Your last statement gave ${plural(r.table.n, "row")}${r.table.n > r.table.rows.length ? `; the first ${r.table.rows.length} are shown` : ""}</p><div tabindex="0"><table><thead><tr>${r.table.cols.map((k) => `<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${r.table.rows.map((w) => `<tr>${w.map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>` : ""}
-        ${r.log && r.log.length ? `<div class="lab-log"><p>Output</p><pre>${esc(r.log.join("\n"))}</pre></div>` : ""}`;
+        ${r.log && r.log.length ? `<div class="lab-log"><p>Output</p><pre>${esc(r.log.join("\n"))}</pre></div>` : ""}${(r.charts || []).map((p) => `<img class="py-img" alt="The chart that your code has drawn" src="data:image/png;base64,${p}">`).join("")}`;
       labs[id] = { t: Date.now(), ok: won || (labs[id] && labs[id].ok) ? 1 : 0 }; store.set("lab-labs", labs); c.logDay(id);
       if (won) after(true);
       out.scrollIntoView({ block: "nearest" });

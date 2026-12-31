@@ -7,7 +7,8 @@ const PYO = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 /* Python: real CPython (Pyodide), about 14 MB with pandas, loaded on the first run. The learner's code is a "file" with its own name (your code, block 3),
    so an error message looks like the one on their own computer; lines from inside the libraries are left out. */
 const PY = String.raw`
-import ast, contextlib, io, json, linecache, os, shutil, traceback
+import ast, base64, contextlib, io, json, linecache, os, shutil, sys, traceback, warnings
+os.environ["MPLBACKEND"] = "AGG"; warnings.filterwarnings("ignore", message=".*non-interactive.*")
 class Out(io.StringIO):
     def write(self, s):
         if self.tell() > 40000: raise RuntimeError("Your code printed too much, so it was stopped. Is there a loop that never ends?")
@@ -35,12 +36,19 @@ def play(src, ns, name, last=True):
 def folder():
     # each run begins in the same clean folder, so a file from the last run can't help or harm
     os.chdir("/"); shutil.rmtree("/work", ignore_errors=True); os.makedirs("/work"); os.chdir("/work")
+def charts(keep=True):
+    # the pictures that the code has drawn with matplotlib; the ones of earlier blocks are thrown away
+    plt = sys.modules.get("matplotlib.pyplot"); got = []
+    for n in plt.get_fignums() if plt else []:
+        if keep: b = io.BytesIO(); plt.figure(n).savefig(b, format="png", dpi=130, bbox_inches="tight"); got.append(base64.b64encode(b.getvalue()).decode())
+        plt.close(n)
+    return got[:4]
 def cells(blocks, upto, setup=""):
     folder(); exec(setup, {}); ns = {"__name__": "__main__"}
-    for k, b in enumerate(blocks[:upto + 1]): out, err = play(b, ns, f"block {k + 1}")
-    return json.dumps({"log": out, "error": err})
+    for k, b in enumerate(blocks[:upto + 1]): charts(False); out, err = play(b, ns, f"block {k + 1}")
+    return json.dumps({"log": out, "error": err, "charts": charts()})
 def lab(code, check, setup=""):
-    folder(); exec(setup, {}); ns = {"__name__": "__main__"}; out, err = play(code, ns, "your code"); tests = []
+    charts(False); folder(); exec(setup, {}); ns = {"__name__": "__main__"}; out, err = play(code, ns, "your code"); pics = charts(); tests = []
     def test(name): return lambda f: tests.append((name, f)) or f
     def ok(c, m="This isn't true yet."):
         if not c: raise AssertionError(m)
@@ -59,7 +67,7 @@ def lab(code, check, setup=""):
             except AssertionError as e: why = str(e) or "This isn't true yet."
             except BaseException as e: why = f"{type(e).__name__}: {e}"
             done.append({"name": name, "ok": not why, "why": why})
-    return json.dumps({"log": out, "error": err, "tests": done})
+    return json.dumps({"log": out, "error": err, "tests": done, "charts": pics})
 `;
 let pyodide = null;
 async function runPython({ code, check, setup, cells, upto }, tell) {
@@ -69,7 +77,7 @@ async function runPython({ code, check, setup, cells, upto }, tell) {
   tell("Running your Python…", true);
   const fn = py.globals.get(cells ? "cells" : "lab"), list = cells && py.toPy(cells), r = JSON.parse(cells ? fn(list, upto, setup || "") : fn(code, check, setup || ""));
   if (list) list.destroy(); fn.destroy();
-  return { tests: r.tests || [], log: r.log ? r.log.replace(/\n$/, "").split("\n").slice(0, 400) : [], table: null, error: r.error };
+  return { tests: r.tests || [], log: r.log ? r.log.replace(/\n$/, "").split("\n").slice(0, 400) : [], table: null, error: r.error, charts: r.charts || [] };
 }
 const show = (v) => { if (typeof v === "string") return v; if (v instanceof Error) return `${v.name}: ${v.message}`; try { return JSON.stringify(v, (k, x) => (typeof x === "bigint" ? String(x) : x instanceof Map ? [...x] : x instanceof Set ? [...x] : x)) ?? String(v); } catch (e) { return String(v); } };
 const same = (a, b) => {

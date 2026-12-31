@@ -18,7 +18,7 @@ export const placePython = (prose, signal) => {
       if (busy) return; busy = true; out.innerHTML = `<p class="lab-wait">Running…</p>`;
       let r; try { r = await (await practice()).run({ kind: "python", cells: now, upto: k, setup }, (m) => { out.innerHTML = `<p class="lab-wait">${esc(m)}</p>`; }); } catch (e) { r = { log: [], error: "Python couldn't be started. Check your connection and try again." }; }
       busy = false;
-      out.innerHTML = `${r.log.length ? `<pre>${esc(r.log.join("\n"))}</pre>` : ""}${r.error ? `<pre class="py-err">${esc(r.error)}</pre>` : ""}${r.log.length || r.error ? "" : `<p class="lab-wait">✓ It ran. It prints nothing.</p>`}`;
+      out.innerHTML = `${r.log.length ? `<pre>${esc(r.log.join("\n"))}</pre>` : ""}${(r.charts || []).map((c) => `<img class="py-img" alt="The chart that this code has drawn" src="data:image/png;base64,${c}">`).join("")}${r.error ? `<pre class="py-err">${esc(r.error)}</pre>` : ""}${r.log.length || r.error || (r.charts || []).length ? "" : `<p class="lab-wait">✓ It ran. It prints nothing.</p>`}`;
     };
     const change = () => {
       if (ta) { ta.remove(); ta = null; now[k] = first[k]; edit.textContent = "✎ Change it"; out.innerHTML = ""; return; }
