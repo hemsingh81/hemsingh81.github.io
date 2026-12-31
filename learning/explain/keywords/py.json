@@ -130,5 +130,21 @@
 "tz_convert": "tz_convert moves a time to the clock of another zone. It's still the same moment, only shown on a different clock.",
 "tz_localize": "tz_localize puts a zone label on a time, or takes it off. The clock numbers stay as they are.",
 "tzdata": "tzdata is a package with the list of all time zones. On some computers Python needs it, so that it knows what time each place has.",
-"UTC": "UTC is the common clock of the world. Each country's own time is some hours ahead of it or behind it."
+"UTC": "UTC is the common clock of the world. Each country's own time is some hours ahead of it or behind it.",
+"a merge": "A merge puts two tables side by side. You name the columns that must be equal, and every pair of rows that fits becomes one new row.",
+"anti join|Anti join|left_anti": "anti join gives you only the rows that have no partner. It's like calling out names and keeping the people who got no answer.",
+"concat|pd.concat": "concat is the pandas tool that puts tables under each other. It doesn't look for partners. So you use it when you have more rows of the same kind.",
+"inner join": "inner join means that only rows with a partner stay. The others vanish without a warning, so count your rows.",
+"is_unique": "is_unique tells you if every value in a column appears only once. The answer is just True or False.",
+"left join": "left join means that every row of the left table stays, even without a partner. Where nothing fits, the new fields are empty.",
+"many-to-many|Many-to-many": "many-to-many means a key appears several times on both sides. Then every row meets every other one, and the result grows very fast.",
+"map with a dictionary": "map with a dictionary looks up each value of a column and writes down what it finds. The number of rows never changes. A value it doesn't know stays empty.",
+"MergeError": "MergeError is the pandas way to say that a join broke a rule you gave it. It stops the program, so wrong rows never appear.",
+"outer join": "outer join means that the rows of both tables stay. Where a row has no partner, the fields from the other side are empty.",
+"primary key": "primary key is a column in a database that's different in every row. So it points to exactly one row, like a ticket number.",
+"with duplicated": "with duplicated, you ask each row if its value shows up somewhere else too. You get True or False, so you can look at the double ones.",
+"With indicator|with indicator": "With indicator, a join gets one extra column. For each row it says if it came from the left table, the right one, or both.",
+"With suffixes|with suffixes": "With suffixes, you choose the name endings for columns that both tables have. Then you can see which value came from which side.",
+"With validate|with validate": "With validate, you tell merge how often a key may appear on each side. If the data breaks your promise, the program stops before the tables are joined.",
+"XLOOKUP": "XLOOKUP is an Excel tool that finds a value in one column and gives you what stands beside it. It normally gives only the first match."
 }
