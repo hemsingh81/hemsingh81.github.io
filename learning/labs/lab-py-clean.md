@@ -142,7 +142,7 @@ For `to_ask`, clean the text first, but without `map`: `words = t["dish"].str.st
 
 ## Hint 3
 
-For the tag, take the number out of the note: `t["note"].str.extract(r"phone, no\. (\d+)", expand=False)`. Where it isn't empty, write a new tag with `loc`. In `lunches`, put the two tables together with `ignore_index=True`, so that each row has its own label. Then add the tag, and remove the double rows only by `tag`.
+For the tag, take the number out of the note: `t["note"].str.extract(r"phone, no\. (\d+)", expand=False)`. Where it isn't empty, write a new tag with `loc`. In `lunches`, put the two tables together. With `ignore_index=True`, each row gets its own label. Then add the tag, and remove the double rows only by `tag`.
 
 ## Solution
 
@@ -190,7 +190,7 @@ print("Ask about:", to_ask(phone))
 - 13 rows and two notes: so it has to be 11. If you know this number before, you see at once that 8 is wrong.
 - `replace` lets an unknown word through without telling you. `map` makes it empty, so you can count it and ask.
 - The pattern begins with `phone, no.`. With only `no\. (\d+)`, the numbers of the shirts would also become tags.
-- Without `ignore_index=True`, the labels 0 to 5 are there twice, and pandas can't know which row you mean.
+- Without `ignore_index=True`, the labels 0 to 5 are there twice. With a mask, that goes well here. But `loc[0]` would give you two rows.
 
 And *kichdi*? Babu calls the player. "Khichdi, with two h," he says. "And please a large one."
 

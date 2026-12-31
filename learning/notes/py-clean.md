@@ -28,13 +28,13 @@ People write the same word in many ways. For a program, these are different word
 | Small letters | `column.str.lower()` |
 | One piece of text instead of another | `column.str.replace("gray", "grey")` |
 | Which rows have this in their text? | `column.str.contains("umb")` |
-| A part of the text | `column.str.extract(r"no\. (\d+)")` |
+| A part of the text | `column.str.extract(r"Udaipur, no\. (\d+)", expand=False)` |
 | Another word for each word | `column.map(words)` |
 | Each row only once | `table.drop_duplicates(subset=columns)` |
 
 The first six are easy to check. For the last one, you need to know something that isn't in the table.
 
-This page is easier after [Ch 3 · Not one red thing in four hundred](#py-table). You should know masks, `loc`, `isna()` and `value_counts()`. The files are there already. How they're made stands at the end of the page.
+This page is easier after [Ch 3 · Not one red thing in four hundred](#py-table). You should know masks, `loc`, `isna()` and `value_counts()`. The files are there already. At the end of the page, you'll see how they're made.
 
 ## Words you need
 
@@ -67,7 +67,7 @@ Bus 45 goes from Udaipur to Jodhpur and back. So nobody could find the book here
 
 > **Nisha:** "You haven't looked through them?"
 >
-> **Suresh:** "They're on your laptop. And my printer has been empty since the four hundred from Ajmer."
+> **Suresh:** "They're on your laptop. And I've only known about the bus for half an hour. Since then, the line to Jodhpur has been busy."
 
 On Friday, everything without an owner will be given away. Suresh could keep this one for him, but Wednesday is Wednesday. At least Shyam has some luck. On its way, his train stops in Jodhpur, at 11:40, for five minutes. If the book is there, somebody can hand it to him through the window.
 
@@ -102,7 +102,7 @@ print(udaipur.head(3))
 2      3  lunch box  silver  45  2026-06-23T08:20Z    NaN
 ```
 
-You can see at once that these are two different rooms. In Udaipur, there's a new program, and you choose the kind and the colour from a list. In Jodhpur, there's an empty field. Five people take turns there, and each one types in their own way: *Black* and *black*, *66* and *bus 66*. And in number 2, *umbrella* stands a little too far to the left. Remember that.
+You can see at once that these are two different rooms. In Udaipur, there's a new program, and you choose the kind and the colour from a list. In Jodhpur, there's an empty field. Five people take turns there, and each one types in their own way: *Black* and *black*, *66* and *bus 66*. And in number 2, *umbrella* stands a little too far to the left.
 
 To ask both lists at once, Nisha puts them under each other. But first, each row gets a note that says where it came from:
 
@@ -125,7 +125,7 @@ print(both.loc[both["number"] == "3", ["room", "number", "what", "colour", "bus"
 
 - If you write one single value into a new column, each row gets this value.
 - `concat` takes a list of tables. It goes by the **names** of the columns. If one room wrote *color*, you'd get two half empty columns.
-- `ignore_index=True` gives the rows new labels from 0 to 64. Without it, the labels 0 to 26 would be there twice, and `loc` would change two rows instead of one.
+- `ignore_index=True` gives the rows new labels from 0 to 64. Without it, the labels 0 to 26 would be there twice, and `loc[0]` would give you two rows.
 
 The last lines show why the column `room` is needed. There are two things with the number 3, because each room begins to count at 1.
 
@@ -145,21 +145,23 @@ print(both.loc[is_book & is_blue, ["room", "number", "what", "colour", "bus"]])
 49  Udaipur     12  book   blue  45
 ```
 
-There's one! It's in Udaipur, and it comes from bus 45. Suresh dials before Nisha has read the line to the end. Since last Wednesday, Kiran has been looking after the room there.
+There's one! It's in Udaipur, and it comes from bus 45. Suresh dials before Nisha has read the line to the end. You know Kiran from Ajmer: the room without a window, the orange lamp, the phone without a camera. Since last Wednesday, she's been in Udaipur.
 
 > **Kiran:** "Suresh! I have a window now! I can see every bus. But not at the moment. I'm at the railway station, because somebody has found a bag. What do you need?"
 >
 > **Suresh:** "Your number 12. A blue book."
 >
-> **Kiran:** "I'm back at half past eight, then I'll look for it. The 45 leaves at half past nine and is in Jodhpur in the night. That's enough time. Oh, and some things are on both lists, did you know? When somebody in Jodhpur asks for a thing from here, it goes there on the bus. If it's the wrong one, it stays there, and they write it down once more. But nobody has crossed it out here. There are five strokes on the door, one for each. They're in pencil, and nobody knows which things they are."
+> **Kiran:** "I'm back at half past eight, then I'll look for it. The 45 leaves at half past nine and is in Jodhpur in the night. That's enough time. Oh, and some things are on both lists, did you know? When somebody in Jodhpur asks for a thing from here, it goes there on the bus. If it's the wrong one, it stays there, and they write it down once more. Nobody has crossed it out here. There are five strokes on the door, one for each thing that stayed there. But nobody knows which things they are."
 >
 > **Suresh:** "Strokes on a door! I like this room."
 
-So Nisha has more than two hours. She wants to use them for the double rows. On Friday, nobody should promise the same umbrella to two people. Kiran could go along her shelf and see what's missing. But that wouldn't say which lines in Jodhpur belong to these five things.
+"And Lata's umbrella?" asks Nisha. "On Wednesday, we do all the calls," says Suresh. "Lata has no train."
+
+So they have more than two hours, and Nisha wants to use them for the double rows. Nobody should promise the same umbrella to two people. The simplest way would be Kiran's shelf: what isn't there any more has been sent on. But she's only back at half past eight, and next week, there's a new list. So Nisha looks for a way that works without the shelf.
 
 ## Not one umbrella in Jodhpur
 
-pandas has a tool for double rows. It keeps the first one and throws out each one that has been there before. Nisha tries it, and then she also counts the umbrellas in Jodhpur:
+pandas has a tool for double rows. It keeps the first row, and throws out each later row that's the same. Nisha tries it, and then she also counts the umbrellas in Jodhpur:
 
 ```python
 print(len(both), "->", len(both.drop_duplicates()))
@@ -197,13 +199,13 @@ print(written.unique().tolist())
 - `unique()` gives each value only once, and `nunique()` counts them.
 - `tolist()` makes a list, and a list shows the quotes.
 
-> **Suresh:** "Six ways? Last Monday, I looked at your screen and counted five."
+> **Suresh:** "Six ways? Last Monday, I counted five. The first one is right!"
 >
-> **Nisha:** "Look at the first one."
+> **Nisha:** "Look at its quotes."
 
 `'umbrella '`. There's a space before the second quote. In a table, you can't see it, only that the word stands a little too far to the left. For `==`, it's a different word. And not one of the six is simply *umbrella*.
 
-> **Rule:** Before you compare a column of text, look at its values in quotes, with `unique().tolist()`. The most common difference is one that you can't see.
+> **Rule:** Before you compare a column of text, look at its values in quotes, with `unique().tolist()`. Some differences can't be seen in a table.
 
 ## Spaces, capitals and brackets
 
@@ -226,12 +228,12 @@ colour 14 -> 9
 bus 8 -> 5
 ```
 
-- `strip()` takes away the spaces at both ends, and `lower()` makes small letters. You know both from chapter 1. There, they worked on one text. With `.str`, they work on a column.
+- `strip()` takes away the spaces at both ends, and `lower()` makes small letters. You know both from chapter 1. With `.str`, they work on a whole column.
 - `replace` puts one piece of text in the place of another. Here, *bus 45* becomes *45*.
-- From 36 ways to write a thing, 23 are left, and nobody had to read them.
-- An empty field stays empty. None of these tools stops at it.
+- In `what`, there were 36 different texts. Now there are 23, and nobody had to read them.
+- An empty field stays empty, and there's no error.
 
-Did you see the first line? `both.copy()` makes a second table, and only that one is changed. `both` stays as it came. When something looks strange later, you can always look up what Jodhpur has really written.
+`both.copy()` makes a second table, and only that one is changed. `both` stays as it came. When something looks strange later, you can always look up what Jodhpur has really written.
 
 Now the brackets. *umbrella (small)* is an umbrella, too. But *small* isn't dirt. Somebody has told us something with it. So Nisha doesn't delete it, she gives it a column of its own:
 
@@ -255,7 +257,7 @@ print(clean.loc[has_detail, ["room", "number", "what", "detail"]])
 
 `split("(")` cuts each text at the bracket. With `expand=True`, you get a small table with a column `0` for the first piece and a column `1` for the second one. Where there's no bracket, the second piece is empty. And `strip(")")` takes away brackets at the ends instead of spaces.
 
-> **What decides it?** Ask about each difference: could it help somebody to know their own thing again? A space can't. *Small* can. Clean away the first kind, and keep the second.
+> **What decides it?** Ask about each difference: could it help somebody to know their own thing again? A space can't. *Small* can.
 
 ## Eight words that Udaipur doesn't know
 
@@ -315,7 +317,7 @@ print(tried.isna().sum(), "of", len(tried), "are empty now")
 
 That's how `map` works: a value that isn't in the dictionary becomes `NaN`. And *scarf* isn't in there, because nothing was wrong with it. It's a good thing that Nisha has written the result into a new name, and not into `clean`.
 
-There are two ways out. `clean["what"].replace(answers)` changes only the words that it finds, and leaves the others as they are. That's comfortable. But when somebody writes *umbrelle* tomorrow, it stays in the list, and nobody hears about it. Nisha takes the other way. She puts the right words into the dictionary, too:
+There are two ways out. `clean["what"].replace(answers)` changes only the words that it finds, and leaves the others as they are. But when somebody writes *umbrelle* tomorrow, it stays in the list, and nobody hears about it. Nisha takes the other way. She puts the right words into the dictionary, too:
 
 ```python
 words = {kind: kind for kind in kinds}
@@ -337,7 +339,7 @@ phone        5
 Name: count, dtype: int64
 ```
 
-The first line builds a dictionary in the way that you've built lists: for each kind, the word itself is the answer. `update` adds Suresh's eight words. Now an empty field means only one thing: *nobody has told me this word yet*. Today, there are zero of them. If there's one tomorrow, Nisha will see the number and ask.
+The first line builds a dictionary in the way that you've built lists: for each kind, the word itself is the answer. `update` adds Suresh's eight words. In `what`, no field was empty before. So an empty field now means only one thing: *nobody has told me this word yet*. If there's one tomorrow, Nisha will see it and ask.
 
 Here's the whole way that a word takes:
 
@@ -368,7 +370,7 @@ print(short.loc[blue_book, ["room", "number", "what", "colour", "bus", "remark"]
 15  Jodhpur     16  book   blue  45  with maps
 ```
 
-This time, it works. From 65 rows, 51 are left. If a thing is there twice, the first row stays. Nisha has put Jodhpur first on purpose: a thing that's been sent on lies in Jodhpur now, so that row is the right one.
+From 65 rows, 51 are left. If a thing is there twice, the first row stays. Here, that's luck. Jodhpur stands first in our table, and a thing that's been sent on lies in Jodhpur now. If Udaipur stood first, Nisha would write `keep="last"`.
 
 > **Suresh:** "But at six, the book was in Udaipur!"
 >
@@ -393,9 +395,9 @@ Suresh wants to be sure, so he calls Jodhpur. A friendly voice puts the phone do
 
 > **Suresh:** "Maps! And he's going on a journey for three weeks! Now I understand it."
 
-He calls Shyam at once: "We have your blue book! Tomorrow at 11:40, open your window." Shyam says thank you three times. Then he has to go on packing.
+He calls Shyam at once: "We have your blue book! Tomorrow at 11:40, open your window." Shyam says thank you three times, and "coach four". Then he has to go on packing.
 
-One small job is left. Kiran can cross out the lines that aren't needed any more. `duplicated` gives you the mask for exactly the rows that `drop_duplicates` throws out:
+Now Kiran can cross out the lines that aren't needed any more. `duplicated` gives you the mask for exactly the rows that `drop_duplicates` throws out:
 
 ```python
 removed = clean[clean.duplicated(subset=key)]
@@ -428,34 +430,44 @@ You can hear the rain, on both ends of the line.
 
 Nisha looks at her screen. *65 -> 51.* That's fourteen. She heard the number five at a quarter past six, and she was already thinking about capital letters.
 
-The program has made no mistake. It was asked for rows that are equal in three columns, and it's found them. But *looks the same in the list* and *is the same thing* are two different sentences. The voice in Jodhpur made no mistake, either. It said that a blue book is there. Nobody asked if it's the one from Udaipur.
+The program has made no mistake. It was asked for rows that are equal in three columns, and it's found them. But two things can look the same in a list, and still be two things. The voice in Jodhpur made no mistake, either. It said that a blue book is there. Nobody asked if it's the one from Udaipur.
 
 > **Rule:** Before you remove double rows, find out how many there should be. Ask somebody, or count them in another way. If the program removes more, don't look at what's left. Look at what's gone.
 
 > **Suresh:** "Which one is Shyam's?"
 >
-> **Nisha:** "I don't know. The 45 leaves in forty minutes. Kiran, can't you simply put yours on the bus? Then he gets both."
+> **Nisha:** "I don't know. Did you tell him about the maps?"
 >
-> **Kiran:** "I can. But I've opened it, and I closed it again after the first page. It's somebody's handwriting. It's only short lines, page after page. I don't hand that through a train window to a man who hasn't said that it's his."
+> **Suresh:** "No. I thought he knew."
+>
+> **Nisha:** "The 45 leaves in forty minutes. Kiran, can't you simply put yours on the bus?"
+>
+> **Kiran:** "And if it isn't his? Then it lies in Jodhpur, and its owner asks for it here. On Friday, it's given away in the wrong town. It's somebody's handwriting, only short lines, page after page. I'll send it when he says that it's his."
 
 Suresh nods, although she can't see it. That's his own rule. A thing leaves only when somebody has asked for it.
 
 > **Suresh:** "Short lines, page after page. Shopping lists, perhaps."
 
-He takes the telephone of the room and dials Shyam's number. The line is busy.
+He takes the telephone on his table and dials Shyam's number. The line is busy. Nisha writes him a message, too: *Maps, or written by hand?* There's no answer. Perhaps he's still packing.
 
 ## Two black umbrellas are two umbrellas
 
-While Suresh tries again and again, Nisha looks at what's gone. She takes the largest group, the black umbrellas from bus 45. For the program, that was one single umbrella:
+While Suresh tries again and again, Nisha looks at what's gone. This time, she wants to see all the rows of each group, also the one that stayed. That's what `keep=False` does:
 
 ```python
-umbrella = clean["what"] == "umbrella"
-black_45 = (clean["colour"] == "black") & (clean["bus"] == "45")
+groups = clean[clean.duplicated(subset=key, keep=False)]
+print(groups[key].value_counts().head(2))
 
-print(clean.loc[umbrella & black_45, ["room", "number", "found", "detail", "remark"]])
+umbrella = groups["what"] == "umbrella"
+black_45 = (groups["colour"] == "black") & (groups["bus"] == "45")
+print(groups.loc[umbrella & black_45, ["room", "number", "found", "detail", "remark"]])
 ```
 
 ```text
+what      colour  bus
+umbrella  black   45     5
+bag       black   45     3
+Name: count, dtype: int64
        room number              found detail               remark
 3   Jodhpur      4           22-06-26  small                  NaN
 10  Jodhpur     11           30-06-26    NaN  from Udaipur, no. 7
@@ -464,11 +476,11 @@ print(clean.loc[umbrella & black_45, ["room", "number", "found", "detail", "rema
 50  Udaipur     13  2026-07-04T14:30Z    NaN                  NaN
 ```
 
-Suresh reads it with the telephone at his ear.
+The largest group has five rows: the black umbrellas from bus 45. For the program, they were one single umbrella. Suresh reads them with the telephone at his ear.
 
 > **Suresh:** "That's a small one. That's one with a long handle. And you made *one* out of them? It's been raining for three weeks! Everybody has a black umbrella. I told you on the first evening: four umbrellas aren't four times the same umbrella."
 
-He's right. A list keeps only a few words about each thing. When two rows are equal, that often means only one thing: the list doesn't know the difference. The more common something is, the less it says that two rows are equal. (And here's a surprise after chapter 3: for `drop_duplicates`, two empty fields are equal, too.)
+He's right. When two rows are equal, the list often just doesn't know the difference. (And here's a surprise after chapter 3: for `drop_duplicates`, two empty fields are equal, too.)
 
 So what makes a thing the same thing? Not how it looks. A person has a name, but there are a thousand people called Raju. That's why a ticket has a number. A thing in this room has a tag, with its room and its number. The tag was tied to it, and nobody has taken it off.
 
@@ -476,7 +488,7 @@ So what makes a thing the same thing? Not how it looks. A person has a name, but
 >
 > **Suresh:** "Number 11. There. Doesn't anybody read the remarks?"
 
-*from Udaipur, no. 7.* One of the five people in Jodhpur has written it down. It was there the whole evening. It was even in the first five lines, beside the lunch box.
+*from Udaipur, no. 7.* One of the five people in Jodhpur has written it down. A remark like this was even in the first five lines, beside the lunch box.
 
 ```mermaid
 flowchart LR
@@ -487,7 +499,7 @@ flowchart LR
 
 ## The number in the remark
 
-So the program has to read the remarks, too. Which ones have a number in them?
+Kiran's shelf has told them which five. Does the list say the same? If two ways give the same answer, you can trust it. So the program has to read the remarks. Which ones have a number in them?
 
 ```python
 digit = clean["remark"].str.contains(r"\d")
@@ -538,6 +550,9 @@ Where the pattern doesn't fit, the field is empty. `expand=False` gives you a si
 
 3, 7, 11, 16, 22. Nisha reads the numbers aloud. On the table, the phone is quiet for a moment, and then Kiran laughs. They're exactly the five numbers that she didn't find on her shelf.
 
+> [!NOTE]
+> `contains` reads your text as a pattern, too. If you look for a real bracket or a real dot, write `regex=False`. `replace` takes plain text, unless you write `regex=True`. You need that for double spaces in the middle of a text, because `strip` leaves them there: `str.replace(r"\s+", " ", regex=True)`.
+
 ## Sixty things, and one question
 
 Now each row can have the tag of its thing. For most rows, that's the room and the number. For the five, it's the old tag from Udaipur. After that, only rows with the same tag may go. And this time, Nisha says the number first: "It has to be five."
@@ -571,7 +586,7 @@ print(things.loc[blue_book, ["tag", "room", "what", "bus", "remark"]])
 49  Udaipur 12  Udaipur  book  45        NaN
 ```
 
-Sixty things and five double rows, one for each stroke on the door. And two blue books. In Udaipur, the remark is empty, so the list could never tell them about the handwriting.
+Sixty things and five double rows, one for each stroke on the door. And two blue books. In Udaipur, the remark is empty, so the list could never tell them about the handwriting. The dates don't decide it, either: what somebody loses late on the third is written down on the fourth.
 
 What if somebody in Jodhpur had forgotten a remark? Then only four rows would've gone, and Nisha would know that there's still one to look for.
 
@@ -579,7 +594,7 @@ It's ten past nine. At last, the line is free, and Shyam answers.
 
 > **Suresh:** "Shyam, there are two blue books. One has maps in it, and one is written by hand. Which one is yours?"
 
-It's a long silence. A suitcase is being closed.
+There's a long silence. A suitcase is being closed.
 
 > **Shyam:** "The one with the maps."
 
@@ -589,7 +604,7 @@ Two minutes later, it rings.
 
 > **Shyam:** "The other one."
 
-And he's gone again. It's thirteen minutes past nine, and Kiran runs. At 21:29, a message comes from Udaipur: *It's sitting beside the driver.*
+And he's gone again. It's thirteen minutes past nine, and Kiran runs. At 21:29, a message comes from Udaipur: *It's sitting beside the driver.* So Suresh makes one last call, to Jodhpur: "Two blue books, please. Yours, and the one that comes with the night bus. The train at 11:40, coach four, a man at an open window."
 
 Nisha saves the sixty things. Then she stops at a column that nobody has looked at today:
 
@@ -606,13 +621,11 @@ print(things.loc[[13, 49], ["tag", "found"]])
 49  Udaipur 12  2026-07-03T09:15Z
 ```
 
-> **Nisha:** "Two rooms, and two ways to write the third of July. How does Kota do it?"
+> **Nisha:** "Two rooms, and two ways to write the third of July. How do the other two do it?"
 >
-> **Suresh:** "Kota writes 07/03."
+> **Suresh:** "I write it by hand, like everybody. And Kavya's new list from Kota comes tomorrow."
 >
-> **Nisha:** "The seventh of March?"
-
-They look at each other. That's for tomorrow.
+> **Nisha:** "Then that's for tomorrow."
 
 ## Clean in pandas, in Power Query, or where people type
 
@@ -621,13 +634,13 @@ The words were typed in Jodhpur, and cleaned in Jaipur. Is that the right place?
 | Place | Good at | Weak at | Take it when |
 |---|---|---|---|
 | pandas | Each step is written down, and it runs again on the next list. Patterns and dictionaries are easy | Somebody has to write and understand Python | The list comes again and again, or the cleaning needs more than a few steps |
-| Power Query, in Excel and Power BI | The same steps with clicks, and it writes them down, too | Patterns like *no. 7* are harder. It doesn't promise to keep the first one of two equal rows | The result goes into Excel or Power BI, and colleagues who don't program look after it |
+| [Power Query](#pbi-power-query), in Excel and Power BI | The same steps with clicks, and it writes them down, too | Patterns like *no. 7* are harder. It doesn't promise to keep the first one of two equal rows | The result goes into Excel or Power BI, and colleagues who don't program look after it |
 | The place where people type | A list to choose from means that *umbrela* can't happen | You have to be allowed to change it. And old rows stay as they are | The same mistakes come back each week |
 | A pencil | You think about each row | It's slow, and next week you begin again | It's one short list, one time |
 
-You've perhaps met Power Query already, in [Ch 2 · The book that three people typed](#pbi-power-query).
+Two facts decide: **how often does the list come back, and who can change the place where it's typed?** If it comes each week, and you can change the form, change the form. Udaipur has done that, and there was nothing to clean in its 27 rows. If you can't, write the cleaning as a program. For one evening and 65 rows, a pencil would be enough. In the end, it was a pencil that found the mistake.
 
-Two facts decide: **how often does the list come back, and who can change the place where it's typed?** If it comes each week, and you can change the form, change the form. Udaipur has done that, and there was nothing to clean in its 27 rows. If you can't, write the cleaning as a program. For one evening and 65 rows, a pencil would be enough, honestly. In the end, it was a pencil that found the mistake.
+In SQL, `SELECT DISTINCT` compares the columns that you name, and it can make the same mistake.
 
 There's one thing that no cleaning can do. It can't bring back a number that nobody has written down. So ask for that first: each thing keeps **one** number for its whole life, in every room.
 
@@ -636,11 +649,11 @@ There's one thing that no cleaning can do. It can't bring back a number that nob
 - [ ] I've kept the raw data, and each row says where it came from.
 - [ ] I've looked at the values in quotes, with `unique().tolist()`.
 - [ ] Only differences without a meaning are cleaned away. The others have their own column.
-- [ ] Each new spelling comes from the dictionary. No program has guessed it.
-- [ ] Words that the dictionary doesn't know are empty, and I count them.
+- [ ] A person has decided each new spelling, and it stands in the dictionary.
+- [ ] I've counted the empty fields before `map`, and after it.
 - [ ] I can say in one sentence what makes two rows the same thing.
 - [ ] I knew how many rows should go, before I removed them.
-- [ ] I've looked at a few groups with all their rows, above all at the largest one.
+- [ ] I've looked at a few groups with all their rows, also the largest one.
 - [ ] Rows at the start = rows that stay + rows that were removed.
 
 ## Interview corner
@@ -649,7 +662,7 @@ There's one thing that no cleaning can do. It can't bring back a number that nob
 
 <details><summary>Show answer</summary>
 
-First, I clean what has no meaning: spaces, capital letters, ways to write a phone number. Then I look for something that belongs to one person, for example an email address or a phone number. The name alone isn't enough, because two people can have the same one. I say how sure each rule is. Rows with the same email address I can bring together. Rows with the same name and the same town go on a list, and a person looks at them. And I keep the raw rows, so that I can undo a mistake.
+First, I clean what has no meaning: spaces, capital letters, ways to write a phone number. Then I look for something that belongs to one person, for example an email address or a phone number. The name alone isn't enough, because two people can have the same one. Rows with the same email address I can bring together. Rows with the same name and the same town go on a list, and a person looks at them. And I keep the raw rows, so that I can undo a mistake.
 
 A weak answer is "`drop_duplicates` on the name". It runs, and it deletes real customers.
 
@@ -659,7 +672,7 @@ A weak answer is "`drop_duplicates` on the name". It runs, and it deletes real c
 
 <details><summary>Show answer</summary>
 
-`subset` names the columns that are compared. Without it, all columns count. `keep` says which row of a group stays: `"first"`, `"last"`, or with `False` none of them. So before I use it, I sort the table, so that the best row stands first. `duplicated(subset=..., keep=False)` is the mask for all rows of all groups. I use it to look at the groups before I remove anything.
+`subset` names the columns that are compared. Without it, all columns count. `keep` says which row of a group stays: `"first"`, `"last"`, or with `False` none of them. So before I use it, I sort the table, so that the best row stands first. `duplicated(subset=..., keep=False)` is the mask for all rows of all groups.
 
 </details>
 
@@ -675,7 +688,7 @@ A weak answer is "`drop_duplicates` on the name". It runs, and it deletes real c
 
 <details><summary>Show answer</summary>
 
-It's good for suggestions. It isn't good as a judge, because it compares letters and not meaning. I'd let it make a list: the word, the suggestion, how often it comes. A person checks the list once, and the answers go into a dictionary. From then on, the program uses the dictionary, and only new words go back to the person. If nobody has time for that, I'd at least ask how bad a wrong pair would be. Two hats on a list are harmless. Two customers in one account aren't.
+It's good for suggestions. It isn't good as a judge, because it compares letters and not meaning. I'd let it make a list: the word, the suggestion, how often it comes. A person checks the list once, and the answers go into a dictionary. From then on, the program uses the dictionary, and only new words go back to the person. If nobody has time for that, I'd at least ask how bad a wrong pair would be. A wrong hat on a list can be repaired tomorrow. Two customers in one account are much harder to take apart.
 
 </details>
 
