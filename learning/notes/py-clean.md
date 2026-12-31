@@ -102,7 +102,7 @@ print(udaipur.head(3))
 2      3  lunch box  silver  45  2026-06-23T08:20Z    NaN
 ```
 
-You can see at once that these are two different rooms. In Udaipur, there's a new program, and you choose the kind and the colour from a list. In Jodhpur, there's an empty field. Five people take turns there, and each one types in their own way: *Black* and *black*, *66* and *bus 66*. And in number 2, *umbrella* stands a little too far to the left.
+You can see at once that these are two different rooms. In Udaipur, there's a new program, and you choose the kind and the colour from a list. In Jodhpur, there's no list to choose from. Five people take turns there, and each one types in their own way: *Black* and *black*, *66* and *bus 66*. And in number 2, *umbrella* stands a little too far to the left.
 
 To ask both lists at once, Nisha puts them under each other. But first, each row gets a note that says where it came from:
 
