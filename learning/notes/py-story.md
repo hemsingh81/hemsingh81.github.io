@@ -57,13 +57,13 @@ The people and the bus depot are invented. Chapters 11 and 12 need many computer
 
 It's Thursday, 10 September 2026. At the bus depot in Jaipur, there's a room with the name **Khoya Paya**. That means "lost and found". When somebody forgets something on a bus, it comes here.
 
-Suresh has looked after this room for eleven years. Since July, he's learned Python here, with two fingers. And beside him sits Neha. She writes programs, but she hasn't done it for long. It's her first day, and she's been here since six o'clock.
+Suresh has looked after this room for eleven years. Since July, he's been learning Python here. He types with two fingers. And beside him sits Neha. She writes programs, but she hasn't done it for long. It's her first day, and she's been here since six o'clock.
 
-The first bus from the villages comes in. It's line V12. The driver brings a box, and he holds it very straight.
+The first bus from the villages comes in. It's line V31. The driver brings a box, and he holds it very straight.
 
 > **Driver:** "It was on a seat near the door. Forty people got in and out this morning, and I look at the road."
 
-Then he has to go. V12 leaves again in five minutes.
+Then he has to go. V31 leaves again in five minutes.
 
 Suresh opens the box. The lid sticks a little, so he has to pull. In the box stands a cake, white all over. The white layer on the top is icing, sugar with a bit of water. Once, there was something written on it, in brown chocolate letters. But the road from the villages has many holes. Now it's only a brown cloud.
 
@@ -75,13 +75,13 @@ Suresh opens the box. The lid sticks a little, so he has to pull. In the box sta
 
 She wants to put the lid on again, because of the flies.
 
-> **Suresh:** "Not that one. It's sticky, and it'll take the rest off, too."
+> **Suresh:** "Not that one. It's sticky. It'll only make it worse."
 
 He pushes the lid onto the shelf under the counter, beside Neha's knees. Then he fetches the smallest umbrella that he has. It's for a child, with yellow fish on it. He opens it over the cake.
 
 An umbrella can wait here for weeks. A cake can't.
 
-> **Suresh:** "Food stays until six in the evening. That's the rule."
+> **Suresh:** "A thing leaves this room only when somebody has asked for it. Only food can't wait. Food stays until six in the evening."
 >
 > **Neha:** "And then?"
 >
@@ -103,21 +103,21 @@ Neha thinks about it.
 
 Suresh likes that. He takes his own telephone out of his pocket, and puts it into the top drawer.
 
-> **Suresh:** "My own one stays in there while I work. Whoever has lost something calls this one here." He points at the big old telephone on the counter. It has a cable, and it can do nothing but ring. "And today, you answer it. It's your first day."
+> **Suresh:** "My own one stays in there while I work. On Thursdays, Jodhpur answers for all the rooms. But whoever has lost something on a bus from here still calls this one." He points at the big old telephone on the counter. It has a cable, and it can do nothing but ring. "And today, you answer it. It's your first day."
 
 ## Stops 1 and 2: write it down, and send it
 
-**Stop 1: write it down.** Suresh opens his book, and Neha opens her laptop. That's how one lost thing looks in Python:
+**Stop 1: write it down.** Suresh opens his book, and Neha opens her laptop. This is how one lost thing looks in Python:
 
 ```python
-cake = {"what": "Cake", "colour": "white", "bus": "V12", "remark": None}
+cake = {"what": "Cake", "colour": "white", "bus": "V31", "remark": None}
 
 print(cake["what"], "from bus", cake["bus"])
 print(cake["remark"])
 ```
 
 ```text
-Cake from bus V12
+Cake from bus V31
 None
 ```
 
@@ -130,7 +130,7 @@ What can go wrong here? Nobody writes anything down. *I'll remember that*, peopl
 
 How do you write down a whole shelf, and ask it a question? And how can a no be true in the morning and wrong in the evening? That's [chapter 1](#py-first-lines).
 
-**Stop 2: send it.** The owner may ask in another town. So Suresh sends the row to the other 37 rooms, as a file. Some of them work in Hindi, so he writes the word in Hindi, too. And that's where a row can break. In a file, there are only numbers, and somebody has to know which number means which letter. *Cake* in Hindi is केक. Here are two ways to break it:
+**Stop 2: send it.** The owner may ask in another town. So Suresh sends the row to the other 37 rooms, as a file. Some of them work in Hindi, so he writes the word in Hindi, too. And that's where a row can break. In a file, there are only numbers, and somebody has to know which number means which letter. *Cake* in Hindi is केक. Here are two ways to break it. This is the strangest block of the page. Don't read the code. Only look at the two lines that come out:
 
 ```python
 word = "केक"
@@ -145,12 +145,12 @@ b'???'
 ```
 
 - `encode` makes the numbers for a file from the letters. `decode` makes letters again from the numbers.
-- In the first line, the word is saved with an old table, `cp1252`. It doesn't know any Hindi, so it writes question marks. (The `b` in front only says: that's what is in the file.)
-- In the second line, the word is saved well, with the table `utf-8`. Only the reader takes the wrong table.
+- In the first line, the word is saved with an old list of letters. It's called `cp1252`, and it doesn't know any Hindi, so it writes question marks. (The `b` in front only says: that's what is in the file. There are three question marks, because the small sign above the first letter counts, too.)
+- In the second line, the word is saved well, with a newer list, `utf-8`. Only the reader takes the wrong list.
 
 > **Neha:** "Both look broken."
 >
-> **Suresh:** "But they aren't the same. With a question mark, the letter is gone. Nobody can bring it back. The strange signs look worse, but everything's still there. It's only read in the wrong way."
+> **Suresh:** "But they aren't the same. With a question mark, the letter is gone from the file. You can only ask the other side to send it again. The strange signs look worse, but everything's still there. It's only read in the wrong way."
 
 He looks at the brown cloud on the cake.
 
@@ -189,7 +189,7 @@ print(today)
 
 ```text
        what colour  bus         remark
-0      Cake  white  V12            NaN
+0      Cake  white  V31            NaN
 1  umbrella  black   14  wooden handle
 2       cap   blue    3            NaN
 ```
@@ -197,7 +197,7 @@ print(today)
 - `import` fetches a tool. `as pd` gives it a short name.
 - `pd.DataFrame` makes a table. The first row is our `cake` from before.
 - pandas puts a number in front of each row, and it begins at 0.
-- `NaN` is how pandas shows an empty field.
+- `NaN` is how pandas shows an empty field. (An older pandas on your own computer may write `None` here.)
 
 > **Neha:** "So there's nothing special about the cake."
 >
@@ -273,6 +273,7 @@ print(both[["what", "time", "note", "_merge"]])
 4       NaN  12:30      wrong number  right_only
 ```
 
+- `calls` is a second table, made in the same way as `today`. Two pairs of square brackets mean: show me only these columns.
 - `merge` puts a thing and a call into one row when the word in `what` is the same. That's a **join**.
 - `how="outer"` means: also keep the rows that have no partner.
 - `indicator=True` adds the last column. `left_only` is a thing without a call. `right_only` is a call without a thing.
@@ -303,9 +304,9 @@ With a normal join, pandas only shows the pairs. Then the cake isn't in the resu
 >
 > **Neha:** "And the fifth?"
 >
-> **Suresh:** "The goats still talk to me."
+> **Suresh:** "The goats were very happy that day."
 
-With one number for everything, they'd stop now. The number for cakes alone tells another story. That's what groups are for. *On average, it's not worth it*, people say. Then ask: the average of what? In [chapter 7](#py-groups), four rooms get one number each, and the worst one has to close.
+With one number for everything, they'd stop now. The number for cakes alone tells another story. But five cakes aren't many. So always say both: four, and out of how many. That's what groups are for. *On average, it's not worth it*, people say. Then ask: the average of what? In [chapter 7](#py-groups), four rooms get one number each, and the worst one has to close.
 
 ## Stops 8 and 9: the same every time, and right
 
@@ -349,13 +350,13 @@ She lays the two tables side by side, all at once. That's one line, like at stop
 
 A right answer that comes too late doesn't help anybody. *It's still running*, people say, and they fetch a tea. In [chapter 10](#py-big), Suresh's program needs forty minutes. He has one more question, and he doesn't want to ask it.
 
-**Stop 11: ask where the buses go.** On the long lines, each ticket has a seat and a town. So the program knows where somebody got out. On the village buses, you only get a small piece of paper. There, the program would write *temple*, because that's where most people on V12 get out. And beside it, it would write *guess*.
+**Stop 11: ask where the buses go.** On the long lines, each ticket has a seat and a town. So the program knows where somebody got out. On the village buses, you only get a small piece of paper, and there's no town on it. What can a program do then? That's a question for chapter 11. Today, they have Gopal.
 
-> **Gopal:** "I can ask," he says. "At each stop, there's a tea stall. I know them all."
+> **Gopal:** "I sell tea," he says. "I know people who sell tea."
 >
 > **Suresh:** "But take your own telephone. Ours has to stay free, so that the owner can reach us."
 
-That was at noon. V12 only has five stalls. But tea sellers like to talk. Each of them asked two others, and they all called Gopal back. By now, forty tea stalls are speaking about a cake, and his line has been busy for hours.
+He's been doing that since noon. Before that, the whole yard wanted its morning tea. This bus only has five stalls. But tea sellers like to talk. Each of them asked a few others, and they all called Gopal back. By now, forty tea stalls are speaking about a cake, and his line has been busy for hours.
 
 At ten to four, the big telephone rings for the third time. This time, Neha is ready.
 
@@ -365,7 +366,7 @@ At ten to four, the big telephone rings for the third time. This time, Neha is r
 
 It clicks. Neha writes a third row with an empty field. In the top drawer, something hums.
 
-> **Suresh:** "That's only mine. It's been doing that all day."
+> **Suresh:** "That's only mine. In 38 rooms, they say good morning to each other. It takes all day."
 
 At half past four, Gopal comes across the yard with news. A stall in one of the villages knows something.
 
@@ -375,21 +376,21 @@ At half past four, Gopal comes across the yard with news. A stall in one of the 
 >
 > **Gopal:** "He doesn't know. She isn't from there. And I've asked the driver. He remembers the plates, too."
 
-On a big table, the work is cut into pieces, for many computers. If one piece hangs, nothing is finished. *It's nearly ready, there's only one piece left*, people say, for hours. In [chapter 11](#py-spark), it's 199 of 200, and in the room, there's a box that says *peep*.
+On a big table, the work is cut into pieces, for many computers. If one piece doesn't come to an end, nothing is finished. *It's nearly ready, there's only one piece left*, people say, for hours. In [chapter 11](#py-spark), it's 199 of 200, and in the room, there's a box that says *peep*.
 
 ## Stop 12: at three, nobody's there
 
 It's a quarter past five. They've done eleven things for one row, and it's taken them eleven hours.
 
-> **Neha:** "And tonight, the program does all that for all the rooms?"
+> **Neha:** "And tonight, the program does that for all the rooms?"
 >
-> **Suresh:** "For about 250 things. In a few seconds. And I'm asleep."
+> **Suresh:** "Most of it. For about 250 things, in a few seconds. It doesn't hold a banana to its ear. And I'm asleep."
 >
 > **Neha:** "And if it doesn't start?"
 >
-> **Suresh:** "Then it's very quiet. And that's just how it sounds when everything's fine."
+> **Suresh:** "Then this screen here turns red at six. It has to. In August, it didn't do that yet. There was no list one morning, and it was just very quiet. That's how it sounds when everything's fine, too."
 
-That's the last place where a cake can get lost. The program is right, it's quick, and it hasn't started. So it can't tell anybody, either. *I haven't heard anything, so it's all right*, people say. In [chapter 12](#py-night), somebody gets up at three at night to press a button. He does press one.
+That's the last place where a cake can get lost. The program is right, it's quick, and it hasn't started. A program that doesn't run can't tell anybody. So somebody else has to look. *I haven't heard anything, so it's all right*, people say. In [chapter 12](#py-night), somebody gets up at three at night to press a button. He presses a button. It's the wrong one.
 
 ## Half past five: a tray for five glasses
 
@@ -401,7 +402,7 @@ Gopal comes with his brass kettle, for the last tea of the day. It's as bright a
 
 Neha reaches down beside her knees, and gives him the lid of the box. She doesn't even look at it.
 
-He holds it up in front of the kettle, and he blows the crumbs away. Neha stands behind him. She only wants to see if there's still tea in the kettle. In the brass, she sees her own face, small and round, and in front of it the white inside of the lid.
+He holds it up beside the kettle, and he blows the crumbs away. Neha looks over his shoulder. She only wants to see if there's still tea in the kettle. In the brass, she sees her own face, small and round, and beside it the white inside of the lid.
 
 And on the lid, there's writing. It's tiny, and it bends round the kettle like a road round a hill. She can read it.
 
@@ -411,7 +412,7 @@ And on the lid, there's writing. It's tiny, and it bends round the kettle like a
 >
 > **Neha:** "In your kettle, it says WELCOME NEHA."
 
-Suresh takes the lid and looks at it. He only sees brown lines, and they don't look like any letters that he knows. Then he holds it in front of the kettle again, and there they are.
+Suresh takes the lid and looks at it. He only sees brown lines, and they don't look like any letters that he knows. Then he holds it beside the kettle again, and there they are.
 
 The writing was never gone. On the bad road, the cake jumped up against the lid, and the chocolate letters stuck to it. Like that, they stand the wrong way round, as on a stamp. A mirror turns them round once more. This is how the row on the lid runs, and how you read it from the other side:
 
@@ -453,11 +454,63 @@ So she goes round the counter, to the side where the customers stand.
 
 He writes it into his book. Then he puts the bag for the goats away.
 
-But who has made it? It wasn't Suresh, and it wasn't Gopal. In the table, there are still some empty fields. You have everything now that they have. **Do you know who it is?** The answer comes at the end of the page.
+But who has made it?
+
+> **Suresh:** "Who knows that today is your first day?"
+>
+> **Neha:** "You. My mother. The head office. And Nisha. But she works until five, on the other side of the city."
+
+In the table, there are still some empty fields. You have everything now that they have. **Do you know who it is?** Stop here for a moment, before you go on.
+
+## Six o'clock: eight plates
+
+At six, the door opens. It's Nisha. Under her arm, she has eight plates, and she looks like somebody who has lost something.
+
+> **Nisha:** "You must be Neha," she says. "I wanted to bring you something. But I have to tell you that …"
+
+Then she sees the umbrella with the yellow fish, and what's under it. She puts the plates down very slowly.
+
+> **Nisha:** "Where did you get that?"
+
+Neha has never seen this woman before. But she's heard her. Three times, and three words each time.
+
+> **Neha:** "You're the wrong number."
+>
+> **Nisha:** "I baked it at my aunt's, in the village. Her oven is so much bigger than mine. This morning, I got out near my office, with the laptop and the plates. And then the bus was gone, and I had to work until five."
+>
+> **Suresh:** "You called three times! Why didn't you say anything?"
+>
+> **Nisha:** "It was a surprise! And each time, you answered, Neha."
+>
+> **Neha:** "But I didn't know your voice. You could've just said: I've lost a cake."
+>
+> **Nisha:** "And then you would've asked me what's written on it."
+
+> **Suresh:** "You could've asked for me."
+>
+> **Nisha:** "And what would you have said on the telephone?"
+
+He thinks about it. Then he says it, a bit more quietly than usual: "A CAKE? FOR NEHA?" In the yard, two people turn round.
+
+> **Nisha:** "At noon, I thought of Gopal. But from then on, his line was busy."
+>
+> **Gopal:** "Of course it was. I was looking for you!"
+>
+> **Nisha:** "And you, Suresh, I've written to you. Five times."
+
+Suresh opens the top drawer. There are five messages on his telephone. The first one is from ten past seven: *Have you got my cake? Please don't say anything to Neha.*
+
+Then he goes back to the list with the calls. Three rows are waiting there, and each has an empty field. He writes *cake* into it, three times.
+
+Then they cut it. Neha gets the piece with the most brown cloud on it. One piece is left over. She puts it on a plate for the night watchman, under the umbrella with the fish, and beside it a note: *For the one who's awake at three.*
+
+> **Suresh:** "You should write that more clearly. At three, the program is awake, too."
 
 ## A telephone or a program?
 
 Eleven hours for one row, with three people and forty tea stalls. Was that a good idea?
+
+To be honest: the telephones didn't find her. A lid and a kettle did. But a program would've started nine hours after the goats. So for one cake, by hand was still the better way.
 
 | | By hand, with a telephone | With a program |
 |---|---|---|
@@ -468,7 +521,7 @@ Eleven hours for one row, with three people and forty tea stalls. Was that a goo
 
 > **The fact that decides:** will you have to do the same work again tomorrow? If yes, write a program. If it's one cake, pick up the telephone.
 
-And the lid? The program would've written: *cake, white, V12, temple, guess*. All of that is right. But it has no column for a lid, so it would never have looked there.
+And the lid? The program would've written: *cake, white, V31*. That's right. But there's no column for a lid, so it would never have looked there.
 
 ## The way of one row
 
@@ -484,7 +537,7 @@ flowchart TB
   F --> G["Each night, alone<br/>Ch 12"]
 ```
 
-Each box needs the ones before it. If the word is wrong in the third box, the join in the fourth finds nothing. **So when a result is wrong, go backwards along the map**, and ask at each box: was the row still there?
+Nearly each box needs the ones before it. If the word is wrong in the third box, the join in the fourth finds nothing. **So when a result is wrong, go backwards along the map**, and ask at each box: was the row still there?
 
 Behind each stop, there's a question. You can ask it about your own data, too:
 
@@ -503,38 +556,19 @@ Behind each stop, there's a question. You can ask it about your own data, too:
 | 11 | Is it a fact or a guess? | [Ch 11 · The last of two hundred](#py-spark): share out the work to many computers |
 | 12 | Who notices when it doesn't run? | [Ch 12 · The wrong button at three](#py-night): let it run each night without you |
 
-## What people say when it happens
-
-You've heard one sentence at each stop. Here's another one for each chapter:
-
-| Somebody says | Read |
-|---|---|
-| "I've already looked. This morning." | [Chapter 1](#py-first-lines) |
-| "The file that you sent me is broken." | [Chapter 2](#py-files) |
-| "We don't have any. The list says so." | [Chapter 3](#py-table) |
-| "Kota is in the table twice, with two different numbers." | [Chapter 4](#py-clean) |
-| "Why are the newest ones in the middle?" | [Chapter 5](#py-dates) |
-| "Since yesterday, the total is too high." | [Chapter 6](#py-merge) |
-| "They're the worst team. Look at the number." | [Chapter 7](#py-groups) |
-| "You have to press it twice, then it works." | [Chapter 8](#py-program) |
-| "I've only changed one line." | [Chapter 9](#py-tests) |
-| "Please don't ask anything else today." | [Chapter 10](#py-big) |
-| "It's been at 99 percent since ten o'clock." | [Chapter 11](#py-spark) |
-| "Did you get a list today? I didn't." | [Chapter 12](#py-night) |
-
 ## Where should you begin?
 
 Choose the line that sounds like you:
 
 | You | Read first | Then |
 |---|---|---|
-| **You're new.** You've never written a line of code | [1](#py-first-lines), [2](#py-files), [3](#py-table) | One after the other |
+| **You're new.** You've never written a line of code | [Chapter 1](#py-first-lines), and nothing else today | Then chapter 2, and so on |
 | **You work with Excel**, and the lists get too long | [1](#py-first-lines), [3](#py-table), [4](#py-clean) | [5](#py-dates), [6](#py-merge), [7](#py-groups) |
-| **You know SQL**, but no Python | [1](#py-first-lines), [3](#py-table), [6](#py-merge) | [8](#py-program), [10](#py-big) |
+| **You know SQL**, but no Python | [1](#py-first-lines), [3](#py-table), [6](#py-merge) | [7](#py-groups), [8](#py-program), [10](#py-big) |
 | **You write notebooks**, and other people need the results | [8](#py-program), [9](#py-tests) | [10](#py-big), [12](#py-night) |
-| **Your jobs run at night**, and sometimes they don't | [8](#py-program), [12](#py-night) | [5](#py-dates), [9](#py-tests) |
+| **Your jobs run at night**, and sometimes they don't | [5](#py-dates), [8](#py-program), [12](#py-night) | [9](#py-tests) |
 
-- **Chapters 1 to 3 are one road.** All the later ones need the tables from chapter 3.
+- **If Python is new for you, chapters 1 to 3 are one road.** If your files open without trouble, chapter 2 can wait.
 - **Chapters 8 and 9 belong together.** The tests look at the program from chapter 8.
 - **Chapter 11 can wait**, if your tables aren't very large. You don't need it for chapter 12.
 - **Do you have an interview soon?** Use [part 1](#py-interview-tier1) and [part 2](#py-interview-tier2), and cover the answers. Then you see which chapter you still need.
@@ -594,45 +628,7 @@ For example: the word is spelled in another way (stop 4). The date was read with
 
 ## Key takeaways
 
-At six, the door opens. It's Nisha. Under her arm, she has eight plates, and she looks like somebody who has lost something.
-
-> **Nisha:** "You must be Neha," she says. "I wanted to bring you something. But I have to tell you that …"
-
-Then she sees the umbrella with the yellow fish, and what's under it. She puts the plates down very slowly.
-
-> **Nisha:** "Where did you get that?"
-
-Neha has never seen this woman before. But she's heard her. Three times, and three words each time.
-
-> **Neha:** "You're the wrong number."
->
-> **Nisha:** "I baked it at my aunt's, in the village. Her oven is so much bigger than mine. This morning, I got out near my office, with the laptop and the plates. And then the bus was gone, and I had to work until five."
->
-> **Suresh:** "You called three times! Why didn't you say anything?"
->
-> **Nisha:** "It was a surprise! And each time I called, the surprise answered the telephone."
-
-> **Suresh:** "You could've asked for me."
->
-> **Nisha:** "And what would you have said on the telephone?"
-
-He thinks about it. Then he says it, a bit more quietly than usual: "A CAKE? FOR NEHA?" In the yard, two people turn round.
-
-> **Nisha:** "I called Gopal, too. His line was busy the whole afternoon."
->
-> **Gopal:** "Of course it was. I was looking for you!"
->
-> **Nisha:** "And you, Suresh, I've written to you. Five times."
-
-Suresh opens the top drawer. There are five messages on his telephone. The first one is from ten past seven: *Have you got my cake? Please don't say anything to Neha.*
-
-Then he goes back to the list with the calls. Three rows are waiting there, and each has an empty field. He writes *cake* into it, three times.
-
-Then they cut it. Neha gets the piece with the most brown cloud on it. One piece is left over. She puts it on a plate for the night watchman, under the umbrella with the fish, and beside it a note: *For the one who's awake at three.*
-
-> **Suresh:** "You should write that more clearly. There are two of them now."
-
-On Friday morning, the plate is empty and washed. On the back of the note, somebody has written with a pencil:
+On Friday morning, the watchman's plate is empty and washed. On the back of the note, somebody has written with a pencil:
 
 > *I waited for the program until half past three. It didn't want any.*
 
