@@ -23,11 +23,11 @@ After reading this page, you'll be able to:
 | You want to | In code |
 |---|---|
 | Read a folder of files | `spark.read.parquet("tickets/*.parquet")` |
-| Keep some rows | `tickets.filter(F.col("trip") > 0)` |
+| Keep some rows | `tickets.filter(F.col("price") > 400)` |
 | Add a column | `tickets.withColumn("far", F.col("price") > 400)` |
 | Count for each group | `tickets.groupBy("line").agg(F.count("line").alias("people"))` |
 | Join a big table with a small one | `big.join(F.broadcast(small), on="line")` |
-| Find the rows that have no partner | `things.join(result, on="number", how="left_anti")` |
+| Find the rows that have no partner | `things.join(result, on=["room", "number"], how="left_anti")` |
 | Look at a few rows | `tickets.limit(5).show()` |
 | Ask in SQL | `spark.sql("select ... from tickets")` |
 
@@ -62,7 +62,7 @@ Suresh lifts the lid a little. In the box, there are small yellow chickens, and 
 >
 > **Driver:** "Seventy people today, or eighty. Up and down, all day long. It was under the last bench."
 
-Then he's gone, because V12 has to go back. Suresh has kept umbrellas for eleven years, and slippers, and a cello. Nothing on his shelf has ever needed him before. He calls Gopal, because Gopal comes from the country.
+Then he's gone. It was his last round, and he wants to go home. V12 stays in the yard until tomorrow. Suresh has kept umbrellas for eleven years, and slippers, and a cello. Nothing on his shelf has ever needed him before. He calls Gopal, because Gopal comes from the country.
 
 > **Gopal:** "They need water, a bit of rice, and it has to be warm. All night."
 
@@ -72,11 +72,11 @@ When Nisha comes in at six, the whole room is orange.
 
 > **Nisha:** "What's that?"
 >
-> **Suresh:** "Number 21551. And it can't wait until the end of the month."
+> **Suresh:** "Number 21551. And it can't wait until somebody asks for it."
 
 Tonight is a good night for that, because tonight, the new list runs for the first time. Last week, the head office said yes to one list for all 38 rooms. And somebody there had a new idea for it. Until now, people have asked for their things. Now the thing will look for its person.
 
-It works like this. Every ticket has a trip, a seat, and the town where the person gets out. And for every thing, the rooms write down on which trip and under which seat it was lying. Put the two together, and you know in which town you have to ask. There are no names on the tickets, and nobody needs them.
+It works like this. Every ticket has a trip, a seat, and the town where the person gets out. And for every thing, the rooms write down on which trip and under which seat it was lying. Put the two together, and you know in which town you have to ask. There are no names on the tickets, and nobody needs them. The list goes to the right town, and there, somebody puts it up at the bus stand.
 
 > **Suresh:** "So tomorrow morning, there's a list, and it says: the owner of the box got out in this place?"
 >
@@ -86,7 +86,11 @@ It works like this. Every ticket has a trip, a seat, and the town where the pers
 
 Rahul works with data at the head office, and he's the one who looks after the cluster. He's never been in a lost property room. He's on the telephone, and he speaks very quickly:
 
-> **Rahul:** "So, tickets: 1.1 million a day. And then the ways, that's the best part! Six thousand buses, and each of them sends its position every ten seconds. That's 35 million rows a day, twelve billion in a year. The list only needs the tickets tonight. But next month, we want the ways, too."
+> **Rahul:** "So, tickets: 30,000 a day, and all of them from the last three years are here. That's 33 million. And then the routes, that's the best part! Five hundred buses, and each of them sends its position every second. That's 35 million rows a day, nearly thirteen billion in a year. Tonight, the list only needs the tickets. But next month, we want the routes, too."
+>
+> **Nisha:** "Why three years?"
+>
+> **Rahul:** "Because 19,000 things are still lying in the 38 rooms, and nobody has fetched them. They all get a second chance."
 >
 > **Suresh:** "And on which computer is that?"
 >
@@ -117,7 +121,7 @@ The files on the cluster are the same Parquet files that you know from the last 
 
 ## The same questions in other words
 
-Nisha wants to try it out before the big run. Rahul has sent her a small copy with eight days. For this, she doesn't need a cluster. DuckDB from the last chapter understands the commands of Spark, too:
+Nisha wants to try it out before the big run at eight. At seven, when the last tickets of the day are typed in, Rahul sends her a small copy with the last eight days. For this, she doesn't need a cluster. DuckDB from the last chapter understands the commands of Spark, too:
 
 ```python
 from duckdb.experimental.spark.sql import SparkSession, functions as F
@@ -151,9 +155,9 @@ root
 └────────────┴─────────┴───────┴───────┴───────┴─────────┘
 ```
 
-On a real cluster, only the first line is different: `from pyspark.sql import SparkSession, functions as F`. In a notebook of Fabric or Databricks, `spark` is even there already, and you don't have to make it.
+On a real cluster, the files have to lie where all the workers can read them. And in the Spark code, only the first line is different: `from pyspark.sql import SparkSession, functions as F`. In a notebook of Fabric or Databricks, `spark` is even there already, and you don't have to make it.
 
-**So what are you running here?** The commands are Spark's, but behind them, DuckDB does the work, on one computer: yours. That's good for learning the words. It isn't a cluster, and it doesn't know all the commands. DuckDB calls this part *experimental*, and a later version will take it out again. So use it for practice, not for work. The tables also look a bit different in real Spark. The code of this page hasn't been run on a real cluster. Where a cluster behaves in another way, the text tells you.
+**So what are you running here?** The commands are Spark's, but behind them, DuckDB does the work, on one computer: yours. That's good for learning the words. It isn't a cluster, and it doesn't know all the commands. DuckDB calls this part *experimental*. It only gets repairs now, and one day, it'll be retired. So use it for practice, not for work. The tables also look a bit different in real Spark. The code of this page hasn't been run on a real cluster. Where a cluster behaves in another way, the text tells you.
 
 Now the questions. What's come into the room in Jaipur today?
 
@@ -229,11 +233,12 @@ And here's a question with groups. In which towns did most people get out, and w
 └────────────┴────────┴───────────────┘
 ```
 
-Three things are different from pandas, and they surprise everybody once:
+Four things are different from pandas, and they surprise everybody once:
 
 - **You never change a table.** `withColumn` gives you a new one, and the old one stays as it was. So write `tickets = tickets.withColumn(...)`, or go on with a new name.
 - **There's no index, and there's no order.** The rows lie on twenty computers, and nobody knows which one is "the first". If you want an order, say it with `orderBy`.
 - **`count("line")` counts the rows in which `line` isn't empty.** That's the same rule as in SQL.
+- **An empty key gets its own group.** pandas leaves it out. That's why there's a `filter` with `isNotNull()` in the example.
 
 And if you'd rather speak SQL, Spark speaks it, too. You'll see it further down.
 
@@ -256,27 +261,29 @@ plan = (tickets
 print(f"{perf_counter() - start:.4f} seconds for the plan")
 
 start = perf_counter()
-lines = plan.collect()
+bus_lines = plan.collect()
 print(f"{perf_counter() - start:.4f} seconds for the work")
-print(len(lines), "lines, for example", lines[0])
+print(len(bus_lines), "bus lines, for example", bus_lines[0])
 ```
 
 ```text
-0.0019 seconds for the plan
-0.0103 seconds for the work
-90 lines, for example Row(line='19', people=2075)
+0.0028 seconds for the plan
+0.0131 seconds for the work
+90 bus lines, for example Row(line='19', people=2075)
 ```
 
-You know this from Polars. Spark is **lazy**. There are two kinds of commands:
+`collect()` gives you a list of rows. `bus_lines[0]` is the first one, and `bus_lines[0][1]` is the second value in it, here the number of people.
+
+The rest you know from Polars. Spark is **lazy**. There are two kinds of commands:
 
 - A **transformation** describes a step: `filter`, `select`, `withColumn`, `join`, `groupBy` with `agg`. Spark only writes it into the plan.
 - An **action** wants a result: `show`, `count`, `collect`, or writing a file. Only now does the work begin.
 
-Why does Spark wait? Because it can only make a good plan when it knows the whole wish. If you filter at the end, it moves the filter to the front. If you need two columns, it reads only two. And there are two things that you have to know:
+Why does Spark wait? Because it can only make a good plan when it knows everything that you want. If you filter at the end, it moves the filter to the front. If you need two columns, it reads only two. And there are two things that you have to know:
 
-**An error can come late.** The line with the mistake can be far above the line that stops. If something goes wrong while the rows are being read, the message appears at the `show()`. So look at the steps before it, too.
+**An error can come late.** The line with the mistake can be far above the line that stops. If something goes wrong while the rows are being read, the message appears at the `show()`. So look at the steps before it, too. (A wrong column name usually stops at once. But with *Spark Connect*, the newer way to talk to a cluster, even this error waits for the `show()`.)
 
-**Each action begins again from the files.** Three times `show()` on the same table is three times the work, because Spark keeps only the plan, not the result. If you need a result in between several times, say `cache()`. Then Spark keeps it in the memory of the workers after the first time.
+**Each action begins again from the files.** Three times `show()` on the same table is three times the work, because Spark keeps only the plan, not the result. If you need a result in between several times, say `cache()`. That doesn't do anything yet, either. But the next action fills the memory of the workers, and the ones after it are quick.
 
 ## When the rows have to travel
 
@@ -297,23 +304,26 @@ pieces = [pd.read_parquet(file, columns=["trip", "seat", "got_out"]) for file in
 print("rows in each piece:", [len(piece) for piece in pieces])
 
 # 1. each piece is counted alone
-counted = [piece.groupby("got_out").size() for piece in pieces]
-print("Ajmer in the first three pieces:", [int(c["Ajmer"]) for c in counted[:3]])
+counted = [piece.groupby("got_out", as_index=False).size() for piece in pieces]
+for small in counted[:2]:
+    print(small.head(1).to_string(header=False, index=False))
 
 # 2. the small results travel: one town, one computer
 travel = pd.concat(counted)
-goes_to = pd.util.hash_array(travel.index.to_numpy(dtype=object)) % 4
+travel["goes_to"] = pd.util.hash_array(travel["got_out"].to_numpy(dtype=object)) % 4
 print(len(travel), "small rows travel, not", f"{sum(len(piece) for piece in pieces):,}")
 
 # 3. each computer adds up its towns
 for computer in range(4):
-    total = travel[goes_to == computer].groupby(level=0).sum()
+    mine = travel[travel["goes_to"] == computer]
+    total = mine.groupby("got_out")["size"].sum()
     print("computer", computer, "has", len(total), "towns, for example", total.head(2).to_dict())
 ```
 
 ```text
 rows in each piece: [30117, 29854, 30118, 30081, 30116, 30267, 30137, 30267]
-Ajmer in the first three pieces: [452, 660, 415]
+Ajmer 452
+Ajmer 660
 304 small rows travel, not 240,957
 computer 0 has 13 towns, for example {'Alwar': 4311, 'Baran': 3982}
 computer 1 has 10 towns, for example {'Bikaner': 4134, 'Dausa': 4207}
@@ -321,14 +331,14 @@ computer 2 has 12 towns, for example {'Anupgarh': 4301, 'Banswara': 4586}
 computer 3 has 3 towns, for example {'Ajmer': 3767, 'Jalore': 3997}
 ```
 
-(`hash_array` turns a text into a large number, and `% 4` is the rest when you divide it by 4: 0, 1, 2 or 3.)
+Look at Ajmer. The first two pieces have counted it alone, and in the end, only one computer has the whole number. (`hash_array` turns a text into a large number, and `% 4` is the rest when you divide it by 4: 0, 1, 2 or 3.)
 
 This journey is the **shuffle**. It's the most expensive thing that Spark does. The rows are written to the disk, sent over the network, and read again. And the next step can't begin before all the pieces of the last one are finished.
 
 ```mermaid
 flowchart LR
-  A[Piece 1: count alone] --> C[Computer 1: Ajmer]
-  A --> D[Computer 2: Kota]
+  A[Piece 1: count alone] --> C[Computer 2: Banswara]
+  A --> D[Computer 3: Ajmer]
   B[Piece 2: count alone] --> C
   B --> D
   C --> E[The result]
@@ -339,34 +349,38 @@ flowchart LR
 - `groupBy`, `join`, `distinct` and `orderBy` usually need one.
 - For counts and sums, each piece is made small before the journey, as you've just seen. In a `join`, the rows themselves travel. That's much more.
 
-By default, Spark makes 200 pieces for the journey. (`spark.sql.shuffle.partitions` is the name of this setting. Newer versions join small pieces together by themselves.) Remember the number 200.
+By default, Spark makes 200 pieces for the journey. (`spark.sql.shuffle.partitions` is the name of this setting.) Remember the number 200.
 
 ## 199 of 200
 
-At half past seven, everything's ready. Rahul shares his screen and presses the button. A blue line runs across it: 40 of 200, 120 of 200, 190 of 200. The tickets of a whole month go past in the time in which Suresh puts on his glasses.
+At eight, everything's ready. Rahul shares his screen. It shows the *Spark UI*, the page on which you can watch Spark at work.
 
-At 19:34, it says: *199 of 200.*
+> **Rahul:** "I've switched the automatic help off. I like to see my 200 pieces."
+
+He presses the button. A blue bar runs across the screen: 40 of 200, 120 of 200, 190 of 200. The tickets of three years go past in the time in which Suresh puts on his glasses.
+
+At four minutes past eight, it says: *199 of 200.*
 
 > **Rahul:** "One more, then we're done."
 
-The chickens are asleep. At a quarter to eight, it says 199 of 200. At eight, it says 199 of 200. There's a knock at the door, and Gopal puts his head into the orange light. He should have been at home for two hours.
+The chickens are asleep. At a quarter past eight, it says 199 of 200. At half past eight, it says 199 of 200. There's a knock at the door, and Gopal puts his head into the orange light. He should have been at home for two hours.
 
 > **Gopal:** "I saw that you're waiting. Is the slow program back?"
 
 He's never been so happy about a computer. He brings tea.
 
-> **Rahul:** "It's always the last one. You just have to give it time."
+> **Rahul:** "It's always the last one that takes longest. You just have to give it time."
 >
 > **Nisha:** "What's in the last one?"
 
 Rahul doesn't answer at once, and that doesn't happen often. In a year, he's never looked.
 
-Nisha knows how the rows of a join travel. The key decides, and here, the key is the trip together with the seat. Every row goes to the place that's calculated from these two. If each key has about the same number of rows, all the pieces have about the same size. You can check that with the small copy. Here are twenty computers, and each ticket goes to the one that its key chooses:
+Nisha knows how the rows of a join travel. The key decides, and here, the key is the trip together with the seat. Every row goes to the place that's calculated from these two. If each key has about the same number of rows, all the pieces have about the same size. You can check that with the small copy. Here are 200 pieces, and each ticket goes to the one that its key chooses:
 
 ```python
 all_tickets = pd.concat(pieces)
 one_number = all_tickets["trip"] * 100 + all_tickets["seat"]
-goes_to = pd.Series(pd.util.hash_array(one_number.to_numpy()) % 20)
+goes_to = pd.Series(pd.util.hash_array(one_number.to_numpy()) % 200)
 
 rows = goes_to.value_counts()
 print(rows.head(4).to_string())
@@ -375,21 +389,21 @@ print(rows.tail(1).to_string())
 ```
 
 ```text
-0     87919
-3      8232
-15     8144
-19     8140
+0     80776
+64      867
+72      856
+68      853
 ...
-14    7969
+145    723
 ```
 
-On the left is the computer, on the right are its rows. Nineteen of them get about 8,000. And one of them gets more than ten times as much. That's called **skew**: the work isn't shared out evenly, because one key has far more rows than the others. Nineteen people carry a chair each, and the twentieth carries the piano. And nobody can go home before the piano is upstairs.
+On the left is the number of the piece, on the right are its rows. Nearly all of them have about 800. And one of them has a hundred times as many. That's called **skew**: the work isn't shared out evenly, because one key has far more rows than the others. Think of a house move: 199 people carry a chair each, and the last one carries the piano. And nobody can go home before the piano is upstairs.
 
 So more computers won't help. Rahul could've taken a hundred. Then 99 would be waiting for one.
 
 ### How many pairs will it be?
 
-But ten times as much work takes ten times as long. That would be a few minutes, and not a whole evening. There must be something worse. Before you start a join, you can calculate how many rows will come out of it. Count each key on the left, count each key on the right, and multiply:
+But the other pieces needed only a few seconds. A hundred times a few seconds is a few minutes, and not three quarters of an hour. There must be something worse. Before you start a join, you can calculate how many rows will come out of it. Count each key on the left, count each key on the right, and multiply:
 
 ```python
 key = ["trip", "seat"]
@@ -413,17 +427,19 @@ pairs.orderBy(F.col("pairs").desc(), "trip").limit(3).show()
 
 (The star in `groupBy(*key)` takes the names out of the list, as if you'd written `"trip", "seat"`.)
 
-There it is. Normally, there's one thing and one ticket for a seat on a trip, and that makes one pair. But for trip 0 and seat 0, there are 633 things and 80,000 tickets. In a join, each of them finds each of the others. That makes more than fifty million pairs, and not a single one of them means anything.
+There it is. Normally, there's one thing and one ticket for a seat on a trip, and that makes one pair. But for trip 0 and seat 0, there are 633 things and 80,000 tickets. In a join, each thing finds each ticket. That makes more than fifty million pairs, and not a single one of them means anything.
 
-And this is only the small copy. On the cluster, it's 6,300 things and eleven million tickets. That's nearly seventy billion rows, and one single task has to write them all down.
+And this is only the small copy. On the cluster, there are three years. 6,300 things have trip 0, and eleven million tickets. That's nearly seventy billion rows, and one single task has to write them all down.
 
 > **Suresh:** "So it isn't slow. It's doing nonsense, and very hard."
 
-You know this trap from the chapter about `merge`: rows multiply when a key isn't unique. It's the same mistake here. But on a small table, you see it, because the result is suddenly too long. On a cluster, you only see a line that says 199 of 200.
+You know this trap from the chapter about `merge`: rows multiply when a key isn't unique. It's the same mistake here. But on a small table, you see it, because the result is suddenly too long. On a cluster, you only see a bar that says 199 of 200.
+
+And if somebody had typed nothing at all, in place of the 0? In pandas, two empty fields fit together in a `merge`. In Spark, they don't, as in every database. So an empty trip wouldn't have made a single wrong pair. But a 0 is a value like any other, and it finds every other 0.
 
 ## Four minutes
 
-> **Rahul:** "Trip 0? Ah, that's only rubbish. When the trip is missing, somebody types a zero. I'll throw it out."
+> **Rahul:** "Trip 0? Ah, that's only rubbish. When the trip is missing, somebody types a zero. In my reports, that's always the first line that I throw out. Tonight, I forgot it."
 
 He adds one line, `filter(F.col("trip") > 0)`, and starts again. It takes four minutes. 200 of 200. It's six minutes to nine.
 
@@ -450,7 +466,7 @@ the box: 0
 
 1,900 in, 1,247 out. *What goes in must come out, or there must be a list of what's missing.* You've known this rule since the second chapter, and it's the most important one on a cluster. There, nobody can look through the rows. If a third of them is missing, the program still says 200 of 200, and everything's green.
 
-Which ones are missing? For this, there's a join with a lovely name, the **anti join**. It keeps the rows on the left that find *no* partner on the right:
+Which ones are missing? You know the tool for this from the evening with the umbrellas. It's the **anti join**. It keeps the rows on the left that find *no* partner on the right. And the key needs the room *and* the number, because each room has its own numbers:
 
 ```python
 missing = things.join(found_seat, on=["room", "number"], how="left_anti")
@@ -483,13 +499,13 @@ For a moment, you only hear the lamp.
 
 A third of all the tickets have a zero. It isn't rubbish. It's a third of all the people.
 
-> **Rahul:** "I've filtered that out for a year. In all my reports."
+> **Rahul:** "I've thrown that out for a year. In all my reports."
 >
 > **Suresh:** "Until today, nobody on V12 has ever asked you where their box is."
 
 The last task of two hundred isn't slow because it's broken. **Most of the time, it's slow because there's something special in it, and nobody has looked.** So look at the key before you throw it away. Perhaps it really is rubbish. But then you know it.
 
-## Two ways for two kinds of things
+## Two ways to the owner
 
 So what can they do? For these people, there's no seat. No trick in Spark can find something that nobody wrote down. But they know the line, the day, and the price.
 
@@ -515,11 +531,11 @@ print("rows in the table of fares:", fares.count())
 rows in the table of fares: 600
 ```
 
-There are two ideas in here, and they're the two best cures for a slow join:
+There are two ideas in here, and they're the two best ways to repair a slow join:
 
 **Make it small before you join.** Out of 80,000 tickets come 4,800 rows, because each line has only five prices on each day. A join with 4,800 rows is nothing. Without this, each thing from V12 would meet each ticket from V12.
 
-**Send the small table to everybody.** The list of the fares has 600 rows. Why should eleven million tickets travel because of that? `broadcast` turns it round: every worker gets a copy of the small table, and the big one stays where it is. There's no shuffle at all. If Spark knows that a table is smaller than 10 MB, it usually does this by itself.
+**Send the small table to everybody.** The list of the fares has 600 rows. So `broadcast` gives every worker a copy of it, and the other table stays where it is. This join needs no shuffle. Here, it hardly matters, because the tickets are already counted. But if you want to join the fares with all the eleven million tickets, it matters a lot: then not one single ticket has to travel. If Spark knows that a table is smaller than 10 MB, it usually does this by itself.
 
 ```mermaid
 flowchart LR
@@ -528,9 +544,9 @@ flowchart LR
   A -->|a copy| D[Worker 3 with its tickets]
 ```
 
-(Why didn't Spark do this with the things? Because Rahul had taken all the columns, also the one in which the rooms write the story of each thing. That made the table too big. So take only the columns that you need, *before* the join. But be careful: even that wouldn't have saved him. Fifty million wrong pairs stay fifty million wrong pairs, no matter which table travels.)
+(Why didn't Spark do this with the things? Because Rahul had taken all the columns, also the one in which the rooms write the story of each thing. That made the table too big. So take only the columns that you need, *before* the join. But be careful: that wouldn't have repaired the mistake. Then no single task would hang any more, and all the workers together would write seventy billion wrong pairs. That's worse, because it looks healthy.)
 
-Now they need the most likely stop for each line and each day. Here, Nisha takes SQL, because there's a function that says exactly this: `max_by(stop, people)` gives you the stop from the row with the most people. Then both ways come together again:
+Now they need the most likely stop for each line and each day. Here, Nisha takes SQL, because there's a function that says exactly this: `max_by(stop, people)` gives you the stop from the row with the most people. Then both ways come together again. And one new column says *how* the list knows the place, because a ticket is a fact, and the most likely stop is only a guess:
 
 ```python
 stops.createOrReplaceTempView("stops")
@@ -540,10 +556,14 @@ likely = spark.sql("""
     group by line, day
 """)
 
-columns = ["room", "number", "what", "colour", "line", "day", "got_out"]
+columns = ["room", "number", "what", "colour", "line", "day", "got_out", "how"]
 seats = tickets.filter(F.col("trip") > 0).select("trip", "seat", "got_out")
-with_seat = things.filter(F.col("trip") > 0).join(seats, on=key, how="left").select(*columns)
-village = things.filter(F.col("trip") == 0).join(likely, on=["line", "day"], how="left").select(*columns)
+with_seat = (things.filter(F.col("trip") > 0)
+             .join(seats, on=key, how="left")
+             .withColumn("how", F.lit("ticket")).select(*columns))
+village = (things.filter(F.col("trip") == 0)
+           .join(likely, on=["line", "day"], how="left")
+           .withColumn("how", F.lit("guess")).select(*columns))
 
 morning = with_seat.unionByName(village)
 print(f"{things.count():,} things in, {morning.count():,} things out")
@@ -556,16 +576,18 @@ print(morning.filter(F.col("got_out").isNull()).count(), "of them without a plac
 ```
 
 - `createOrReplaceTempView` gives a table a name, so that you can use it in SQL. It doesn't copy anything.
+- `F.lit("guess")` writes the same word into each row.
+- If two stops have the same number of people, `max_by` gives you one of them, and not always the same one.
 - `how="left"` keeps the 20 things without a ticket, too. Their field stays empty. *We don't know* is an honest answer, and it belongs on the list.
 - `unionByName` puts one table under the other. It looks at the names of the columns, not at their order.
 
-1,900 in, 1,900 out. Rahul starts the big program. It takes six minutes, two more than the wrong one. In his program, there was a table with the name `rubbish`. While they wait, he gives it a new name: `village`.
+1,900 in, 1,900 out. At a quarter past nine, Rahul starts the big program. It takes six minutes, two more than the wrong one. In his program, there was a table with the name `rubbish`. While they wait, he gives it a new name: `village`.
 
 ## Don't bring everything home
 
-> **Suresh:** "Can I have all of it here on my computer? Then I'll look for the box myself."
+> **Suresh:** "Can I have all the tickets here on my computer? Then I'll look for the box myself."
 
-He means it well. But this is the man with the list, and you're putting all the shelves into his arms. `collect()` and `toPandas()` bring **all** the rows to the driver, to one computer, into its memory. With 20 rows, that's fine. With 33 million, the driver falls over, and with it, the whole program.
+He means it well. But this is the man with the list, and you're putting all the shelves into his arms. `collect()` and `toPandas()` bring **all** the rows to the driver, to one computer, into its memory. With 20 rows, that's fine. With 33 million, Spark stops with an error, or the memory of the driver is full, and then the whole program is gone.
 
 > **Rahul:** "I did that in my first week. After that, nobody here could work for ten minutes. They still call it the Rahul break."
 
@@ -585,7 +607,13 @@ Brick Works     15      19
   Neem Tree     25       9
 ```
 
-Five villages, and most of the people went to the temple. It's half past nine. Suresh turns the lamp a little bit and picks up the telephone. Then he puts it down again.
+Five villages, and the temple has the most tickets. But that's only 22 of 74 people. So it's really just a guess.
+
+> **Nisha:** "For the box alone, the small copy would've been enough. Two hours ago."
+>
+> **Suresh:** "Two hours ago, nobody had asked me about the price."
+
+It's half past nine. Suresh turns the lamp a little bit and picks up the telephone. Then he puts it down again.
 
 > **Suresh:** "Whom do I call at a temple?"
 >
@@ -601,7 +629,7 @@ Suresh looks at him.
 >
 > **Gopal:** "You didn't ask me. You asked the computer."
 >
-> **Nisha:** "And the other 632 things? Do you know those stalls, too?"
+> **Nisha:** "And the other things from the villages? In the small copy alone, there are 632. Do you know those stalls, too?"
 >
 > **Gopal:** "How many lines are there?"
 >
@@ -611,7 +639,7 @@ He thinks about it. Then he holds out his hand.
 
 > **Gopal:** "Give me the list."
 
-The list goes into a file, like every large result. You don't bring it home, the workers write it down themselves:
+The list goes into a file, because 38 rooms want to read it tomorrow, and Gopal, too. The workers write it down themselves:
 
 ```python
 morning.write.parquet("morning.parquet")
@@ -628,15 +656,16 @@ colour            brown
 line                V12
 day          2026-08-24
 got_out          Temple
+how               guess
 ```
 
-There it is, with a place. (*Temple* is only the most likely one.) Here, `morning.parquet` is one file. **On a real cluster, it's a folder**, because each worker writes its own piece: `part-00000`, `part-00001`, and so on. That's no mistake. Spark and DuckDB read the folder like one table. If the folder already exists, Spark stops with an error, and you have to say `write.mode("overwrite")`. Then the old one is gone, so be sure that you want that.
+There it is, with a place, and with the word *guess*. (The column `given_back` comes later, when somebody has fetched something.) Here, `morning.parquet` is one file. **On a real cluster, it's a folder**, because each worker writes its own piece: `part-00000`, `part-00001`, and so on. That's no mistake. Spark and DuckDB read the folder like one table: `spark.read.parquet("morning.parquet")`. If the folder already exists, Spark stops with an error, and you have to say `write.mode("overwrite")`. Then the old one is gone, so be sure that you want that.
 
 At the temple, nobody misses a box. At the brick works, nobody does, either. The third call goes to the Old Well.
 
-> **Tea stall:** "A box? There was a girl sitting on my bench. From four o'clock until it was dark. She said that the bus would bring it back."
+> **Tea stall:** "A box? At four, a girl came running. But the bus had just passed, and it was the last one. She sat on my bench until it got dark. She said that the bus would bring it back. Then her grandmother fetched her."
 
-It takes some time until she's at the telephone. She's been asleep. She's staying with her grandmother this week, and the box was a present for her.
+The house is next door. It takes some time until she's at the telephone, because she's been asleep. She's staying with her grandmother this week, and the box was a present for her.
 
 > **Suresh:** "Good evening. This is the lost property room in Jaipur."
 >
@@ -658,7 +687,7 @@ He lifts the lid. In the orange light, six chickens are lying in a heap. The sev
 
 ## When is Spark worth it?
 
-Nisha says it to Rahul on the telephone, quite openly: for tonight's question alone, one strong computer would've been enough. 33 million tickets aren't too many for DuckDB. So why do they still take the cluster?
+Nisha says it to Rahul on the telephone, quite openly: for tonight's question alone, one strong computer would've been enough. DuckDB can do that with 33 million tickets. So why do they still take the cluster?
 
 | | pandas | DuckDB, Polars | Spark |
 |---|---|---|---|
@@ -668,7 +697,7 @@ Nisha says it to Rahul on the telephone, quite openly: for tonight's question al
 | What makes it slow | Loops over rows | A disk that's too slow | The shuffle, skew, and many tiny files |
 | **What decides** | It fits two or three times | It's too big to load, but one computer is enough | **The data already lies there, or one computer can't do it in time** |
 
-The deciding fact is where the data lies. The tickets and the twelve billion positions are on the cluster, and other people work with them there. Nobody wants to carry them home every night. And next month, the ways belong to the list, too. Then one computer isn't enough any more.
+The deciding fact is where the data lies. The tickets and the billions of positions are on the cluster, and other people work with them there. Nobody wants to carry them home every night. And next month, the routes belong to the list, too. Then one computer isn't enough any more.
 
 If the data were lying in one folder with 5 GB, the answer would be DuckDB. A cluster has to start, share out the work, and send rows round. For small tables, that takes longer than the work itself. *We might need it one day* isn't a fact.
 
@@ -681,11 +710,11 @@ If you'd like to look deeper into the machine, with real plans and the memory of
 | The plan | There's no command for it here | `table.explain()` prints it. The word `Exchange` is a shuffle, `BroadcastHashJoin` is a join without a journey |
 | Number of pieces | You don't notice them | `repartition(200)` cuts the table again. That's a shuffle, too |
 | The files that are written | One file | A folder with many parts |
-| Skew | It costs nothing here | Newer versions can split a large piece in a join by themselves. This is part of *Adaptive Query Execution*, and it's on by default |
+| Skew | It costs nothing here | Spark can split a large piece in a join by itself. This is part of *Adaptive Query Execution*, and it's on by default |
 
-But this automatic help only makes the pieces equal. It can split fifty million wrong pairs between ten workers. It can't know that they're wrong.
+That's the automatic help that Rahul had switched off. It also puts small pieces together, so you often see fewer than 200. Leave it on. But don't trust it with everything. Spark looks at how large a piece is when it's *read*, and it only splits pieces of more than 256 MB. Eleven million zeros can be packed very well. So the piece looks small, and only its result is huge. And even if Spark shares out the work, it can't know that the pairs are wrong.
 
-(Versions on 31 December 2026: Spark 4.3.0 is the newest one, and it needs Java 17 or newer. Fabric has Spark 4.1 in its Runtime 2.0. This page runs DuckDB 1.5.1.)
+(Versions on 31 December 2026: Spark 4.3.0 is the newest one, and it needs Java 17 or newer. With pandas, it wants version 2, so give it a project of its own. Fabric has Spark 4.1 in its Runtime 2.0. This page runs DuckDB 1.5.1.)
 
 ## Production checklist: before you press the button
 
@@ -726,7 +755,7 @@ I filter early, take only the columns that I need, count before I join, and broa
 
 <details><summary>Show answer</summary>
 
-A transformation, for example `filter` or `join`, only adds a step to the plan. An action, for example `count`, `show` or writing a file, starts the work. So Spark can make a better plan, because it knows all the steps. The other side is that errors come late, and each action calculates everything again, if I don't use `cache()`.
+A transformation, for example `filter` or `join`, only adds a step to the plan. An action, for example `count`, `show` or writing a file, starts the work. So Spark can make a better plan, because it knows all the steps. But errors can come late, and each action calculates everything again, if I don't use `cache()`.
 
 </details>
 
@@ -760,7 +789,7 @@ Yes. It can split large pieces in a join, join small pieces together, and change
 
 <details><summary>Show answer</summary>
 
-No. One key always goes to one task, and one task runs on one core. The other 39 computers would only wait. First, the work has to be shared out in another way.
+No. In a normal join, all the rows with one key go to one task, and one task runs on one core. The other 39 computers would only wait. First, the work has to be shared out in another way.
 
 </details>
 
@@ -768,7 +797,7 @@ No. One key always goes to one task, and one task runs on one core. The other 39
 
 <details><summary>Show answer</summary>
 
-In a join, null doesn't match anything, not even another null. So there wouldn't be any wrong pairs, and the job would be quick. But with an `inner` join, all the things from the village buses would be missing from the list, and nobody would notice it. So count the rows in both cases.
+In Spark, null doesn't match anything, not even another null. So there wouldn't be any wrong pairs, and the job would be quick. But with an `inner` join, all the things from the village buses would be missing from the list, and nobody would notice it. So count the rows in both cases.
 
 </details>
 
@@ -782,7 +811,7 @@ No. One computer can do that with DuckDB or Polars, perhaps even with pandas. Th
 
 ## Key takeaways
 
-On Tuesday at six, 38 lists are lying in 38 rooms. At twenty past six, the first V12 of the day comes into the yard. The girl gets out before it has quite stopped. She's wearing the red shoes.
+On Tuesday at six, 38 lists are lying in 38 rooms. At twenty past six, the first bus from the villages comes into the yard. The girl gets out before it has quite stopped. She's wearing the red shoes. Behind her, very slowly, comes her grandmother.
 
 She looks into the box and counts. Then she looks at the lamp.
 
@@ -790,7 +819,7 @@ She looks into the box and counts. Then she looks at the lamp.
 
 Suresh opens his book. *Light bulb, orange.* For five weeks, there's been an empty field behind it, under *owner*. He thinks about his rule. A thing only leaves this room when somebody has asked for it.
 
-> **Suresh:** "It was. Until just now."
+> **Suresh:** "No. It only had nobody. Until just now."
 
 He unscrews the bulb and wraps it in newspaper. In the empty field, he writes *seven chickens, Old Well*.
 
@@ -798,7 +827,7 @@ At seven, the telephone rings. Rahul speaks very slowly this morning.
 
 > **Rahul:** "I've run all my reports again. With the villages. All the numbers are different." And after a while: "What was in the box?"
 
-Gopal has sat on the telephone since five. Forty tea stalls have the list now, and he's still not finished. He puts a glass on the counter, but it's a very small one.
+Gopal has been calling since five. Forty tea stalls know their part of the list now, and he still isn't finished. He puts a glass on the counter, but it's a very small one.
 
 > **Suresh:** "What's that?"
 >
@@ -808,8 +837,8 @@ Gopal has sat on the telephone since five. Forty tea stalls have the list now, a
 - PySpark looks nearly like pandas, but the tables have no order and no index, and nothing happens before an action.
 - In a shuffle, the rows travel. That's the most expensive part, so let as little as possible travel.
 - When one task never ends, look at its key. Count both sides before you join.
-- 0 isn't the same as empty. In a join, 0 finds every other 0.
-- What goes in must come out. If something's missing, find it with an anti join.
+- 0 isn't the same as empty. In a join, 0 finds every other 0. An empty field finds nothing.
+- What goes in must come out. If something's missing, find it with an anti join. And if something is a guess, write *guess* beside it.
 - Send small tables to everybody, and bring only small results home.
 - Take Spark when the data already lies there, or when one computer can't do it in time.
 

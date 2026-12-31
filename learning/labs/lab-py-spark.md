@@ -18,9 +18,9 @@ There are two tables. `runners` has `name`, `number` and `minute` (the minute in
 
 Write four functions with the commands of Spark:
 
-1. `pairs(runners, photos)`: how many rows does a join on `number` make? Calculate it **without** this join, and give back a whole number.
+1. `pairs(runners, photos)`: how many rows does a join on `number` make? Calculate it **without** making all these rows, and give back a whole number. Hint 1 shows you how to add up the result.
 2. `deliver(runners, photos)`: a table with `name` and `photo` for all the runners with a real number. Nobody gets photos because of a 0.
-3. `perhaps(runners, photos)`: for the runners with number 0, a table with `name` and `photos`. It says how many photos without a number were taken at the place `"finish"` in the minute in which they arrived.
+3. `perhaps(runners, photos)`: for the runners with number 0, a table with `name` and `photos`. It says how many photos without a number were taken at the place `"finish"` in the minute in which they arrived. If there's no photo, the field may stay empty.
 4. `empty_hands(runners, delivered)`: a table with the `name` of each runner who gets no photo from `deliver`.
 
 Don't use `toPandas()` in these functions. The rows stay where they are.
@@ -102,8 +102,8 @@ def _table(result, columns):
 @test("pairs says how many rows the join would make")
 def _():
     n = pairs(runners, photos)
+    ok(_uses("pairs", "groupBy"), "This only works when you make the whole join. Count each side first, with groupBy.")
     ok(isinstance(n, int), "It should give back a whole number. collect()[0][0] takes the one value out of a small table.")
-    ok(n != len(_r) * len(_p), "This is every runner with every photo. Count the rows for each number on both sides first.")
     equal(n, len(_r.merge(_p, on="number")))
 
 @test("deliver gives nobody a photo because of a 0")
