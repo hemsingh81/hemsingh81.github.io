@@ -5,7 +5,7 @@ topic: Data
 level: Medium
 minutes: 25
 read: py-program
-summary: Turn a few notebook cells into a small program that somebody else can start. Geeta's costume list is right on Monday, wrong on Tuesday, and silent when a class is missing.
+summary: Turn a few notebook cells into a small program that somebody else can start. Geeta's costume list was right on Monday and wrong on Tuesday. Tonight, one file is missing, and the tailor closes in an hour.
 ---
 
 ## Story
