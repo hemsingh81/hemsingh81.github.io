@@ -471,7 +471,7 @@ Writing test_clock.py
 4 passed in 0.02s
 ```
 
-In `night.py`, only one line changes: `default=yesterday()` instead of `date.today() - timedelta(days=1)`. (On Windows and in a small container, Python may not know the time zones. `uv add tzdata` brings it along.)
+In `night.py`, only one line changes: `default=yesterday()` instead of `date.today() - timedelta(days=1)`. (On Windows and in a small container, Python may not know the time zones. `uv add tzdata` brings them along.)
 
 Changing the file on her laptop isn't enough. In Azure, there's still the old box. So she builds a new one with the number 2, and tells the job to take it:
 
