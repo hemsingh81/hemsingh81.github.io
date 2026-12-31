@@ -547,6 +547,7 @@ export const TRACKS = [
       { group: "3 · Trust it", title: "Ch 9 · Nearly nothing", desc: "Tests with pytest and checks for the data itself: red before green, one test with many cases, a whole program in an empty folder. Suresh has changed the program, and it still runs. Then Radha calls about her book.", status: "done", md: "py-tests" },
       { group: "4 · Bigger", title: "Ch 10 · Forty minutes for one question", desc: "Big tables on a small computer: find the slow line, columns instead of loops, merge instead of searching, Parquet, DuckDB, Polars, and when pandas is enough. Suresh's program takes forty minutes, and there's one question that he doesn't want to ask.", status: "done", md: "py-big" },
       { title: "Ch 11 · The last of two hundred", desc: "Spark from the beginning: driver, workers, plan and action, the shuffle, skew, broadcast joins, and when a cluster is worth it. 199 of 200 pieces are finished, and a box that says peep is waiting for the last one.", status: "done", md: "py-spark" },
+      { title: "Ch 12 · The wrong button at three", desc: "Every night in Azure: cron and UTC, the right day, a program that you can run twice, and somebody who notices when it doesn't run at all. Fabric, Databricks, a container or a timer, and what decides. Rahul has pressed a button at three at night. It was the wrong one.", status: "done", md: "py-night" },
     ],
   },
   {
