@@ -54,11 +54,11 @@ It's still Wednesday, 5 August 2026. Nisha is standing on the hill in her grandm
 >
 > **Suresh:** "Nearly nothing. It was because of the green bottle."
 
-This morning, somebody asked Kiran for number 6 from Jaipur, a green bottle. It wasn't on the list. Had somebody fetched it? Or had somebody forgotten to write it down? Kiran couldn't say. In fact, it had been fetched on Tuesday, and Suresh had taken the line out of his file. A line that's gone can't answer any question.
+This morning, somebody asked Kiran for a green bottle. She remembered one from yesterday's list, number 6 from Jaipur. Today, it wasn't there any more. Had somebody fetched it? Or had somebody forgotten to write it down? Kiran couldn't say. In fact, it had been fetched on Tuesday, and Suresh had taken the line out of his file. A line that's gone can't answer any question.
 
 > **Suresh:** "So nobody deletes a line any more. We write *fetched* behind it. And the program leaves out everything that's fetched. I've told all the rooms."
 
-Here's the evening run with his new program. `Good morning, Kiran!` is his, too. He's written down a name for each day, because each day, another room answers the phone:
+Here's the evening run with his new program. `Good morning, Kiran!` is his, too. He's written a small list of names into the program, because each day, another room answers the phone:
 
 ```python
 !python khoya.py 2026-08-05
@@ -73,7 +73,7 @@ INFO udaipur: 9 things
 INFO morning-2026-08-05.csv: 47 things
 ```
 
-And this is the new piece in `rooms.py`. With `inspect.getsource`, you can look at the code of a function without opening its file:
+Nisha only hears about it, because the network on the hill is too weak for another photo. But you can see it. This is the new piece in `rooms.py`. With `inspect.getsource`, you can look at the code of a function without opening its file:
 
 ```python
 import inspect
@@ -93,7 +93,7 @@ def waiting(things):
 
 > **Suresh:** "First it stopped at Kota. They had no remarks at all, so pandas thought that it was a column of numbers. Then I read `remark` as text, like the bus. It took me an hour and two teas."
 
-Nisha says nothing for a moment. It's a good idea. She'd have done it herself, if she'd thought of it.
+Nisha says nothing for a moment. It's a good idea, and it isn't hers.
 
 > **Nisha:** "And how do you know that it's right?"
 >
@@ -101,7 +101,7 @@ Nisha says nothing for a moment. It's a good idea. She'd have done it herself, i
 
 ## It runs. Is it right?
 
-Suresh has done more than that. He's counted. This morning, there were 48 things. Only Anita's umbrella has been fetched since then, so it must be 47. The program says 47. And in the list, her line is gone:
+Suresh has done more than that. He's counted. This morning, there were 48 things. Since then, only Anita's umbrella has come back to its stand. He's written *fetched* there, too, because he wants only one word for *this line is finished*. So it must be 47. The program says 47. And in the list, her line is gone:
 
 ```python
 import pandas as pd
@@ -126,7 +126,7 @@ print(morning.loc[morning["remark"].notna(), ["room", "number", "what", "remark"
 43  Jodhpur      12       bag                smells of mangoes
 ```
 
-> **Suresh:** "You see? It's right."
+> **Suresh:** "Did you hear? It's right."
 >
 > **Nisha:** "For today's files. And for tomorrow's?"
 >
@@ -166,7 +166,7 @@ The text after the comma is for people. With `assert`, the computer does the com
 
 A **test** doesn't use the real files. It makes a tiny table by hand, gives it to your function, and compares the result with an answer that you already know. And who knows the answers? Not the computer, and in this room, not even Nisha. Suresh has been answering such questions for eleven years.
 
-She dictates, and he types with two fingers:
+She types the first two on her phone and sends them as a message. He copies them with two fingers:
 
 ```python
 %%writefile test_rooms.py
@@ -194,7 +194,7 @@ def test_fetched_things_are_not_on_the_list():
 Writing test_rooms.py
 ```
 
-The third one is Suresh's own. Nobody dictated it.
+The third one is Suresh's own. Nobody has sent it to him.
 
 - Each test has three steps: prepare something small, call the function, compare.
 - A test knows the answer by itself. Never run your function first and copy its result into the test. Then you'd only write down what it does, and not what it should do.
@@ -208,7 +208,7 @@ uv add --dev pytest
 uv run pytest
 ```
 
-`--dev` means: only the people who work on the program need this package. The program runs without it. In a notebook, you write it like this, and `-q` keeps the answer short:
+`--dev` means: only the people who work on the program need this package. The program runs without it. In a notebook, you write it like this, and `-q` keeps the answer short. (`-v` does the opposite, and shows the name of each test.)
 
 ```python
 !pytest -q
@@ -231,7 +231,7 @@ Three dots, three green tests.
 >
 > **Suresh:** "Break it? It took me an hour!"
 
-A test that you've only ever seen green may be asleep. Perhaps it has a wrong name, and nobody runs it. Perhaps it compares something with itself. So break the program for a moment, and look if the test wakes up. Suresh takes one word out of the dictionary, runs the tests, and puts the word back. (The semicolon at the end only keeps the notebook quiet.)
+A test that you've only ever seen green may be asleep. Perhaps it has a wrong name, and nobody runs it. Perhaps it compares something with itself. So break the program for a moment, and look if the test wakes up. Suresh spoils one word in the dictionary, so that *chhata* stays *chhata*. He runs the tests, and then he puts the good file back. (The semicolon at the end only keeps the notebook quiet.)
 
 ```python
 from pathlib import Path
@@ -263,7 +263,7 @@ FAILED test_rooms.py::test_three_ways_to_write_umbrella - AssertionError: ass...
 1 failed, 2 passed in 0.02s
 ```
 
-That's a lot of text for one word. Read it like this:
+That's a long answer to one word. Read it like this:
 
 1. The last lines first: the name of the red test, and `1 failed, 2 passed`.
 2. Then the line with the arrow `>`. That's the comparison that isn't true.
@@ -273,7 +273,7 @@ That's a lot of text for one word. Read it like this:
 >
 > **Nisha:** "It should. You'll read it in a year, and by then, you've forgotten everything."
 
-The line gets worse. The last thing that she hears is something about tea. Then there's only the wind and the goats. On Thursday morning, the list goes out at eight. Nobody complains.
+The telephone gets worse and worse. The last thing that Nisha hears is something about tea. Then there's only the wind and the goats. On Thursday morning, the list goes out at eight. Nobody complains.
 
 ## Friday, five past eight
 
@@ -292,21 +292,21 @@ INFO udaipur: 9 things
 INFO morning-2026-08-07.csv: 47 things
 ```
 
-At five past eight, it rings. He knows this voice. In July, he looked for its brown glasses, all evening, in the rain.
+At five past eight, it rings. He knows this voice. In July, he ran through the rain to her bus, with her brown glasses in his hand.
 
 > **Radha:** "I'm on my way to Jodhpur, to a wedding. You have my book there. It's blue, and it's full of songs."
 
 Her cousin is getting married tomorrow. The songs are her grandmother's. She wrote them down by hand, and there's only this one book. Yesterday, Radha called, and it was Jodhpur's turn. "Yes, it's here!" they said. Now she's standing at the bus. It leaves at half past eight, and it takes six hours.
 
-> **Radha:** "I only want to be sure that it's still there."
+> **Radha:** "Is it still there? If not, I won't take this bus. Then I'll go to my aunt in Ajmer first. She knows half of the songs by heart, and I can write them down."
 
 Suresh goes along the list with his ruler. Jodhpur. A bag that smells of mangoes, two caps, five umbrellas. He goes along it again. There's no book from Jodhpur.
 
-> **Radha:** "Please don't say no. In July, you said no, too. And they were in your drawer."
+> **Radha:** "Please don't say no. In July, you said no, too. And then my glasses were in your drawer."
 
-He's already breathing in for the word. Then he remembers something. On Wednesday, he put Jodhpur's file together himself. He'd read a line about songs.
+He's already opening his mouth to say no. Then he remembers something. On Wednesday, he put Jodhpur's file together himself. He'd read a line about songs.
 
-> **Suresh:** "One moment. Don't get on, and don't go away."
+> **Suresh:** "One moment. Don't go to Ajmer yet."
 
 This time, he doesn't ask the list. He asks the file that came from Jodhpur this morning:
 
@@ -326,11 +326,13 @@ on the list: 0
 
 Do you see it? *Not fetched yet.* The people in Jodhpur wanted to do everything right. They'd written down that somebody is coming for it. And in "not fetched yet" stands the word "fetched".
 
-> **Suresh:** "It's there. Number 9. Get on the bus!"
+> **Suresh:** "It's there. Number 9. Take the bus to Jodhpur!"
 
 He hears her run. It's eleven minutes past eight, and on his screen, three tests are still green.
 
 They haven't lied. Green means: what I've asked is right. It says nothing about the things that nobody has asked.
+
+And the log? It said 13 things from Jodhpur. In the file, there are 14. The program counts only what's left, so nobody could see that one was gone. Suresh writes a note for himself: *The log should show both numbers.*
 
 ## First the test, then the repair
 
@@ -376,11 +378,13 @@ FAILED test_waiting.py::test_radhas_book_is_on_the_list - assert 1 == 2
 1 failed, 3 passed in 0.02s
 ```
 
+`1 == 2` means that one row is left, and it should be two. The one that's left is the empty remark, `NaN`. The songs are gone. (`\n` is only the place where a new line begins.)
+
 > **Suresh:** "Red. Good!"
 
 He looks round. It's the first time that he's been happy about an error, and he hopes that nobody has heard him.
 
-Now the repair. The four rooms agree on something: if a thing has been fetched, `fetched` is the **first** word of the remark. For that, pandas has `str.startswith`. One word changes, and he starts everything again:
+Now the repair. First, he calls the other three rooms. They agree on something: when a thing has been fetched, `fetched` is the **first** word of the remark. For that, pandas has `str.startswith`. One word changes, and he starts everything again:
 
 ```python
 code = Path("rooms.py").read_text(encoding="utf-8")
@@ -399,7 +403,7 @@ Four green tests. The new one is green, and the three old ones, too. That's just
 
 > **Suresh:** "Four people write these remarks. I know them. Each of them does it in another way."
 
-He takes a sheet of paper and writes down everything that he can imagine. That's exactly the right question for a tester: *what will people really write?* Then he doesn't write seven tests, but one test with seven cases. `parametrize` runs the same function once for each case:
+He takes a sheet of paper and writes down everything that he can imagine. That's exactly the right question for a tester: *what will people really write?* Then he doesn't write seven tests, but one test with seven cases. `parametrize` runs the same function once for each case. Radha's remark is the last of the seven, so her test isn't lost. It only has six neighbours now:
 
 ```python
 %%writefile test_waiting.py
@@ -411,7 +415,7 @@ from rooms import waiting
 @pytest.mark.parametrize("remark, stays", [
     (None, True),
     ("fetched", False),
-    ("fetched on Wednesday by Anita", False),
+    ("fetched on Wednesday by Lata", False),
     ("Fetched on Thursday", False),
     (" fetched", False),
     ("will be fetched on Friday", True),
@@ -426,6 +430,11 @@ def test_what_still_waits(remark, stays):
 ```text
 Overwriting test_waiting.py
 ```
+
+- The line with the `@` belongs to the function below it. It tells `pytest` how to run it.
+- `"remark, stays"` are the names of the two arguments. Each pair in the list is one case: a remark, and the answer that Suresh knows. `True` means that the thing still waits.
+- `1 if stays else 0` is a short `if` that gives a value. One row should be left, or none.
+- `dtype="str"` makes the column text, as in `read_room`. For pandas, a column that holds only `None` isn't text.
 
 ```python
 !pytest -q --tb=line
@@ -446,7 +455,7 @@ FAILED test_waiting.py::test_what_still_waits[ fetched-False] - assert 1 == 0
 2 failed, 8 passed in 0.02s
 ```
 
-`--tb=line` keeps the answer short. Two of his seven cases are red, and nobody had to call for that: a large F, and a space in front. The program has to clean the remark first, in the same way as the words in chapter 4:
+`--tb=line` keeps the answer short. In the square brackets stands the case: first the remark, and then the answer that he wanted. Two of his seven cases are red, and nobody had to call for that: a large F, and a space in front. The program has to clean the remark first, in the same way as the words in chapter 4:
 
 ```python
 code = Path("rooms.py").read_text(encoding="utf-8")
@@ -459,7 +468,24 @@ Path("rooms.py").write_text(code.replace('.str.startswith(', '.str.strip().str.l
 10 passed in 0.02s
 ```
 
-Which cases should you choose? These have hurt many people already:
+One thing is left. In four rooms, the wrong list is hanging on the wall. So he starts the program again:
+
+```python
+!python khoya.py 2026-08-07
+```
+
+```text
+INFO Good morning, Suresh!
+INFO jaipur: 15 things
+INFO kota: 10 things
+INFO jodhpur: 14 things
+INFO udaipur: 9 things
+INFO morning-2026-08-07.csv: 48 things
+```
+
+14 things from Jodhpur, and 48 on the list. He sends it out and writes above it: *Please throw the old one away.*
+
+Which cases should you choose for your own tests? These have hurt many people already:
 
 - Nothing at all: an empty field, an empty table, a file without rows.
 - One. And exactly at the limit, for example the last day of the month.
@@ -479,7 +505,7 @@ On Friday evening, Nisha is on the hill again. He tells her everything, also abo
 >
 > **Nisha:** "And if Jodhpur is missing? Do you want to wait until they have no electricity again?"
 
-So a test must start the whole program, but it mustn't touch the real lists. For that, `pytest` prepares things. If a test has an argument with the name `tmp_path`, it gets a new, empty folder that belongs only to this test. Such a prepared thing is called a **fixture**, and you can also build your own one:
+So a test must start the whole program, but it mustn't touch the real lists. For that, `pytest` prepares things. If a test has an argument with the name `tmp_path`, it gets a new, empty folder that belongs only to this test. Such a prepared thing is called a **fixture**, and you can also build your own:
 
 ```python
 %%writefile test_khoya.py
@@ -508,9 +534,10 @@ def test_a_room_is_missing(folder, monkeypatch):
     assert start(folder, monkeypatch, "2026-08-05", ["jaipur", "kota", "udaipur"]) == 1
     assert (folder / "morning-2026-08-05-without-jodhpur.csv").exists()
 
-@pytest.mark.parametrize("day", [f"2026-08-{d:02}" for d in range(3, 10)])
-def test_each_day_of_the_week(folder, monkeypatch, day):
-    assert start(folder, monkeypatch, day, ROOMS) == 0
+def test_a_day_in_another_form(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["khoya.py", "05.08.2026"])
+    with pytest.raises(SystemExit):
+        khoya.main()
 ```
 
 ```text
@@ -522,45 +549,80 @@ Take it slowly, from the top:
 - `folder` is their own fixture. `monkeypatch` changes a name for the length of one test, and afterwards, everything is as before. Here, `HERE` points to the empty folder. It has to be changed in both files, because `from rooms import HERE` has given `khoya.py` its own copy of the name.
 - `start` is no test, because its name doesn't begin with `test`. It writes a tiny file for each room, with one red cap in it. In `sys.argv`, Python keeps the words that somebody has typed. Then it calls `main`.
 - `main` gives back 1 if a room is missing, and else 0. That's the exit code from chapter 8. Now you see why the program has its `if __name__ == "__main__"`: the test can import it, and nothing starts by accident.
-- `{d:02}` writes a number with two digits, so 3 becomes `03`. The days go from Monday, 3 August, to Sunday, 9 August.
+- Sometimes, the right answer is an error. In chapter 8, the program said no to a day in another form. `pytest.raises` says that this error must come. If it doesn't come, the test is red. `SystemExit` is the way in which a program stops itself.
 
-> **Suresh:** "Each day of the week? It's the same program every day!"
+```python
+!pytest -q
+```
+
+```text
+............                                                             [100%]
+12 passed in 0.02s
+```
+
+> **Nisha:** "And now each day of the week."
+>
+> **Suresh:** "Each day? It's the same program every day!"
 >
 > **Nisha:** "Then it's quick."
 
+So he writes one more test under the others, with seven cases. `{d:02}` writes a number with two digits, so 3 becomes `03`. The days go from Monday, 3 August, to Sunday, 9 August:
+
 ```python
+new = '''
+@pytest.mark.parametrize("day", [f"2026-08-{d:02}" for d in range(3, 10)])
+def test_each_day_of_the_week(folder, monkeypatch, day):
+    assert start(folder, monkeypatch, day, ROOMS) == 0
+'''
+code = Path("test_khoya.py").read_text(encoding="utf-8")
+Path("test_khoya.py").write_text(code + new, encoding="utf-8")
 !pytest -q --tb=line
 ```
 
 ```text
-.......F..........                                                       [100%]
+........F..........                                                      [100%]
 =================================== FAILURES ===================================
 E   IndexError: list index out of range
 /work/khoya.py:18: IndexError: list index out of range
 =========================== short test summary info ============================
 FAILED test_khoya.py::test_each_day_of_the_week[2026-08-09] - IndexError: lis...
-1 failed, 17 passed in 0.02s
+1 failed, 18 passed in 0.02s
 ```
 
 > **Nisha:** "Suresh? What happens on Sunday?"
->
-> **Suresh:** "On Sunday, nobody's at the phone. So I didn't write down a name."
 
-He'd written six names, for six good mornings. On the seventh day, the program would've looked for the next name, found none, and stopped. No list, because of a greeting. And on Monday, he wouldn't have understood why nothing was there from Sunday.
+He looks for the two lines with the names, and reads them to her:
+
+```python
+code = Path("khoya.py").read_text(encoding="utf-8")
+for line in code.splitlines():
+    if "AT_THE_PHONE" in line:
+        print(line.strip())
+```
+
+```text
+AT_THE_PHONE = ["Suresh", "Kavya", "Kiran", "Jodhpur", "Suresh", "Kavya"]
+logging.info(f"Good morning, {AT_THE_PHONE[day.weekday()]}!")
+```
+
+`weekday()` gives a number for the day. Monday is 0, and Sunday is 6. Now count the names. There are six, so the last one has the number 5.
+
+> **Suresh:** "On Sunday, nobody answers the phone. So I didn't write down a name."
+
+But the buses run, and the rooms still put their files into the folder. On Sundays, Suresh comes in for an hour and makes the list. This Sunday, the program would've looked for the seventh name, found none, and stopped. No list, because of a greeting.
 
 This one has hurt nobody. It's Friday evening, and Sunday hasn't come yet. That's the whole reason for tests.
 
 He thinks about it for a while. Then he writes a seventh name:
 
 ```python
-code = Path("khoya.py").read_text(encoding="utf-8")
 Path("khoya.py").write_text(code.replace('"Suresh", "Kavya"]', '"Suresh", "Kavya", "everybody"]'), encoding="utf-8")
 !pytest -q
 ```
 
 ```text
-..................                                                       [100%]
-18 passed in 0.02s
+...................                                                      [100%]
+19 passed in 0.02s
 ```
 
 ## All green, and two things with number 12
@@ -607,10 +669,11 @@ udaipur - number 11 was found after today
 - `NEEDED - set(...)` takes one set away from another. What's left are the columns that aren't there.
 - `duplicated()` is from chapter 4. It gives you the second one and every later one.
 - The days begin with the year, so they can be compared as text.
+- Why no `assert` here? It's made for tests. If somebody starts Python with the option `-O`, every `assert` is left out. A check in a program needs a normal `if`.
 
-It's found a second thing that nobody had noticed. In Udaipur, Kiran has typed a 9 in place of an 8, so a slipper was found in September.
+The check has found a second thing, too. Nobody had noticed it. In Udaipur, Kiran has typed a 9 in place of an 8, so a slipper was found in September.
 
-Suresh puts the same loop into `khoya.py`, with `logging.warning` in place of `print`. From now on, it's in the log. Then he makes two calls. In Kota, the cap becomes number 13.
+Suresh puts the same loop into `khoya.py`, with `logging.warning` in place of `print`. From now on, it's in the log. Then he makes two calls. In Kota, the cap becomes number 13. In Udaipur, the slipper goes back to August.
 
 What should a program do with such a problem? You have three choices, and you should decide it for each check:
 
@@ -618,7 +681,7 @@ What should a program do with such a problem? You have three choices, and you sh
 2. **Go on and warn**, if most of it is still useful. That's right for number 12.
 3. **Put the bad rows aside**, into their own file, and go on with the good ones. You know that from [Ch 2 · Eight questions from Kota](#py-files).
 
-Only one choice is always wrong: to repair it without a word.
+And one thing is always wrong: to repair it without telling anybody.
 
 ## Who can make the mistake?
 
@@ -643,7 +706,7 @@ The fact that decides: **who can make the mistake?** If it's the person who chan
 
 And when is a library better than your own ten lines? When you have many tables with many rules, or when several teams have to read the same rules. For four small files and three rules, `problems` is enough.
 
-In a team, nobody should have to remember the tests. A CI service like GitHub Actions or Azure Pipelines starts `uv run pytest` at each change. If a test is red, the change can't go in. It's the same line that Suresh types. Only this colleague never forgets it.
+In a team, nobody should have to remember the tests. A CI service like GitHub Actions or Azure Pipelines starts `uv run pytest` at each change. If a test is red, everybody sees it. And with one setting, the change can't go in until it's green. It's the same line that Suresh types, but the service never forgets it.
 
 How many tests are enough? Begin with these, in this order: what would hurt somebody, what has already gone wrong once, and what you're afraid to change. Don't test pandas itself. Other people do that.
 
@@ -656,7 +719,7 @@ How many tests are enough? Begin with these, in this order: what would hurt some
 - [ ] The tests use small tables and their own folder. They never touch real files.
 - [ ] One test starts the whole program, also with something missing.
 - [ ] The tests are so fast that I run them after each change.
-- [ ] CI runs them, too, and a red test stops the change.
+- [ ] CI runs them, too, and we've switched on that a red test stops the change.
 - [ ] The program checks each file that comes in, and says what's wrong with it.
 - [ ] For each data check, it's decided: stop, warn, or put aside.
 
@@ -683,6 +746,8 @@ Three layers. First, the functions with the rules, with tiny tables made by hand
 <details><summary>Show answer</summary>
 
 Something that a test needs and that `pytest` prepares, for example a small table, a temporary folder or a connection. The test asks for it by the name of an argument. Each test gets a fresh one, so the tests don't disturb each other, and their order doesn't matter.
+
+A strong answer adds: with `scope="session"`, all the tests share one, for example a slow connection. Then no test may change it.
 
 </details>
 
@@ -736,7 +801,7 @@ On Saturday evening, Nisha's telephone rings on the hill. It's Suresh, but he sa
 >
 > **Suresh:** "That's number 9."
 
-Later, she opens the photo that he's sent her. It's the list of the tests, all of them green. She goes through the names. The umbrellas, the old table, the seven remarks, the seven days. Then comes one that she hasn't seen before: `test_it_says_good_morning`.
+Later, the network is better for a moment, and a photo comes from Suresh. He's started the tests with `-v`. Each one has its name, and behind each name, it says *PASSED*. She goes through them. The umbrellas, the old table, the seven remarks, the seven days. Then comes one that she hasn't seen before: `test_it_says_good_morning`.
 
 > **Nisha:** "Suresh? What's this last one?"
 >
@@ -838,7 +903,7 @@ if __name__ == "__main__":
 ''', encoding="utf-8")
 # room: the lines of its file. The number in front says from which morning on a thing is there: 0 Wednesday, 1 Friday, 2 Saturday
 rooms = {
-"jaipur": '''0 1,umbrella,black,,2026-07-31,fetched on Wednesday by Anita
+"jaipur": '''0 1,umbrella,black,,2026-07-31,fetched: Anita has brought it back
 0 2,umbrella,red,,2026-07-31,"stand number 5, taken on Friday"
 0 3,umbrella,black,,2026-07-31,"stand number 5, taken on Friday"
 0 4,cap,blue,14,2026-08-01,
@@ -920,5 +985,6 @@ for morning, day in enumerate(["2026-08-05", "2026-08-07", "2026-08-08"]):
 - pandas documentation: [assert_frame_equal](https://pandas.pydata.org/docs/reference/api/pandas.testing.assert_frame_equal.html)
 - pandas documentation: [Series.str.contains](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.contains.html)
 - uv documentation: [Dependencies for development](https://docs.astral.sh/uv/concepts/projects/dependencies/)
+- GitHub documentation: [About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 - Pandera documentation: [Overview](https://pandera.readthedocs.io/en/stable/)
 - Great Expectations documentation: [GX Core](https://docs.greatexpectations.io/docs/core/introduction/)

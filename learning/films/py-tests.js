@@ -12,11 +12,11 @@ Nisha: And how do you know that it's right?
 Suresh: I've counted. 47 things. {sign ✅ 47 things}
 Nisha: For today. And tomorrow? {look suresh}
 @map a 📖 Book here > b ⚙️ Program > c 📋 List
-- On Friday, somebody writes behind a book: not fetched yet. {a>b}
-- The program finds the word fetched, and leaves the book out. {no b} {cut b>c}
+- On Friday, a blue book is in the file from Jodhpur. {a>b}
+- But it isn't on the list. And there's no error at all. {no b} {cut b>c}
 @scene desk | Suresh, keeps the room ; Radha, on her way to a wedding
 Radha: Is my book still there? My bus leaves at half past eight.
-- It isn't on the list. And nothing on the screen is red. {dark}
+- Suresh looks at the list. Then he looks at the telephone. {dark}
 Suresh: One moment. I'll look into the file myself. {dark off} {hop suresh}
 @decide The book is safe, the program isn't | 🪨
 - Now you. What does Suresh do first?
@@ -30,5 +30,5 @@ C* Write a test that's red = Good choice! When it turns green, he knows that the
 r: A test is a small question, and you know the answer.
 j: And I've seen it red, so I know that it's awake.
 p: The stone? Somebody wanted to buy it today. {hop thing}
-- On the page, you find out what happens on a Sunday.
+- On the page, you read the three words that made the book disappear.
 `);

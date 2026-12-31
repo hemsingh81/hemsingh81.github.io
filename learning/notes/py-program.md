@@ -823,7 +823,7 @@ It's quiet on the hill. One of the goats looks at her.
 - Do it yourself, here in the browser: [The dance school and the last costume](#labs/lab-py-program). It takes 25 minutes.
 - Before this page: [Ch 7 · The worst room of the four](#py-groups).
 - How such a run is planned with many steps: [Chapter 3 · Azure Data Factory deep dive and choosing an orchestrator](#de-adf-orchestration).
-- Next in this track: Chapter 9, about tests. Suresh has changed the program, and it still runs. But how does anybody know that it's still right?
+- Next in this track: [Ch 9 · Nearly nothing](#py-tests), about tests. Suresh has changed the program, and it still runs. But how does anybody know that it's still right?
 
 Do you want to go on with this page on your own computer? Then you need its files. These lines make them:
 

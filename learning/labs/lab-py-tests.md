@@ -22,7 +22,7 @@ Babu has a cousin with a lake and six boats. On Sunday, the school comes for a d
 4. A `size` below 1 is a mistake. Then it stops with a `ValueError`.
 5. The list that it gets stays as it was.
 
-Write test functions for these rules. The name of each one begins with `test_`, it has no arguments, and it uses `assert`. Two are there already, but they're weak. The check runs your tests with the right function, and then with six wrong ones. With each wrong one, at least one of your tests must turn red.
+Write test functions for these rules. The name of each one begins with `test_`, and it uses `assert`. `parametrize` is allowed, but don't use fixtures here. Two are there already, but they're weak. The check runs your tests with the right function, and then with six wrong ones. With each wrong one, at least one of your tests must turn red.
 
 ## Starter
 
@@ -46,59 +46,72 @@ def test_two_boats():
 ## Check
 
 ```python
-right = boats
+_right_boats = boats
 
-def red(version):
+def _cases(f):
+    """One empty case, or the cases of @pytest.mark.parametrize."""
+    result = [{}]
+    for mark in getattr(f, "pytestmark", []):
+        if mark.name == "parametrize":
+            names, values = mark.args[:2]
+            if isinstance(names, str):
+                names = [n.strip() for n in names.split(",")]
+            rows = [getattr(v, "values", v) if len(names) > 1 or hasattr(v, "values") else (v,) for v in values]
+            result = [{**old, **dict(zip(names, row))} for old in result for row in rows]
+    return result
+
+def _red(version):
     """The names of the learner's tests that fail with this version."""
     space, failed = globals(), []
     space["boats"] = version
     try:
         for name, f in list(space.items()):
             if name.startswith("test_") and callable(f):
-                try:
-                    f()
-                except BaseException:
-                    failed.append(name)
+                for case in _cases(f):
+                    try:
+                        f(**case)
+                    except BaseException:
+                        failed.append(name)
+                        break
     finally:
-        space["boats"] = right
+        space["boats"] = _right_boats
     return failed
 
-def caught(version, hint):
-    equal(red(right), [], "With the right function, all your tests must be green.")
-    ok(red(version), hint)
+def _caught(version, hint):
+    equal(_red(_right_boats), [], "With the right function, all your tests must be green.")
+    ok(_red(version), hint)
 
 @test("With the right function, all your tests are green")
 def _():
-    ok(sum(n.startswith("test_") for n in globals()) >= 3, "There are still only two tests.")
-    equal(red(right), [], "These tests are red, although the function is right.")
+    equal(_red(_right_boats), [], "These tests are red, although the function is right.")
 
 @test("They catch: the last children stay on the shore")
 def _():
-    caught(lambda names, size: [b for b in right(names, size) if len(b) == size], "A boat that isn't full disappears here, and all your tests are green.")
+    _caught(lambda names, size: [b for b in _right_boats(names, size) if len(b) == size], "A boat that isn't full disappears here, and all your tests are green.")
 
 @test("They catch: one child too many in each boat")
 def _():
-    caught(lambda names, size: [names[i:i + size + 1] for i in range(0, len(names), size)] if size > 0 else right(names, size), "Some children sit in two boats here, and all your tests are green.")
+    _caught(lambda names, size: [names[i:i + size + 1] for i in range(0, len(names), size)] if size > 0 else _right_boats(names, size), "Some children sit in two boats here, and all your tests are green.")
 
 @test("They catch: the children are in another order")
 def _():
-    caught(lambda names, size: right(sorted(names, reverse=True), size), "The order is wrong here, and all your tests are green.")
+    _caught(lambda names, size: _right_boats(sorted(names, reverse=True), size), "The order is wrong here, and all your tests are green.")
 
 @test("They catch: an empty boat for nobody")
 def _():
-    caught(lambda names, size: right(names, size) or [[]], "Without any children, there's still one boat here, and all your tests are green.")
+    _caught(lambda names, size: _right_boats(names, size) or [[]], "Without any children, there's still one boat here, and all your tests are green.")
 
 @test("They catch: a boat with no places")
 def _():
-    caught(lambda names, size: right(names, size) if size > 0 else [], "A size of 0 goes through without an error here, and all your tests are green.")
+    _caught(lambda names, size: _right_boats(names, size) if size > 0 else [], "A size of 0 goes through without an error here, and all your tests are green.")
 
 @test("They catch: the list of the teacher is empty afterwards")
 def _():
     def eats(names, size):
-        result = right(list(names), size)
+        result = _right_boats(list(names), size)
         names.clear()
         return result
-    caught(eats, "This one empties the list that it gets, and all your tests are green.")
+    _caught(eats, "This one empties the list that it gets, and all your tests are green.")
 ```
 
 ## Hint 1
@@ -107,7 +120,7 @@ Don't ask how many boats there are. Compare the whole result: `assert boats(["As
 
 ## Hint 2
 
-Choose names that aren't in the order of the alphabet, and also not in the opposite order. For the empty list, compare with `[]`. An `assert` with `not` isn't exact enough in other cases, so get used to `==`.
+Choose names that aren't in the order of the alphabet, and also not in the opposite order. For the empty list, compare with `[]`. `assert not boats([], 6)` works here, but it would also accept `None`. `==` is stricter.
 
 ## Hint 3
 
@@ -151,10 +164,10 @@ def test_the_list_stays_as_it_was():
 - The empty list, the size 0 and the unchanged input are three questions that nobody asks on a sunny day. Each needs a test of its own.
 - Changing the program on purpose and looking if the tests notice it has a name: **mutation testing**. There are tools that make such wrong versions by themselves.
 
-On Sunday, 32 children come. Five boats are full, and the sixth one carries two. The teacher counts at the shore, she counts on the island, and she counts at lunch. It's 32 each time. Then she counts the boats, because the cousin's son is standing on the shore and waving. Nobody had put him on the list.
+On Sunday, 32 children come. Five boats are full, and the sixth one carries two. The teacher counts at the shore, she counts on the island, and she counts at lunch. It's 32 each time. Only one person is standing on the shore and waving. It's the cousin's son. Nobody had put him on the list.
 
 ## Try next
 
-1. Make one test with `@pytest.mark.parametrize` for the sizes 1, 2, 5 and 6. What stays the same for every size?
+1. Write one test with `@pytest.mark.parametrize` for the sizes 1, 2, 5 and 6. What must stay the same for every size?
 2. Write a seventh wrong version that all your tests let through. Then write the test that catches it.
 3. The function puts two children alone into the last boat. Is that a good rule? Whom would you ask?
