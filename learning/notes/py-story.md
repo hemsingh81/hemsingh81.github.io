@@ -237,7 +237,7 @@ Before that, Neha would've said on the telephone: no, we have no cake. And it's 
 
 At twenty-five past nine, Neha is out in the yard, so Suresh answers the telephone himself. He's a loud man, and on the telephone, he says everything twice.
 
-> **Suresh:** "A CAP? A BLUE CAP? FOR A SMALL HEAD?"
+> **Suresh:** "A cap? A BLUE cap? FOR A SMALL HEAD?"
 
 At the other end of the yard, a man takes off his own cap and looks at it.
 
