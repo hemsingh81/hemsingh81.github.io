@@ -374,14 +374,14 @@ found    datetime64[us]
 
 **It knows the types.** Do you see `datetime64`? Nobody wrote `parse_dates` this time. A CSV file is only text, and whoever reads it has to guess: is this a date, is this a number, is `007` a seven? In a Parquet file, the types are written down. So what you've repaired once stays repaired. If the bus is a whole number when you save the table, it's a whole number when somebody opens it.
 
-**It has a table of contents.** The rows are cut into pieces, the **row groups**. Here, `row_group_size` makes a new piece after 100,000 rows. At the end of the file stands where each column of each piece begins, and usually also its smallest and its largest value. If you ask for the year 2015, a program can jump over every piece that begins in 2020. It doesn't have to open it. That helps most if the rows are sorted, like here, by the day.
+**It has a table of contents.** The rows are cut into pieces, the **row groups**. Here, `row_group_size` makes a new piece after 100,000 rows. At the end of the file stands where each column of each piece begins, and usually also its smallest and its largest value. If you ask for the year 2015, a program can jump over every piece that begins later. It doesn't have to open it. That helps most if the rows are sorted, like here, by the day.
 
 ```mermaid
 flowchart LR
   A[Which rooms in 2015?] --> B[Table of contents at the end of the file]
   B -->|read| C[Piece 1: the columns room and found]
   B -->|jump over| D[Piece 1: all the other columns]
-  B -->|jump over| E[Piece 2: the years from 2020]
+  B -->|jump over| E[The last piece: 2024 to 2026]
 ```
 
 These two tricks have names, and you'll hear them in every interview. Reading only the columns that you need is **projection pushdown**. Jumping over the pieces that can't match is **predicate pushdown**.
