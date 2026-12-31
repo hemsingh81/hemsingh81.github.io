@@ -15,7 +15,6 @@
 "byte|bytes": "Byte means one small number, from 0 to 255. Every file is a long row of them. One letter can need one byte, or several.",
 "calamine": "calamine is a helper that opens Excel files for pandas. It doesn't come with pandas, so on your own computer you install it too.",
 "ChainedAssignmentError": "ChainedAssignmentError is the pandas warning that your change went into a temporary copy. Your table stays as it was. Write with one loc instead.",
-"concat": "concat is the pandas tool that puts tables under each other. It matches them by the names of their columns, so those names should be the same.",
 "contains(|contains says|contains reads": "contains says True when a piece of text is somewhere inside a field. So you can find a word even when other words stand beside it.",
 "copy(|copy makes": "copy makes a second, separate version of your data. You can change the new one, and the old one stays as it was.",
 "cp1252": "cp1252 is an old encoding made for Western European languages. It has room for only a few letters. So it can't keep Hindi, for example.",
